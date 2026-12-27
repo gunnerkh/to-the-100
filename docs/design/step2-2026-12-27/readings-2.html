@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step 2, health readings 9 to 24: any date, blood sugar left out, blood pressure from the health app</title>
+<!-- Sixteen screens in four rows of four, light, then the same sixteen in dark. Open with #light or #dark for one set only.
+     2150 px wide. Spec: ../health-numbers.md sections 4.6, 5.2, 6 and 7.1. Every value is invented. "Today" is Sunday 27 December 2026.
+     Texts that Dr. Fatima hasn't signed yet are listed in health-numbers.md 11.1. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2150px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:23px;padding:40px 0 48px}
+.light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--border:#8C7355;--sel:#FFF1D9;--card:#FFFFFF;--div:#F0E4CF;--circle:#DCEBF7;--great:#DDE9CC;--surface:#F6ECDA}
+.dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--border:#A88A5E;--sel:#573F26;--card:#3B2D21;--div:#59442F;--circle:#2E3A5A;--great:#35472B;--surface:#4A3828}
+.set{width:1800px;margin:0 auto;display:grid;grid-template-columns:repeat(4,390px);justify-content:space-between;row-gap:36px}
+.set + .set{margin-top:52px}
+.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;min-height:52px;display:flex;align-items:flex-end}
+.phone{--s:1;position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text)}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.view{height:797px;overflow:hidden}
+.page{padding:0 16px 48px}
+.top{min-height:48px;display:flex;align-items:center;justify-content:space-between}
+.back{min-height:48px;display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600;font-size:calc(17px*var(--s));line-height:calc(23px*var(--s))}
+.back svg{width:24px;height:24px}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px}
+h2{font-size:calc(21px*var(--s));line-height:calc(27px*var(--s));font-weight:600}
+b{font-weight:600}
+.small{font-size:15px;line-height:20px;color:var(--sec)}
+.quiet{color:var(--sec)}
+.card{background:var(--card);border-radius:28px;padding:0 16px}
+.link{min-height:48px;display:flex;align-items:center;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.link.end{justify-content:flex-end}
+.btn{width:100%;min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:calc(17px*var(--s));line-height:calc(23px*var(--s));padding:4px 16px;background:var(--accent);color:var(--on)}
+.btn.out{border:2px solid var(--accent);color:var(--accent);background:var(--card)}
+.btn.off{border:2px solid var(--border);color:var(--sec);background:var(--surface)}
+.section{margin-top:24px}
+.section h2{margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.row + .row,.part + .part,.part + .all{border-top:1px solid var(--div)}
+.row > div{flex:1;min-width:0}
+.row svg{width:24px;height:24px;color:var(--accent);flex:none}
+.none{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.part{padding:10px 0 0}
+.second{margin-top:12px}
+.head{display:flex;align-items:center;gap:12px;margin:8px 0 24px}
+.head .pic{width:56px;height:56px;border-radius:28px;background:var(--circle);display:flex;align-items:center;justify-content:center;flex:none}
+.head .pic svg{width:30px;height:30px}
+.pill{margin-left:auto;background:var(--great);border-radius:16px;padding:4px 14px;font-weight:600}
+.box{margin-top:8px;height:64px;border:1px solid var(--border);border-radius:26px;background:var(--card);display:flex;align-items:center;gap:8px;padding:0 16px}
+.box b{flex:1;font-size:28px;font-weight:400;font-variant-numeric:tabular-nums}
+.opt{min-height:52px;border-radius:26px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:8px 16px;margin-top:8px}
+.opt.on{background:var(--sel);border:3px solid var(--accent);padding:6px 14px}
+.opt svg{width:24px;height:24px;flex:none}
+.number{font-size:28px;line-height:36px;margin-top:16px;font-variant-numeric:tabular-nums}
+.switch{display:flex;align-items:flex-start;gap:16px;padding:10px 0 4px}
+.switch div{flex:1}
+.switch i{width:51px;height:28px;border-radius:14px;background:var(--border);flex:none;position:relative}
+.switch i::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:12px;background:#fff}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;padding:0 16px}
+.shade.low{align-items:flex-end;padding:47px 0 0}
+.dialog{width:100%;background:var(--bg);border:1px solid var(--div);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.low .dialog{border-width:1px 0 0;border-radius:28px 28px 0 0;padding-bottom:50px;gap:0;max-height:797px;overflow:hidden}
+/* The calendar: 12 at the sides, so that seven days of at least 48 fit on a 360 wide phone. */
+.low .dialog.cal{padding:8px 12px 50px}
+.cal > h2,.cal > .back,.cal > .btn,.chosen{margin-left:4px;margin-right:4px}
+.cal > .btn{width:auto;flex:none}
+.month{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-top:8px;flex:none}
+.arrow{width:48px;height:48px;border-radius:24px;border:1px solid var(--border);background:var(--card);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.arrow svg{width:24px;height:24px}
+.arrow.gone{visibility:hidden}
+.name{display:flex;align-items:center;gap:6px;min-height:48px;color:var(--accent);font-weight:600;font-size:calc(19px*var(--s));line-height:calc(25px*var(--s))}
+.name span{text-decoration:underline;text-underline-offset:3px}
+.name svg{width:22px;height:22px;flex:none}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));flex:none}
+.days span{text-align:center;color:var(--sec);font-size:15px;line-height:28px}
+.days div{height:48px;display:flex;align-items:center;justify-content:center;font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums}
+.days div.on b{width:46px;height:46px;border-radius:23px;background:var(--accent);color:var(--on);display:flex;align-items:center;justify-content:center}
+.chosen{font-weight:600;font-size:calc(17px*var(--s));line-height:calc(23px*var(--s));margin-top:12px;margin-bottom:12px;flex:none}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 4px 0}
+.pick div{min-height:48px;border-radius:26px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.pick div.on{background:var(--sel);border:3px solid var(--accent);font-weight:600}
+.large{--s:2}
+.large .days div{height:56px}
+.large .days span{font-size:22.5px;line-height:34px}
+.large .month{flex-wrap:wrap}
+.large .name{order:-1;width:100%}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="chev"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="down"><path d="M5 9 L12 16 L19 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="pulse"><path d="M2 13 H6 L9 5 L13 20 L16 11 L17.5 13 H22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="off"><circle cx="12" cy="12" r="10.5" fill="none" stroke="var(--accent)" stroke-width="2"/></g>
+    <g id="on"><circle cx="12" cy="12" r="11.5" fill="var(--accent)"/><path d="M7 12.5 L10.7 16.2 L17.2 8.8" fill="none" stroke="var(--on)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </defs>
+</svg>
+<div class="set light" id="light"></div>
+<script>
+var icon = function (id) { return '<svg viewBox="0 0 24 24"><use href="#' + id + '"/></svg>' }
+var TARGET = 'In the target range your doctor gave you: '
+var QUESTION = 'Is it in the target range your doctor gave you?'
+var SOURCE = 'From another health app'
+var OPEN = "Not answered yet, so it doesn't count in your score."
+var ELSEWHERE = "The numbers aren't on this phone. They're kept only on the phone that read them."
+var LEFT_OUT = 'Left out of your score'
+var LEAVE_OUT = 'Leave blood sugar out of my score'
+var LEAVE_OUT_HELPER = 'Your score is then worked out without it.'
+// The line under the list today, and the one that comes with blood pressure from the health app (2b).
+var HELPER = "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here."
+var HELPER_2B = "For each number, only the latest reading you've answered for can count in your score. It counts if it's from the last 12 months and you answered that it's in the target range your doctor gave you. Readings you've answered for are kept here. If you haven't answered for a reading from another health app, a newer one replaces it."
+var back = '<div class="back">' + icon('left') + 'Back</div>'
+var bar = function (step) { return '<div class="top">' + back + (step ? '<div class="small">' + step + '</div>' : '') + '</div>' }
+var small = function (text) { return '<div class="small">' + text + '</div>' }
+var choices = function (names, on) { return names.map(function (n, i) { return '<div class="opt' + (i === on ? ' on' : '') + '">' + icon(i === on ? 'on' : 'off') + '<div>' + n + '</div></div>' }).join('') }
+
+// ---- Any date
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+var LAST = Date.UTC(2026, 11, 27) // today: later days are not drawn at all
+var calendar = function (year, month, day, chosen, large) {
+  var first = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7
+  var count = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+  var cells = DAYS.map(function (d) { return '<span>' + d + '</span>' }).join('')
+  for (var i = 0; i < first; i++) cells += '<div></div>'
+  for (var d = 1; d <= count; d++) if (Date.UTC(year, month, d) <= LAST) cells += '<div' + (d === day ? ' class="on"' : '') + '><b style="font-weight:' + (d === day ? 600 : 400) + '">' + d + '</b></div>'
+  var isLastMonth = year === 2026 && month === 11
+  return '<div class="shade low' + (large ? ' large' : '') + '"><div class="dialog cal">' + back + '<h2>Date measured</h2>' +
+    '<div class="month"><div class="arrow">' + icon('left') + '</div><div class="name"><span>' + MONTHS[month] + ' ' + year + '</span>' + icon('down') + '</div><div class="arrow' + (isLastMonth ? ' gone' : '') + '">' + icon('chev') + '</div></div>' +
+    '<div class="days">' + cells + '</div><div class="chosen">' + chosen + '</div><div class="btn">Done</div></div></div>'
+}
+var picker = function (names, on) { return '<div class="pick">' + names.map(function (n, i) { return '<div' + (i === on ? ' class="on"' : '') + '>' + n + '</div>' }).join('') + '</div>' }
+var months = '<div class="shade low"><div class="dialog cal">' + back + '<h2>Year</h2>' + picker(['2026', '2025', '2024', '2023', '2022', '2021'], 1) + '<h2 style="margin-top:24px">Month</h2>' + picker(MONTHS, -1) + '</div></div>'
+var dateWindow = function (other, on) {
+  return '<div class="shade low"><div class="dialog"><h2>Date measured</h2><div style="margin:8px 0 16px">' + choices(['Today', 'Yesterday', 'Another day' + (other ? small(other) : '')], on) + '</div><div class="btn">Done</div></div></div>'
+}
+var sugarEntry = function (when, scrolled) {
+  return bar('1 of 2') + '<h1 style="margin-top:8px">Blood sugar</h1><h2 style="margin-top:24px">Which test is it?</h2>' + choices(['HbA1c', 'Fasting blood sugar'], 0) +
+    '<div class="small" style="margin-top:8px">Only HbA1c or a fasting test counts here. Readings after eating aren\'t used.</div>' +
+    '<div class="section"><b>HbA1c</b><div class="box"><b>5.4</b><span class="small">%</span></div></div>' +
+    '<div class="section"><h2>Unit</h2>' + picker(['%', 'mmol/mol'], 0) + '</div>' +
+    '<div class="section"><h2 style="margin:0">Date measured</h2><div class="link">' + when + ' · Change</div></div><div class="btn" style="margin-top:24px">Next</div>' +
+    '<div class="switch" style="margin-top:24px"><div>' + LEAVE_OUT + '</div><i></i></div>' + small(LEAVE_OUT_HELPER)
+}
+
+// ---- The area page
+var quiet = function (lines) { return lines.map(function (x) { return '<div class="quiet">' + x + '</div>' }).join('') }
+var part = function (name, body) { return '<div class="part"><b>' + name + '</b>' + body + '</div>' }
+var addLink = '<div class="link end">Add a reading</div>'
+var area = function (bp, sugar) {
+  return bar() + '<div class="head"><div class="pic">' + icon('pulse') + '</div><h1>Health numbers</h1><div class="pill">Great</div></div>' +
+    '<div class="card" style="padding:16px">Add your cholesterol from a recent test. A photo of the lab report works.<div class="btn" style="margin-top:12px">Add a reading</div></div>' +
+    '<div class="section"><h2>What counts</h2><div class="card">' + part('Blood pressure', bp) + part('Blood sugar', sugar) + part('Cholesterol', quiet(['Not added yet']) + addLink) + '<div class="link all">See all readings</div></div></div>'
+}
+var bpTyped = quiet(['128/82 mmHg', 'Measured 3 December 2026', TARGET + 'Yes'])
+var sugarCounts = quiet(['HbA1c · 5.4 %', 'Measured 20 November 2026', TARGET + 'Yes'])
+var areaLeave = area(bpTyped + addLink, sugarCounts + addLink + '<div class="link">' + LEAVE_OUT + '</div><div class="small" style="padding-bottom:12px">' + LEAVE_OUT_HELPER + '</div>')
+var areaLeft = area(bpTyped + addLink, quiet([LEFT_OUT]) + '<div class="link">Count it again</div>')
+// Two readings in one row of the page: first the one that decides, then the new one. Each says for itself whether it counts.
+var areaImported = area(bpTyped + '<div class="second">' + quiet(['131/84 mmHg', 'Measured 26 December 2026, 08:40', SOURCE, OPEN]) + '</div><div class="link" style="padding:4px 0">' + QUESTION + '</div>' + addLink, sugarCounts + addLink)
+
+// ---- The list
+var reading = function (r) { return '<div class="row"><div><b>' + r[0] + '</b>' + r.slice(1).map(small).join('') + '</div>' + icon('chev') + '</div>' }
+var section = function (name, rows, line) {
+  return '<div class="section"><h2' + (line ? ' style="margin-bottom:2px"' : '') + '>' + name + '</h2>' + (line ? '<div class="small" style="margin-bottom:12px">' + line + '</div>' : '') + '<div class="card">' + (rows.length ? rows.map(reading).join('') : '<div class="none"><div class="quiet">Not added yet</div><div class="link">Add</div></div>') + '</div></div>'
+}
+var list = function (bp, sugar, sugarLine, helper) {
+  return bar() + '<h1 style="margin:8px 0 24px">Health numbers</h1><div class="btn">Add a reading</div>' + section('Blood pressure', bp) + section('Blood sugar', sugar, sugarLine) + section('Cholesterol', []) + '<div class="small" style="margin-top:24px">' + helper + '</div>'
+}
+var typed = ['128/82 mmHg', '3 December 2026', TARGET + 'Yes']
+var sugar = [['HbA1c · 5.4 %', '20 November 2026', TARGET + 'Yes']]
+var listLeft = list([typed], sugar, LEFT_OUT, HELPER)
+var listImported = list([['131/84 mmHg', '26 December 2026, 08:40', SOURCE, OPEN], ['127/81 mmHg', '19 December 2026, 07:55', SOURCE, TARGET + 'Yes'], typed], sugar, '', HELPER_2B)
+var listElsewhere = list([['Blood pressure', '26 December 2026, 08:40', SOURCE, OPEN, ELSEWHERE], ['Blood pressure', '19 December 2026, 07:55', SOURCE, TARGET + 'Yes', ELSEWHERE], typed], sugar, '', HELPER_2B)
+
+// ---- One imported reading. Its numbers and time can't be changed, so there is one page and no "1 of 2".
+var remove = '<div class="btn out" style="margin-top:24px">Delete this reading</div>'
+var answer = bar() + '<h1 style="margin-top:8px">Blood pressure</h1><div class="number">131/84 mmHg</div>' + small('26 December 2026, 08:40') + small(SOURCE) +
+  '<h2 style="margin-top:24px">' + QUESTION + '</h2>' + choices(['Yes', 'No', 'Not sure'], -1) + '<div class="btn off" style="margin-top:16px">Save</div><div class="small" style="margin-top:8px">Choose an answer to save.</div>' + remove
+var elsewhere = bar() + '<h1 style="margin-top:8px">Blood pressure</h1><div style="margin-top:16px">' + ELSEWHERE + '</div><div style="margin-top:16px">' + small('19 December 2026, 07:55') + small(SOURCE) + small(TARGET + 'Yes') + '</div>' + remove
+var deleteWindow = '<div class="shade"><div class="dialog"><h2>Delete this reading?</h2><div style="margin-bottom:8px">This deletes the reading in this app, on all your phones. It isn\'t deleted from the health app it came from. The app won\'t copy it again. Your score may change.</div><div class="btn">Keep it</div><div class="btn out">Delete</div></div></div>'
+
+// [caption, page, window on top, scrolled to the end]
+var screens = [
+  ['9. Any date: "Another day" is new', sugarEntry('Today'), dateWindow('', 0)],
+  ['10. The calendar. Days after today aren\'t there', sugarEntry('Today'), calendar(2026, 11, 3, 'Thursday 3 December 2026')],
+  ['11. A tap on the month: two taps to any month', sugarEntry('Today'), months],
+  ['12. The day you tap is written out below', sugarEntry('Today'), calendar(2025, 8, 14, 'Sunday 14 September 2025')],
+  ['13. Opened again: the day you chose is shown', sugarEntry('Today'), dateWindow('14 September 2025', 2)],
+  ['14. The calendar with the largest text', sugarEntry('Today'), calendar(2025, 8, 14, 'Sunday 14 September 2025', true)],
+  ['15. Adding blood sugar: the switch at the end', sugarEntry('20 November 2026'), '', true],
+  ['16. Area page: leave blood sugar out here too', areaLeave, '', true],
+  ['17. Left out. "Count it again" brings it back', areaLeft, '', true],
+  ['18. All readings: they stay, with one line', listLeft, ''],
+  ['19. A blood pressure from the health app, first in the list', listImported, ''],
+  ['20. The same on the area page. No reminder anywhere', areaImported, ''],
+  ['21. A tap opens it: answer here if you like', answer, ''],
+  ['22. Deleting it', answer, deleteWindow],
+  ['23. On another phone: the numbers aren\'t there', listElsewhere, ''],
+  ['24. The same reading opened on that phone', elsewhere, '']
+]
+var light = document.getElementById('light')
+light.innerHTML = screens.map(function (s) {
+  return '<div><div class="label">' + s[0] + '</div><div class="phone"><div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div><div class="view"' + (s[3] ? ' data-end' : '') + '><div class="page">' + s[1] + '</div></div>' + s[2] + '</div></div>'
+}).join('')
+// The dark set is a copy of the light one: only the colours change.
+var dark = light.cloneNode(true)
+dark.id = 'dark'
+dark.className = 'set dark'
+light.after(dark)
+if (location.hash === '#light') dark.remove()
+if (location.hash === '#dark') light.remove()
+document.querySelectorAll('[data-end]').forEach(function (el) { el.scrollTop = el.scrollHeight })
+</script>
+</body>
+</html>

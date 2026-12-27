@@ -435,6 +435,12 @@ Its own E slot: three **reading rows** instead of part rows. No "Your data" list
 - **Changing the answer:** tapping the target line opens a bottom sheet titled "Is it in the target range your doctor gave you?" (`pillar.healthNumbers.targetRange`, inventory 268, fixed English) with Yes · No · Not sure as answer buttons and Close. Saves on tap, closes, recalculates.
 - **"Add a reading"** opens the Areas to add input for that number (number pad, voice or "Scan a lab report"; then the target question), and returns here.
 - **Round 27 (5 Dec 2026):** the entry, lab photo, past readings, "See all readings" link and the blood sugar row's "Leave blood sugar out of my score" / "Left out of your score" / "Count it again" (Dr. Fatima's HN8, which replaces "Not counted in your score" for that case) are specified in [health numbers](health-numbers.md) sections 3, 5.2 and 6. Voice means keyboard dictation into the same fields.
+- **Blood sugar left out (2d, not built):** the row, both links and what happens after a tap are in [health numbers 5.2](health-numbers.md#52-leave-blood-sugar-out-of-my-score-ruling-9-hn8-part-2). Pictures 16 and 17 in [readings-2.html](step2-2026-12-27/readings-2.html).
+- **Blood pressure from the health app (2b, not built; Halimat, 27 Dec 2026).** Picture 20.
+  - **The latest answered reading comes first,** with its value, date and answer, as today: it is the one that decides. If it is imported, the date has its time and the source line "From another health app" (`healthNumbers.list.fromHealthApp`, waits for Dr. Fatima) comes under it. If it is older than 12 months, its place has the "Last added {monthYear}…" line.
+  - **An unanswered reading comes under it,** 12 pt lower, with its own value, "Measured {date and time}", source, and "Not answered yet, so it doesn't count in your score." (`healthNumbers.list.notAnswered`). Then the question "Is it in the target range your doctor gave you?" as a text link (48 pt), which opens that reading ([health numbers 7.1](health-numbers.md#71-a-blood-pressure-from-the-health-app-2b)). Without an answered reading it stands alone, without "Not added yet".
+  - **Numbers not on this phone:** "The numbers aren't on this phone. They're kept only on the phone that read them." (`healthNumbers.list.numbersElsewhere`) takes the place of the value, and there is no question link.
+  - "Add a reading" stays last in the row. No badge or colour, and the order of the three numbers doesn't change.
 - **Never:** "high", "low", "normal", "abnormal", a range, a colour, an arrow, a trend, or a disease name (compliance 2.2 rules 1-2). No interpretation text at all.
 
 **Next step (D) for Health numbers:**
@@ -448,6 +454,10 @@ Its own E slot: three **reading rows** instead of part rows. No "Your data" list
 | Measured, nothing missing, but a number doesn't count (its newest reading is "No" or "Not sure", or blood sugar is left out) | **No next step card** (Halimat, 27 Dec 2026). "You have all 7 points in this area" isn't true of a 10-point area, and it sounds like praise beside a "No". The number's own row says what is saved. A focus in this area still shows its card (5.3) | None |
 
 Order of missing numbers: blood pressure, blood sugar, cholesterol.
+
+**With 2d and 2b (Halimat, 27 Dec 2026):**
+- A blood sugar reading that is left out doesn't lead to the first row. If it is the only reading, the card is the "No reading at all" one, so there is a way forward.
+- An unanswered imported blood pressure is treated like "No" and "Not sure": it isn't missing, and it gives the first row when nothing measures the area. The card never asks for the answer (no reminder, ruling 6). The same holds for Home's Areas to add.
 
 ## 11. Smoke-free
 
