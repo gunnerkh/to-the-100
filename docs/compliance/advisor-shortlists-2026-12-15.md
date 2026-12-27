@@ -6,7 +6,7 @@
 | Owner | Dr. Fatima (clinical and compliance); outreach: Kataoka; approval: founder |
 | Related | [advisor brief](advisor-brief.md) (roles 2, deliverables 5, budget 6.3), [decisions log](../product/decisions-log.md) rows 38, 70 and 86, [review findings RF-04](../process/review-findings-2026-12-05.md) |
 
-**The candidates' names, our notes about them and the letters aren't in this repository.** It is public, and the candidates are real people. The founder keeps the full version privately (27 Dec 2026).
+**The candidates' names, our notes about them and the letters aren't in the current files of this repository.** It is public, and the candidates are real people. The founder keeps the full version privately (27 Dec 2026).
 
 | Role | Candidates | State |
 |---|---|---|
