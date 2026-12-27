@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.1, 27 December 2026. **NEEDS NATIVE REVIEW.** Waiting for Dr. Fatima's meaning check |
+| Version | 0.1, 27 December 2026. **NEEDS NATIVE REVIEW.** Meaning approved by Dr. Fatima, 27 December 2026: all rows, with her corrections in rows 7 and 10 in Azerbaijani (section 5) |
 | Owner | Seima (localisation) |
 | English from | Dr. Fatima's rulings of 27 December 2026, section 8 (rows 1 to 7), and [her rulings of 5 and 12 December, section 9](../compliance/health-numbers-ruling-2026-12-05.md) (rows 8 to 11). All signed |
 | Where they show | [Health numbers](../design/health-numbers.md) 4.6, 5.2, 6.1, 7.1 |
@@ -20,10 +20,10 @@ HW = health wording.
 | 4 | `healthNumbers.when.previousMonthA11y` | Previous month | Əvvəlki ay | Previous month | 前の月 | Previous month |
 | 5 | `healthNumbers.when.nextMonthA11y` | Next month | Növbəti ay | Next month | 次の月 | Next month |
 | 6 | `healthNumbers.when.chooseMonthA11y` | {month}. Choose month and year | {month}. Ay və il seçin | {month}. Choose month and year | {month}。年と月を選ぶ | {month}. Choose year and month |
-| 7 | `healthNumbers.imported.notChecked` (new, HW) | The app doesn't check these numbers or warn you about them. | Tətbiq bu rəqəmləri yoxlamır və onlarla bağlı xəbərdarlıq etmir. | The app doesn't check these numbers and doesn't give warnings about them. | このアプリがこの数値をチェックしたり、数値について警告したりすることはありません。 | This app never checks these numbers or warns about them. |
+| 7 | `healthNumbers.imported.notChecked` (new, HW) | The app doesn't check these numbers or warn you about them. | Tətbiq bu rəqəmləri yoxlamır və onlarla bağlı sizə xəbərdarlıq etmir. | The app doesn't check these numbers and doesn't warn you about them. | このアプリがこの数値をチェックしたり、数値について警告したりすることはありません。 | This app never checks these numbers or warns about them. |
 | 8 | `healthNumbers.sugar.leaveOut` (HW) | Leave blood sugar out of my score | Qan şəkəri balımda nəzərə alınmasın | Blood sugar should not be taken into account in my score | 血糖値をスコアに使わない | Don't use blood sugar in the score |
 | 9 | `healthNumbers.sugar.leaveOutHelper` (HW) | Your score is then worked out without it. | Onda balınız qan şəkəri olmadan hesablanır. | Your score is then worked out without blood sugar. | スコアは、血糖値を除いて計算されます。 | The score is worked out leaving out blood sugar. |
-| 10 | `healthNumbers.sugar.leftOut` (HW) | Left out of your score | Balınızda nəzərə alınmır | Not taken into account in your score | スコアに使わない設定です | It is set not to be used in the score |
+| 10 | `healthNumbers.sugar.leftOut` (HW) | Left out of your score | Seçiminizə görə balınızda nəzərə alınmır | By your choice, not taken into account in your score | スコアに使わない設定です | It is set not to be used in the score |
 | 11 | `healthNumbers.sugar.addBack` (HW) | Count it again | Yenidən nəzərə alınsın | It should be taken into account again | またスコアに使う | Use it in the score again |
 
 ## 2. Where each shows, and its room
@@ -64,3 +64,14 @@ Most in need of a check:
 2. **Rows 8 and 11 in Azerbaijani.** Do "alınmasın" and "alınsın" sound natural on a link and a switch? Another choice for row 8: "Qan şəkərini balda nəzərə almamaq", in the style of "Çəki rəqəmlərini gizlətmək".
 3. **Row 10, both languages.** Is it clear that the person chose this, and that nothing is wrong?
 4. **Rows 2 and 3 in Japanese.** One character alone as a heading: does a screen reader say it clearly?
+
+## 5. Dr. Fatima's check, 27 December 2026
+
+| Row | AZ | JA |
+|---|---|---|
+| 1 to 6, 8, 9, 11 | Approved | Approved |
+| 7 | **Corrected:** "sizə" (you) added. Without it, the line could be read as "there is no warning about these numbers", so as good news | Approved: 「このアプリが」 makes clear that it is about what the app does |
+| 10 | **Corrected:** "Seçiminizə görə" (by your choice) added. The app says "balınızda nəzərə alınmır" also about readings that don't count for other reasons, and in "All readings" no link shows that this was the person's choice | Approved: 「設定」 shows the choice |
+
+- Both corrections are my wording: the native reader checks whether they sound natural.
+- The lengths in section 2 and the note on row 10 in section 3 are from before these corrections: row 7 has about 5 characters more, row 10 about 16 more. Both can wrap. Look at them at 200%.
