@@ -1,11 +1,16 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { spacing } from '../../consts'
-import { useIconSize, useLeaveOnce, useThemeColors } from '../../hooks'
+import { useIconSize, useLeaveInFront, useThemeColors } from '../../hooks'
 import { AppText, DividedCard } from '../OnboardingParts'
 import { ConnectedPage } from './ConnectedPage'
 
-export type ConnectedDataHelpScreenProps = { onBack: () => void }
+export type ConnectedDataHelpScreenProps = {
+  // Health information is off or paused: the page closes, as Connected data under it does.
+  isHealthOff: boolean
+  onBack: () => void
+}
 
 const steps = ['connectedData.helpStep1', 'connectedData.helpStep2', 'connectedData.helpStep3', 'connectedData.helpStep4'] as const
 
@@ -13,10 +18,13 @@ const testIDs = { screen: 'connectedData.helpPage.screen', back: 'connectedData.
 
 // iPhone: where to turn items on or off in the Health app (permissions 2.4). Only words: Apple has no public link to that
 // page.
-export const ConnectedDataHelpScreen = ({ onBack }: ConnectedDataHelpScreenProps) => {
+export const ConnectedDataHelpScreen = ({ isHealthOff, onBack }: ConnectedDataHelpScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
-  const leave = useLeaveOnce()
+  const { leave } = useLeaveInFront()
+  useEffect(() => {
+    if (isHealthOff) leave(onBack)
+  }, [isHealthOff, leave, onBack])
   // The circle grows with its number.
   const circle = useIconSize(circleSize)
   return (

@@ -8,7 +8,7 @@ import { AccessibilityInfo, AppState, Text, type AppStateStatus } from 'react-na
 import ConnectedDataHelpRoute from './app/connected-data/help'
 import ConnectedDataRoute from './app/connected-data/index'
 import { setUpCheckIn } from './checkInTestHarness'
-import { longTitleMaxFontSizeMultiplier } from './consts'
+import { deletingLineDelayMs, longTitleMaxFontSizeMultiplier } from './consts'
 import { ConnectHealthScreen } from './components'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
@@ -39,6 +39,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks())
 
 const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(50)))
+const wait = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)))
 const comeBack = async () => {
   await act(async () => [...appStateListeners].forEach((listener) => listener('active')))
   await settle()
@@ -64,9 +65,10 @@ type Options = {
   floor?: () => Promise<HealthImportFloor>
   // Opened from Me, and not by a link with nothing under it.
   isFromMe?: boolean
+  link?: string
 }
 
-const openScreen = async ({ platform = 'android', saved = 'connected', consent = true, phone: initial = { allowed: ['steps', 'sleep'] }, days = [], language, floor, isFromMe = false }: Options = {}) => {
+const openScreen = async ({ platform = 'android', saved = 'connected', consent = true, phone: initial = { allowed: ['steps', 'sleep'] }, days = [], language, floor, isFromMe = false, link = '/connected-data' }: Options = {}) => {
   const phone = createHealthPhone(platform, initial)
   const found = { days }
   const { readDailySteps, readSleepSegments } = phone.adapter
@@ -95,7 +97,7 @@ const openScreen = async ({ platform = 'android', saved = 'connected', consent =
       'connected-data/index': ConnectedDataRoute,
       'connected-data/help': ConnectedDataHelpRoute,
     },
-    { initialUrl: isFromMe ? '/me' : '/connected-data' },
+    { initialUrl: isFromMe ? '/me' : link },
   )
   if (isFromMe) await act(async () => router.push('/connected-data'))
   await settle()
@@ -207,6 +209,24 @@ describe('iPhone: the steps in words', () => {
     expect(app.pathname()).toBe('/connected-data')
     expect(lastFocus()).toBe('connectedData.help')
   })
+
+  it('opened by a link on Android: Connected data instead', async () => {
+    const app = await openScreen({ link: '/connected-data/help', days: ['2026-12-14'] })
+    expect(app.pathname()).toBe('/connected-data')
+    expect(textOf('steps')).toHaveTextContent('StepsLatest data: today')
+  })
+
+  it('opened by a link on iPhone: the steps, and Back goes to Connected data', async () => {
+    const app = await openScreen({ platform: 'ios', link: '/connected-data/help' })
+    expect(isShown('connectedData.helpPage.steps')).toBe(true)
+    await press('connectedData.helpPage.back')
+    expect(app.pathname()).toBe('/connected-data')
+  })
+
+  it('opened by a link with health information off: closes to Me', async () => {
+    const app = await openScreen({ platform: 'ios', link: '/connected-data/help', consent: false })
+    expect(app.pathname()).toBe('/me')
+  })
 })
 
 describe('the other states', () => {
@@ -224,6 +244,34 @@ describe('the other states', () => {
     expect(isShown('connectedData.state.error')).toBe(false)
     expect(textOf('steps')).toHaveTextContent('StepsLatest data: today')
     expect(lastFocus()).toBe('connectedData.title')
+  })
+
+  it.each<[string, Partial<HealthPhone>]>([
+    ['the status', { sdk: 'throws' }],
+    ['a reading', { allowed: ['steps', 'sleep'], fails: true }],
+  ])('%s fails again: the message goes while it tries, comes back, and is read again', async (_name, phone) => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    // The preset mocks it already: calls of earlier tests are still there.
+    announce.mockClear()
+    const app = await openScreen({ platform: 'ios', phone })
+    const message = "This setting couldn't be loaded."
+    const readOut = () => announce.mock.calls.filter(([text]) => text === message).length
+    expect(readOut()).toBe(1)
+    let letGo = () => undefined as void
+    const { getPermissionStatus } = app.adapter
+    app.adapter.getPermissionStatus = async () => {
+      await new Promise<void>((resolve) => (letGo = resolve))
+      return getPermissionStatus()
+    }
+    await press('connectedData.tryAgain')
+    expect(isShown('connectedData.state.error')).toBe(false)
+    await wait(deletingLineDelayMs)
+    expect(isShown('connectedData.state.loading')).toBe(true)
+    await act(async () => letGo())
+    await settle()
+    expect(isShown('connectedData.state.loading')).toBe(false)
+    expect(isShown('connectedData.state.error')).toBe(true)
+    expect(readOut()).toBe(2)
   })
 
   it('the delete protection holds the reading back: the same', async () => {
@@ -253,12 +301,14 @@ describe('the other states', () => {
     expect(textOf('steps')).toHaveTextContent('StepsLatest data: today')
   })
 
-  it('the phone has not answered yet: a spinner, no rows', async () => {
+  it('the phone has not answered yet: a spinner after the usual delay, no rows', async () => {
     const never = createHealthPhone('android').adapter
     jest.mocked(never.getPermissionStatus).mockReturnValue(new Promise(() => undefined))
     const app = setUpCheckIn({ onboarding: { healthConnection: 'connected' }, services: { healthAdapter: never } })
     await renderRouter({ _layout: () => <app.Providers><Stack /></app.Providers>, 'connected-data/index': ConnectedDataRoute }, { initialUrl: '/connected-data' })
     await settle()
+    expect(isShown('connectedData.state.loading')).toBe(false)
+    await wait(deletingLineDelayMs)
     expect(isShown('connectedData.state.loading')).toBe(true)
     expect(isShown('connectedData.saved')).toBe(false)
   })
@@ -335,13 +385,26 @@ describe('health information turned off while the page is open', () => {
     expect(screen.queryByText(/Latest data/)).toBeNull()
   })
 
-  it('iPhone, with the steps in words on top: they stay, and Back goes on to Me', async () => {
-    const app = await openScreen({ platform: 'ios', days: ['2026-12-14'], isFromMe: true })
+  it.each([
+    ['from Me', true],
+    ['by a link, with nothing under it', false],
+  ])('iPhone, opened %s, with the steps in words on top: both pages close to Me', async (_name, isFromMe) => {
+    const app = await openScreen({ platform: 'ios', days: ['2026-12-14'], isFromMe })
     await press('connectedData.help')
     await app.answerElsewhere(false)
-    expect(app.pathname()).toBe('/connected-data/help')
     expect(screen.queryByText(/Latest data/, { includeHiddenElements: true })).toBeNull()
-    await press('connectedData.helpPage.back')
+    expect(app.pathname()).toBe('/me')
+    expect(isShown('connectedData.screen')).toBe(false)
+  })
+
+  it('iPhone, Back from the steps in words at the same moment: Me, and never a page without a way out', async () => {
+    const app = await openScreen({ platform: 'ios' })
+    await press('connectedData.help')
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('connectedData.helpPage.back'))
+      void app.answerElsewhere(false)
+    })
+    await settle()
     expect(app.pathname()).toBe('/me')
   })
 })

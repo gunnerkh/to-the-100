@@ -21,8 +21,10 @@ export type ConnectedItem = {
   id: ConnectedItemId
   labelKeys: Record<HealthPlatform, TranslationKey>
   platforms: readonly HealthPlatform[]
-  // False: no row, and nothing is read. The pull request that uses the data turns it on, together with the permission
-  // (platform-health) and the texts that name the items (rulings of 27 Dec 2026, 3.1).
+  // False: no row, and nothing is read. The pull request that uses the data turns it on (rulings of 27 Dec 2026, 3.1),
+  // together with, in platform-health: `HealthDataType`, `requiredDataTypes`, and what each phone is asked for
+  // (`authorizationRequest`; `readPermissions` and `toDataType`); in app.config.ts: the Android permission; and the texts
+  // that name the items. People who are connected already were never asked for it: decide how they are.
   isOn: boolean
   // Where the reader looks at the last 30 days only. Elsewhere it takes a value of any age.
   recentOnly: readonly HealthPlatform[]

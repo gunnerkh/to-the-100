@@ -19,20 +19,26 @@ export type ConnectedDataView =
 
 type Reading = Extract<ConnectedDataView, { kind: 'loading' | 'error' | 'ready' }>
 
+const loading: Reading = { kind: 'loading' }
+
 export type ConnectedData = { view: ConnectedDataView; tryAgain: () => void }
 
 /**
  * What Connected data shows (connected-data.md 4). Read when the screen opens and after each check of the phone's status,
- * which comes with every return to the app. The rows on screen stay until the new ones are there.
+ * which comes with every return to the app. The rows on screen stay until the new ones are there, but not after a health
+ * erase: they show what was deleted.
  */
 export const useConnectedData = (): ConnectedData => {
   const { status, answers, healthConsent, healthLink, healthStatus, healthCheckCount, answersHealthEraseCount, checkHealthStatus, services, retry } = useOnboarding()
-  const [reading, setReading] = useState<Reading>({ kind: 'loading' })
+  const [read, setRead] = useState<{ reading: Reading; eraseCount: number | undefined }>({ reading: loading, eraseCount: answersHealthEraseCount })
+  const reading = read.eraseCount === answersHealthEraseCount ? read.reading : loading
+  const [isTrying, setIsTrying] = useState(false)
   const permission = healthLink === 'connected' ? healthStatus : undefined
 
   useEffect(() => {
+    const setReading = (next: Reading) => setRead({ reading: next, eraseCount: answersHealthEraseCount })
     if (!permission) {
-      setReading({ kind: 'loading' })
+      setReading(loading)
       return undefined
     }
     let isActive = true
@@ -56,15 +62,16 @@ export const useConnectedData = (): ConnectedData => {
       retry()
       return
     }
-    setReading({ kind: 'loading' })
+    setRead((current) => ({ ...current, reading: loading }))
+    setIsTrying(true)
     // Its count then starts the reading.
-    void checkHealthStatus()
+    void checkHealthStatus().finally(() => setIsTrying(false))
   }, [checkHealthStatus, retry, status])
 
   const view = ((): ConnectedDataView => {
     if (status !== 'ready') return { kind: status }
     if (!canCalculateScore(healthConsent)) return { kind: 'healthOff' }
-    if (healthStatus === null) return { kind: 'error' }
+    if (healthStatus === null) return { kind: isTrying ? 'loading' : 'error' }
     if (healthStatus === undefined || healthLink === null) return { kind: 'loading' }
     if (healthLink === 'unsupported') return { kind: 'unsupported' }
     if (healthLink === 'connected') return reading

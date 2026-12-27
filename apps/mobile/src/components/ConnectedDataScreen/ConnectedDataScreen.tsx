@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type Text, type ViewInstance } from 'react-native'
 import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import { noteConnectStepShown } from '../../connectStepReturn'
-import { spacing } from '../../consts'
+import { deletingLineDelayMs, spacing } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
-import { useConnectedData, useLeaveInFront, useOnboarding } from '../../hooks'
+import { useConnectedData, useDelayedFlag, useLeaveInFront, useOnboarding } from '../../hooks'
 import { MenuRow } from '../CardRow'
 import { AppText, DividedCard, LoadingLine, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { ConnectedItemRow } from './ConnectedItemRow'
@@ -32,6 +32,7 @@ export const ConnectedDataScreen = ({ onBack, onConnect, onHelp }: ConnectedData
   const isIos = platform === 'ios'
   const healthApp = t(isIos ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect')
   const { view, tryAgain } = useConnectedData()
+  const showsLoading = useDelayedFlag(view.kind === 'loading', deletingLineDelayMs)
   const { leave, openOnTop } = useLeaveInFront()
   const titleRef = useRef<ComponentRef<typeof Text>>(null)
   const helpRef = useRef<ViewInstance>(null)
@@ -66,7 +67,7 @@ export const ConnectedDataScreen = ({ onBack, onConnect, onHelp }: ConnectedData
       case 'healthOff':
         return null
       case 'loading':
-        return <LoadingLine testID="connectedData.state.loading" />
+        return showsLoading ? <LoadingLine testID="connectedData.state.loading" /> : null
       case 'error':
         return (
           <View>

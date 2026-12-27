@@ -8,6 +8,7 @@ import { AppState, Text, type AppStateStatus } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import ConnectedDataRoute from './app/connected-data/index'
 import { OnboardingProvider } from './components'
+import { deletingLineDelayMs } from './consts'
 import { openOnboardingRepository } from './healthConsent'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { createAccountServer, createSwitchableAuth } from './healthEraseTakeOverTestHarness'
@@ -84,10 +85,12 @@ const start = async ({ isSignedIn = true, isOffline = false, days = ['2026-12-10
   await storeHealthDecision(db)
   const phone = createHealthPhone('ios')
   const found = { days }
+  const reading = { isStuck: false }
+  const importFloor = () => (reading.isStuck ? new Promise<never>(() => undefined) : sync.healthImportFloor())
   const readSteps = jest.fn(async (range: { dateKeys: readonly string[] }) => range.dateKeys.map((date) => ({ date, steps: found.days.includes(date) ? 9000 : null })))
   const adapter = { ...phone.adapter, readDailySteps: readSteps, readSleepSegments: async () => [] }
   // As `createAppOnboardingServices` puts them together.
-  const services = createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(adapter, sync.healthImportFloor), healthImportFloor: sync.healthImportFloor })
+  const services = createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(adapter, importFloor), healthImportFloor: importFloor })
   const openStore = async () =>
     createOnboardingStore(openOnboardingRepository(db), {
       now: () => now,
@@ -118,7 +121,7 @@ const start = async ({ isSignedIn = true, isOffline = false, days = ['2026-12-10
     { initialUrl: '/connected-data' },
   )
   await settle()
-  return { sync, server, found, readSteps }
+  return { sync, server, found, reading, readSteps }
 }
 
 describe('offline', () => {
@@ -156,6 +159,18 @@ describe('"Delete my health information" while the page is open', () => {
     found.days = ['2026-12-10', '2026-12-13']
     await comeBack()
     expect(steps()).toHaveTextContent('StepsLatest data: today')
+  })
+
+  it('the older day goes before the new reading is there, also when that never ends', async () => {
+    const { sync, server, reading } = await start()
+    expect(steps()).toHaveTextContent('StepsLatest data: 10 December')
+    reading.isStuck = true
+    server.eraseFromAnotherPhone(new Date(2026, 11, 11, 9, 0).toISOString())
+    await act(async () => void (await sync.syncNow()))
+    await settle()
+    expect(screen.queryByText(/Latest data/)).toBeNull()
+    await act(async () => void (await jest.advanceTimersByTimeAsync(deletingLineDelayMs)))
+    expect(isShown('connectedData.state.loading')).toBe(true)
   })
 
   it.each([true, false])('on this phone, online: %s: the older day goes', async (isOnline) => {

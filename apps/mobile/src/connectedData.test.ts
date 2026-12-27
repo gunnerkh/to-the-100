@@ -1,4 +1,4 @@
-import type { HealthAdapter, HealthPermissionStatus, HealthPlatform } from '@tothe100/platform-health'
+import { requiredDataTypes, type HealthAdapter, type HealthPermissionStatus, type HealthPlatform } from '@tothe100/platform-health'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { connectedItems, itemsOn, readConnectedData, type ConnectedItem, type ConnectedItemId } from './connectedData'
 import { createFlooredHealthAdapter } from './healthImportFloor'
@@ -47,6 +47,11 @@ describe('the items', () => {
   // their permission and the texts that name them.
   it.each(['ios', 'android'] as const)('%s: only steps and sleep are on', (platform) => {
     expect(itemsOn(platform).map(({ id }) => id)).toEqual(['steps', 'sleep'])
+  })
+
+  // Otherwise the row would say "Off in Health Connect", or on iPhone the whole page "couldn't be loaded".
+  it.each(['ios', 'android'] as const)('%s: every item that is on is one the app asks for', (platform) => {
+    for (const { id } of itemsOn(platform)) expect(requiredDataTypes).toContain(id)
   })
 
   it.each([
