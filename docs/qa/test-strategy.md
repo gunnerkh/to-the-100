@@ -17,7 +17,7 @@ Owner: Malik (QA). Short version for the coming app work. The tooling choice mat
 
 **On GitHub:** since 27 Dec 2026 the four jobs in `.github/workflows/ci.yml` run again for every pull request: Typecheck and test, Database tests, Edge function tests, Sync and AI integration tests. Read their results before merging. GitHub doesn't block a merge on them; that setting is the founder's decision.
 
-**Locally** (decision 82 and T-SC1, T-SC2 in the [decisions log](../product/decisions-log.md); [status "How to work"](../process/status.md#how-to-work-in-this-repo)): before every merge, at the repo root, `CI=true pnpm -s turbo run lint typecheck test --force` runs all 40 tasks (lint, typecheck and test, plus the TODO owners check); a backend or sync PR also runs the three Docker jobs (pgTAP and `REQUIRE_DATABASE=1 bash scripts/test.sh`, the Deno edge tests, sync and AI integration). Commands and the paste-in-the-PR rule: [PR checklist](../process/pr-checklist.md#checks-and-sprint-rules).
+**Locally** (decision 82 and T-SC1, T-SC2 in the [decisions log](../product/decisions-log.md); [status "How to work"](../process/status.md#how-to-work-in-this-repo)): before every merge, at the repo root, `CI=true pnpm -s turbo run lint typecheck test --force` runs every task (lint, typecheck and test, plus the TODO owners check), and its result line goes in the PR; a backend or sync PR also runs the three Docker jobs (pgTAP and `REQUIRE_DATABASE=1 bash scripts/test.sh`, the Deno edge tests, sync and AI integration). Commands and the paste-in-the-PR rule: [PR checklist](../process/pr-checklist.md#checks-and-sprint-rules).
 
 ## 2. Edge cases every feature is tested against
 
@@ -27,7 +27,7 @@ No data; permission denied; Health Connect not installed; offline; first day; re
 
 | Change | Required before merge |
 |---|---|
-| Any PR | Local checks green on Node 22 (`CI=true pnpm -s turbo run lint typecheck test --force`, 40 tasks, result line in the PR); no new skipped or flaky tests (a `skip` needs an issue link and an owner); tests never weakened to make CI pass |
+| Any PR | Local checks green on Node 22 (`CI=true pnpm -s turbo run lint typecheck test --force`, result line in the PR); no new skipped or flaky tests (a `skip` needs an issue link and an owner); tests never weakened to make CI pass |
 | `core-*` logic | Vitest unit tests for the change; for `core-scoring`, the spec test cases in the [scoring spec](../scoring/scoring-spec.md#12-test-cases) added or updated in the same PR |
 | UI component or screen | RNTL tests for its states (loading, empty, error, offline, permission denied, first-time); screenshots at default and 200% text in EN, AZ pseudo and JA pseudo; light and dark |
 | Main flow (onboarding, check-in, snap/say, home, weekly review, paywall) | The matching Maestro flow in `apps/e2e` updated and run locally with `pnpm e2e` ([e2e guide](e2e.md)); new elements get test IDs that follow the [convention](e2e.md#3-test-id-convention); result noted in the PR |

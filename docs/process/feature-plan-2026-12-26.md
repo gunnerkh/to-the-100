@@ -92,8 +92,8 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 
 | PR | Work | Owner | Needs first |
 |---|---|---|---|
-| 2g | The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | Your yes: **given on 27 Dec** (decision 96). Seima: "Scoring updated" text |
-| 2h, new | Saved readings count in the score | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again |
+| 2g | The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | Your yes: **given on 27 Dec** (decision 96) |
+| 2h, new | Saved readings count in the score. A past day counts a reading only if it was measured and saved by that day | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again. It changes `scoreSnapshots.ts`, so the separate session is told first |
 | RF-211 | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao; Gunduz reviews | **Built early, with step 1** |
 | 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: after 2h |
 | 2i, new | Save the latest weight from the health app, on the phone and in the account; in the export and both deletions. Phone migration 23 and one new server column | Gunduz: storage, sync (1). Sulaman: phone, screens (1) | The weight reader from 2a. **When it is merged, we tell the separate session** (below) |
@@ -101,7 +101,7 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 | 2c | All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready |
 | 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c |
 | 2e | Connected data; "Check settings" comes back | Sulaman | Halimat: spec, about a day. 2a |
-| 2f | Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information" | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Halimat: screens. Dr. Fatima: words |
+| 2f | Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information". Needs a server migration, even if it reuses `setup_answers`: that table accepts only the alcohol answer and the main focus | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Halimat: screens. Dr. Fatima: words |
 
 **Pictures:** all readings, Connected data, alcohol questions. **At the same time:** Gunduz in the health readers, Sulaman in the screens, Hirao in the scoring. 2g and 2b are never in `core-scoring` at the same time.
 
@@ -227,7 +227,7 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 
 ## 4. Open findings
 
-Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-211. The places for RF-212 to RF-232 are my proposal of 27 December; Hirao hasn't checked them yet. RF-215 was already set for step 3.
+Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-211. Hirao checked the places for RF-212 to RF-232 on 27 December. RF-215 was already set for step 3.
 
 | When | Findings |
 |---|---|
@@ -240,9 +240,9 @@ Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-21
 | **After lab photos, before the full check ends** | RF-200 (Gunduz), with a phone migration |
 | **This week, no code in the app** | RF-202 leftovers: Hirao adds the decision to the F15 plan; Malik updates the walk-throughs and `docs/qa/e2e.md` |
 | **After the first lawyer files are sent** | RF-189 (Kataoka, Dr. Fatima): a short addition for the lawyers |
-| **With accounts and the server, before outsiders** | RF-159, RF-194, RF-195, RF-217, RF-224, RF-232 |
+| **With accounts and the server, before outsiders** | RF-159, RF-194, RF-195, RF-217, RF-220 (can replace a running quit plan at sign-in), RF-224, RF-230 (can stop sync completely), RF-232 |
 | **On real phones** | RF-185, RF-166, RF-163 |
-| **No fixed place** | RF-59 (waits for the native reviewer), RF-96 (package updates), RF-213, RF-216 (what is left), RF-220, RF-230. RF-229: before any screen can delete one day's check-in |
+| **No fixed place** | RF-59 (waits for the native reviewer), RF-96 (package updates), RF-213, RF-216 (what is left). RF-229: before any screen can delete one day's check-in |
 
 ## 5. What only you can decide
 
