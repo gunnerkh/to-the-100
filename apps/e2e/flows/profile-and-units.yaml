@@ -7,7 +7,7 @@
 #   - kg to lb and cm to ft and in: Me's row says so at once, and the height on Profile changes its unit (165 cm is 5 ft 5 in).
 #   - A height typed as 5 ft 6 in comes back as 5 ft 6 in. After a restart both answers and both units are still there.
 #   - Back to cm: 167.6 cm, converted and not tidied up.
-# kg and lb show here only as the choice: Profile has no weight yet (1e-2), so MT-ME-24 checks a weight by hand.
+# kg and lb show here only as the choice: MT-ME-24 checks a weight by hand.
 # The delete at the end is needed, not only a check: the units are in secure storage, which on iPhone outlives clearState and
 # a reinstall. Left behind, every flow after this one that types a height or a weight would do it in the wrong unit
 # (profileFlows.test.ts checks the order). If this flow stops half-way: "Delete my account" in Me by hand, or

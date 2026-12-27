@@ -25,8 +25,12 @@ const isComposed = (testId: string) =>
 describe('Profile flows', () => {
   const profileFlows = flows.filter((flow) => flow.tags.includes('profile'))
 
-  it('are profile-and-units.yaml and profile-tobacco.yaml, which run by default and need no seed', () => {
-    expect(profileFlows.map((flow) => flow.name).sort()).toEqual(['profile-and-units.yaml', 'profile-tobacco.yaml'])
+  const textOf = (name: string) => profileFlows.find((flow) => flow.name === name)?.text ?? ''
+  const row = (label: string, value: string) => `${label}, ${value}`
+  const { t } = createI18n({ language: 'en' })
+
+  it('run by default and need no seed', () => {
+    expect(profileFlows.map((flow) => flow.name).sort()).toEqual(['profile-and-units.yaml', 'profile-tobacco.yaml', 'profile-weights-alcohol.yaml'])
     expect(profileFlows.every((flow) => isRunnableByDefault(flow) && !needsSeedLink(flow))).toBe(true)
   })
 
@@ -35,10 +39,8 @@ describe('Profile flows', () => {
     expect([...new Set(ids)].filter((testId) => !isComposed(testId) && !appHasTestId(appIds, testId))).toEqual([])
   })
 
-  it('expects the strings from core-i18n', () => {
-    const { t } = createI18n({ language: 'en' })
-    const text = profileFlows.find((flow) => flow.name === 'profile-and-units.yaml')?.text ?? ''
-    const row = (label: string, value: string) => `${label}, ${value}`
+  it('profile-and-units.yaml expects the strings from core-i18n', () => {
+    const text = textOf('profile-and-units.yaml')
     const birthYear = t('onboarding.profile.birthYear')
     const height = t('onboarding.profile.height')
     const summary = (weightUnit: string, lengthUnit: string) => t('settings.language.summary', { language: 'English', weightUnit, lengthUnit })
@@ -56,14 +58,34 @@ describe('Profile flows', () => {
     expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
   })
 
-  it('tobacco: expects the strings from core-i18n, and shows the page without and with a running plan', () => {
-    const { t } = createI18n({ language: 'en' })
-    const text = profileFlows.find((flow) => flow.name === 'profile-tobacco.yaml')?.text ?? ''
-    const row = (value: string) => `${t('profile.tobacco.row')}, ${value}`
+  it('profile-weights-alcohol.yaml expects the strings from core-i18n', () => {
+    const text = textOf('profile-weights-alcohol.yaml')
+    const weight = t('onboarding.profile.weight')
+    const waist = t('pillar.body.waistToHeight.name')
+    const alcohol = t('term.pillar.alcohol')
+    const added = t('pillar.body.bmi.statusHidden', { date: '26 December' })
+    const kg = t('onboarding.profile.weightValue', { value: '73' })
     const expected = [
-      row(t('onboarding.tobacco.never')),
-      row(t('common.yes')),
-      row(t('home.areas.quitPlan')),
+      ...[weight, waist, alcohol].map((label) => t('profile.rowEmptyA11y', { label })),
+      ...[added, kg].map((value) => row(weight, value)),
+      ...[added, t('onboarding.profile.heightValue', { value: '90' })].map((value) => row(waist, value)),
+      row(alcohol, t('onboarding.alcohol.noOrRarely')),
+      row(alcohol, t('common.yes')),
+      t('pillar.detail.notAddedYet'),
+      t('profile.weights.deleteTitle'),
+      t('profile.weights.deleted'),
+      `${kg} · Saturday 26 December`,
+    ]
+    expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
+  })
+
+  it('profile-tobacco.yaml expects the strings from core-i18n, and shows the page without and with a running plan', () => {
+    const text = textOf('profile-tobacco.yaml')
+    const label = t('profile.tobacco.row')
+    const expected = [
+      row(label, t('onboarding.tobacco.never')),
+      row(label, t('common.yes')),
+      row(label, t('home.areas.quitPlan')),
       t('profile.tobacco.needAnswer'),
       t('profile.tobacco.planRunning'),
       t('profile.tobacco.quitting'),
@@ -111,7 +133,7 @@ describe('Profile and unit test IDs', () => {
   })
 
   it('every flow uses only listed ones', () => {
-    const own = /^((tabs\.)?me\.profile|me\.tobacco|profile\.edit|me\.language\.(weight|length))(\.|$)/
+    const own = /^((tabs\.)?me\.profile|me\.(weights|waists|tobacco|alcohol)|profile\.edit|me\.language\.(weight|length))(\.|$)/
     for (const flow of allFiles) {
       expect(extractTestIds(flow.text).filter((testId) => own.test(testId) && !listed.includes(testId)), flow.name).toEqual([])
     }

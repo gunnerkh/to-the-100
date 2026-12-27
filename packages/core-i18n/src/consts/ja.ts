@@ -809,6 +809,28 @@ export const ja: TranslationResource = {
     wheelchair: {
       row: '車いす',
     },
+    // Weights and waists (step 1, 1e-2). Seima, 26 Dec 2026, step1-strings.md rows 52 to 68 and 90. NEEDS NATIVE REVIEW (batch 27).
+    hideWeightHelper: '体重と腹囲は、これまでどおりスコアに使われます。数値が表示されないだけです。',
+    weights: {
+      add: '体重を追加',
+      fromSetup: 'はじめの設定で入力',
+      deleteA11y: '{date}の{value}を削除',
+      deleteHiddenA11y: '{date}の体重を削除',
+      deleteSetupA11y: 'はじめの設定で入力した{value}を削除',
+      deleteSetupHiddenA11y: 'はじめの設定で入力した体重を削除',
+      deleteTitle: 'この体重を削除しますか？',
+      deleteBody: 'この数値を除いて、スコアを計算しなおします。',
+      keep: '残しておく',
+      delete: '削除する',
+      deleted: '体重を削除しました。',
+      deleteError: '削除できませんでした。もう一度お試しください。',
+    },
+    waists: {
+      add: '腹囲を追加',
+      deleteHiddenA11y: '{date}の腹囲を削除',
+      deleteTitle: 'この腹囲を削除しますか？',
+      deleted: '腹囲を削除しました。',
+    },
     tobacco: {
       row: 'たばこ・ニコチン',
       planRunning: '禁煙プランは続いています。ここで変更しても、プランは止まりません。',
@@ -993,7 +1015,7 @@ export const ja: TranslationResource = {
       addHeight: '身長を追加してください。',
       why: '身長に対する腹囲と体重は、長い目で見た健康と関連しています。65歳からは、範囲が広くなります。',
       pointsHidden: '体重の数値を表示しない設定のため、点数は表示していません。',
-      bmi: { name: '体重と身長' },
+      bmi: { name: '体重と身長', statusHidden: '{date}に追加' },
       waistToHeight: { name: '腹囲', help: 'おへその高さで、お腹まわりを測ります' },
     },
     purpose: {

@@ -11,6 +11,7 @@ import {
 } from './consents'
 import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsentFacts'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
+import { deleteCopiedSetupWeightIn } from './periodicAnswersRepository'
 import { saveOnboardingProfileIn } from './profileRepository'
 import { applySetupChoicesIn, type SetupChoices } from './setupAnswersRepository'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase, WriteOptions } from './types'
@@ -29,6 +30,8 @@ type OnboardingStateRow = {
 export type SaveStateOptions = {
   unlessHealthErasedSince?: number
   setupChoices?: { choices: SetupChoices } & Pick<WriteOptions, 'newId' | 'deviceId'>
+  // The person deleted the weight from setup, and the state saved here is without it (`deleteCopiedSetupWeightIn`).
+  deletedSetupWeight?: { weightKg: number } & Pick<WriteOptions, 'deviceId'>
 }
 
 export type OnboardingRepository = {
@@ -90,7 +93,7 @@ export const createOnboardingRepository = (
     }
   },
 
-  saveState: (state, { unlessHealthErasedSince, setupChoices } = {}) =>
+  saveState: (state, { unlessHealthErasedSince, setupChoices, deletedSetupWeight } = {}) =>
     db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
       await transaction.run(
@@ -101,6 +104,10 @@ export const createOnboardingRepository = (
       )
       const options = setupChoices && { updatedAt: state.updatedAt, newId: setupChoices.newId, deviceId: setupChoices.deviceId }
       await applySetupChoicesIn(transaction, setupChoices?.choices ?? {}, options, onRecordChanged)
+      if (deletedSetupWeight && state.completedAt !== null) {
+        const { weightKg, deviceId } = deletedSetupWeight
+        await deleteCopiedSetupWeightIn(transaction, { weightKg, completedAt: state.completedAt }, { updatedAt: state.updatedAt, deviceId }, onRecordChanged)
+      }
     }),
 
   recordConsent: (consent) => recordConsentIn(db, consent, isHealthConsentOn),

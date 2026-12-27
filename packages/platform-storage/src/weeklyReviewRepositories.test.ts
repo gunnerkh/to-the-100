@@ -102,14 +102,14 @@ describe('periodic answers repository', () => {
 
   it('reads the newest live answer of a type, however old, and never a deleted one', async () => {
     const repository = createPeriodicAnswersRepository(db)
-    expect(await repository.latestAnswer('weight')).toBeNull()
+    expect(await repository.listAnswersOf(['weight'])).toEqual([])
     await repository.saveAnswer({ answerType: 'weight', answeredOn: '2024-01-10', value: 60, itemAnswers: null }, options())
     await repository.saveAnswer({ answerType: 'weight', answeredOn: '2025-01-10', value: 50, itemAnswers: null }, options())
     await repository.saveAnswer({ answerType: 'waist', answeredOn: '2026-11-29', value: 80, itemAnswers: null }, options())
-    const latest = await repository.latestAnswer('weight')
+    const [latest] = await repository.listAnswersOf(['weight'])
     expect(latest).toMatchObject({ answeredOn: '2025-01-10', value: 50 })
     await repository.deleteAnswer(latest!.id, options())
-    expect(await repository.latestAnswer('weight')).toMatchObject({ answeredOn: '2024-01-10', value: 60 })
+    expect((await repository.listAnswersOf(['weight']))[0]).toMatchObject({ answeredOn: '2024-01-10', value: 60 })
   })
 
   it('stores typed weight in kg (H4)', async () => {

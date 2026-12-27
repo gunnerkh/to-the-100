@@ -145,7 +145,16 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
     [readAgain, show],
   )
 
+  // After everything that is being saved.
+  const reload = useCallback((): Promise<void> => {
+    const next = localWrites.current.then(async () => {
+      if (storeRef.current) await readAgain(storeRef.current)
+    })
+    localWrites.current = next.catch(() => undefined)
+    return localWrites.current
+  }, [readAgain])
+
   const eraseCountNow = useCallback(() => eraseCount.current, [])
 
-  return { answers, answersRef, storeRef, localWrites, saveError: saveErrorNotice !== null, saveErrorNotice, commit, readStored, setStored, eraseCountNow }
+  return { answers, answersRef, storeRef, localWrites, saveError: saveErrorNotice !== null, saveErrorNotice, commit, readStored, setStored, reload, eraseCountNow }
 }

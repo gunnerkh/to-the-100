@@ -1,5 +1,4 @@
-// Test IDs of Me → Profile, its entry pages and the units in Me (docs/design/profile.md 8, language-and-units.md 9). Weight,
-// waist, hide weight and alcohol come with the rest of 1e-2.
+// Test IDs of Me → Profile, its entry pages and the units in Me (docs/design/profile.md 8, language-and-units.md 9).
 
 export const profileTestIds: readonly string[] = [
   'tabs.me.profile',
@@ -10,7 +9,16 @@ export const profileTestIds: readonly string[] = [
   'me.profile.sex',
   'me.profile.height',
   'me.profile.wheelchair',
+  'me.profile.weight',
+  'me.profile.waist',
+  'me.profile.hideWeight',
+  'me.profile.hideWeight.error',
   'me.profile.tobacco',
+  'me.profile.alcohol',
+  ...['me.weights', 'me.waists'].flatMap((list) =>
+    ['', '.back', '.empty', '.add', '.row0', '.row0.delete', '.row1', '.delete', '.delete.detail', '.delete.error', '.keep', '.confirm'].map((part) => `${list}${part}`),
+  ),
+  ...['', '.title', '.back', '.whyWeAsk', '.answer.yes', '.answer.noOrRarely', '.caution', '.message'].map((part) => `me.alcohol${part}`),
   ...['birthYear', 'height'].flatMap((field) => ['', '.back', '.field', '.save', '.clear', '.error'].map((part) => `profile.edit.${field}${part}`)),
   'profile.edit.height.field.inches',
   ...['sex', 'wheelchair'].flatMap((field) => ['', '.back', '.error'].map((part) => `profile.edit.${field}${part}`)),

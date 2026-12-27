@@ -36,7 +36,7 @@ const all: Held = { alcohol: 'yes', mainFocus: 'sleep', weightKg: 70.5, closePeo
 
 const stored = async () =>
   JSON.parse((await db.getFirst<{ answers: string }>('SELECT answers FROM onboarding_state'))?.answers ?? '{}') as ReturnType<typeof answersOf>
-const periodic = () => db.getAll('SELECT answer_type, answered_on, value FROM periodic_answers WHERE deleted = 0 ORDER BY answer_type')
+const periodic = () => db.getAll('SELECT answer_type, answered_on, value FROM periodic_answers WHERE deleted = 0 ORDER BY answer_type, answered_on')
 const outbox = () => db.getAll<{ table_name: string; operation: string }>('SELECT table_name, operation FROM sync_outbox ORDER BY sequence')
 const isCopied = async () => (await db.getFirst('SELECT 1 FROM sync_state WHERE key = ?', [setupAnswersCopiedKey])) !== null
 const fromAccount = (question: 'alcohol' | 'main_focus', answer: string) =>
@@ -83,7 +83,7 @@ describe('the one-time copy', () => {
     expect(await periodic()).toEqual([])
   })
 
-  it("keeps the account's answers and its newer weight, and clears the phone's old values all the same", async () => {
+  it("keeps the account's answers, adds the setup weight beside a newer one, and clears the phone's old values", async () => {
     await saveSetup(all)
     await fromAccount('alcohol', 'noOrRarely')
     await weightRow('newer', '2026-12-10', 68)
@@ -91,9 +91,30 @@ describe('the one-time copy', () => {
     expect(await createSetupAnswersRepository(db).load()).toEqual({ alcohol: 'noOrRarely', main_focus: 'sleep' })
     expect(await periodic()).toEqual([
       { answer_type: 'close_people', answered_on: '2026-12-01', value: 3 },
+      { answer_type: 'weight', answered_on: '2026-12-01', value: 70.5 },
       { answer_type: 'weight', answered_on: '2026-12-10', value: 68 },
     ])
     expect(await countHeldSetupAnswers(db)).toBe(0)
+    expect((await exportLocalData(db)).periodic_answers).toHaveLength(3)
+  })
+
+  it.each([70.5, 68])('a weight of %s kg already on the setup day: no second one', async (value) => {
+    await saveSetup({ weightKg: 70.5 })
+    await weightRow('same-day', '2026-12-01', value)
+    await weightRow('newer', '2026-12-10', 69)
+    await createSetupAnswersRepository(db).settleSetupAnswers(options())
+    expect(await periodic()).toEqual([
+      { answer_type: 'weight', answered_on: '2026-12-01', value },
+      { answer_type: 'weight', answered_on: '2026-12-10', value: 69 },
+    ])
+    expect(await countHeldSetupAnswers(db)).toBe(0)
+  })
+
+  it('close people: a newer answer in the account still takes the place of the one from setup', async () => {
+    await saveSetup({ closePeople: '3-5' })
+    await db.run("INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES ('newer', 'close_people', '2026-12-10', 1, ?)", [at])
+    await createSetupAnswersRepository(db).settleSetupAnswers(options())
+    expect(await periodic()).toEqual([{ answer_type: 'close_people', answered_on: '2026-12-10', value: 1 }])
   })
 
   it('adds the setup weight beside an older one', async () => {
@@ -103,12 +124,68 @@ describe('the one-time copy', () => {
     expect(await periodic()).toHaveLength(2)
   })
 
-  it('a weight deleted before the copy takes the setup weight with it, and leaves close people', async () => {
+  it('another weight deleted before the copy leaves the one from setup, which is copied as usual', async () => {
     await saveSetup(all)
-    await weightRow('typed', '2026-12-10', 68)
+    await weightRow('typed', '2026-12-10', 172)
     await createPeriodicAnswersRepository(db).deleteAnswer('typed', { updatedAt: at })
     await createSetupAnswersRepository(db).settleSetupAnswers(options())
+    expect(await periodic()).toEqual([
+      { answer_type: 'close_people', answered_on: '2026-12-01', value: 3 },
+      { answer_type: 'weight', answered_on: '2026-12-01', value: 70.5 },
+    ])
+  })
+
+  it('the same weight on the setup day, deleted before the copy, takes the one held from setup with it', async () => {
+    await saveSetup(all)
+    await weightRow('same', '2026-12-01', 70.5)
+    await createPeriodicAnswersRepository(db).deleteAnswer('same', { updatedAt: at })
+    await createSetupAnswersRepository(db).settleSetupAnswers(options())
     expect(await periodic()).toEqual([{ answer_type: 'close_people', answered_on: '2026-12-01', value: 3 }])
+  })
+
+  describe('the setup weight deleted by the person', () => {
+    // What the app saves: the answers without the weight, and which weight it was.
+    const deleteSetupWeight = () =>
+      createOnboardingRepository(db).saveState(
+        { currentStep: 'done', answers: JSON.stringify(answersOf({ ...all, weightKg: null })), completedAt: setupAt, updatedAt: at },
+        { deletedSetupWeight: { weightKg: 70.5, deviceId: 'phone-a' } },
+      )
+    const weights = async () => (await periodic()).filter((row) => (row as { answer_type: string }).answer_type === 'weight')
+
+    it('before the copy, with a newer weight in the account: only the newer one is left', async () => {
+      await saveSetup(all)
+      await weightRow('newer', '2026-12-10', 68)
+      await deleteSetupWeight()
+      await createSetupAnswersRepository(db).settleSetupAnswers(options())
+      expect(await weights()).toEqual([{ answer_type: 'weight', answered_on: '2026-12-10', value: 68 }])
+    })
+
+    it('before the copy: it is never copied, and close people is', async () => {
+      await saveSetup(all)
+      await deleteSetupWeight()
+      expect(await createSetupAnswersRepository(db).settleSetupAnswers(options())).toBe('copied')
+      expect(await periodic()).toEqual([{ answer_type: 'close_people', answered_on: '2026-12-01', value: 3 }])
+    })
+
+    it('after the copy: its row is deleted for the account, and no other weight', async () => {
+      await saveSetup(all)
+      await weightRow('older', '2026-11-10', 70.5)
+      await createSetupAnswersRepository(db).settleSetupAnswers(options())
+      await db.run('DELETE FROM sync_outbox')
+      await deleteSetupWeight()
+      expect(await weights()).toEqual([{ answer_type: 'weight', answered_on: '2026-11-10', value: 70.5 }])
+      expect(await outbox()).toEqual([{ table_name: 'periodic_answers', operation: 'update' }])
+      expect(await createSetupAnswersRepository(db).settleSetupAnswers(options())).toBe('none')
+      expect((await stored()).profile.weightKg).toBeNull()
+    })
+
+    it.each(['the copy first', 'the delete first'])('while the copy runs, %s: it is gone', async (first) => {
+      await saveSetup(all)
+      const copy = () => createSetupAnswersRepository(db).settleSetupAnswers(options())
+      await Promise.all(first === 'the copy first' ? [copy(), deleteSetupWeight()] : [deleteSetupWeight(), copy()])
+      expect(await weights()).toEqual([])
+      expect((await stored()).profile.weightKg).toBeNull()
+    })
   })
 
   it('does not copy "Not sure" for close people, but clears it', async () => {

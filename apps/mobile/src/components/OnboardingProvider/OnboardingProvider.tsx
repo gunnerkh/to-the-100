@@ -41,6 +41,7 @@ export const OnboardingLoadingView = () => {
 }
 
 // The database could not be opened (for example SQLCipher missing): say what happened and offer a retry.
+// `onRetry`: when it was other answers that couldn't be read.
 export const OnboardingStorageErrorView = ({ onRetry }: { onRetry?: () => void }) => {
   const { t } = useTranslation()
   const { retry } = useOnboarding()

@@ -215,6 +215,32 @@ describe('weekly review flow', () => {
     ])
   })
 
+  it.each([
+    ['2025-08-01', true],
+    [null, false],
+  ])('the quarterly review and a waist from %s: asked %s', async (waistDay, isAsked) => {
+    await renderReview({
+      ...known,
+      completedAt: new Date(2025, 6, 20, 10, 0).toISOString(),
+      seed: async (db) => {
+        await known.seed?.(db)
+        // The monthly questions, answered two weeks ago, would come instead: one extra block per review.
+        const answered = [['who5', '2026-11-15', 15], ['weight', '2026-11-15', 75], ...(waistDay ? [['waist', waistDay, 90]] : [])]
+        for (const [type, day, value] of answered) {
+          await db.run('INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES (?, ?, ?, ?, ?)', [`${type}`, `${type}`, `${day}`, Number(value), 't'])
+        }
+      },
+    })
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    const seen: string[] = []
+    while (!screen.queryByTestId('weeklyReview.focus')) {
+      for (const id of ['weeklyReview.groups', 'weeklyReview.waist']) if (screen.queryByTestId(id)) seen.push(id)
+      await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    }
+    // "Groups" shows that this is a quarterly review.
+    expect(seen).toEqual(['weeklyReview.groups', ...(isAsked ? ['weeklyReview.waist'] : [])])
+  })
+
   // Section 8 with an active quit plan (Halimat, #167): a Smoke-free focus finishes its week and is never carried on.
   describe('a Smoke-free focus this week', () => {
     // A former smoker: `cravingPlan` is theirs to keep (8.2).

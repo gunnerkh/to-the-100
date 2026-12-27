@@ -8,9 +8,12 @@ import {
   createOnboardingRepository,
   createPeriodicAnswersRepository,
   createProfileRepository,
+  createScoreSnapshotRepository,
+  createSetupAnswersRepository,
   createTobaccoRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
+  noteScoringAnswers,
   readHealthEraseCount,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -28,6 +31,7 @@ import { createFakeServices, safeAreaMetrics } from './onboardingTestHarness'
 import { createChangeSignal } from './changeSignal'
 import { createSavedReadingsStore } from './savedReadings'
 import { createQuitPlanStore } from './quitPlanStore'
+import { createScoreSnapshotStore } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 import { createWeeklyReviewStore } from './weeklyReviewStore'
 
@@ -55,20 +59,26 @@ export type AreasToAddSetup = {
   language?: 'en' | 'az' | 'ja'
   services?: Partial<OnboardingServices>
   seed?: (db: SqlDatabase) => Promise<void>
+  // A restart on this database: nothing is seeded, and `onboarding`, `consent` and `seed` are not read.
+  restartOn?: SqlDatabase
+  // The daily scores are stored, with the note of changed answers (RF-219), as in the app. Left out: none are.
+  storesScores?: boolean
 }
 
 // Areas to add on the app's own stores and database.
-export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = areasNow, language = 'en', services = {}, seed }: AreasToAddSetup = {}) => {
-  const db = await openTestDatabase()
-  const stored = { ...emptyAnswers, ...onboarding }
-  await createOnboardingRepository(db).saveState({ currentStep: 'save', answers: serializeAnswers(stored), completedAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z' })
-  await storeHealthDecision(db, { granted: consent })
+export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = areasNow, language = 'en', services = {}, seed, restartOn, storesScores = false }: AreasToAddSetup = {}) => {
+  const db = restartOn ?? (await openTestDatabase())
   const profile = createProfileRepository(db)
-  // The weight stays in the setup answers.
-  const { weightKg: _setupWeight, ...synced } = stored.profile
-  await profile.save(synced, { updatedAt: now.toISOString(), newId: newTestId })
-  await seed?.(db)
-  await db.run('DELETE FROM sync_outbox')
+  if (!restartOn) {
+    const stored = { ...emptyAnswers, ...onboarding }
+    await createOnboardingRepository(db).saveState({ currentStep: 'save', answers: serializeAnswers(stored), completedAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z' })
+    await storeHealthDecision(db, { granted: consent })
+    // The weight stays in the setup answers.
+    const { weightKg: _setupWeight, ...synced } = stored.profile
+    await profile.save(synced, { updatedAt: now.toISOString(), newId: newTestId })
+    await seed?.(db)
+    await db.run('DELETE FROM sync_outbox')
+  }
 
   const tobacco = createTobaccoRepository(db)
   const checkIns = createCheckInRepository(db)
@@ -84,6 +94,14 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     },
     { ...shared, healthEraseCount: await readEraseCount(), readHealthEraseCount: readEraseCount },
   )
+  const scoreSnapshots = storesScores
+    ? createScoreSnapshotStore(createScoreSnapshotRepository(db), {
+        now: () => now,
+        newId: newTestId,
+        noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
+      })
+    : undefined
+  const setupAnswers = createSetupAnswersRepository(db)
   const readings = createHealthNumbersRepository(db)
   const readingSettings = createHealthNumberSettingsRepository(db)
   const readingChanges = createChangeSignal()
@@ -96,13 +114,13 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
       <I18nextProvider i18n={i18n}>
         <OnboardingProvider
           openStore={async () =>
-            createOnboardingStore(onboardingRepository, { now: () => now, newId: newTestId, region: 'GB', language: () => language, profile, onProfileSaved: requestSync, readHealthEraseCount: readEraseCount })
+            createOnboardingStore(onboardingRepository, { now: () => now, newId: newTestId, region: 'GB', language: () => language, profile, setupAnswers, onProfileSaved: requestSync, readHealthEraseCount: readEraseCount })
           }
           services={fakeServices}
         >
           <WeeklyReviewProvider openStore={async () => weekly}>
             <QuitPlanProvider openStore={async () => createQuitPlanStore(tobacco, checkIns, { ...shared, onExternalChange: tobaccoChanges.subscribe })}>
-              <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId })}>
+              <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId, scoreSnapshots })}>
                 <SavedReadingsProvider openStore={async () => createSavedReadingsStore({ readings, settings: readingSettings }, { onExternalChange: readingChanges.subscribe })}>
                   {children}
                 </SavedReadingsProvider>

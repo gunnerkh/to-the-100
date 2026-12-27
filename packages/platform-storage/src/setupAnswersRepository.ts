@@ -1,6 +1,7 @@
-import { checkInDayFor, closePeopleValueFor, type ClosePeopleAnswer } from '@tothe100/core-scoring'
+import { closePeopleValueFor, type ClosePeopleAnswer } from '@tothe100/core-scoring'
 import { insertPeriodicAnswerIn } from './periodicAnswersRepository'
 import { setupAnswersCopiedKey, setupAnswerUnknownKey, setupAnswerValues, setupQuestions, type SetupQuestionId } from './setupAnswersKeys'
+import { setupDayIn } from './setupDay'
 import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -169,13 +170,6 @@ const isStorableWeight = (value: unknown): value is number => typeof value === '
 
 const isClosePeopleAnswer = (value: string | null): value is ClosePeopleAnswer => value !== null && closePeopleAnswers.includes(value)
 
-// The day setup finished, or the first check-in day when that isn't known; null when neither is. The app's `setupDayFor`.
-export const setupDayIn = async (transaction: SqlDatabase, completedAt: string): Promise<string | null> => {
-  const finished = new Date(completedAt)
-  if (!Number.isNaN(finished.getTime())) return checkInDayFor(finished)
-  return (await transaction.getFirst<{ day: string | null }>('SELECT min(day) AS day FROM checkins WHERE deleted = 0'))?.day ?? null
-}
-
 export const createSetupAnswersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): SetupAnswersRepository => ({
   ...createSyncedTable(db, spec),
 
@@ -208,8 +202,13 @@ export const createSetupAnswersRepository = (db: SqlDatabase, { onRecordChanged 
         }
         for (const { answerType, value } of dated) {
           if (setupDay === null) continue
-          const newer = await transaction.getFirst('SELECT 1 AS found FROM periodic_answers WHERE deleted = 0 AND answer_type = ? AND answered_on >= ?', [answerType, setupDay])
-          if (!newer) await insertPeriodicAnswerIn(transaction, { answerType, answeredOn: setupDay, value, itemAnswers: null }, options, onRecordChanged)
+          // Every weight is in the person's list and export, so a newer one doesn't replace the one from setup: only one on the
+          // same day does. The score uses the latest. For close people, shown nowhere as a list, a newer answer is enough.
+          const known = await transaction.getFirst(
+            `SELECT 1 AS found FROM periodic_answers WHERE deleted = 0 AND answer_type = ? AND answered_on ${answerType === 'weight' ? '=' : '>='} ?`,
+            [answerType, setupDay],
+          )
+          if (!known) await insertPeriodicAnswerIn(transaction, { answerType, answeredOn: setupDay, value, itemAnswers: null }, options, onRecordChanged)
         }
         await emptyHeldAnswers(transaction)
         await setState(transaction, setupAnswersCopiedKey)

@@ -808,6 +808,28 @@ export const az: TranslationResource = {
     wheelchair: {
       row: 'Əlil arabası',
     },
+    // Weights and waists (step 1, 1e-2). Seima, 26 Dec 2026, step1-strings.md rows 52 to 68 and 90. NEEDS NATIVE REVIEW (batch 27).
+    hideWeightHelper: 'Çəkiniz və bel ölçünüz yenə də balınızda nəzərə alınır. Sadəcə rəqəmlər göstərilmir.',
+    weights: {
+      add: 'Çəki əlavə edin',
+      fromSetup: 'Başlanğıcda əlavə olunub',
+      deleteA11y: 'Silin: {value}, {date}',
+      deleteHiddenA11y: 'Silin: çəki, {date}',
+      deleteSetupA11y: 'Silin: {value}, başlanğıcda əlavə olunub',
+      deleteSetupHiddenA11y: 'Silin: çəki, başlanğıcda əlavə olunub',
+      deleteTitle: 'Bu çəki silinsin?',
+      deleteBody: 'Balınız onsuz yenidən hesablanacaq.',
+      keep: 'Qalsın',
+      delete: 'Silin',
+      deleted: 'Çəki silindi.',
+      deleteError: 'Silmək alınmadı. Yenidən cəhd edin.',
+    },
+    waists: {
+      add: 'Bel ölçüsü əlavə edin',
+      deleteHiddenA11y: 'Silin: bel ölçüsü, {date}',
+      deleteTitle: 'Bu bel ölçüsü silinsin?',
+      deleted: 'Bel ölçüsü silindi.',
+    },
     tobacco: {
       row: 'Tütün və ya nikotin',
       planRunning: 'Tərk etmə planınız davam edir. Buradakı dəyişikliklər onu dayandırmır.',
@@ -992,7 +1014,7 @@ export const az: TranslationResource = {
       addHeight: 'Boyunuzu əlavə edin.',
       why: 'Boyunuza nisbətdə bel ölçünüz və çəkiniz uzunmüddətli sağlamlıqla əlaqəlidir. 65 yaşdan sonra aralıqlar daha genişdir.',
       pointsHidden: 'Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün xallar göstərilmir.',
-      bmi: { name: 'Çəki və boy' },
+      bmi: { name: 'Çəki və boy', statusHidden: 'Əlavə olunub: {date}' },
       waistToHeight: { name: 'Bel ölçüsü', help: 'Göbək səviyyəsində, belin ətrafından ölçülür' },
     },
     purpose: {

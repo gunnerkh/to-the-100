@@ -24,7 +24,8 @@ import { parseLocalState, type ReviewLocalState } from './weeklyReview'
 
 export type WeeklyReviewSnapshot = {
   weeks: WeeklyAnswersRecord[]
-  // Newest first. The newest weight is always here, however old: the low-weight protection uses it (compliance 6.3).
+  // Newest first. Every weight and waist is here, however old: Profile lists them, and the low-weight protection uses the
+  // last weight (compliance 6.3).
   periodic: PeriodicAnswerRecord[]
   focus: FocusRecord[]
   state: ReviewLocalState
@@ -44,6 +45,8 @@ export type WeeklyReviewStore = {
   saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, guard?: HealthEraseGuard) => Promise<void>
   markCompleted: (weekStart: string, guard?: HealthEraseGuard) => Promise<void>
   savePeriodic: (answer: PeriodicAnswer, guard?: HealthEraseGuard) => Promise<void>
+  // An answer saved since the last read has no id yet (''): it is the one of that type, day and value.
+  deletePeriodic: (answer: PeriodicAnswerRecord) => Promise<void>
   saveFocus: (focus: FocusInput, guard?: HealthEraseGuard) => Promise<void>
   saveState: (state: ReviewLocalState, guard?: HealthEraseGuard) => Promise<void>
   setTypicalDay: (typicalDay: TypicalDay) => Promise<void>
@@ -98,15 +101,17 @@ export const createWeeklyReviewStore = (
     healthEraseCount,
     readHealthEraseCount,
     load: async (today) => {
-      const [weeks, recent, lastWeight, focusRows, stored, typicalDay] = await Promise.all([
+      const [weeks, recent, measures, focusRows, stored, typicalDay] = await Promise.all([
         weeklyAnswers.listWeeks(addDays(today, -weeksBack), addDays(today, 7)),
         periodicAnswers.listAnswers(addDays(today, -periodicBack)),
-        periodicAnswers.latestAnswer('weight'),
+        periodicAnswers.listAnswersOf(['weight', 'waist']),
         focus.listFocus(addDays(today, -weeksBack), addDays(today, 14)),
         state.get(stateKey),
         state.getTypicalDay(),
       ])
-      const periodic = lastWeight === null || recent.some(({ id }) => id === lastWeight.id) ? recent : [...recent, lastWeight]
+      const recentIds = new Set(recent.map(({ id }) => id))
+      // The others are all older than the recent ones.
+      const periodic = [...recent, ...measures.filter(({ id }) => !recentIds.has(id))]
       return { weeks, periodic, focus: focusRows, state: parseLocalState(stored), typicalDay: isTypicalDay(typicalDay) ? typicalDay : null }
     },
     saveWeeklyAnswers: (weekStart, answers, guard) => andNotify(weeklyAnswers.saveAnswers(weekStart, answers, options(guard))),
@@ -115,6 +120,11 @@ export const createWeeklyReviewStore = (
       onEvent?.('weekly_review_completed')
     },
     savePeriodic: (answer, guard) => andNotify(periodicAnswers.saveAnswer(answer, options(guard))),
+    deletePeriodic: async (answer) => {
+      const isSame = ({ answeredOn, value }: PeriodicAnswerRecord) => answeredOn === answer.answeredOn && value === answer.value
+      const id = answer.id || (await periodicAnswers.listAnswersOf([answer.answerType])).find(isSame)?.id
+      if (id !== undefined) await andNotify(periodicAnswers.deleteAnswer(id, { updatedAt: now().toISOString(), deviceId }))
+    },
     saveFocus: (input, guard) => andNotify(focus.saveFocus(input, options(guard))),
     saveState: (next, guard) => state.set(stateKey, JSON.stringify(next), now().toISOString(), guard),
     setTypicalDay: (typicalDay) => state.setTypicalDay(typicalDay, now().toISOString()),

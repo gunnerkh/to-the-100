@@ -74,6 +74,12 @@ env:
       id: me.profile.tobacco
       text: 'Tobacco or nicotine, Yes'
     timeout: 5000
+# Tobacco is near the end of the page, and Back scrolls with it.
+- scrollUntilVisible:
+    element:
+      id: me.profile.back
+    direction: UP
+- waitForAnimationToEnd
 - tapOn:
     id: me.profile.back
 - extendedWaitUntil:

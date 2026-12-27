@@ -15,10 +15,12 @@ export type EntryFrameProps = {
   children: ReactNode
   // The primary button and the line above it.
   footer?: ReactNode
+  // The height of the footer while it stays at the bottom, the phone's own bar included.
+  onFooterHeight?: (height: number) => void
 }
 
 // One question with Back. The footer stays at the bottom, above the keyboard; from 150% text it scrolls with the rest.
-export const EntryFrame = ({ testID, backTestID = 'area.add.back', onBack, children, footer }: EntryFrameProps) => {
+export const EntryFrame = ({ testID, backTestID = 'area.add.back', onBack, children, footer, onFooterHeight }: EntryFrameProps) => {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const isFooterPinned = !doesFooterScroll(useWindowDimensions().fontScale)
@@ -34,7 +36,13 @@ export const EntryFrame = ({ testID, backTestID = 'area.add.back', onBack, child
   }, [onBack])
 
   const footerView = footer ? (
-    <View style={[styles.footer, { paddingBottom: bottom, borderColor: themeColors.divider, backgroundColor: themeColors.background }]}>{footer}</View>
+    <View
+      onLayout={isFooterPinned && onFooterHeight ? (event) => onFooterHeight(event.nativeEvent.layout.height) : undefined}
+      testID={`${testID}.footer`}
+      style={[styles.footer, { paddingBottom: bottom, borderColor: themeColors.divider, backgroundColor: themeColors.background }]}
+    >
+      {footer}
+    </View>
   ) : null
 
   return (

@@ -45,6 +45,9 @@ export const personalRoutes: readonly GatedRoute[] = [
   // Profile and one answer of it (profile.md 1): pushed, Back and the edge swipe save nothing.
   { name: 'profile/index' },
   { name: 'profile/[field]' },
+  { name: 'profile/weights' },
+  { name: 'profile/waists' },
+  { name: 'profile/alcohol' },
   // The app's language (language-and-units.md 5): pushed, Back and the edge swipe go to Me.
   { name: 'language' },
   // Help and contact (other-screens, 1f): pushed, Back and the edge swipe go to Me.

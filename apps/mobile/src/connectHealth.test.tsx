@@ -23,7 +23,7 @@ import { NextStepCard } from './components/AreaDetailScreen/NextStepCard'
 import { WhatCountsSection } from './components/AreaDetailScreen/WhatCountsSection'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createHealthPhone, type HealthPhone } from './healthPhoneTestHarness'
-import { AppLockContext, type AppLockContextValue } from './hooks'
+import { AppLockContext, WeeklyReviewContext, type AppLockContextValue, type WeeklyReviewContextValue } from './hooks'
 import { expectEndFlushLink } from './linkTestHarness'
 import { parseAnswers, type HealthConnection } from './onboardingAnswers'
 
@@ -44,6 +44,13 @@ jest.mock('./aiConsentServices', () => ({ appAiConsentGate: () => mockGate }))
 jest.mock('./exportServices', () => ({ createAppExportMyData: () => jest.fn() }))
 jest.mock('./snapServices', () => ({ isAppAiReadingAvailable: () => false }))
 jest.mock('./onboardingServices', () => ({ appAccountGate: () => undefined, canSignIn: () => false, isSignedIn: async () => false, openAppSync: async () => null }))
+
+// Profile lists weights and waists, which are read by the weekly review: here there are none.
+const ProfileWithNoMeasures = () => (
+  <WeeklyReviewContext.Provider value={{ status: 'ready', data: { periodic: [] } } as unknown as WeeklyReviewContextValue}>
+    <ProfileRoute />
+  </WeeklyReviewContext.Provider>
+)
 
 const noAppLock: AppLockContextValue = {
   snapshot: initialAppLockSnapshot,
@@ -135,7 +142,7 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
       'health-consent': HealthConsentRoute,
       country: CountryRoute,
       language: LanguageRoute,
-      'profile/index': ProfileRoute,
+      'profile/index': ProfileWithNoMeasures,
       'how-score-works': ScoreInfoRoute,
       'why-score-moved': WhyScoreMovedRoute,
     },

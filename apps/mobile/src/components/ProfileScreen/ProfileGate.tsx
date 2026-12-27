@@ -1,24 +1,36 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useOnboarding, useQuitPlan, useThemeColors } from '../../hooks'
+import { useOnboarding, useQuitPlan, useThemeColors, useWeeklyReview } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
 
 export type ProfileGateProps = {
-  // The tobacco answer has its own read; without the health agreement it isn't shown.
+  // Weights and waists, and the tobacco answer, have their own reads. Without the health agreement they aren't shown.
+  hasMeasures?: boolean
   hasTobacco?: boolean
   children: ReactNode
 }
 
 // Profile's screens show the stored answers: nothing of them before those are read.
-export const ProfileGate = ({ hasTobacco = false, children }: ProfileGateProps) => {
+export const ProfileGate = ({ hasMeasures = false, hasTobacco = false, children }: ProfileGateProps) => {
   const { status, healthConsent } = useOnboarding()
+  const weekly = useWeeklyReview()
   const quitPlan = useQuitPlan()
-  const themeColors = useThemeColors()
+  // Once read, a later read of the weights doesn't take the screen away: a window may be open on it (AppModal).
+  const [wereMeasuresRead, setMeasuresRead] = useState(false)
+  const isHealthOn = canCalculateScore(healthConsent)
+  const areMeasuresRead = status === 'ready' && (weekly.status === 'ready' || !isHealthOn)
+  if (areMeasuresRead && !wereMeasuresRead) setMeasuresRead(true)
+
   if (status === 'error') return <OnboardingStorageErrorView />
-  const isTobaccoUnread = hasTobacco && canCalculateScore(healthConsent) && !quitPlan.isRead
-  if (isTobaccoUnread && quitPlan.status === 'error') return <OnboardingStorageErrorView onRetry={quitPlan.retry} />
-  if (status !== 'loading' && !isTobaccoUnread) return children
+  if (status === 'loading') return <Loading />
+  if (hasMeasures && !areMeasuresRead && !wereMeasuresRead) return weekly.status === 'error' ? <OnboardingStorageErrorView onRetry={weekly.retry} /> : <Loading />
+  if (hasTobacco && isHealthOn && !quitPlan.isRead) return quitPlan.status === 'error' ? <OnboardingStorageErrorView onRetry={quitPlan.retry} /> : <Loading />
+  return children
+}
+
+const Loading = () => {
+  const themeColors = useThemeColors()
   return (
     <View testID="me.profile.loading" style={[styles.loading, { backgroundColor: themeColors.background }]}>
       <ActivityIndicator color={themeColors.accent} />

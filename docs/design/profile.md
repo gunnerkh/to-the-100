@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build**, 26 Dec 2026 (Halimat), with Hirao's review and Dr. Fatima's second round. Texts: [texts.md](step1-2026-12-26/texts.md), signed except one line (7.4). **The Alcohol row waits for Hirao's score rule** (7.4) |
+| Status | **1.0 for build**, 26 Dec 2026 (Halimat), with Hirao's review and Dr. Fatima's second round. Texts: [texts.md](step1-2026-12-26/texts.md), signed except one line (7.4). The score rule for the Alcohol row is in the app (RF-211, 7.4). **Built (1e-2, 27 Dec 2026):** weights and waists, "Hide my weight numbers", Alcohol and Tobacco; walked through on the iPhone simulator, not on a real phone |
 | Drawings | [screens-2.html](step1-2026-12-26/screens-2.html) 6, 8, 9 and 10 |
 | Rules | [Dr. Fatima's step 1 rulings, 3 and 5](../compliance/step1-rulings-2026-12-26.md#3-profile). The limits and signed words are there and are not repeated here |
 | Not in step 1 | Name, main focus, your why, typical day |
@@ -34,7 +34,7 @@
 | Answers not read yet | A small spinner, no rows. If they can't be read: setup's own page with "Try again" (`onboarding.storageError.title`) |
 | Nothing added | "—" at the end of the row. Never 0, never a guess, no "add this" |
 | Weights shown | The number with its unit, no date: "72 kg" |
-| Weights hidden | Weight and Waist show **"Added {date}"** (`pillar.body.bmi.statusHidden`, one key for both, signed), for example "Added 15 November", with the year when it isn't this year. The latest weight is the one from setup: **"From setup"** (`profile.weights.fromSetup`). From the phone's health app (step 2): the date alone. None: "—" |
+| Weights hidden | Weight and Waist show **"Added {date}"** (`pillar.body.bmi.statusHidden`, one key for both, signed), for example "Added 15 November", with the year when it isn't this year. The latest weight is the one from setup and it isn't copied to the account yet (6): **"From setup"** (`profile.weights.fromSetup`). From the phone's health app (step 2): the date alone. None: "—" |
 | Last weight too old to count | "—"; the old one is still in the list |
 | Health information off, paused or never answered | Cards 2 and 3 and Wheelchair are left out. Birth year, sex and height stay. No line about it: Privacy and data on Me is the place to turn it on |
 | Not saved | The old value stays; "That wasn't saved. Try again." (`common.saveError`) on the screen where it happened, read aloud |
@@ -45,7 +45,7 @@ After each change the score and the low-BMI rule for Body ideas are worked out a
 
 ## 3. Large text (from 150%, checked at 195%)
 
-- **At every text size:** when label and value don't fit on one line with 12 pt between them, the value goes under its label, start-aligned, and may wrap there. Only that row changes. Label and value are never cut or squeezed into two narrow columns. The Azerbaijani Alcohol row ("Spirtli içkilər", "Xeyr və ya nadirən") does this at 100%.
+- **At every text size:** when label and value don't fit on one line with 12 pt between them, the value goes under its label, start-aligned, and may wrap there. Only that row changes. Label and value are never cut or squeezed into two narrow columns. The Azerbaijani Alcohol row ("Spirtli içkilər", "Xeyr və ya nadirən") does this at 100% on narrow phones; on an iPhone 17 it fits (picture, 27 Dec).
 - From 150% the value goes under its label in every row; the arrow stays at the end, in the middle of the row's height. The switch stays beside the first line of its label.
 - Field and unit stay on one line; the kg / lb choice stacks. The Save button scrolls with the page.
 - Windows scroll inside themselves. Both buttons stay reachable, stacked.
@@ -115,12 +115,18 @@ One check in the code serves setup, Profile, `/add/weight`, `/add/height`, `/add
 
 Weight opens a list, newest first, with primary **"Add weight"** (`/add/weight`). With nothing in it: "Not added yet" (`pillar.detail.notAddedYet`) and the same button.
 
-- Row: number, date under it, text link "Delete". The one from setup says "From setup". Weights hidden: the date only.
+- Row: number, date under it, text link "Delete". One from setup that isn't copied to the account yet says "From setup" (below). Weights hidden: the date only.
 - No change since last time, no arrow, no chart, no colour (ruling 3.5).
-- **Delete window:** title "Delete this weight?"; the weight and its date on one line, so the person sees which one goes (hidden: the date only); the signed text; **primary "Keep it", then outline "Delete"**, as in Health numbers (ruling 3.5).
-- After: "Weight deleted." (signed). If it fails: the signed line in the window, and the window stays open.
+- **Delete window:** title "Delete this weight?"; the weight and its date on one line, so the person sees which one goes (hidden: the date only; not copied yet: "From setup" in place of the date); the signed text; **primary "Keep it", then outline "Delete"**, as in Health numbers (ruling 3.5).
+- After: "Weight deleted." (signed), above "Add weight" and never over it; from 150% text, where the button scrolls, above the phone's own bar (Halimat, 27 Dec 2026). If it fails: the signed line in the window, and the window stays open.
 - Waist: the same screen with "waist measurement" and "Add waist measurement".
-- **Two phones:** weights and waists added after setup are deleted on the person's other phones too. **The weight from setup is only on the phone where it was typed**, so "From setup" shows only there and deleting it changes only that phone. The app says nothing about other phones.
+- **The weight from setup** (27 Dec 2026, corrects the first version: it is no longer only on the phone where it was typed). With the health agreement it is copied to the account once, as a weight dated the day setup was finished ([setup answers, 6](../architecture/rf210-answers-sync.md#6-texts)).
+  - **Copied:** it is a weight like the others. It shows its date, the same on every phone. Nothing in the data says it came from setup, and nothing has to.
+  - **Not copied yet** (for example no sync since setup): "From setup", in the place its date gives it in the list. This is the case the label in [ruling 3.5](../compliance/step1-rulings-2026-12-26.md#3-profile) is for.
+  - The same weight never shows twice, also not in the moment of the copy.
+  - **Deleted before the copy, it is never copied afterwards**, also when the copy is running at that moment or the agreement is given again. Deleted after it, it goes from the account, also from a screen that still said "From setup".
+  - Deleting another weight leaves it alone.
+- **Two phones:** every weight and waist in the account, the one from setup too, is deleted on the person's other phones. The app says nothing about other phones.
 
 ## 7. Tobacco and alcohol (approved by Dr. Fatima, ruling 5)
 
@@ -198,7 +204,7 @@ What the person sees in that time:
 
 - An answer can be changed but not cleared on its own. "Delete my health information" removes them.
 - With no answer yet, the row opens the same screen with nothing ticked.
-- **Two phones:** the number a day stays on the phone where it was given; a second phone keeps its own, or shows none. Nothing in the app may say that it follows the person. The other tobacco answers and the quit plan sync, and so does the alcohol answer since RF-210 (26 Dec 2026).
+- **Two phones** (27 Dec 2026, corrects the first version): with the health agreement the alcohol answer is in the account, and the newest one shows on every phone ([setup answers](../architecture/rf210-answers-sync.md)). The number a day stays on the phone where it was given: a second phone keeps its own, or shows "—", and nothing in the app may say that it follows the person. The other tobacco answers and the quit plan do sync.
 
 **As built, tobacco (27 Dec 2026, Gunduz).** `ProfileTobaccoEntry.tsx`, with the questions of setup and `/add/tobacco`; what a Save writes is in `tobaccoEdit.ts`.
 
@@ -225,7 +231,7 @@ What the person sees in that time:
 
 `onboarding.profile.birthYear`, `.height`, `.weight` and `.hideWeight` on their own are text keys, so they can't be test IDs: hence `.group` and `.switch`.
 
-**Profile.** Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, `me.profile.loading` while the answers are read, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry screen `profile.edit.<field>` with `.back` and `.error`; birth year and height also `.field`, `.save`, `.clear`, and `profile.edit.height.field.inches`; sex `profile.edit.sex.answer.female`, `.male`, `.preferNotToSay`; wheelchair `profile.edit.wheelchair.answer.yes`, `.no`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). List `me.weights`, `me.weights.add`, `me.weights.row<n>.delete`; window `me.weights.delete`, `.keep`, `.confirm`. Tobacco `me.tobacco` with `.back`, `.save`, `.error`, and the IDs of setup's question under it (`.answer.<answer>`, `.stopped.<time>`, `.type.<product>`, `.perDay.increase`, `.smokeAtHome.yes`); with a plan running also `.openPlan` and `.newDate`; alcohol `me.alcohol.answer.yes`, `.noOrRarely`.
+**Profile.** Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, `me.profile.loading` while the answers are read, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry screen `profile.edit.<field>` with `.back` and `.error`; birth year and height also `.field`, `.save`, `.clear`, and `profile.edit.height.field.inches`; sex `profile.edit.sex.answer.female`, `.male`, `.preferNotToSay`; wheelchair `profile.edit.wheelchair.answer.yes`, `.no`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). Switch line `me.profile.hideWeight.error`. List `me.weights`, `.back`, `.empty`, `.add`, `.row<n>`, `.row<n>.delete`, `.footer`; window `me.weights.delete`, its line `me.weights.delete.detail` and `.delete.error`, buttons `me.weights.keep`, `me.weights.confirm`; waists the same with `me.waists`. Alcohol `me.alcohol`, `.title`, `.back`, `.whyWeAsk`, `.answer.yes`, `.answer.noOrRarely`, `.caution`, `.message`. Tobacco `me.tobacco` with `.back`, `.save`, `.error`, and the IDs of setup's question under it (`.answer.<answer>`, `.stopped.<time>`, `.type.<product>`, `.perDay.increase`, `.smokeAtHome.yes`); with a plan running also `.openPlan` and `.newDate`.
 
 ## 9. Tests (Malik)
 
@@ -234,7 +240,7 @@ What the person sees in that time:
 3. "Change it": the field still has 172. Change to 72: saved, no question.
 4. Turning 18 this year: the age question; "No": the line, nothing stored, not in the export.
 5. Hide on: no weight or waist number in Profile, the lists, both windows, `/add/*`, the review, Body, or anything VoiceOver says.
-6. Delete the newest weight: the score uses the one before. Delete the last one: Body is "—", never 0. Gone from a new export. A weight added after setup is gone from the second phone too; the setup weight is only tested on its own phone.
+6. Delete the newest weight: the score uses the one before. Delete the last one: Body is "—", never 0. Gone from a new export, and from the second phone too, the one from setup included. A setup weight deleted before the first sync never appears on a second phone.
 7. Clear the height: the row is "—" and Body asks for a height.
 8. Quit plan on day 12, vape only, add cigarettes: still day 12, same quit date, smoker words. The screen says "What are you quitting?" and shows the new-date line; no status question and no "how many a day". On the quit date itself: "how many a day" shows, the new-date line doesn't.
 9. No plan, "I used to" → "Yes" → Save: Smoke-free shows "Start a quit plan".

@@ -30,6 +30,10 @@ export type WeeklyReviewContextValue = {
   answerWeek: (weekStart: string, answers: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => Promise<boolean>
   // Resolves true once stored; false when it could not be saved, or was typed before a health erase and is dropped.
   savePeriodic: (answer: PeriodicAnswer, typedAtEraseCount?: number) => Promise<boolean>
+  // Deletes one weight or waist here and in the account, and reads the answers again. False: it is still there.
+  deletePeriodic: (answer: PeriodicAnswerRecord) => Promise<boolean>
+  // Reads the stored answers again, after a change made outside this hook.
+  reload: () => Promise<void>
   // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one.
   answerItem: (answer: ItemAnswer) => void
   saveFocus: (focus: FocusInput) => Promise<void>
@@ -85,6 +89,9 @@ const mergePeriodic = (records: readonly PeriodicAnswerRecord[], answer: Periodi
   ...records.filter((record) => !(record.answerType === answer.answerType && record.answeredOn === answer.answeredOn)),
 ]
 
+const isSameRecord = (a: PeriodicAnswerRecord, b: PeriodicAnswerRecord) =>
+  a.id !== '' && b.id !== '' ? a.id === b.id : a.answerType === b.answerType && a.answeredOn === b.answeredOn && a.value === b.value
+
 const mergeFocus = (records: readonly FocusRecord[], focus: FocusInput, now: string) =>
   [...records.filter((record) => record.weekStart !== focus.weekStart), { id: '', ...focus, updatedAt: now }].sort((a, b) =>
     a.weekStart.localeCompare(b.weekStart),
@@ -105,6 +112,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     commit,
     readStored,
     setStored,
+    reload,
     eraseCountNow,
   } = useStoredAnswers<WeeklyReviewStore, WeeklyReviewSnapshot>({ initial: emptySnapshot, read: loadToday })
   const [attempt, setAttempt] = useState(0)
@@ -234,6 +242,21 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     [commit, nowIso],
   )
 
+  const deletePeriodic = useCallback(
+    async (answer: PeriodicAnswerRecord) => {
+      const isDeleted = await commit({
+        apply: (current) => {
+          const periodic = current.periodic.filter((record) => !isSameRecord(record, answer))
+          return periodic.length === current.periodic.length ? current : { ...current, periodic }
+        },
+        save: (store) => store.deletePeriodic(answer),
+      }).catch(() => false)
+      if (isDeleted) await reload()
+      return isDeleted
+    },
+    [commit, reload],
+  )
+
   const answerItem = useCallback(
     (answer: ItemAnswer) => {
       const now = nowIso()
@@ -325,7 +348,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   }, [retryReviewDays])
 
   return useMemo(
-    () => ({ status: shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry }),
-    [shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry],
+    () => ({ status: shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, deletePeriodic, reload, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry }),
+    [shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, deletePeriodic, reload, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry],
   )
 }

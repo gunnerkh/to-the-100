@@ -1,43 +1,56 @@
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { spacing } from '../../consts'
-import { useLeaveOnce, useOnboarding, useQuitPlan, useThemeColors, useUnits } from '../../hooks'
+import { useEntrySave, useLeaveOnce, useMeasureList, useOnboarding, useQuitPlan, useThemeColors, useUnits, type MeasureList } from '../../hooks'
+import { localeFor } from '../../locale'
+import { measureDay, type ListedMeasure } from '../../measureList'
 import { measureText, measureUnitFor, typedFrom } from '../../measureUnits'
 import { canCalculateScore } from '../../onboardingFlow'
-import type { ProfilePage } from '../../profileFields'
-import { AppText, DividedCard } from '../OnboardingParts'
+import type { ProfileRowId } from '../../profileFields'
+import { EntryStatus } from '../AreasToAddScreen'
+import { AppText, DividedCard, ToggleRow } from '../OnboardingParts'
+import { alcoholOptions } from '../OnboardingSteps'
 import { TopBar } from '../TopBar'
-import { sexLabelKeys, tobaccoLabelKeys } from './consts'
+import { measureListKeys, sexLabelKeys, tobaccoLabelKeys } from './consts'
 import { ProfileGate } from './ProfileGate'
 import { ProfileRow } from './ProfileRow'
 
 export type ProfileScreenProps = {
   onBack: () => void
-  onOpen: (field: ProfilePage) => void
+  onOpen: (row: ProfileRowId) => void
 }
 
-// Me → Profile (docs/design/profile.md 1): the first card and tobacco. The rest comes with 1e-2.
+// Me → Profile (docs/design/profile.md 1). The second and third card only with the health agreement (profile 2).
 export const ProfileScreen = (props: ProfileScreenProps) => (
-  <ProfileGate hasTobacco>
-    <ProfileCard {...props} />
+  <ProfileGate hasMeasures hasTobacco>
+    <ProfileCards {...props} />
   </ProfileGate>
 )
 
-const ProfileCard = ({ onBack, onOpen }: ProfileScreenProps) => {
+const ProfileCards = ({ onBack, onOpen }: ProfileScreenProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const leave = useLeaveOnce()
-  const { answers, healthConsent } = useOnboarding()
-  const lengthUnit = measureUnitFor('height', useUnits())
-  const { birthYear, sex, heightCm, wheelchair } = answers.profile
+  const { answers, healthConsent, services, editProfile } = useOnboarding()
   const { row: tobacco } = useQuitPlan()
-  const rowRefs = useRef<Partial<Record<ProfilePage, ViewInstance | null>>>({})
-  const opened = useRef<ProfilePage | null>(null)
+  const units = useUnits()
+  const lengthUnit = measureUnitFor('height', units)
+  const weights = useMeasureList('weight')
+  const waists = useMeasureList('waist')
+  const { message, show, clear } = useEntrySave()
+  // The switch at the tap, before it is stored.
+  const [chosenHide, setChosenHide] = useState<boolean | null>(null)
+  const hideTaps = useRef(0)
+  const { birthYear, sex, heightCm, wheelchair } = answers.profile
+  const hideWeight = chosenHide ?? answers.profile.hideWeight
+  const isHealthOn = canCalculateScore(healthConsent)
+  const rowRefs = useRef<Partial<Record<ProfileRowId, ViewInstance | null>>>({})
+  const opened = useRef<ProfileRowId | null>(null)
 
   // Back from an entry screen: its row gets the screen reader's focus.
   useFocusEffect(
@@ -50,7 +63,29 @@ const ProfileCard = ({ onBack, onOpen }: ProfileScreenProps) => {
     }, []),
   )
 
-  const row = (field: ProfilePage, label: string, value: string | null) => (
+  // The latest one that still counts (profile 2): the number, or with weights hidden when it was added.
+  const measureValue = (kind: ListedMeasure, { current, today }: MeasureList): string | null => {
+    if (current === null) return null
+    const unit = measureUnitFor(kind, units)
+    if (!hideWeight) return measureText(t, typedFrom(current.value, unit, i18n.language), unit, i18n.language)
+    if (current.day === null) return t('profile.weights.fromSetup')
+    return t('pillar.body.bmi.statusHidden', { date: measureDay(current.day, today, localeFor(i18n.language, services.region)) })
+  }
+
+  // At once, both ways, with no question. Taps are saved in order; the last one decides what shows.
+  const saveHide = async (isHidden: boolean) => {
+    const tap = (hideTaps.current += 1)
+    clear()
+    setChosenHide(isHidden)
+    const isSaved = await editProfile({ hideWeight: isHidden })
+    if (tap !== hideTaps.current) return
+    setChosenHide(null)
+    if (!isSaved) show(t('common.saveError'))
+  }
+
+  const alcoholOption = alcoholOptions.find(({ value }) => value === answers.alcohol)
+
+  const row = (field: ProfileRowId, label: string, value: string | null) => (
     <ProfileRow
       key={field}
       ref={(view) => {
@@ -78,12 +113,32 @@ const ProfileCard = ({ onBack, onOpen }: ProfileScreenProps) => {
           {row('sex', t('onboarding.profile.sex'), sex === null ? null : t(sexLabelKeys[sex]))}
           {row('height', t('onboarding.profile.height'), heightCm === null ? null : measureText(t, typedFrom(heightCm, lengthUnit, i18n.language), lengthUnit, i18n.language))}
           {/* Without the health agreement only birth year, sex and height are asked (profile 2). */}
-          {canCalculateScore(healthConsent)
+          {isHealthOn
             ? row('wheelchair', t('profile.wheelchair.row'), wheelchair === null ? null : t(wheelchair ? 'common.yes' : 'common.no'))
             : null}
         </DividedCard>
-        {canCalculateScore(healthConsent) ? (
-          <DividedCard>{row('tobacco', t('profile.tobacco.row'), tobacco === null ? null : t(tobaccoLabelKeys[tobacco.status]))}</DividedCard>
+        {isHealthOn ? (
+          <>
+            <DividedCard>
+              {row('weight', t(measureListKeys.weight.title), measureValue('weight', weights))}
+              {row('waist', t(measureListKeys.waist.title), measureValue('waist', waists))}
+              <View style={styles.hideWeight}>
+                <ToggleRow
+                  label={t('onboarding.profile.hideWeight')}
+                  value={hideWeight}
+                  onChange={saveHide}
+                  accessibilityHint={t('profile.hideWeightHelper')}
+                  testID="me.profile.hideWeight"
+                />
+                <AppText variant="secondary">{t('profile.hideWeightHelper')}</AppText>
+                <EntryStatus message={message} testID="me.profile.hideWeight.error" />
+              </View>
+            </DividedCard>
+            <DividedCard>
+              {row('tobacco', t('profile.tobacco.row'), tobacco === null ? null : t(tobaccoLabelKeys[tobacco.status]))}
+              {row('alcohol', t('term.pillar.alcohol'), alcoholOption ? t(alcoholOption.labelKey) : null)}
+            </DividedCard>
+          </>
         ) : null}
       </ScrollView>
     </View>
@@ -93,6 +148,10 @@ const ProfileCard = ({ onBack, onOpen }: ProfileScreenProps) => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  hideWeight: {
+    gap: spacing.item / 2,
+    paddingVertical: spacing.item,
   },
   content: {
     paddingHorizontal: spacing.screenPadding,
