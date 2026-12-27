@@ -32,6 +32,7 @@ import type {
   SleepSegment,
   SleepSegmentKind,
   WorkoutKind,
+  WorkoutReadOptions,
 } from './types'
 import { startedFrom, toWorkouts } from './workouts'
 
@@ -203,9 +204,9 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     }
   }
 
-  const readWorkouts = async (range: LocalDayRange, since?: Date | null) => {
+  const readWorkouts = async (range: LocalDayRange, { maxMinutes, since }: WorkoutReadOptions) => {
     const records = await readAllRecords(healthConnectRecordTypes.workouts, range.start, range.end)
-    return toWorkouts(startedFrom(records.map(toRecordedWorkout), since), range)
+    return toWorkouts(startedFrom(records.map(toRecordedWorkout), since), range, maxMinutes)
   }
 
   const readWeights = async (range: LocalDayRange) => {

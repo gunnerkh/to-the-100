@@ -65,12 +65,12 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
       const fromFloor: LocalDayRange = { ...range, start: since }
       return adapter.readDataSources(fromFloor, dataTypes)
     },
-    readWorkouts: async (range) => {
+    readWorkouts: async (range, options) => {
       const current = await floor()
       if (!current.canReadHealth) return []
       const since = sinceOf(current)
       if (since && since.getTime() >= range.end.getTime()) return []
-      const workouts = await adapter.readWorkouts(range, since)
+      const workouts = await adapter.readWorkouts(range, { ...options, since })
       return since ? workouts.filter(({ start }) => start.getTime() >= since.getTime()) : workouts
     },
     readWeights: async (range) => {

@@ -145,6 +145,7 @@ describe('createHealthKitAdapter reads', () => {
 })
 
 describe('createHealthKitAdapter workouts and weight', () => {
+  const maxMinutes = 480
   const from = (bundleIdentifier: string) => ({ source: { name: 'Sam', bundleIdentifier } })
 
   it('counts a workout from the watch and the phone once, with the minutes without pauses', async () => {
@@ -153,11 +154,11 @@ describe('createHealthKitAdapter workouts and weight', () => {
       { startDate: new Date(2026, 10, 2, 8, 5), endDate: new Date(2026, 10, 2, 8, 55), duration: { unit: 's', quantity: 3000 }, workoutActivityType: 3000, sourceRevision: from('com.example.run') },
     ])
 
-    const workouts = await createHealthKitAdapter(openAppSettings).readWorkouts(range)
+    const workouts = await createHealthKitAdapter(openAppSettings).readWorkouts(range, { maxMinutes })
 
     expect(healthKit.queryWorkoutSamples).toHaveBeenCalledWith({ limit: 0, ascending: true, filter: { date: { startDate: range.start, endDate: range.end } } })
     expect(workouts).toEqual([
-      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 50, kind: 'walking', strengthMinutes: 0, sourceIds: ['com.apple.health.watch', 'com.example.run'] },
+      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 50, active: null, kind: 'walking', strengthMinutes: 0, strengthActive: [], sourceIds: ['com.apple.health.watch', 'com.example.run'] },
     ])
   })
 
@@ -186,7 +187,7 @@ describe('createHealthKitAdapter workouts and weight', () => {
     })
     healthKit.queryWorkoutSamples.mockResolvedValue([part(82, 0, 90, 'watch'), part(53, 0, 20, 'app'), part(83, 20, 25, 'app'), part(52, 60, 90, 'app')])
 
-    expect(await createHealthKitAdapter(openAppSettings).readWorkouts(range)).toMatchObject([{ minutes: 90, kind: 'sport' }])
+    expect(await createHealthKitAdapter(openAppSettings).readWorkouts(range, { maxMinutes })).toMatchObject([{ minutes: 90, kind: 'sport' }])
   })
 
   describe('recordings on 2 November, in minutes after 08:00', () => {
@@ -202,12 +203,12 @@ describe('createHealthKitAdapter workouts and weight', () => {
     const event = (type: number, minute: number) => ({ type, startDate: at(minute), endDate: at(minute) })
     const read = async (samples: ReturnType<typeof sample>[], since?: Date) => {
       healthKit.queryWorkoutSamples.mockResolvedValue(samples)
-      return createHealthKitAdapter(openAppSettings).readWorkouts(range, since)
+      return createHealthKitAdapter(openAppSettings).readWorkouts(range, { maxMinutes, since })
     }
 
     it('from the floor on: a deleted recording leaves nothing in the workout that started after it', async () => {
       expect(await read([sample(50, -5, 45, 'gym'), sample(52, 5, 65, 'watch')], at(0))).toEqual([
-        { date: '2026-11-02', start: at(5), end: at(65), minutes: 60, kind: 'walking', strengthMinutes: 0, sourceIds: ['watch'] },
+        { date: '2026-11-02', start: at(5), end: at(65), minutes: 60, active: [{ start: at(5).getTime(), end: at(65).getTime() }], kind: 'walking', strengthMinutes: 0, strengthActive: [], sourceIds: ['watch'] },
       ])
     })
 
@@ -225,6 +226,14 @@ describe('createHealthKitAdapter workouts and weight', () => {
     ])('two apps recorded the same weights with the same pause: it stays out (%s)', async (_name, events) => {
       const workouts = await read([sample(3000, 0, 60, 'watch'), sample(50, 20, 40, 'gym', 14, events), sample(50, 20, 40, 'copy', 14, events)])
       expect(workouts).toMatchObject([{ minutes: 60, strengthMinutes: 14 }])
+    })
+
+    it('a forgotten recording of more than 8 hours is left out, the walk inside it stays', async () => {
+      expect(await read([sample(50, 0, 600, 'watch'), sample(52, 100, 145, 'phone')])).toMatchObject([{ minutes: 45, kind: 'walking', strengthMinutes: 0, sourceIds: ['phone'] }])
+    })
+
+    it('a pause is not part of the 8 hours', async () => {
+      expect(await read([sample(52, 0, 600, 'watch', 480)])).toMatchObject([{ minutes: 480, active: null }])
     })
 
     it('two apps recorded different parts of the same weights: together, without the pause', async () => {

@@ -545,9 +545,9 @@ describe('gateHealthAdapter', () => {
     await gate.refresh()
     const readWorkouts = jest.fn<ReturnType<HealthAdapter['readWorkouts']>, Parameters<HealthAdapter['readWorkouts']>>(async () => [])
     const health = gateHealthAdapter(adapterWith({ readWorkouts }), gate.run)
-    const since = new Date(0)
-    await health.readWorkouts(range, since)
-    expect(readWorkouts).toHaveBeenCalledWith(range, since)
+    const options = { maxMinutes: 480, since: new Date(0) }
+    await health.readWorkouts(range, options)
+    expect(readWorkouts).toHaveBeenCalledWith(range, options)
     expect(await health.readProfileDetails()).toEqual(profile)
   })
 
@@ -558,7 +558,7 @@ describe('gateHealthAdapter', () => {
     await expect(health.readDailySteps(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readSleepSegments(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readDataSources(range)).rejects.toBeInstanceOf(AccountGateClosedError)
-    await expect(health.readWorkouts(range)).rejects.toBeInstanceOf(AccountGateClosedError)
+    await expect(health.readWorkouts(range, { maxMinutes: 480 })).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readWeights(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readProfileDetails()).rejects.toBeInstanceOf(AccountGateClosedError)
   })

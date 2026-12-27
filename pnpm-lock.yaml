@@ -371,6 +371,10 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/platform-health:
+    dependencies:
+      '@tothe100/core-scoring':
+        specifier: workspace:*
+        version: link:../core-scoring
     devDependencies:
       '@kingstinct/react-native-healthkit':
         specifier: ^16.2.0

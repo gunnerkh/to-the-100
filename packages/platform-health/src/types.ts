@@ -1,4 +1,7 @@
+import type { WorkoutKind } from '@tothe100/core-scoring'
 import type { Interval } from './intervals'
+
+export type { WorkoutKind }
 
 export type HealthPlatform = 'ios' | 'android'
 
@@ -64,24 +67,6 @@ export type SleepNight = {
   sourceIds: readonly string[]
 }
 
-export type WorkoutKind =
-  | 'strength'
-  | 'walking'
-  | 'running'
-  | 'hiking'
-  | 'cycling'
-  | 'swimming'
-  | 'rowing'
-  | 'elliptical'
-  | 'stairs'
-  | 'interval'
-  | 'dance'
-  | 'sport'
-  | 'wheelchair'
-  // Yoga, Pilates, stretching, tai chi, breathing, warming up and cooling down.
-  | 'gentle'
-  | 'other'
-
 // One workout as one app or device recorded it. The same workout can have several of these.
 export type RecordedWorkout = {
   start: Date
@@ -101,10 +86,24 @@ export type Workout = {
   start: Date
   end: Date
   minutes: number
+  // When it was going on, without the pauses, oldest first. null: the pauses aren't known. Only for the calculation on the
+  // phone: never saved or sent.
+  active: readonly Interval[] | null
   kind: WorkoutKind
   // Time in its strength recordings, whatever `kind` is: weights inside a longer "other" workout. At most `minutes`.
   strengthMinutes: number
+  // When the strength was, oldest first. Real times, so a part can lie in a pause of `active`, before `start` or after
+  // `end`, and all parts can be more than `strengthMinutes`: a gym app recorded while the watch was paused or not started
+  // yet. Empty: no strength. null: the pauses of a strength recording aren't known.
+  strengthActive: readonly Interval[] | null
   sourceIds: readonly string[]
+}
+
+export type WorkoutReadOptions = {
+  // A recording with more minutes than this was forgotten and is left out: `workoutMaxMinutes` of the scoring config.
+  maxMinutes: number
+  // Recordings that started earlier are left out (the Health import floor, after a deletion).
+  since?: Date | null
 }
 
 export type RecordedWeight = {
@@ -165,10 +164,10 @@ export type HealthAdapter = {
   readDataSources: (range: LocalDayRange, dataTypes?: readonly HealthDataType[]) => Promise<HealthDataSources>
   /**
    * The three below need permissions that `requestPermissions` doesn't ask for yet. Without the permission they reject.
-   * Workouts that started in the range, each once also when several devices recorded it. `since`: recordings that started
-   * earlier are left out before recordings are put together (the Health import floor, after a deletion).
+   * Workouts that started in the range, each once also when several devices recorded it. What the options leave out is
+   * gone before recordings are put together.
    */
-  readWorkouts: (range: LocalDayRange, since?: Date | null) => Promise<Workout[]>
+  readWorkouts: (range: LocalDayRange, options: WorkoutReadOptions) => Promise<Workout[]>
   /** The last weight of each day that has one, oldest first. */
   readWeights: (range: LocalDayRange) => Promise<DailyWeight[]>
   /** `details`: only these are read, the others are null. Left out: all. Android has only the height. */
