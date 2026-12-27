@@ -10,7 +10,6 @@ import {
 } from '@tothe100/core-scoring'
 import type { Level, PillarId, ScoreResult, ScoringConfig, ScoringInput, TobaccoStatus as ScoringTobaccoStatus, TobaccoUse } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
-import { areasToAddConfig } from './consts'
 import type { MainFocus, OnboardingAnswers, TobaccoAnswers, TobaccoStatus } from './onboardingAnswers'
 
 // Steps and sleep from the 30-day import. The rolling windows are core-scoring rules; this only reads
@@ -101,9 +100,10 @@ export const minimumAreasForNumber = currentScoringConfig.minPillarsForScore
 export const missingAreasForNumber = (result: ScoreResult): number =>
   Math.max(0, minimumAreasForNumber - result.measuredCount)
 
-// One answer measures these areas at once. The others need more days, or a second week.
+// One answer measures these areas at once. The others need more days, or a second week; a health reading counts only when
+// it is in the doctor's target range (RF-193), so it is never promised.
 export const countsAtOnce = (pillar: PillarId): boolean =>
-  pillar === 'smokeFree' || pillar === 'familyFriends' || pillar === 'body' || pillar === 'purpose' || (pillar === 'healthNumbers' && areasToAddConfig.readingsCount)
+  pillar === 'smokeFree' || pillar === 'familyFriends' || pillar === 'body' || pillar === 'purpose'
 
 /**
  * The number in "add {missing} more", or null when that would not be true: fewer than that many areas are left that one

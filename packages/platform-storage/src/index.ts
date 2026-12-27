@@ -49,6 +49,7 @@ export {
   syncStateMarkClasses,
 } from './healthErase'
 export { lastAppOpenDayKey, readLastAppOpenDay, storeLastAppOpenDay } from './appOpenMark'
+export { isScoreNumberGone, noteScoreNumber } from './scoreNumberGoneMark'
 export { clearHealthEmptyLoads, healthEmptyLoadsKey, readHealthEmptyLoads, recordHealthEmptyLoad } from './healthEmptyLoads'
 export type { HealthEmptyLoads } from './healthEmptyLoads'
 export { noteScoringAnswers, scoringAnswerNames } from './scoringAnswers'

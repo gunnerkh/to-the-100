@@ -46,6 +46,7 @@ const sourcesFor = (records: CheckInRecord[]): DayScoringSources => ({
   weekly: null,
   quitPlan: null,
   tobaccoRow: null,
+  readings: null,
   setupDay: '2026-11-20',
 })
 

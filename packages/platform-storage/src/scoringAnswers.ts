@@ -9,7 +9,7 @@ import type { SqlDatabase } from './types'
 // One JSON value in `sync_state`: on this phone only, never queued or sent. Its class is `health` in
 // `syncStateMarkClasses`, so "Delete my health information" removes it, and every wipe deletes it with the database.
 
-export const scoringAnswerNames = ['birthYear', 'sex', 'heightCm', 'wheelchair', 'alcohol', 'tobacco', 'setupWeight', 'setupClosePeople'] as const
+export const scoringAnswerNames = ['birthYear', 'sex', 'heightCm', 'wheelchair', 'alcohol', 'tobacco', 'setupWeight', 'setupClosePeople', 'bloodSugarLeftOut'] as const
 
 export type ScoringAnswerName = (typeof scoringAnswerNames)[number]
 
@@ -42,6 +42,9 @@ const lastWriteQueries: Readonly<Partial<Record<ScoringAnswerName, string>>> = {
   wheelchair: profileWrite,
   alcohol: "SELECT updated_at FROM setup_answers WHERE question = 'alcohol' AND deleted = 0",
   tobacco: 'SELECT updated_at FROM tobacco WHERE deleted = 0',
+  // Left out has its own day. Turned back on has none; the row also holds the units, so a later change of a unit can
+  // only make the day later, as for the profile.
+  bloodSugarLeftOut: 'SELECT updated_at, blood_sugar_left_out_on AS answered_on FROM health_number_settings WHERE deleted = 0',
 }
 
 // The one-time copy moves these to dated answers (setupAnswersRepository.ts): gone from the setup answers is then no change.
@@ -68,14 +71,18 @@ const parsed = (stored: string | undefined): AnswerNotes => {
 const readState = async (db: SqlDatabase, key: string): Promise<string | undefined> =>
   (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [key]))?.value
 
+const noLaterThan = (day: string, writtenOn: string | null): string | null => (writtenOn !== null && writtenOn > day ? day : writtenOn)
+
 const lastWriteDay = async (db: SqlDatabase, name: ScoringAnswerName): Promise<string | null> => {
   const query = lastWriteQueries[name]
-  const row = query === undefined ? null : await db.getFirst<{ updated_at: string }>(query)
+  const row = query === undefined ? null : await db.getFirst<{ updated_at: string; answered_on?: string | null }>(query)
+  const answeredOn = row?.answered_on ?? null
   const writtenAt = new Date(row?.updated_at ?? '')
-  return Number.isNaN(writtenAt.getTime()) ? null : checkInDayFor(writtenAt)
+  if (Number.isNaN(writtenAt.getTime())) return answeredOn
+  // An answer given after midnight can have the new calendar date: it belongs to the check-in day of its write.
+  const writtenOn = checkInDayFor(writtenAt)
+  return answeredOn === null ? writtenOn : noLaterThan(writtenOn, answeredOn)
 }
-
-const noLaterThan = (day: string, writtenOn: string | null): string | null => (writtenOn !== null && writtenOn > day ? day : writtenOn)
 
 /** Notes the answers as they are now, and returns the day each last changed. */
 export const noteScoringAnswers = async (

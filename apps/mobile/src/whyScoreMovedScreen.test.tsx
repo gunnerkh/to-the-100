@@ -349,7 +349,7 @@ const answers: OnboardingAnswers = { ...emptyAnswers, alcohol: 'yes', ...onboard
 const seeded: CheckInRecord[] = Array.from({ length: 40 }, (_, index) =>
   checkInRecord(addDays(today, index - 39), { mood: 2 + (index % 4), drinks: index % 3, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }),
 )
-const sources: DayScoringSources = { answers, records: seeded, country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null, setupDay: '2026-11-20' }
+const sources: DayScoringSources = { answers, records: seeded, country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null, readings: null, setupDay: '2026-11-20' }
 const todayScore = scoreForDay(today, sources)
 const reviewDayScore = scoreForDay(reviewDay, sources)
 

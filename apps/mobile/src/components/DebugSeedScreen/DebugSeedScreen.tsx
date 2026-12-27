@@ -19,7 +19,7 @@ import {
   seedWaitingReviewDayFor,
 } from '../../debugSeed'
 import type { DevClock } from '../../devClock'
-import { useCheckIn, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
+import { useCheckIn, useOnboarding, useOptionalQuitPlan, useSavedReadings, useThemeColors } from '../../hooks'
 import type { OnboardingAnswers, ProfileAnswers } from '../../onboardingAnswers'
 import { scoringQuitPlanFor, tobaccoRowFromOnboarding, type TobaccoRowValues } from '../../quitPlan'
 import type { QuitPlanStore } from '../../quitPlanStore'
@@ -78,6 +78,7 @@ export const DebugSeedScreen = ({
   const { completed, completedAt, update, recordHealthConsent, services, retry: reloadOnboarding } = onboarding
   // Home's scoring sources (Health, weekly answers, quit plan, tobacco row), read when today's score is worked out.
   const { retry, scoringSources } = checkIn
+  const readingsEraseCount = useSavedReadings()?.readings.healthEraseCount
   const quitPlan = useOptionalQuitPlan()
   const reloadQuitPlan = quitPlan?.retry
   // The tobacco row is read before the seed starts, so the live sources hold it (no quit plan provider: nothing to read).
@@ -143,6 +144,8 @@ export const DebugSeedScreen = ({
         }
       }
       const store = await openCheckInStore()
+      // As in the app's score writer: no row from data a health erase has deleted since (RF-131).
+      const eraseCounts = [await store.readHealthEraseCount?.(), readingsEraseCount].filter((count): count is number => count !== undefined)
       for (const record of seedRecordsFor(scenario, today, now)) {
         await store.saveAnswers(record.day, record.answers)
         if (record.doneAt) await store.setDoneAt(record.day, record.doneAt)
@@ -163,7 +166,7 @@ export const DebugSeedScreen = ({
         const waitingDay = seedWaitingReviewDayFor(scenario, today)
         if (waitingDay) checkWaitingReviewDay(waitingDay, (await store.scoreSnapshots.rowFor(waitingDay)) !== null, await sourcesFor(waitingDay))
         const row = seedTrendRowFor(scenario, today, await sourcesFor(today))
-        if (row) await store.scoreSnapshots.save(row.day, row.result)
+        if (row) await store.scoreSnapshots.save(row.day, row.result, { unlessHealthErasedSince: eraseCounts.length > 0 ? Math.min(...eraseCounts) : undefined })
       }
       // Reload from the database, so Home shows exactly what is stored. A moved clock or onboarding day reloads
       // onboarding too. retry() reads the check-in day again from the moved clock, so the check-in loads for the new today

@@ -204,6 +204,7 @@ Route `/why-score-moved` (`app/why-score-moved.tsx`), deep link `tothe100://why-
 | `progress.moved.noNumber` | When your score shows a number, you'll see here what moved it. | N | — |
 | `progress.moved.newArea` | Now counted in your score: {area}. | C (signed, #424; AZ/JA checked, section 8) | PZ |
 | `scoreInfo.change.paused` | Not counted in your score right now: {area}. This area counts again once there's recent data for it. | C (signed, #424; AZ/JA checked, section 8) | PZ, LEN |
+| `scoreInfo.change.pausedHealthNumbers` | Not counted in your score right now: {area}. | C (Health numbers only; signed by Dr. Fatima, 27 Dec 2026; AZ/JA are the first sentence of the row above) | PZ, LEN |
 
 Reused (**E**): `home.score.trendUp`, `.trendSame`, `.trendDown`, `.updated`, `.baseline`, `.waiting.*`, `.building`, `.off`, `.loadingA11yLabel`, `home.score.a11y.*`, `scoreInfo.whatChanged`, `scoreInfo.change.updated`, `scoreChanges.<version>.<n>`, `scoreInfo.title`, `scoreInfo.footer`, `common.back`, `term.pillar.*`.
 

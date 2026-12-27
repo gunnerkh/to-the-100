@@ -32,7 +32,7 @@ const seeded: CheckInRecord[] = Array.from({ length: 40 }, (_, index) => {
   const day = addDays(today, index - 39)
   return checkInRecord(day, { mood: 2 + (index % 4), drinks: index % 3, goodGroups: ['vegetables', 'fruit'], limitAnswer: false })
 })
-const sources: DayScoringSources = { answers, records: seeded, country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null, setupDay: '2026-11-20' }
+const sources: DayScoringSources = { answers, records: seeded, country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null, readings: null, setupDay: '2026-11-20' }
 const todayScore = scoreForDay(today, sources)
 const reviewDayScore = scoreForDay(reviewDay, sources)
 
@@ -106,10 +106,11 @@ describe('What changed this week from the daily score rows', () => {
 
     const section = screen.getByTestId('scoreInfo.section.whatChanged')
     expect(section).toHaveTextContent(
-      'What changed this week' + 'Now counted in your score: Food.' + 'Not counted in your score right now: Health numbers. This area counts again once there\'s recent data for it.',
+      'What changed this week' + 'Now counted in your score: Food.' + 'Not counted in your score right now: Health numbers.',
     )
     expect(screen.getByTestId('scoreInfo.screen.change.added.food')).toHaveTextContent('Now counted in your score: Food.')
-    expect(screen.getByTestId('scoreInfo.screen.change.paused.healthNumbers')).toBeTruthy()
+    // The whole line: no "counts again once there's recent data" for Health numbers.
+    expect(screen.getByTestId('scoreInfo.screen.change.paused.healthNumbers')).toHaveTextContent(/^Not counted in your score right now: Health numbers\.$/)
     // Never a warning word.
     expect(section).not.toHaveTextContent(/dropped|lost|expired/i)
   })

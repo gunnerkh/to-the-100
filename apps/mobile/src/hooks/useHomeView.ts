@@ -16,6 +16,8 @@ import { useLastAppOpenDay, type LastAppOpen } from './useLastAppOpenDay'
 import { useOnboarding } from './useOnboarding'
 import { useReviewDays } from './useReviewDays'
 import { useReviewToday } from './useReviewToday'
+import { useSavedReadings } from './useSavedReadings'
+import { areReadingsNeededForNumber } from './useScoreLoadError'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 
 export type FocusView =
@@ -103,6 +105,7 @@ export const useHomeView = (): HomeData => {
   const { answers, completedAt, services, healthConsent } = useOnboarding()
   const checkIn = useCheckIn()
   const { fontScale } = useWindowDimensions()
+  const savedReadings = useSavedReadings()
   const isOffline = useIsOffline()
   const weekly = useOptionalWeeklyReview()
   const reviewDays = useReviewDays()
@@ -119,11 +122,13 @@ export const useHomeView = (): HomeData => {
 
   // While today's score loads (a stored score may show, RF-119), the baseline start and the weekly score are not read yet:
   // they wait too, so the stored score's line waits instead of showing a baseline day or the waiting line.
-  const isScoreReady = checkIn.score.status === 'ready'
+  // It loads too while a failed read of the health readings may be what is missing for a number (`useScoreLoadError`).
+  const score = areReadingsNeededForNumber(checkIn.score, savedReadings) ? ({ status: 'loading' } as const) : checkIn.score
+  const isScoreReady = score.status === 'ready'
   const view = homeViewFor(
     {
       now,
-      score: checkIn.score,
+      score,
       // Build spec 3.4: the last stored score at once on a cold start (RF-119).
       storedScore: checkIn.storedScore,
       // Baseline day 1 (score display rules, definitions; `baselineStartDayFor`): the onboarding day, or after an erase
