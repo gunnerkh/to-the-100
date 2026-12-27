@@ -306,7 +306,18 @@ Same route, `/health-numbers/[id]`, but **one page**, no "1 of 2": its numbers a
   Plain body text, 8 pt apart, the same look at every value: no colour, icon, box, bold, link or announcement, and **no call button** (it would stand on every reading of today). The urgent line is on the first screen, also at 200% on 360 x 800. The lines are nowhere else: not in the list, on the area page, on Home or in a notification.
 - **Back** without saving: nothing changed closes at once; a new or changed answer shows "Discard your changes?" (`healthNumbers.edit.discardTitle`).
 - **Delete window:** "Delete this reading?", body "This deletes the reading in this app, on all your phones. It isn't deleted from the health app it came from. The app won't copy it again. Your score may change." (`healthNumbers.delete.bodyHealthApp`), "Keep it" (primary) and "Delete" (outline). Then as for a typed reading (7): toast, error line, back to where it came from.
-- **It goes while the page is open** (deleted or replaced on another phone, or replaced by a newer import): if it was deleted, close with "This reading was deleted." (`healthNumbers.edit.gone`). **A newer import never replaces the reading that is open on this phone;** it waits until the page closes, so an answer being given isn't lost.
+- **A newer import on this phone waits** while an unanswered reading is open, and runs again when the page closes, so an answer being given isn't lost (Hirao, Q-H8). Deletions, "Delete my health information" and turning the health agreement off never wait.
+- **The reading goes while the page is open** (Halimat, 27 Dec 2026):
+
+  | What happened | What the person sees |
+  |---|---|
+  | **Replaced by a newer reading from another phone** (only an unanswered one can be) | The page closes at once to where it came from, **with no message**: "This reading was deleted." would be wrong. The newer reading stands there, with its question if its numbers are on this phone and it has no answer. Screen reader focus goes to that reading. A chosen but unsaved answer is not kept and **never moved to the newer reading**: it was given for another number |
+  | Deleted, in our app or in the health app | The page closes with "This reading was deleted." (`healthNumbers.edit.gone`) |
+  | "Delete my health information", or the agreement turned off | Closes to Home, no message (3) |
+
+  - An open delete window or "Discard your changes?" closes with the page. If Save or Delete was tapped just as the reading was replaced, the same happens: no "Reading saved." or "Reading deleted.", because neither is true.
+  - **How the app tells them apart:** replaced = the open reading had no answer, its tombstone has no `measured_at`, and a newer blood pressure is saved. Everything else is a deletion. The check runs after the whole pull is saved, so the newer reading is already there.
+  - Known limit, accepted: the person has to answer again, for the newer reading. It takes another phone syncing in the same moment, and a message would explain more than it helps. No new text.
 - Large text: one column, the page scrolls; the numbers and the safety lines come first, then the question. Screen reader order as in the table; the title is announced on opening, the number is read as "131 over 84 millimetres of mercury".
 
 ## 8. Lab report photo (part 3)
@@ -486,7 +497,7 @@ Reused (exist): `pillar.healthNumbers.*.name`, `.nameInSentence`, `.targetRange`
 
 ### 11.1 Texts for 2d and 2b
 
-**Signed by Dr. Fatima, 27 Dec 2026** ([rulings of 27 Dec, 8](../compliance/rulings-2026-12-27.md)). Seima translates them now.
+**Signed by Dr. Fatima, 27 Dec 2026** ([rulings of 27 Dec, 8](../compliance/rulings-2026-12-27.md)). Azerbaijani and Japanese: [Seima's file](../localisation/step2-2d-strings.md), rows 1 to 7. Meaning approved by Dr. Fatima, with longer Azerbaijani for rows 7 and 10; the native review comes next.
 
 | Key | English | Where |
 |---|---|---|
@@ -498,7 +509,7 @@ Reused (exist): `pillar.healthNumbers.*.name`, `.nameInSentence`, `.targetRange`
 | `healthNumbers.when.nextMonthA11y` | Next month | Read aloud only, right arrow |
 | `healthNumbers.when.chooseMonthA11y` | {month}. Choose month and year | Read aloud only, the month name ("September 2025. Choose month and year") |
 
-**Signed already:** `healthNumbers.list.notAnswered`, `.numbersElsewhere`, the 2b `.helper` and `healthNumbers.delete.bodyHealthApp` (27 Dec 2026; Azerbaijani and Japanese are in Seima's Connected data file, rows 37 to 40); `healthNumbers.when.otherDay` (12 Dec; both languages in batch 13); `healthNumbers.sugar.leaveOut`, `.leaveOutHelper`, `.leftOut`, `.addBack` (rulings of 5 and 12 Dec; **Azerbaijani and Japanese not found in the localisation files, Seima**).
+**Signed already:** `healthNumbers.list.notAnswered`, `.numbersElsewhere`, the 2b `.helper` and `healthNumbers.delete.bodyHealthApp` (27 Dec 2026; Azerbaijani and Japanese are in Seima's Connected data file, rows 37 to 40); `healthNumbers.when.otherDay` (12 Dec; both languages in batch 13); `healthNumbers.sugar.leaveOut`, `.leaveOutHelper`, `.leftOut`, `.addBack` (rulings of 5 and 12 Dec; both languages in [Seima's file](../localisation/step2-2d-strings.md), rows 8 to 11, in the same meaning check).
 
 **Never used here:** the ruling 3 list, any disease name, "great", "well done", any exclamation mark.
 
@@ -592,7 +603,10 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 28b1. Safety lines: 131/84 and 190/100, both measured today → exactly the same three lines and look, no call button. Measured yesterday → no urgent line, the other two stay. Numbers not on this phone → none of the three. 200%, 360 x 800, three languages: the urgent line is on the first screen.
 28b2. Area page, target line of an answered imported reading → its own page, no sheet. On a phone without its numbers there is no way to change the answer.
 28c. On a phone without its numbers: "Blood pressure" as line 1, the numbers line, no question on the list, the area page or its own page; Delete works.
-28d. Delete → its own window text; gone on both phones after sync; the import doesn't bring it back. A newer import while the page is open doesn't close it or lose the answer.
+28d. Delete → its own window text; gone on both phones after sync; the import doesn't bring it back. 
+28e. A newer import on this phone while an unanswered reading is open: the page stays, the answer can be saved. After it closes, the import runs and the newer reading shows. Back without an answer → the newer one has replaced it.
+28f. Another phone replaces the open, unanswered reading, with "Yes" chosen but not saved: the page closes with no message and no toast; the newer reading shows as not answered; "Yes" is saved nowhere. The same with the delete window open.
+28g. The open reading is deleted on another phone, or in the health app with no newer reading: "This reading was deleted.". "Delete my health information" or the agreement turned off while it is open: Home at once, no waiting, and the waiting import doesn't bring anything back.
 
 **Past readings (part 2)**
 29. Three BP readings newest first; no colour, tick, arrow or badge on any row; answer words in line 2.
@@ -642,7 +656,7 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 | Q-H3 | **Counted reading per number** across two test types (ruling 5: the latest reading per number counts; one target answer per number). Same date: the one saved last? A `latestCountedReading(rows, today)` in `core-scoring` so area detail, Home and the list agree? | Yes to both |
 | Q-H4 | **Source after a change:** keep `lab_photo`? | Keep |
 | Q-H7 | ~~Health-imported readings: how are they stored? (RF-39)~~ **Answered 27 Dec 2026:** the same table, source `health` (architecture 5.3.7) | — |
-| Q-H8 | **A newer import while an unanswered reading is open (7.1):** can `settleImported` wait until the page closes? | Yes, on this phone only |
+| Q-H8 | ~~A newer import while an unanswered reading is open (7.1): can `settleImported` wait until the page closes?~~ **Answered 27 Dec 2026 (Hirao):** yes, on this phone; it runs again when the page closes. Deletions and the agreement never wait. Replaced from another phone: 7.1 | — |
 | Q-H5 | **HN8 flag:** `bloodSugarLeftOut` with its date replaces `hasDiabetes` in `core-scoring` (ruling 9). Where is it stored (`user_settings`?), and is it in export and "Delete my health information" (ruling 6: yes)? | `user_settings`, both yes |
 | Q-H6 | **Remembered unit per number:** local setting or synced? It is in the health delete scope (ruling 6) | Synced in `user_settings`, deleted with health data |
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Health readings 9 to 24: do long lines fit at 360 wide? (for the team, not for the founder)</title>
 <!-- LENGTH TEST ONLY. Every value is invented. Words: the app's own (az.ts, ja.ts) and Seima's rows 37 to 40
-     (step2-connected-data-strings.md in the Connected data branch). STAND-INS BY HALIMAT, not translations: everything in `mine`.
+     (step2-connected-data-strings.md in the Connected data branch). `new2d`: Seima's texts (../../localisation/step2-2d-strings.md, 0.1).
      4576 px wide, three rows: AZ, JA, then the English calendar. Phone: 360 x 800, 32 pt status bar.
      200% pages are drawn whole; the dashed line is the bottom of an 800 pt screen. Windows are drawn whole on a plain page.
      Page titles and the letters over the calendar stop at 150% (health-numbers.md 4.6 and 6).
@@ -76,7 +76,7 @@ var T = {
     elsewhere: 'Rəqəmlər bu telefonda yoxdur. Onlar yalnız məlumatı oxuyan telefonda saxlanılır.',
     window: ['Bu nəticə silinsin?', 'Bu nəticə bütün telefonlarınızda bu tətbiqdən silinəcək. Gəldiyi sağlamlıq tətbiqindən isə silinmir. Bu tətbiq onu bir daha köçürməyəcək. Balınız dəyişə bilər.', 'Saxlayın', 'Silin'],
     urgent: 'İndi özünüzü pis hiss edirsinizsə, 112 nömrəsinə zəng edin.', doctor: 'Bu nəticə ilə bağlı sualınız olsa, həkiminizlə danışın.',
-    mine: { notChecked: 'Tətbiq bu rəqəmləri yoxlamır və onlarla bağlı sizə xəbərdarlıq etmir.', source: 'Başqa bir sağlamlıq tətbiqindən', year: 'İl', month: 'Ay', leave: 'Qan şəkəri balımda nəzərə alınmasın', leaveHelper: 'Onda balınız qan şəkəri olmadan hesablanır.', left: 'Balınızda nəzərə alınmır', again: 'Yenidən nəzərə alın' }
+    new2d: { notChecked: 'Tətbiq bu rəqəmləri yoxlamır və onlarla bağlı sizə xəbərdarlıq etmir.', source: 'Başqa bir sağlamlıq tətbiqindən', year: 'İl', month: 'Ay', leave: 'Qan şəkəri balımda nəzərə alınmasın', leaveHelper: 'Onda balınız qan şəkəri olmadan hesablanır.', left: 'Seçiminizə görə balınızda nəzərə alınmır', again: 'Yenidən nəzərə alınsın' }
   },
   ja: {
     back: '戻る', title: '健康の数値', bp: '血圧', sugar: '血糖値', add: '数値を追加', counts: 'スコアに入るもの',
@@ -90,13 +90,13 @@ var T = {
     elsewhere: '数値はこのスマートフォンにはありません。データを読み込んだスマートフォンにだけ保存されています。',
     window: ['この数値を削除しますか？', 'お使いのすべてのスマートフォンで、このアプリから削除されます。取り込み元の健康管理アプリからは削除されません。もう一度取り込まれることはありません。スコアが変わることがあります。', '残す', '削除する'],
     urgent: '今、具合が悪いと感じる場合は、119に電話してください。', doctor: 'この数値について気になることがあれば、医師に相談してみてください。',
-    mine: { notChecked: 'このアプリは、これらの数値を確認したり、数値について警告したりしません。', source: '別の健康管理アプリから', year: '年', month: '月', leave: '血糖値をスコアに含めない', leaveHelper: 'スコアは血糖値を除いて計算されます。', left: 'スコアに含めていません', again: 'もう一度スコアに含める' }
+    new2d: { notChecked: 'このアプリがこの数値をチェックしたり、数値について警告したりすることはありません。', source: '別の健康管理アプリから', year: '年', month: '月', leave: '血糖値をスコアに使わない', leaveHelper: 'スコアは、血糖値を除いて計算されます。', left: 'スコアに使わない設定です', again: 'またスコアに使う' }
   },
   en: {
     back: 'Back', date: 'Date measured', done: 'Done', full: 'Sunday 14 September 2025', name: 'September 2025',
     days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], first: 0, years: ['2026', '2025', '2024', '2023', '2022', '2021'],
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-    mine: { year: 'Year', month: 'Month' }
+    new2d: { year: 'Year', month: 'Month' }
   }
 }
 var btn = function (text, out) { return '<div class="btn' + (out ? ' out' : '') + '"><span>' + text + '</span></div>' }
@@ -115,11 +115,11 @@ var calendar = function (t) {
 }
 var months = function (t) {
   var pick = function (names, long) { return '<div class="pick' + (long ? ' long' : '') + '">' + names.map(function (n) { return '<div>' + n + '</div>' }).join('') + '</div>' }
-  return '<div class="back">‹ ' + t.back + '</div><h2>' + t.mine.year + '</h2>' + pick(t.years) + '<h2 style="margin-top:24px">' + t.mine.month + '</h2>' + pick(t.months, true)
+  return '<div class="back">‹ ' + t.back + '</div><h2>' + t.new2d.year + '</h2>' + pick(t.years) + '<h2 style="margin-top:24px">' + t.new2d.month + '</h2>' + pick(t.months, true)
 }
 ;['az', 'ja'].forEach(function (lang) {
   var t = T[lang]
-  var m = t.mine
+  var m = t.new2d
   var bar = '<div class="back">‹ ' + t.back + '</div>'
   var part = function (name, body) { return '<div class="part"><b>' + name + '</b>' + body + '</div>' }
   var row = function (lines) { return '<div class="row"><div><b>' + lines[0] + '</b>' + lines.slice(1).map(small).join('') + '</div></div>' }
