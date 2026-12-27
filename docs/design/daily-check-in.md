@@ -102,9 +102,9 @@ English is final for build. Azerbaijani and Japanese come from the glossary wher
 |---|---|---|---|
 | EN | "1 drink = a small beer (250 ml), a small glass of wine (100 ml) or a single shot (30 ml)" | Beer 5% 250 ml · wine 12% 100 ml · spirits 40% 30 ml | 330 ml beer can about 1.3 · 350 ml can about 1.4 · 500 ml beer (pint-ish) about 2 · 150 ml glass of wine about 1.4 |
 | AZ | "1 içki = kiçik pivə (250 ml), kiçik qədəh şərab (100 ml) və ya bir kiçik rümkə araq (30 ml)" | Pivə 5% 250 ml · şərab 12% 100 ml · araq or konyak 40% 30 ml | 0,5 l pivə təxminən 2 · 150 ml şərab təxminən 1,4 · 50 ml rümkə araq təxminən 1,6 |
-| JA | 「1ドリンク＝純アルコール10g（ビール250ml・日本酒80ml・焼酎（25%）50ml）」 | ビール 5% 250 ml · 日本酒 15% 80 ml · 焼酎 25% 50 ml · ウイスキー 40% 30 ml（ハイボール1杯） | 350ml缶ビール 約1.4 · 500ml缶ビール 約2 · 日本酒1合（180ml）約2 · チューハイ350ml缶：5%で約1.4、7%で約1.9、9%で約2.5 |
+| JA | 「1ドリンク＝純アルコール10g（ビール250ml・日本酒80ml・焼酎（25%）50ml）」 | ビール 5% 250 ml · 日本酒 15% 80 ml · 焼酎 25% 50 ml · ウイスキー 40% 30 ml（シングル） · ワイン 12% 100 ml | 350ml缶ビール 約1.4 · 500ml缶ビール 約2 · 日本酒1合（180ml）約2 · チューハイ350ml缶：5%で約1.4、7%で約2、9%で約2.5 · グラスワイン（150ml）約1.4 |
 
-Formula: grams = ml × ABV × 0.789. AZ uses a decimal comma (1,4); EN and JA use a point. Count labels say "about" (AZ "təxminən", JA 「約」) and never imply precision.
+Formula: grams = ml × ABV × 0.789. AZ uses a decimal comma (1,4); EN and JA use a point. Count labels say "about" (AZ "təxminən", JA 「約」) and never imply precision. They are rounded as the app rounds a logged drink (`displayDrinkCount`), so the same can shows the same amount everywhere: 350 ml of chuhai at 7% is 1.93, shown as "about 2" (Dr. Fatima, 27 Dec 2026).
 
 - "None" is an explicit answer (0 drinks today). An unanswered card is not "None".
 - **From logs:** when the user confirmed drinks by photo or voice today, the nearest answer is pre-selected (rounded half up; 2.6 becomes "3 or more" with the stepper at 3) and counts as answered, because the user confirmed it themselves. The user can change it; the card answer wins for the day ([snap-confirm 5.4](snap-confirm.md#54-where-confirmed-drinks-go), open question 6 there).

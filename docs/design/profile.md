@@ -119,6 +119,12 @@ Weight opens a list, newest first, with primary **"Add weight"** (`/add/weight`)
 - No change since last time, no arrow, no chart, no colour (ruling 3.5).
 - **Delete window:** title "Delete this weight?"; the weight and its date on one line, so the person sees which one goes (hidden: the date only; not copied yet: "From setup" in place of the date); the signed text; **primary "Keep it", then outline "Delete"**, as in Health numbers (ruling 3.5).
 - After: "Weight deleted." (signed), above "Add weight" and never over it; from 150% text, where the button scrolls, above the phone's own bar (Halimat, 27 Dec 2026). If it fails: the signed line in the window, and the window stays open.
+- **A weight from the phone's health app** (step 2, not built yet; [ruling 5 of 27 Dec](../compliance/rulings-2026-12-27.md#5-a-weight-from-the-health-app-that-counts-for-90-days), which replaces "You can delete it there"): only the latest one is kept, so usually one row is like this. For a short time an older one can stand next to it (ruling 5, condition 2): then both rows show the text, each with its own "Delete". [Pictures 9 and 10](step2-2026-12-27/connected-2.html). Both texts are signed, for both phones. They never name the health app, because after a change of phone the name could be wrong.
+  - **Row:** number, date and "Delete" as in the others (hidden: the date only). Under them, **inside the same row** and over its full width, secondary text: **"This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too."** (`profile.weights.fromHealthApp`). In the row and not under the list, because "this weight" would be unclear with several weights. No icon or colour. It also shows with weights hidden.
+  - **Window:** the title and the line with weight and date as above, then one text in place of the usual one: **"This deletes the weight in this app, on all your phones. It isn't deleted from the health app it came from. The app won't copy a weight from that day again, but you can type one. Your score will be worked out again without the deleted weight."** (`profile.weights.deleteBodyHealthApp`). The score sentence isn't there twice.
+  - **Screen reader:** number, date and this text are one element, read before "Delete".
+  - **Deleted here:** no weight from the health app for that day is copied again, a corrected one included. A typed one for that day stays possible, and other days still arrive.
+  - **Deleted in the health app:** when the app can tell (ruling 5, condition 4), the row goes by itself, without a message. Otherwise it stays, as the text says.
 - Waist: the same screen with "waist measurement" and "Add waist measurement".
 - **The weight from setup** (27 Dec 2026, corrects the first version: it is no longer only on the phone where it was typed). With the health agreement it is copied to the account once, as a weight dated the day setup was finished ([setup answers, 6](../architecture/rf210-answers-sync.md#6-texts)).
   - **Copied:** it is a weight like the others. It shows its date, the same on every phone. Nothing in the data says it came from setup, and nothing has to.
@@ -183,6 +189,8 @@ This week's focus stays until the week ends, with no message, as for alcohol (ru
 **This changes architecture 6.3 (Hirao):** with status `quitting`, only products, amount and home change.
 
 ### 7.4 Alcohol
+
+**Changes with step 2 (2f, draft):** three rows under "Yes" with [our three alcohol questions](alcohol-questions.md#3-changing-and-removing). Until then this section describes the app.
 
 - "Do you drink alcohol?" with "Why we ask". Yes · No or rarely, the saved one ticked. A tap saves and closes. No follow-up, never why.
 - **To Yes:** the Alcohol card is in the check-in from the next time it opens. The area fills in from the answers; until then it is "—", in "Filling in over time".
