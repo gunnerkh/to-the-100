@@ -1,4 +1,4 @@
--- Rollback of 20270107100000_checkin_sleep_times.sql: drops checkins.sleep_start, sleep_end and sleep_only_if_empty, and
+-- Rollback of 20270108200000_checkin_sleep_times.sql: drops checkins.sleep_start, sleep_end and sleep_only_if_empty, and
 -- restores the tombstone content list (20270106100000) and the export (20261213100000).
 -- ONLY FOR A SERVER WITHOUT REAL SLEEP TIMES. It would destroy every one of them, so it refuses while a check-in has any:
 -- write a new migration that fixes the problem instead. Whoever accepts the loss says so in the same session:

@@ -76,7 +76,7 @@ Deleting the account removes everything below from the server and the phone. Eve
 
 **Built 27 Dec 2026.** Only times the person confirmed, never a suggestion or a record from Apple Health or Health Connect, and only with a valid health agreement.
 
-**Server** (migration `20270107100000_checkin_sleep_times`, pgTAP 41): `checkins.sleep_start` and `sleep_end`, and the marker `sleep_only_if_empty` (below). Both or neither, end not before start, at most 25 hours (the day the clocks go back), and the night ends on the check-in's day in some time zone. Access, agreement, both deletes, the export and emptying on delete are those of `checkins`. No buddy view or function reads them. It goes live before the phone part.
+**Server** (migration `20270108200000_checkin_sleep_times`, pgTAP 43): `checkins.sleep_start` and `sleep_end`, and the marker `sleep_only_if_empty` (below). Both or neither, end not before start, at most 25 hours (the day the clocks go back), and the night ends on the check-in's day in some time zone. Access, agreement, both deletes, the export and emptying on delete are those of `checkins`. No buddy view or function reads them. It goes live before the phone part.
 
 **Empty or unknown.** `sync_push` changes only the fields a record names:
 

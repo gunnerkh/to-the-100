@@ -157,7 +157,7 @@ const toRecord = (row: CheckInRow): CheckInRecord => ({
 const longestNightMs = 25 * 3_600_000
 const dayMs = 24 * 3_600_000
 
-// The server's checks (20270107100000). A row that breaks one is refused with its other answers, so times that break them
+// The server's checks (20270108200000). A row that breaks one is refused with its other answers, so times that break them
 // (a clock change can give an end before the start) are sent as none. The score doesn't count them either.
 const isSendableNight = (day: string, { sleep_start: start, sleep_end: end }: Pick<SleepColumns, 'sleep_start' | 'sleep_end'>): boolean => {
   if (start === null || end === null) return false

@@ -1,5 +1,5 @@
 -- Confirmed sleep times in checkins (RF-210 part S; docs/architecture/rf210-answers-sync.md section 5; migration
--- 20270107100000): values, an older app that doesn't name them, clearing, two phones, own rows only, the health
+-- 20270108200000): values, an older app that doesn't name them, clearing, two phones, own rows only, the health
 -- agreement, the export, both deletes, nothing for buddies, and times sent only if there are none (RF-227). Tombstone guard: 19. Exact wire record without times: 06.
 -- A = 1111... (consent, two phones, erases), B = 2222... (consent), C = 3333... (no health consent).
 begin;

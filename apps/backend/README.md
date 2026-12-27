@@ -173,7 +173,7 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 | `limit_groups` | string array | `processedMeat`, `sugaryDrinks`, `friedOrFastFood`, `sweetsPastries`, `verySalty`. Only with `limit_answer: true`; `[]` = Yes, no chip yet | no chips |
 | `extras` | string array | up to 12 camelCase ids (`waterGoal`, `sunscreen`, `timeOutdoors`, `sauna`, `mindfulMinutes`, `hobby`); `[]` = row shown, nothing chosen | row not shown or not answered |
 | `done_at` | ISO 8601 | when Done was tapped, from the phone (architecture 5.3.4 decision 9; migration `20261207100000`). Not before 2026 | not done (or saved by an app without the column) |
-| `sleep_start`, `sleep_end` | ISO 8601 | when the person fell asleep and woke up, **confirmed by them**; never a suggestion or a Health record (migration `20270107100000`, pgTAP 41). Both or neither; end not before start; at most 25 hours; ends within a day of `day` in UTC | not confirmed, or cleared |
+| `sleep_start`, `sleep_end` | ISO 8601 | when the person fell asleep and woke up, **confirmed by them**; never a suggestion or a Health record (migration `20270108200000`, pgTAP 43). Both or neither; end not before start; at most 25 hours; ends within a day of `day` in UTC | not confirmed, or cleared |
 | `sleep_only_if_empty` | boolean | only on push: `true` = save the two times only if the account has none for that night (RF-227, times from before they synced). Then send only `id`, the two times and this | always, in every answer; not in the export |
 | `deleted` | boolean | tombstone (delete wins) | (never null) |
 | `device_id` | string | up to 64 characters | written before device ids existed |
@@ -724,7 +724,7 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    `private`, re-applies every migration, then rolls the whole transaction back. The local
    database is unchanged afterwards. Before it, `scripts/test-buddy-rollback.sh` rolls back
    `20270104100100` with real buddy rows and checks that nobody is shared with afterwards, and
-   `scripts/test-sleep-rollback.sh` checks that `20270107100000` refuses while there are sleep times, and
+   `scripts/test-sleep-rollback.sh` checks that `20270108200000` refuses while there are sleep times, and
    that phones download those check-ins again when the loss is accepted.
 
 ## Adding a migration or a test
@@ -794,7 +794,7 @@ Rollback scripts are run by hand, newest first, against the target database:
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f supabase/rollbacks/<version>_<name>.down.sql
 ```
 
-Each script also removes its row from `supabase_migrations.schema_migrations`. `20270107100000` refuses while
+Each script also removes its row from `supabase_migrations.schema_migrations`. `20270108200000` refuses while
 there are confirmed sleep times (see the file). Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
 pushed again by the phones, but consent history cannot, so dump `consents` first on any

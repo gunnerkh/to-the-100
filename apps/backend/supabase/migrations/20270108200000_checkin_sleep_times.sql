@@ -14,8 +14,8 @@
 -- - Not for buddies: buddy_shared_status reads done_at only, and buddies can't read the table.
 -- Existing rows get null and keep their updated_at. Nothing here depends on a region. The server goes live before the phone
 -- part (phone migration 21): that migration downloads the check-ins again once and expects the columns.
--- pgTAP: 41_checkin_sleep_times.
--- Rollback: supabase/rollbacks/20270107100000_checkin_sleep_times.down.sql
+-- pgTAP: 43_checkin_sleep_times.
+-- Rollback: supabase/rollbacks/20270108200000_checkin_sleep_times.down.sql
 
 -- A row that breaks a check is refused whole, with its other answers, so the checks accept everything the check-in card can
 -- give: the same time twice (0 hours, not counted by the score) and a night of up to 25 hours (the day the clocks go back).

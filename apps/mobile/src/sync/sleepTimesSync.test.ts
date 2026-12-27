@@ -67,7 +67,7 @@ const createAccount = () => {
       const before = rows.find(({ id }) => id === record.id) ?? sameDay
       const columns = table === 'checkins' && account.hasSleepColumns ? { sleep_start: null, sleep_end: null } : {}
       const { sleep_only_if_empty: isImport, ...sent } = record
-      // The trigger of 20270107100000 (RF-227).
+      // The trigger of 20270108200000 (RF-227).
       const kept = isImport && before?.sleep_end ? { sleep_start: before.sleep_start, sleep_end: before.sleep_end } : {}
       // sync_push ignores columns the table doesn't have.
       if (!account.hasSleepColumns) for (const column of ['sleep_start', 'sleep_end']) delete (sent as Row)[column]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RF-210 part S: rolling back 20270107100000_checkin_sleep_times destroys the sleep times people confirmed, so
+# RF-210 part S: rolling back 20270108200000_checkin_sleep_times destroys the sleep times people confirmed, so
 # - it refuses while a check-in has any;
 # - it runs when none has;
 # - it runs when the loss is accepted, and then reaches every phone that has sleep times: their check-ins get a new
@@ -8,7 +8,7 @@
 set -euo pipefail
 
 db_container="$1"
-target="20270107100000"
+target="20270108200000"
 cd "$(dirname "$0")/.."
 
 # shellcheck source=lib/docker-timeout.sh

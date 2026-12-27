@@ -518,7 +518,7 @@ export const migrations: readonly Migration[] = [
     version: 21,
     name: 'checkins_sleep_times_sync',
     // RF-210 part S (docs/architecture/rf210-answers-sync.md section 5): the confirmed sleep times sync, after the server's
-    // 20270107100000. `sleep_sync` says what the account knows of them. Check-ins are downloaded again once; times
+    // 20270108200000. `sleep_sync` says what the account knows of them. Check-ins are downloaded again once; times
     // confirmed before this are sent then, where the account has none. Health data like the rest of the row: the health
     // erase deletes it. Nothing is queued here. Rollback: none on the phone (migrations only move forward); an older build
     // refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.

@@ -39,7 +39,7 @@ end
 # A shares with B (a "yes" for that link) and has the same switches on for C with no decision for C's link.
 {
   echo "begin;"
-  # On the way: 20270107100000 refuses while a check-in has sleep times.
+  # On the way: 20270108200000 refuses while a check-in has sleep times.
   echo "set local tothe100.accept_sleep_time_loss = 'yes';"
   cat <<'SQL'
 insert into auth.users (id, email)
