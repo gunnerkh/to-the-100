@@ -30,14 +30,15 @@ begin
     new.decided_at := date_trunc('milliseconds', greatest(clock_timestamp(), v_latest + interval '1 millisecond'));
   end if;
   -- A "yes" and a "no" to the same question at the same time come from two phones, and nobody knows which was first: the
-  -- "no" counts, so a "yes" goes just before it and a "no" just after. Phones do the same (consents.ts, latestConsentIn).
+  -- "no" counts, so a "yes" goes just before it and a "no" just after. By a microsecond, so that it never passes a decision a
+  -- millisecond away. Phones keep milliseconds, see a tie, and do the same (consents.ts, latestDecisionFirst).
   while isfinite(new.decided_at) and exists (
     select 1 from public.consents c
     where c.user_id = new.user_id and c.purpose = new.purpose and c.item is not distinct from new.item
       and c.buddy_link_id is not distinct from new.buddy_link_id
       and c.decided_at = new.decided_at and c.granted <> new.granted and c.id <> new.id
   ) loop
-    new.decided_at := new.decided_at + case when new.granted then interval '-1 millisecond' else interval '1 millisecond' end;
+    new.decided_at := new.decided_at + case when new.granted then interval '-1 microsecond' else interval '1 microsecond' end;
   end loop;
   return new;
 end;

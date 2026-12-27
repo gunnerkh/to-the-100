@@ -204,6 +204,15 @@ describe('a "yes" and a "no" in the same millisecond', () => {
     expect(await isHealthOn()).toBe(false)
     expect((await latestConsentIn(db, healthConsentPurpose))?.granted).toBe(false)
   })
+
+  it('do not count over a "yes" one millisecond later', async () => {
+    await consents.recordHealthDecision(healthAnswer(false, '2026-12-27T09:00:00.123Z'))
+    // The server puts this phone's "no" a microsecond after the "yes" with the same time.
+    const own = fromServer({ id: 'c1', granted: false, decidedAt: '2026-12-27T09:00:00.123001+00:00' })
+    await sync.putSyncRecords([own])
+    await sync.putSyncRecords([grant, fromServer({ id: 'later', decidedAt: '2026-12-27T09:00:00.124+00:00' })])
+    expect(await isHealthOn()).toBe(true)
+  })
 })
 
 describe('AI reading turned on and off before the phone synced, with the clock ahead', () => {
