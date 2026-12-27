@@ -8,7 +8,7 @@ const linesFor = (sources: Partial<OnlyHereSources> = {}) =>
     answers: emptyAnswers,
     readReviewState: async () => null,
     isReviewCompleted: async () => false,
-    hasSleepTimes: async () => false,
+    hasUnsentSleepTimes: async () => false,
     hasLogDetails: async () => false,
     ...sources,
   })
@@ -60,7 +60,7 @@ describe('what a sign-out deletes for good', () => {
     const lines = await linesFor({
       answers: { ...emptyAnswers, alcohol: 'yes', reasons: ['travel'] },
       readReviewState: async () => review([3, null, null, null, null]),
-      hasSleepTimes: async () => true,
+      hasUnsentSleepTimes: async () => true,
       hasLogDetails: async () => true,
     })
     expect(lines).toEqual([...onlyHereLines])
@@ -68,7 +68,7 @@ describe('what a sign-out deletes for good', () => {
 
   it('a failed read shows its line and no other', async () => {
     expect(await linesFor({ readReviewState: failing })).toEqual(['unfinishedReview'])
-    expect(await linesFor({ hasSleepTimes: failing })).toEqual(['sleepTimes'])
+    expect(await linesFor({ hasUnsentSleepTimes: failing })).toEqual(['sleepTimes'])
     expect(await linesFor({ hasLogDetails: failing })).toEqual(['logDetails'])
     expect(await linesFor({ answers: null })).toEqual(['setupAnswers'])
   })

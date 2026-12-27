@@ -1,6 +1,6 @@
 # RF-210: the person's answers are really in the account
 
-Gunduz, 26 Dec 2026. **Version 3, after Hirao's review and [Dr. Fatima's ruling](../compliance/rf210-answers-ruling-2026-12-26.md). Built: section 4 (the score), the server part, and the phone part for the setup answers and the review day.**
+Gunduz, 26 Dec 2026. **Version 3, after Hirao's review and [Dr. Fatima's ruling](../compliance/rf210-answers-ruling-2026-12-26.md). Built: all of it. Part S (sleep times, section 5) on 27 Dec 2026, with Dr. Fatima's merge conditions.**
 
 Some answers are only on the phone, so a new phone or a sign-out loses them. **Part A** puts the alcohol answer, main focus, setup weight, close people and review day in the account. **Part S** does the same for confirmed sleep times, after its text changes. The person's own words stay on the phone.
 
@@ -14,7 +14,7 @@ Deleting the account removes everything below from the server and the phone. Eve
 | Setup weight | Phone | **A:** `periodic_answers`, type `weight`, dated the day setup finished | Deleted |
 | Close people from setup | Phone | **A:** `periodic_answers`, type `close_people`, same date. "Not sure" isn't copied | Deleted |
 | Review day | Phone | **A:** new table `review_days` | Kept: a setting |
-| Confirmed sleep times | Phone | **S:** new columns `checkins.sleep_start`, `sleep_end` | Deleted |
+| Confirmed sleep times | Phone, until part S | **S:** new columns `checkins.sleep_start`, `sleep_end` | Deleted |
 | Strength days from setup | Copied once to `weekly_answers`, the week before | No change | Deleted |
 | Cigarettes a day from setup, ticked reasons and own words, vegetable days, blood pressure question | Phone | Stays (ruling 1 and 3) | Deleted |
 | Alcohol grams and number of logs per day | Phone | Stays (RF-157). A new phone treats those days as unknown, the safe side | Deleted |
@@ -59,7 +59,7 @@ Deleting the account removes everything below from the server and the phone. Eve
 | The same setup answer | The last change |
 | Weight, close people | The newest date; on the same date, the last change |
 | Review day | Each week uses the latest `from_day` before it. For the same `from_day`, the last change |
-| Sleep times (S) | As the rest of the check-in. An empty time from an older phone never removes a saved one |
+| Sleep times (S) | The last change, both times together. Clearing them is a change too. An older phone never removes a saved one. For times from before the update, the account's win |
 
 ## 4. Score: setup weight and close people get a date
 
@@ -74,11 +74,40 @@ Deleting the account removes everything below from the server and the phone. Eve
 
 ## 5. Part S
 
-Not before the text changes in ruling 2, in the same pull request. Only confirmed times. It needs a phone migration too: phones downloaded their check-ins without these columns, so check-ins are downloaded again once. The phone's own times are kept until its copy has been sent. It takes the next free number.
+**Built 27 Dec 2026.** Only times the person confirmed, never a suggestion or a record from Apple Health or Health Connect, and only with a valid health agreement.
+
+**Server** (migration `20270107100000_checkin_sleep_times`, pgTAP 41): `checkins.sleep_start` and `sleep_end`. Both or neither, end not before start, at most 25 hours (the day the clocks go back), and the night ends on the check-in's day in some time zone. Access, agreement, both deletes, the export and emptying on delete are those of `checkins`. No buddy view or function reads them. It goes live before the phone part.
+
+**Empty or unknown.** `sync_push` changes only the fields a record names:
+
+| The phone sends | Meaning | The account |
+|---|---|---|
+| Both times | Confirmed or changed here | Takes them |
+| Both `null` | Cleared here on purpose | Clears them, and the other phones follow |
+| Neither field | An older app, or this phone didn't change them | Keeps what it has |
+
+So a new mood on a phone that hasn't heard of a new time doesn't put the old time back.
+
+**Phone** (migration 21): `checkins.sleep_sync` says what the account knows of a row's times.
+
+| Value | Meaning |
+|---|---|
+| 0 | The account has the same, or there never were any |
+| 1 | Changed here and not sent yet |
+| 2 | Confirmed before the update. Compared when the account's copy arrives: the account's times win, and if it has none, these are sent |
+
+- The migration marks times from before with 2 and clears the download position of the check-ins, so they are downloaded again once. When that shows times the account doesn't have, the app asks for one more pass. Signing out runs it too.
+- **Sign-out line:** "The sleep times you confirmed" shows only while a time on this phone isn't in the account yet (1 or 2). With health information off that is every time not sent before, so this line names them and `heldLine` doesn't.
+- **Times the server would refuse** (a clock change can give an end before the start) are sent as empty, or the whole check-in would be refused. They stay on the phone until the account's copy arrives. The score doesn't count them.
+- **Health delete on another phone:** waiting times are refused, then erased with the rest.
+- **Carried times** (`carry.checkins.<day>`, RF-114): when they land on the account's check-in and it has none, they are sent from there. The carry entry itself is never sent.
+- **Time zones:** both are moments in time, so the hours slept stay right after travel or a clock change. The clock times shown follow the phone's time zone, as before.
+- **Saved scores:** a downloaded time doesn't change the saved score of a past day (RF-219). Yesterday still takes late sleep and check-ins, as before.
+- **Known limit:** a night confirmed on two phones before the update, then cleared on the first to update. The second can't tell "cleared" from "never sent", so its own old time goes up when it updates.
 
 ## 6. Texts
 
-- Sign-out lines: ruling 4, word for word. The line on setup answers shows only when one of them was answered. The lines "until Part A" and "until Part S" go away with that part.
+- Sign-out lines: ruling 4, word for word. The line on setup answers shows only when one of them was answered. The line "until Part A" goes away with that part. The sleep line stays, only while a time isn't in the account yet (section 5).
 - "Saved only on this phone." stands under the text box in setup.
 - The save screen (ruling 5) changes already in the language pull request.
 - The lawyer lists, compliance 3.4 and L13 change with each part (ruling 6). The new agreement text is needed before anyone outside the team gets a build.
@@ -89,6 +118,6 @@ Not before the text changes in ruling 2, in the same pull request. Only confirme
 1. **Score** (section 4). No migration, so it can go first.
 2. **Server, part A:** tables, rollback, database tests for access, agreement, exact choices, both deletes and export.
 3. **Phone, part A:** migration 20, sync, copy, sign-out texts, lawyer lists; tests for upgrade, two phones and a stopped copy. After `areas-to-add`.
-4. **Part S.**
+4. **Part S.** Migration, phone migration 21, tests for two phones and the closing test below.
 
 About 2 to 3 hours of my time, mostly test runs, without reviews. RF-210 closes after 4, with this test: answer everything, sign out, sign in, same synced answers and same score.

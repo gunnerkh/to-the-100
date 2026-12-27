@@ -17,6 +17,7 @@ import {
   createSetupAnswersRepository,
   countHeldReviewDay,
   countHeldSetupAnswers,
+  countSleepTimesToCompare,
   countWaitingReviewDays,
   profileCopyPendingKey,
   queueFirstScoreEvent,
@@ -1156,6 +1157,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         scheduler.request('settleHeld')
       }
     }
+    // Sleep times from before they synced, which the pull showed the account doesn't have (RF-210 part S): one more pass.
+    if (await fullPass.records.checkIns.hasSleepTimesToSend()) scheduler.request('recordSaved')
     await settleOnboardingCopies(heldBack)
   }
 
@@ -1381,17 +1384,24 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     resume: scheduler.resume,
     signOut: async () => {
       // Offline, refused or slow: the count below says what did not make it.
-      await withinLimit(
-        trackedSyncNow().catch(() => undefined),
-        signOutSyncLimitMs,
-      )
+      const lastPass = () =>
+        withinLimit(
+          trackedSyncNow().catch(() => undefined),
+          signOutSyncLimitMs,
+        )
+      const passed = await lastPass()
+      // A complete pass may only just have found sleep times the account doesn't have (RF-210 part S). This one sends them.
+      const isComplete = typeof passed === 'object' && passed.status === 'complete'
+      if (isComplete && (await own.checkIns.hasSleepTimesToSend())) await lastPass()
       const changes = await countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
       const held = await countHeldOnboardingCopies(db)
       // A change of the review day can be made with health information off; it then waits here for good, so it is held too.
       const waitingReviewDays = await countWaitingReviewDays(db)
-      const consentOn = held + waitingReviewDays > 0 && (await hasHealthConsent())
+      // With health information off they are named by the screen's line about sleep times, not by the held line.
+      const sleepTimes = await countSleepTimesToCompare(db)
+      const consentOn = held + waitingReviewDays + sleepTimes > 0 && (await hasHealthConsent())
       return {
-        pending: changes.pending + (consentOn ? held : -waitingReviewDays),
+        pending: changes.pending + (consentOn ? held + sleepTimes : -waitingReviewDays),
         stuck: changes.stuck,
         heldOnPhone: held + waitingReviewDays > 0 && !consentOn,
         healthErasePending: (await eraseStore.getState()).serverErasePending,

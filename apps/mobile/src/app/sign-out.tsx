@@ -1,4 +1,4 @@
-import { hasConfirmedSleepTimes, hasFoodLogDetails, type SqlDatabase } from '@tothe100/platform-storage'
+import { hasFoodLogDetails, hasUnsentSleepTimes, type SqlDatabase } from '@tothe100/platform-storage'
 import { useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { SignOutScreen } from '../components'
@@ -27,7 +27,7 @@ const readOnlyHereFrom = (answers: OnboardingAnswers | null, signal: AbortSignal
     answers,
     readReviewState: () => read(readReviewState),
     isReviewCompleted: (weekStart) => read((db) => isReviewCompleted(db, weekStart)),
-    hasSleepTimes: () => read(hasConfirmedSleepTimes),
+    hasUnsentSleepTimes: () => read(hasUnsentSleepTimes),
     hasLogDetails: () => read(hasFoodLogDetails),
   })
 }

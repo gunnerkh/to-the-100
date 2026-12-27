@@ -41,8 +41,8 @@ beforeEach(async () => {
 })
 
 describe('check-in repository: queueing for sync', () => {
-  it('queues a new day as an insert with the wire fields only', async () => {
-    await repository.saveAnswers(day, { mood: 4, sleepStart: '2026-11-28T23:00:00+01:00' }, options())
+  it('queues a new day as an insert, without sleep times when none were given', async () => {
+    await repository.saveAnswers(day, { mood: 4 }, options())
 
     const [entry] = await outbox.peek(10)
     expect(entry).toMatchObject({ table: 'checkins', id: 'id-1', operation: 'insert' })
@@ -63,6 +63,8 @@ describe('check-in repository: queueing for sync', () => {
       extras: null,
       doneAt: null,
     })
+    // Left out, not null: null would clear a time another phone saved.
+    expect(entry?.record).not.toHaveProperty('sleepStart')
   })
 
   it('keeps the waiting insert an insert when the day is edited again', async () => {
@@ -79,13 +81,6 @@ describe('check-in repository: queueing for sync', () => {
     expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', operation: 'update', record: { mood: 5, deviceId: 'phone-a' } }])
   })
 
-  it('does not queue or restamp a change of local-only fields (sleep times)', async () => {
-    await repository.putSyncRecords([remote()])
-    await repository.saveAnswers(day, { sleepStart: '2026-11-28T23:00:00+01:00' }, options())
-
-    expect(await outbox.size()).toBe(0)
-    expect(await repository.loadDay(day)).toMatchObject({ updatedAt: remote().updatedAt })
-  })
 
   it('decision 9: queues Done and undo as updates with doneAt; a call that changes nothing queues nothing', async () => {
     await repository.putSyncRecords([remote()])
@@ -130,7 +125,7 @@ describe('check-in repository: queueing for sync', () => {
 })
 
 describe('check-in repository: sync store', () => {
-  it('writes pulled records with their doneAt and keeps the local-only fields', async () => {
+  it('writes pulled records with their doneAt and keeps sleep times the record does not name', async () => {
     await repository.putSyncRecords([remote()])
     await repository.saveAnswers(day, { sleepEnd: '2026-11-29T07:00:00+01:00' }, options())
     const pulled = remote({ mood: 3, doneAt: '2026-11-29T21:30:00.000+00:00', updatedAt: '2026-11-29T22:00:00.000000+00:00' })
@@ -143,7 +138,7 @@ describe('check-in repository: sync store', () => {
       sleepEnd: '2026-11-29T07:00:00+01:00',
       doneAt: '2026-11-29T21:30:00.000+00:00',
     })
-    expect((await repository.getSyncRecords(['server-1'])).get('server-1')).toEqual(pulled)
+    expect((await repository.getSyncRecords(['server-1'])).get('server-1')).toMatchObject(pulled)
   })
 
   it('keeps tombstones, which the day list leaves out', async () => {
@@ -201,17 +196,19 @@ describe('check-in repository: sync store', () => {
       sleepEnd: '2026-11-29T07:00:00+01:00',
     })
     expect(await repository.listIds()).toEqual(['server-1'])
-    // Local-only columns never sync: nothing is queued for the fill.
     expect(await outbox.size()).toBe(0)
     expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
   })
 
-  it('mergeInto a live record fills only its empty sleep times, from an older carry for the day (RF-114)', async () => {
+  it.each([
+    ['fills it when it has no sleep times', null, { sleep_start: 'carried-start', sleep_end: 'carried-end', sleep_sync: 2 }],
+    ['never mixes them with times it has', 'target', { sleep_start: 'target', sleep_end: 'target', sleep_sync: 0 }],
+  ])('mergeInto a live record, with an older carry for the day: %s (RF-114)', async (_name, own, expected) => {
     // The removed record is a tombstone (deleted here before its insert was pushed); the server's record is live.
     await repository.saveAnswers(day, { mood: 4 }, options())
     await repository.deleteDay(day, options())
     await repository.putSyncRecords([remote()])
-    await db.run("UPDATE checkins SET sleep_end = 'target-end' WHERE id = 'server-1'")
+    await db.run("UPDATE checkins SET sleep_start = ?, sleep_end = ? WHERE id = 'server-1'", [own, own])
     await db.run(
       "INSERT INTO sync_state (key, value) VALUES ('carry.checkins.2026-11-29', '{\"sleep_start\":\"carried-start\",\"sleep_end\":\"carried-end\"}')",
     )
@@ -219,10 +216,7 @@ describe('check-in repository: sync store', () => {
 
     await repository.removeRecords(['id-1'], { mergeInto: 'server-1' })
 
-    expect(await db.getFirst("SELECT sleep_start, sleep_end FROM checkins WHERE id = 'server-1'")).toEqual({
-      sleep_start: 'carried-start',
-      sleep_end: 'target-end',
-    })
+    expect(await db.getFirst("SELECT sleep_start, sleep_end, sleep_sync FROM checkins WHERE id = 'server-1'")).toEqual(expected)
     expect(await repository.listIds()).toEqual(['server-1'])
     expect(await outbox.size()).toBe(queued)
     expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
@@ -259,6 +253,162 @@ describe('check-in repository: sync store', () => {
       doneAt: '2026-11-29T20:10:00.000Z',
     })
     expect(await repository.listIds()).toEqual(['server-1'])
+  })
+})
+
+// RF-210 part S (docs/architecture/rf210-answers-sync.md section 5).
+describe('sleep times and the account', () => {
+  const night = { sleepStart: '2026-11-28T22:00:00.000Z', sleepEnd: '2026-11-29T06:00:00.000Z' }
+  const otherNight = { sleepStart: '2026-11-28T23:30:00.000Z', sleepEnd: '2026-11-29T05:00:00.000Z' }
+  const none = { sleepStart: null, sleepEnd: null }
+  const later = (seconds: number) => `2026-11-29T22:00:0${seconds}.000000+00:00`
+  const queued = async () => (await outbox.peek(10))[0]?.record
+  const sent = () => outbox.discard([{ table: 'checkins', id: 'server-1' }])
+  /** The day as it was on a phone before the update: the account has the check-in, not the times. */
+  const confirmedBefore = async (times = night) => {
+    await repository.putSyncRecords([remote()])
+    await db.run('UPDATE checkins SET sleep_start = ?, sleep_end = ?, sleep_sync = 2', [times.sleepStart, times.sleepEnd])
+  }
+
+  it('confirmed times are queued as an update, and arrive on the other phone', async () => {
+    await repository.putSyncRecords([remote()])
+    await repository.saveAnswers(day, night, options())
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', operation: 'update', record: { ...night, updatedAt: options().updatedAt } }])
+
+    await sent()
+    await repository.putSyncRecords([remote({ ...night, updatedAt: later(1) })])
+    expect(await repository.loadDay(day)).toMatchObject(night)
+    expect(await repository.hasSleepTimesToSend()).toBe(false)
+  })
+
+  it('cleared times go as null and stay cleared; another phone clears its own', async () => {
+    await repository.putSyncRecords([remote(night)])
+    await repository.saveAnswers(day, none, options())
+    expect(await queued()).toMatchObject(none)
+
+    await sent()
+    await repository.putSyncRecords([remote({ ...none, updatedAt: later(1) })])
+    expect(await repository.loadDay(day)).toMatchObject(none)
+    expect(await outbox.size()).toBe(0)
+
+    // The other phone, which had the times from the account.
+    await repository.putSyncRecords([remote({ ...night, updatedAt: later(2) })])
+    await repository.putSyncRecords([remote({ ...none, updatedAt: later(3) })])
+    expect(await repository.loadDay(day)).toMatchObject(none)
+  })
+
+  it('another answer leaves the times out, so it never overwrites the ones another phone just saved', async () => {
+    await repository.putSyncRecords([remote(night)])
+    await repository.saveAnswers(day, { mood: 5 }, options())
+    expect(await queued()).not.toHaveProperty('sleepStart')
+    expect(await queued()).not.toHaveProperty('sleepEnd')
+  })
+
+  it('a second answer before the push keeps the waiting change, also a cleared one', async () => {
+    await repository.putSyncRecords([remote(night)])
+    await repository.saveAnswers(day, none, options())
+    await repository.saveAnswers(day, { mood: 5 }, options())
+    expect(await queued()).toMatchObject({ mood: 5, ...none })
+  })
+
+  it('times from before the update are sent once the account turns out to have none', async () => {
+    await confirmedBefore()
+    // An answer in the meantime says nothing about them.
+    await repository.saveAnswers(day, { mood: 5 }, options())
+    expect(await queued()).not.toHaveProperty('sleepStart')
+    await sent()
+
+    await repository.putSyncRecords([remote({ mood: 5, ...none, updatedAt: later(1) })])
+    expect(await queued()).toMatchObject({ mood: 5, ...night })
+    expect(await repository.hasSleepTimesToSend()).toBe(true)
+    expect(await repository.loadDay(day)).toMatchObject(night)
+  })
+
+  it('times from before the update give way to the account\'s', async () => {
+    await confirmedBefore()
+    await repository.putSyncRecords([remote({ ...otherNight, updatedAt: later(1) })])
+    expect(await repository.loadDay(day)).toMatchObject(otherNight)
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('times from before the update, changed before the first download: the change goes', async () => {
+    await confirmedBefore()
+    await repository.saveAnswers(day, otherNight, options())
+    expect(await queued()).toMatchObject(otherNight)
+  })
+
+  it('a check-in deleted on another phone takes them along: nothing is sent', async () => {
+    await confirmedBefore()
+    await repository.putSyncRecords([remote({ ...none, deleted: true, updatedAt: later(1) })])
+    expect(await outbox.size()).toBe(0)
+    expect(await db.getFirst('SELECT sleep_start, sleep_end, sleep_sync FROM checkins')).toEqual({ sleep_start: null, sleep_end: null, sleep_sync: 0 })
+  })
+
+  it('a server without the columns takes nothing away, and the times are compared again later', async () => {
+    await repository.putSyncRecords([remote(night)])
+    await repository.putSyncRecords([remote({ mood: 1, updatedAt: later(1) })])
+    expect(await repository.loadDay(day)).toMatchObject({ mood: 1, ...night })
+    await repository.putSyncRecords([remote({ mood: 1, ...none, updatedAt: later(2) })])
+    expect(await queued()).toMatchObject(night)
+  })
+
+  it('a day saved on both phones before the update: the times carried from the removed row are sent', async () => {
+    await repository.saveAnswers(day, { mood: 4 }, options())
+    await db.run('UPDATE checkins SET sleep_start = ?, sleep_end = ?, sleep_sync = 2', [night.sleepStart, night.sleepEnd])
+    await repository.removeRecords(['id-1'])
+    await outbox.discard([{ table: 'checkins', id: 'id-1' }])
+    await repository.putSyncRecords([remote(none)])
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', operation: 'update', record: night }])
+  })
+
+  it('an edit moved onto the server\'s row stays to be sent (a rekey)', async () => {
+    const moved = remote({ ...none, updatedAt: options().updatedAt })
+    await outbox.enqueue('checkins', moved, 'update')
+    await repository.putSyncRecords([moved])
+    await repository.saveAnswers(day, { mood: 5 }, options())
+    expect(await queued()).toMatchObject({ mood: 5, ...none })
+  })
+
+  it.each([
+    ['an end before the start (the clocks went forward)', { sleepStart: '2026-11-29T06:30:00.000Z', sleepEnd: '2026-11-29T06:00:00.000Z' }],
+    ['only one time', { sleepStart: night.sleepStart, sleepEnd: null }],
+    ['another night', { sleepStart: '2026-11-25T22:00:00.000Z', sleepEnd: '2026-11-26T06:00:00.000Z' }],
+    ['no time at all', { sleepStart: '23:00', sleepEnd: '07:00' }],
+  ])('what the server would refuse goes as no times, so the other answers still arrive: %s', async (_name, times) => {
+    await repository.saveAnswers(day, { mood: 4, ...times }, options())
+    expect(await queued()).toMatchObject({ mood: 4, ...none })
+  })
+
+  it.each([
+    ['the same time twice', '2026-11-29T06:00:00.000Z', '2026-11-29T06:00:00.000Z'],
+    ['25 hours, the day the clocks go back', '2026-11-28T06:00:00.000Z', '2026-11-29T07:00:00.000Z'],
+    ['a wake-up in Tokyo, the day before in UTC', '2026-11-28T14:00:00.000Z', '2026-11-28T21:00:00.000Z'],
+    ['a late wake-up in Honolulu, the day after in UTC', '2026-11-29T18:00:00.000Z', '2026-11-30T09:45:00.000Z'],
+  ])('sent as it is: %s', async (_name, sleepStart, sleepEnd) => {
+    await repository.saveAnswers(day, { sleepStart, sleepEnd }, options())
+    expect(await queued()).toMatchObject({ sleepStart, sleepEnd })
+  })
+})
+
+describe('migration 21', () => {
+  it('marks only live check-ins with times, and clears only the download position of the check-ins', async () => {
+    const older = await openMemoryDatabase()
+    await runMigrations(older, migrations.slice(0, 20))
+    const insert = 'INSERT INTO checkins (id, day, mood, sleep_start, sleep_end, updated_at, deleted) VALUES (?, ?, 3, ?, ?, ?, ?)'
+    await older.run(insert, ['with', '2026-11-28', '2026-11-27T22:00:00.000Z', '2026-11-28T06:00:00.000Z', 't', 0])
+    await older.run(insert, ['without', '2026-11-27', null, null, 't', 0])
+    await older.run(insert, ['deleted', '2026-11-26', null, null, 't', 1])
+    await older.run("INSERT INTO sync_state (key, value) VALUES ('cursor.checkins', 'c'), ('cursor.food_days', 'f')")
+
+    await runMigrations(older, migrations)
+
+    expect(await older.getAll('SELECT id, sleep_sync, updated_at FROM checkins ORDER BY id')).toEqual([
+      { id: 'deleted', sleep_sync: 0, updated_at: 't' },
+      { id: 'with', sleep_sync: 2, updated_at: 't' },
+      { id: 'without', sleep_sync: 0, updated_at: 't' },
+    ])
+    expect(await older.getAll("SELECT key FROM sync_state WHERE key LIKE 'cursor.%'")).toEqual([{ key: 'cursor.food_days' }])
+    expect(await createSyncOutboxRepository(older).size()).toBe(0)
   })
 })
 

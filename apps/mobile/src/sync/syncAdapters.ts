@@ -98,6 +98,10 @@ export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord | nul
     extras: listOrNull(fields.extras),
     // Architecture 5.3.4 decision 9. A server without the column sends nothing: not done.
     doneAt: stringOrNull(fields.doneAt),
+    // RF-210 part S. A server without the columns sends neither, which isn't the same as "no times": the phone keeps its own.
+    ...(fields.sleepStart === undefined || fields.sleepEnd === undefined
+      ? {}
+      : { sleepStart: stringOrNull(fields.sleepStart), sleepEnd: stringOrNull(fields.sleepEnd) }),
   }
 }
 

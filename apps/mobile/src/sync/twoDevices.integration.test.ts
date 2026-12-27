@@ -17,13 +17,14 @@ import {
   type AuthService,
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
-import { checkInDayFor } from '@tothe100/core-scoring'
-import { createOnboardingRepository, type HealthNumberInput, type SetupChoices, type SqlDatabase } from '@tothe100/platform-storage'
+import { calculateScore, checkInDayFor } from '@tothe100/core-scoring'
+import { createOnboardingRepository, hasUnsentSleepTimes, type HealthNumberInput, type SetupChoices, type SqlDatabase } from '@tothe100/platform-storage'
 import { maxRejections, SyncTransportError } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
 // The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
 import { fetch as nodeFetch } from 'undici'
 import { addDays } from '../checkInAnswers'
+import { checkInHistoryFor, checkInScoringInputFor } from '../checkInScore'
 import { createCheckInStore, type CheckInStore } from '../checkInStore'
 import { aiLoggingConsentPurpose, healthConsentPurpose, healthConsentVersionFor } from '../consts'
 import { openOnboardingRepository } from '../healthConsent'
@@ -31,6 +32,7 @@ import { defaultRhythm, emptyAnswers, emptyBaseline, emptyProfile, type Onboardi
 import { createOnboardingStore } from '../onboardingStore'
 import { reviewDayOn } from '../reviewDays'
 import { createReviewDaysStore } from '../reviewDaysStore'
+import { toPeriodicAnswerInput } from '../weeklyReviewScore'
 import { createAppSync, type AppSync, type SessionRpcCaller } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -347,12 +349,128 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     await admin().auth.stopAutoRefresh()
   })
 
+  // RF-210 part S (docs/architecture/rf210-answers-sync.md section 5). `times` compares instants: the server writes +00:00.
+  const sleepDay = '2026-12-26'
+  const night = { sleepStart: '2026-12-25T22:00:00.000Z', sleepEnd: '2026-12-26T06:00:00.000Z' }
+  const otherNight = { sleepStart: '2026-12-25T23:30:00.000Z', sleepEnd: '2026-12-26T05:00:00.000Z' }
+  const noTimes = { sleepStart: null, sleepEnd: null }
+  const instant = (time: string | null | undefined) => (time ? new Date(time).toISOString() : null)
+  const timesOn = async (phone: Phone) => {
+    const record = await phone.sync.checkIns.loadDay(sleepDay)
+    return record && { sleepStart: instant(record.sleepStart), sleepEnd: instant(record.sleepEnd) }
+  }
+  const serverTimes = async (accountId: string) => {
+    const { data, error } = await step('read the server sleep times', admin().from('checkins').select('sleep_start, sleep_end').eq('user_id', accountId).eq('day', sleepDay).eq('deleted', false))
+    if (error) throw new Error('Could not read the server sleep times')
+    return data.map((row) => ({ sleepStart: instant(row.sleep_start as string | null), sleepEnd: instant(row.sleep_end as string | null) }))
+  }
+  const untilTimes = (phone: Phone, times: typeof night | typeof noTimes) =>
+    syncUntil(phone, async () => JSON.stringify(await timesOn(phone)) === JSON.stringify(times))
+  /** What phone migration 21 leaves of times confirmed before the update. */
+  const confirmBeforeUpdate = async (phone: Phone) => {
+    await phone.checkIns.saveAnswers(sleepDay, { mood: 4 })
+    await phone.db.run('UPDATE checkins SET sleep_start = ?, sleep_end = ?, sleep_sync = 2 WHERE day = ?', [night.sleepStart, night.sleepEnd, sleepDay])
+  }
+
+  it('RF-210: sleep times reach phone B, the last change wins, an older app leaves them, and clearing them reaches both', () =>
+    withAccount('sleep', async (address, accountId) => {
+      const phoneA = await openPhone('A', address)
+      const phoneB = await openPhone('B', address)
+      await phoneA.checkIns.saveAnswers(sleepDay, { mood: 4, ...night })
+      await phoneB.checkIns.saveAnswers(sleepDay, { mood: 4, ...otherNight })
+      await syncOk(phoneA)
+      expect(await serverTimes(accountId)).toEqual([night])
+      expect((await syncOk(phoneB)).rekeyed).toHaveLength(1)
+      expect(await serverTimes(accountId)).toEqual([otherNight])
+      await untilTimes(phoneA, otherNight)
+
+      // An app from before the update: its record doesn't name the times.
+      const [row] = await serverRows(accountId)
+      const { data, error } = await step('push as an older app', phoneB.client.rpc('sync_push', { p_table: 'checkins', p_records: [{ op: 'update', record: { id: row?.id, day: sleepDay, mood: 1, deleted: false } }] }))
+      expect({ error, accepted: (data as { accepted: unknown[] } | null)?.accepted.length }).toEqual({ error: null, accepted: 1 })
+      await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay(sleepDay))?.mood === 1)
+      expect(await timesOn(phoneA)).toEqual(otherNight)
+
+      await phoneA.checkIns.saveAnswers(sleepDay, noTimes)
+      await syncOk(phoneA)
+      expect(await serverTimes(accountId)).toEqual([noTimes])
+      await untilTimes(phoneB, noTimes)
+      await waitForSettleWindow()
+      for (const phone of [phoneA, phoneB]) {
+        await syncOk(phone)
+        expect(await timesOn(phone)).toEqual(noTimes)
+      }
+      expect(await serverTimes(accountId)).toEqual([noTimes])
+    }))
+
+  it('RF-210: sleep times from before the update are copied to the account; a health delete on phone A keeps B\'s waiting ones out', () =>
+    withAccount('sleep-before', async (address, accountId) => {
+      const phoneA = await openPhone('A', address)
+      await confirmBeforeUpdate(phoneA)
+      expect(await hasUnsentSleepTimes(phoneA.db)).toBe(true)
+      await syncUntil(phoneA, async () => !(await hasUnsentSleepTimes(phoneA.db)))
+      expect(await serverTimes(accountId)).toEqual([night])
+      const phoneB = await openPhone('B', address)
+      await untilTimes(phoneB, night)
+
+      await phoneB.checkIns.saveAnswers(sleepDay, otherNight)
+      expect(await step('A: delete my health information', phoneA.sync.deleteHealthData())).toMatchObject({ status: 'erased', server: 'erased' })
+      await syncOk(phoneB)
+      await waitForSettleWindow()
+      for (const phone of [phoneB, phoneA]) {
+        await syncOk(phone)
+        expect(await timesOn(phone)).toBeNull()
+      }
+      expect(await serverCount('checkins', accountId)).toBe(0)
+    }))
+
+  it('RF-210 closed: answer everything, sign out, sign in on an empty phone: the same answers and the same score', () =>
+    withAccount('closing', async (address) => {
+      const read = async (phone: Phone) => {
+        const { answers } = await setupStoreOn(phone).load()
+        const dateKeys = checkInHistoryFor(sleepDay)
+        const records = (await phone.sync.checkIns.listDays(dateKeys[0]!, sleepDay)).map((record) => ({
+          ...record,
+          updatedAt: '',
+          sleepStart: instant(record.sleepStart),
+          sleepEnd: instant(record.sleepEnd),
+        }))
+        const periodicRows = (await phone.sync.periodicAnswers.listAnswers('2026-11-01')).map(({ answerType, answeredOn, value, itemAnswers }) => ({ answerType, answeredOn, value, itemAnswers }))
+        periodicRows.sort((one, other) => one.answerType.localeCompare(other.answerType))
+        const periodic = periodicRows.map((row) => toPeriodicAnswerInput({ ...row, id: '', updatedAt: '' }, sleepDay))
+        const context = { now: new Date('2026-12-26T10:00:00.000Z'), country: 'GB', dateKeys, health: null, setupDay, weekly: { weeks: [], periodic, healthWeights: [], heightCm: 170 } }
+        return {
+          setup: { alcohol: answers.alcohol, mainFocus: answers.mainFocus },
+          reviewDays: await reviewDaysOn(phone).load(),
+          periodicRows,
+          records,
+          score: calculateScore(checkInScoringInputFor(answers, records, context)),
+        }
+      }
+      const phone = await openPhone('A', address, {
+        beforeFirstSync: (_, db) => finishSetup(db, { alcohol: 'yes', mainFocus: 'sleep', weightKg: 70, closePeople: '3-5', reviewDay: 'sat' }),
+      })
+      // The sleep area needs four nights.
+      for (const ago of [4, 3, 2, 1, 0]) {
+        const back = (time: string) => new Date(Date.parse(time) - ago * 86_400_000).toISOString()
+        await phone.checkIns.saveAnswers(addDays(sleepDay, -ago), { mood: 4, rested: 3, drinks: 1, smokeFree: true, goodGroups: ['vegetables', 'fruit'], limitAnswer: false, sleepStart: back(night.sleepStart), sleepEnd: back(night.sleepEnd) })
+      }
+      const before = await read(phone)
+      expect(before.score.pillars.find(({ id }) => id === 'sleep')).toMatchObject({ measured: true })
+      expect(await step('A: sign out', phone.sync.signOut(), syncDeadlineMs)).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: false })
+
+      await waitForSettleWindow()
+      const again = await openPhone('A again', address)
+      await syncOk(again)
+      expect(await read(again)).toEqual(before)
+    }))
+
   it('syncs a check-in from phone A to phone B, then the delete', async () => {
     const phoneA = await openPhone('A', email)
     const phoneB = await openPhone('B', email)
     const day = '2026-11-30'
 
-    await phoneA.checkIns.saveAnswers(day, { mood: 4, goodGroups: ['vegetables'], drinks: 0, sleepEnd: '2026-11-30T07:00:00+01:00' })
+    await phoneA.checkIns.saveAnswers(day, { mood: 4, goodGroups: ['vegetables'], drinks: 0 })
     const pushed = await syncOk(phoneA)
     expect(pushed.pushed).toBe(1)
     expect(await phoneA.sync.outbox.size()).toBe(0)
@@ -367,7 +485,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       mood: 4,
       goodGroups: ['vegetables'],
       drinks: 0,
-      // Local-only fields never leave phone A.
+      sleepStart: null,
       sleepEnd: null,
     })
 

@@ -1,0 +1,72 @@
+-- The sleep times a person confirmed in the check-in reach the server (RF-210 part S; docs/architecture/rf210-answers-sync.md,
+-- section 5; Dr. Fatima's ruling of 26 Dec 2026, section 2).
+--
+-- Until now they were only on the phone, so signing out or changing phones lost them. Two columns on public.checkins: when
+-- the person fell asleep and woke up, for the night that ends on `day`. Only times the person confirmed: a suggestion or a
+-- sleep record from Apple Health or Health Connect never comes here (the phone never sends one).
+-- - sync_push writes only the columns a record names. An app from before this names neither, so its push leaves saved
+--   times as they are. An explicit null clears them: the person removed them.
+-- - Everything checkins already has covers the columns too: row-level security (own rows only), the health agreement, both
+--   deletes, the health epoch and the export (all generic over the columns).
+-- - Not for buddies: buddy_shared_status reads done_at only, and buddies can't read the table.
+-- Existing rows get null and keep their updated_at. Nothing here depends on a region. The server goes live before the phone
+-- part (phone migration 21): that migration downloads the check-ins again once and expects the columns.
+-- pgTAP: 41_checkin_sleep_times.
+-- Rollback: supabase/rollbacks/20270107100000_checkin_sleep_times.down.sql
+
+-- A row that breaks a check is refused whole, with its other answers, so the checks accept everything the check-in card can
+-- give: the same time twice (0 hours, not counted by the score) and a night of up to 25 hours (the day the clocks go back).
+-- The night ends on `day` where the person was. In UTC that is the day before, the same day or the day after.
+alter table public.checkins
+  add column sleep_start timestamptz,
+  add column sleep_end timestamptz,
+  add constraint checkins_sleep_pair_check check ((sleep_start is null) = (sleep_end is null)),
+  add constraint checkins_sleep_length_check check (sleep_end >= sleep_start and sleep_end <= sleep_start + interval '25 hours'),
+  add constraint checkins_sleep_day_check check ((sleep_end at time zone 'UTC')::date between day - 1 and day + 1);
+comment on column public.checkins.sleep_start is
+  'When the person fell asleep, confirmed by them; null = not confirmed. Never a suggestion or a Health record. Not for buddies.';
+comment on column public.checkins.sleep_end is
+  'When the person woke up on this day, confirmed by them; null = not confirmed. Never a suggestion or a Health record. Not for buddies.';
+
+-- Tombstone content: as in 20270106100000 plus the two columns -----------------------------------------------------------
+
+create or replace function private.tombstone_content_columns(p_table text)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_table
+    when 'checkins' then '{"mood": null, "mood_tags": null, "drinks": null, "smoke_free": null, "rested": null,
+                           "good_groups": null, "limit_answer": null, "limit_groups": null, "extras": null,
+                           "done_at": null, "sleep_start": null, "sleep_end": null}'::jsonb
+    when 'food_days' then '{"good_groups": [], "limit_groups": [], "source": null}'::jsonb
+    -- No natural key, so the day is content too.
+    when 'activities' then '{"day": null, "activity_type": null, "met": null, "minutes": null, "source": null}'::jsonb
+    when 'health_daily' then '{"steps": null, "active_minutes": null, "sleep_start": null, "sleep_end": null,
+                               "weight_kg": null, "vo2_max": null, "mindful_minutes": null, "stand_hours": null}'::jsonb
+    when 'health_numbers' then '{"number_type": null, "value": null, "value_secondary": null, "unit": null,
+                                 "measured_on": null, "in_target_range": null, "source": null,
+                                 "saved_at": null}'::jsonb
+    when 'health_number_settings' then '{"blood_sugar_left_out": null, "blood_sugar_left_out_on": null,
+                                         "glucose_unit": null, "hba1c_unit": null, "cholesterol_unit": null}'::jsonb
+    when 'weekly_answers' then '{"social_days": null, "call_share": null, "strength_days": null, "sitting_hours": null,
+                                 "tv_hours": null, "cigarettes": null, "completed_at": null}'::jsonb
+    -- No natural key, so the date is content too.
+    when 'periodic_answers' then '{"answer_type": null, "answered_on": null, "value": null, "item_answers": null}'::jsonb
+    -- day and extra_type are the natural key: nothing else to empty.
+    when 'extras' then '{}'::jsonb
+    when 'focus' then '{"pillar": null, "action": null, "dismissed_pillars": [], "counts_from": null}'::jsonb
+    -- No natural key, so the week and the day are content too.
+    when 'focus_days' then '{"week_start": null, "day": null, "action": null, "source": null,
+                             "marked_on": null}'::jsonb
+    when 'score_snapshots' then '{"score": null, "measured_count": null, "config_version": null,
+                                  "pillar_fractions": {}}'::jsonb
+    when 'tobacco' then '{"status": null, "quit_date": null, "products": [], "smoking_at_home": null,
+                          "answered_on": null, "stopped_ago": null}'::jsonb
+    -- question and from_day are the natural keys and stay; what the person chose goes.
+    when 'setup_answers' then '{"answer": null}'::jsonb
+    when 'review_days' then '{"day": null}'::jsonb
+  end;
+$$;
+revoke all on function private.tombstone_content_columns(text) from public;

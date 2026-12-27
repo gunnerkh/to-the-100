@@ -128,7 +128,7 @@ export type CheckInAnswers = {
   // Only with limitAnswer true; [] = "Yes" with no chip yet (not a count).
   limitGroups: readonly string[] | null
   extras: readonly string[] | null
-  // Local only: the confirmed night ending on this day (ISO 8601), card A.
+  // The night ending on this day (ISO 8601), card A. Only times the person confirmed.
   sleepStart: string | null
   sleepEnd: string | null
 }
@@ -164,9 +164,8 @@ export type SyncOutboxEntry = SyncOutboxKey & {
   parked: boolean
 }
 
-// A check-in as it syncs (apps/backend README, "Check-in wire format"), camelCase. The local-only columns
-// (sleep times) are not in it and are kept when a pulled record is written. `doneAt` syncs since migration 7
-// (architecture 5.3.4 decision 9; backend 20261207100000).
+// A check-in as it syncs (apps/backend README, "Check-in wire format"), camelCase. `doneAt` syncs since
+// migration 7 (architecture 5.3.4 decision 9; backend 20261207100000), the sleep times since migration 21.
 export type CheckInSyncRecord = {
   id: string
   updatedAt: string
@@ -184,6 +183,10 @@ export type CheckInSyncRecord = {
   extras: readonly string[] | null
   // When Done was tapped (ISO 8601), null when not done.
   doneAt: string | null
+  // The confirmed sleep times (RF-210 part S), always both or neither. Null: cleared, or never confirmed. Left out: the
+  // sender doesn't say (this phone didn't change them, or an app or server from before they synced), so saved times stay.
+  sleepStart?: string | null
+  sleepEnd?: string | null
 }
 
 export type ProfileInput = {

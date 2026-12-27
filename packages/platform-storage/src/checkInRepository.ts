@@ -17,14 +17,23 @@ type CheckInRow = {
   extras: string | null
   sleep_start: string | null
   sleep_end: string | null
+  sleep_sync: 0 | 1 | 2
   done_at: string | null
   updated_at: string
   deleted: 0 | 1
   device_id: string | null
 }
 
-// sleep_start and sleep_end stay on the phone. done_at syncs (architecture 5.3.4 decision 9).
-type LocalOnlyColumns = Pick<CheckInRow, 'sleep_start' | 'sleep_end'>
+// What the account knows of a row's sleep times (RF-210 part S).
+// - `same`: what the account has, or this phone never had any. The wire record leaves them out.
+// - `changed`: confirmed, changed or cleared here and not yet on the server. The wire record has both, null when cleared.
+// - `unsent`: confirmed before they synced (migration 21). Left out until the account's copy arrives: it wins when it has
+//   times, otherwise these are sent. So a time from before never replaces a newer one from another phone.
+const sleepSync = { same: 0, changed: 1, unsent: 2 } as const
+
+type SleepColumns = Pick<CheckInRow, 'sleep_start' | 'sleep_end' | 'sleep_sync'>
+
+const noSleep: SleepColumns = { sleep_start: null, sleep_end: null, sleep_sync: sleepSync.same }
 
 export type SaveCheckInOptions = {
   updatedAt: string
@@ -53,19 +62,22 @@ export type CheckInRepository = {
 
   // For the sync store (platform-sync SyncStore). Records in the wire format, tombstones included.
   getSyncRecords: (ids: readonly string[]) => Promise<Map<string, CheckInSyncRecord>>
-  // Writes records as given (the merge already happened). Local-only fields are kept. A live record for a
-  // day that already has another live record locally: skipped if that one has unpushed changes (the next push
-  // adopts it into the server's record), otherwise the local one becomes a tombstone.
+  // Writes records as given (the merge already happened). Sleep times a record leaves out are kept, and times from before
+  // they synced are queued when the account has none (`sleepSync`). A live record for a day that already has another live
+  // record locally: skipped if that one has unpushed changes (the next push adopts it into the server's record), otherwise
+  // the local one becomes a tombstone.
   putSyncRecords: (records: readonly CheckInSyncRecord[]) => Promise<void>
   // Tombstones without queueing anything (the server no longer has these records).
   markDeleted: (ids: readonly string[]) => Promise<void>
-  // Hard-deletes records the server never had under these ids (a rekeyed insert). Their local-only fields are
-  // carried over to the next record written for the same day, or to the tombstone of that day which a sync write
-  // revives. With `mergeInto` (the server's record for the day, already on the phone) and that record live, they
-  // fill its empty sleep times now, never replacing one it has; an older carry for the day fills what is still
-  // empty. A tombstone target holds no local-only values (the tombstone trigger), so they are carried until its
-  // revival. Nothing is queued: these columns never sync (RF-114).
+  // Hard-deletes records the server never had under these ids (a rekeyed insert). Their sleep times are carried over to
+  // the next record written for the same day, or to the tombstone of that day which a sync write revives. With
+  // `mergeInto` (the server's record for the day, already on the phone) and that record live, they fill it now when it
+  // has none, or an older carry for the day does. A tombstone target holds none (the tombstone trigger), so they are
+  // carried until its revival (RF-114). Nothing is queued here; times the account turns out not to have are queued when
+  // its record is written.
   removeRecords: (ids: readonly string[], options?: { mergeInto?: string }) => Promise<void>
+  // Whether sleep times from before they synced were just queued, so the app asks for one more pass (RF-210 part S).
+  hasSleepTimesToSend: () => Promise<boolean>
   listIds: () => Promise<string[]>
 }
 
@@ -86,7 +98,7 @@ const columns = {
   sleepEnd: 'sleep_end',
 } as const satisfies Record<keyof CheckInAnswers, string>
 
-// Answer columns that sync. sleep_start and sleep_end stay on the phone.
+// Answer columns that are always in the wire record. The sleep times are there only when this phone changed them.
 const wireColumns = {
   mood: 'mood',
   moodTags: 'mood_tags',
@@ -118,9 +130,6 @@ const fromJson = (value: string | null): string[] | null => {
   return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : null
 }
 
-// The stored value of an answer column, null when not answered.
-const recordValue = (row: CheckInRow, key: keyof CheckInAnswers): SqlValue => row[columns[key]]
-
 const fromFlag = (value: 0 | 1 | null): boolean | null => (value === null ? null : value === 1)
 
 const toRecord = (row: CheckInRow): CheckInRecord => ({
@@ -141,6 +150,25 @@ const toRecord = (row: CheckInRow): CheckInRecord => ({
   updatedAt: row.updated_at,
 })
 
+const longestNightMs = 25 * 3_600_000
+const dayMs = 24 * 3_600_000
+
+// The server's checks (20270107100000). A row that breaks one is refused with its other answers, so times that break them
+// (a clock change can give an end before the start) are sent as none. The score doesn't count them either.
+const isSendableNight = (day: string, { sleep_start: start, sleep_end: end }: Pick<SleepColumns, 'sleep_start' | 'sleep_end'>): boolean => {
+  if (start === null || end === null) return false
+  const startMs = Date.parse(start)
+  const endMs = Date.parse(end)
+  const dayStartMs = Date.parse(`${day}T00:00:00.000Z`)
+  // Comparisons with NaN (an unreadable time) are false.
+  return endMs >= startMs && endMs - startMs <= longestNightMs && endMs >= dayStartMs - dayMs && endMs < dayStartMs + 2 * dayMs
+}
+
+const sleepWireFields = (row: CheckInRow): Pick<CheckInSyncRecord, 'sleepStart' | 'sleepEnd'> => {
+  if (row.sleep_sync !== sleepSync.changed) return {}
+  return isSendableNight(row.day, row) ? { sleepStart: row.sleep_start, sleepEnd: row.sleep_end } : { sleepStart: null, sleepEnd: null }
+}
+
 // The wire record, in the same shape as the backfills in migrations 4 and 7.
 const toCheckInSyncRecord = (row: CheckInRow): CheckInSyncRecord => ({
   id: row.id,
@@ -158,9 +186,10 @@ const toCheckInSyncRecord = (row: CheckInRow): CheckInSyncRecord => ({
   limitGroups: fromJson(row.limit_groups),
   extras: fromJson(row.extras),
   doneAt: row.done_at,
+  ...sleepWireFields(row),
 })
 
-const selectColumns = `id, day, ${Object.values(columns).join(', ')}, done_at, updated_at, deleted, device_id`
+const selectColumns = `id, day, ${Object.values(columns).join(', ')}, sleep_sync, done_at, updated_at, deleted, device_id`
 
 const placeholders = (count: number) => Array.from({ length: count }, () => '?').join(', ')
 
@@ -194,20 +223,22 @@ const deviceAssignment = (deviceId: string | null | undefined): { sql: string[];
 
 const wireValues = (record: CheckInSyncRecord): SqlValue[] => wireKeys.map((key) => toSql(record[key]))
 
-const upsertSyncRecord = (db: SqlDatabase, record: CheckInSyncRecord, carried: LocalOnlyColumns | null) =>
+const upsertSyncRecord = (db: SqlDatabase, record: CheckInSyncRecord, sleep: SleepColumns) =>
   db.run(
-    `INSERT INTO checkins (id, day, ${Object.values(wireColumns).join(', ')}, sleep_start, sleep_end, done_at, updated_at, deleted, device_id)
-     VALUES (?, ?, ${placeholders(wireKeys.length)}, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO checkins (id, day, ${Object.values(wireColumns).join(', ')}, sleep_start, sleep_end, sleep_sync, done_at, updated_at, deleted, device_id)
+     VALUES (?, ?, ${placeholders(wireKeys.length)}, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET day = excluded.day, ${Object.values(wireColumns)
        .map((column) => `${column} = excluded.${column}`)
-       .join(', ')}, done_at = excluded.done_at, updated_at = excluded.updated_at, deleted = excluded.deleted,
+       .join(', ')}, sleep_start = excluded.sleep_start, sleep_end = excluded.sleep_end, sleep_sync = excluded.sleep_sync,
+       done_at = excluded.done_at, updated_at = excluded.updated_at, deleted = excluded.deleted,
        device_id = excluded.device_id`,
     [
       record.id,
       record.day,
       ...wireValues(record),
-      carried?.sleep_start ?? null,
-      carried?.sleep_end ?? null,
+      sleep.sleep_start,
+      sleep.sleep_end,
+      sleep.sleep_sync,
       record.doneAt,
       record.updatedAt,
       record.deleted ? 1 : 0,
@@ -215,11 +246,14 @@ const upsertSyncRecord = (db: SqlDatabase, record: CheckInSyncRecord, carried: L
     ],
   )
 
-const takeCarried = async (db: SqlDatabase, day: string): Promise<LocalOnlyColumns | null> => {
+const hasTimes = ({ sleep_start: start, sleep_end: end }: SleepColumns) => start !== null || end !== null
+
+const takeCarried = async (db: SqlDatabase, day: string): Promise<SleepColumns | null> => {
   const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [dayCarryKey(day)])
   if (!row) return null
   await db.run('DELETE FROM sync_state WHERE key = ?', [dayCarryKey(day)])
-  return JSON.parse(row.value) as LocalOnlyColumns
+  // A carry from before migration 21 has no `sleep_sync`: those times never reached the account.
+  return { sleep_sync: sleepSync.unsent, ...(JSON.parse(row.value) as Omit<SleepColumns, 'sleep_sync'>) }
 }
 
 const isPending = async (db: SqlDatabase, id: string) =>
@@ -245,17 +279,28 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
         await transaction.run('UPDATE checkins SET deleted = 1 WHERE id = ?', [other])
       }
     }
-    // A revived tombstone has no sleep times (the tombstone trigger emptied them): the day's carry fills them (RF-114).
+    // A new row, or a revived tombstone (its trigger emptied the times), takes the day's carry (RF-114).
     const revives = existing?.deleted === 1 && !record.deleted
-    const carried = existing && !revives ? null : await takeCarried(transaction, record.day)
-    await upsertSyncRecord(transaction, record, carried)
-    if (revives && carried) {
-      await transaction.run('UPDATE checkins SET sleep_start = COALESCE(sleep_start, ?), sleep_end = COALESCE(sleep_end, ?) WHERE id = ?', [
-        carried.sleep_start,
-        carried.sleep_end,
-        record.id,
-      ])
+    const local = (existing && !revives ? existing : await takeCarried(transaction, record.day)) ?? noSleep
+    // A record with a waiting change is this phone's own edit, moved onto the server's row (a rekey): still to be sent.
+    const isWaiting = await isPending(transaction, record.id)
+    if (record.sleepStart === undefined || record.sleepEnd === undefined) {
+      // A server without the columns (a rollback): the account doesn't have these times, so they are compared again later.
+      const isUnknown = !isWaiting && hasTimes(local)
+      await upsertSyncRecord(transaction, record, isUnknown ? { ...local, sleep_sync: sleepSync.unsent } : local)
+      return
     }
+    const isAccountEmpty = record.sleepStart === null && record.sleepEnd === null
+    if (!record.deleted && isAccountEmpty && local.sleep_sync === sleepSync.unsent && isSendableNight(record.day, local)) {
+      await upsertSyncRecord(transaction, record, { sleep_start: local.sleep_start, sleep_end: local.sleep_end, sleep_sync: sleepSync.changed })
+      await queueRow(transaction, record.id, 'update')
+      return
+    }
+    await upsertSyncRecord(transaction, record, {
+      sleep_start: record.sleepStart,
+      sleep_end: record.sleepEnd,
+      sleep_sync: isWaiting ? sleepSync.changed : sleepSync.same,
+    })
   }
 
   return {
@@ -270,17 +315,14 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
         if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
         const keys = answerKeys.filter((key) => answers[key] !== undefined)
         const { id, created } = await ensureRecord(transaction, day, options)
-        // Sleep times are local only: a tap that changes only them has nothing new for the server, and keeps
-        // updated_at, which then still holds the server's time for the merge (platform-sync README, clock skew).
-        // Unless it clears the last answer, which clears done_at (synced) too.
-        const before = await rowById(transaction, id)
-        const doneCleared =
-          before?.done_at != null && answerKeys.every((key) => (answers[key] !== undefined ? answers[key] : recordValue(before, key)) === null)
-        const queues = created || doneCleared || keys.some((key) => key in wireColumns)
+        // Every answer syncs. A call without one has nothing for the server and keeps updated_at.
+        const queues = created || keys.length > 0
         const device = queues ? deviceAssignment(options.deviceId) : { sql: [], values: [] }
+        // Set here, the sleep times go with the next push, also as null: that is how a cleared time reaches the account.
+        const sleep = keys.some((key) => key === 'sleepStart' || key === 'sleepEnd') ? [`sleep_sync = ${sleepSync.changed}`] : []
         const stamp = queues ? { sql: ['updated_at = ?'], values: [options.updatedAt] } : { sql: [], values: [] }
         // CHECKs run on the finished row, so "No" can clear limit_groups and set limit_answer in one write.
-        const assignments = [...keys.map((key) => `${columns[key]} = ?`), ...device.sql, ...stamp.sql]
+        const assignments = [...keys.map((key) => `${columns[key]} = ?`), ...sleep, ...device.sql, ...stamp.sql]
         const values = keys.map((key) => toSql(answers[key] ?? null))
         if (assignments.length > 0) {
           await transaction.run(`UPDATE checkins SET ${assignments.join(', ')} WHERE id = ?`, [
@@ -354,14 +396,20 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
         for (const id of ids) {
           const row = await rowById(transaction, id)
           if (!row) continue
-          const removed: LocalOnlyColumns = { sleep_start: row.sleep_start, sleep_end: row.sleep_end }
+          const removed: SleepColumns = { sleep_start: row.sleep_start, sleep_end: row.sleep_end, sleep_sync: row.sleep_sync }
           const target = options?.mergeInto === undefined ? null : await rowById(transaction, options.mergeInto)
           if (target && target.id !== id && target.deleted === 0) {
             const older = await takeCarried(transaction, row.day)
-            await transaction.run(
-              'UPDATE checkins SET sleep_start = COALESCE(sleep_start, ?, ?), sleep_end = COALESCE(sleep_end, ?, ?) WHERE id = ?',
-              [removed.sleep_start, older?.sleep_start ?? null, removed.sleep_end, older?.sleep_end ?? null, target.id],
-            )
+            // Times cleared on the removed row stay cleared, and so do times cleared on the target.
+            const own = hasTimes(removed) || removed.sleep_sync === sleepSync.changed ? removed : older
+            if (own && hasTimes(own) && !hasTimes(target) && target.sleep_sync !== sleepSync.changed) {
+              await transaction.run('UPDATE checkins SET sleep_start = ?, sleep_end = ?, sleep_sync = ? WHERE id = ?', [
+                own.sleep_start,
+                own.sleep_end,
+                sleepSync.unsent,
+                target.id,
+              ])
+            }
             await transaction.run('DELETE FROM checkins WHERE id = ?', [id])
             continue
           }
@@ -372,6 +420,13 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
           await transaction.run('DELETE FROM checkins WHERE id = ?', [id])
         }
       }),
+
+    hasSleepTimesToSend: async () =>
+      (await db.getFirst(
+        `SELECT 1 AS found FROM checkins c JOIN sync_outbox o ON o.table_name = ? AND o.record_id = c.id
+         WHERE c.sleep_sync = ${sleepSync.changed} AND o.rejections = 0 AND o.parked = 0 LIMIT 1`,
+        [checkInSyncTable],
+      )) !== null,
 
     listIds: async () => (await db.getAll<{ id: string }>('SELECT id FROM checkins')).map((row) => row.id),
   }

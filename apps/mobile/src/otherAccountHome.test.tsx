@@ -858,7 +858,9 @@ describe('routes while the information belongs to another account (RF-126)', () 
     await press('me.accountMismatch.deleteData')
     await press('me.accountMismatch.deleteConfirm')
     await press('me.accountMismatch.anyway')
-    await settle()
+    // The new, empty database runs every migration first, so this takes longer with each one added.
+    const isWelcome = () => readPathname() === '/onboarding/welcome'
+    for (let round = 0; round < 5 && !isWelcome(); round += 1) await settle(isWelcome)
     await settle()
     expect(screen).toHavePathname('/onboarding/welcome')
     expect(readScreens()).not.toContain('account-mismatch')
