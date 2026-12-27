@@ -270,7 +270,7 @@ Two things are unchanged: append-only tables (`consents`, `events`) never update
 **A consent decision's time (RF-225, 27 Dec 2026).** The latest decision counts, and its time comes from the phone, whose clock can be wrong. Three rules correct a clock that was ahead:
 
 1. The phone records a new decision later than every earlier one it must follow (health and AI reading share one order), at least 1 ms.
-2. The server never stores a time in the future: `private.limit_decided_at` changes it to the moment the decision is stored, in whole milliseconds (phones keep no more) and at least 1 ms after the person's other decisions. The decision is never refused for its time.
+2. The server never stores a time in the future: `private.limit_decided_at` changes it to the moment the decision is stored, in whole milliseconds (phones keep no more) and at least 1 ms after the person's other decisions. A decision is never refused for a time in the future; one without a time is still refused.
 3. The phone takes over the server's time when it is earlier than its own. The answer, version and language of a stored decision never change. An unsent AI "yes" before it moves along.
 
 An AI "no" also takes older AI grants off the phone's queue. A refused grant would otherwise be sent again and stored after the "no".

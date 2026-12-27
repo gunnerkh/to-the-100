@@ -172,6 +172,24 @@ describe("the server's copy", () => {
   })
 })
 
+describe('a "yes" from another phone and this phone\'s later "no", which the server corrects to 1 ms after it', () => {
+  const grant = fromServer({ id: 'other', decidedAt: '2026-12-27T09:00:00.123+00:00', updatedAt: '2026-12-27T09:00:00.1231+00:00' })
+  const denial = fromServer({ id: 'c1', granted: false, decidedAt: '2026-12-27T09:00:00.124+00:00', updatedAt: '2026-12-27T09:00:00.1239+00:00' })
+
+  beforeEach(() => consents.recordHealthDecision(healthAnswer(false, clockAhead)))
+
+  it('stays "no" when both come in one answer', async () => {
+    await sync.putSyncRecords([grant, denial])
+    expect(await isHealthOn()).toBe(false)
+  })
+
+  it('stays "no" when the "yes" comes after the corrected "no"', async () => {
+    await sync.putSyncRecords([denial])
+    await sync.putSyncRecords([grant])
+    expect(await isHealthOn()).toBe(false)
+  })
+})
+
 describe('AI reading turned on and off before the phone synced, with the clock ahead', () => {
   const seconds = (count: number) => `2026-12-27T09:00:0${count}.5+00:00`
   // What the server stores and gives back: everything still queued, at the moment it arrives. In the sync client's order.
