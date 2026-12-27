@@ -62,6 +62,20 @@ type EasConfig = { build: Record<string, EasProfile> }
 
 const easConfig: EasConfig = JSON.parse(read(join(appRoot, 'eas.json')))
 
+const packageScripts: Record<string, string> = JSON.parse(read(join(appRoot, 'package.json'))).scripts
+
+// EAS runs `eas-build-post-install` by its name. Without that line every check in this file stops running on EAS, and
+// nothing would show it.
+describe('the release checks run on EAS', () => {
+  it('eas-build-post-install runs the release check', () => {
+    expect(packageScripts['eas-build-post-install']).toBe('pnpm run release:check')
+  })
+
+  it('the release check runs this folder', () => {
+    expect(packageScripts['release:check']).toBe('jest --ci release/')
+  })
+})
+
 // The profile with everything it extends, the way EAS merges it (env, ios and android are merged key by key).
 const resolveProfile = (name: string): EasProfile => {
   const profile = easConfig.build[name]

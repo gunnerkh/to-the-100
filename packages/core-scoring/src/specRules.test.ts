@@ -335,6 +335,17 @@ describe('6.5 Health numbers', () => {
     expect(componentEarned(result, 'healthNumbers', 'cholesterol')).toBeNull()
   })
 
+  it('one "Yes" gives the area its full points, also with two "No"', () => {
+    const result = score({
+      healthNumbers: {
+        bloodPressure: { measuredDaysAgo: 30, inTargetRange: 'no' },
+        bloodSugar: { measuredDaysAgo: 30, inTargetRange: 'no' },
+        cholesterol: { measuredDaysAgo: 30, inTargetRange: 'yes' },
+      },
+    })
+    expect(pillar(result, 'healthNumbers').earned / pillar(result, 'healthNumbers').available).toBe(1)
+  })
+
   it('all three numbers in range give 10 of 10', () => {
     const fresh = { measuredDaysAgo: 30, inTargetRange: 'yes' } as const
     const result = score({ healthNumbers: { bloodPressure: fresh, bloodSugar: fresh, cholesterol: fresh } })
