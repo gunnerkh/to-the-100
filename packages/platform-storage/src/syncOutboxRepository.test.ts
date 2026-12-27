@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { runMigrations } from './runMigrations'
-import { createSyncOutboxRepository, type SyncOutboxRepository } from './syncOutboxRepository'
+import { createSyncOutboxRepository, enqueueSyncChange, type SyncOutboxRepository } from './syncOutboxRepository'
 import { createSyncStateRepository } from './syncStateRepository'
 import type { SqlDatabase, SyncPayload } from './types'
 
@@ -131,5 +131,47 @@ describe('sync state repository', () => {
     expect(await state.deviceId(newId)).toBe('device-1')
     expect(await state.deviceId(newId)).toBe('device-1')
     expect(calls).toBe(1)
+  })
+})
+
+// Architecture 5.3.12: a row sent again after a restore of the server carries the time the server gave it before.
+describe('the original stamp of a row sent again', () => {
+  const stamp = '2026-12-20T10:00:00.123456+00:00'
+  const again = (id: string) => enqueueSyncChange(db, 'checkins', record(id), 'insert', stamp)
+
+  it('is null for a change made here, and kept for a row sent again', async () => {
+    await outbox.enqueue('checkins', record('a'), 'update')
+    await again('b')
+    expect(await outbox.peek(10)).toMatchObject([
+      { id: 'a', originalStamp: null },
+      { id: 'b', originalStamp: stamp, operation: 'insert' },
+    ])
+  })
+
+  it('goes with a new edit, which counts as new', async () => {
+    await again('a')
+    await outbox.enqueue('checkins', record('a', 3), 'update')
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'a', originalStamp: null, operation: 'insert', record: { drinks: 3 } }])
+  })
+
+  it('stays with an insert when an older push of the row is acknowledged: the server refuses it on an update', async () => {
+    await outbox.enqueue('checkins', record('a'), 'insert')
+    const pushed = await outbox.peek(1)
+    await again('a')
+    await outbox.acknowledge(pushed)
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'a', originalStamp: stamp, operation: 'insert' }])
+  })
+
+  it('phone migration 22 keeps a full outbox, parked entries included', async () => {
+    const old = await openMemoryDatabase()
+    await runMigrations(old, migrations.filter(({ version }) => version < 22))
+    for (let n = 1; n <= 500; n += 1) {
+      await old.run('INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence, rejections, parked) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+        n % 2 ? 'checkins' : 'consents', `r${n}`, n % 3 ? 'insert' : 'update', JSON.stringify(record(`r${n}`, n)), n, n % 4, n % 5 ? 0 : 1,
+      ])
+    }
+    const before = await old.getAll<object>('SELECT * FROM sync_outbox ORDER BY sequence')
+    await runMigrations(old, migrations)
+    expect(await old.getAll('SELECT * FROM sync_outbox ORDER BY sequence')).toEqual(before.map((row) => ({ ...row, original_stamp: null })))
   })
 })

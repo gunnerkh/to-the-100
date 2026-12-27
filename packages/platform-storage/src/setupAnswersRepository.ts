@@ -1,4 +1,5 @@
 import { closePeopleValueFor, type ClosePeopleAnswer } from '@tothe100/core-scoring'
+import { setupCopyStamp } from './knownRestores'
 import { insertPeriodicAnswerIn } from './periodicAnswersRepository'
 import { setupAnswersCopiedKey, setupAnswerUnknownKey, setupAnswerValues, setupQuestions, type SetupQuestionId } from './setupAnswersKeys'
 import { setupDayIn } from './setupDay'
@@ -91,10 +92,11 @@ const insertChoice = async (
   answer: string,
   { updatedAt, newId, deviceId }: WriteOptions,
   onRecordChanged: RepositoryHooks['onRecordChanged'],
+  originalStamp: string | null = null,
 ) => {
   const id = newId()
   await transaction.run('INSERT INTO setup_answers (id, question, answer, updated_at, device_id) VALUES (?, ?, ?, ?, ?)', [id, question, answer, updatedAt, deviceId ?? null])
-  await queueRow(transaction, spec, id, 'insert', onRecordChanged)
+  await queueRow(transaction, spec, id, 'insert', onRecordChanged, originalStamp)
 }
 
 /** The answers setup keeps in `onboarding_state` until the copy. */
@@ -198,7 +200,7 @@ export const createSetupAnswersRepository = (db: SqlDatabase, { onRecordChanged 
         for (const question of setupQuestions) {
           const answer = choices[question]
           if (answer === undefined || !setupAnswerValues[question].includes(answer) || (await liveRow(transaction, question)) || (await hasState(transaction, setupAnswerUnknownKey(question)))) continue
-          await insertChoice(transaction, question, answer, options, onRecordChanged)
+          await insertChoice(transaction, question, answer, options, onRecordChanged, setupCopyStamp)
         }
         for (const { answerType, value } of dated) {
           if (setupDay === null) continue

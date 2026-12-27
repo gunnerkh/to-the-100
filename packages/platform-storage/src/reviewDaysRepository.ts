@@ -1,4 +1,5 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
+import { setupCopyStamp } from './knownRestores'
 import { reviewDayCopiedKey, reviewDayUnknownKey } from './setupAnswersKeys'
 import { setupDayIn } from './setupDay'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
@@ -99,10 +100,10 @@ const setupFromDay = async (transaction: SqlDatabase, completedAt: string | null
 
 const dayBefore = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
 
-const insertEntry = async (transaction: SqlDatabase, { fromDay, day }: StoredReviewDay, { updatedAt, newId, deviceId }: WriteOptions) => {
+const insertEntry = async (transaction: SqlDatabase, { fromDay, day }: StoredReviewDay, { updatedAt, newId, deviceId }: WriteOptions, originalStamp: string | null = null) => {
   const id = newId()
   await transaction.run('INSERT INTO review_days (id, from_day, day, updated_at, device_id) VALUES (?, ?, ?, ?, ?)', [id, fromDay, day, updatedAt, deviceId ?? null])
-  await queueRow(transaction, spec, id, 'insert')
+  await queueRow(transaction, spec, id, 'insert', undefined, originalStamp)
 }
 
 const saveEntry = async (transaction: SqlDatabase, entry: StoredReviewDay, options: WriteOptions) => {
@@ -157,7 +158,7 @@ export const createReviewDaysRepository = (db: SqlDatabase): ReviewDaysRepositor
       const { day, completedAt } = await readSetupReviewDay(transaction)
       if (completedAt === null) return
       if (!(await hasLiveRow(transaction)) && !(await hasMark(transaction, reviewDayUnknownKey))) {
-        await insertEntry(transaction, { fromDay: await setupFromDay(transaction, completedAt, options.updatedAt), day }, options)
+        await insertEntry(transaction, { fromDay: await setupFromDay(transaction, completedAt, options.updatedAt), day }, options, setupCopyStamp)
         outcome = 'copied'
       }
       await setMark(transaction, reviewDayCopiedKey)

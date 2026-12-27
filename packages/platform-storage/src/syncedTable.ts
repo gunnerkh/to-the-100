@@ -36,11 +36,12 @@ export const queueRow = async <TRow extends SyncRow, TRecord extends SyncPayload
   id: string,
   operation: SyncOperation,
   onRecordChanged?: RecordChangeHook,
+  originalStamp: string | null = null,
 ) => {
   const row = await transaction.getFirst<TRow>(`SELECT ${spec.selectColumns} FROM ${spec.table} WHERE id = ?`, [id])
   if (!row) return
   const record = spec.toSyncRecord(row)
-  await enqueueSyncChange(transaction, spec.table, record, operation)
+  await enqueueSyncChange(transaction, spec.table, record, operation, originalStamp)
   await onRecordChanged?.(transaction, { table: spec.table, record, operation })
 }
 
