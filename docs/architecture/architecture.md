@@ -987,7 +987,7 @@ Full design, gaps and build plan: [F10 Family plan](f10-family-plan.md).
 - **Export:** a function of its own names every Family field, so a token, a decline, an ended link or another person's account id never gets in.
 - **No push in the first F10 release.** Cheers show in the app and through the tab dot (RF-110).
 
-### 5.3.12 After the server is restored from a backup (RF-231; design, 27 Dec 2026, Gunduz; reviewed by Hirao and Dr. Fatima; server part in PR 1, phone part in PR 2, rehearsal with phones not built)
+### 5.3.12 After the server is restored from a backup (RF-231; design, 27 Dec 2026, Gunduz; reviewed by Hirao and Dr. Fatima; server part in PR 1, phone part in PR 2, rehearsal with phones in PR 3)
 
 **The problem.** A phone reads "the server doesn't have this row" as "it was deleted". After a restore it means "the server lost it". The phone then deletes its good copy, and never sends what the server lost. An old "yes" can also come back, because the runbook replays deletions but not withdrawn consents.
 
@@ -1188,12 +1188,14 @@ The sign-out warning counts the queue, so rows still to be sent again are in it.
 #### 11. Accepted limits
 
 - **A table of the old database that can't be read.** Rows changed after the backup are lost unless a phone still has them, and deleted ones may be back. The founder decides before opening, and people are told (section 7).
-- **A night cleared by an app from before the mark** can come back after a restore: that app sends empty times without `sleep_cleared: true`, and they count as nothing (Hirao, 27 Dec 2026).
+- **A night cleared by an app from before the mark** can come back after a restore, if `checkins` was left out (with the whole old database the server has the removed mark): that app sends empty times without `sleep_cleared: true`, and they count as nothing (Hirao, 27 Dec 2026).
 - **A row purged long before the backup, edited offline on a phone that never heard of the delete.** The edit is stored, so the row comes back. Dropping it would lose real edits of rows the server lost.
 - **A row whose own stamp was never stored** (section 3, a `Z` stamp) gets `since` plus 1 ms. It doesn't beat a row in the backup that was edited within the 24-hour margin, even if the phone's was newer.
 - **Two restores, and a phone that missed the first.** A row accepted after the first restore has a later stamp than that phone's version, even if the phone's was newer.
 - **A deleted day filled in again, when a phone sends only the new row and a second one brings the delete later.** The new row may have landed on the old id, and then the delete wins. It needs an app that stopped between two downloads.
-- **A night removed since the backup can come back** if that day has a waiting change of another answer (section 14, PR 2, choice 2). Saying "removed" there could erase a newer night from another phone. An old night can be removed again; a lost one can't be recovered.
+- **A night removed since the backup can come back**, if `checkins` was left out and that day has a waiting change of another answer (section 14, PR 2, choice 2). Saying "removed" there could erase a newer night from another phone. An old night can be removed again; a lost one can't be recovered.
+- **A removed night can come back through a third phone**, if `checkins` was left out. With the whole old database the server has the removed mark from the start, and the night stays removed. Without it: the phone that removed it returns last, a second one has already sent a newer answer without the night, and a third one with the older night fills it in between (Hirao, 27 Dec 2026). The rehearsal's `left-out` run has a story that states this, and `complete` one that shows it stays removed.
+- **Weight and close people from two setups both stay**, if `periodic_answers` was left out and the phone whose own setup answers still wait is back before the one that sent the account's answers (Hirao, 27 Dec 2026). They are dated answers without a natural key, because an account may have many weights, so the server can't tell that they answer the same question, and an original stamp wouldn't help. With the same setup day, the one uploaded last counts in the score. The choices (alcohol, main focus) don't have this problem. With the whole old database only the account's answers stay, because the waiting phone downloads them and drops its own. The rehearsal has a story for each.
 
 #### 12. Later item: the old database is gone
 
@@ -1226,9 +1228,9 @@ It needs a **deletions log outside the database**: account deletions, health era
 - `packages/platform-sync/src`: `supabaseTransport.ts` (argument, two new error kinds), `types.ts`, `syncClient.ts`, `memoryOutbox.ts`, `index.ts`.
 - `apps/mobile/src/sync`: `syncAdapters.ts`, `appSync.ts` (follow a restore and run again, in all three kinds of pass: full, consents only, send only).
 
-**Rehearsal, server side:** `apps/backend/scripts/rehearse-restore.sh` runs the runbook's own commands with a real `pg_dump` on a local stack, without phones. By hand, not in CI yet.
+**Rehearsal, server side:** `apps/backend/scripts/rehearse-restore.sh` runs the runbook's own commands with a real `pg_dump` on a local stack, without phones. By hand; CI runs the rehearsal with phones, which uses the same commands.
 
-**PR 3, rehearsal with phones:** `apps/backend/scripts/test-server-restore.sh`, `apps/mobile/src/sync/serverRestore.integration.test.ts` and the CI job. **MOB-001 closes only when it passes.**
+**PR 3, rehearsal with phones:** `apps/backend/scripts/test-server-restore.sh` (`pnpm --filter @tothe100/backend test:restore`), `apps/mobile/src/sync/serverRestore.integration.test.ts` and the CI job `restore-rehearsal`. Shared with the older tests: `apps/backend/scripts/lib/restore-runbook.sh` and `apps/mobile/src/sync/simulatedPhonesTestHarness.ts`. The script empties a database, so it works only on a stack it started itself, on this machine, with a project id nothing else uses; `test-server-restore-refusals.sh` proves what it refuses. **Two runs of the same stories, each on a stack of its own** (Hirao, 27 Dec 2026): `complete`, with the whole old database, and `left-out`, where none of the tables with answers could be read and the phones fill the gaps. **MOB-001 closes only when it passes.**
 
 MOB-003 is a separate fix and must be merged before any restore: its race can also hit the clean-up. MOB-002 is separate too.
 
@@ -1288,9 +1290,13 @@ MOB-003 is a separate fix and must be merged before any restore: its race can al
 
 Phones A and B are the simulated phones of `twoDevices.integration.test.ts`: real sign-in, real sync functions, real phone database. The script takes a `pg_dump` of `public`, `private` and `auth`, lets both phones go on, and takes a second dump as the old database. It empties the tables, loads the first dump with triggers off, so the old stamps stay, and follows the runbook from the saving of the stamps.
 
-19. Between the dumps, A adds, edits and deletes rows, B withdraws the health consent, and a second user deletes the account. After it: no lost row, no deleted row back, health shut, the account gone. In one story no phone returns, and the server still has every answer.
+19. Between the dumps, A adds, edits and deletes rows, B withdraws the health consent, and a second user deletes the account. After it: no lost row, no deleted row back, health shut, the account gone. In one story no phone returns: with the whole old database the server still has every answer, with its old time. Without the old tables it is back at the backup (section 11).
 20. **Two versions:** both phones had version 2; then B saved version 3 and A didn't sync. A comes back first, B second. Version 3 wins on the server and on both phones. The same with B first.
 21. **The check works:** the same as 19, but without `prepare_restored_server`. `check-restore.sql` must report it.
+22. **Sleep times:** B confirmed a night, and C has only a waiting mood for that day, or edits a row sent again before its push. The night is on the server and both phones. A night cleared after the restore, or after the backup, stays cleared, also when another phone has older times it never sent.
+23. **Setup answers:** a phone's own answer from setup (quit plan, profile, `setup_answers`, review day; for weight and close people see section 11) doesn't beat an answer the server lost, with either phone first. It may still wait for its first full pull, because the server holds the other one back, or be queued since before the restore.
+24. **A higher health epoch** (section 6): the phone is refused, deletes nothing, and still syncs consents and the market. After support's steps both phones sync and no server row is lost.
+25. **Signed out:** a phone with an unsent edit asks for a new token and gets none. It keeps everything, and after signing in again the edit arrives.
 
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.

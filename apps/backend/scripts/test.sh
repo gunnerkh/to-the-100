@@ -2,6 +2,7 @@
 # Runs the database tests against the local Supabase stack, after a naming check that needs no database:
 #   0. scripts/check-naming.sh (RF-69): unique pgTAP prefixes, migration names and versions, a rollback per
 #      migration, and new migrations sorting after the latest on main. Runs even when the database tests skip
+#      Then what the restore rehearsal refuses to touch (scripts/test-server-restore-refusals.sh), also without a database
 #   1. pgTAP tests in supabase/tests (RLS isolation, buddy sharing, export and deletion, guards),
 #      plus two-session checks of the AI log quota, the buddy locks, the health erase and corrected consent times
 #   2. rollback check: every down script, in reverse order, removes everything its migration
@@ -18,8 +19,9 @@ cd "$(dirname "$0")/.."
 # shellcheck source=lib/docker-timeout.sh
 source scripts/lib/docker-timeout.sh
 
-# No database needed, so it runs before any skip below.
+# No database needed, so they run before any skip below.
 bash scripts/check-naming.sh
+bash scripts/test-server-restore-refusals.sh
 
 skip() {
   if [ "${REQUIRE_DATABASE:-0}" = "1" ]; then

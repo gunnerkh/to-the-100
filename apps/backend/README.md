@@ -16,7 +16,8 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 | `supabase/tests/` | pgTAP tests, run by `pnpm test` (or `supabase test db`) |
 | `supabase/functions/` | Edge functions `ai-extract` and `quota` (Deno), shared code in `_shared/`, one `deno.json` for both |
 | `scripts/save-restored-stamps.sql`, `scripts/check-restore.sql` | Used only when a backup is restored (see "Restoring a backup") |
-| `scripts/rehearse-restore.sh` | Rehearses "Restoring a backup" on the local stack, in two databases of its own. Run by hand, not in CI yet |
+| `scripts/rehearse-restore.sh` | Rehearses "Restoring a backup" on the local stack, in two databases of its own, without phones. Run by hand |
+| `scripts/test-server-restore.sh` | The same with two phones that come back, in two runs at the same time: with the whole old database, and with none of its tables with answers. Each run starts, empties and removes a stack of its own (`pnpm --filter @tothe100/backend test:restore`; CI job `restore-rehearsal`). `scripts/test-server-restore-refusals.sh` proves it refuses any other stack |
 | `scripts/test.sh` | Database tests, run by the package `test` script (see below) |
 | `scripts/test-functions.sh` | Deno check, lint and tests of the edge functions, run by the package `test` script |
 
@@ -597,8 +598,9 @@ has rows again that were deleted. These steps make sure no newer row is lost, ex
 nothing deleted or withdrawn comes back.
 **That holds only if the whole old database can be read.** If a table is left out (below), rows can be lost and deleted ones can
 be back.
-**Rehearsed on a local stack, server side only** (`scripts/rehearse-restore.sh` reads the commands below and runs them); the
-points under "Check on staging first" are open. Changing a command here? Run the rehearsal.
+**Rehearsed on a local stack**, without phones (`scripts/rehearse-restore.sh`) and with them
+(`scripts/test-server-restore.sh`): both read the commands below and run them. The points under "Check on staging first" are
+open. Changing a command here? Run both.
 
 `restored_to` is the backup's moment with its time zone, for example `2027-01-31 02:00:00+00`. Use the same value every
 time. Put both connections in `~/.pg_service.conf` (`old`, `restored`) and the passwords in `~/.pgpass`, never in a

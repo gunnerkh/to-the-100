@@ -9,6 +9,7 @@
     "launch:check": "bash ./scripts/check-launch.sh",
     "test:functions": "bash ./scripts/test-functions.sh",
     "test:receipt": "bash ./scripts/test-receipt-roundtrip.sh",
+    "test:restore": "bash ./scripts/test-server-restore.sh",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env"
   }
 }

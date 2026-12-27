@@ -22,20 +22,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=lib/docker-timeout.sh
 source scripts/lib/docker-timeout.sh
-
-stop() {
-  echo "rehearse-restore: $1" >&2
-  exit 1
-}
+# shellcheck source=lib/restore-runbook.sh
+source scripts/lib/restore-runbook.sh
 
 # This machine only -----------------------------------------------------------------------------------------------------------
 
-docker_host="${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}"
-case "$docker_host" in
-  unix://*) ;;
-  *) stop "refused: Docker is not on this machine ($docker_host)" ;;
-esac
-# Pinned for every docker command below: a DOCKER_CONTEXT would win over the address that was just checked.
+docker_host="$(local_docker_host)"
+# Pinned for every docker command below: a DOCKER_CONTEXT must not send one of them elsewhere.
 export DOCKER_HOST="$docker_host"
 unset DOCKER_CONTEXT
 project_id="$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml)"
@@ -45,10 +38,6 @@ container="supabase_db_${project_id}"
   || stop "the local stack '${project_id}' is not running"
 
 work="/tmp/rehearse-restore"
-in_container() { docker exec -i -w "$work" -e PGSERVICEFILE="$work/services" "$container" "$@"; }
-# Setting up and cleaning up only: the runbook's own steps run as postgres, as an operator would.
-admin() { docker exec -i "$container" psql -U supabase_admin -v ON_ERROR_STOP=1 -X -q -At "$@"; }
-sql() { in_container psql "service=$1" -v ON_ERROR_STOP=1 -X -q -At "${@:2}"; }
 
 cleanup() {
   admin -d postgres -c 'drop database if exists rehearse_live with (force)' \
@@ -79,51 +68,10 @@ say() { echo "--   $1"; }
 # Two reads that are compared are first saved, each on its own line. A read that fails then stops this script; inside
 # <(...) or as an argument it would only be empty, and two empty answers are "the same".
 
-# The runbook's commands ---------------------------------------------------------------------------------------------------
-
-runbook="$(sed -n '/^### Restoring a backup/,/^## /p' README.md)"
-# The Nth ```sh block, without its indent.
-block() {
-  printf '%s\n' "$runbook" | awk -v n="$1" '
-    /^ *```sh$/ { i++; inside = 1; match($0, /^ */); indent = RLENGTH; next }
-    /^ *```$/ { inside = 0 }
-    inside && i == n { print substr($0, indent + 1) }' | sed "s|<restored_to>|${restored_to}|g"
-}
-# A statement in the text: fails if the README no longer has it.
-statement() {
-  case "$runbook" in
-    *"\`$1\`"*) printf '%s' "$1" | sed "s|<restored_to>|${restored_to:-}|g" ;;
-    *) stop "the runbook no longer has: $1" ;;
-  esac
-}
-# The first block sets up the shell for the others.
-run_block() { { block 1; block "$1"; } | in_container bash -euo pipefail -s; }
-
 # 1. The live server -----------------------------------------------------------------------------------------------------------
 
 say "making the live server"
-docker exec "$container" mkdir -p "$work/scripts"
-for file in scripts/save-restored-stamps.sql scripts/check-restore.sql; do
-  docker exec -i "$container" sh -c "cat > '$work/$file'" < "$file"
-done
-docker exec -i "$container" sh -c "cat > '$work/services'" <<'SERVICES'
-[old]
-host=127.0.0.1
-user=postgres
-dbname=rehearse_live
-[restored]
-host=127.0.0.1
-user=postgres
-dbname=rehearse_restored
-SERVICES
-
-new_database() {
-  admin -d postgres -c "create database $1 owner postgres template template0"
-  admin -d "$1" -c 'create schema extensions authorization postgres' -c 'create extension "uuid-ossp" schema extensions' \
-    -c 'create extension pgcrypto schema extensions' -c 'drop schema public'
-}
-schemas=(-n auth -n public -n private -n supabase_migrations)
-
+prepare_work_folder rehearse_live rehearse_restored
 new_database rehearse_live
 # The stack's tables and functions, and only the rows that migrations write: no person's rows.
 docker exec "$container" bash -euo pipefail -c "
