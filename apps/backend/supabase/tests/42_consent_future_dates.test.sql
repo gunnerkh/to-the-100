@@ -2,7 +2,7 @@
 -- A = 1111... (one phone, clock 3 days ahead at the "yes"), B = 2222... (a "no" from a second phone with the right clock).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -90,6 +90,13 @@ insert into pushes values ('b_other', public.sync_push('consents', jsonb_build_a
   pg_temp.decision('b0000000-0000-0000-0000-000000000007', 'health_processing', false, '2026-11-30T09:00:00Z'))));
 select is((select c.decided_at from public.consents c where c.id = 'b0000000-0000-0000-0000-000000000007'),
   '2026-11-30T09:00:00Z'::timestamptz, 'answers to different questions may share a time');
+-- 1 ms more or less than -infinity is still -infinity: without a check, a tie there would never end.
+set local statement_timeout = '3s';
+select lives_ok($$ select public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('b0000000-0000-0000-0000-000000000008', 'product_improvement', true, '-infinity'),
+  pg_temp.decision('b0000000-0000-0000-0000-000000000009', 'product_improvement', false, '-infinity'))) $$,
+  'a "yes" and a "no" without a real time do not hang');
+set local statement_timeout = 0;
 reset role;
 
 -- Every way in, not only sync_push.

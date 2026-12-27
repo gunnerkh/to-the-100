@@ -13,14 +13,16 @@
 create function private.limit_decided_at()
 returns trigger
 language plpgsql
+-- lock_people is not for users to call.
+security definer
 set search_path = ''
 as $$
 declare
   v_latest timestamptz;
 begin
-  -- Two phones at once: the second waits here, and then sees the first one's row. For every decision, not only a corrected
-  -- one: a health "no" takes the buddy lock next (stop_sharing_on_health_no), and the order must always be the same.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent_time:' || new.user_id::text, 0));
+  -- Two phones at once: the second waits here, and then sees the first one's row. The same lock as for buddy links, which a
+  -- health "no" takes as well (stop_sharing_on_health_no): with a second one, two sessions could wait for each other.
+  perform private.lock_people(new.user_id);
   -- An if, not least(): least() would turn a missing time into now instead of leaving it to be refused.
   if new.decided_at > clock_timestamp() then
     select max(c.decided_at) into v_latest from public.consents c where c.user_id = new.user_id;
@@ -29,7 +31,7 @@ begin
   end if;
   -- A "yes" and a "no" to the same question at the same time come from two phones, and nobody knows which was first: the
   -- "no" counts, so a "yes" goes just before it and a "no" just after. Phones do the same (consents.ts, latestConsentIn).
-  while exists (
+  while isfinite(new.decided_at) and exists (
     select 1 from public.consents c
     where c.user_id = new.user_id and c.purpose = new.purpose and c.item is not distinct from new.item
       and c.buddy_link_id is not distinct from new.buddy_link_id

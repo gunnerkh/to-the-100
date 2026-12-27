@@ -2,8 +2,8 @@
 # RF-225: two phones of one person send decisions at the same time (pgTAP runs in one session, so it can't show these):
 #   1. both dated in the future: the second waits for the first, and gets a later time. Without the wait neither sees the
 #      other's row, and both can get the same millisecond;
-#   2. a health "no" with a past time and then a decision dated ahead, against a health "no" dated ahead: a health "no" also
-#      takes the buddy lock, and both must take the two locks in the same order, or Postgres stops one of them.
+#   2. a health "no" with a past time and then a decision dated ahead, against a health "no" dated ahead: neither may
+#      wait for the other in a circle, or Postgres stops one of them. A second lock next to the buddy lock did that.
 # Called by scripts/test.sh with the running database container's name. It commits one test user and removes it on exit,
 # so the local database is left as it was.
 set -euo pipefail
