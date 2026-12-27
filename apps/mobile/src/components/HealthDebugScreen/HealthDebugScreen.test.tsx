@@ -23,6 +23,9 @@ const createFakeAdapter = (permission: HealthPermissionStatus, platform: HealthP
     steps: [{ id: 'com.sec.android.app.shealth', name: 'Samsung Health', isBuiltInDevice: false }],
     sleep: [],
   })),
+  readWorkouts: jest.fn(async () => []),
+  readWeights: jest.fn(async () => []),
+  readProfileDetails: jest.fn(async () => ({ birthYear: null, sex: null, heightCm: null, wheelchair: null })),
   openSettings: jest.fn(async () => undefined),
 })
 

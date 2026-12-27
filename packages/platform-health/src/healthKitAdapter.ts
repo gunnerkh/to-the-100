@@ -1,22 +1,46 @@
 import {
   AuthorizationRequestStatus,
+  BiologicalSex,
   CategoryValueSleepAnalysis,
+  getBiologicalSexAsync,
+  getDateOfBirthAsync,
   getRequestStatusForAuthorization,
+  getWheelchairUseAsync,
   isHealthDataAvailableAsync,
   queryCategorySamples,
+  queryQuantitySamples,
   querySources,
   queryStatisticsCollectionForQuantity,
+  queryWorkoutSamples,
   requestAuthorization,
+  WheelchairUse,
+  WorkoutActivityType,
+  WorkoutEventType,
 } from '@kingstinct/react-native-healthkit'
-import { healthKitIdentifiers } from './consts'
+import type { WorkoutSample } from '@kingstinct/react-native-healthkit'
+import { toDailyWeights, toHeightCm } from './bodyMeasurements'
+import { healthKitIdentifiers, healthKitWorkoutKinds, profileDetails } from './consts'
 import { toDailySteps } from './dailySteps'
 import { healthKitSource, uniqueSources } from './dataSources'
+import { coveredMs, minuteMs, withoutPauses } from './intervals'
+import type { Interval } from './intervals'
 import { bucketStartToLocalDateKey, sleepQueryStart } from './localDays'
 import { mapHealthKitPermission } from './permissionState'
 import type { HealthKitRequestStatus } from './permissionState'
-import type { HealthAdapter, HealthPermissionStatus, LocalDayRange, SleepSegment, SleepSegmentKind } from './types'
+import type {
+  HealthAdapter,
+  HealthPermissionStatus,
+  HealthProfileDetail,
+  HealthProfileDetails,
+  LocalDayRange,
+  SleepSegment,
+  SleepSegmentKind,
+  WorkoutKind,
+} from './types'
+import { startedFrom, toWorkouts } from './workouts'
 
-// Read-only: nothing in toShare, so iOS never asks for write access.
+// Read-only: nothing in toShare, so iOS never asks for write access. Workouts, weight and the profile details have readers
+// but are not asked for yet: the privacy text and the screens come first (feature plan, 2a).
 const authorizationRequest = {
   toRead: [healthKitIdentifiers.steps, healthKitIdentifiers.sleep],
 } as const
@@ -96,6 +120,103 @@ const readDataSources = async (range: LocalDayRange) => {
   }
 }
 
+// An activity type newer than the library is 'other'.
+export const toHealthKitWorkoutKind = (activityType: number): WorkoutKind => {
+  const name = WorkoutActivityType[activityType] as keyof typeof WorkoutActivityType | undefined
+  return name === undefined ? 'other' : healthKitWorkoutKinds[name]
+}
+
+const isPause = (type: WorkoutEventType) => type === WorkoutEventType.pause || type === WorkoutEventType.motionPaused
+const isResume = (type: WorkoutEventType) => type === WorkoutEventType.resume || type === WorkoutEventType.motionResumed
+
+// Each pause runs until the next resume, or to the end.
+const pausesOf = ({ events, endDate }: Pick<WorkoutSample, 'events' | 'endDate'>): Interval[] => {
+  const pauses: Interval[] = []
+  let pausedAt: number | undefined
+  for (const { type, startDate } of [...(events ?? [])].sort((a, b) => a.startDate.getTime() - b.startDate.getTime())) {
+    if (isPause(type)) pausedAt ??= startDate.getTime()
+    if (isResume(type) && pausedAt !== undefined) {
+      pauses.push({ start: pausedAt, end: startDate.getTime() })
+      pausedAt = undefined
+    }
+  }
+  return pausedAt === undefined ? pauses : [...pauses, { start: pausedAt, end: endDate.getTime() }]
+}
+
+// Apple Health always gives the minutes without pauses, but the pauses themselves only if the app wrote them. If the two
+// differ by a minute or more, the pauses aren't known.
+const activeOf = (sample: Pick<WorkoutSample, 'events' | 'startDate' | 'endDate' | 'duration'>): Interval[] | null => {
+  const active = withoutPauses({ start: sample.startDate.getTime(), end: sample.endDate.getTime() }, pausesOf(sample))
+  return Math.abs(coveredMs(active) - sample.duration.quantity * 1000) < minuteMs ? active : null
+}
+
+// Only the times, the kind and the source are used: never the route, energy, distance or metadata.
+const readWorkouts = async (range: LocalDayRange, since?: Date | null) => {
+  const samples = await queryWorkoutSamples({
+    limit: allSamples,
+    ascending: true,
+    filter: { date: { startDate: range.start, endDate: range.end } },
+  })
+  const recordings = samples.map((sample) => ({
+    start: sample.startDate,
+    end: sample.endDate,
+    minutes: Math.round(sample.duration.quantity / 60),
+    active: activeOf(sample),
+    kind: toHealthKitWorkoutKind(sample.workoutActivityType),
+    sourceId: sample.sourceRevision.source.bundleIdentifier,
+  }))
+  return toWorkouts(startedFrom(recordings, since), range)
+}
+
+const readWeights = async (range: LocalDayRange) => {
+  const samples = await queryQuantitySamples(healthKitIdentifiers.weight, {
+    limit: allSamples,
+    ascending: true,
+    filter: { date: { startDate: range.start, endDate: range.end } },
+    unit: 'kg',
+  })
+  const recordings = samples.map((sample) => ({
+    measuredAt: sample.startDate,
+    kilograms: sample.quantity,
+    sourceId: sample.sourceRevision.source.bundleIdentifier,
+  }))
+  return toDailyWeights(recordings, range)
+}
+
+// Only the year leaves this function: the app never needs the day.
+const readBirthYear = async () => (await getDateOfBirthAsync())?.getFullYear() ?? null
+
+const readSex = async (): Promise<HealthProfileDetails['sex']> => {
+  const sex = await getBiologicalSexAsync()
+  if (sex === BiologicalSex.female) {
+    return 'female'
+  }
+  return sex === BiologicalSex.male ? 'male' : null
+}
+
+const readHeightCm = async () => {
+  const [latest] = await queryQuantitySamples(healthKitIdentifiers.height, { limit: 1, ascending: false, unit: 'cm' })
+  return toHeightCm(latest?.quantity)
+}
+
+const readWheelchair = async () => {
+  const use = await getWheelchairUseAsync()
+  if (use === WheelchairUse.usingWheelchair) {
+    return true
+  }
+  return use === WheelchairUse.notUsingWheelchair ? false : null
+}
+
+const readProfileDetails = async (details: readonly HealthProfileDetail[] = profileDetails): Promise<HealthProfileDetails> => {
+  const [birthYear, sex, heightCm, wheelchair] = await Promise.all([
+    details.includes('birthYear') ? readBirthYear() : null,
+    details.includes('sex') ? readSex() : null,
+    details.includes('heightCm') ? readHeightCm() : null,
+    details.includes('wheelchair') ? readWheelchair() : null,
+  ])
+  return { birthYear, sex, heightCm, wheelchair }
+}
+
 export const createHealthKitAdapter = (openAppSettings: () => Promise<void>): HealthAdapter => ({
   platform: 'ios',
   getPermissionStatus,
@@ -103,5 +224,8 @@ export const createHealthKitAdapter = (openAppSettings: () => Promise<void>): He
   readDailySteps,
   readSleepSegments,
   readDataSources,
+  readWorkouts,
+  readWeights,
+  readProfileDetails,
   openSettings: openAppSettings,
 })
