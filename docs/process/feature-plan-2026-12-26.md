@@ -101,7 +101,7 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 | 2b | **Reader in progress (27 Dec).** Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. The storage rule (RF-39) is written and accepted (below) |
 | 2c | **In progress (27 Dec).** All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready. Pictures: **approved on 27 Dec** (decision 99) |
 | 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c. Your yes to its pictures: not recorded yet |
-| 2e | Connected data; "Check settings" comes back | Sulaman | 2a. Pictures: **approved on 27 Dec** (decision 98). Spec ready. **Waits for the score history fix, or ships first without the sentence about past scores if Dr. Fatima agrees** (below) |
+| 2e | Connected data; "Check settings" comes back | Sulaman | 2a. Pictures: **approved on 27 Dec** (decision 98). Spec ready. Doesn't wait for the score history fix (below) |
 | 2f | Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information". Needs a server migration, even if it reuses `setup_answers`: that table accepts only the alcohol answer and the main focus | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Pictures: **approved on 27 Dec** (decision 98). Dr. Fatima's English is signed for team builds. Screens: after 2e |
 
 **Pictures:** Connected data and the alcohol questions are approved (decision 98), and All readings, change and delete (2c) too (decision 99). You see the real screens before we merge them (decision 90). **At the same time:** Gunduz in the health readers, Sulaman in the screens, Hirao in the scoring. 2g and 2b are never in `core-scoring` at the same time.
@@ -118,8 +118,8 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 - **A strength day needs at least 10 minutes of recorded strength that day,** added together. The person's own weekly answer always wins, also when it is 0.
 - **Condition for both:** the physician confirms the 28 days and the 10 minutes.
 
-**The score history fix in the separate session (RF-223): it affects only Connected data (2e).** It changes no code in `core-scoring`. It has no date yet: it comes after the server restore fix (three PRs), sign-up and RF-226.
-- **2e waits for the score history fix, or ships first without the sentence about past scores if Dr. Fatima agrees.** Its signed text promises that past scores stay when an item is turned off. Today, turning off steps can still change yesterday's finished score. We can build 2e now, but that sentence can't be in any build before the fix is merged ([Connected data](../design/connected-data.md), [rulings, section 1](../compliance/rulings-2026-12-27.md)).
+**The score history fix in the separate session (RF-223): step 2 doesn't wait for it.** It changes no code in `core-scoring`. It has no date yet: it comes after the server restore fix (three PRs), sign-up and RF-226.
+- **2e doesn't wait for the score history fix (Dr. Fatima, 27 December).** The old text promised that past scores stay when an item is turned off. Today, scores from up to 7 days back can still change. The new signed text says so: "What's already saved stays, but your recent scores may change." The old sentence can't be in any build before the fix is merged ([Connected data](../design/connected-data.md), [rulings, section 1](../compliance/rulings-2026-12-27.md)).
 - **Shared files:** `apps/mobile/src/scoreSnapshots.ts`, `apps/mobile/src/hooks/useCheckIn.ts`, `packages/platform-storage/src/scoreSnapshotRepository.ts` and scoring spec section 8. Whoever needs to change one of these tells the other side first.
 - **We tell that session when 2i is merged.** Its RF-223 test deletes the only weight, and 2i changes where a weight can come from.
 
@@ -203,7 +203,7 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
   - Gunduz's part alone already fills the slow case.
   - Not in the sizes: 2h (Hirao, 1.5 days), the active minutes and strength rules (about 1 day), and Hirao's reviews for two sessions.
   - Changes to the phone's database go one at a time.
-- **The step 2 dates don't include the wait for the score history fix** of the separate session. It has no date yet. Only Connected data (2e) is affected: it waits for the fix, or ships first without the sentence about past scores if Dr. Fatima agrees. If it waits, it can be merged later than the rest of step 2. The biggest risks now are Gunduz's part, which has no spare time, the restore fix, because 2i waits for it, and Sulaman's screens, which come one after another.
+- **Step 2 doesn't wait for the score history fix** of the separate session, also not Connected data (2e), since its text changed on 27 December. The biggest risks now are Gunduz's part, which has no spare time, the restore fix, because 2i waits for it, and Sulaman's screens, which come one after another.
 - **Checked again later on 27 December: the dates stay.** You approved the pictures the same day and 2h is built, which helps. But 2h and 2i aren't merged yet, so I don't move any date forward. If the restore fix isn't merged by Tue 29 December, 2i goes first with the next free number.
 - **Family and later:** I correct those dates after step 2. Family is the largest and least certain step.
 

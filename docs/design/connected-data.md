@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Draft 0.4**, 27 Dec 2026 (Halimat), with Hirao's review. The founder approved the pictures on 27 Dec 2026 (decision 98). All English is signed by Dr. Fatima (section 6) |
-| **Must not ship before** | The score history fix (built in a separate session) is merged. The text about saved data promises that past scores stay, so turning steps off must not change yesterday's finished score |
+| Score history fix | **This page no longer waits for it** (Dr. Fatima, 27 Dec 2026, [rulings 1](../compliance/rulings-2026-12-27.md)). The text about saved data now says that recent scores may change. That is true before the fix (turning steps off can still change yesterday's finished score) and after it (today's can still change), so the text needs no second change |
 | Pictures | [connected-1.html](step2-2026-12-27/connected-1.html) (1 to 5, iPhone), [connected-2.html](step2-2026-12-27/connected-2.html) (6 to 10, Android and deleting a weight), light and dark. [connected-fit-check.html](step2-2026-12-27/connected-fit-check.html): length test for the team, 360 wide |
 | Rulings | [Dr. Fatima, 27 Dec 2026](../compliance/rulings-2026-12-27.md), sections 1, 3 and 5 |
 | Goal | See in a few seconds what arrives from Apple Health or Health Connect, and what to do when something doesn't |
@@ -89,7 +89,7 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 | `connectedData.nothingYet` | Nothing has arrived yet. | iPhone: height, birth year, sex, wheelchair. Both phones: the row above, for 30 days after a delete |
 | `connectedData.found` | Found in {healthApp}. | Height; on iPhone also birth year, sex, wheelchair |
 | `connectedData.offInHealthConnect` | Off in Health Connect | |
-| `connectedData.savedStays` | If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved, such as your past scores, stays. | First paragraph. Not before the score history fix is merged (top of this page) |
+| `connectedData.savedStays` | If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved stays, but your recent scores may change. | First paragraph. **Last sentence changed** and signed later on 27 Dec 2026; Azerbaijani and Japanese are in [Seima's file](../localisation/step2-connected-data-strings.md), row 10; the meaning check is open. Doesn't wait for the score history fix (top of this page) |
 | `connectedData.savedDelete` | To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. A few details stay, such as your birth year, sex and height. The app shows you what stays before you delete. | Second paragraph, 8 pt under the first. The two always show together. Not "only", because the typical day stays too |
 | `me.connectHealth.bodyIphone` | The app reads your steps, sleep, workouts, weight and height from {healthApp} for your score and suggestions. It also reads your birth year, sex and wheelchair use, and asks you before it saves them in your profile. It never changes anything in {healthApp}. | State "Not connected" on iPhone (picture 5). Comes with 2a. Android has its own text without the second sentence (`me.connectHealth.body`) |
 | `NSHealthShareUsageDescription` | Hale reads your steps, sleep, workouts, weight and height for your habits score. It also reads your birth year, sex and wheelchair use, and asks you before it saves them in your profile. It never changes anything in Apple Health. | Apple's own window, not on this screen. Comes with 2a |
@@ -103,7 +103,8 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 | Question | For |
 |---|---|
 | No switches (section 1): the policy draft is changed, and attachment B stays as it is. Only `permissions.rationale.stopBody` is open: it changes in the pull request that builds this screen. New English, signed: "You can turn off any item here in Health Connect at any time." | Sulaman, Seima |
-| The score history fix: merged before this screen ships | Kataoka, the separate session |
+| ~~The score history fix: merged before this screen ships~~ No longer needed, 27 Dec 2026 (top of this page) | — |
+| Before this screen ships: the meaning check of the new last sentence of `connectedData.savedStays` in Azerbaijani and Japanese, and no old version left in the app (it promised that past scores stay) | Dr. Fatima, Sulaman |
 | Is there an allowed link that opens the Health app (R3)? If not, the help page has only words | Sulaman |
 
 ## 8. Tests (Malik)
@@ -112,7 +113,7 @@ Signed by Dr. Fatima, 27 Dec 2026, unless the note says otherwise. Azerbaijani a
 2. iPhone, everything refused: "No data found for the last 30 days." for steps, sleep, workouts and weight, "Nothing has arrived yet." for the other four, never "Off". Birth year, sex and wheelchair never show the answer; "Found in Apple Health." goes when the next reading finds nothing.
 3. Weight numbers hidden: no number anywhere here. Blood pressure: only the date.
 4. "Check settings" on Home and Activity opens this screen; not on an unsupported phone; "Connect…" instead while not connected.
-5. Turn Steps off in Health Connect or Apple Health, add new steps there, come back: nothing new is read and steps show "—", on Android at once. **Past scores are unchanged, yesterday's finished score included** (needs the score history fix). The same with Weight off: the saved weight (2i) stays. The new text about saved data shows.
+5. Turn Steps off in Health Connect or Apple Health, add new steps there, come back: nothing new is read and steps show "—", on Android at once. Recent scores may change, as the text says. Once the score history fix is merged: yesterday's finished score stays, only today's may change. The same with Weight off: the saved weight (2i) stays. The new text about saved data shows.
 6. Android, weight off with a saved weight: "Off in Health Connect", not the date. Both phones, a saved weight of 45 days ago with access on and no newer one: its own date, not "No data found".
 7. "Delete my health information", then open the screen: height, birth year and sex can be found again; wheelchair says "Nothing has arrived yet.", also with an answer in Apple Health.
 8. Android, every item turned off later: "Connect to Health Connect" with the text about saved data. A phone that was never connected: without it.
