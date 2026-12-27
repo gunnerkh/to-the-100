@@ -67,6 +67,9 @@ is() { # what, got, expected
 }
 say() { echo "--   $1"; }
 
+# Two reads that are compared are first saved, each on its own line. A read that fails then stops this script; inside
+# <(...) or as an argument it would only be empty, and two empty answers are "the same".
+
 # The runbook's commands ---------------------------------------------------------------------------------------------------
 
 runbook="$(sed -n '/^### Restoring a backup/,/^## /p' README.md)"
@@ -269,8 +272,9 @@ run_block 2 >/dev/null
 is "times saved" "$(sql restored -c "select count(*) from restore_old.saved_row_stamps where table_name = 'checkins'")" 6
 
 say "runbook 6: the migrations the old database had"
-missing="$(comm -23 <(sql old -c 'select version from supabase_migrations.schema_migrations order by 1') \
-  <(sql restored -c 'select version from supabase_migrations.schema_migrations order by 1'))"
+old_versions="$(sql old -c 'select version from supabase_migrations.schema_migrations order by 1')"
+restored_versions="$(sql restored -c 'select version from supabase_migrations.schema_migrations order by 1')"
+missing="$(comm -23 <(echo "$old_versions") <(echo "$restored_versions"))"
 is "one is missing" "$missing" "$latest"
 for version in $missing; do apply_migration restored "$version"; done
 # That migration changes no rows, so pretend one did: it gives every check-in a new time.
@@ -351,9 +355,9 @@ is "fay has no product events" "$(sql restored -c "select count(*) from public.e
 is "gus still has everything" "$(sql restored -c "select
   (select count(*) from public.checkins where user_id = '$(person gus)'),
   (select count(*) from public.events where user_id = '$(person gus)')")" '3|2'
-is "consents are the same as before" \
-  "$(sql restored -c "select md5(string_agg(to_jsonb(c)::text, '' order by id)) from public.consents c")" \
-  "$(sql old -c "select md5(string_agg(to_jsonb(c)::text, '' order by id)) from public.consents c")"
+restored_consents="$(sql restored -c "select md5(string_agg(to_jsonb(c)::text, '' order by id)) from public.consents c")"
+old_consents="$(sql old -c "select md5(string_agg(to_jsonb(c)::text, '' order by id)) from public.consents c")"
+is "consents are the same as before" "$restored_consents" "$old_consents"
 
 say "health_epoch_ahead: what support runs, for a person without an epoch row and for one with"
 command="$(statement "insert into private.health_epochs as e (user_id, epoch, erased_at) values ('<id>', <the phone's>, now()) on conflict (user_id) do update set epoch = excluded.epoch, erased_at = coalesce(e.erased_at, excluded.erased_at);")"
@@ -387,7 +391,9 @@ rows_of() {
   done
   sql "$1" -c "select * from ($query) as r (line) order by line collate \"C\""
 }
-lost="$(LC_ALL=C comm -23 <(rows_of old) <(rows_of restored))"
+old_rows="$(rows_of old)"
+restored_rows="$(rows_of restored)"
+lost="$(LC_ALL=C comm -23 <(echo "$old_rows") <(echo "$restored_rows"))"
 is "ana's edit, new day and delete, ben's and eli's new days are lost" "$(printf '%s\n' "$lost" | wc -l | tr -d ' ')" 5
 too_old=0
 while read -r table id _; do
@@ -412,7 +418,9 @@ done
 is "ana's three days: edited, deleted, untouched; and the new one" "$(sql restored -c "select string_agg(
   to_char(day, 'DD') || ':' || coalesce(mood::text, '-') || ':' || deleted, ' ' order by day)
   from public.checkins where user_id = '$(person ana)'")" '01:5:false 02:-:true 03:3:false 04:4:false'
-left="$(LC_ALL=C comm -3 <(rows_of old) <(rows_of restored))"
+old_rows="$(rows_of old)"
+restored_rows="$(rows_of restored)"
+left="$(LC_ALL=C comm -3 <(echo "$old_rows") <(echo "$restored_rows"))"
 is "both databases have the same rows again" "$left" ""
 
 echo "rehearse-restore: $passed passed, $failed failed (${SECONDS}s)"
