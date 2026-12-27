@@ -177,6 +177,8 @@ describe('migration 7 backfill', () => {
       { id: 'never', operation: 'insert' },
     ])
     expect(entries[0]?.record).toMatchObject({ mood: 3, doneAt: '2026-11-27T21:00:00.000Z' })
+    // The repository reads the newest columns.
+    await runMigrations(db, migrations)
     const repository = createCheckInRepository(db)
     expect(entries[1]?.record).toEqual((await repository.getSyncRecords(['pushed'])).get('pushed'))
   })

@@ -12,7 +12,8 @@ export type OnlyHereSources = {
   /** The weekly review's JSON on this phone, or null without one. */
   readReviewState: () => Promise<string | null>
   isReviewCompleted: (weekStart: string) => Promise<boolean>
-  hasSleepTimes: () => Promise<boolean>
+  /** A confirmed sleep time that isn't in the account yet. */
+  hasUnsentSleepTimes: () => Promise<boolean>
   hasLogDetails: () => Promise<boolean>
 }
 
@@ -38,10 +39,10 @@ const hasUnfinishedReview = async ({ readReviewState, isReviewCompleted }: OnlyH
 
 /** What a sign-out deletes for good. A line whose source can't be read is there too: the app can't say it isn't true. */
 export const readOnlyHereLines = async (sources: OnlyHereSources): Promise<OnlyHereLine[]> => {
-  const { answers, hasSleepTimes, hasLogDetails } = sources
+  const { answers, hasUnsentSleepTimes, hasLogDetails } = sources
   const reads: Record<OnlyHereLine, () => Promise<boolean>> = {
     unfinishedReview: () => hasUnfinishedReview(sources),
-    sleepTimes: hasSleepTimes,
+    sleepTimes: hasUnsentSleepTimes,
     logDetails: hasLogDetails,
     setupAnswers: async () => answers === null || hasSetupAnswers(answers),
   }

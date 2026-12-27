@@ -27,8 +27,10 @@ const wrap = (database: Database): SqlDatabase => {
     transaction: (task) => {
       const next = queue.then(async () => {
         database.exec('BEGIN EXCLUSIVE')
+        // A nested transaction joins the open one, as in expoSqlDatabase.
+        const scope: SqlDatabase = { ...db, transaction: (nested) => nested(scope) }
         try {
-          await task(db)
+          await task(scope)
           database.exec('COMMIT')
         } catch (error) {
           database.exec('ROLLBACK')

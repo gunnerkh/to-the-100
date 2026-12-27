@@ -146,8 +146,8 @@ describe('sync: a rekey onto a server record whose delete is parked on this phon
     // Deleted here; the delete was refused until it was parked (it waits for an app update).
     await checkIns.deleteDay(day, saveOptions('unused'))
     await outbox.park([{ table: 'checkins', id: 'server-1' }])
-    // The day entered again: a new record, with sleep times that stay on this phone.
-    await checkIns.saveAnswers(day, { mood: 4, sleepStart: '2026-11-28T23:00:00+01:00' }, saveOptions('local-1'))
+    // The day entered again: a new record, with sleep times.
+    await checkIns.saveAnswers(day, { mood: 4, sleepStart: '2026-11-28T23:00:00+01:00', sleepEnd: '2026-11-29T07:00:00+01:00' }, saveOptions('local-1'))
 
     const result = await client.sync()
 

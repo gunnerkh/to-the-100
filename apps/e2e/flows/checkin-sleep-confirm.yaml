@@ -1,0 +1,67 @@
+# Daily check-in: confirm the sleep times (docs/design/daily-check-in.md, card A). Health is denied, so the card asks
+# with its starting times. Expected: Yes shows the confirmed times; after Done they are saved, and reopening the check-in
+# still shows them as confirmed. For a signed-in person who agreed to the health agreement they also go to the account
+# (RF-210 R4); that part is tested in apps/mobile/src/sync/twoDevices.integration.test.ts, not here.
+appId: com.tothe100.app
+name: Check-in - confirm sleep times
+tags:
+  - checkIn
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "true"
+      SMOKER: "false"
+- runFlow:
+    file: subflows/open-check-in.yaml
+- assertNotVisible:
+    id: checkIn.sleep.confirmed
+- tapOn:
+    id: checkIn.sleep.answer.yes
+# After an answer the list moves on to the next card, so the card is looked up again.
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: checkIn.sleep.confirmed
+    direction: UP
+# A second answer: Done keeps an empty check-in open, and the times are cleared below.
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.4
+    centerElement: true
+- tapOn:
+    id: checkIn.mood.answer.4
+- runFlow:
+    file: subflows/check-in-done.yaml
+
+# Reopen: the confirmed times are shown.
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.sleep.confirmed
+    direction: UP
+- takeScreenshot: checkin-sleep-confirmed-${LANGUAGE}
+
+# Clear them: the card asks again, and still does after Done and reopening.
+- tapOn:
+    id: checkIn.sleep.clear
+- extendedWaitUntil:
+    notVisible:
+      id: checkIn.sleep.confirmed
+    timeout: 3000
+- runFlow:
+    file: subflows/check-in-done.yaml
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.sleep.answer.yes
+    direction: UP
+- assertNotVisible:
+    id: checkIn.sleep.confirmed

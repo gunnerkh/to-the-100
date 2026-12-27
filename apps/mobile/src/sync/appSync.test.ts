@@ -1073,7 +1073,7 @@ describe('toCheckInSyncRecord', () => {
         mood: 2,
         moodTags: ['work', 7],
         smokeFree: false,
-        sleepStart: 'not on the wire',
+        steps: 'not on the wire',
       } as never),
     ).toEqual({
       id: 'a',
@@ -1092,6 +1092,14 @@ describe('toCheckInSyncRecord', () => {
       extras: null,
       doneAt: null,
     })
+  })
+
+  it('RF-210 part S: keeps both sleep times, also null; leaves them out when the server names only one or none', () => {
+    const record = { id: 'a', updatedAt: 'u', deleted: false, deviceId: null, day }
+    const night = { sleepStart: '2026-11-29T22:00:00+00:00', sleepEnd: '2026-11-30T06:00:00+00:00' }
+    expect(toCheckInSyncRecord({ ...record, ...night } as never)).toMatchObject(night)
+    expect(toCheckInSyncRecord({ ...record, sleepStart: null, sleepEnd: null } as never)).toMatchObject({ sleepStart: null, sleepEnd: null })
+    for (const fields of [{}, { sleepStart: night.sleepStart }]) expect(toCheckInSyncRecord({ ...record, ...fields } as never)).not.toHaveProperty('sleepStart')
   })
 
   it('decision 9: keeps doneAt', () => {
