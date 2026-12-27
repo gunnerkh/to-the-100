@@ -144,6 +144,7 @@ describe('seed link guard', () => {
       noteHealthEmptyLoad: jest.fn(),
       clearHealthEmptyLoads: jest.fn(),
       noteAnswers: jest.fn(),
+      noteShownNumber: jest.fn(),
     }
     const answersBefore = repository.state?.answers
     const completedBefore = repository.state?.completedAt

@@ -19,6 +19,7 @@ const answers: ScoringAnswerValues = {
   tobacco: '["current"]',
   setupWeight: '70',
   setupClosePeople: '"3-5"',
+  bloodSugarLeftOut: 'false',
 }
 const stored = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [scoringAnswersKey]))?.value
 const setState = (key: string, value: string) =>
@@ -46,6 +47,7 @@ describe('the day an answer of the score changed (RF-219)', () => {
     ['tobacco', `INSERT INTO tobacco (id, status, products, updated_at) VALUES ('t', 'former', '[]', ?)`],
     ['alcohol', `INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('a', 'alcohol', 'noOrRarely', ?)`],
     ['heightCm', `INSERT INTO profile (id, height_cm, updated_at) VALUES ('p', 180, ?)`],
+    ['bloodSugarLeftOut', `INSERT INTO health_number_settings (id, blood_sugar_left_out, blood_sugar_left_out_on, updated_at) VALUES ('h', 1, '2026-12-21', ?)`],
   ] as const)("another phone's %s, given yesterday and pulled today, counts from yesterday", async (name, insert) => {
     await noteScoringAnswers(db, answers, { day: '2026-12-20' })
     await db.run(insert, [noonOf(21)])
@@ -58,6 +60,26 @@ describe('the day an answer of the score changed (RF-219)', () => {
     const changes = { tobacco: '2026-12-18', alcohol: '2026-12-22' }
     expect(await noteScoringAnswers(db, answers, { day: '2026-12-22' })).toEqual(changes)
     expect(await noteScoringAnswers(db, answers, { day: '2026-12-23' })).toEqual(changes)
+  })
+
+  describe('"Leave blood sugar out of my score"', () => {
+    const saveSettings = (leftOutOn: string | null, updatedAt: string) =>
+      db.run('INSERT INTO health_number_settings (id, blood_sugar_left_out, blood_sugar_left_out_on, updated_at) VALUES (?, ?, ?, ?)', ['h', leftOutOn === null ? 0 : 1, leftOutOn, updatedAt])
+
+    it('counts from the day it was left out, not from a later change of a unit; a calendar day after midnight is the check-in day', async () => {
+      await saveSettings('2026-12-20', noonOf(22))
+      expect(await noteScoringAnswers(db, { ...answers, bloodSugarLeftOut: 'true' }, { day: '2026-12-22' })).toEqual({ bloodSugarLeftOut: '2026-12-20' })
+
+      await db.run('DELETE FROM sync_state')
+      await db.run('DELETE FROM health_number_settings')
+      await saveSettings('2026-12-21', new Date(2026, 11, 21, 1, 0).toISOString())
+      expect(await noteScoringAnswers(db, { ...answers, bloodSugarLeftOut: 'true' }, { day: '2026-12-22' })).toEqual({ bloodSugarLeftOut: '2026-12-20' })
+    })
+
+    it('turned back on: the day the row was last written, also at the first note', async () => {
+      await saveSettings(null, noonOf(21))
+      expect(await noteScoringAnswers(db, answers, { day: '2026-12-22' })).toEqual({ bloodSugarLeftOut: '2026-12-21' })
+    })
   })
 
   it('an alcohol answer with no row has no date: it counts from the day it is seen', async () => {

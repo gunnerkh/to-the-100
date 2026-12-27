@@ -1128,6 +1128,8 @@ export const en = {
     change: {
       // EN signed by Dr. Fatima, 19 Dec 2026 (#424; name last so plural names read right). Shown only for an area with no score, never for one at 0 points.
       paused: "Not counted in your score right now: {area}. This area counts again once there's recent data for it.",
+      // Health numbers only, signed by Dr. Fatima, 27 Dec 2026: a recent reading with "No" or "Not sure" doesn't count.
+      pausedHealthNumbers: 'Not counted in your score right now: {area}.',
     },
   },
   // Quit plan (docs/design/quit-plan.md 12.2-12.4, Halimat, 2 Dec 2026). `product` is `vape` (vape is the only

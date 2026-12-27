@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { areaChangesFor } from '../../scoreTrend'
+import { areaChangesFor, pausedAreaKey } from '../../scoreTrend'
 import {
   areaGroups,
   evidenceByPillar,
@@ -94,7 +94,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = n
       .map((id) => ({ testID: `scoreInfo.screen.change.added.${id}`, text: t('progress.moved.newArea', { area: t(pillarLabelKeys[id]) }) })),
     ...homeOrder
       .filter((id) => changes.paused.includes(id))
-      .map((id) => ({ testID: `scoreInfo.screen.change.paused.${id}`, text: t('scoreInfo.change.paused', { area: t(pillarLabelKeys[id]) }) })),
+      .map((id) => ({ testID: `scoreInfo.screen.change.paused.${id}`, text: t(pausedAreaKey(id), { area: t(pillarLabelKeys[id]) }) })),
   ]
 
   // "See what changed": scroll to the section and move screen-reader focus to its heading, when the section is shown.

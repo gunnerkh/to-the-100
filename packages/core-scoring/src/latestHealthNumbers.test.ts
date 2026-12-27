@@ -1,7 +1,7 @@
 /** Which stored reading scores (scoring spec 6.5 and section 12 cases 20-22; Dr. Fatima's RF-27 ruling, section 3). */
 import { describe, expect, it } from 'vitest'
 import { calculateScore } from './calculateScore'
-import { latestHealthNumbers, type StoredHealthReading } from './latestHealthNumbers'
+import { latestHealthNumbers, readingDayFor, type StoredHealthReading } from './latestHealthNumbers'
 import { baseInput, componentEarned, pillar } from './testing'
 
 const today = '2026-12-06'
@@ -171,6 +171,47 @@ describe('latestHealthNumbers', () => {
       expect(numbers.bloodPressure?.inTargetRange).toBe('yes')
     },
   )
+
+  describe('a past day (savedBy): only readings saved by its end', () => {
+    const savedBy = new Date('2026-12-06T18:59:59.999Z')
+    const latestOf = (readings: StoredHealthReading[]) => latestHealthNumbers(readings, today, { savedBy }).bloodPressure
+
+    it('one saved later never counts, whatever its date; up to that moment it does', () => {
+      const yes = reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-11-01' })
+      expect(latestOf([yes, reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-06T19:00:00Z', inTargetRange: 'no' })])).toEqual({ measuredDaysAgo: 35, inTargetRange: 'yes' })
+      expect(latestOf([yes, reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-06T22:59:59.999+04:00', inTargetRange: 'no' })])).toEqual({ measuredDaysAgo: 5, inTargetRange: 'no' })
+    })
+
+    it('one with an unreadable save time does not count', () => {
+      expect(latestOf([reading({ id: 'a', marker: 'blood_pressure', savedAt: '2026-12-01T08:10:00' })])).toBeNull()
+    })
+  })
+
+  describe('saved between midnight and 04:00 with the new date (step 1 rulings 5.7)', () => {
+    // Local time on 7 December: still check-in day 6 December until 04:00.
+    const at = (hours: number, minutes = 0) => new Date(2026, 11, 7, hours, minutes).toISOString()
+    const night = reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-07', savedAt: at(1) })
+    const chosen = (readings: StoredHealthReading[], day = today) => latestHealthNumbers(readings, day).bloodPressure
+
+    it('counts in the check-in day it was saved in; its date stays the calendar date', () => {
+      expect(readingDayFor(night)).toBe('2026-12-06')
+      expect(chosen([night])).toEqual({ measuredDaysAgo: -1, inTargetRange: 'yes' })
+      expect(scoreReadings([night]).pillars.find(({ id }) => id === 'healthNumbers')?.measured).toBe(true)
+      expect(chosen([night], '2026-12-07')).toEqual({ measuredDaysAgo: 0, inTargetRange: 'yes' })
+    })
+
+    it('two on the same day: the one saved later counts, whatever its answer or date', () => {
+      const later = reading({ id: 'b', marker: 'blood_pressure', measuredOn: '2026-12-06', savedAt: at(2), inTargetRange: 'no' })
+      expect(chosen([night, later])).toEqual({ measuredDaysAgo: 0, inTargetRange: 'no' })
+    })
+
+    it('any other reading dated after the check-in day waits for its own day', () => {
+      expect(readingDayFor({ ...night, savedAt: at(4) })).toBe('2026-12-07')
+      expect(chosen([{ ...night, savedAt: at(4) }])).toBeNull()
+      expect(chosen([{ ...night, measuredOn: '2026-12-08' }])).toBeNull()
+      expect(readingDayFor({ ...night, savedAt: 'unknown' })).toBe('2026-12-07')
+    })
+  })
 
   it('blood sugar left out (HN8): unmeasured whatever readings exist', () => {
     const result = scoreReadings([reading({ id: 'a', marker: 'hba1c' }), reading({ id: 'b', marker: 'blood_pressure' })], true)

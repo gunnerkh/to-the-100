@@ -35,6 +35,7 @@ export type Level = 'gettingStarted' | 'good' | 'great' | 'quitPlan' | 'notMeasu
 export type TargetRangeAnswer = 'yes' | 'no' | 'notSure'
 
 export type HealthNumberInput = {
+  // From the date entered to the check-in day; -1 for a reading saved between midnight and 04:00 with the new date.
   measuredDaysAgo: number
   inTargetRange: TargetRangeAnswer
 }

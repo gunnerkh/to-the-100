@@ -1142,6 +1142,8 @@ export const az: TranslationResource = {
       // NEEDS NATIVE REVIEW: Seima's draft (19 Dec 2026, #424) of the English Dr. Fatima signed 19 Dec (string inventory row 575).
       // Health wording checked by Dr. Fatima 19 Dec 2026 (back-translation, #424).
       paused: '{area} sahəsi hazırda balınıza hesablanmır. Bu sahə üzrə təzə məlumat olanda yenidən hesablanacaq.',
+      // The first sentence of the line above (Dr. Fatima, 27 Dec 2026). NEEDS NATIVE REVIEW with it.
+      pausedHealthNumbers: '{area} sahəsi hazırda balınıza hesablanmır.',
     },
   },
   // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). "Tərk etmə planı" (G53) for

@@ -55,6 +55,7 @@ const sources = (tobaccoRow: TobaccoInput | null): DayScoringSources => ({
   weekly: null,
   quitPlan: tobaccoRow ? scoringQuitPlanFor(tobaccoRow) : null,
   tobaccoRow,
+  readings: null,
   setupDay: '2026-11-20',
 })
 const scoreWithPlan = scoreForDay(today, sources(quitting)).score!
