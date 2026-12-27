@@ -679,8 +679,8 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 
 **3 (H3). Strength days per week follow one rule, per review week, worked out in `core-scoring`:**
 1. The weekly answer, if not null. **The answer wins** over logged sessions and over workouts.
-2. Otherwise, the number of distinct local days in that week with a strength-type Health workout **or** a strength session logged by voice or chip (`activities`), counted once per day.
-3. Otherwise, if the user had a strength-type Health workout in the 28 days before the week's end (an "automatic" user, so the question was hidden): 0.
+2. Otherwise, the number of distinct local days in that week with at least 10 minutes of recorded strength, added together (27 Dec 2026; `strengthWeekFromWorkouts`), **or** a strength session logged by voice or chip (`activities`), counted once per day.
+3. Otherwise, if the user had such a day of recorded strength in the 28 days before the week's end (an "automatic" user, so the question was hidden): 0.
 4. Otherwise `null` (not answered). `fitness.weeksAnswered` counts the non-null weeks among the last 4.
 - Reason: the user's own answer is the most deliberate source; logged days fill a skipped question; an automatic user whose watch recorded nothing that week did no tracked strength exercise, and leaving them unmeasured would hide the area exactly when it drops.
 - The 28 days move from the review config into `core-scoring` (`fitness.automaticWindowDays: 28`); the review reads the same value to decide whether to show the question, so the two can never disagree.

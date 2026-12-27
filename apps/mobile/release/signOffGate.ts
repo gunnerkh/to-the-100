@@ -10,11 +10,20 @@ export type PendingSignOff = {
 
 /**
  * Everything still waiting for a signature. Only a PR that links the signed record takes an entry, or a name in it, away.
- * Feature plan step 2: 2g (RF-193); 2f adds its entry here.
+ * Feature plan step 2: 2g (RF-193) and the two workout rules of 2a; 2f adds its entry here.
  */
 export const pendingSignOffs: readonly PendingSignOff[] = [
   {
     what: 'RF-193: a reading of blood pressure, blood sugar or cholesterol answered "No" or "Not sure" is left out of the score',
+    waitingFor: ['physician'],
+  },
+  {
+    // rulings-2026-12-27-active-minutes.md, section 5, items 1 to 5.
+    what: '2a: active minutes from recorded workouts (which kinds count once or double, every walk, wheelchair activity, the 28 days, the 8 hours)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: '2a: a strength day needs at least 10 minutes of recorded strength',
     waitingFor: ['physician'],
   },
 ]

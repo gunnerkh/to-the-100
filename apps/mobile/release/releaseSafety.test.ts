@@ -872,6 +872,10 @@ describe('waiting for a signature (RF-193)', () => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-193'))?.waitingFor).toEqual(['physician'])
   })
 
+  it.each(['2a: active minutes', '2a: a strength day'])('the physician has not signed "%s" yet either', (start) => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith(start))?.waitingFor).toEqual(['physician'])
+  })
+
   it.each([
     ['local', false],
     ['development', false],

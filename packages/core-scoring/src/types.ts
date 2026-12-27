@@ -42,6 +42,25 @@ export type HealthNumberInput = {
 
 export type ClosePeopleAnswer = '0' | '1-2' | '3-5' | '6+'
 
+/** The kinds of recorded workout. The health readers map every type of Apple Health and Health Connect to one. */
+export type WorkoutKind =
+  | 'strength'
+  | 'walking'
+  | 'running'
+  | 'hiking'
+  | 'cycling'
+  | 'swimming'
+  | 'rowing'
+  | 'elliptical'
+  | 'stairs'
+  | 'interval'
+  | 'dance'
+  | 'sport'
+  | 'wheelchair'
+  // Yoga, Pilates, stretching, tai chi, breathing, warming up and cooling down.
+  | 'gentle'
+  | 'other'
+
 export type TobaccoStatus = 'never' | 'formerSmoker' | 'vapeOnly' | 'current'
 
 /**

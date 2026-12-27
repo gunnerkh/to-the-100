@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved by the founder (decision 73, 6 Dec 2026). Every value marked **(provisional)** stays provisional until the clinical advisors sign it (section 13) |
 | Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13; 14 Dec 2026: the daily snapshot's day is the check-in day (`checkInDayFor`, 04:00 boundary), written on each recalculation and final once the day ends, not "local midnight" (8; Hirao's RF-23 decision, Q2); 26 Dec 2026: drinks keep counting for 7 days after "No or rarely" (Dr. Fatima's [step 1 ruling 5.3](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer)) in 5, 6.8, 8 and 12; config `v1` `releasedOn` 26 Dec 2026; 27 Dec 2026: a health reading counts only with "Yes" (RF-193) in 6.5, 11, 12 and 13; config `v1` `releasedOn` 27 Dec 2026 |
-| Last updated | 27 December 2026 (6.5, 11, 12 and 13: a health reading with "No" or "Not sure" is left out of the score, RF-193; provisional, team builds only until a physician signs; the maxima don't change; Hirao). Before: 26 December 2026 (5, 11 and 12: weight and close people from setup count from the day setup finished, for as long as the same review answers; no points or limits changed; Gunduz). Also 26 December 2026 (6.8 and 12: a drink confirmed in Snap or say counts after "No or rarely" too, RF-211; no points or limits changed; Hirao). Before: 26 December 2026 (5, 6.8, 8 and 12: Alcohol after "No or rarely"; a rule change, no points or limits changed; Hirao). Before: 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
+| Last updated | 27 December 2026 (5, 6.1, 6.4, 11, 12 and 13: active minutes and strength days from recorded workouts; built, not used in the score yet; provisional, team builds only until a physician signs; the points don't change; Hirao). Also 27 December 2026 (6.5, 11, 12 and 13: a health reading with "No" or "Not sure" is left out of the score, RF-193; provisional, team builds only until a physician signs; the maxima don't change; Hirao). Before: 26 December 2026 (5, 11 and 12: weight and close people from setup count from the day setup finished, for as long as the same review answers; no points or limits changed; Gunduz). Also 26 December 2026 (6.8 and 12: a drink confirmed in Snap or say counts after "No or rarely" too, RF-211; no points or limits changed; Hirao). Before: 26 December 2026 (5, 6.8, 8 and 12: Alcohol after "No or rarely"; a rule change, no points or limits changed; Hirao). Before: 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
 This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
@@ -73,14 +73,15 @@ Within a pillar, unmeasured components are left out of both earned and available
 
 | Input | Window used | Valid for |
 |---|---|---|
-| Steps, active minutes | Rolling 7 days | Needs at least 4 days with data in the window |
+| Steps | Rolling 7 days | Needs at least 4 days with data in the window |
+| Active minutes | The last 7 full days; today counts from tomorrow | Needs those 7 days read, and a workout that counts (6.1) in the last 28 days |
 | Sitting and TV answers | Latest weekly answer | 21 days |
 | Food check-ins | Rolling 7 days | Needs at least 3 logged days in the window; otherwise the last value carries for up to 14 days |
 | Drinks | Rolling 7 days | Needs at least 4 days answered. After "No or rarely", always measured once no day in the window has a drink (6.8) |
 | Sleep | Rolling 7 nights | Needs at least 4 nights |
 | Mood taps | Rolling 30 days | Needs at least 8 taps |
 | WHO-5 | Latest answer | 60 days |
-| Strength days, social days | Last 4 weekly answers (or automatic workouts) | Needs at least 2 weeks answered |
+| Strength days, social days | Last 4 weekly answers (strength days also from recorded workouts, 6.4) | Needs at least 2 weeks answered |
 | Tobacco status | Latest answer | 13 months (yearly re-check) |
 | Close people, group belonging | Latest answer | 6 months |
 | Purpose | Latest answer | 4 months |
@@ -109,9 +110,21 @@ Every input is clamped to its valid range before scoring, so no component can go
 - Wheelchair users: pushes instead of steps, `lerp(pushes, 1000, 3000) × 8` **(provisional; needs advisor input)**
 - Source: the platform's aggregated daily step total (HealthKit statistics query or Health Connect aggregate), which removes double counting between phone and watch.
 
-**Active minutes (5).** Moderate-to-vigorous minutes over the last 7 days; vigorous minutes (MET 6 or more) count double.
+**Active minutes (5).** Minutes of recorded workouts over the last 7 full days; running and interval training count double. **(provisional; [Dr. Fatima's ruling, 27 Dec 2026](../compliance/rulings-2026-12-27-active-minutes.md), team builds only until a physician signs. Not used in the score yet: it starts with the pull request that reads workouts)**
 - `lerp(minutes, 0, 150) × 5`
-- Sources: Apple exercise minutes, Health Connect exercise sessions, and activities logged by chip or voice (converted with the Compendium of Physical Activities MET values; MET 3 or more counts). Strength sessions count in Fitness and strength, not here.
+- Source: the workouts in Apple Health and Health Connect, on both phones. Not Apple's exercise minutes. Activities logged by chip or voice get their own rule when they are built.
+
+| Counts | Kinds |
+|---|---|
+| Double | running, interval training |
+| Once | walking, hiking, cycling, swimming, rowing, elliptical, stairs, dance, sport, wheelchair |
+| Not here | strength (6.4), gentle (yoga, Pilates, stretching), other |
+
+- **Measured only with a workout that counts here in the last 28 days** (yesterday is day 1). Strength or yoga alone doesn't start the 28 days. With one, a week without workouts is 0 minutes. Without one, or when workouts can't be read, the part isn't measured, never 0. After "Delete my health information" it isn't measured until 7 full days can be read again.
+- **Today waits until it is over,** as for steps. So a first workout never lowers the score on the day it is recorded, and someone with one workout a week keeps it until the next one.
+- **Nothing counts twice.** Recordings of the same workout are one workout. Time that two workouts share counts once: for strength first, then for the kind that counts more. The strength part of another workout counts in 6.4 only.
+- **A recording of more than 8 hours is left out completely,** before recordings are joined, here and for strength days. Exactly 8 hours counts in full. Pauses are not part of the length.
+- No minimum length.
 
 **Sitting and TV (2).** From the weekly review answers (two half-hour steppers), asked of every user. No device data is used.
 - 1 point if sitting outside work is under 6 hours a day, 0.5 if 6-8 hours, 0 above 8.
@@ -164,9 +177,11 @@ White rice counts as neither good nor limit. Fermented foods have no separate cr
 - With a measured VO2 max (watch or ring): percentile for age and sex from a published reference table **(table to be chosen by advisors)**. `lerp(percentile, 10, 75) × 5`
 - With only a non-exercise estimate: the component counts as 2 points instead of 5, `lerp(percentile, 10, 75) × 2`, labelled "estimate" (so an estimate can never lower the pillar more than a measured value would). In Version 1, no estimate is calculated (fitness tests are coming soon), so users without a VO2 max are scored on strength days only.
 
-**Strength days (3).** Average strength-training days per week over the last 4 weeks, from automatic workouts or the weekly review.
+**Strength days (3).** Average strength-training days per week over the last 4 weeks, from the weekly review or recorded workouts.
 - 2 or more days: 3 · 1 day: 1.5 · 0 days: 0 (linear in between)
 - Needs at least 2 weeks answered (section 5); with fewer, strength days are unmeasured. The input builder passes the count as `fitness.weeksAnswered`.
+- The person's own answer for a week always wins, also 0. Without one, the days with **at least 10 minutes of recorded strength**, added together, count **(provisional; a physician confirms the 10 minutes)**. Minutes that two strength workouts share count once.
+- With such a day in the 28 days before the week's end, a week without one is 0 days; otherwise it isn't answered (architecture 5.3.4, H3). A week whose workouts couldn't all be read is never 0 for that reason: without an answer it isn't answered.
 
 **Functional test (2).** Coming soon. Unmeasured in Version 1.
 
@@ -396,6 +411,9 @@ The full config also holds every rule and table in section 6, under these keys:
 | Steps: 4,000 to 10,000, or 8,000 from age 60 (6.1) | `activity.steps` (`zeroAt`, `fullAtYounger`, `fullAtOlder`, `olderFromAge`) |
 | Wheelchair pushes 1,000 to 3,000 (6.1) | `activity.pushes` |
 | Active minutes 0 to 150 (6.1) | `activity.activeMinutes` |
+| Recorded workouts: how often each kind counts; the 28 days (6.1) | `activity.workouts` (`timesCounted`, `measuredWithinDays`) |
+| A recording of more than 8 hours (480 minutes) is left out (6.1, 6.4) | `workoutMaxMinutes` |
+| A strength day: at least 10 recorded minutes (6.4) | `fitness.strengthDayMinMinutes` |
 | Sitting and TV bands (6.1) | `activity.sitting`, `activity.tv` |
 | Good groups 1 to 4, limit groups 0 to 2 (6.2) | `food.goodGroups`, `food.limitGroups` |
 | Smoke-free status points, quit-year bands, home penalty, quit mode (6.3) | `smokeFree` |
@@ -451,6 +469,13 @@ The engine must pass these before release (more to add with the advisors).
 | 30 | Close people "3-5" from setup, 183 days after setup; 184 days after | Close people = 1.5; close people unmeasured |
 | 31 | Setup day not known, first check-in 1 February | Setup weight counts from 1 February |
 | 32 | Blood pressure "Yes", then a newer "No", then a newer "Yes" | 4 of 4; unmeasured (the older "Yes" doesn't count again); 4 of 4 |
+| 33 | Yesterday 30 minutes running, 3 days ago 15 minutes walking | 75 active minutes = 2.5 of 5 |
+| 34 | The last walk 28 days ago; 29 days ago; only strength and yoga | 0 of 5; unmeasured; unmeasured |
+| 35 | Workouts can't be read, or only 6 full days can | Active minutes unmeasured |
+| 36 | A walk 10:00-11:00 and a run 10:40-11:40 | 40 + 2 × 60 = 160 active minutes |
+| 37 | Strength 4 and 6 minutes on one day; 9 minutes on another | 1 strength day |
+| 38 | Three strength days recorded, own answer 0 | 0 strength days |
+| 39 | A 10-hour recording with a 45-minute run inside it | Only the run counts; exactly 8 hours still counts |
 
 Tests 13-18 come from Dr. Fatima's [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md) section 3 (decision 59). Hirao adds them to `core-scoring` with the vaper baseline in `tobaccoInputForQuitPlan`; Malik covers them in the quit-plan test cases. The vape-only value (3) is provisional (open item 5): if the advisors change it, the expected values in tests 13 and 15 change with it.
 
@@ -459,6 +484,8 @@ Test 19 comes from Dr. Fatima's [health numbers ruling](../compliance/health-num
 Tests 20-22 come from Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) section 3. They are in `core-scoring` `latestHealthNumbers.test.ts`, with the rest of the 6.5 reading rules. The physician confirms "latest across both markers" (open item 11). Test 32 (RF-193) is in the same file. The results of 5, 20 and 21 changed with RF-193 on 27 Dec 2026.
 
 Tests 23-26 come from Dr. Fatima's [step 1 ruling](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer) section 5.3, and 27 and 28 from 5.10 (in the app's `loggedAlcohol.test.tsx`). 23-26 are in `core-scoring` `checkInInputs.test.ts`; the daily snapshots are covered in the app's `scoreSnapshots.test.ts` and `scoreSnapshotWriter.test.tsx`.
+
+Tests 33-39 come from Dr. Fatima's [active minutes ruling](../compliance/rulings-2026-12-27-active-minutes.md). 33-38 are in `core-scoring` `workoutInputs.test.ts`, and 39 is with the reader in `platform-health` `workouts.test.ts`.
 
 Tests 29-31 come from Dr. Fatima's [step 1 ruling](../compliance/step1-rulings-2026-12-26.md) section 5.7, item 3. They are in the app's `setupAnswers.test.ts`.
 
@@ -479,3 +506,4 @@ Proposed answers, evidence and an accept/change box for each item are in the [ad
 11. Health numbers, which reading counts (Dr. Fatima, 6 Dec 2026, [RF-27](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses)): the single latest reading per component across both markers (HbA1c or fasting glucose; LDL or non-HDL), by `measured_on`, then `saved_at`; no averaging and no "best of"; valid 365 days from the check-in day. The physician confirms that neither marker should outrank the other. Hirao writes it into 6.5.
 12. **Answered: oral nicotine is Coming soon ([decision 76](../product/decisions-log.md), founder, 10 Dec 2026; RF-83 done 18 Dec, #392).** Oral nicotine (nicotine pouches, snus, chewing tobacco) has no answer and no score in 6.3 (RF-83, added by Dr. Fatima 14 Dec 2026). Someone who uses only pouches answers "No" and gets full Smoke-free points. Version 1 does not ask about it or score it, so there is nothing for the advisors to sign here; area detail says only "Vapes count here too." Dr. Fatima's condition stays: if oral nicotine is ever scored, `pillar.smokeFree.why` becomes "Vapes and nicotine pouches count here too." and goes back to her, with the onboarding "Why we ask" line, before it ships; Seima redoes AZ/JA; any points value is provisional and goes to the advisors like item 5 ([rulings 14 Dec, 2](../compliance/rulings-2026-12-14.md#2-rf-84-pillarsmokefreewhy-a-change-to-my-1-dec-ruling)).
 13. Health readings with "No" or "Not sure" are left out of the score (6.5, RF-193; Dr. Fatima, 26 Dec 2026). The physician signs the rule, with its result: one "Yes" gives the whole area its full points. **Example to show before signing:** cholesterol "Yes", blood pressure "No" and blood sugar "No" give Health numbers 3 of 3 points, and the area counts with its full weight of 10. A newer "No" lowers the score only when no other "Yes" is left. So the area has all of its points or isn't measured, and it can't show that a reading is outside the target. Team builds only until then.
+14. Active minutes and strength days from recorded workouts (6.1, 6.4; Dr. Fatima, 27 Dec 2026, [ruling, section 5](../compliance/rulings-2026-12-27-active-minutes.md#5-the-physician-must-confirm-before-anyone-outside-the-team)). The physician confirms: running and interval training double and all others once, for every age; every recorded walk counts; wheelchair activity once; the 28 days, also that someone who stops can have 0 of 5 points until they end; the 8 hours; the 10 minutes for a strength day. Team builds only until then.
