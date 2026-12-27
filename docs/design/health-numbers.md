@@ -603,7 +603,7 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 28b1. Safety lines: 131/84 and 190/100, both measured today → exactly the same three lines and look, no call button. Measured yesterday → no urgent line, the other two stay. Numbers not on this phone → none of the three. 200%, 360 x 800, three languages: the urgent line is on the first screen.
 28b2. Area page, target line of an answered imported reading → its own page, no sheet. On a phone without its numbers there is no way to change the answer.
 28c. On a phone without its numbers: "Blood pressure" as line 1, the numbers line, no question on the list, the area page or its own page; Delete works.
-28d. Delete → its own window text; gone on both phones after sync; the import doesn't bring it back. 
+28d. Delete → its own window text; gone on both phones after sync; the import doesn't bring it back.
 28e. A newer import on this phone while an unanswered reading is open: the page stays, the answer can be saved. After it closes, the import runs and the newer reading shows. Back without an answer → the newer one has replaced it.
 28f. Another phone replaces the open, unanswered reading, with "Yes" chosen but not saved: the page closes with no message and no toast; the newer reading shows as not answered; "Yes" is saved nowhere. The same with the delete window open.
 28g. The open reading is deleted on another phone, or in the health app with no newer reading: "This reading was deleted.". "Delete my health information" or the agreement turned off while it is open: Home at once, no waiting, and the waiting import doesn't bring anything back.
