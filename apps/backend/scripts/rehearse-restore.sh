@@ -133,7 +133,7 @@ join_up() { # person, email
   id="$(person "$1")"
   sql old -c "insert into auth.users (id, email, aud, role) values ('$id', '$2', 'authenticated', 'authenticated');
     insert into auth.identities (user_id, provider, provider_id, identity_data)
-      values ('$id', 'email', '$id', '{\"sub\": \"$id\"}');
+      values ('$id', 'email', '$id', '{\"sub\": \"$id\", \"email\": \"$2\"}');
     insert into public.user_settings (user_id, consent_market) values ('$id', 'eu');
     insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at) values
       ('$id', 'health_processing', '99.0-eu', 'en', true, now()), ('$id', 'product_improvement', '99.0-en', 'en', true, now());"
@@ -219,7 +219,9 @@ is "dia withdraws the health consent" "$(as_person old dia "select jsonb_array_l
   \"consent_version\": \"99.0-eu\", \"language\": \"en\", \"granted\": false, \"decided_at\": \"$(sql old -c 'select now()')\"}}]') -> 'accepted');")" 1
 join_up eli cem@example.test
 push_day old eli ee 1106 '"mood": 1' 0 >/dev/null
+# As Auth does it: the address is in two tables.
 sql old -c "update auth.users set email = 'fay-new@example.test' where id = '$(person fay)';
+  update auth.identities set identity_data = identity_data || '{\"email\": \"fay-new@example.test\"}' where user_id = '$(person fay)';
   update public.buddies set share_score = false where id = '231d0000-0000-4000-8000-0000000000f1';"
 # Two people of the crowd exchange addresses, and gus's first two days change places (over a free day, as a phone would).
 sql old -c "update auth.users set email = 'between@example.test' where email = 'crowd-1@example.test';
@@ -348,6 +350,32 @@ is "check-restore.sql passes" "$status" 0
 command="$(statement 'drop schema restore_old cascade;')"
 sql restored -c "$command" 2>/dev/null
 
+say "runbook 9: the guard against passwords"
+versions='select string_agg(version, $$,$$ order by version) from supabase_migrations.schema_migrations'
+versions_before="$(sql restored -c "$versions")"
+status=0
+run_block 6 >/dev/null 2>&1 || status=$?
+is "it is there already, and the check passes" "$status" 0
+is "nothing was applied" "$(sql restored -c "$versions")" "$versions_before"
+# The other case: neither the backup nor the old database had it. One account of its own, with what the guard removes.
+no_guard="23100000-0000-4000-8000-000000000099"
+sql restored -1 -o /dev/null < supabase/rollbacks/20270110100000_no_passwords.down.sql 2>/dev/null
+sql restored -c "insert into auth.users (id, email, encrypted_password, email_change)
+    values ('$no_guard', 'no-guard@example.test', 'not-a-real-hash', 'other@example.test');
+  insert into auth.sessions (id, user_id, created_at, updated_at) values ('$no_guard', '$no_guard', now(), now());
+  insert into auth.mfa_amr_claims (id, session_id, created_at, updated_at, authentication_method)
+    values (gen_random_uuid(), '$no_guard', now(), now(), 'password');"
+status=0
+in_container psql "service=restored" -X -q -v ON_ERROR_STOP=1 -f scripts/check-launch-sign-in.sql >/dev/null 2>&1 || status=$?
+is "without it the check fails" "$status" 3
+status=0
+run_block 6 >/dev/null 2>&1 || status=$?
+is "the command adds it, and the check passes" "$status" 0
+is "and records it" "$(sql restored -c "$versions")" "$versions_before"
+is "the password, the waiting email change and the sign-in are gone" "$(sql restored -c "select coalesce(encrypted_password, ''),
+  coalesce(email_change, ''), (select count(*) from auth.sessions where user_id = u.id) from auth.users u where id = '$no_guard'")" '||0'
+sql restored -c "delete from auth.users where id = '$no_guard'"
+
 say "runbook 10: deletions that are due"
 command="$(statement 'select count(*) from public.account_deletions_due(500);')"
 is "cem's deletion is due again" "$(sql restored -c "$command")" 1
@@ -390,7 +418,8 @@ select public.sync_pull('$2', null, 500, ${4:-0}, $3);" 2>&1 | sed -n 's/^.*ERRO
 }
 is "dia's health data is shut" "$(refused dia checkins "'$restore_id'")" 'PT403 consent_required'
 is "every sign-in is ended" "$(sql restored -c 'select count(*) from auth.sessions')" 0
-is "fay keeps the new email" "$(sql restored -c "select email from auth.users where id = '$(person fay)'")" fay-new@example.test
+is "fay keeps the new email, in both tables" "$(sql restored -c "select u.email, i.email
+  from auth.users u join auth.identities i on i.user_id = u.id where u.id = '$(person fay)'")" 'fay-new@example.test|fay-new@example.test'
 restored_users="$(sql restored -c "select md5(string_agg(to_jsonb(u)::text, '' order by id)) from auth.users u")"
 old_users="$(sql old -c "select md5(string_agg(to_jsonb(u)::text, '' order by id)) from auth.users u")"
 is "every account is the same as before, also the two that exchanged addresses" "$restored_users" "$old_users"

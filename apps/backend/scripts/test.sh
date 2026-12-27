@@ -98,8 +98,9 @@ bash scripts/test-health-erase-locks.sh "$db_container"
 bash scripts/test-consent-time-locks.sh "$db_container"
 # The purge procedure commits per batch, so it is called outside pgTAP too.
 bash scripts/test-purge-job.sh "$db_container"
-# The pre-launch check is a plain SQL file run by psql, not a migration, so it is tested here.
+# The pre-launch checks are plain SQL files run by psql, not migrations, so they are tested here.
 bash scripts/test-launch-consents-check.sh "$db_container"
+bash scripts/test-launch-sign-in-check.sh "$db_container"
 
 echo "@tothe100/backend: checking rollback scripts"
 # With real buddy links and decisions; the check below runs on whatever rows the database has.

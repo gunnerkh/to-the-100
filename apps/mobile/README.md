@@ -72,7 +72,7 @@ Onboarding: "Continue with email" (save screen and "I already have an account") 
 1. `cd apps/backend && supabase start` (the full stack: API, Auth and Mailpit).
 2. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and fill in `API_URL` and `PUBLISHABLE_KEY` (`sb_publishable_...`) from `supabase status`. Never commit `.env`.
 3. `pnpm ios` (or `pnpm android`; on the emulator either use `http://10.0.2.2:55421` or run `adb reverse tcp:55421 tcp:55421` and keep `127.0.0.1`).
-4. In onboarding, agree to the health-data consent, then "Continue with email". The code arrives in Mailpit at `http://127.0.0.1:55424`. Local Auth sends at most 2 emails an hour (`[auth.rate_limit] email_sent` in `apps/backend/supabase/config.toml`; raise it locally if you need more).
+4. In onboarding, agree to the health-data consent, then "Continue with email". The code arrives in Mailpit at `http://127.0.0.1:55424`. Each address gets at most one email a minute, and the code works for 10 minutes.
 
 ### Two phones on one account
 

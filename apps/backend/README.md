@@ -9,7 +9,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 
 | Path | What it is |
 |---|---|
-| `supabase/templates/sign-in-code.html` | The sign-in email (RF-107): shows the 6-digit code the app asks for. `config.toml` uses it for both `magic_link` (existing users) and `confirmation` (new users); `scripts/check-release-config.sh` fails if either loses `{{ .Token }}`. **Hosted projects** (staging, production, every region) need the same subject and body in Dashboard > Authentication > Emails for Magic Link and Confirm signup, checked when the project is set up and at each launch checklist review. English only for now. |
+| `supabase/templates/sign-in-code.html` | The sign-in email (RF-107): shows the 6-digit code the app asks for. `config.toml` uses it for both `magic_link` (existing users) and `confirmation` (new users); `scripts/check-release-config.sh` fails if either loses `{{ .Token }}`. **Hosted projects** (staging, production, every region) need the same subject and body in Dashboard > Authentication > Emails for Magic Link and Confirm signup, checked when the project is set up and at each launch checklist review; `scripts/check-launch.sh` refuses a project where either lost the code. English only for now. |
 | `supabase/config.toml` | Local stack config. Ports are 5542x (not the CLI default 5432x) so it can run next to another local Supabase project. Storage and Realtime are off. |
 | `supabase/migrations/` | Up migrations, applied in order by the Supabase CLI |
 | `supabase/rollbacks/` | One `<migration>.down.sql` per migration. Not applied by the CLI; run by hand to roll back, and checked by `pnpm test` |
@@ -506,7 +506,7 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   what makes `not_found` mean "the account is gone": without it, a receipt purged after 1 year looked the same as a
   delete that never ran. Migration `20261212100000_account_deletion_requests.sql` (rollback in `rollbacks/`), pgTAP 18.
   **End to end on a running stack:** `pnpm --filter @tothe100/backend test:receipt`
-  (`scripts/test-receipt-roundtrip.sh`; not in CI yet, see the PR for the ready step). It starts the local stack if
+  (`scripts/test-receipt-roundtrip.sh`; also in CI). It starts the local stack if
   needed (Auth, PostgREST, Kong, edge runtime, Postgres; stopped again afterwards unless `KEEP_STACK=1`), creates a
   throwaway user, calls `delete-account` with a receipt hash, then checks: one receipt row whose bytes are that
   SHA-256 (so the `"\\x<hex>"` bytea format through PostgREST works), columns exactly `receipt_hash, created_at`, no
@@ -628,7 +628,7 @@ export PGOPTIONS='-c statement_timeout=0'
    Stop them all: `select cron.alter_job(jobid, active := false) from cron.job;`
    **Turn sign-ins off too,** because Auth doesn't use the Data API: Authentication, "Sign In / Providers", every provider
    that is on (note which), and "Allow new users to sign up". Accounts come from the old database as it is in step 3, not
-   from the backup, so an address, a password or an account that changes later is lost.
+   from the backup, so an address or an account that changes later is lost.
    **What this doesn't stop:** a phone that is still signed in, and a code or link that was already sent. So, in this order:
    wait one "Email OTP expiration"; end every sign-in: `delete from auth.refresh_tokens; delete from auth.sessions;` Then wait
    one access-token lifetime ("JWT expiry"). Phones keep their answers, also the ones not sent yet.
@@ -698,6 +698,19 @@ export PGOPTIONS='-c statement_timeout=0'
    and delete the row if it must not count.
    Then remove the copy: `drop schema restore_old cascade;` and record it. If a table was left out, wait with this and with
    opening until the founder has decided.
+   **Then the guard against passwords (architecture 8.1).** If the old database didn't have migration `20270110100000`, the
+   restored one doesn't either, and nobody may sign in without it. This adds that one file and records it, and changes nothing
+   if it is there. Not earlier: the check above compares with the old database as it was. Not `supabase db push`: that would
+   also apply newer migrations, which wait until the server is open. The last line must say "launch check OK".
+
+   ```sh
+   if [ "$(psql "service=restored" -v ON_ERROR_STOP=1 -X -At -c "select count(*) from supabase_migrations.schema_migrations where version = '20270110100000'")" = 0 ]; then
+     psql "service=restored" -v ON_ERROR_STOP=1 -X -q -1 -f supabase/migrations/20270110100000_no_passwords.sql \
+       -c "insert into supabase_migrations.schema_migrations (version, name) values ('20270110100000', 'no_passwords')"
+   fi
+   psql "service=restored" -v ON_ERROR_STOP=1 -X -f scripts/check-launch-sign-in.sql
+   ```
+
 10. **Start the cron jobs that were on before, and no others.** With the list from the operations log (`{...}`):
     `select cron.alter_job(jobid, active := true) from cron.job where jobname = any ('<the list of step 2>');`
     Then the first query of step 2 must give the same list. A job that is missing was made by hand after the backup: make it
@@ -705,8 +718,16 @@ export PGOPTIONS='-c statement_timeout=0'
     `select private.call_account_deletion_retry();` until `select count(*) from public.account_deletions_due(500);` is 0.
     An edge function that needs the Data API can only do this after step 11; then do it right after opening.
 11. **Open,** but no sooner than one access-token lifetime after step 8 (Auth settings, "JWT expiry", 1 hour by default): a
-    token given out before is not ended by step 8, only by its own end. Turn the Data API on, then the sign-ins that were
-    on before step 2, and watch the errors. Everyone has to sign in again; phones keep their answers, also the ones not sent
+    token given out before is not ended by step 8, only by its own end. **First check the sign-in settings,** while sign-ins
+    are still off: a restore or a new project can have other ones. `SUPABASE_ACCESS_TOKEN` as in "Release and launch checks".
+
+    ```sh
+    bash scripts/check-hosted-sign-in.sh <project ref> --sign-ins-off
+    ```
+
+    It must pass, and so must the last check of step 9. Then turn the Data API on, then the sign-ins that were on before
+    step 2, run the same command without `--sign-ins-off`, and watch the errors. If it fails now, turn the sign-ins off again.
+    Everyone has to sign in again; phones keep their answers, also the ones not sent
     yet. **Set a log alert on `health_epoch_ahead` and keep it for as long as `private.server_restores` has a row.** The log
     line has the user id and both epochs (below). Keep the project's log volume on "All": "Errors Only" may drop that line.
 12. **Delete the copy of the old database** (the project of step 3) as soon as everything is checked, 30 days after it was
@@ -717,9 +738,13 @@ same email address or sign-in method", and two user ids. The first account is in
 nor in its log of deletions; the second has the address or the sign-in method now. For a sign-in method, both ids can be the
 same person. Nothing was changed. A person finds out why the first one is missing and decides. **Never delete that account by
 default:** all its data would go. To keep it and its data, take only the address or the method from the first account in the
-restored database: `update auth.users set email = null where id = '<first id>';` or
-`delete from auth.identities where user_id = '<first id>' and provider = '<provider>';` Record the decision, and how the person can
-get in again. Then run step 8 again.
+restored database: `update auth.users set email = null where id = '<first id>';` for an address, and for both
+`delete from auth.identities where user_id = '<first id>' and provider = '<provider>';` (an address: provider `email`,
+because Auth keeps the address there too). Record the decision, and how the person can
+get in again: once the server is open and it is clear who is asking, with an address that no other account has,
+`auth.admin.updateUserById('<first id>', { email, email_confirm: true })`. Auth finds the account by its id and makes the `email`
+method again. **Before Apple or Google sign-in is turned on,** this repair has to cover those methods too: they can hold the
+address as well. Then run step 8 again.
 
 **When a table can't be read.** Only tables with answers can be left out (`checkins`, `weekly_answers` and so on;
 `select table_name from private.restored_tables() where is_synced;`). If accounts, erases, deleted accounts or decisions can't
@@ -754,8 +779,8 @@ Support does this with the person:
 3. The phone syncs. The other phones clear their health data and download it again.
 4. Rows from before the lost erase may be visible again. The person can delete them.
 
-**Check on staging first:** whether the Data API and the sign-ins stay off through a restore; that after an address or
-password was changed between the backup and the copy of step 3, only the newest one works; whether `postgres` may delete
+**Check on staging first:** whether the Data API and the sign-ins stay off through a restore; that after an address
+was changed between the backup and the copy of step 3, only the newest one works; whether `postgres` may delete
 from `auth.sessions` and `auth.refresh_tokens` on the old server too (step 2); whether Auth refuses a token whose session
 is gone (then the last wait of step 2 can go); whether `postgres` may write to `auth.users` and `auth.identities`, and
 delete from `auth.sessions` and `auth.refresh_tokens` (if not, step 8 fails and the server stays closed); that a phone
@@ -866,7 +891,8 @@ reads version 5.
 
 Needs Docker (Docker Desktop, OrbStack or Colima) and the
 [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). No
-Supabase account is needed.
+Supabase account is needed. `pnpm test` also needs `jq` (`brew install jq`), here and at the repo root: it checks the
+sign-in settings.
 
 ```sh
 cd apps/backend
@@ -936,25 +962,107 @@ Dr. Fatima's consent ruling (30 Nov 2026, required change 2). Where each setting
 | `AI_ALLOW_FAKE_VENDOR` | Only in a git-ignored `supabase/functions/.env` on a developer's Mac. **Never** with `supabase secrets set` on a hosted project | `scripts/check-release-config.sh` (tracked files, in `pnpm test`); `scripts/check-launch.sh` (the hosted project's secret names) |
 | `AI_VENDOR`, `AI_CONSENT_REQUIRED_MAJOR` | `supabase secrets set` on the hosted project; empty in `.env.example` | `check-release-config.sh`; start-up of `ai-extract` refuses `AI_CONSENT_REQUIRED_MAJOR=0` unless `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1` (`_shared/aiConsent.ts`) |
 | `consents` rows with major 0 (`0.1-en`) | Recorded by development builds | `scripts/check-launch-consents.sql`, run by `check-launch.sh` |
+| Sign-in settings (SEC-001) | Hosted project: the dashboard, by hand (below). Local stack: `supabase/config.toml` | `scripts/check-hosted-sign-in.sh` (the project's real settings), run by `check-launch.sh`; `scripts/check-sign-in-config.sh` (`config.toml`), run by `check-release-config.sh` |
+| No passwords, no email change (SEC-001) | Migration `20270110100000` | `scripts/check-launch-sign-in.sql`, run by `check-launch.sh` |
 
-`supabase/config.toml` holds none of these, and no CI workflow sets them. The repo has no other deploy config.
+`supabase/config.toml` holds none of the AI settings, and no CI workflow sets them. The repo has no other deploy config.
 
 - `bash scripts/check-release-config.sh`: part of `pnpm test`. Fails if `.env.example` fills in an AI setting, if
   `config.toml` names one, or if any tracked file (CI workflows included) sets `AI_ALLOW_FAKE_VENDOR=1` or
   `AI_CONSENT_REQUIRED_MAJOR=0`, apart from the local test runs listed in the script.
 - `pnpm --filter @tothe100/backend launch:check --project-ref <ref>` with `DATABASE_URL` set (no password; psql
-  asks for it): runs the repo check, fails if `supabase secrets list` shows `AI_ALLOW_FAKE_VENDOR`, then runs the
-  consents check. Needs `supabase login` and psql (`brew install libpq`). It changes nothing. When and how to run
+  asks for it, twice) and `SUPABASE_ACCESS_TOKEN`: runs the repo check, fails if `supabase secrets list` shows
+  `AI_ALLOW_FAKE_VENDOR`, reads the project's sign-in settings, then runs the password and consents checks. Needs psql
+  (`brew install libpq`) and jq. A setting it can't read fails, like a wrong one. It changes nothing. When and how to run
   it: [first internal build, section 6](../../docs/process/first-testflight.md#6-before-real-users-launch-check).
-- The consents SQL is tested against the local database by `scripts/test-launch-consents-check.sh` (part of
-  `scripts/test.sh`).
+- The consents and password SQL are tested against the local database by `scripts/test-launch-consents-check.sh` and
+  `scripts/test-launch-sign-in-check.sh` (part of `scripts/test.sh`), the settings checks with stand-in answers by
+  `scripts/test-sign-in-settings-check.sh` (part of `pnpm test`).
+
+### Sign-in settings
+
+Architecture 8.1 says why. **Hosted projects** (staging, production, every region): `config.toml` doesn't reach them by
+itself, so set these in the dashboard under Authentication when the project is set up. `check-launch.sh` refuses the
+project until every one is right.
+
+| Dashboard setting | Value |
+|---|---|
+| Confirm email | On. Never off: registering any address would give a session for it |
+| Allow new users to sign up, Email provider | On, or new people can't get a code. Passwords are kept out by the migration, not here |
+| Secure email change, Secure password change | On |
+| Email OTP expiration; length | 600 seconds; 6 |
+| Time between two emails to one person | 60 seconds |
+| Rate limits: sign-ups and sign-ins; token verifications | 30 in 5 minutes for each network address (the default) |
+| Site URL | The project's own address, `https://<project ref>.supabase.co`. A link in an email sends the session there, and the app uses no links |
+| Redirect URLs | None |
+| Send Email hook | Off: it would replace our emails |
+| Anonymous sign-ins, Phone, Web3, SAML, passkeys, custom providers, OAuth server, manual linking, and every provider except Email | Off. When Apple or Google sign-in is built, the check changes with it |
+| Emails: Magic Link and Confirm signup | Subject and body of `supabase/templates/sign-in-code.html` |
+
+**The local stack has the same values,** except the two URLs: `config.toml` has an address on this machine as Site URL and
+one redirect URL. Never copy those to a hosted project. Two more differences come from the Supabase CLI: without `[auth.email.smtp]` it
+ignores `email_sent`, and it doesn't apply the limits for each network address, so the test suites can create many
+users. The minute between two emails does apply. A script that needs codes faster asks for them with
+`auth.admin.generateLink`, as the integration tests do. After pulling this change, run `supabase stop` and
+`supabase start` once: a running stack keeps its old settings.
+
+**Tests:** `pnpm --filter @tothe100/backend test:sign-in` plays every order of events against the running local stack
+(CI: "Sync and AI integration tests"). It switches the triggers off for a moment, so don't run it next to another suite on
+the same stack.
+
+**If the app ever gets an email change,** `private.refuse_email_change()` must go first, and something must replace it.
+The danger: a person puts someone else's address on their own account, that someone opens the link, and their next sign-in
+leads into the wrong account. So before it ships:
+
+1. The new address is confirmed with a code typed in the app by the person who is signed in, never with a link. The email
+   says which account it is for.
+2. Every other session of the account ends when the address changes.
+3. A new migration replaces the trigger, and rule 1 and 4 of `scripts/check-launch-sign-in.sql`, pgTAP 45 and the tests in
+   `signInTakeover.integration.test.ts` change with it. Architecture 8.1 changes first.
+
+Until then an operator corrects an address by hand, after checking who is asking, and only with Auth's admin API:
+`auth.admin.updateUserById(userId, { email, email_confirm: true })` with the secret key. Never with SQL
+(only "Restoring a backup" does, on a closed server): Auth keeps the address in `auth.identities` too and searches there, so an update of `auth.users` alone leaves the old address on the
+account. Someone who starts an email change outside the app gets an error. The email may still go out, but its links do
+nothing.
+
+**Never soft-delete an account** (`deleteUser(userId, true)`). Auth's soft delete writes a scrambled `email_change`, which the
+trigger refuses, so it fails. It would also keep the row, and a deleted account must be gone. Our code uses the hard delete
+only.
+
+**If an upgrade of Auth changes these columns:** the triggers don't stand in its way, and people can still sign in. If a
+column is gone, there is nothing left to refuse, so run `check-launch.sh` again after every upgrade of Auth. pgTAP 45 finds
+a missing or switched-off trigger on the local stack and in CI.
+
+**Known and open:**
+
+- A refused email change doesn't count for the minute between two emails, because Auth undoes its own note of the time. So
+  a signed-in person can use up the project's emails for the hour, and others then get no code. The database can't stop
+  that. The email service must (RF-194), before the first accounts: a limit for each account that also counts refused
+  changes.
+- Wrong codes are counted for each network address, not for each account. A code of 8 digits would make guessing a hundred
+  times harder, but changes what people type. The founder decides before launch; until then it is 6.
+
+**Only a real hosted project can show:**
+
+- that the migration may create the triggers on `auth.users` there (locally the `postgres` role has the same rights);
+- that the management API answers with every setting the check reads, and with `false` or an empty text, not `null`, for one
+  never touched;
+- that the limits for each network address work behind the hosted gateway;
+- the takeover orders once by hand on staging, with its Auth version and real emails.
+
+The email service (RF-194) sets how many emails an hour the whole project may send. The check doesn't cover that. A captcha
+isn't set up either: without one, someone can keep asking for codes for another person's address, which delays that
+person's own code but lets nobody in.
 
 ## In CI
 
 The "Database tests" job in `.github/workflows/ci.yml` installs the Supabase CLI (pinned
 version), runs `supabase db start` (Postgres only; it applies every migration), then
 `supabase test db` (pgTAP through pg_prove) and `bash scripts/test.sh` with `REQUIRE_DATABASE=1`
-(migration match and rollback check). It needs no secrets and no hosted project.
+(migration match and rollback check). It needs no secrets and no hosted project. The "Sync and AI integration tests" job
+has the full stack, so the sign-in takeover tests, the receipt round trip and `rehearse-restore.sh` run there. The restore
+rehearsal with phones has a job of its own.
 
 ## Rolling back a migration
 

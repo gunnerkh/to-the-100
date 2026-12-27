@@ -138,6 +138,20 @@ jobs:
         working-directory: apps/backend
         run: supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,postgres-meta
 
+      # SEC-001 (architecture 8.1): a stranger's registration never opens the owner's account, in any order. It also
+      # starts a second auth server with the old settings, to prove that the test still sees a takeover.
+      - name: Sign-in takeover tests
+        working-directory: apps/backend
+        run: bash scripts/test-sign-in-takeover.sh
+
+      # Architecture 5.4.1: an account deletion and its receipt, with the real auth server and edge functions. Before the AI
+      # suite, which uses the same functions. REQUIRE_DATABASE=1: a skip is a failure.
+      - name: Account deletion receipt test
+        working-directory: apps/backend
+        run: bash scripts/test-receipt-roundtrip.sh
+        env:
+          REQUIRE_DATABASE: '1'
+
       - name: Sync integration tests (two phones)
         working-directory: apps/mobile
         run: pnpm test:sync-integration --ci
@@ -149,6 +163,11 @@ jobs:
         run: pnpm test:ai-integration --ci
         env:
           REQUIRE_STACK: '1'
+
+      # RF-231: the runbook "Restoring a backup", server side, in two databases of its own on this stack.
+      - name: Restore rehearsal (server only)
+        working-directory: apps/backend
+        run: bash scripts/rehearse-restore.sh
 
       - name: Stop the local stack
         if: always()
