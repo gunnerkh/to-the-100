@@ -1099,6 +1099,8 @@ A consent row on the phone keeps the phone's decision time, not the server's sta
 - All of them, waiting ones included, are queued again in the order they were recorded, so RF-225's correction of future times keeps the order.
 - They go before every health table: `firstTables` already does this.
 
+**A "yes" that was still waiting is sent, also if a "no" from another phone arrived here since** (Hirao, 28 Dec 2026, review of #600). It is a real decision, so it isn't dropped. With RF-225 alone, one dated ahead by a fast clock could then count over that "no". This happens without a restore too, and RF-226 settles it: the "yes" keeps the `made_after` of when it was given, the "no" its arrival time, so the "no" counts. **Gate: RF-226, server and phone, is merged before any build leaves the team.** Its pull request tests this case through a restore, once with the "no" copied from the old database and once with it sent again by a phone, and that `made_after` survives the queueing here.
+
 #### 6. A phone with a higher health epoch than the server
 
 The runbook copies the epochs, so this should never happen. If it does, an erase was lost, and the server can't repair it by itself. Erasing would be wrong: someone may have used another phone for months since. Two different erases can also have the same number.
