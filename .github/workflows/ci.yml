@@ -53,6 +53,8 @@ jobs:
       # These ports lie in the range Linux gives to outgoing connections, so a download can hold one when the stack
       # starts. First step: a connection that already holds a port keeps it.
       - name: Keep the stack's ports free
+        # The job's own folder doesn't exist before the checkout.
+        working-directory: ${{ github.workspace }}
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429
 
       - uses: actions/checkout@v7
