@@ -159,11 +159,9 @@ export const scoreHealthNumbers = (input: ScoringInput, config: ScoringConfig): 
   const rules = config.healthNumbers
   const numbers = input.healthNumbers
 
-  const scoreNumber = (value: HealthNumberInput | null | undefined, maxPoints: number): number | null => {
-    if (!value || value.measuredDaysAgo > rules.validDays) return null
-    const rangePoints = value.inTargetRange === 'yes' ? maxPoints - rules.measuredPoints : 0
-    return rules.measuredPoints + rangePoints
-  }
+  // RF-193 (provisional, physician): only a "Yes" counts. Anything else is unmeasured, so it adds and costs nothing.
+  const scoreNumber = (value: HealthNumberInput | null | undefined, maxPoints: number): number | null =>
+    value && value.inTargetRange === 'yes' && value.measuredDaysAgo <= rules.validDays ? maxPoints : null
   const bloodSugar = numbers?.bloodSugarLeftOut ? null : scoreNumber(numbers?.bloodSugar, maxima.bloodSugar)
 
   return [

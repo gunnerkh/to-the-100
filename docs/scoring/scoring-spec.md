@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Status | Approved by the founder (decision 73, 6 Dec 2026). Every value marked **(provisional)** stays provisional until the clinical advisors sign it (section 13) |
-| Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13; 14 Dec 2026: the daily snapshot's day is the check-in day (`checkInDayFor`, 04:00 boundary), written on each recalculation and final once the day ends, not "local midnight" (8; Hirao's RF-23 decision, Q2); 26 Dec 2026: drinks keep counting for 7 days after "No or rarely" (Dr. Fatima's [step 1 ruling 5.3](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer)) in 5, 6.8, 8 and 12; config `v1` `releasedOn` 26 Dec 2026 |
-| Last updated | 26 December 2026 (5, 11 and 12: weight and close people from setup count from the day setup finished, for as long as the same review answers; no points or limits changed; Gunduz). Also 26 December 2026 (6.8 and 12: a drink confirmed in Snap or say counts after "No or rarely" too, RF-211; no points or limits changed; Hirao). Before: 26 December 2026 (5, 6.8, 8 and 12: Alcohol after "No or rarely"; a rule change, no points or limits changed; Hirao). Before: 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
+| Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13; 14 Dec 2026: the daily snapshot's day is the check-in day (`checkInDayFor`, 04:00 boundary), written on each recalculation and final once the day ends, not "local midnight" (8; Hirao's RF-23 decision, Q2); 26 Dec 2026: drinks keep counting for 7 days after "No or rarely" (Dr. Fatima's [step 1 ruling 5.3](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer)) in 5, 6.8, 8 and 12; config `v1` `releasedOn` 26 Dec 2026; 27 Dec 2026: a health reading counts only with "Yes" (RF-193) in 6.5, 11, 12 and 13; config `v1` `releasedOn` 27 Dec 2026 |
+| Last updated | 27 December 2026 (6.5, 11, 12 and 13: a health reading with "No" or "Not sure" is left out of the score, RF-193; provisional, team builds only until a physician signs; the maxima don't change; Hirao). Before: 26 December 2026 (5, 11 and 12: weight and close people from setup count from the day setup finished, for as long as the same review answers; no points or limits changed; Gunduz). Also 26 December 2026 (6.8 and 12: a drink confirmed in Snap or say counts after "No or rarely" too, RF-211; no points or limits changed; Hirao). Before: 26 December 2026 (5, 6.8, 8 and 12: Alcohol after "No or rarely"; a rule change, no points or limits changed; Hirao). Before: 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
 This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
@@ -15,7 +15,7 @@ This spec defines exactly how the To-the-100 score is calculated, so that it can
 2. **Missing data never lowers the score.** The score is calculated over the areas that are measured, and the app always shows how many are measured.
 3. **Deterministic and explainable.** The same inputs always give the same score, and every point can be traced to an input and a rule.
 4. **Wellness, not diagnosis.** No input is compared with a clinical cut-off computed by the app; health numbers use the user's own answer about their doctor's target range.
-5. **Calculated on the phone.** The engine runs locally from on-device data; only daily totals and results sync.
+5. **Calculated on the phone.** The engine runs locally from on-device data; raw samples stay on the phone. What reaches the account is listed in the [PRD, "F6. Health data import (P0)"](../product/prd.md#f6-health-data-import-p0).
 6. **Versioned.** Every stored score records the config version it was calculated with.
 
 ## 2. Terms
@@ -174,12 +174,15 @@ White rice counts as neither good nor limit. Fermented foods have no separate cr
 
 For each of blood pressure (4), blood sugar (3, HbA1c or fasting glucose) and cholesterol (3, non-HDL or LDL):
 
-- The component is measured only when the user has entered a value measured in the last 12 months.
-- **1 point** for the recent value.
-- **Remaining points** from the user's answer to "Is this in the target range your doctor gave you?": Yes = full, No = 0, Not sure = 0 (with the suggestion "Ask your doctor what your target is").
+- The component is measured only when the reading that counts (below) is from the last 12 months **and** the user answered "Yes" to "Is this in the target range your doctor gave you?". It then gives **full points**.
+- **"No" or "Not sure": the reading is left out of the score** (RF-193; Dr. Fatima, 26 Dec 2026, founder yes 27 Dec 2026). The component is unmeasured, never 0, so the reading neither adds nor costs points. It stays saved, "Ask your doctor what your target is." and every safety line stay, and the app says the reading isn't counted, never that it is fine. **(provisional: open item 13)** Preview and production builds refuse until the physician signs (architecture 13.1).
+- **One exception:** the latest reading decides. If an earlier "Yes" gave points, a newer "No" or "Not sure" takes them away. The older "Yes" never counts again in its place.
+- **No answer is never treated as good.** A reading without an answer is unmeasured.
+- **One "Yes" gives the whole area its full points.** Example: cholesterol "Yes", blood pressure "No" and blood sugar "No" give Health numbers 3 of 3 points, because only cholesterol is measured. The area page shows 3 of 3, and in the score the area counts with its full weight of 10, as if all three were "Yes". So a newer "No" can lower the score only when no other "Yes" is left; with another "Yes", the area keeps its full weight.
+- So Health numbers has all of its points or isn't measured. When every counted reading is "No" or "Not sure", it isn't one of the measured areas (at least 6 are needed for a number), and it isn't a focus candidate (section 9).
 - The app never reads the number to decide the range and never shows "high", "low" or "abnormal".
 - People taking medication are scored the same way; their answer refers to the target their doctor set.
-- **"Leave blood sugar out of my score" (HN8).** Everyone is offered this choice, "with no reason asked". "Anyone may use it, for any reason." When it is on, the blood sugar component is "**unmeasured**, not zero" (principle 2): it is not counted, and Health numbers is worked out from the other readings. This can still move the score either way (corrected 12 Dec 2026, Dr. Fatima: the earlier "never lowers the score" was inaccurate; ruling 9 note). Principle 2 covers numbers not added yet; leaving blood sugar out is the user's own choice to remove a saved reading, so the score is not protected from going down. "Turning it back on is one tap; saved readings stay." **(provisional: open item 8)**
+- **"Leave blood sugar out of my score" (HN8).** Everyone is offered this choice, "with no reason asked". "Anyone may use it, for any reason." When it is on, the blood sugar component is "**unmeasured**, not zero" (principle 2): it is not counted, and Health numbers is worked out from the other readings. Leaving out a reading with "Yes" can lower the score; leaving out one with "No" or "Not sure" changes nothing, because it isn't counted (RF-193, 27 Dec 2026; before that rule it could move the score either way). Principle 2 covers numbers not added yet; leaving blood sugar out is the user's own choice to remove a saved reading, so the score is not protected from going down. "Turning it back on is one tap; saved readings stay." **(provisional: open item 8)**
   - The app never asks "Do you have diabetes?" and never suggests the choice from a reading. F7 must not add a diabetes question.
   - Only the flag and its date are stored, never a reason or a diagnosis. The flag is health data, covered by export and by "Delete my health information".
   - The input builder passes it as `healthNumbers.bloodSugarLeftOut`. Test case 19.
@@ -348,7 +351,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
 ```json
 {
   "version": "v1",
-  "releasedOn": "2026-12-26",
+  "releasedOn": "2026-12-27",
   "minPillarsForScore": 6,
   "checkIn": { "dayStartsAt": { "hour": 4, "minute": 0 }, "morningUntil": { "hour": 12, "minute": 0 } },
   "levels": { "good": 0.45, "great": 0.80 },
@@ -383,8 +386,8 @@ The full config also holds every rule and table in section 6, under these keys:
 
 | Rule (section) | Config key |
 |---|---|
-| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 2 Dec 2026, the last change to how scores are calculated: the quit-mode rules of decisions 54 and 59; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
-| What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3; Alcohol after "No or rarely", 6.8; weight and close people from setup, 5) | `releaseNotes` |
+| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 27 Dec 2026, the last change to how scores are calculated: health readings, RF-193; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
+| What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3; Alcohol after "No or rarely", 6.8; weight and close people from setup, 5; health readings with "No" or "Not sure", 6.5) | `releaseNotes` |
 | The check-in day starts at 04:00; the morning window ends at 12:00 (5). Read through `checkInDayFor` and `isMorningWindow`. Moving it into the config changed no score | `checkIn.dayStartsAt`, `checkIn.morningUntil` |
 | Minimum data (5): step days, food days, drink days, nights, rested answers, mood taps, social and strength weeks | `minimumData` |
 | Valid input ranges (6) | `inputRanges` |
@@ -399,7 +402,7 @@ The full config also holds every rule and table in section 6, under these keys:
 | Automatic strength users: a strength workout in the last 28 days (6.4; architecture 5.3.4, H3) | `fitness.automaticWindowDays` |
 | Calls count as half a day; a skipped "in person or by phone?" follow-up scores as 0.5 (6.7; architecture 5.3.4, H1) | `familyFriends.callWeight`, `familyFriends.callShareWhenUnanswered` |
 | Validity of weekly and periodic answers (5): sitting and TV 21 days, the 4-week average, WHO-5 60 days, purpose 122 days (4 months), close people and groups 183 days (6 months), weight 90 days, waist 180 days | `freshness` |
-| Health numbers: 1 point for a recent value, valid 365 days (6.5) | `healthNumbers` |
+| Health numbers: a reading is valid for 365 days (6.5). Full points are the component maxima | `healthNumbers` |
 | Sleep duration table, regularity points (6.6) | `sleep.duration`, `sleep.regularity` |
 | Social-day bands, close-people points, group points (6.7) | `familyFriends` |
 | Alcohol pattern points and the 7-drinks-a-week line (6.8) | `alcohol` |
@@ -418,7 +421,7 @@ The engine must pass these before release (more to add with the advisors).
 | 2 | Age 63, 7-day average 7,000 steps | Steps = lerp(7000, 4000, 8000) × 8 = 6.00 |
 | 3 | Never smoked, someone smokes at home | Smoke-free = 11 |
 | 4 | Woman, 8 drinks in 7 days, no heavy day | Alcohol = 0 (over the 7-drink limit) |
-| 5 | Blood pressure measured 3 months ago, answer "Not sure" | Blood pressure = 1 of 4; component measured |
+| 5 | Blood pressure measured 3 months ago, answer "Not sure" | Blood pressure unmeasured, not 0 |
 | 6 | Only 5 pillars measured | No score shown; "Building your score · 5 of 11" |
 | 7 | Measured weights add to 73, earned 49.6 | Score = 68 |
 | 8 | Sleep 9.5 h average, midpoint SD 40 min | Duration 2; regularity = 2.67 |
@@ -433,8 +436,8 @@ The engine must pass these before release (more to add with the advisors).
 | 17 | Vape and cigarettes, quit date tomorrow | Smoke-free = 0 (smoker rules) |
 | 18 | Vape only, slip on the quit date and 2 more in the window | Smoke-free = 6 (the quit-date slip doesn't count) |
 | 19 | Blood sugar left out; blood pressure, blood sugar and cholesterol all measured 30 days ago, answer "Yes" | Blood sugar unmeasured, not 0; Health numbers = 7 of 7. If blood sugar is the only number entered, Health numbers is unmeasured |
-| 20 | HbA1c measured 30 days ago, "Yes"; fasting glucose measured 10 days ago, "No" | Blood sugar = 1 of 3 (the latest reading across both markers) |
-| 21 | Two blood pressure readings on the same day: saved 08:00 "Yes", saved 08:10 "Not sure" | Blood pressure = 1 of 4 (the later `saved_at`) |
+| 20 | HbA1c measured 30 days ago, "Yes"; fasting glucose measured 10 days ago, "No" | Blood sugar unmeasured (the latest reading across both markers decides) |
+| 21 | Two blood pressure readings on the same day: saved 08:00 "Yes", saved 08:10 "Not sure" | Blood pressure unmeasured (the later `saved_at` decides) |
 | 22 | Only cholesterol reading measured 366 days before the check-in day | Cholesterol unmeasured |
 | 23 | Woman, 2 drinks on each of 6 of the last 7 days, then "No or rarely" | Alcohol = 0, as with "Yes", not 6 |
 | 24 | "No or rarely", drinks in the last 7 days, 3 days answered | Alcohol unmeasured, not 0 |
@@ -445,12 +448,13 @@ The engine must pass these before release (more to add with the advisors).
 | 29 | Weight from setup, 90 days after setup; 91 days after, no waist | Body measured; Body unmeasured, not 0 |
 | 30 | Close people "3-5" from setup, 183 days after setup; 184 days after | Close people = 1.5; close people unmeasured |
 | 31 | Setup day not known, first check-in 1 February | Setup weight counts from 1 February |
+| 32 | Blood pressure "Yes", then a newer "No", then a newer "Yes" | 4 of 4; unmeasured (the older "Yes" doesn't count again); 4 of 4 |
 
 Tests 13-18 come from Dr. Fatima's [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md) section 3 (decision 59). Hirao adds them to `core-scoring` with the vaper baseline in `tobaccoInputForQuitPlan`; Malik covers them in the quit-plan test cases. The vape-only value (3) is provisional (open item 5): if the advisors change it, the expected values in tests 13 and 15 change with it.
 
 Test 19 comes from Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md) section 9 (HN8, RF-13). The `core-scoring` tests for it are tagged "19" in `specRules.test.ts` and `calculateScore.test.ts`.
 
-Tests 20-22 come from Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) section 3. They are in `core-scoring` `latestHealthNumbers.test.ts`, with the rest of the 6.5 reading rules. The physician confirms "latest across both markers" (open item 11).
+Tests 20-22 come from Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) section 3. They are in `core-scoring` `latestHealthNumbers.test.ts`, with the rest of the 6.5 reading rules. The physician confirms "latest across both markers" (open item 11). Test 32 (RF-193) is in the same file. The results of 5, 20 and 21 changed with RF-193 on 27 Dec 2026.
 
 Tests 23-26 come from Dr. Fatima's [step 1 ruling](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer) section 5.3, and 27 and 28 from 5.10 (in the app's `loggedAlcohol.test.tsx`). 23-26 are in `core-scoring` `checkInInputs.test.ts`; the daily snapshots are covered in the app's `scoreSnapshots.test.ts` and `scoreSnapshotWriter.test.tsx`.
 
@@ -467,8 +471,9 @@ Proposed answers, evidence and an accept/change box for each item are in the [ad
 5. Vaping points (currently 3 of 13).
 6. Food groups and the salt rule with local food examples (Azerbaijani and Japanese).
 7. Purpose statements and social questions (wording and validation). Dr. Fatima's wording changes, 30 Nov 2026 ([weekly review F4 and F5](../design/weekly-review.md#dr-fatimas-answers-f1-f8-30-nov-2026)), for the advisors to confirm: close people asked as "How many people could you count on if you had a problem?" (no "crisis"; bands and points unchanged; Kataoka applies it in 6.7 and onboarding screen 7); purpose answers "Not really · A little · Mostly · Completely" under "How true is this for you?" (still 1-4). WHO-5 is off for Azerbaijani at launch, so AZ users' wellbeing component stays unmeasured until a usable AZ version is cleared (F1).
-8. "Leave blood sugar out of my score" for everyone, with no reason asked, instead of a diabetes question (6.5; [health numbers ruling section 9, HN8](../compliance/health-numbers-ruling-2026-12-05.md#9-answers-to-kataokas-story-questions-storieshealth-numbersmd-pr-206)). The advisor brief's item 8 now describes exactly this rule (RF-92, 12 Dec 2026). It also asks the physician about one risk: leaving blood sugar out can raise the Health numbers result for someone who answered "No" or "Not sure" (it can also lower it for someone who answered "Yes", see 6.5). Advisors confirm; until then it is acceptable for internal builds.
+8. "Leave blood sugar out of my score" for everyone, with no reason asked, instead of a diabetes question (6.5; [health numbers ruling section 9, HN8](../compliance/health-numbers-ruling-2026-12-05.md#9-answers-to-kataokas-story-questions-storieshealth-numbersmd-pr-206)). The advisor brief's item 8 now describes exactly this rule (RF-92, 12 Dec 2026). It also asks the physician about one risk, that leaving blood sugar out can raise the result for someone who answered "No" or "Not sure"; under RF-193 (6.5) that can no longer happen, so Dr. Fatima updates the brief. Advisors confirm; until then it is acceptable for internal builds.
 9. Sleep regularity for phone-only users.
 10. Level thresholds (0.45 and 0.80) after testing with real users.
 11. Health numbers, which reading counts (Dr. Fatima, 6 Dec 2026, [RF-27](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses)): the single latest reading per component across both markers (HbA1c or fasting glucose; LDL or non-HDL), by `measured_on`, then `saved_at`; no averaging and no "best of"; valid 365 days from the check-in day. The physician confirms that neither marker should outrank the other. Hirao writes it into 6.5.
 12. **Answered: oral nicotine is Coming soon ([decision 76](../product/decisions-log.md), founder, 10 Dec 2026; RF-83 done 18 Dec, #392).** Oral nicotine (nicotine pouches, snus, chewing tobacco) has no answer and no score in 6.3 (RF-83, added by Dr. Fatima 14 Dec 2026). Someone who uses only pouches answers "No" and gets full Smoke-free points. Version 1 does not ask about it or score it, so there is nothing for the advisors to sign here; area detail says only "Vapes count here too." Dr. Fatima's condition stays: if oral nicotine is ever scored, `pillar.smokeFree.why` becomes "Vapes and nicotine pouches count here too." and goes back to her, with the onboarding "Why we ask" line, before it ships; Seima redoes AZ/JA; any points value is provisional and goes to the advisors like item 5 ([rulings 14 Dec, 2](../compliance/rulings-2026-12-14.md#2-rf-84-pillarsmokefreewhy-a-change-to-my-1-dec-ruling)).
+13. Health readings with "No" or "Not sure" are left out of the score (6.5, RF-193; Dr. Fatima, 26 Dec 2026). The physician signs the rule, with its result: one "Yes" gives the whole area its full points. **Example to show before signing:** cholesterol "Yes", blood pressure "No" and blood sugar "No" give Health numbers 3 of 3 points, and the area counts with its full weight of 10. A newer "No" lowers the score only when no other "Yes" is left. So the area has all of its points or isn't measured, and it can't show that a reading is outside the target. Team builds only until then.

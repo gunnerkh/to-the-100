@@ -54,15 +54,15 @@ describe('scoring spec section 12 test cases', () => {
     expect(pillar(result, 'alcohol').measured).toBe(true)
   })
 
-  it('5: blood pressure 3 months ago, answer not sure gives 1 of 4', () => {
+  it('5: blood pressure 3 months ago, answer not sure is unmeasured, not 0', () => {
     const result = calculateScore({
       ...baseInput,
       healthNumbers: { bloodPressure: { measuredDaysAgo: 90, inTargetRange: 'notSure' } },
     })
     const healthNumbers = pillar(result, 'healthNumbers')
-    expect(healthNumbers.measured).toBe(true)
-    expect(healthNumbers.earned).toBe(1)
-    expect(healthNumbers.available).toBe(4)
+    expect(healthNumbers.measured).toBe(false)
+    expect(healthNumbers.fraction).toBeNull()
+    expect(healthNumbers.available).toBe(0)
   })
 
   it('6: only 5 pillars measured shows no score', () => {
@@ -78,12 +78,12 @@ describe('scoring spec section 12 test cases', () => {
       ...baseInput,
       activity: { stepDays: 7, avgDailySteps: 12000 }, // 1.00 × 15 = 15
       tobacco: { status: 'never', smokingAtHome: false }, // 1.00 × 13 = 13
-      fitness: { strengthDaysPerWeek: 1, weeksAnswered: 4 }, // 0.50 × 10 = 5
+      fitness: { strengthDaysPerWeek: 0.2, weeksAnswered: 4 }, // 0.10 × 10 = 1
       healthNumbers: {
         bloodPressure: { measuredDaysAgo: 30, inTargetRange: 'yes' },
         bloodSugar: { measuredDaysAgo: 30, inTargetRange: 'notSure' },
         cholesterol: { measuredDaysAgo: 30, inTargetRange: 'notSure' },
-      }, // 0.60 × 10 = 6
+      }, // only the "Yes" counts: 1.00 × 10 = 10
       sleep: { nights: 7, avgHours: 9 }, // 0.75 × 8 = 6
       familyFriends: { weeksAnswered: 0, closePeople: '1-2' }, // 0.50 × 8 = 4
       alcohol: { nonDrinker: false, daysAnswered: 7, totalDrinks7d: 8, maxDrinksOneDay: 2 }, // 0 × 6 = 0

@@ -86,7 +86,8 @@ const latestFor = (component: HealthNumberComponent, readings: readonly DatedRea
     .reduce<DatedReading | null>((latest, dated) => (latest && compareLatest(latest, dated) >= 0 ? latest : dated), null)
 
 // No averaging and no "best of": only the chosen reading's own target answer is used. The 365-day window is applied by
-// the engine (`healthNumbers.validDays`), so a latest reading that is too old leaves the component unmeasured.
+// the engine (`healthNumbers.validDays`), so a latest reading that is too old leaves the component unmeasured. So does one
+// answered "No" or "Not sure" (RF-193): it is passed on, not skipped, or an older "Yes" would count again.
 const toInput = (latest: DatedReading | null, today: number): HealthNumberInput | null =>
   latest ? { measuredDaysAgo: today - latest.day, inTargetRange: latest.reading.inTargetRange } : null
 
