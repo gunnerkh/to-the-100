@@ -7,11 +7,13 @@ type PhoneFiles = {
   contents: Map<string, string>
   // How many more times deleting this address fails; `Infinity`: every time.
   failingDeletes: Map<string, number>
+  // Every write stops halfway with this error.
+  writeError: Error | null
 }
 
 // One set of files for the whole test file: they stay when a test loads the app's modules again, as on a phone.
 const store = globalThis as { fakePhoneFiles?: PhoneFiles }
-store.fakePhoneFiles ??= { contents: new Map(), failingDeletes: new Map() }
+store.fakePhoneFiles ??= { contents: new Map(), failingDeletes: new Map(), writeError: null }
 
 export const phoneFiles = store.fakePhoneFiles
 
@@ -33,8 +35,16 @@ class FakeFile {
   create() {
     phoneFiles.contents.set(this.uri, '')
   }
-  write(contents: string) {
+  writeSync(contents: string) {
+    phoneFiles.contents.set(this.uri, contents.slice(0, contents.length / 2))
+    if (phoneFiles.writeError) throw phoneFiles.writeError
     phoneFiles.contents.set(this.uri, contents)
+  }
+  // As on a phone: the contents are all there only when the promise resolves.
+  async write(contents: string) {
+    phoneFiles.contents.set(this.uri, contents.slice(0, contents.length / 2))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    this.writeSync(contents)
   }
   delete() {
     const failures = phoneFiles.failingDeletes.get(this.uri) ?? 0

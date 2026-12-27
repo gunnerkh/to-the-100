@@ -311,7 +311,7 @@ For unit tests on the pure function. "Sheet" means `true`. Rows marked **accepte
 
 Release-gate tests (need-help 4.4, H2), for when the full set exists: 100% of list 1 phrases and of the "Sheet" rows above match; no more than 2% of the idiom set (list 2 plus the "No sheet" rows) opens the sheet. "Accepted" rows are reported separately so the advisor sees them.
 
-**Release check (gap check row for Sulaman):** the list ships with a constant such as `SELF_HARM_LIST_STATUS = 'draft'`. The release build check fails while it is `'draft'`. Only the advisor's written sign-off changes it to `'approved'` (with the advisor's name and date in this file).
+**Release check (gap check row for Sulaman):** the list ships with a constant such as `SELF_HARM_LIST_STATUS = 'draft'`. The release build check fails while it is `'draft'`. Only the advisor's written sign-off changes it to `'approved'` (with the advisor's role and the date in this file; the name stays in the signed document, which the founder keeps privately).
 
 ## 7. Open questions
 

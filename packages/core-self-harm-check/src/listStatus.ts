@@ -6,7 +6,7 @@ import type { SelfHarmListLanguage, SelfHarmListStatus } from './types'
 export const selfHarmListLanguages: readonly SelfHarmListLanguage[] = ['en', 'az', 'ja', 'ru']
 
 /**
- * One status per list. Only the mental-health advisor's written sign-off for that language (name and date in the
+ * One status per list. Only the mental-health advisor's written sign-off for that language (role and date in the
  * compliance file) changes one to `approved`, in its own PR (decision 38).
  */
 export const selfHarmListStatuses: Readonly<Record<SelfHarmListLanguage, SelfHarmListStatus>> = {
