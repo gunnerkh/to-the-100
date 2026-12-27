@@ -54,6 +54,9 @@ export const createHealthPhone = (platform: HealthPlatform, initial: Partial<Hea
       types.forEach(guard)
       return { steps: [], sleep: [] }
     }),
+    readWorkouts: jest.fn(async () => []),
+    readWeights: jest.fn(async () => []),
+    readProfileDetails: jest.fn(async () => ({ birthYear: null, sex: null, heightCm: null, wheelchair: null })),
     openSettings: jest.fn(async () => undefined),
   }
   return { phone, prompts, adapter }

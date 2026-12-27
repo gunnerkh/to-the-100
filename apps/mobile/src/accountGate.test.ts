@@ -525,7 +525,7 @@ describe('gateDatabase', () => {
 
 describe('gateHealthAdapter', () => {
   const range = { dateKeys: ['2026-12-22'], start: new Date(0), end: new Date(1), timeZone: 'UTC' } as never
-  const adapterWith = (readDailySteps: HealthAdapter['readDailySteps']) => ({ readDailySteps, readSleepSegments: async () => [], readDataSources: async () => ({ steps: [], sleep: [] }) }) as unknown as HealthAdapter
+  const adapterWith = (readDailySteps: HealthAdapter['readDailySteps']) => ({ readDailySteps, readSleepSegments: async () => [], readDataSources: async () => ({ steps: [], sleep: [] }), readWorkouts: async () => [], readWeights: async () => [], readProfileDetails: async () => ({}) }) as unknown as HealthAdapter
 
   it('another account: every read rejects, none answers "no data"', async () => {
     const { gate } = setUp(async () => otherAccount)
@@ -534,6 +534,9 @@ describe('gateHealthAdapter', () => {
     await expect(health.readDailySteps(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readSleepSegments(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readDataSources(range)).rejects.toBeInstanceOf(AccountGateClosedError)
+    await expect(health.readWorkouts(range)).rejects.toBeInstanceOf(AccountGateClosedError)
+    await expect(health.readWeights(range)).rejects.toBeInstanceOf(AccountGateClosedError)
+    await expect(health.readProfileDetails()).rejects.toBeInstanceOf(AccountGateClosedError)
   })
 
   it.each([

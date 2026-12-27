@@ -1,22 +1,42 @@
 import {
   AuthorizationRequestStatus,
+  BiologicalSex,
   CategoryValueSleepAnalysis,
+  getBiologicalSexAsync,
+  getDateOfBirthAsync,
   getRequestStatusForAuthorization,
+  getWheelchairUseAsync,
   isHealthDataAvailableAsync,
   queryCategorySamples,
+  queryQuantitySamples,
   querySources,
   queryStatisticsCollectionForQuantity,
+  queryWorkoutSamples,
   requestAuthorization,
+  WheelchairUse,
+  WorkoutActivityType,
 } from '@kingstinct/react-native-healthkit'
-import { healthKitIdentifiers } from './consts'
+import { toDailyWeights, toHeightCm } from './bodyMeasurements'
+import { healthKitIdentifiers, healthKitWorkoutKinds, profileDetails } from './consts'
 import { toDailySteps } from './dailySteps'
 import { healthKitSource, uniqueSources } from './dataSources'
 import { bucketStartToLocalDateKey, sleepQueryStart } from './localDays'
 import { mapHealthKitPermission } from './permissionState'
 import type { HealthKitRequestStatus } from './permissionState'
-import type { HealthAdapter, HealthPermissionStatus, LocalDayRange, SleepSegment, SleepSegmentKind } from './types'
+import type {
+  HealthAdapter,
+  HealthPermissionStatus,
+  HealthProfileDetail,
+  HealthProfileDetails,
+  LocalDayRange,
+  SleepSegment,
+  SleepSegmentKind,
+  WorkoutKind,
+} from './types'
+import { toWorkouts } from './workouts'
 
-// Read-only: nothing in toShare, so iOS never asks for write access.
+// Read-only: nothing in toShare, so iOS never asks for write access. Workouts, weight and the profile details have readers
+// but are not asked for yet: the privacy text and the screens come first (feature plan, 2a).
 const authorizationRequest = {
   toRead: [healthKitIdentifiers.steps, healthKitIdentifiers.sleep],
 } as const
@@ -96,6 +116,78 @@ const readDataSources = async (range: LocalDayRange) => {
   }
 }
 
+// An activity type newer than the library is 'other'.
+export const toHealthKitWorkoutKind = (activityType: number): WorkoutKind => {
+  const name = WorkoutActivityType[activityType] as keyof typeof WorkoutActivityType | undefined
+  return name === undefined ? 'other' : healthKitWorkoutKinds[name]
+}
+
+// Only the times, the kind and the source are used: never the route, energy, distance or metadata.
+const readWorkouts = async (range: LocalDayRange) => {
+  const samples = await queryWorkoutSamples({
+    limit: allSamples,
+    ascending: true,
+    filter: { date: { startDate: range.start, endDate: range.end } },
+  })
+  const recordings = samples.map((sample) => ({
+    start: sample.startDate,
+    end: sample.endDate,
+    minutes: Math.round(sample.duration.quantity / 60),
+    kind: toHealthKitWorkoutKind(sample.workoutActivityType),
+    sourceId: sample.sourceRevision.source.bundleIdentifier,
+  }))
+  return toWorkouts(recordings, range)
+}
+
+const readWeights = async (range: LocalDayRange) => {
+  const samples = await queryQuantitySamples(healthKitIdentifiers.weight, {
+    limit: allSamples,
+    ascending: true,
+    filter: { date: { startDate: range.start, endDate: range.end } },
+    unit: 'kg',
+  })
+  const recordings = samples.map((sample) => ({
+    measuredAt: sample.startDate,
+    kilograms: sample.quantity,
+    sourceId: sample.sourceRevision.source.bundleIdentifier,
+  }))
+  return toDailyWeights(recordings, range)
+}
+
+// Only the year leaves this function: the app never needs the day.
+const readBirthYear = async () => (await getDateOfBirthAsync())?.getFullYear() ?? null
+
+const readSex = async (): Promise<HealthProfileDetails['sex']> => {
+  const sex = await getBiologicalSexAsync()
+  if (sex === BiologicalSex.female) {
+    return 'female'
+  }
+  return sex === BiologicalSex.male ? 'male' : null
+}
+
+const readHeightCm = async () => {
+  const [latest] = await queryQuantitySamples(healthKitIdentifiers.height, { limit: 1, ascending: false, unit: 'cm' })
+  return toHeightCm(latest?.quantity)
+}
+
+const readWheelchair = async () => {
+  const use = await getWheelchairUseAsync()
+  if (use === WheelchairUse.usingWheelchair) {
+    return true
+  }
+  return use === WheelchairUse.notUsingWheelchair ? false : null
+}
+
+const readProfileDetails = async (details: readonly HealthProfileDetail[] = profileDetails): Promise<HealthProfileDetails> => {
+  const [birthYear, sex, heightCm, wheelchair] = await Promise.all([
+    details.includes('birthYear') ? readBirthYear() : null,
+    details.includes('sex') ? readSex() : null,
+    details.includes('heightCm') ? readHeightCm() : null,
+    details.includes('wheelchair') ? readWheelchair() : null,
+  ])
+  return { birthYear, sex, heightCm, wheelchair }
+}
+
 export const createHealthKitAdapter = (openAppSettings: () => Promise<void>): HealthAdapter => ({
   platform: 'ios',
   getPermissionStatus,
@@ -103,5 +195,8 @@ export const createHealthKitAdapter = (openAppSettings: () => Promise<void>): He
   readDailySteps,
   readSleepSegments,
   readDataSources,
+  readWorkouts,
+  readWeights,
+  readProfileDetails,
   openSettings: openAppSettings,
 })

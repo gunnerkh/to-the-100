@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const healthConnect = vi.hoisted(() => ({
   SdkAvailabilityStatus: { SDK_UNAVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2, SDK_AVAILABLE: 3 },
   SleepStageType: { UNKNOWN: 0, AWAKE: 1, SLEEPING: 2, OUT_OF_BED: 3, LIGHT: 4, DEEP: 5, REM: 6 },
+  ExerciseType: { OTHER_WORKOUT: 0, STRENGTH_TRAINING: 70, WALKING: 79 },
+  ExerciseSegmentType: { PAUSE: 39, WALKING: 63 },
   getSdkStatus: vi.fn(),
   initialize: vi.fn(),
   openHealthConnectSettings: vi.fn(),
@@ -15,7 +17,7 @@ const healthConnect = vi.hoisted(() => ({
 
 vi.mock('react-native-health-connect', () => healthConnect)
 
-const { createHealthConnectAdapter, grantedDataTypesFrom, sleepRecordToSegments, toSleepStageKind } = await import(
+const { createHealthConnectAdapter, grantedDataTypesFrom, sleepRecordToSegments, toRecordedWorkout, toSleepStageKind } = await import(
   './healthConnectAdapter'
 )
 const { createLocalDayRange } = await import('./localDays')
@@ -228,5 +230,94 @@ describe('sleepRecordToSegments', () => {
     [6, 'asleep'],
   ] as const)('stage %i is %s', (stage, kind) => {
     expect(toSleepStageKind(stage)).toBe(kind)
+  })
+})
+
+describe('createHealthConnectAdapter workouts and weight', () => {
+  const session = (startTime: Date, endTime: Date, exerciseType: number, dataOrigin: string) => ({
+    startTime: startTime.toISOString(),
+    endTime: endTime.toISOString(),
+    exerciseType,
+    title: 'Physio for my knee',
+    metadata: { dataOrigin },
+  })
+
+  it('counts a workout two apps recorded once, from every page, without its title', async () => {
+    healthConnect.readRecords
+      .mockResolvedValueOnce({ records: [session(new Date(2026, 10, 2, 8), new Date(2026, 10, 2, 9), 0, 'com.garmin')], pageToken: 'next' })
+      .mockResolvedValueOnce({ records: [session(new Date(2026, 10, 2, 8, 5), new Date(2026, 10, 2, 8, 50), 79, 'com.google.android.apps.fitness')] })
+
+    const workouts = await createHealthConnectAdapter().readWorkouts(range)
+
+    expect(healthConnect.readRecords.mock.calls[0]).toEqual([
+      'ExerciseSession',
+      { timeRangeFilter: { operator: 'between', startTime: range.start.toISOString(), endTime: range.end.toISOString() }, ascendingOrder: true, pageSize: 1000 },
+    ])
+    expect(workouts).toEqual([
+      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 60, kind: 'walking', strengthMinutes: 0, sourceIds: ['com.garmin', 'com.google.android.apps.fitness'] },
+    ])
+  })
+
+  it.each([
+    [70, 'strength'],
+    [79, 'walking'],
+    [0, 'other'],
+    [999, 'other'],
+  ] as const)('exercise type %i is %s', (type, kind) => {
+    expect(toRecordedWorkout(session(new Date(2026, 10, 2, 8), new Date(2026, 10, 2, 9), type, 'a') as never).kind).toBe(kind)
+  })
+
+  it('leaves pauses out of the minutes, overlapping ones once', () => {
+    const segment = (segmentType: number, from: number, to: number) => ({
+      segmentType,
+      startTime: new Date(2026, 10, 2, 8, from).toISOString(),
+      endTime: new Date(2026, 10, 2, 8, to).toISOString(),
+      repetitions: 0,
+    })
+    const record = { ...session(new Date(2026, 10, 2, 8), new Date(2026, 10, 2, 9), 79, 'a'), segments: [segment(63, 0, 20), segment(39, 20, 30), segment(39, 25, 35)] }
+
+    expect(toRecordedWorkout(record as never).minutes).toBe(45)
+  })
+
+  it('keeps the last weight of a day in kilograms', async () => {
+    healthConnect.readRecords.mockResolvedValue({
+      records: [
+        { time: new Date(2026, 10, 2, 20).toISOString(), weight: { inKilograms: 71.004999, inPounds: 156.54 }, metadata: { dataOrigin: 'com.withings.wiscale2' } },
+        { time: new Date(2026, 10, 2, 7).toISOString(), weight: { inKilograms: 70.5, inPounds: 155.43 }, metadata: {} },
+      ],
+    })
+
+    expect(await createHealthConnectAdapter().readWeights(range)).toEqual([
+      { date: '2026-11-02', measuredAt: new Date(2026, 10, 2, 20), kilograms: 71, sourceId: 'com.withings.wiscale2' },
+    ])
+  })
+
+  it('without the permission the read rejects, it does not answer "none"', async () => {
+    healthConnect.readRecords.mockRejectedValue(new Error('SecurityException'))
+
+    await expect(createHealthConnectAdapter().readWorkouts(range)).rejects.toThrow('SecurityException')
+    await expect(createHealthConnectAdapter().readWeights(range)).rejects.toThrow('SecurityException')
+  })
+})
+
+describe('createHealthConnectAdapter profile details', () => {
+  it('has only the height, the latest of the last 30 days', async () => {
+    healthConnect.readRecords.mockResolvedValue({ records: [{ time: '2026-11-02T08:00:00Z', height: { inMeters: 1.6496 } }] })
+
+    expect(await createHealthConnectAdapter().readProfileDetails()).toEqual({ birthYear: null, sex: null, heightCm: 165, wheelchair: null })
+    expect(healthConnect.readRecords).toHaveBeenCalledWith('Height', expect.objectContaining({ ascendingOrder: false, pageSize: 1 }))
+    const { startTime, endTime } = healthConnect.readRecords.mock.calls[0]![1].timeRangeFilter
+    expect(Date.parse(endTime) - Date.parse(startTime)).toBeLessThanOrEqual(30 * 25 * 3_600_000)
+  })
+
+  it('no height there: null', async () => {
+    healthConnect.readRecords.mockResolvedValue({ records: [] })
+
+    expect((await createHealthConnectAdapter().readProfileDetails()).heightCm).toBeNull()
+  })
+
+  it('reads nothing for the details Android does not have', async () => {
+    expect(await createHealthConnectAdapter().readProfileDetails(['birthYear', 'sex', 'wheelchair'])).toEqual({ birthYear: null, sex: null, heightCm: null, wheelchair: null })
+    expect(healthConnect.readRecords).not.toHaveBeenCalled()
   })
 })
