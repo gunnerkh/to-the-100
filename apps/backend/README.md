@@ -608,7 +608,7 @@ starts with this: a hosted project stops a statement after a time limit, and ste
 export PGOPTIONS='-c statement_timeout=0'
 ```
 
-1. **Start the breach plan** (compliance 3.7): lost health data can be a breach. Note the time.
+1. **Start the breach plan** (compliance 3.7): lost health data can be a breach. Note the time. Contact counsel at once, even if everything is recovered.
    **Name one operator.** Only this person gets access to the old database, its copy and `restore_old`. Start a record in the
    operations log: who, the restore's date, and from here on every time someone opens the copy (when, why). No user ids.
 2. **Close the server.** Turn the Data API off in the dashboard; phones and edge functions both use it. Stop the cron jobs:
