@@ -57,13 +57,12 @@ export const useAreasToAdd = (): AreasToAdd => {
   const { mainFocus } = answers
   const { weightKg, hideWeight } = answers.profile
   const areaAnswers = useAreaAnswers()
-  const canConnectHealth = healthLink === 'notConnected'
   // Before the weekly answers and the readings are read, also after a failed read, what they hold would look missing.
   const result = score.status === 'ready' && weeklyStatus === 'ready' && areaAnswers.isReady && areaAnswers.areReadingsKnown ? score.result : null
 
   const groups = useMemo(
-    () => (result ? areasToAdd({ ...areaAnswers, result, mainFocus, canConnectHealth }) : null),
-    [result, mainFocus, areaAnswers, canConnectHealth],
+    () => (result ? areasToAdd({ ...areaAnswers, result, mainFocus, healthLink }) : null),
+    [result, mainFocus, areaAnswers, healthLink],
   )
   const suggestion = groups ? suggestedItem(groups.items, { putOff: data.state.areasPutOff, today, hideWeight }) : null
 

@@ -100,7 +100,7 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
           expiredLine={(day) => day}
           readingDate={(day) => day}
           onOpen={jest.fn()}
-          onConnectHealth={jest.fn()}
+          onOpenHealth={jest.fn()}
         />,
       ),
     )

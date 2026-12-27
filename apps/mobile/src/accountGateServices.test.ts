@@ -1495,7 +1495,7 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
   it('no app code calls the server past the check', () => {
     const { readdirSync, readFileSync } = jest.requireActual<typeof NodeFs>('node:fs')
     const { join } = jest.requireActual<typeof NodePath>('node:path')
-    const files = readdirSync(__dirname, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+    const files = readdirSync(__dirname, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$|TestHarness\.tsx?$/.test(file))
     const linesWith = (pattern: RegExp) =>
       files.flatMap((file) =>
         readFileSync(join(__dirname, file), 'utf8')
@@ -1503,6 +1503,8 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
           .filter((line) => pattern.test(line) && !/^\s*(\/\/|\*)/.test(line))
           .map((line) => `${file}: ${line.trim()}`),
       )
+    // Test helpers are left out above, so no app code may use one.
+    expect(linesWith(/from '[^']*TestHarness'/)).toEqual([])
     // The client's own rpc: once, with the checked token. The bare callers: only handed to the bound ones.
     expect(linesWith(/client\.rpc\(|client\.functions/)).toEqual([
       "onboardingServices.ts: rpc: (fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`),",
@@ -1922,7 +1924,7 @@ describe('Try again after a wipe that failed', () => {
   it('after a failed wipe nothing is read from Health and no pass runs, also with the database still open (RF-145)', async () => {
     await openAsOwner()
     const sync = await app.services.openAppSync()
-    const { healthAdapter } = app.services.createAppOnboardingServices()
+    const { healthAdapter, healthReader } = app.services.createAppOnboardingServices()
     const range = { dateKeys: ['2026-12-20'], start: new Date(2026, 11, 20), end: new Date(2026, 11, 21) }
     await healthAdapter.readDailySteps(range)
     expect(mockReadSteps).toHaveBeenCalled()
@@ -1931,6 +1933,8 @@ describe('Try again after a wipe that failed', () => {
     mockReadSteps.mockClear()
     requests.length = 0
     expect(await healthAdapter.readDailySteps(range)).toEqual([{ date: '2026-12-20', steps: null }])
+    // Connected data hears that it was held back.
+    await expect(healthReader(() => true).readDailySteps(range)).rejects.toThrow('Health is held back')
     sync.request('foreground')
     jest.advanceTimersByTime(60_000)
     await settle()

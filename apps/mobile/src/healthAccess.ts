@@ -25,6 +25,12 @@ export const healthLinkFor = (platform: HealthPlatform, saved: HealthConnection 
   return isAsked ? 'connected' : 'notConnected'
 }
 
+/** Where "Connect…" and "Check settings" lead. Null: neither shows on a phone that can't share health data, or before that is known. */
+export const healthScreenFor = (healthLink: HealthLink | null): 'connectHealth' | 'connectedData' | null => {
+  if (healthLink === 'notConnected') return 'connectHealth'
+  return healthLink === 'connected' ? 'connectedData' : null
+}
+
 export const connectHealthLabelKeys = {
   ios: 'onboarding.consent.connectAppleHealth',
   android: 'onboarding.consent.connectHealthConnect',

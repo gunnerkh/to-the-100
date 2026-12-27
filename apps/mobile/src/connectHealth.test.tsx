@@ -10,6 +10,8 @@ import { createAiConsentGate, type AiConsentGate } from './aiConsent'
 import HomeRoute from './app/(tabs)/index'
 import MeRoute from './app/(tabs)/me'
 import AreaRoute from './app/area/[pillar]/index'
+import ConnectedDataHelpRoute from './app/connected-data/help'
+import ConnectedDataRoute from './app/connected-data/index'
 import CountryRoute from './app/country'
 import HealthConsentRoute from './app/health-consent'
 import LanguageRoute from './app/language'
@@ -140,6 +142,8 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
       me: MeRoute,
       'area/[pillar]/index': AreaRoute,
       'health-consent': HealthConsentRoute,
+      'connected-data/index': ConnectedDataRoute,
+      'connected-data/help': ConnectedDataHelpRoute,
       country: CountryRoute,
       language: LanguageRoute,
       'profile/index': ProfileWithNoMeasures,
@@ -173,7 +177,8 @@ const agreeFromMe = async () => {
 // The step, opened from its row in Me with health information on.
 const openStep = async (options: Options = {}) => {
   const app = await openApp({ consent: true, ...options })
-  await press('me.privacy.connectHealth')
+  await press('me.connectedData')
+  await press('connectedData.connect')
   expect(isShown('me.connectHealth')).toBe(true)
   return app
 }
@@ -200,7 +205,7 @@ describe('after "Agree and continue" in Me', () => {
 
     await press('me.connectHealth.done')
     expect(isShown('me.connectHealth')).toBe(false)
-    expect(isShown('me.privacy.connectHealth')).toBe(false)
+    expect(isShown('me.connectedData')).toBe(true)
     expect(await lastFocus()).toBe('me.privacy.healthData')
   })
 
@@ -210,7 +215,7 @@ describe('after "Agree and continue" in Me', () => {
     await press('me.connectHealth.notNow')
 
     expect(isShown('me.connectHealth')).toBe(false)
-    expect(isShown('me.privacy.connectHealth')).toBe(true)
+    expect(isShown('me.connectedData')).toBe(true)
     expect(await lastFocus()).toBe('me.privacy.healthData')
     expect(app.savedConnection()).toBeNull()
     expect(app.adapter.requestPermissions).not.toHaveBeenCalled()
@@ -241,7 +246,9 @@ describe('after "Agree and continue" in Me', () => {
     await agreeFromMe()
     expect(isShown('me.connectHealth')).toBe(false)
     expect(isShown('me.privacy.healthData.on')).toBe(true)
-    expect(isShown('me.privacy.connectHealth')).toBe(false)
+    await press('me.connectedData')
+    expect(isShown('connectedData.state.unsupported')).toBe(true)
+    expect(isShown('connectedData.connect')).toBe(false)
   })
 
   it('a "yes" that does not count: no step', async () => {
@@ -257,39 +264,60 @@ describe('after "Agree and continue" in Me', () => {
     await press('me.privacy.healthData')
     await press('snap.healthConsent.decline')
     expect(isShown('me.connectHealth')).toBe(false)
-    expect(isShown('me.privacy.connectHealth')).toBe(false)
+    expect(isShown('me.connectedData')).toBe(false)
   })
 })
 
-describe('the row in Me', () => {
+describe('back in Me from Connected data', () => {
+  it('its row has the focus', async () => {
+    await openApp({ consent: true, saved: 'connected', phone: { allowed: ['steps'] } })
+    await press('me.connectedData')
+    focus.mockClear()
+    await press('connectedData.back')
+    expect(await lastFocus()).toBe('me.connectedData')
+  })
+
+  it('health information was turned off meanwhile, so the row is gone: the health row has the focus', async () => {
+    const app = await openApp({ consent: true, saved: 'connected', phone: { allowed: ['steps'] } })
+    await press('me.connectedData')
+    focus.mockClear()
+    await app.turnOffElsewhere()
+    expect(app.pathname()).toBe('/me')
+    expect(isShown('me.connectedData')).toBe(false)
+    expect(await lastFocus()).toBe('me.privacy.healthData')
+  })
+})
+
+// The button moved from Privacy and data to Connected data (connected-data.md 4).
+describe('Connect on Connected data', () => {
   it.each<[string, Options, boolean]>([
     ['never asked', {}, true],
     ['refused in setup', { saved: 'denied' }, true],
-    ['Health Connect was missing in setup', { saved: 'notInstalled', phone: { sdk: 'notInstalled' } }, true],
+    ['Health Connect was missing in setup, installed since', { saved: 'notInstalled' }, true],
+    ['Health Connect is missing', { saved: 'notInstalled', phone: { sdk: 'notInstalled' } }, false],
     ['all access removed later', { saved: 'connected' }, true],
     ['only steps allowed', { saved: 'connected', phone: { allowed: ['steps'] } }, false],
     ['asked on iPhone', { saved: 'requested', platform: 'ios' }, false],
     ['not supported', { phone: { sdk: 'unsupported' } }, false],
     ['health information off', { consent: false }, false],
-  ])('%s', async (_name, options, isRowShown) => {
-    await openApp({ consent: true, ...options })
-    await screen.findByTestId('me.privacy.healthData')
-    expect(isShown('me.privacy.connectHealth')).toBe(isRowShown)
+  ])('%s', async (_name, options, isShownThere) => {
+    await openApp({ at: '/connected-data', consent: true, ...options })
+    expect(isShown('connectedData.connect')).toBe(isShownThere)
   })
 
   it.each([
     ['android', 'Connect to Health Connect'],
     ['ios', 'Connect Apple Health'],
-  ] as const)('%s: the text of the Connect button, with its helper', async (platform, label) => {
-    await openApp({ consent: true, platform })
-    expect(screen.getByTestId('me.privacy.connectHealth')).toHaveTextContent(new RegExp(`${label}.*Brings in your steps and sleep\\.`))
+  ] as const)('%s: its own text', async (platform, label) => {
+    await openApp({ at: '/connected-data', consent: true, platform })
+    expect(screen.getByTestId('connectedData.connect')).toHaveTextContent(label)
   })
 
-  it('✕: focus goes back to the row', async () => {
+  it('✕: focus goes back to the button', async () => {
     await openStep()
     await press('me.connectHealth.close')
     expect(isShown('me.connectHealth')).toBe(false)
-    expect(await lastFocus()).toBe('me.privacy.connectHealth')
+    expect(await lastFocus()).toBe('connectedData.connect')
   })
 
   it('health information off: the agreement comes first', async () => {
@@ -317,14 +345,14 @@ describe('the states of the step', () => {
     await press('me.connectHealth.connect')
     await press(button)
     expect(isShown('me.connectHealth')).toBe(false)
-    expect(isShown('me.privacy.connectHealth')).toBe(true)
+    expect(isShown('connectedData.connect')).toBe(true)
 
     await app.prompts[0]!.answer(both)
     await settle()
     expect(app.savedConnection()).toBe('connected')
     expect(isShown('me.connectHealth')).toBe(false)
-    expect(isShown('me.privacy.healthData')).toBe(true)
-    expect(isShown('me.privacy.connectHealth')).toBe(false)
+    expect(isShown('connectedData.screen')).toBe(true)
+    expect(isShown('connectedData.connect')).toBe(false)
   })
 
   it('Android, connected: "Open Health Connect" next to "Close"; the result gets focus', async () => {
@@ -349,7 +377,7 @@ describe('the states of the step', () => {
     expect(screen.getByTestId('me.connectHealth.state.connected')).toHaveTextContent(/open Apple Health and check/)
     expect(isShown('me.connectHealth.openHealthConnect')).toBe(false)
     await press('me.connectHealth.done')
-    expect(isShown('me.privacy.connectHealth')).toBe(false)
+    expect(isShown('connectedData.connect')).toBe(false)
   })
 
   it('one was already allowed: no prompt, the Connected page at once', async () => {
@@ -360,7 +388,8 @@ describe('the states of the step', () => {
   })
 
   it('Health Connect not installed: Play Store, and the step again once it is installed', async () => {
-    const app = await openStep({ phone: { sdk: 'notInstalled' } })
+    const app = await openStep()
+    app.phone.sdk = 'notInstalled'
     await press('me.connectHealth.connect')
     expect(screen.getByTestId('me.connectHealth.title')).toHaveTextContent('Install Health Connect to add your steps automatically')
     expect(isShown('me.connectHealth.state.notInstalled')).toBe(true)
@@ -383,7 +412,7 @@ describe('the states of the step', () => {
     expect(screen.getByTestId('me.connectHealth.state.denied')).toHaveTextContent('No problem. You can add things yourself and connect later in Me.')
     await press('me.connectHealth.done')
 
-    await press('me.privacy.connectHealth')
+    await press('connectedData.connect')
     await press('me.connectHealth.connect')
     await app.prompts[1]!.answer([])
     await settle()
@@ -413,7 +442,7 @@ describe('the states of the step', () => {
     await press('me.connectHealth.connect')
     expect(isShown('me.connectHealth.state.unsupported')).toBe(true)
     await press('me.connectHealth.done')
-    expect(isShown('me.privacy.connectHealth')).toBe(false)
+    expect(isShown('connectedData.connect')).toBe(false)
   })
 
   it('health information turned off on another phone while the step is open: the phone is not asked, and the step closes', async () => {
@@ -448,7 +477,7 @@ describe('after a country change', () => {
     await agree()
     expect(isShown('me.connectHealth')).toBe(true)
     await press('me.connectHealth.notNow')
-    expect(isShown('me.privacy.connectHealth')).toBe(true)
+    expect(isShown('me.connectedData')).toBe(true)
     expect(await lastFocus()).toBe('me.privacy.country')
   })
 
@@ -467,7 +496,7 @@ describe('after a country change', () => {
     await press('me.privacy.country')
     await press('me.country.option.uk')
     expect(isShown('me.connectHealth')).toBe(false)
-    expect(isShown('me.privacy.connectHealth')).toBe(true)
+    expect(isShown('me.connectedData')).toBe(true)
   })
 })
 
@@ -512,12 +541,12 @@ describe('the links on Home and Activity', () => {
   // The part list shows only once another part of the area has a value, so the section stands alone here.
   it.each<[string, Options, string | null]>([
     ['not connected', {}, 'Connect to Health Connect'],
-    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, null],
+    ['connected', { saved: 'connected', phone: { allowed: ['steps'] } }, 'Check settings'],
     ['unsupported', { phone: { sdk: 'unsupported' } }, null],
   ])('"What counts" under Steps, %s', async (_name, { saved = null, phone: initial }, label) => {
     const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
     const onOpen = jest.fn()
-    const onConnectHealth = jest.fn()
+    const onOpenHealth = jest.fn()
     await render(
       <app.Providers>
         <WhatCountsSection
@@ -535,7 +564,7 @@ describe('the links on Home and Activity', () => {
           expiredLine={(day) => day}
           readingDate={(day) => day}
           onOpen={onOpen}
-          onConnectHealth={onConnectHealth}
+          onOpenHealth={onOpenHealth}
         />
       </app.Providers>,
     )
@@ -548,7 +577,7 @@ describe('the links on Home and Activity', () => {
     expect(link).toHaveTextContent(label)
     expectEndFlushLink('area.detail.addPart.steps')
     await fireEvent.press(link)
-    expect(onConnectHealth).toHaveBeenCalledTimes(1)
+    expect(onOpenHealth).toHaveBeenCalledWith(label === 'Check settings' ? 'connectedData' : 'connectHealth', expect.anything())
     expect(onOpen).not.toHaveBeenCalled()
   })
 
@@ -562,7 +591,7 @@ describe('the links on Home and Activity', () => {
     const app = setUpCheckIn({ onboarding: { healthConnection: saved }, services: { healthAdapter: createHealthPhone('android', initial).adapter } })
     await render(
       <app.Providers>
-        <NextStepCard step={{ kind: 'allPoints', points: 8 }} pillar="activity" area="Activity" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
+        <NextStepCard step={{ kind: 'allPoints', points: 8 }} pillar="activity" area="Activity" locale="en-GB" onOpen={jest.fn()} onOpenHealth={jest.fn()} onMakeFocus={jest.fn()} />
       </app.Providers>,
     )
     expect(await screen.findByTestId('area.detail.nextStep.allPoints')).toHaveTextContent('You have all 8 points in this area.')
@@ -579,18 +608,29 @@ describe('the links on Home and Activity', () => {
     expect(await lastFocus()).toBe('area.detail.header')
   })
 
-  // "Check settings" waits for the Connected data screen; the text stays.
-  it.each<[string, Options]>([
-    ['unsupported phone: no link', { phone: { sdk: 'unsupported' } }],
-    ['connected, no steps yet: "No step data" and no link', { saved: 'requested', platform: 'ios', phone: { fails: true } }],
-  ])('%s', async (_name, options) => {
+  it('unsupported phone: "No step data" and no link', async () => {
     for (const at of ['/', '/area/activity']) {
-      await openApp({ at, consent: true, ...options })
+      await openApp({ at, consent: true, phone: { sdk: 'unsupported' } })
       expect(isShown('home.today.connectHealth') || isShown('area.detail.nextStep.connectHealth')).toBe(false)
       expect(isShown('home.today.checkSettings') || isShown('area.detail.nextStep.checkSettings')).toBe(false)
       if (at === '/') expect(screen.getByText('No step data')).toBeOnTheScreen()
       await screen.unmount()
     }
+  })
+
+  it.each([
+    ['/', 'home.today.checkSettings'],
+    ['/area/activity', 'area.detail.nextStep.checkSettings'],
+  ])('connected, no steps yet, %s: "Check settings" opens Connected data and has the focus again after Back', async (at, link) => {
+    const app = await openApp({ at, consent: true, saved: 'requested', platform: 'ios', phone: { fails: true } })
+    expect(isShown('home.today.connectHealth') || isShown('area.detail.nextStep.connectHealth')).toBe(false)
+    expect(screen.getByTestId(link)).toHaveTextContent('Check settings')
+    await press(link)
+    expect(app.pathname()).toBe('/connected-data')
+    focus.mockClear()
+    await press('connectedData.back')
+    expect(app.pathname()).toBe(at)
+    expect(await lastFocus()).toBe(link)
   })
 
   it('from "Why your score moved": the step follows, and focus goes to the title', async () => {
@@ -613,7 +653,7 @@ describe('the links on Home and Activity', () => {
     await press('scoreInfo.back')
     await settle()
     expect(focus).not.toHaveBeenCalledWith('me.privacy.healthData')
-    expect(isShown('me.privacy.connectHealth')).toBe(true)
+    expect(isShown('me.connectedData')).toBe(true)
   })
 })
 

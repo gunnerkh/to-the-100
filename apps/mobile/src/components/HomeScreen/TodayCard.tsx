@@ -226,7 +226,11 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
           />
         </View>
       ) : null}
-      {/* TODO(Sulaman): "Check settings" while connected, once the Connected data screen exists. */}
+      {steps?.kind === 'noData' && healthLink === 'connected' ? (
+        <View style={{ paddingStart: shownTickSize + tickGap }}>
+          <TextLink ref={connectLinkRef} isFlush role="link" label={t('home.checkSettings')} onPress={open({ to: 'connectedData' })} testID="home.today.checkSettings" />
+        </View>
+      ) : null}
     </View>
   )
 

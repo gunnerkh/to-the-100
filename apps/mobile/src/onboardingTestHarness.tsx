@@ -122,8 +122,10 @@ export const createFakeHealthAdapter = (
 
 export const fixedNow = new Date(2026, 10, 29, 10, 0, 0)
 
+const withHealthAdapter = (healthAdapter: HealthAdapter) => ({ healthAdapter, healthReader: () => healthAdapter })
+
 export const createFakeServices = (overrides: Partial<OnboardingServices> = {}): OnboardingServices => ({
-  healthAdapter: createFakeHealthAdapter(),
+  ...withHealthAdapter(overrides.healthAdapter ?? createFakeHealthAdapter()),
   timeZone: 'Europe/London',
   region: 'GB',
   now: () => fixedNow,

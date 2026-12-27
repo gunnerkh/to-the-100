@@ -1953,9 +1953,6 @@ export const en = {
       // Consent ruling 3 (Halimat's final English, docs/design/other-screens.md "Consent ruling copy").
       healthData: 'Health information for your score',
       healthDataHelper: 'Used only to build your score and suggestions.',
-      // RF-154 (permissions 7.1): under the row that connects Apple Health or Health Connect.
-      // Signed by Dr. Fatima, 23 Dec 2026.
-      connectHealthHelper: 'Brings in your steps and sleep.',
       healthOff: {
         title: 'Turn off use of your health information?',
         body: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
@@ -2351,6 +2348,8 @@ export const en = {
   // In-app settings text (F7Q1 option a, Hirao, PR #299): never under `notifications.*`, which is lock-screen text
   // only. Me -> Notifications (NT7); signed by Dr. Fatima 12 Dec 2026 (notifications.md item 6). The screen comes later.
   settings: {
+    // The row in Me and the page title.
+    connectedData: 'Connected data',
     units: {
       weight: 'Weight',
       length: 'Height and waist',
@@ -2417,6 +2416,33 @@ export const en = {
       privacyPolicy: 'Privacy policy',
       terms: 'Terms of use',
       appVersion: 'App version: {version}',
+    },
+  },
+  // Me → Connected data (docs/design/connected-data.md 6). Signed by Dr. Fatima, 27 Dec 2026. `savedStays`:
+  // its last sentence changed later that day; it is true before and after the score history fix (SCO-002).
+  connectedData: {
+    latest: 'Latest data: {date}',
+    today: 'today',
+    yesterday: 'yesterday',
+    latestA11y: '{item}, latest data {date}',
+    nothingRecent: 'No data found for the last 30 days.',
+    nothingYet: 'Nothing has arrived yet.',
+    found: 'Found in {healthApp}.',
+    offInHealthConnect: 'Off in Health Connect',
+    savedStays: "If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved stays, but your recent scores may change.",
+    savedDelete: 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. A few details stay, such as your birth year, sex and height. The app shows you what stays before you delete.',
+    help: 'Choose what {app} can read',
+    helpStep1: 'Open the Health app.',
+    helpStep2: 'Tap your picture or initials at the top.',
+    helpStep3: 'Tap Apps, then {appIcon}.',
+    helpStep4: 'Turn items on or off.',
+    item: {
+      steps: 'Steps',
+      sleep: 'Sleep',
+      workouts: 'Workouts',
+      workoutsHealthConnect: 'Workouts',
+      weight: 'Weight',
+      height: 'Height',
     },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.
