@@ -4,6 +4,7 @@ import type {
   PushRejectionReason,
   PushRekey,
   PushResult,
+  ServerRestore,
   SyncRecord,
   SyncTable,
   SyncTransport,
@@ -31,7 +32,15 @@ export type RpcCaller = (
   args: Record<string, unknown>,
 ) => PromiseLike<{ data: unknown; error: RpcError | null; status?: number }>
 
-export type SyncTransportErrorKind = 'auth' | 'request' | 'server' | 'response' | 'consentRequired' | 'healthErased'
+export type SyncTransportErrorKind =
+  | 'auth'
+  | 'request'
+  | 'server'
+  | 'response'
+  | 'consentRequired'
+  | 'healthErased'
+  | 'healthEpochAhead'
+  | 'serverRestored'
 
 /**
  * A call that did not reach a result. Carries a kind and the database error code only, never the
@@ -42,6 +51,10 @@ export type SyncTransportErrorKind = 'auth' | 'request' | 'server' | 'response' 
  * `healthErased`: the user deleted their health information on another phone (or this one, and the server's epoch is
  * ahead of the one this phone sent). `healthEpoch` is the server's epoch. The phone must erase its own health data
  * first (`followHealthErase`); the pass stops and nothing is parked.
+ * `serverRestored`: the server was restored from a backup and this phone doesn't know it yet; `serverRestore` says what
+ * may be lost (architecture 5.3.12). The sync client follows it (`followServerRestore`).
+ * `healthEpochAhead`: this phone knows of a later health erase than the server, so the server lost one. It refuses the
+ * health tables and nothing is deleted; support repairs it (5.3.12, section 6).
  */
 export class SyncTransportError extends Error {
   readonly kind: SyncTransportErrorKind
@@ -49,14 +62,22 @@ export class SyncTransportError extends Error {
   readonly retryable: boolean
   /** The server's health epoch, for `healthErased` only. */
   readonly healthEpoch: number | null
+  /** For `serverRestored` only; null when the answer could not be read. */
+  readonly serverRestore: ServerRestore | null
 
-  constructor(kind: SyncTransportErrorKind, code: string | undefined, healthEpoch: number | null = null) {
+  constructor(
+    kind: SyncTransportErrorKind,
+    code: string | undefined,
+    healthEpoch: number | null = null,
+    serverRestore: ServerRestore | null = null,
+  ) {
     super(`Sync request failed: ${kind}${code ? ` (${code})` : ''}`)
     this.name = 'SyncTransportError'
     this.kind = kind
     this.code = code
     this.retryable = kind === 'server' || kind === 'response'
     this.healthEpoch = kind === 'healthErased' ? healthEpoch : null
+    this.serverRestore = kind === 'serverRestored' ? serverRestore : null
   }
 }
 
@@ -73,6 +94,10 @@ const requestCodes = new Set(['22023', 'PGRST202'])
 const consentRequiredCode = 'PT403'
 // PT409: sync_push or sync_pull refused a health table because the caller's health epoch is behind (F15 5.3).
 const healthErasedCode = 'PT409'
+// PT410: the server was restored from a backup, and the caller's restore id is not the latest one (5.3.12).
+const serverRestoredCode = 'PT410'
+// PT412: sync_push or sync_pull refused a health table because the caller's health epoch is higher than the server's.
+const healthEpochAheadCode = 'PT412'
 
 /** The server's epoch from a `health_erased` answer, or null when the error is something else. */
 export const healthErasedEpoch = (error: unknown): number | null =>
@@ -87,6 +112,8 @@ const kindOf = (error: RpcError, status: number | undefined): SyncTransportError
   const httpStatus = error.status ?? status
   if (error.code === consentRequiredCode) return 'consentRequired'
   if (error.code === healthErasedCode) return 'healthErased'
+  if (error.code === serverRestoredCode) return 'serverRestored'
+  if (error.code === healthEpochAheadCode) return 'healthEpochAhead'
   if ((error.code && authCodes.has(error.code)) || httpStatus === 401 || httpStatus === 403) return 'auth'
   if ((error.code && requestCodes.has(error.code)) || httpStatus === 400 || httpStatus === 404) return 'request'
   return 'server'
@@ -108,6 +135,24 @@ export const toWireRecord = (record: SyncRecord): Record<string, unknown> =>
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isRestore = (value: unknown): value is ServerRestore['restores'][number] =>
+  isObject(value) && typeof value.id === 'string' && typeof value.since === 'string'
+
+/** The detail of `server_restored`: JSON as text. Null when it can't be read, and then the phone changes nothing. */
+const parseServerRestore = (details: string | null | undefined): ServerRestore | null => {
+  let body: unknown
+  try {
+    body = JSON.parse(details ?? '')
+  } catch {
+    return null
+  }
+  if (!isObject(body) || !Array.isArray(body.restores)) return null
+  const { current } = body
+  const restores: unknown[] = body.restores
+  if ((current !== null && typeof current !== 'string') || !restores.every(isRestore)) return null
+  return { current, restores }
+}
 
 const fail = (): never => {
   throw new SyncTransportError('response', undefined)
@@ -183,11 +228,21 @@ export type SupabaseTransportOptions = {
    * one `beforeRun` saved, RF-131): read again after an erase, it would let records from before the erase through.
    */
   healthEpoch?: () => Promise<number>
+  /**
+   * The latest restore of the server this phone followed (architecture 5.3.12), sent with every push and pull as
+   * `p_restore_id`; null, and nothing sent, when it knows of none. Like the epoch it must stay the same for a whole run.
+   */
+  restoreId?: () => Promise<string | null>
 }
 
 export const createSupabaseTransport = (rpc: RpcCaller, options: SupabaseTransportOptions = {}): SyncTransport => {
-  const epochArgs = async (): Promise<Record<string, unknown>> =>
-    options.healthEpoch ? { p_health_epoch: await options.healthEpoch() } : {}
+  const knownArgs = async (): Promise<Record<string, unknown>> => {
+    const restoreId = (await options.restoreId?.()) ?? null
+    return {
+      ...(options.healthEpoch ? { p_health_epoch: await options.healthEpoch() } : {}),
+      ...(restoreId === null ? {} : { p_restore_id: restoreId }),
+    }
+  }
 
   const call = async (fn: 'sync_push' | 'sync_pull', args: Record<string, unknown>): Promise<unknown> => {
     let response: Awaited<ReturnType<RpcCaller>>
@@ -198,22 +253,36 @@ export const createSupabaseTransport = (rpc: RpcCaller, options: SupabaseTranspo
       throw new SyncTransportError('server', undefined)
     }
     if (response.error) {
+      const { code, details } = response.error
       const kind = kindOf(response.error, response.status)
-      throw new SyncTransportError(kind, response.error.code, kind === 'healthErased' ? parseEpoch(response.error.details) : null)
+      throw new SyncTransportError(
+        kind,
+        code,
+        kind === 'healthErased' ? parseEpoch(details) : null,
+        kind === 'serverRestored' ? parseServerRestore(details) : null,
+      )
     }
     return response.data
   }
 
   return {
-    push: async (table: SyncTable, changes: readonly PushChange[]) =>
-      parsePushResult(
+    push: async (table: SyncTable, changes: readonly PushChange[]) => {
+      const known = await knownArgs()
+      // The server compares stamps only after a restore. A setup copy has one from the start, which stays here until then.
+      const sendsStamps = known.p_restore_id !== undefined
+      return parsePushResult(
         await call('sync_push', {
           p_table: table,
-          p_records: changes.map(({ operation, record }) => ({ op: operation, record: toWireRecord(record) })),
-          ...(await epochArgs()),
+          p_records: changes.map(({ operation, record, originalStamp }) => ({
+            op: operation,
+            record: toWireRecord(record),
+            ...(sendsStamps && originalStamp ? { original_stamp: originalStamp } : {}),
+          })),
+          ...known,
         }),
-      ),
+      )
+    },
     pull: async (table, cursor, limit) =>
-      parsePullPage(await call('sync_pull', { p_table: table, p_cursor: cursor, p_limit: limit, ...(await epochArgs()) })),
+      parsePullPage(await call('sync_pull', { p_table: table, p_cursor: cursor, p_limit: limit, ...(await knownArgs()) })),
   }
 }

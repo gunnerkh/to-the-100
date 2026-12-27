@@ -29,6 +29,7 @@ import {
   createWeeklyAnswersRepository,
   createHealthEraseGuard,
   createHealthEraseStore,
+  followServerRestore,
   healthRevealingEventNames,
   localHealthTables,
   markOtherAccountSeen,
@@ -849,12 +850,16 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     },
   }
 
+  // After a restore of the server from a backup (architecture 5.3.12). On the plain handle: it deletes nothing, and the run
+  // that starts after it reads the new restore id in `begin`.
+  const followRestore: NonNullable<SyncClientOptions['followServerRestore']> = (restore) => followServerRestore(db, restore)
+
   // `erase_my_health_data` and `health_erase_status` go through the bound caller: only the database's own account.
   const healthServer: HealthEraseServer | null = rpc ? createSupabaseAccountServer({ rpc, invoke: noEdgeFunctions }) : null
 
   const client = rpc
     ? createSyncClient({
-        transport: createSupabaseTransport(rpc, { healthEpoch: fullPass.guard.healthEpoch }),
+        transport: createSupabaseTransport(rpc, { healthEpoch: fullPass.guard.healthEpoch, restoreId: fullPass.guard.restoreId }),
         outbox: fullPass.outbox,
         store: fullPass.store,
         inTransaction: fullPass.inTransaction,
@@ -862,18 +867,20 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         retry: { isRetryable: isRetryableSyncError },
         beforeRun: fullPass.guard.begin,
         hasHealthConsent,
+        followServerRestore: followRestore,
       })
     : null
 
   const createConsentsClient = (caller: RpcCaller, storage: ReturnType<typeof createPassStorage>, tables: readonly SyncTable[]) =>
     createSyncClient({
-      transport: createSupabaseTransport(caller, { healthEpoch: storage.guard.healthEpoch }),
+      transport: createSupabaseTransport(caller, { healthEpoch: storage.guard.healthEpoch, restoreId: storage.guard.restoreId }),
       outbox: consentsOnlyOutbox(storage.outbox),
       store: storage.store,
       inTransaction: storage.inTransaction,
       pullTables: tables,
       retry: { isRetryable: isRetryableSyncError },
       beforeRun: storage.guard.begin,
+      followServerRestore: followRestore,
     })
   // Another phone's answer or country: without it the two could disagree for good (Hirao, RF-127).
   const consentsOnly = rpc ? createConsentsClient(rpc, consentsPass, ['user_settings', 'consents']) : null
@@ -1179,22 +1186,28 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     return result
   }
 
+  // Reported in place of the refusal, which is never tried again by itself (RF-161).
+  const withConsents = async (refused: SyncRunResult): Promise<SyncRunResult> => {
+    const consents = await syncConsents()
+    return consents.status === 'failed' ? { ...refused, status: 'failed', phase: consents.phase, table: consents.table, error: consents.error } : refused
+  }
+
   const run = async (): Promise<SyncRunResult> => {
     const result = await runPass()
+    const refusedAs = result.status === 'failed' && result.error instanceof SyncTransportError ? result.error.kind : null
+    // The server lost a health erase this phone knows of and refuses the health tables until support repairs it
+    // (architecture 5.3.12, section 6). A refused push stopped the pass before it pulled the answers and the country.
+    if (refusedAs === 'healthEpochAhead') return withConsents(result)
     // The server doesn't count this phone's "yes": its floors may have been raised since they were read, or another
     // phone said "no" or changed the country. A refused push stops the pass before it pulls that answer, so it is pulled
     // here. Only after a refusal: every other pass pulls these tables itself.
-    if (result.status === 'failed' && result.error instanceof SyncTransportError && result.error.kind === 'consentRequired') {
+    if (refusedAs === 'consentRequired') {
       floorsReadFor = null
       await refreshConsentFloors()
-      if (await hasHealthConsent()) {
-        const consents = await syncConsents()
-        // Reported in place of the refusal, which is never tried again by itself (RF-161).
-        if (consents.status === 'failed') return { ...result, phase: consents.phase, table: consents.table, error: consents.error }
-      }
+      if (await hasHealthConsent()) return withConsents(result)
       // A "no" or a new country came and stopped this pass before a health table could tell of a delete on that phone. One
       // more pass, now without health tables, asks (RF-161), and pulls an answer that was seconds old.
-      else scheduler.request('recordSaved')
+      scheduler.request('recordSaved')
     }
     return result
   }

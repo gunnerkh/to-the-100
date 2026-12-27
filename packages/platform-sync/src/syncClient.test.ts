@@ -10,6 +10,7 @@ import type {
   PullPage,
   PushChange,
   PushResult,
+  ServerRestore,
   SyncClientOptions,
   SyncCursor,
   SyncRecord,
@@ -1146,5 +1147,126 @@ describe('the start of a run and the consent (RF-131)', () => {
     await saveLocally(local, outbox, record('c1'), 'insert')
     expect(await client.sync()).toMatchObject({ status: 'failed', error: { kind: 'consentRequired' } })
     expect([asked, delays]).toEqual([1, []])
+  })
+})
+
+describe('after the server was restored from a backup (architecture 5.3.12)', () => {
+  const restored = (current: string | null = 'r1') =>
+    new SyncTransportError('serverRestored', 'PT410', null, { current, restores: [{ id: 'r1', since: '2026-11-27T00:00:00+00:00' }] })
+  /** Refuses the first `times` requests, as the server does until the phone knows its latest restore. */
+  const refusing = (server: ReturnType<typeof createFakeServer>, times: number, error = restored()) => {
+    let refusals = 0
+    const refuse = async () => {
+      if (refusals >= times) return
+      refusals += 1
+      throw error
+    }
+    server.control.beforePush = refuse
+    server.control.beforePull = refuse
+    return () => refusals
+  }
+  /** The outbox of an app that sends this row again. */
+  const sendingAgain = (outbox: Outbox, id: string, originalStamp: string): Outbox => ({
+    ...outbox,
+    peek: async (limit) => (await outbox.peek(limit)).map((entry) => (entry.id === id ? { ...entry, originalStamp } : entry)),
+  })
+
+  it('follows it and starts the pass again, with a new beforeRun', async () => {
+    const followed: ServerRestore[] = []
+    let runs = 0
+    const { server, local, outbox, client, delays } = setup({
+      beforeRun: async () => void (runs += 1),
+      followServerRestore: async (restore) => {
+        followed.push(restore)
+        return true
+      },
+    })
+    refusing(server, 1)
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 1 })
+    expect(followed).toEqual([restored().serverRestore])
+    expect([runs, delays]).toEqual([2, []])
+  })
+
+  it('follows a refusal of the pull too', async () => {
+    const { server, client } = setup({ followServerRestore: async () => true })
+    refusing(server, 1)
+    expect(await client.sync()).toMatchObject({ status: 'complete' })
+    expect(server.calls.pull).toHaveLength(2)
+  })
+
+  it('a server that keeps refusing: two more tries, then an ordinary failure with nothing counted or parked', async () => {
+    let follows = 0
+    const { server, local, outbox, client } = setup({
+      followServerRestore: async () => {
+        follows += 1
+        return true
+      },
+    })
+    const refusals = refusing(server, Infinity)
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', rejected: [], parked: [], error: { kind: 'serverRestored' } })
+    expect([follows, refusals()]).toEqual([2, 3])
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'c1', rejections: 0 }])
+  })
+
+  it.each<[string, Partial<SyncClientOptions>, SyncTransportError]>([
+    ['when following it changed nothing', { followServerRestore: async () => false }, restored(null)],
+    ['when the answer could not be read', { followServerRestore: async () => true }, new SyncTransportError('serverRestored', 'PT410')],
+    ['when nobody follows restores', {}, restored()],
+  ])('ends as an ordinary failure %s', async (_name, options, error) => {
+    const { server, client } = setup(options)
+    const refusals = refusing(server, Infinity, error)
+    expect(await client.sync()).toMatchObject({ status: 'failed', error: { kind: 'serverRestored' } })
+    expect(refusals()).toBe(1)
+  })
+
+  it('sends the original stamp of a row sent again, and none for a change', async () => {
+    const stamp = '2026-11-28T08:00:00+00:00'
+    const server = createFakeServer()
+    const local = createFakeStore()
+    const outbox = createMemoryOutbox()
+    const client = createSyncClient({ transport: server.transport, outbox: sendingAgain(outbox, 'again', stamp), store: local.store, pullTables: [] })
+    await saveLocally(local, outbox, record('again'), 'insert')
+    await saveLocally(local, outbox, record('new'), 'insert')
+    await client.sync()
+    expect(server.calls.push[0]?.changes).toEqual([
+      { operation: 'insert', record: record('again'), originalStamp: stamp },
+      { operation: 'insert', record: record('new') },
+    ])
+  })
+
+  it('a row sent again for a day the server has under another id is no edit: the server’s row takes its place', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('from-a', { day: '2026-11-20', drinks: 9 }))
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3 }), 'insert')
+    server.transport.push = async (_table, changes) => ({
+      accepted: [],
+      rejected: [],
+      dropped: [],
+      rekeyed: changes.map(({ record: { id } }) => ({ fromId: id, record: server.rows('checkins').get('from-a') ?? record('missing') })),
+    })
+    expect(await client.sync()).toMatchObject({ status: 'complete', rekeyed: [{ id: 'from-b' }] })
+    expect([...local.rows('checkins').values()]).toMatchObject([{ id: 'from-a', drinks: 9 }])
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('and when this phone’s delete of that row still waits, the winner moves onto it, not this phone’s older copy', async () => {
+    const server = createFakeServer()
+    const local = createFakeStore()
+    const outbox = createMemoryOutbox()
+    const winner = record('from-a', { day: '2026-11-20', drinks: 9, updatedAt: '2026-11-28T12:00:00Z' })
+    server.transport.push = async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [{ fromId: 'from-b', record: winner }] })
+    const client = createSyncClient({
+      transport: server.transport,
+      outbox: sendingAgain(outbox, 'from-b', '2026-11-28T08:00:00+00:00'),
+      store: local.store,
+      pullTables: [],
+    })
+    await saveLocally(local, outbox, record('from-a', { deleted: true }), 'update')
+    await outbox.park([{ table: 'checkins', id: 'from-a' }])
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3 }), 'insert')
+    await client.sync()
+    expect([...local.rows('checkins').values()]).toMatchObject([{ id: 'from-a', drinks: 9, deleted: false }])
   })
 })

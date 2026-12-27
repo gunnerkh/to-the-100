@@ -1,6 +1,6 @@
 import { StorageError } from './StorageError'
 import { clearFirstScoreMark } from './firstScoreMark'
-import { enqueueSyncChange } from './syncOutboxRepository'
+import { enqueueSyncChange, moveToEndOfQueue } from './syncOutboxRepository'
 import type { ConsentLanguage, ConsentRecord, ConsentSyncRecord, SqlDatabase } from './types'
 import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
 
@@ -299,6 +299,35 @@ export const aiLoggingConsentIn = async (
     [healthConsentPurpose, ai.recordedAt],
   )
   return withdrawnSince === null && isGranted(healthThen) && (await isHealthConsentOn(db)) ? ai : { ...ai, granted: false }
+}
+
+const purposesThatEnd = (purpose: string): readonly string[] =>
+  purpose === aiLoggingConsentPurpose ? [aiLoggingConsentPurpose, healthConsentPurpose] : [purpose]
+
+/**
+ * After the server was restored from a backup (architecture 5.3.12, section 5), in the caller's transaction: every "no" is
+ * queued, whatever its date, and a "yes" only if it is in force with no "no" after it, by its time or in the order of
+ * writing (a clock can have been ahead). A "yes" that was ended could count again. What waits stays, parked ones parked. All
+ * go in the order they were written, so the server's correction of future times keeps that order. Sent twice, a decision is
+ * stored once.
+ */
+export const queueConsentsAgain = async (db: SqlDatabase): Promise<void> => {
+  const rows = await db.getAll<ConsentRow & { written: number }>(
+    `SELECT ${consentColumns}, rowid AS written FROM consents WHERE deleted = 0 ORDER BY rowid`,
+  )
+  const waiting = new Set(
+    (await db.getAll<{ id: string }>('SELECT record_id AS id FROM sync_outbox WHERE table_name = ?', [consentSyncTable])).map(({ id }) => id),
+  )
+  const isInForce = async (row: ConsentRow & { written: number }): Promise<boolean> => {
+    const latest = row.purpose === aiLoggingConsentPurpose ? await aiLoggingConsentIn(db) : await latestConsentIn(db, row.purpose)
+    if (latest?.id !== row.id || !latest.granted) return false
+    const ending = rows.filter(({ purpose, granted }) => granted === 0 && purposesThatEnd(row.purpose).includes(purpose))
+    return !ending.some((no) => no.recorded_at >= row.recorded_at || no.written > row.written)
+  }
+  for (const row of rows) {
+    if (waiting.has(row.id)) await moveToEndOfQueue(db, { table: consentSyncTable, id: row.id })
+    else if (row.granted === 0 || (await isInForce(row))) await enqueueSyncChange(db, consentSyncTable, rowToSyncRecord(row), 'insert')
+  }
 }
 
 export type ConsentSyncRepository = {

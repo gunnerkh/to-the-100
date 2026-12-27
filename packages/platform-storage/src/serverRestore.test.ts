@@ -1,0 +1,527 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { openMemoryDatabase } from '../testing/testDatabase'
+import { createCheckInRepository } from './checkInRepository'
+import { createConsentSyncRepository } from './consents'
+import { migrations } from './consts/migrations'
+import { exportLocalData } from './exportLocalData'
+import { eraseHealthData, localTableClasses } from './healthErase'
+import { createHealthEraseGuard } from './healthEraseGuard'
+import { hasUnsentSleepTimes } from './phoneOnlyDetails'
+import { createOnboardingRepository } from './onboardingRepository'
+import { createProfileRepository, profileCopyPendingKey } from './profileRepository'
+import { createReviewDaysRepository } from './reviewDaysRepository'
+import { runMigrations } from './runMigrations'
+import { fromMicroseconds, isPhoneStamp, toMicroseconds } from './serverInstant'
+import { readKnownRestores, serverRestoresKey } from './knownRestores'
+import { followServerRestore, resentTables, type ServerRestore } from './serverRestore'
+import { createSetupAnswersRepository } from './setupAnswersRepository'
+import { createSyncOutboxRepository } from './syncOutboxRepository'
+import { createSyncStateRepository } from './syncStateRepository'
+import { createTobaccoRepository, tobaccoCopyPendingKey } from './tobaccoRepository'
+import type { CheckInSyncRecord, SqlDatabase } from './types'
+
+// What a phone does after the server was restored from a backup (architecture 5.3.12, sections 3, 5 and 8).
+
+const since = '2026-12-20T09:00:00.5+00:00'
+const before = '2026-12-20T09:00:00.499999+00:00'
+const after = '2026-12-21T08:00:00.123456+00:00'
+const later = '2026-12-22T08:00:00+00:00'
+const phoneTime = '2026-12-19T08:00:00.000Z'
+const noId = '00000000-0000-0000-0000-000000000000'
+const sincePosition = `2026-12-20T09:00:00.500000Z,${noId}`
+
+const restore: ServerRestore = { current: 'r1', restores: [{ id: 'r1', since }] }
+const night = { sleepStart: '2026-12-20T22:00:00.000Z', sleepEnd: '2026-12-21T06:00:00.000Z' }
+
+let db: SqlDatabase
+
+const checkIn = (id: string, day: string, updatedAt: string, fields: Partial<CheckInSyncRecord> = {}): CheckInSyncRecord => ({
+  id,
+  updatedAt,
+  deleted: false,
+  deviceId: 'phone-a',
+  day,
+  mood: 3,
+  moodTags: null,
+  rested: null,
+  drinks: null,
+  smokeFree: null,
+  goodGroups: null,
+  limitAnswer: null,
+  limitGroups: null,
+  extras: null,
+  doneAt: null,
+  sleepStart: null,
+  sleepEnd: null,
+  ...fields,
+})
+const pulled = (...records: CheckInSyncRecord[]) => createCheckInRepository(db).putSyncRecords(records)
+const queue = async (table?: string) => (await createSyncOutboxRepository(db).peek(1000)).filter((entry) => table === undefined || entry.table === table)
+const queuedIds = async (table?: string) => (await queue(table)).map(({ id }) => id)
+const stateOf = (key: string) => createSyncStateRepository(db).get(key)
+const setState = (key: string, value: string) => createSyncStateRepository(db).set(key, value)
+const everything = async () => {
+  const tables = await db.getAll<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+  return Promise.all(tables.map(async ({ name }) => [name, await db.getAll(`SELECT * FROM "${name}"`)]))
+}
+
+beforeEach(async () => {
+  db = await openMemoryDatabase()
+  await runMigrations(db, migrations)
+})
+
+describe('the two forms of a stamp', () => {
+  it('a phone writes Z, the server +00:00; only the first is the phone’s own', () => {
+    expect(isPhoneStamp(new Date(0).toISOString())).toBe(true)
+    for (const stamp of [since, before, after, later]) expect(isPhoneStamp(stamp)).toBe(false)
+  })
+
+  it('compares microseconds and writes them as the server does in a download position', () => {
+    expect(toMicroseconds(before)).toBe((toMicroseconds(since) ?? 0) - 1)
+    expect(toMicroseconds('2026-12-20T10:00:00.5+01:00')).toBe(toMicroseconds(since))
+    expect(fromMicroseconds(toMicroseconds(after) ?? 0)).toBe('2026-12-21T08:00:00.123456Z')
+    expect(toMicroseconds('c1')).toBeNull()
+  })
+})
+
+describe('rows to send again', () => {
+  it('queues what the server stamped after `since`, as inserts with the original stamp, deletes first; nothing is deleted here', async () => {
+    await pulled(
+      checkIn('old', '2026-12-18', before),
+      checkIn('edge', '2026-12-19', since),
+      checkIn('live', '2026-12-20', after, { mood: 5 }),
+      checkIn('gone', '2026-12-21', later, { deleted: true, mood: null }),
+    )
+    const rows = await db.getAll('SELECT id, updated_at, deleted FROM checkins ORDER BY id')
+
+    expect(await followServerRestore(db, restore)).toBe(true)
+
+    expect(await queue()).toMatchObject([
+      { id: 'gone', operation: 'insert', originalStamp: later, record: { deleted: true } },
+      { id: 'live', operation: 'insert', originalStamp: after, record: { deleted: false, mood: 5 } },
+    ])
+    expect(await db.getAll('SELECT id, updated_at, deleted FROM checkins ORDER BY id')).toEqual(rows)
+  })
+
+  it('a row with the phone’s own stamp fills a gap: `since` plus 1 ms, whatever the phone’s clock said', async () => {
+    await pulled(checkIn('own', '2026-12-18', phoneTime), checkIn('ahead', '2026-12-19', '2031-01-01T00:00:00.000Z'))
+    await followServerRestore(db, restore)
+    expect(await queue()).toMatchObject([
+      { id: 'own', originalStamp: '2026-12-20T09:00:00.501000Z' },
+      { id: 'ahead', originalStamp: '2026-12-20T09:00:00.501000Z' },
+    ])
+  })
+
+  it('waiting changes become inserts without a stamp and keep their order; parked ones stay parked', async () => {
+    const checkIns = createCheckInRepository(db)
+    await pulled(checkIn('a', '2026-12-18', before), checkIn('b', '2026-12-19', after), checkIn('c', '2026-12-20', after))
+    for (const day of ['2026-12-19', '2026-12-18', '2026-12-20']) await checkIns.saveAnswers(day, { mood: 1 }, { updatedAt: phoneTime, newId: () => 'x' })
+    await createSyncOutboxRepository(db).park([{ table: 'checkins', id: 'c' }])
+    await db.run("UPDATE sync_outbox SET rejections = 5 WHERE record_id = 'c'")
+
+    await followServerRestore(db, restore)
+
+    expect(await db.getAll('SELECT record_id, operation, original_stamp, parked, rejections FROM sync_outbox ORDER BY sequence')).toEqual([
+      { record_id: 'b', operation: 'insert', original_stamp: null, parked: 0, rejections: 0 },
+      { record_id: 'a', operation: 'insert', original_stamp: null, parked: 0, rejections: 0 },
+      { record_id: 'c', operation: 'insert', original_stamp: null, parked: 1, rejections: 5 },
+    ])
+  })
+
+  it('a delete goes before a waiting row of the same day, or it would delete that one on the server', async () => {
+    await pulled(checkIn('first', '2026-12-20', after, { deleted: true, mood: null }))
+    await createCheckInRepository(db).saveAnswers('2026-12-20', { mood: 4 }, { updatedAt: phoneTime, newId: () => 'second' })
+    await followServerRestore(db, restore)
+    expect(await queuedIds()).toEqual(['first', 'second'])
+  })
+
+  it('leaves the held onboarding copies out', async () => {
+    const options = { updatedAt: phoneTime, newId: () => 't1' }
+    await createTobaccoRepository(db).saveOnboardingCopy({ status: 'current', quitDate: null, products: [], smokingAtHome: null, answeredOn: null, stoppedAgo: null }, options)
+    await createProfileRepository(db).putSyncRecords([
+      { id: 'p1', updatedAt: phoneTime, deleted: false, deviceId: null, birthYear: 1960, sex: null, heightCm: null, wheelchair: null, typicalDay: null, region: null, language: null, hideWeight: false },
+    ])
+    await setState(profileCopyPendingKey, 'p1')
+
+    await followServerRestore(db, restore)
+    expect(await queue()).toEqual([])
+    expect(await stateOf(tobaccoCopyPendingKey)).toBe('t1')
+
+    // Without the marks the same rows go.
+    await db.run('DELETE FROM sync_state WHERE key IN (?, ?)', [tobaccoCopyPendingKey, profileCopyPendingKey])
+    await followServerRestore(db, { current: 'r2', restores: [{ id: 'r2', since }] })
+    expect((await queuedIds()).sort()).toEqual(['p1', 't1'])
+  })
+
+  it('covers every local table that syncs (a new one fails here until it is added)', async () => {
+    const synced: string[] = []
+    for (const [table, tableClass] of Object.entries(localTableClasses)) {
+      const columns = (await db.getAll<{ name: string }>(`PRAGMA table_info("${table}")`)).map(({ name }) => name)
+      if (tableClass !== 'syncInternal' && ['updated_at', 'deleted', 'device_id'].every((name) => columns.includes(name))) synced.push(table)
+    }
+    expect([...resentTables].sort()).toEqual(synced.sort())
+  })
+})
+
+// The record of a check-in leaves the sleep times out while the account has them (RF-210 part S). After a restore it may not.
+describe('sleep times', () => {
+  it('go with a row sent again, and with a waiting change of another answer', async () => {
+    await pulled(checkIn('sent', '2026-12-21', after, night), checkIn('edited', '2026-12-20', after, { sleepStart: '2026-12-19T22:00:00.000Z', sleepEnd: '2026-12-20T06:00:00.000Z' }))
+    await createCheckInRepository(db).saveAnswers('2026-12-20', { mood: 1 }, { updatedAt: phoneTime, newId: () => 'x' })
+    expect((await queue())[0]?.record).not.toHaveProperty('sleepEnd')
+
+    await followServerRestore(db, restore)
+
+    expect(await queue()).toMatchObject([
+      { id: 'edited', originalStamp: null, record: { mood: 1, sleepEnd: '2026-12-20T06:00:00.000Z' } },
+      { id: 'sent', originalStamp: after, record: night },
+    ])
+    // The queued record is the store's record, so a rekey doesn't take the row for a newer edit.
+    const [edited, sent] = await queue()
+    const stored = await createCheckInRepository(db).getSyncRecords(['edited', 'sent'])
+    expect([stored.get('edited'), stored.get('sent')]).toEqual([edited?.record, sent?.record])
+    expect(await hasUnsentSleepTimes(db)).toBe(true)
+  })
+
+  it('a row without times says "none" only as the server’s own version, not in a waiting change or with the phone’s stamp', async () => {
+    await pulled(checkIn('sent', '2026-12-21', after), checkIn('edited', '2026-12-20', after), checkIn('own', '2026-12-19', phoneTime))
+    await createCheckInRepository(db).saveAnswers('2026-12-20', { mood: 1 }, { updatedAt: phoneTime, newId: () => 'x' })
+    await followServerRestore(db, restore)
+    const records = new Map((await queue()).map(({ id, record }) => [id, record]))
+    expect(records.get('sent')).toMatchObject({ sleepStart: null, sleepEnd: null })
+    expect(records.get('edited')).not.toHaveProperty('sleepEnd')
+    expect(records.get('own')).not.toHaveProperty('sleepEnd')
+  })
+
+  it('sends a cleared night that this phone had never sent, when its row was waiting to be sent again', async () => {
+    const checkIns = createCheckInRepository(db)
+    await pulled(checkIn('old', '2026-12-21', after, night))
+    await db.run('UPDATE checkins SET sleep_sync = 2 WHERE id = ?', ['old'])
+    await followServerRestore(db, restore)
+    expect((await queue()).find(({ id }) => id === 'old')?.record).not.toHaveProperty('sleepEnd')
+    await checkIns.saveAnswers('2026-12-21', { sleepStart: null, sleepEnd: null }, { updatedAt: phoneTime, newId: () => 'x' })
+    expect((await queue()).find(({ id }) => id === 'old')?.record).toMatchObject({ sleepStart: null, sleepEnd: null })
+  })
+
+  it('an edit of a row sent again leaves out a "none" it only repeats, but sends times cleared or set since', async () => {
+    const checkIns = createCheckInRepository(db)
+    const save = (day: string, answers: Parameters<typeof checkIns.saveAnswers>[1]) => checkIns.saveAnswers(day, answers, { updatedAt: phoneTime, newId: () => 'x' })
+    await pulled(checkIn('edited', '2026-12-19', after), checkIn('done', '2026-12-20', after), checkIn('cleared', '2026-12-21', after, night), checkIn('set', '2026-12-22', after))
+    await followServerRestore(db, restore)
+    await save('2026-12-19', { mood: 1 })
+    await checkIns.setDoneAt('2026-12-20', phoneTime, { updatedAt: phoneTime, newId: () => 'x' })
+    await save('2026-12-21', { sleepStart: null, sleepEnd: null })
+    await save('2026-12-21', { mood: 1 })
+    const later = { sleepStart: '2026-12-21T22:00:00.000Z', sleepEnd: '2026-12-22T06:00:00.000Z' }
+    await save('2026-12-22', later)
+    const records = new Map((await queue()).map(({ id, record }) => [id, record]))
+    expect(records.get('edited')).not.toHaveProperty('sleepEnd')
+    expect(records.get('done')).not.toHaveProperty('sleepEnd')
+    expect(records.get('cleared')).toMatchObject({ sleepStart: null, sleepEnd: null })
+    expect(records.get('set')).toMatchObject(later)
+  })
+
+  it('a cleared night goes as cleared, a night without times never does', async () => {
+    const none = { sleepStart: null, sleepEnd: null }
+    await pulled(
+      checkIn('cleared', '2026-12-21', after, { sleepCleared: true }),
+      checkIn('empty', '2026-12-20', after),
+      checkIn('offline', '2026-12-19', after, { sleepStart: '2026-12-18T22:00:00.000Z', sleepEnd: '2026-12-19T06:00:00.000Z' }),
+      checkIn('edited', '2026-12-18', after, { sleepCleared: true }),
+    )
+    const save = (day: string, answers: Partial<CheckInSyncRecord>) => createCheckInRepository(db).saveAnswers(day, answers as object, { updatedAt: phoneTime, newId: () => 'x' })
+    await save('2026-12-19', none)
+    await save('2026-12-18', { mood: 1 })
+
+    await followServerRestore(db, restore)
+
+    const entries = new Map((await queue()).map((entry) => [entry.id, entry]))
+    expect(entries.get('cleared')).toMatchObject({ originalStamp: after, record: { ...none, sleepCleared: true } })
+    expect(entries.get('empty')).toMatchObject({ originalStamp: after, record: none })
+    expect(entries.get('empty')?.record).not.toHaveProperty('sleepCleared')
+    expect(entries.get('offline')).toMatchObject({ originalStamp: null, record: { ...none, sleepCleared: true } })
+    // A waiting change of another answer has no stamp to compare: it says nothing about the night (5.3.12, accepted limit).
+    for (const field of ['sleepEnd', 'sleepCleared']) expect(entries.get('edited')?.record).not.toHaveProperty(field)
+  })
+
+  it('times from before they synced: the whole row goes instead of the times alone, which can’t make a row', async () => {
+    await pulled(checkIn('lost', '2026-12-21', after), checkIn('kept', '2026-12-19', before))
+    await db.run("UPDATE checkins SET sleep_start = ?, sleep_end = ?, sleep_sync = 2 WHERE id = 'lost'", [night.sleepStart, night.sleepEnd])
+    await db.run("UPDATE checkins SET sleep_start = '2026-12-18T22:00:00.000Z', sleep_end = '2026-12-19T06:00:00.000Z', sleep_sync = 2 WHERE id = 'kept'")
+    await pulled(checkIn('lost', '2026-12-21', after), checkIn('kept', '2026-12-19', before))
+    expect((await queue()).map(({ record }) => record.sleepOnlyIfEmpty)).toEqual([true, true])
+
+    await followServerRestore(db, restore)
+
+    const [kept, lost] = await queue()
+    // The server still has this row: the import goes as before.
+    expect(kept).toMatchObject({ id: 'kept', operation: 'update', originalStamp: null, record: { sleepOnlyIfEmpty: true } })
+    expect(lost).toMatchObject({ id: 'lost', operation: 'insert', originalStamp: after, record: { day: '2026-12-21', mood: 3 } })
+    expect(lost?.record).not.toHaveProperty('sleepEnd')
+    expect(lost?.record).not.toHaveProperty('sleepOnlyIfEmpty')
+  })
+})
+
+describe('download positions and restore ids', () => {
+  it('every position becomes the earlier of itself and `since`; a table never downloaded stays at the start', async () => {
+    await setState('cursor.checkins', `2026-12-22T09:00:00.000000Z,${noId}`)
+    await setState('cursor.consents', `2026-12-10T09:00:00.000000Z,${noId}`)
+    await setState('cursor.focus', 'unreadable')
+    await followServerRestore(db, restore)
+    expect(await stateOf('cursor.checkins')).toBe(sincePosition)
+    expect(await stateOf('cursor.consents')).toBe(`2026-12-10T09:00:00.000000Z,${noId}`)
+    expect(await stateOf('cursor.focus')).toBeNull()
+    expect(await stateOf('cursor.profile')).toBeNull()
+  })
+
+  it('two missed restores: once, with the earliest `since`, and the current one last', async () => {
+    await setState(serverRestoresKey, JSON.stringify(['r0']))
+    await pulled(checkIn('a', '2026-12-18', after))
+    const missed = [{ id: 'r0', since: '2026-01-01T00:00:00+00:00' }, { id: 'r2', since: later }, { id: 'r1', since }]
+    expect(await followServerRestore(db, { current: 'r2', restores: missed })).toBe(true)
+    expect(await queue()).toMatchObject([{ id: 'a', originalStamp: after }])
+    expect(await readKnownRestores(db)).toEqual(['r0', 'r1', 'r2'])
+  })
+
+  it('a second restore during the recovery: what still waits keeps its stamp, what was accepted goes again', async () => {
+    await pulled(checkIn('waits', '2026-12-18', after), checkIn('accepted', '2026-12-19', after))
+    await followServerRestore(db, restore)
+    await createSyncOutboxRepository(db).discard([{ table: 'checkins', id: 'accepted' }])
+    const newStamp = '2026-12-27T10:00:00.000001+00:00'
+    await pulled(checkIn('accepted', '2026-12-19', newStamp))
+
+    await followServerRestore(db, { current: 'r2', restores: [restore.restores[0]!, { id: 'r2', since: '2026-12-26T09:00:00+00:00' }] })
+
+    expect(await queue()).toMatchObject([
+      { id: 'waits', originalStamp: after },
+      { id: 'accepted', originalStamp: newStamp },
+    ])
+  })
+
+  it('another pass followed it already: nothing more to do, go on', async () => {
+    await pulled(checkIn('a', '2026-12-18', after))
+    await followServerRestore(db, restore)
+    await createSyncOutboxRepository(db).discard([{ table: 'checkins', id: 'a' }])
+    expect(await followServerRestore(db, restore)).toBe(true)
+    expect(await queue()).toEqual([])
+  })
+
+  it.each<[string, ServerRestore, string[]]>([
+    ['no current restore: opened without the preparation', { current: null, restores: [] }, ['r1']],
+    ['back at a restore before this phone’s: nothing says what was lost', { current: 'r0', restores: [{ id: 'r0', since }] }, ['r0', 'r1']],
+    ['a current restore that isn’t in the list', { current: 'r2', restores: [{ id: 'r3', since }] }, ['r1']],
+    ['an unreadable time', { current: 'r2', restores: [{ id: 'r2', since: 'soon' }] }, ['r1']],
+  ])('%s: changes nothing', async (_name, answer, known) => {
+    await setState(serverRestoresKey, JSON.stringify(known))
+    await setState('cursor.checkins', `2026-12-22T09:00:00.000000Z,${noId}`)
+    await pulled(checkIn('a', '2026-12-18', after))
+    const stored = await everything()
+    expect(await followServerRestore(db, answer)).toBe(false)
+    expect(await everything()).toEqual(stored)
+  })
+
+  it('the app stops before the end: nothing changed, and the next try starts over', async () => {
+    await pulled(checkIn('a', '2026-12-18', after))
+    const stored = await everything()
+    const stopping: SqlDatabase = {
+      ...db,
+      transaction: (task) =>
+        db.transaction((transaction) =>
+          task({
+            ...transaction,
+            run: (sql, params) => (params?.[0] === serverRestoresKey ? Promise.reject(new Error('stopped')) : transaction.run(sql, params)),
+          }),
+        ),
+    }
+    await expect(followServerRestore(stopping, restore)).rejects.toThrow('stopped')
+    expect(await everything()).toEqual(stored)
+    expect(await followServerRestore(db, restore)).toBe(true)
+    expect(await queuedIds()).toEqual(['a'])
+  })
+
+  it('a pass keeps the restore id of its start', async () => {
+    const guard = createHealthEraseGuard(db)
+    await guard.begin()
+    expect(await guard.restoreId()).toBeNull()
+    await followServerRestore(db, restore)
+    expect(await guard.restoreId()).toBeNull()
+    await guard.begin()
+    expect(await guard.restoreId()).toBe('r1')
+  })
+})
+
+describe('consent decisions', () => {
+  const decision = (id: string, purpose: string, granted: boolean, recordedAt: string) =>
+    db.run("INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at) VALUES (?, ?, '1.0-eu', ?, ?, ?)", [id, purpose, granted ? 1 : 0, recordedAt, after])
+  const at = (day: number) => `2026-12-${String(day).padStart(2, '0')}T09:00:00.000Z`
+
+  it('every "no" goes, whatever its date, and only a "yes" in force, in the order they were written', async () => {
+    await decision('yes-ended', 'healthProcessing', true, '2026-01-01T09:00:00.000Z')
+    await decision('no-old', 'healthProcessing', false, '2026-01-02T09:00:00.000Z')
+    await decision('yes-now', 'healthProcessing', true, '2026-01-03T09:00:00.000Z')
+    await decision('product-no', 'productImprovement', false, at(21))
+    await followServerRestore(db, restore)
+    expect(await queue()).toMatchObject([
+      { id: 'no-old', operation: 'insert', originalStamp: null, record: { granted: false, purpose: 'health_processing' } },
+      { id: 'yes-now', record: { granted: true } },
+      { id: 'product-no', record: { granted: false } },
+    ])
+  })
+
+  it('a "yes" from a clock that was ahead stays home when a "no" was written after it', async () => {
+    await decision('yes-ahead', 'healthProcessing', true, '2030-01-01T09:00:00.000Z')
+    await decision('no', 'healthProcessing', false, at(20))
+    await followServerRestore(db, restore)
+    expect(await queuedIds()).toEqual(['no'])
+  })
+
+  it('for equal times the "no" counts, also when the "yes" was written last', async () => {
+    await decision('no', 'healthProcessing', false, at(20))
+    await decision('yes', 'healthProcessing', true, at(20))
+    await followServerRestore(db, restore)
+    expect(await queuedIds()).toEqual(['no'])
+  })
+
+  it('a health "no" ends AI reading too, also after health was turned on again', async () => {
+    await decision('health', 'healthProcessing', true, at(10))
+    await decision('ai', 'aiLogging', true, at(11))
+    await decision('health-no', 'healthProcessing', false, at(12))
+    await decision('health-again', 'healthProcessing', true, at(13))
+    await followServerRestore(db, restore)
+    expect(await queuedIds()).toEqual(['health-no', 'health-again'])
+  })
+
+  it('an AI "yes" in force goes after the health "yes" it needs', async () => {
+    await decision('health', 'healthProcessing', true, at(10))
+    await decision('ai', 'aiLogging', true, at(11))
+    await followServerRestore(db, restore)
+    expect(await queuedIds()).toEqual(['health', 'ai'])
+  })
+
+  it('waiting decisions stay, between the others in the order they were written; a parked one stays parked', async () => {
+    const outbox = createSyncOutboxRepository(db)
+    const waiting = async (id: string, granted: boolean, day: number) => {
+      await decision(id, 'healthProcessing', granted, at(day))
+      for (const record of (await createConsentSyncRepository(db).getSyncRecords([id])).values()) await outbox.enqueue('consents', record, 'insert')
+    }
+    await waiting('yes-waiting', true, 10)
+    await decision('no-sent', 'healthProcessing', false, at(11))
+    await waiting('yes-last', true, 12)
+    await outbox.park([{ table: 'consents', id: 'yes-waiting' }])
+    await followServerRestore(db, restore)
+    expect(await db.getAll('SELECT record_id, parked FROM sync_outbox ORDER BY sequence')).toEqual([
+      { record_id: 'yes-waiting', parked: 1 },
+      { record_id: 'no-sent', parked: 0 },
+      { record_id: 'yes-last', parked: 0 },
+    ])
+  })
+})
+
+// A copy of a setup answer is older than anything a person answered since: it only fills a gap.
+describe('the one-time setup copies', () => {
+  const oldest = '1970-01-01T00:00:00+00:00'
+  const profileId = '11111111-1111-4111-8111-111111111111'
+  const options = { updatedAt: phoneTime, newId: () => 'copy' }
+  const finishSetup = (answers: object) => createOnboardingRepository(db).saveState({ currentStep: 'done', answers: JSON.stringify(answers), completedAt: phoneTime, updatedAt: phoneTime })
+  const holdProfile = () =>
+    createOnboardingRepository(db).saveProfile(
+      { id: profileId, birthYear: 1960, sex: null, heightCm: 170, wheelchair: null, region: null, language: null, hideWeight: false },
+      phoneTime,
+    )
+  const copies: Record<string, () => Promise<unknown>> = {
+    tobacco: async () => {
+      await createTobaccoRepository(db).saveOnboardingCopy({ status: 'current', quitDate: null, products: [], smokingAtHome: null, answeredOn: null, stoppedAgo: null }, options)
+      await createTobaccoRepository(db).settleOnboardingCopy()
+    },
+    profile: async () => {
+      await holdProfile()
+      await createProfileRepository(db).settleOnboardingCopy()
+    },
+    setup_answers: async () => {
+      await finishSetup({ alcohol: 'yes' })
+      await createSetupAnswersRepository(db).settleSetupAnswers(options)
+    },
+    review_days: async () => {
+      await finishSetup({ rhythm: { reviewDay: 'sat' } })
+      await createReviewDaysRepository(db).settleReviewDay(options)
+    },
+  }
+
+  /** A real answer over the copy that waits: a change of the same row. */
+  const edits: Record<string, () => Promise<unknown>> = {
+    tobacco: () => createTobaccoRepository(db).save({ status: 'quitting', quitDate: '2026-12-20', products: [], smokingAtHome: null, answeredOn: null, stoppedAgo: null }, options),
+    profile: () => createProfileRepository(db).save({ heightCm: 171 }, options),
+    setup_answers: () =>
+      createOnboardingRepository(db).saveState(
+        { currentStep: 'done', answers: '{}', completedAt: phoneTime, updatedAt: phoneTime },
+        { setupChoices: { choices: { alcohol: 'noOrRarely' }, newId: () => 'x' } },
+      ),
+    review_days: async () => {
+      const [first] = await createReviewDaysRepository(db).load()
+      await createReviewDaysRepository(db).change({ fromDay: first?.fromDay ?? '', day: 'mon' }, { ...options, newId: () => 'day-before' })
+    },
+  }
+
+  describe.each(Object.keys(copies))('%s', (table) => {
+    it('has the oldest stamp from the start, and keeps it when a restore is followed while it waits', async () => {
+      await copies[table]?.()
+      expect(await queue()).toMatchObject([{ table, operation: 'insert', originalStamp: oldest }])
+      await followServerRestore(db, restore)
+      expect(await queue()).toMatchObject([{ table, operation: 'insert', originalStamp: oldest }])
+    })
+
+    it('has it after a restore too', async () => {
+      await followServerRestore(db, restore)
+      await copies[table]?.()
+      expect(await queue()).toMatchObject([{ table, operation: 'insert', originalStamp: oldest }])
+    })
+
+    it('loses it with a real answer, which counts as new also after a restore', async () => {
+      await copies[table]?.()
+      await edits[table]?.()
+      const entry = { table, operation: 'insert', originalStamp: null }
+      expect((await queue()).filter(({ id }) => id === (table === 'profile' ? profileId : 'copy'))).toMatchObject([entry])
+      await followServerRestore(db, restore)
+      expect((await queue()).filter(({ id }) => id === (table === 'profile' ? profileId : 'copy'))).toMatchObject([entry])
+    })
+  })
+
+  it('a profile copy the person edited before it was queued has none', async () => {
+    await holdProfile()
+    await createProfileRepository(db).save({ heightCm: 171 }, options)
+    await createProfileRepository(db).settleOnboardingCopy()
+    expect(await queue()).toMatchObject([{ table: 'profile', operation: 'insert', originalStamp: null, record: { heightCm: 171 } }])
+  })
+})
+
+describe('with a full queue to send again', () => {
+  beforeEach(async () => {
+    await pulled(checkIn('a', '2026-12-18', after, night), checkIn('b', '2026-12-19', after, { sleepCleared: true }))
+    await createProfileRepository(db).putSyncRecords([
+      { id: 'p1', updatedAt: after, deleted: false, deviceId: null, birthYear: 1960, sex: null, heightCm: 170, wheelchair: true, typicalDay: null, region: null, language: null, hideWeight: false },
+    ])
+    await followServerRestore(db, restore)
+  })
+
+  it('"Delete my health information" takes the health rows off it and the wheelchair answer out; the restore ids stay', async () => {
+    expect(await createSyncOutboxRepository(db).unsyncedCount()).toBe(3)
+    await eraseHealthData(db, { at: phoneTime, serverErasePending: true })
+    expect(await queue()).toMatchObject([{ id: 'p1', originalStamp: after, record: { heightCm: 170, wheelchair: null } }])
+    expect(await readKnownRestores(db)).toEqual(['r1'])
+    expect(JSON.stringify(await everything())).not.toContain('"sleep_cleared":1')
+    expect(JSON.stringify(await everything())).not.toContain('sleepCleared')
+  })
+
+  it('the export has neither the restore ids nor the original stamps, nor that a night was removed', async () => {
+    const text = JSON.stringify(await exportLocalData(db))
+    expect(text).toContain('2026-12-18')
+    expect(text).not.toContain('original_stamp')
+    expect(text).not.toContain('sleep_cleared')
+    expect(text).toContain('sleep_start')
+    expect(text).not.toContain(serverRestoresKey)
+  })
+
+  it('the sign-out count has every row', async () => {
+    expect(await createSyncOutboxRepository(db).unsyncedCounts()).toEqual({ waiting: 3, parked: 0 })
+  })
+})

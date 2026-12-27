@@ -66,6 +66,11 @@ export type OutboxEntry<TFields extends object = object> = OutboxKey & {
    * stays on the phone, but skipped by `peek` and `size` until `unparkAll`.
    */
   parked: boolean
+  /**
+   * The server's `updatedAt` of this row from before a restore of the server, when the phone sends the row again
+   * (architecture 5.3.12). Null for a change, also for a new edit of such a row.
+   */
+  originalStamp: string | null
 }
 
 export type OutboxAcknowledgement = OutboxKey & Pick<OutboxEntry, 'sequence' | 'operation'>
@@ -93,7 +98,8 @@ export type Outbox = {
   /**
    * Removes pushed entries. An entry is removed only if its sequence still matches, so an edit
    * made while the push was in flight stays queued; if the pushed entry was an `insert`, the
-   * waiting edit becomes an `update`, because the server now has the record.
+   * waiting edit becomes an `update`, because the server now has the record. A waiting row with an original stamp stays
+   * an `insert`: the server refuses the stamp on an `update`.
    */
   acknowledge: (entries: readonly OutboxAcknowledgement[]) => Promise<void>
   /**
@@ -133,6 +139,17 @@ export type SyncCursor = string
 export type PushChange = {
   operation: SyncOperation
   record: SyncRecord
+  /** See `OutboxEntry`: the server compares it with its own version of the row, and the newer one wins. */
+  originalStamp?: string | null
+}
+
+/**
+ * The restores of the server from a backup, from its answer to a phone that doesn't know the latest one. `since`: what the
+ * server stamped after it may be lost. `current` is null when the server doesn't know this phone's restore and has none.
+ */
+export type ServerRestore = {
+  current: string | null
+  restores: readonly { id: string; since: string }[]
 }
 
 /** Why the server refused one record (apps/backend sync_push). Never carries a database message. */
@@ -278,6 +295,11 @@ export type SyncClientOptions = {
    * but `user_settings` and `consents`. After a "no" the run stops as if the server had refused (`consentRequired`).
    */
   hasHealthConsent?: () => Promise<boolean>
+  /**
+   * The server was restored from a backup (architecture 5.3.12): queues what it may have lost and saves its restore id.
+   * True: the run starts again, twice at most. False (nothing changed) or without this, the run ends as failed.
+   */
+  followServerRestore?: (restore: ServerRestore) => Promise<boolean>
 }
 
 export type PushRejection = OutboxKey & { reason: PushRejectionReason | 'unanswered' }

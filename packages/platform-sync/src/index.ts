@@ -146,6 +146,7 @@ export type {
   RetryOptions,
   SyncClient,
   SentEntry,
+  ServerRestore,
   SyncClientOptions,
   SyncCursor,
   SyncErrorCode,

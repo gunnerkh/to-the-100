@@ -58,6 +58,8 @@ export { clearFirstScoreMark, firstScoreMarkKey, queueFirstScoreEvent, readFirst
 export type { QueueFirstScoreEventInput } from './firstScoreMark'
 export { createHealthEraseGuard, isHealthErasedError } from './healthEraseGuard'
 export type { HealthEraseGuard } from './healthEraseGuard'
+export { followServerRestore, resentTables } from './serverRestore'
+export type { ServerRestore } from './serverRestore'
 export type { EraseHealthDataOptions, HealthEraseState, HealthEraseStore, LocalTableClass } from './healthErase'
 export { exportedLocalTables, exportLocalData } from './exportLocalData'
 export type { ExportedRow, LocalDataExport } from './exportLocalData'

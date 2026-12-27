@@ -981,7 +981,7 @@ Full design, gaps and build plan: [F10 Family plan](f10-family-plan.md).
 - **Export:** a function of its own names every Family field, so a token, a decline, an ended link or another person's account id never gets in.
 - **No push in the first F10 release.** Cheers show in the app and through the tab dot (RF-110).
 
-### 5.3.12 After the server is restored from a backup (RF-231; design, 27 Dec 2026, Gunduz; reviewed by Hirao and Dr. Fatima; server part in PR 1, phone part not built)
+### 5.3.12 After the server is restored from a backup (RF-231; design, 27 Dec 2026, Gunduz; reviewed by Hirao and Dr. Fatima; server part in PR 1, phone part in PR 2, rehearsal with phones not built)
 
 **The problem.** A phone reads "the server doesn't have this row" as "it was deleted". After a restore it means "the server lost it". The phone then deletes its good copy, and never sends what the server lost. An old "yes" can also come back, because the runbook replays deletions but not withdrawn consents.
 
@@ -1012,7 +1012,7 @@ Assumes RF-225 (5.3.1) is merged. **PR 1 and PR 2 must both be merged before the
 1. **Waiting changes stay.** Every waiting `update` becomes an `insert`, parked ones included (they stay parked). The server already treats an `insert` of an id it has as an update, so the change is stored whether the server lost the row or not. Without this it would be answered with `dropped`.
 2. **Rows to send again.** Every row with no waiting change and a stamp after `since` is queued as an `insert` with its original stamp. Tombstones too, and before live rows: another phone may still have the row live. The phone does not work out what the server has; the server decides (section 4).
    - A stamp ending in `Z` is the phone's own: the app stopped between "the server has it" and "store the server's copy". Such a row gets `since` plus 1 ms as its original stamp. It fills a gap and beats a row from the backup, but never a version a phone knows the stamp of. A test must check the two stamp formats.
-   - The held onboarding copies (`tobacco.copyPending`, `profile.copyPending`) are left out. They settle after the pull, as today.
+   - The held onboarding copies (`tobacco.copyPending`, `profile.copyPending`) are left out. They settle after the pull, as today. The copies of tobacco, profile, `setup_answers` and `review_days` are always queued as inserts with the original stamp `1970-01-01T00:00:00+00:00`. **The stamp is sent only once a restore is known**; then the copy fills a gap and never beats a real answer. It is what tells a waiting copy from an answer: a real change empties it, and following a restore keeps it. A profile copy the person edited has none: it counts as new (RF-217). Copies queued by builds before this have none either (team phones only).
 3. **Consents** have their own rule (section 5).
 4. **Download positions.** Every table's cursor becomes the earlier of itself and `since`. The phone already has everything older, so no full download is needed.
 5. **The restore ids are saved.**
@@ -1020,6 +1020,8 @@ Assumes RF-225 (5.3.1) is merged. **PR 1 and PR 2 must both be merged before the
 Then the pass starts again. The order stays: market, consents, then the rest; push, then pull. Nothing in the recovery deletes a row.
 
 **Where the original stamp lives.** A new nullable column `sync_outbox.original_stamp`. `enqueueSyncChange` sets it to null when it replaces an entry, so a new edit counts as new. In the request it sits beside the record, never inside it.
+
+**A removed night.** A new nullable column `checkins.sleep_cleared` (phone migration 22) is set when the person removes the times a night had, or by the server's answer. New times or a delete empty it. Whenever the phone sends empty times for such a night, the record has `sleepCleared: true`, so the server doesn't fill the night from an older row. It is never `false`, and a night that never had times is never sent as cleared: that would remove a night another phone confirmed.
 
 **What is really deleted.** A row stamped before `since` and missing on the server follows today's rules (`dropped`, or the clean-up after a full pull). If the phone comes back more than 29 days after the backup, its cursor has expired and a full pull runs. The clean-up is then safe: everything after `since` was pushed first, and waiting inserts are left alone.
 
@@ -1161,7 +1163,7 @@ Per phone: only the rows changed since the backup, about 10 a day, so about 10 r
 
 #### 10. Export, deletes and sign-out
 
-| Action | On the phone (`server.restores`, `original_stamp`) | On the server (`restored_row_stamps`) |
+| Action | On the phone (`server.restores`, `original_stamp`; `sleep_cleared` goes with its check-in and is left out of the export) | On the server (`restored_row_stamps`) |
 |---|---|---|
 | Export | Left out | Registered, left out: no content |
 | Delete my account | Gone with the database | Deleted through the registry |
@@ -1178,6 +1180,7 @@ The sign-out warning counts the queue, so rows still to be sent again are in it.
 - **A row whose own stamp was never stored** (section 3, a `Z` stamp) gets `since` plus 1 ms. It doesn't beat a row in the backup that was edited within the 24-hour margin, even if the phone's was newer.
 - **Two restores, and a phone that missed the first.** A row accepted after the first restore has a later stamp than that phone's version, even if the phone's was newer.
 - **A deleted day filled in again, when a phone sends only the new row and a second one brings the delete later.** The new row may have landed on the old id, and then the delete wins. It needs an app that stopped between two downloads.
+- **A night removed since the backup can come back** if that day has a waiting change of another answer (section 14, PR 2, choice 2). Saying "removed" there could erase a newer night from another phone. An old night can be removed again; a lost one can't be recovered.
 
 #### 12. Later item: the old database is gone
 
@@ -1206,7 +1209,7 @@ It needs a **deletions log outside the database**: account deletions, health era
 - `apps/backend/scripts/save-restored-stamps.sql`, `apps/backend/scripts/check-restore.sql` and the runbook in `apps/backend/README.md`.
 
 **PR 2, phone** (after PR 587 is merged, which adds phone migration 21, and after PR 1 is live: a new app against an old server would not find the function)
-- `packages/platform-storage/src`: phone migration **22** (`sync_outbox.original_stamp`; `main` ends at 20, and PR 587 adds 21), new `serverRestore.ts` (the transaction of section 3), `syncOutboxRepository.ts`, `consents.ts`, `healthEraseGuard.ts`, `types.ts`, `index.ts`.
+- `packages/platform-storage/src`: phone migration **22** (`sync_outbox.original_stamp`, `checkins.sleep_cleared`; `main` ends at 20, and PR 587 adds 21), new `serverRestore.ts` (the transaction of section 3) and `knownRestores.ts`, `syncOutboxRepository.ts`, `consents.ts`, `healthEraseGuard.ts`, `types.ts`, `index.ts`.
 - `packages/platform-sync/src`: `supabaseTransport.ts` (argument, two new error kinds), `types.ts`, `syncClient.ts`, `memoryOutbox.ts`, `index.ts`.
 - `apps/mobile/src/sync`: `syncAdapters.ts`, `appSync.ts` (follow a restore and run again, in all three kinds of pass: full, consents only, send only).
 
@@ -1224,6 +1227,17 @@ MOB-003 is a separate fix and must be merged before any restore: its race can al
 4. Only the migrations the old database had are applied before opening (section 7).
 5. An unknown restore id is refused even if the server has no restore; `current` is then null (section 2). PR 2 must handle that.
 6. An original stamp on an `update` is refused as `invalid` (section 4).
+
+**Choices made while building PR 2**
+
+1. **Deletes go before everything else in the queue**, also before waiting changes, not only before live rows (section 3). Otherwise a waiting new row for a deleted day lands on the server's old row, and the delete then takes both.
+2. **Sleep times are sent once more** with every check-in that is sent again or waits. A check-in normally leaves them out while the account has them, and after a restore the account may not. So a waiting change of another answer also wins for the sleep times. "No night" is sent only with a row that carries the server's own stamp, because the server compares it; a waiting change, a later edit of a row sent again, or a row with a phone stamp leaves it out. Otherwise it would remove a night another phone confirmed. Accepted limits:
+   - A phone with an older night can still beat a correction made on another phone, if that day has a waiting edit or the row sent again is edited before its push.
+   - A night cleared since the backup can come back if that day has a waiting edit, if the row sent again is edited before its push, or if it has only the phone's own stamp.
+3. **Sleep times that wait alone** (RF-227) stay an `update`: they have no day, so they can't make a row. If the row itself is stamped after `since`, the whole row goes instead, and the answer queues the times again.
+4. **A "yes" counts as ended** when a "no" is later or equal by time, or was written after it. When in doubt it is not sent.
+5. **The phone changes nothing** when the current restore is one it knows but not its latest, or when the answer can't be read. As with an empty `current` (section 2), it tries again at the next pass.
+6. The restore id and the original stamp are sent only when there is one. A run starts again at most twice; after that it is an ordinary failure.
 
 **Decisions**
 1. **Markers kept longer than 30 days after a restore: decided by Dr. Fatima, 27 Dec 2026, yes,** with the conditions in section 4. They are in the retention table (compliance 3.4). Counsel and the founder confirm before accounts outside the team.
@@ -1249,7 +1263,7 @@ MOB-003 is a separate fix and must be merged before any restore: its race can al
 
 10. Audit probe B: after a restore, all three days are on both sides, on a quiet pass and after an edit.
 11. Waiting updates, parked entries, tombstones, `Z` stamps, held copies, and a row stamped exactly at `since`.
-12. Phone migration 22 keeps a full outbox. A new edit empties `original_stamp`; `applyRekey` doesn't read a re-send as an edit.
+12. Phone migration 22 keeps a full outbox and marks no night as cleared. A new edit empties `original_stamp`; `applyRekey` doesn't read a re-send as an edit.
 13. Consents: a "no" of any age; no ended "yes", also with a clock that was ahead.
 14. The app stops at each step of section 8; a second restore; two missed restores. The id stays the same during a run.
 15. All three kinds of pass follow a restore. `health_epoch_ahead` parks nothing and still syncs consents.
