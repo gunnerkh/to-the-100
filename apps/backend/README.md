@@ -676,7 +676,8 @@ change empties `private.restored_row_stamps`: it ends on the same date.
 Support does this with the person:
 
 1. The person opens every other phone and lets it sync. What still waits there would be lost in step 3.
-2. `update private.health_epochs set epoch = <the phone's>, erased_at = coalesce(erased_at, now()) where user_id = '<id>';`
+2. The person may have no row there yet, so this adds one if needed:
+   `insert into private.health_epochs as e (user_id, epoch, erased_at) values ('<id>', <the phone's>, now()) on conflict (user_id) do update set epoch = excluded.epoch, erased_at = coalesce(e.erased_at, excluded.erased_at);`
 3. The phone syncs. The other phones clear their health data and download it again.
 4. Rows from before the lost erase may be visible again. The person can delete them.
 

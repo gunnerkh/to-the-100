@@ -355,6 +355,23 @@ is "consents are the same as before" \
   "$(sql restored -c "select md5(string_agg(to_jsonb(c)::text, '' order by id)) from public.consents c")" \
   "$(sql old -c "select md5(string_agg(to_jsonb(c)::text, '' order by id)) from public.consents c")"
 
+say "health_epoch_ahead: what support runs, for a person without an epoch row and for one with"
+command="$(statement "insert into private.health_epochs as e (user_id, epoch, erased_at) values ('<id>', <the phone's>, now()) on conflict (user_id) do update set epoch = excluded.epoch, erased_at = coalesce(e.erased_at, excluded.erased_at);")"
+phones_epoch="<the phone's>"
+repair_for() { local line="${command/"$phones_epoch"/3}"; echo "${line/<id>/$(person "$1")}"; }
+# Rolled back: the checks below need the epochs as they are.
+is "gus gets a row, and ben's keeps the time of the erase" "$(sql restored <<SQL
+begin;
+delete from private.health_epochs where user_id = '$(person gus)';
+create temporary table before on commit drop as select erased_at from private.health_epochs where user_id = '$(person ben)';
+$(repair_for gus)
+$(repair_for ben)
+select string_agg(epoch || ' ' || case when user_id = '$(person ben)' then erased_at = (select erased_at from before)
+  else erased_at = now() end, ',') from private.health_epochs where user_id in ('$(person gus)', '$(person ben)');
+rollback;
+SQL
+)" '3 true,3 true'
+
 say "what the server lost is known by the restore id"
 is "a phone without the id is refused" "$(refused ana checkins null)" 'PT410 server_restored'
 is "an unknown id is refused" "$(refused ana checkins "'23100000-0000-4000-8000-00000000ffff'")" 'PT410 server_restored'
