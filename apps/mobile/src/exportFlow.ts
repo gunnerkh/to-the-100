@@ -185,7 +185,8 @@ export const exportFileName = (now: Date): string =>
 
 /**
  * `idle`: nothing running. `preparing`: building and writing the file. `sharing`: the phone's share sheet is open.
- * `failed`: the file couldn't be made or the sheet couldn't open; nothing was shared and no file is left behind.
+ * `failed`: the file couldn't be made or the sheet couldn't open. Nothing was shared, and the file is deleted; if that fails, the
+ * next app start tries again (RF-183).
  */
 export type ExportPhase = { kind: 'idle' } | { kind: 'preparing' } | { kind: 'sharing' } | { kind: 'failed' }
 
