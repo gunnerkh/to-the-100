@@ -72,6 +72,17 @@ env:
 - waitForAnimationToEnd
 - tapOn:
     id: me.weights.add
+# No height saved yet, so the height comes first (AddEntryScreen; home-and-pillars test 6).
+- extendedWaitUntil:
+    visible:
+      id: area.add.height
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.field
+- inputText: '170'
+- tapOn:
+    id: area.add.save
 - extendedWaitUntil:
     visible:
       id: area.add.weight
