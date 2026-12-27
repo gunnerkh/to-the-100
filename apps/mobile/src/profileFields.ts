@@ -11,4 +11,9 @@ export type SaveProfile = (change: ProfileChange) => Promise<boolean>
 
 const profileFields: readonly ProfileField[] = ['birthYear', 'sex', 'height', 'wheelchair']
 
-export const isProfileField = (value: unknown): value is ProfileField => profileFields.some((field) => field === value)
+const isProfileField = (value: unknown): value is ProfileField => profileFields.some((field) => field === value)
+
+// A row of Profile that opens a page: the fields above, and the tobacco answer, which is saved in its own row (tobaccoEdit).
+export type ProfilePage = ProfileField | 'tobacco'
+
+export const isProfilePage = (value: unknown): value is ProfilePage => value === 'tobacco' || isProfileField(value)

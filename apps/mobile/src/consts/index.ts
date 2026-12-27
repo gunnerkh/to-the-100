@@ -44,6 +44,7 @@ export {
   reviewDayOptions,
   stoppedAgoOptions,
   strengthDayOptions,
+  tobaccoAnswerMonths,
   tobaccoPerDayStepper,
   tobaccoProductOptions,
   vegDayOptions,

@@ -18,6 +18,8 @@ Collected from Halimat's reviews of the real screens, 26 Dec 2026. None of it bl
 | Review day | 何曜日 |
 | Help and contact, text at 200% | 困ったときは (the name of a row) |
 | Me, heading プライバシーとデータ at 200% | データ |
+| Tobacco question (setup, Areas to add, Profile), title at 100% | 使っていますか |
+| Tobacco page in Profile | ニコチン (title, 200%), プラン (100%), 続いています (200%), 何ですか (200%), 吸う (200%) |
 
 - Check the title ヘルプとお問い合わせ at 200% on a 360 wide phone. If お問い合わせ doesn't fit on one line there, it stays as it is: the title doesn't get smaller.
 - Rename `japaneseBreaks.ts` to `lineBreaks.ts` in the same pull request.
@@ -40,4 +42,5 @@ Collected from Halimat's reviews of the real screens, 26 Dec 2026. None of it bl
 - Profile with values at 195% in Azerbaijani and Japanese; Profile and height in dark mode; "Is this right?" and "Are you 18 or older?" at 100% and 195%.
 - Logo: the longest Azerbaijani date at 360 wide (100% and 140%), the lock screen and "deleting failed" at 200%, Home with the offline line.
 - Help and contact: "No email app opened…", "Needs internet" under the two web rows, a long email address at 200%.
+- Tobacco in Profile from the day after the quit date, with the line about a new date, at 100% and at 200% in Azerbaijani.
 - The main screens once at 360 wide.

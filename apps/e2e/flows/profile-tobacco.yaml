@@ -1,0 +1,201 @@
+# Me → Profile → Tobacco or nicotine (docs/design/profile.md 7; its tests 8 and 9, the parts a screen can show in one day).
+# Setup: a fresh install with the health agreement given, "Never" and "No" to smoke at home.
+# Expected:
+#   - Without a quit plan: "Never" on the row. "Yes" without a product saves nothing and says why. With "Cigarettes" it is saved,
+#     and Smoke-free has "Start a quit plan" (start-quit-plan.yaml taps it).
+#   - With a plan from today: "Quit plan" on the row. The page asks what you are quitting, not whether you use tobacco. The
+#     number a day is there on the quit date, the line about a new date isn't.
+#   - Vape added: the plan runs on, on day 1, also after a restart. "Open your quit plan" opens it.
+# Not here: the day after the quit date, the points, a finished plan and its exact date, 13 months, another phone
+# (apps/mobile/src/profileTobacco.test.tsx, sync/tobaccoSync.test.ts); large text, AZ, JA, screen readers (MT-ME-26, 27).
+# English text is checked against core-i18n in profileFlows.test.ts.
+appId: com.tothe100.app
+name: Profile - the tobacco answer, without and with a quit plan
+tags:
+  - profile
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: "false"
+
+# 1. No plan: never → yes, cigarettes.
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.tobacco
+- extendedWaitUntil:
+    visible:
+      id: me.profile.tobacco
+      text: 'Tobacco or nicotine, Never'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.tobacco
+- extendedWaitUntil:
+    visible:
+      id: me.tobacco.answer.never
+    timeout: 5000
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: me.tobacco.answer.never
+      selected: true
+    timeout: 5000
+- assertNotVisible:
+    id: me.tobacco.openPlan
+- takeScreenshot: profile-tobacco-01-never-${LANGUAGE}
+- tapOn:
+    id: me.tobacco.answer.yes
+- tapOn:
+    id: me.tobacco.save
+- extendedWaitUntil:
+    visible:
+      id: me.tobacco.error
+    timeout: 5000
+# On iOS the message's ID and its text are two elements.
+- assertVisible:
+    text: '(.*, )?Choose an answer for each question first\.'
+- scrollUntilVisible:
+    element:
+      id: me.tobacco.type.cigarettes
+- tapOn:
+    id: me.tobacco.type.cigarettes
+- tapOn:
+    id: me.tobacco.save
+- extendedWaitUntil:
+    visible:
+      id: me.profile.tobacco
+      text: 'Tobacco or nicotine, Yes'
+    timeout: 5000
+- tapOn:
+    id: me.profile.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- waitForAnimationToEnd
+
+# 2. A plan from today.
+- tapOn:
+    id: tabs.bar.home
+- runFlow: subflows/start-quit-plan.yaml
+# "Your quit plan is set." lies over the tab bar for 4 seconds and takes its taps (RF-222).
+- extendedWaitUntil:
+    notVisible:
+      id: quit.toast
+    timeout: 10000
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.tobacco
+- extendedWaitUntil:
+    visible:
+      id: me.profile.tobacco
+      text: 'Tobacco or nicotine, Quit plan'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.tobacco
+- extendedWaitUntil:
+    visible:
+      id: me.tobacco.openPlan
+    timeout: 5000
+- waitForAnimationToEnd
+- assertVisible:
+    text: 'Your quit plan is running\. Changes here don.t stop it\.'
+- assertVisible:
+    text: 'What are you quitting\?'
+- assertNotVisible:
+    id: me.tobacco.answer.never
+- assertNotVisible:
+    id: me.tobacco.newDate
+- extendedWaitUntil:
+    visible:
+      id: me.tobacco.type.cigarettes
+      selected: true
+    timeout: 5000
+- takeScreenshot: profile-tobacco-02-plan-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: me.tobacco.perDay.increase
+- scrollUntilVisible:
+    element:
+      id: me.tobacco.type.vape
+    direction: UP
+- waitForAnimationToEnd
+- tapOn:
+    id: me.tobacco.type.vape
+- tapOn:
+    id: me.tobacco.save
+- extendedWaitUntil:
+    visible:
+      id: me.profile.tobacco
+      text: 'Tobacco or nicotine, Quit plan'
+    timeout: 5000
+
+# 3. After a restart: both products, and the plan is still on its first day.
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.tobacco
+- extendedWaitUntil:
+    visible:
+      id: me.profile.tobacco
+      text: 'Tobacco or nicotine, Quit plan'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.tobacco
+- extendedWaitUntil:
+    visible:
+      id: me.tobacco.openPlan
+    timeout: 5000
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: me.tobacco.type.vape
+      selected: true
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: me.tobacco.type.cigarettes
+      selected: true
+    timeout: 5000
+- tapOn:
+    id: me.tobacco.openPlan
+- extendedWaitUntil:
+    visible:
+      id: quit.screen
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: quit.screen.dayCard
+    timeout: 5000
+- takeScreenshot: profile-tobacco-03-plan-screen-${LANGUAGE}
+- waitForAnimationToEnd
+- tapOn:
+    id: quit.screen.back
+- extendedWaitUntil:
+    visible:
+      id: me.tobacco.openPlan
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.tobacco.back
+- extendedWaitUntil:
+    visible:
+      id: me.profile.tobacco
+      text: 'Tobacco or nicotine, Quit plan'
+    timeout: 5000

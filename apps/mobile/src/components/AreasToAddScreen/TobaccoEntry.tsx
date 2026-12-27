@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAreasToAdd, useEntrySave, useQuitPlan } from '../../hooks'
-import { emptyTobacco, type TobaccoAnswers } from '../../onboardingAnswers'
-import { tobaccoFollowUps } from '../../onboardingFlow'
+import { emptyTobacco } from '../../onboardingAnswers'
+import { isTobaccoAnswered } from '../../onboardingFlow'
 import { AppText } from '../OnboardingParts'
 import { TobaccoQuestions } from '../OnboardingSteps'
 import { EntryFooter } from './EntryFooter'
 import { EntryFrame } from './EntryFrame'
 import type { EntryProps } from './types'
-
-// Without a product the app would guess between smoking and vaping (Dr. Fatima's step 1 rulings, 5).
-const isAnswered = (tobacco: TobaccoAnswers): boolean => {
-  const { whenStopped, products } = tobaccoFollowUps(tobacco)
-  return tobacco.status !== null && !(whenStopped && tobacco.stoppedAgo === null) && !(products && tobacco.products.length === 0)
-}
 
 // The first tobacco answer. One that is there already is changed in Profile, so this screen closes then: opened by an old
 // link, or answered on another phone meanwhile.
@@ -32,7 +26,7 @@ export const TobaccoEntry = ({ onSaved, onBack }: EntryProps) => {
 
   const saveAnswer = () =>
     run(async () => {
-      if (!isAnswered(tobacco)) {
+      if (!isTobaccoAnswered(tobacco)) {
         show(t('profile.tobacco.needAnswer'))
         return
       }
