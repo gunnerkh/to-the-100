@@ -348,9 +348,12 @@ const routes = {
 // can't hide a screen the person was left on.
 const settle = async (isDone = () => false) => {
   const { setImmediate: nextTurn } = jest.requireActual<typeof MockTimers>('timers')
-  for (let turn = 0; turn < 60 && !isDone(); turn += 1) {
+  // Every call to the database takes a turn, so each phone migration needs a few more. Those don't move the clock: the tests
+  // count on 600 ms.
+  const turnsWithTime = 60
+  for (let turn = 0; turn < turnsWithTime + 40 && !isDone(); turn += 1) {
     await act(async () => {
-      jest.advanceTimersByTime(10)
+      if (turn < turnsWithTime) jest.advanceTimersByTime(10)
       await new Promise<void>((resolve) => nextTurn(resolve))
     })
   }

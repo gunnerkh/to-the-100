@@ -152,9 +152,10 @@ jobs:
         env:
           REQUIRE_DATABASE: '1'
 
+      # Every case except those of RF-226, which the next job runs at the same time.
       - name: Sync integration tests (two phones)
         working-directory: apps/mobile
-        run: pnpm test:sync-integration --ci
+        run: pnpm test:sync-integration --ci -t '^(?!.*RF-226:)'
         env:
           REQUIRE_STACK: '1'
 
@@ -168,6 +169,48 @@ jobs:
       - name: Restore rehearsal (server only)
         working-directory: apps/backend
         run: bash scripts/rehearse-restore.sh
+
+      - name: Stop the local stack
+        if: always()
+        working-directory: apps/backend
+        run: supabase stop --no-backup
+
+  # RF-226 (architecture 5.3.13): which answer about health information counts when a phone's clock is wrong. The other half
+  # of the two-phone file, on a stack of its own, so the two halves run at the same time.
+  consent-order:
+    name: Two-phone tests, answers and wrong clocks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # First step, for the same reason as in the job above.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429
+
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+
+      - name: Start the local stack
+        working-directory: apps/backend
+        run: supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,postgres-meta
+
+      - name: Sync integration tests (RF-226)
+        working-directory: apps/mobile
+        run: pnpm test:sync-integration --ci -t 'RF-226:'
+        env:
+          REQUIRE_STACK: '1'
 
       - name: Stop the local stack
         if: always()

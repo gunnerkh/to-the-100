@@ -35,6 +35,8 @@ const pulled = (overrides: Partial<ConsentSyncRecord>): ConsentSyncRecord => ({
   granted: true,
   decidedAt: '2026-11-30T09:00:00.000000+00:00',
   language: null,
+  phoneDecidedAt: null,
+  madeAfter: null,
   ...overrides,
 })
 
@@ -170,6 +172,9 @@ describe('consent pull (append-only history)', () => {
       recordedAt: '2026-11-30T09:00:00.000Z',
       deviceId: 'phone-b',
       language: null,
+      phoneDecidedAt: null,
+      madeAfter: null,
+      orderUnknownWith: null,
     })
     expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'p2', granted: true, recordedAt: '2026-11-30T09:05:00.500Z' })
     expect(await outbox.size()).toBe(0)
@@ -202,11 +207,11 @@ describe('consent pull (append-only history)', () => {
     expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'a2', granted: true })
   })
 
-  it('never edits a row already on the phone', async () => {
+  it('never edits the answer of a row already on the phone: only its place in the order', async () => {
     await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
     await sync.putSyncRecords([pulled({ id: 'h1', granted: false, decidedAt: '2026-11-30T12:00:00+00:00' })])
 
-    expect(await consents.latestConsent('healthProcessing')).toMatchObject({ id: 'h1', granted: true, recordedAt: '2026-11-30T08:00:00.000Z' })
+    expect(await consents.latestConsent('healthProcessing')).toMatchObject({ id: 'h1', granted: true, recordedAt: '2026-11-30T12:00:00.000Z' })
   })
 
   it('decision 44: a pulled AI grant without a health-data grant at that time is not stored', async () => {

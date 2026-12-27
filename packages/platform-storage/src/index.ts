@@ -28,9 +28,11 @@ export {
   createConsentSyncRepository,
   healthConsentPurpose,
   productImprovementConsentPurpose,
+  storeConsentsReadUpTo,
   toConsentSyncRecord,
 } from './consents'
 export type { ConsentSyncRepository, HealthDecisionInput, IsHealthConsentOn, WithdrawHealthConsentInput } from './consents'
+export { healthAnswersDifferSeenKey, readHealthAnswersDiffer, storeHealthAnswersDifferSeen } from './healthAnswersDiffer'
 export { consentFloorKeyPrefix, readHealthConsentFacts, storeConsentFloors } from './healthConsentFacts'
 export type { ConsentFloors, HealthConsentFacts } from './healthConsentFacts'
 export type { OnboardingRepository } from './onboardingRepository'

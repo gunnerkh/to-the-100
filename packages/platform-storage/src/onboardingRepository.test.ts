@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { migrations } from './consts/migrations'
 import { createOnboardingRepository, toConsentSyncRecord } from './onboardingRepository'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
+import { createSyncStateRepository } from './syncStateRepository'
 import type { OnboardingRepository } from './onboardingRepository'
 import { runMigrations } from './runMigrations'
 import { openMemoryDatabase } from '../testing/testDatabase'
@@ -59,8 +60,11 @@ describe('consents', () => {
       version: 'v1-eu',
       granted: false,
       recordedAt: '2026-11-29T10:05:00.000Z',
-      deviceId: null,
+      deviceId: await createSyncStateRepository(db).deviceId(() => 'not used'),
       language: null,
+      phoneDecidedAt: '2026-11-29T10:05:00.000Z',
+      madeAfter: null,
+      orderUnknownWith: null,
     })
     expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 3 })
   })
@@ -93,8 +97,10 @@ describe('consents', () => {
       granted: true,
       decidedAt: '2026-11-30T09:00:00.000Z',
       language: null,
+      phoneDecidedAt: '2026-11-30T09:00:00.000Z',
+      madeAfter: null,
     })
-    expect(outbox[1]?.record).toMatchObject({ granted: false, deviceId: null })
+    expect(outbox[1]?.record).toMatchObject({ granted: false, deviceId: await createSyncStateRepository(db).deviceId(() => 'not used') })
     expect(await db.getFirst('SELECT device_id FROM consents WHERE id = ?', ['c1'])).toEqual({ device_id: 'phone-1' })
   })
 

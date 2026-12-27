@@ -133,6 +133,10 @@ export const toConsentSyncRecord = (record: SyncRecord): ConsentSyncRecord | nul
     granted,
     decidedAt,
     language,
+    // As text: a JS Date would cut the six decimals.
+    phoneDecidedAt: stringOrNull(fields.phoneDecidedAt),
+    madeAfter: stringOrNull(fields.madeAfter),
+    orderUnknownWith: stringOrNull(fields.orderUnknownWith),
   }
 }
 

@@ -29,6 +29,7 @@ import {
   healthVersion,
   isConsentRequired,
   leaveUnsentTimes,
+  localCount,
   night,
   noTimes,
   openPhone,
@@ -451,6 +452,76 @@ describeIfRehearsal('the restore rehearsal: the server goes back to a backup, an
     expect({ server: await daysOnServer(userId), a: await daysOn(a), b: await daysOn(b) }).toEqual({ server: all, a: all, b: all })
     expect(await everyServerRow(userId)).toMatchObject(before)
   })
+
+  // RF-226 (5.3.13) ---------------------------------------------------------------------------------------------------------------
+
+  // The old database always brings the answers back, in both runs. Only a "no" given after it was saved is lost, and then
+  // phone A sends it again.
+  for (const isNoCopied of [true, false]) {
+    for (const isBFirst of [true, false]) {
+      const how = isNoCopied ? 'copied back' : 'lost and sent again by A'
+      rehearse(`a health "yes" waiting on B, whose clock is ahead, loses to A's later "no" that is ${how}, ${isBFirst ? 'B' : 'A'} back first`, async function* () {
+        const { email, userId } = await newAccount('answers')
+        const a = await openPhone('A', email)
+        const b = await openPhone('B', email, { consent: false, clock: { offsetMs: 3 * 24 * 60 * 60 * 1000 } })
+        const answerOnB = (granted: boolean) =>
+          consentsOf(b).recordHealthDecision({ granted, market: 'ww', version: healthVersion, language: 'en', recordedAt: b.now().toISOString(), newId: randomUUID })
+        const serverAnswers = async () => {
+          const { data, error } = await step(
+            'read the server answers',
+            admin().from('consents').select('granted, device_id, order_unknown_with').eq('user_id', userId).eq('purpose', 'health_processing').order('decided_at').order('updated_at'),
+          )
+          if (error) throw new Error('Could not read the server answers')
+          return data
+        }
+        const isOnFor = async (phone: Phone) => {
+          const { data, error } = await step('ask the server whether health counts', phone.client.rpc('health_consent_ok'))
+          if (error) throw new Error('Could not ask the server')
+          return { server: data as boolean, phone: await isHealthOn(phone) }
+        }
+        // The server refuses the health tables to a phone that has just learned of the "no".
+        const pass = async (phone: Phone) => {
+          const result = await syncNow(phone)
+          if (!isConsentRequired(result)) expect(result).toMatchObject({ status: 'complete' })
+        }
+        await answerOnB(true)
+        await syncOk(b)
+        // A knows this "yes", so its "no" is only uncertain against what B says next.
+        await syncUntil(a, async () => (await localCount(a, 'consents')) === 2)
+        yield 'backup'
+
+        // B is offline: off and on again. Then A turns it off.
+        await answerOnB(false)
+        await answerOnB(true)
+        await saveMood(b, '2026-12-11', 3)
+        if (!isNoCopied) yield 'save-old'
+        await consentsOf(a).withdrawHealthConsent({ version: healthVersion, recordedAt: new Date().toISOString(), newId: randomUUID })
+        await syncOk(a)
+        expect((await serverAnswers()).map(({ granted }) => granted)).toEqual([true, true, false])
+        yield 'restore'
+
+        expect((await serverAnswers()).map(({ granted }) => granted)).toEqual(isNoCopied ? [true, true, false] : [true, true])
+        expect(await b.db.getFirst("SELECT count(*) AS waiting FROM sync_outbox WHERE table_name = 'consents'")).toEqual({ waiting: 2 })
+        const phones = isBFirst ? [b, a] : [a, b]
+        for (let round = 1; round <= 3; round += 1) {
+          if (round > 1) await waitForSettleWindow()
+          for (const phone of phones) await pass(phone)
+        }
+
+        const answers = await serverAnswers()
+        // Everything both phones said is there once. The last one is a "no", and B's "yes" and A's "no" are marked as a pair.
+        expect(answers).toHaveLength(5)
+        expect(answers.at(-1)).toMatchObject({ granted: false })
+        const marked = answers.filter((answer) => answer.order_unknown_with !== null)
+        expect(marked).toEqual([expect.objectContaining(isBFirst && !isNoCopied ? { granted: false, device_id: a.sync.deviceId } : { granted: true, device_id: b.sync.deviceId })])
+        for (const phone of [a, b]) expect([phone.name, await isOnFor(phone)]).toEqual([phone.name, { server: false, phone: false }])
+        // Nothing more goes up. B's first day did only where the server didn't have the "no" yet.
+        await saveMood(b, '2026-12-12', 4)
+        await pass(b)
+        expect(await daysOnServer(userId)).toEqual(isBFirst && !isNoCopied ? { '2026-12-11': 3 } : {})
+      })
+    }
+  }
 
   // Sleep times ------------------------------------------------------------------------------------------------------------------
 

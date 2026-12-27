@@ -33,6 +33,14 @@ export type EmailSignIn = {
 }
 
 // Platform services the onboarding screens use, injected so tests can pass fakes.
+export type HealthAnswersDiffer = {
+  // The marked answers the person has not been told about, once a running sync pass has ended.
+  read: () => Promise<readonly string[]>
+  // "OK" and Back. Stores no consent decision.
+  markSeen: (ids: readonly string[]) => Promise<void>
+  onChange: (listener: () => void) => () => void
+}
+
 export type OnboardingServices = {
   healthAdapter: HealthAdapter
   // The same reads for Connected data: they reject where `healthAdapter` answers "no data" for what is held back, and
@@ -61,6 +69,11 @@ export type OnboardingServices = {
   hasBackend?: boolean
   // Whether a session is stored (any provider). Always false without a backend.
   isSignedIn: () => Promise<boolean>
+  // Two answers about health information of which nobody can tell the order (RF-226): Home says so once. Left out: never (tests).
+  healthAnswersDiffer?: HealthAnswersDiffer
+  // The health agreement in setup is on the screen: asks for a sync pass, as `AiConsentGate.healthText` does (RF-226). Left
+  // out: nothing (tests).
+  onHealthTextShown?: () => void
   // Called when that may have changed (RF-126). Returns an unsubscribe. Left out: never (tests).
   onAccountChange?: (listener: () => void) => () => void
   // True once after the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`

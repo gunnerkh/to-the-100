@@ -1989,6 +1989,11 @@ export const az: TranslationResource = {
         aiLine: 'Şəkil və mətnin süni intellektlə oxunması da söndürüləcək.',
         confirm: 'Söndürün',
         cancel: 'Açıq saxlayın',
+        // RF-226 (architecture 5.3.13): a dialog on Home, with `common.ok`, when two answers differ and the app can't tell which
+        // came last.
+        // NEEDS NATIVE REVIEW: RF-226, Dr. Fatima, 27 Dec 2026, for team builds (LEGAL).
+        answersDiffer:
+          'Sağlamlıq məlumatlarınızdan istifadə barədə bir-birindən fərqli cavablarınız var. Hər ehtimala qarşı bu istifadəni söndürdük. Artıq saxladıqlarınız qalır, amma balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə olunmur. Profil bölməsində onları silə və ya bu istifadəni yenidən aça bilərsiniz.',
       },
       aiOff: {
         title: 'Süni intellektlə oxuma söndürülsün?',

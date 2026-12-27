@@ -6,9 +6,18 @@
 // database per phone. Run with `pnpm --filter @tothe100/mobile test:sync-integration` (needs `supabase start`
 // in apps/backend). Skipped in the normal test run.
 import { calculateScore, checkInDayFor } from '@tothe100/core-scoring'
-import { createOnboardingRepository, hasUnsentSleepTimes, type HealthNumberInput, type SetupChoices } from '@tothe100/platform-storage'
+import {
+  createOnboardingRepository,
+  hasUnsentSleepTimes,
+  productImprovementConsentPurpose,
+  readHealthAnswersDiffer,
+  storeHealthAnswersDifferSeen,
+  type HealthNumberInput,
+  type SetupChoices,
+} from '@tothe100/platform-storage'
 import { maxRejections } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
+import { createAiConsentGate } from '../aiConsent'
 import { addDays } from '../checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor } from '../checkInScore'
 import { aiLoggingConsentPurpose, healthConsentPurpose } from '../consts'
@@ -52,6 +61,7 @@ import {
   syncUntil,
   timesOn,
   waitForSettleWindow,
+  whyFailed,
   withAccount,
   type Phone,
 } from './simulatedPhonesTestHarness'
@@ -433,53 +443,55 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     expect((await phoneA.sync.weeklyAnswers.loadWeek(week))?.id).toBe(data[0]?.id)
   })
 
-  it('consents: phone B pulls phone A\'s AI decision and the health-off cascade; done_at syncs (decisions 44 and 9)', async () => {
-    const phoneA = await openPhone('A', email)
-    const phoneB = await openPhone('B', email)
-    const consentsA = createOnboardingRepository(phoneA.db)
-    const consentsB = createOnboardingRepository(phoneB.db)
-    const day = '2026-11-26'
+  // An account of its own: it ends with health off, and a new phone's "yes" doesn't undo a "no" it had not received (RF-226).
+  it('consents: phone B pulls phone A\'s AI decision and the health-off cascade; done_at syncs (decisions 44 and 9)', () =>
+    withAccount('consents', async (email, userId) => {
+      const phoneA = await openPhone('A', email)
+      const phoneB = await openPhone('B', email)
+      const consentsA = createOnboardingRepository(phoneA.db)
+      const consentsB = createOnboardingRepository(phoneB.db)
+      const day = '2026-11-26'
 
-    await consentsA.recordConsent({ id: randomUUID(), purpose: aiLoggingConsentPurpose, version: '0.1-en', granted: true, recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
-    await phoneA.checkIns.saveAnswers(day, { mood: 3 })
-    await phoneA.sync.checkIns.setDoneAt(day, '2026-11-26T21:00:00.000Z', { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId })
-    const pushed = await syncOk(phoneA)
-    expect(pushed.rejected).toEqual([])
+      await consentsA.recordConsent({ id: randomUUID(), purpose: aiLoggingConsentPurpose, version: '0.1-en', granted: true, recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
+      await phoneA.checkIns.saveAnswers(day, { mood: 3 })
+      await phoneA.sync.checkIns.setDoneAt(day, '2026-11-26T21:00:00.000Z', { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId })
+      const pushed = await syncOk(phoneA)
+      expect(pushed.rejected).toEqual([])
 
-    await syncUntil(phoneB, async () => (await consentsB.aiLoggingConsent())?.granted === true && (await phoneB.sync.checkIns.loadDay(day)) !== null)
-    expect(await consentsB.aiLoggingConsent()).toMatchObject({ granted: true, version: '0.1-en', deviceId: phoneA.sync.deviceId })
-    expect(new Date((await phoneB.sync.checkIns.loadDay(day))?.doneAt ?? '').toISOString()).toBe('2026-11-26T21:00:00.000Z')
-    // Pulled decisions are history on B, not B's own changes.
-    expect(await phoneB.sync.outbox.size()).toBe(0)
+      await syncUntil(phoneB, async () => (await consentsB.aiLoggingConsent())?.granted === true && (await phoneB.sync.checkIns.loadDay(day)) !== null)
+      expect(await consentsB.aiLoggingConsent()).toMatchObject({ granted: true, version: '0.1-en', deviceId: phoneA.sync.deviceId })
+      expect(new Date((await phoneB.sync.checkIns.loadDay(day))?.doneAt ?? '').toISOString()).toBe('2026-11-26T21:00:00.000Z')
+      // Pulled decisions are history on B, not B's own changes.
+      expect(await phoneB.sync.outbox.size()).toBe(0)
 
-    // Undo Done on B reaches A.
-    await phoneB.sync.checkIns.setDoneAt(day, null, { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneB.sync.deviceId })
-    await syncOk(phoneB)
-    await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay(day))?.doneAt === null)
+      // Undo Done on B reaches A.
+      await phoneB.sync.checkIns.setDoneAt(day, null, { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneB.sync.deviceId })
+      await syncOk(phoneB)
+      await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay(day))?.doneAt === null)
 
-    // A turns the health-data consent off: AI logging goes off too, and B sees both.
-    await consentsA.withdrawHealthConsent({ version: healthVersion, recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId, newId: randomUUID })
-    // Without the consent A pushes only its waiting consent rows, and pulls only the market and decisions.
-    const { data: before } = await step('count the server consents', admin().from('consents').select('id').eq('user_id', userId))
-    expect(await syncOk(phoneA)).toMatchObject({ pushed: 2, rejected: [] })
-    const { data: after } = await step('count the server consents again', admin().from('consents').select('id').eq('user_id', userId))
-    expect((after ?? []).length - (before ?? []).length).toBe(2)
+      // A turns the health-data consent off: AI logging goes off too, and B sees both.
+      await consentsA.withdrawHealthConsent({ version: healthVersion, recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId, newId: randomUUID })
+      // Without the consent A pushes only its waiting consent rows, and pulls only the market and decisions.
+      const { data: before } = await step('count the server consents', admin().from('consents').select('id').eq('user_id', userId))
+      expect(await syncOk(phoneA)).toMatchObject({ pushed: 2, rejected: [] })
+      const { data: after } = await step('count the server consents again', admin().from('consents').select('id').eq('user_id', userId))
+      expect((after ?? []).length - (before ?? []).length).toBe(2)
 
-    // The server no longer counts the account's health grant, so B's pass stops at the health tables after the
-    // consents were pulled (architecture 13.4).
-    await syncUntil(phoneB, async () => !(await consentsB.hasHealthConsent()), { consentRequiredIsOk: true })
-    expect(await consentsB.aiLoggingConsent()).toMatchObject({ granted: false })
+      // The server no longer counts the account's health grant, so B's pass stops at the health tables after the
+      // consents were pulled (architecture 13.4).
+      await syncUntil(phoneB, async () => !(await consentsB.hasHealthConsent()), { consentRequiredIsOk: true })
+      expect(await consentsB.aiLoggingConsent()).toMatchObject({ granted: false })
 
-    // Decision 44 on the server: an AI grant pushed while the latest health-data decision is "no" is refused.
-    const sneaky = randomUUID()
-    await phoneB.sync.outbox.enqueue(
-      'consents',
-      { id: sneaky, updatedAt: new Date().toISOString(), deleted: false, deviceId: null, purpose: 'ai_logging', item: null, consentVersion: '0.1-en', granted: true, decidedAt: new Date().toISOString() },
-      'insert',
-    )
-    const refused = await syncNow(phoneB)
-    expect(refused).toMatchObject({ rejected: [{ table: 'consents', id: sneaky, reason: 'forbidden' }] })
-  })
+      // Decision 44 on the server: an AI grant pushed while the latest health-data decision is "no" is refused.
+      const sneaky = randomUUID()
+      await phoneB.sync.outbox.enqueue(
+        'consents',
+        { id: sneaky, updatedAt: new Date().toISOString(), deleted: false, deviceId: null, purpose: 'ai_logging', item: null, consentVersion: '0.1-en', granted: true, decidedAt: new Date().toISOString() },
+        'insert',
+      )
+      const refused = await syncNow(phoneB)
+      expect(refused).toMatchObject({ rejected: [{ table: 'consents', id: sneaky, reason: 'forbidden' }] })
+    }))
 
   it('sends nothing from a phone without health-data consent, even when signed in', async () => {
     const phoneC = await openPhone('C', email, { consent: false })
@@ -1475,4 +1487,622 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       await syncUntil(phoneB, async () => (await localCount(phoneB, 'consents')) === 2, { consentRequiredIsOk: true })
       expect(await isOnFor(healthB)).toBe(false)
     }))
+
+  // RF-226 (architecture 5.3.13): a "yes" beats another phone's "no" only if its phone had downloaded that "no". The answers go
+  // through the app's own gate, each phone on its own clock; the notice is what Home reads.
+  const hourMs = 60 * 60 * 1000
+  const dayMs = 24 * hourMs
+  const farBehind = Date.parse('2000-01-01T00:00:00.000Z') - Date.now()
+  const checkInDay = '2026-12-05'
+  const laterDay = '2026-12-06'
+
+  const openClockPhone = (name: string, address: string, offsetMs = 0, options: Omit<NonNullable<Parameters<typeof openPhone>[2]>, 'clock' | 'consent'> = {}) =>
+    openPhone(name, address, { ...options, consent: false, clock: { offsetMs } })
+  const gateOn = ({ db, now, sync }: Pick<Phone, 'db' | 'now'> & Partial<Pick<Phone, 'sync'>>) =>
+    createAiConsentGate({ openConsents: async () => openOnboardingRepository(db), openSync: async () => sync ?? null, newId: randomUUID, now })
+  const sayHealth = (phone: Parameters<typeof gateOn>[0], granted: boolean) => gateOn(phone).answerHealth({ granted, market: 'ww', language: 'en' })
+  const isHealthOn = (phone: Phone) => gateOn(phone).hasHealthConsent()
+  const noticesOn = async (phone: Phone) => (await readHealthAnswersDiffer(phone.db)).length
+
+  // One pass. The server refusing the health tables is a normal end while the "no" counts.
+  const pass = async (phone: Phone) => {
+    const result = await syncNow(phone)
+    if (!isConsentRequired(result) && (result === 'notAllowed' || result.status !== 'complete')) throw new Error(`${phone.name}: sync did not complete (${whyFailed(result)})`)
+  }
+
+  type Decision = { id: string; purpose: string; item: string | null; granted: boolean; device_id: string | null; made_after: string | null; order_unknown_with: string | null; sharing_stopped: unknown }
+  // In the server's order: the last one counts.
+  const decisionsOf = async (accountId: string, purpose = 'health_processing'): Promise<Decision[]> => {
+    const { data, error } = await step(
+      'read the server decisions',
+      admin()
+        .from('consents')
+        .select('id, purpose, item, granted, device_id, made_after, order_unknown_with, sharing_stopped')
+        .eq('user_id', accountId)
+        .eq('purpose', purpose)
+        .order('decided_at')
+        .order('updated_at'),
+    )
+    if (error) throw new Error('Could not read the server decisions')
+    return data
+  }
+  // Who said what, in the server's order, and which one is marked with which.
+  const orderOf = async (accountId: string, phones: readonly Phone[], purpose?: string) => {
+    const rows = await decisionsOf(accountId, purpose)
+    const nameOf = (row: Decision | undefined) => (row ? `${phones.find(({ sync }) => sync.deviceId === row.device_id)?.name ?? '?'} ${row.granted ? 'yes' : 'no'}` : 'nothing')
+    return rows.map((row) => (row.order_unknown_with === null ? nameOf(row) : `${nameOf(row)}, order unknown with ${nameOf(rows.find(({ id }) => id === row.order_unknown_with))}`))
+  }
+  const serverCountsHealth = async (phone: Phone) => {
+    const { data, error } = await step('ask the server whether health counts', phone.client.rpc('health_consent_ok'))
+    if (error) throw new Error('Could not ask the server')
+    return data as boolean
+  }
+
+  // Until the phone has every health answer of the account, with the server's marks.
+  const downloadAnswers = async (phone: Phone, accountId: string) => {
+    const wanted = JSON.stringify((await decisionsOf(accountId)).map(({ id, order_unknown_with }) => [id, order_unknown_with]).sort())
+    await syncUntil(
+      phone,
+      async () => {
+        const rows = await phone.db.getAll<{ id: string; mark: string | null }>('SELECT id, order_unknown_with AS mark FROM consents WHERE purpose = ?', [healthConsentPurpose])
+        return JSON.stringify(rows.map(({ id, mark }) => [id, mark]).sort()) === wanted
+      },
+      { consentRequiredIsOk: true },
+    )
+  }
+  const expectHealthEverywhere = async (phones: readonly Phone[], isOn: boolean) => {
+    for (const phone of phones) expect([phone.name, await isHealthOn(phone), await serverCountsHealth(phone)]).toEqual([phone.name, isOn, isOn])
+  }
+
+  it.each([
+    { clock: 'five hours ahead', offsetMs: 5 * hourMs, first: 'no' },
+    { clock: 'five hours ahead', offsetMs: 5 * hourMs, first: 'yes' },
+    { clock: 'five hours behind', offsetMs: -5 * hourMs, first: 'no' },
+    { clock: 'five hours behind', offsetMs: -5 * hourMs, first: 'yes' },
+  ])('RF-226: phone B (clock $clock) says "yes" offline after A\'s "no", and the "$first" is sent first: "no" counts, marked, and health data stays put', ({ offsetMs, first }) =>
+    withAccount('order-unknown', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address)
+      const phoneB = await openClockPhone('B', address, offsetMs)
+      const phones = [phoneA, phoneB]
+      await sayHealth(phoneA, false)
+      await sayHealth(phoneB, true)
+      await phoneA.checkIns.saveAnswers(laterDay, { mood: 2 })
+      await phoneB.checkIns.saveAnswers(checkInDay, { mood: 3 })
+      expect(await isHealthOn(phoneB)).toBe(true)
+
+      for (const phone of first === 'no' ? [phoneA, phoneB] : [phoneB, phoneA]) await pass(phone)
+      expect(await orderOf(accountId, phones)).toEqual(first === 'no' ? ['B yes, order unknown with A no', 'A no'] : ['B yes', 'A no, order unknown with B yes'])
+
+      for (const phone of phones) await downloadAnswers(phone, accountId)
+      await expectHealthEverywhere(phones, false)
+      for (const phone of phones) expect([phone.name, await noticesOn(phone)]).toEqual([phone.name, 1])
+
+      // What went up while only the "yes" was known stays. Nothing goes up or comes down after that.
+      const sent = first === 'no' ? [] : [{ day: checkInDay, mood: 3, deleted: false }]
+      await phoneB.checkIns.saveAnswers('2026-12-07', { mood: 4 })
+      for (const phone of phones) await pass(phone)
+      expect(await serverRows(accountId)).toMatchObject(sent)
+      expect(await serverRows(accountId)).toHaveLength(sent.length)
+      expect([await localCount(phoneA, 'checkins'), await localCount(phoneB, 'checkins')]).toEqual([1, 2])
+    }),
+  )
+
+  it('RF-226: the notice comes once on each phone, "OK" on one leaves the other, and a "yes" after it counts on both', () =>
+    withAccount('order-notice', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address)
+      const phoneB = await openClockPhone('B', address, -5 * hourMs)
+      const phones = [phoneA, phoneB]
+      await sayHealth(phoneA, false)
+      await sayHealth(phoneB, true)
+      await phoneB.checkIns.saveAnswers(checkInDay, { mood: 3 })
+      for (const phone of phones) await pass(phone)
+      for (const phone of phones) await downloadAnswers(phone, accountId)
+      expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual([1, 1])
+
+      await storeHealthAnswersDifferSeen(phoneA.db, await readHealthAnswersDiffer(phoneA.db))
+      await pass(phoneA)
+      expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual([0, 1])
+      expect(await decisionsOf(accountId)).toHaveLength(2)
+
+      await sayHealth(phoneB, true)
+      expect(await noticesOn(phoneB)).toBe(0)
+      await syncOk(phoneB)
+      expect(await orderOf(accountId, phones)).toEqual(['B yes, order unknown with A no', 'A no', 'B yes'])
+      await downloadAnswers(phoneA, accountId)
+      await expectHealthEverywhere(phones, true)
+      expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual([0, 0])
+      // The check-in that waited goes up now, and reaches phone A.
+      await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay(checkInDay))?.mood === 3)
+    }))
+
+  // Someone with health on can only say "yes" again after a "no", so phone B has a "no" of its own in between.
+  it.each([
+    { clock: 'five hours ahead', offsetMs: 5 * hourMs },
+    { clock: 'five hours behind', offsetMs: -5 * hourMs },
+  ])('RF-226: health is on; offline, phone B (clock $clock) turns it off and on again while A turns it off: it goes off, and both phones say so', ({ offsetMs }) =>
+    withAccount('order-off-and-on', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address)
+      const phoneB = await openClockPhone('B', address, offsetMs)
+      const phones = [phoneA, phoneB]
+      for (const phone of phones) await sayHealth(phone, true)
+      for (const phone of phones) await syncOk(phone)
+      for (const phone of phones) await downloadAnswers(phone, accountId)
+
+      await sayHealth(phoneB, false)
+      await sayHealth(phoneB, true)
+      await sayHealth(phoneA, false)
+      for (const phone of phones) await pass(phone)
+      for (const phone of phones) await downloadAnswers(phone, accountId)
+      await expectHealthEverywhere(phones, false)
+      expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual([1, 1])
+    }),
+  )
+
+  // Every clock is right: A "no", then B "no" and "yes", and A is sent first. B's own "no" is then the last one on the server.
+  const answersThatDiffer = async (address: string, accountId: string) => {
+    const phoneA = await openClockPhone('A', address)
+    const phoneB = await openClockPhone('B', address)
+    const phones = [phoneA, phoneB] as const
+    await sayHealth(phoneA, false)
+    await sayHealth(phoneB, false)
+    await sayHealth(phoneB, true)
+    for (const phone of phones) await pass(phone)
+    expect(await orderOf(accountId, phones)).toEqual(['B yes, order unknown with A no', 'A no', 'B no'])
+    for (const phone of phones) await downloadAnswers(phone, accountId)
+    await expectHealthEverywhere(phones, false)
+    expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual([1, 1])
+    return phones
+  }
+
+  it('RF-226: with right clocks, A says "no", then B "no" and "yes", and A is sent first: health goes off, with one notice on each phone', () =>
+    withAccount('order-right-clocks', async (address, accountId) => {
+      const phones = await answersThatDiffer(address, accountId)
+      for (const phone of phones) {
+        await storeHealthAnswersDifferSeen(phone.db, await readHealthAnswersDiffer(phone.db))
+        await pass(phone)
+        expect([phone.name, await noticesOn(phone)]).toEqual([phone.name, 0])
+      }
+    }))
+
+  it('RF-226: the same, but B has downloaded everything and says "no" again before anyone saw the notice: no notice on either phone', () =>
+    withAccount('order-no-again', async (address, accountId) => {
+      const [phoneA, phoneB] = await answersThatDiffer(address, accountId)
+      await sayHealth(phoneB, false)
+      expect(await noticesOn(phoneB)).toBe(0)
+      await pass(phoneB)
+      await downloadAnswers(phoneA, accountId)
+      await downloadAnswers(phoneB, accountId)
+      await expectHealthEverywhere([phoneA, phoneB], false)
+      expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual([0, 0])
+    }))
+
+  it.each([
+    { clock: 'five hours ahead', offsetMs: 5 * hourMs },
+    { clock: 'five hours behind', offsetMs: -5 * hourMs },
+    { clock: 'at the year 2000', offsetMs: farBehind },
+  ])('RF-226: phone B (clock $clock) has downloaded A\'s "no" and then says "yes": "yes" counts, without a mark or a notice', ({ offsetMs }) =>
+    withAccount('order-known', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address)
+      const phoneB = await openClockPhone('B', address, offsetMs)
+      const phones = [phoneA, phoneB]
+      await sayHealth(phoneB, true)
+      await syncOk(phoneB)
+      await sayHealth(phoneA, false)
+      await pass(phoneA)
+      await downloadAnswers(phoneB, accountId)
+      expect(await isHealthOn(phoneB)).toBe(false)
+
+      await sayHealth(phoneB, true)
+      await phoneB.checkIns.saveAnswers(checkInDay, { mood: 3 })
+      await syncOk(phoneB)
+      expect(await orderOf(accountId, phones)).toEqual(['B yes', 'A no, order unknown with B yes', 'B yes'])
+      await downloadAnswers(phoneA, accountId)
+      await expectHealthEverywhere(phones, true)
+      expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual([0, 0])
+      await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay(checkInDay))?.mood === 3)
+    }),
+  )
+
+  it.each([
+    { knows: 'had not received', hasReceived: false },
+    { knows: 'had received', hasReceived: true },
+  ])('RF-226: a "no" from a phone at the year 2000 that $knows the "yes" of a phone three days ahead gets through', ({ hasReceived }) =>
+    withAccount('order-no', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address, 3 * dayMs)
+      const phoneB = await openClockPhone('B', address, farBehind)
+      const phones = [phoneA, phoneB]
+      if (hasReceived) {
+        // Only a phone with an answer downloads the other's.
+        await sayHealth(phoneB, true)
+        await syncOk(phoneB)
+      }
+      await sayHealth(phoneA, true)
+      await phoneA.checkIns.saveAnswers(checkInDay, { mood: 3 })
+      await syncOk(phoneA)
+      if (hasReceived) await downloadAnswers(phoneB, accountId)
+
+      await sayHealth(phoneB, false)
+      await pass(phoneB)
+      expect(await orderOf(accountId, phones)).toEqual(hasReceived ? ['B yes', 'A yes', 'B no'] : ['A yes', 'B no, order unknown with A yes'])
+      await phoneA.checkIns.saveAnswers(laterDay, { mood: 4 })
+      await downloadAnswers(phoneA, accountId)
+      await downloadAnswers(phoneB, accountId)
+      await expectHealthEverywhere(phones, false)
+      expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual(hasReceived ? [0, 0] : [1, 1])
+      // The "no" deletes nothing, and lets nothing more through.
+      expect(await serverRows(accountId)).toMatchObject([{ day: checkInDay, mood: 3, deleted: false }])
+      expect(await serverRows(accountId)).toHaveLength(1)
+    }),
+  )
+
+  it('RF-226: a "yes" and a "no" sent at the same moment: "no" counts, whichever the server takes first', () =>
+    withAccount('order-together', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address, -5 * hourMs)
+      const phoneB = await openClockPhone('B', address, 5 * hourMs)
+      const phones = [phoneA, phoneB]
+      await sayHealth(phoneA, false)
+      await sayHealth(phoneB, true)
+      await Promise.all(phones.map(pass))
+      const rows = await decisionsOf(accountId)
+      expect(rows.map(({ granted }) => granted)).toEqual([true, false])
+      expect(rows.filter((row) => row.order_unknown_with !== null)).toHaveLength(1)
+      for (const phone of phones) await downloadAnswers(phone, accountId)
+      await expectHealthEverywhere(phones, false)
+    }))
+
+  it('RF-226: one phone says "yes", its clock goes back a day, it says "no", and both are sent together: "no" counts, no notice', () =>
+    withAccount('order-one-no', async (address, accountId) => {
+      const phone = await openClockPhone('A', address)
+      await sayHealth(phone, true)
+      phone.clock.offsetMs = -dayMs
+      await sayHealth(phone, false)
+      await phone.checkIns.saveAnswers(checkInDay, { mood: 3 })
+      await pass(phone)
+      expect(await orderOf(accountId, [phone])).toEqual(['A yes', 'A no'])
+      await expectHealthEverywhere([phone], false)
+      expect(await noticesOn(phone)).toBe(0)
+      expect(await serverRows(accountId)).toEqual([])
+    }))
+
+  // The person says "no" while the "yes" is on its way, so the phone can't know yet that the "yes" fails and keeps it queued.
+  // `lost`: the server stored it, but the answer never came. `refused`: the server refuses it in this pass and the next one.
+  it.each(['lost', 'refused'] as const)(
+    'RF-226: one phone\'s "yes" is %s on its way, its clock goes back a day, it says "no", and the "yes" is sent again: "no" counts everywhere',
+    (ending) =>
+      withAccount('order-one-again', async (address, accountId) => {
+        let duringFirstPush: (() => Promise<void>) | null = null
+        let refusals = ending === 'refused' ? 2 : 0
+        let isLosing = ending === 'lost'
+        const timesYesSent = { value: 0 }
+        type Change = { record: { id: string; granted?: boolean } }
+        const phoneA = await openClockPhone('A', address, 0, {
+          throughNetwork: (rpc) => async (fn, args, accessToken) => {
+            if (fn !== 'sync_push' || args.p_table !== 'consents') return rpc(fn, args, accessToken)
+            const changes = args.p_records as Change[]
+            const yes = changes.filter(({ record }) => record.granted === true)
+            if (yes.length > 0) timesYesSent.value += 1
+            const isRefused = yes.length > 0 && refusals > 0
+            if (isRefused) refusals -= 1
+            const answer = await rpc(fn, isRefused ? { ...args, p_records: changes.filter((change) => !yes.includes(change)) } : args, accessToken)
+            const during = duringFirstPush
+            duringFirstPush = null
+            await during?.()
+            // 57014: the server ended the call. A failure the app doesn't try again within the pass would do as well.
+            if (isLosing) return { data: null, error: { code: '57014', message: 'lost' }, status: 500 }
+            if (!isRefused || answer.error) return answer
+            const data = answer.data as { rejected: unknown[] }
+            return { ...answer, data: { ...data, rejected: [...data.rejected, ...yes.map(({ record }) => ({ id: record.id, reason: 'forbidden' }))] } }
+          },
+        })
+        const phoneB = await openClockPhone('B', address)
+        await sayHealth(phoneA, true)
+        duringFirstPush = async () => {
+          phoneA.clock.offsetMs = -dayMs
+          await sayHealth(phoneA, false)
+        }
+        await syncNow(phoneA)
+        expect(await isHealthOn(phoneA)).toBe(false)
+        isLosing = false
+        const sentBefore = timesYesSent.value
+        for (let round = 0; round < 3; round += 1) await pass(phoneA)
+        expect(timesYesSent.value).toBeGreaterThan(sentBefore)
+        expect(await phoneA.sync.outbox.size()).toBe(0)
+
+        await phoneA.checkIns.saveAnswers(checkInDay, { mood: 3 })
+        await downloadAnswers(phoneA, accountId)
+        expect((await decisionsOf(accountId)).map(({ granted }) => granted)).toEqual([true, false])
+        await expectHealthEverywhere([phoneA], false)
+        expect(await serverRows(accountId)).toEqual([])
+        // A second phone that says "yes" without having received it changes nothing.
+        await sayHealth(phoneB, true)
+        await pass(phoneB)
+        await downloadAnswers(phoneB, accountId)
+        await expectHealthEverywhere([phoneA, phoneB], false)
+      }),
+  )
+
+  it('RF-226: one phone says "no" and downloads it, its clock goes back a day, it says "yes": "yes" counts, no notice', () =>
+    withAccount('order-one-yes', async (address, accountId) => {
+      const phone = await openClockPhone('A', address)
+      await sayHealth(phone, false)
+      await pass(phone)
+      await waitForSettleWindow()
+      await pass(phone)
+      phone.clock.offsetMs = -dayMs
+      await sayHealth(phone, true)
+      await syncOk(phone)
+      expect(await orderOf(accountId, [phone])).toEqual(['A no', 'A yes'])
+      await expectHealthEverywhere([phone], true)
+      expect(await noticesOn(phone)).toBe(0)
+    }))
+
+  // A notice here is accepted (Hirao's review), so it is not checked.
+  it('RF-226: the same without the download, both sent together: "yes" counts', () =>
+    withAccount('order-one-together', async (address, accountId) => {
+      const phone = await openClockPhone('A', address)
+      await sayHealth(phone, false)
+      phone.clock.offsetMs = -dayMs
+      await sayHealth(phone, true)
+      await phone.checkIns.saveAnswers(checkInDay, { mood: 3 })
+      await pass(phone)
+      await expectHealthEverywhere([phone], true)
+      expect(await serverRows(accountId)).toMatchObject([{ day: checkInDay, mood: 3 }])
+    }))
+
+  it('RF-226: installed again after a "no", signed in before setup: the "yes" counts and there is no notice', () =>
+    withAccount('order-reinstall-first', async (address, accountId) => {
+      const before = await openClockPhone('before', address)
+      await sayHealth(before, false)
+      await pass(before)
+      await waitForSettleWindow()
+
+      const after = await openClockPhone('after', address, -5 * hourMs, { readsAccountFirst: true })
+      expect(await localCount(after, 'consents')).toBe(0)
+      await sayHealth(after, true)
+      await after.checkIns.saveAnswers(checkInDay, { mood: 3 })
+      await syncOk(after)
+      expect(await orderOf(accountId, [before, after])).toEqual(['before no', 'after yes'])
+      await expectHealthEverywhere([after], true)
+      expect(await noticesOn(after)).toBe(0)
+      expect(await serverRows(accountId)).toMatchObject([{ day: checkInDay, mood: 3 }])
+    }))
+
+  it('RF-226: the same, but the "no" is only seconds old, so the read after sign-in does not have it: "no" counts', () =>
+    withAccount('order-reinstall-young', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address)
+      await sayHealth(phoneA, false)
+      await pass(phoneA)
+      const phoneB = await openClockPhone('B', address, 5 * hourMs, { readsAccountFirst: true })
+      await sayHealth(phoneB, true)
+      await pass(phoneB)
+      expect((await decisionsOf(accountId)).map(({ made_after }) => made_after)).toEqual([null, null])
+      expect(await orderOf(accountId, [phoneA, phoneB])).toEqual(['B yes, order unknown with A no', 'A no'])
+      await downloadAnswers(phoneB, accountId)
+      await expectHealthEverywhere([phoneA, phoneB], false)
+    }))
+
+  it('RF-226: installed again after a "no", signed in at the end of setup: health goes off, one notice, and the next "yes" counts', () =>
+    withAccount('order-reinstall-last', async (address, accountId) => {
+      const before = await openClockPhone('before', address)
+      await sayHealth(before, false)
+      await pass(before)
+      await waitForSettleWindow()
+
+      const after = await openClockPhone('after', address, 5 * hourMs, { setupBeforeSignIn: (phone) => sayHealth(phone, true) })
+      expect(await isHealthOn(after)).toBe(true)
+      await after.checkIns.saveAnswers(checkInDay, { mood: 3 })
+      await pass(after)
+      await downloadAnswers(after, accountId)
+      await expectHealthEverywhere([after], false)
+      expect(await serverRows(accountId)).toEqual([])
+      expect(await noticesOn(after)).toBe(1)
+      await storeHealthAnswersDifferSeen(after.db, await readHealthAnswersDiffer(after.db))
+      await pass(after)
+      expect(await noticesOn(after)).toBe(0)
+
+      await sayHealth(after, true)
+      await syncOk(after)
+      await expectHealthEverywhere([after], true)
+      expect(await noticesOn(after)).toBe(0)
+      expect(await serverRows(accountId)).toMatchObject([{ day: checkInDay, mood: 3 }])
+    }))
+
+  it('RF-226: a new phone set up before sign-in while the account\'s "yes" counts after an older "no": nobody is asked again', () =>
+    withAccount('order-new-phone', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address)
+      await sayHealth(phoneA, false)
+      await sayHealth(phoneA, true)
+      await syncOk(phoneA)
+      const phoneB = await openClockPhone('B', address, -5 * hourMs, { setupBeforeSignIn: (phone) => sayHealth(phone, true) })
+      await syncOk(phoneB)
+      expect((await decisionsOf(accountId)).filter((row) => row.order_unknown_with !== null)).toEqual([])
+      await downloadAnswers(phoneB, accountId)
+      await downloadAnswers(phoneA, accountId)
+      await expectHealthEverywhere([phoneA, phoneB], true)
+      expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual([0, 0])
+    }))
+
+  it('RF-226: an app from before the update neither sends nor gets the new fields: a newer phone\'s "no" still wins, and its own later "yes" goes by its clock', () =>
+    withAccount('order-older-app', async (address, accountId) => {
+      const withoutNewFields = (value: unknown): unknown => {
+        if (Array.isArray(value)) return value.map(withoutNewFields)
+        if (typeof value !== 'object' || value === null) return value
+        const isNew = (name: string) => ['phone_decided_at', 'made_after', 'order_unknown_with', 'sharing_stopped'].includes(name)
+        return Object.fromEntries(Object.entries(value).filter(([name]) => !isNew(name)).map(([name, field]) => [name, withoutNewFields(field)]))
+      }
+      const older = await openClockPhone('older', address, 0, {
+        throughNetwork: (rpc) => async (fn, args, accessToken) => {
+          const answer = await rpc(fn, withoutNewFields(args) as typeof args, accessToken)
+          return { ...answer, data: withoutNewFields(answer.data) }
+        },
+      })
+      const newer = await openClockPhone('newer', address, -5 * hourMs)
+      const phones = [older, newer]
+      await sayHealth(older, true)
+      await syncOk(older)
+      await sayHealth(newer, false)
+      await pass(newer)
+      expect(await orderOf(accountId, phones)).toEqual(['older yes', 'newer no, order unknown with older yes'])
+      await older.checkIns.saveAnswers(checkInDay, { mood: 3 })
+      await syncUntil(older, async () => !(await isHealthOn(older)), { consentRequiredIsOk: true })
+      expect(await serverRows(accountId)).toEqual([])
+      expect(await noticesOn(older)).toBe(0)
+
+      await sayHealth(older, true)
+      await syncOk(older)
+      expect((await orderOf(accountId, phones)).at(-1)).toBe('older yes')
+      await downloadAnswers(newer, accountId)
+      await expectHealthEverywhere(phones, true)
+    }))
+
+  // The three questions the server asks before an AI read, as the person (missingAiConsentWithSupabase in the backend's
+  // functions/_shared/supabaseRest.ts, which an app test can't import): the missing agreement, or null.
+  const aiMissingOnServer = async (phone: Phone) => {
+    if (!(await serverCountsHealth(phone))) return 'health_processing'
+    const latest = await step(
+      'ask for the latest AI answer',
+      phone.client.from('consents').select('granted, decided_at').eq('purpose', 'ai_logging').eq('deleted', false).order('decided_at', { ascending: false }).order('updated_at', { ascending: false }).limit(1),
+    )
+    if (latest.error) throw new Error('Could not read the AI answer')
+    const [ai] = latest.data
+    if (!ai?.granted) return 'ai_logging'
+    const healthNo = await step(
+      'ask for a health "no" since',
+      phone.client.from('consents').select('id').eq('purpose', 'health_processing').eq('granted', false).eq('deleted', false).gte('decided_at', ai.decided_at).limit(1),
+    )
+    if (healthNo.error) throw new Error('Could not read the health answers')
+    return healthNo.data.length > 0 ? 'ai_logging' : null
+  }
+
+  it('RF-226: AI reading and product improvement: B\'s "yes" that had not received A\'s "no" loses, health stays on, and there is no notice', () =>
+    withAccount('order-ai', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address)
+      const phoneB = await openClockPhone('B', address, 5 * hourMs)
+      const phones = [phoneA, phoneB]
+      const say = async (phone: Phone, granted: boolean) => {
+        await gateOn(phone).decide(granted, 'en')
+        await openOnboardingRepository(phone.db).recordConsent({ id: randomUUID(), purpose: productImprovementConsentPurpose, version: '0.1-en', granted, recordedAt: phone.now().toISOString() })
+      }
+      const isProductOn = async (phone: Phone) => (await openOnboardingRepository(phone.db).latestConsent(productImprovementConsentPurpose))?.granted
+      for (const phone of phones) await sayHealth(phone, true)
+      for (const phone of phones) await syncOk(phone)
+
+      await say(phoneA, false)
+      await say(phoneB, true)
+      for (const phone of phones) await syncOk(phone)
+      for (const purpose of ['ai_logging', 'product_improvement']) {
+        expect([purpose, await orderOf(accountId, phones, purpose)]).toEqual([purpose, ['B yes, order unknown with A no', 'A no']])
+      }
+      for (const phone of phones) expect([await gateOn(phone).status(), await isProductOn(phone), await aiMissingOnServer(phone)]).toEqual(['needed', false, 'ai_logging'])
+      await waitForSettleWindow()
+      for (const phone of phones) await syncOk(phone)
+      await expectHealthEverywhere(phones, true)
+      expect([await noticesOn(phoneA), await noticesOn(phoneB)]).toEqual([0, 0])
+
+      // B has both now, so its next "yes" counts.
+      await say(phoneB, true)
+      await syncOk(phoneB)
+      expect([await gateOn(phoneB).status(), await isProductOn(phoneB), await aiMissingOnServer(phoneB)]).toEqual(['granted', true, null])
+      await syncUntil(phoneA, async () => (await gateOn(phoneA).status()) === 'granted' && (await isProductOn(phoneA)) === true)
+    }))
+
+  it('RF-226: a health "no" that phone B missed, already replaced by a health "yes", still ends B\'s AI "yes"', () =>
+    withAccount('order-ai-health', async (address, accountId) => {
+      const phoneA = await openClockPhone('A', address)
+      const phoneB = await openClockPhone('B', address, 5 * hourMs)
+      const phones = [phoneA, phoneB]
+      for (const phone of phones) await sayHealth(phone, true)
+      for (const phone of phones) await syncOk(phone)
+      for (const phone of phones) await downloadAnswers(phone, accountId)
+
+      await sayHealth(phoneA, false)
+      await sayHealth(phoneA, true)
+      await syncOk(phoneA)
+      await gateOn(phoneB).decide(true, 'en')
+      expect(await gateOn(phoneB).status()).toBe('granted')
+      await syncOk(phoneB)
+
+      const missed = (await decisionsOf(accountId)).find(({ granted }) => !granted)
+      expect(await decisionsOf(accountId, 'ai_logging')).toMatchObject([{ granted: true, order_unknown_with: missed?.id }])
+      for (const phone of phones) await downloadAnswers(phone, accountId)
+      await expectHealthEverywhere(phones, true)
+      for (const phone of phones) expect([await gateOn(phone).status(), await aiMissingOnServer(phone)]).toEqual(['needed', 'ai_logging'])
+
+      await gateOn(phoneB).decide(true, 'en')
+      await syncOk(phoneB)
+      expect([await gateOn(phoneB).status(), await aiMissingOnServer(phoneB)]).toEqual(['granted', null])
+    }))
+
+  it('RF-226: an uncertain health "no" stops sharing without a sharing "no", deletes nothing, and a health "yes" does not bring sharing back; a certain "no" is recorded', () =>
+    withAccount('order-sharing', async (address, accountId) =>
+      withAccount('order-buddy', async (buddyAddress, buddyId) => {
+        const phoneA = await openClockPhone('A', address, -5 * hourMs)
+        const phoneB = await openClockPhone('B', address)
+        const phones = [phoneA, phoneB]
+        const buddyPhone = await openPhone('buddy', buddyAddress, { consent: false })
+        const link = randomUUID()
+        const links = await step(
+          'link the buddy',
+          admin().from('buddies').insert([
+            { id: link, user_id: accountId, buddy_user_id: buddyId },
+            { id: randomUUID(), user_id: buddyId, buddy_user_id: accountId },
+          ]),
+        )
+        expect(links.error).toBeNull()
+        // As in the RF-127 case: the person's decision, and the switch that a server function sets.
+        const shareScore = async () => {
+          const record = { id: randomUUID(), purpose: 'buddy_sharing', item: 'score', buddy_link_id: link, consent_version: '1.0-en', language: 'en', granted: true, decided_at: new Date().toISOString() }
+          const yes = await step('agree to share the score', phoneB.client.rpc('sync_push', { p_table: 'consents', p_records: [{ op: 'insert', record }] }))
+          expect(yes.data).toMatchObject({ accepted: [{ item: 'score' }] })
+          expect((await step('turn the score on', admin().from('buddies').update({ share_score: true }).eq('id', link))).error).toBeNull()
+        }
+        const sharedScores = async () => {
+          const { data, error } = await step('what the buddy sees', buddyPhone.client.rpc('buddy_shared_status'))
+          expect(error).toBeNull()
+          return (data as { score: number | null }[]).map(({ score }) => score)
+        }
+        const shareSwitch = async () => (await step('read the switch', admin().from('buddies').select('share_score, status').eq('id', link))).data
+        const sharingAnswers = async () => (await decisionsOf(accountId, 'buddy_sharing')).map(({ granted }) => granted)
+        const eraseStatus = async () => (await step('read the erase count', phoneB.client.rpc('health_erase_status'))).data
+
+        await sayHealth(phoneB, true)
+        await phoneB.sync.scoreSnapshots.saveScoreSnapshot(
+          new Date().toISOString().slice(0, 10),
+          { score: 72, measuredCount: 8, configVersion: 'v1', pillarFractions: {} },
+          { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneB.sync.deviceId },
+        )
+        await syncOk(phoneB)
+        await shareScore()
+        expect(await sharedScores()).toEqual([72])
+        const erasesBefore = await eraseStatus()
+
+        // A had received nothing.
+        await sayHealth(phoneA, false)
+        await pass(phoneA)
+        expect(await sharedScores()).not.toContain(72)
+        expect(await shareSwitch()).toEqual([{ share_score: false, status: 'active' }])
+        expect(await sharingAnswers()).toEqual([true])
+        expect(await decisionsOf(accountId)).toMatchObject([{ granted: true }, { granted: false, sharing_stopped: [{ link_id: link, item: 'score' }] }])
+        expect(await serverCount('score_snapshots', accountId)).toBe(1)
+        expect(await eraseStatus()).toEqual(erasesBefore)
+
+        await downloadAnswers(phoneB, accountId)
+        await sayHealth(phoneB, true)
+        await syncOk(phoneB)
+        await expectHealthEverywhere([phoneB], true)
+        expect(await sharedScores()).not.toContain(72)
+        expect(await shareSwitch()).toEqual([{ share_score: false, status: 'active' }])
+
+        // Shared again. This "no" is from the phone that said "yes", so it is certain.
+        await shareScore()
+        expect(await sharedScores()).toEqual([72])
+        await sayHealth(phoneB, false)
+        await pass(phoneB)
+        expect(await sharedScores()).not.toContain(72)
+        expect(await sharingAnswers()).toEqual([true, true, false])
+        expect((await decisionsOf(accountId)).at(-1)).toMatchObject({ granted: false, order_unknown_with: null, sharing_stopped: null })
+        await downloadAnswers(phoneA, accountId)
+        await expectHealthEverywhere(phones, false)
+      }),
+    ))
 })

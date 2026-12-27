@@ -22,6 +22,16 @@ const read = async (db: SqlDatabase, key: string) =>
 const write = (db: SqlDatabase, key: string, value: string) =>
   db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value])
 
+// A random uuid (version 4). In SQL, because a consent decision can need the id where no `newId` is at hand.
+const randomUuid = `lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' ||
+  substr('89ab', abs(random() % 4) + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))`
+
+/** This install's device id inside the caller's transaction, created there when it doesn't exist yet. */
+export const deviceIdIn = async (db: SqlDatabase): Promise<string> => {
+  await db.run(`INSERT INTO sync_state (key, value) SELECT ?, ${randomUuid} WHERE NOT EXISTS (SELECT 1 FROM sync_state WHERE key = ?)`, [deviceIdKey, deviceIdKey])
+  return (await read(db, deviceIdKey)) ?? ''
+}
+
 /** Key-value state for sync (cursors, full re-pull state, device id). Stays on the phone. */
 export const createSyncStateRepository = (db: SqlDatabase): SyncStateRepository => ({
   get: (key) => read(db, key),
