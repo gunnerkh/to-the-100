@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit gives an extra review on pull requests. It comments only: it never approves, changes code or merges.
+# The team's own reviews (docs/process/pr-checklist.md) stay required.
+language: en-US
+early_access: false
+tone_instructions: Use plain, short sentences. Name the file and line, the concrete failure and the smallest fix. Skip praise and style nits.
+reviews:
+  profile: chill
+  # The author writes the PR description; the summary stays in CodeRabbit's own comment.
+  high_level_summary: false
+  poem: false
+  request_changes_workflow: false
+  auto_approvals:
+    enabled: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - ^main$
+    ignore_usernames:
+      - dependabot[bot]
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+  path_filters:
+    - '!pnpm-lock.yaml'
+    - '!**/deno.lock'
+    - '!**/*.png'
+    - '!docs/meetings/**'
+    - '!docs/process/status-archive.md'
+  path_instructions:
+    - path: '**/*.{ts,tsx}'
+      instructions: |
+        TypeScript strict. Dependencies go apps -> feature -> platform -> core, and packages are imported only through their index.ts. Named exports, arrow functions, `type` over `interface`, no `any`, no unchecked casts.
+        Look first for wrong results, lost or overwritten data, missing error handling and races.
+        Health data, answers, email addresses and tokens never go into logs, crash reports, analytics or error messages.
+        A fix needs a test that fails without it.
+    - path: apps/mobile/**
+      instructions: |
+        Expo and React Native, offline first. Check loading, empty, error, offline and permission-denied states, text at 200% size, screen reader labels, dark mode, and English, Azerbaijani and Japanese.
+        The check-in day starts at 04:00 local time. Watch time zones and clock changes.
+        Every text a person sees comes from core-i18n.
+    - path: packages/core-scoring/**
+      instructions: |
+        docs/scoring/scoring-spec.md is the source of truth. Missing data never lowers the score, and fewer than 6 measured areas give no number. The same inputs always give the same score. A changed answer never changes the score of a past day.
+    - path: '{packages/platform-sync,packages/platform-storage,apps/mobile/src/sync}/**'
+      instructions: |
+        Check two phones on one account, an older app version, retries, a write interrupted halfway, and a health delete on another phone. Health data syncs only with a valid health agreement. A new column or table must be covered by health delete, account delete, sign-out and export.
+    - path: apps/backend/**
+      instructions: |
+        Every table needs row-level security with own rows only. Check security definer functions for a fixed search_path and for access to other people's data. Buddies see only what was shared. Migrations need a rollback and pgTAP tests, and must keep older app versions working.
+    - path: packages/core-i18n/**
+      instructions: |
+        Don't rewrite translations. Flag missing keys, changed placeholders and plural forms, and any wording that diagnoses, promises a health result or predicts lifespan.
+    - path: docs/**
+      instructions: |
+        Flag only contradictions with the code or with other documents, and broken links. Don't comment on style.
+chat:
+  auto_reply: true
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - docs/process/pr-checklist.md
+issue_enrichment:
+  auto_enrich:
+    enabled: false
