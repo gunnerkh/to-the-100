@@ -1071,7 +1071,12 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       ])
 
       const phoneB = await openPhone('B', address)
-      await syncUntil(phoneB, async () => Object.keys(await phoneB.sync.setupAnswers.load()).length === 2)
+      // Two tables: a pull can bring one and leave the other for the next (rows just written are held back).
+      await syncUntil(phoneB, async () => {
+        const choices = await phoneB.sync.setupAnswers.load()
+        const periodicAnswers = await phoneB.sync.periodicAnswers.listAnswers('2026-11-01')
+        return Object.keys(choices).length === 2 && periodicAnswers.length === 2
+      })
       expect(await phoneB.sync.setupAnswers.load()).toEqual({ alcohol: 'yes', main_focus: 'sleep' })
       expect((await setupStoreOn(phoneB).load()).answers).toMatchObject({ alcohol: 'yes', mainFocus: 'sleep' })
       const periodic = await phoneB.sync.periodicAnswers.listAnswers('2026-11-01')
