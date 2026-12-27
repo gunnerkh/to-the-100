@@ -79,8 +79,8 @@ select results_eq(
      where table_schema = 'private' order by table_name $$,
   $$ values ('private'::text, 'account_deletion_requests'::text, false), ('private', 'ai_log_attempts', true),
             ('private', 'entitlements', true), ('private', 'health_epochs', false),
-            ('private', 'health_erase_requests', false) $$,
-  'both server-only tables are in the export and deletion registry (and, deletion only, the F15 health epoch, the health erase requests and the deletion receipt registrations)');
+            ('private', 'health_erase_requests', false), ('private', 'restored_row_stamps', false) $$,
+  'both server-only tables are in the export and deletion registry (and, deletion only, the F15 health epoch, the health erase requests, the deletion receipt registrations and the stamps of a server restore)');
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.prosecdef

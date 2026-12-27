@@ -91,7 +91,7 @@ So a new mood on a phone that hasn't heard of a new time doesn't put the old tim
 
 **The marker (RF-227).** A trigger on `checkins` reads it once the row is locked, so times that another phone saved a moment ago count. It then empties the marker: it is never stored and isn't in the export. `sync_push` is unchanged. An older app never sends it.
 
-**A cleared night (RF-227).** The same trigger sets `sleep_cleared` when a night that had times loses them, and empties it when times are saved again. A phone can't set it. Times with the marker leave such a night empty. The phone reads it: its own older times for that night go, and it doesn't send them again. Without that it would send them after every answer. The column isn't in the export.
+**A cleared night (RF-227).** The same trigger sets `sleep_cleared` when a night that had times loses them, and empties it when times are saved again. A phone can set it too (`true`, with empty times), because after a restore the server may have lost the night (RF-231, architecture 5.3.12); it can't take it away. Times with the marker leave such a night empty. The phone reads it: its own older times for that night go, and it doesn't send them again. Without that it would send them after every answer. The column isn't in the export.
 
 **Phone** (migration 21): `checkins.sleep_sync` says what the account knows of a row's times.
 
