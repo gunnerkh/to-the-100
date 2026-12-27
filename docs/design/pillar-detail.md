@@ -166,7 +166,7 @@ Areas made of one answer (Smoke-free, Body, Purpose, Health numbers, and Family 
 
 The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G42), one action line, and at most one button. Which variant shows:
 
-**Hidden until their screens exist (RF-192, 25 Dec 2026):** "Add now" (button and link) until Areas to add is built, and "Check settings" until Connected data is built. The action line and helper stay, with no button. The Connect button (phone not connected), "Start check-in", "Add a reading" and the quit plan buttons still show. This applies to every table in this file. **"Add now" and "Add" come back with Areas to add (step 1)**; "Check settings" comes back with Connected data (step 2e) and opens it, only on a connected phone.
+**No longer hidden (RF-192 hid them from 25 Dec 2026):** "Add now" and "Add" are back since Areas to add (step 1). "Check settings" is back since [Connected data](connected-data.md) (step 2e) and opens it, only on a connected phone. On a phone that isn't connected, the Connect text shows instead. On a phone that can't share health data, or until its status is known, neither shows: the action line and helper stay, with no button. This applies to every table in this file.
 
 **One rule for every area (RF-198, 26 Dec 2026): a page asks only for something the person can answer from it.** The line and its button always belong together. If nothing can be answered now, there is no button and the line says when the question comes, never "Nothing more to do today." unless today's question is really answered.
 
@@ -191,7 +191,7 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
 - **"Start check-in" shows only when the check-in, opened now, has an unanswered card for this area.** Otherwise no button and the lines in 5.2. This holds here too.
 - Under the action line, for every area: "Areas you haven't added don't lower your score." (`pillar.detail.addHelper`, the G43 line), secondary text.
 - **Check-in already done today** (Food, Alcohol, Sleep, Mood answered today but the area still needs more days): this is Building, not Not added.
-- **Health permission denied** (Activity, Sleep): the same Activity line and "Check settings"; Sleep keeps the check-in route. On iOS denied and "no data" look the same, so the copy never says "denied" (scoring spec 10).
+- **Health permission denied** (Activity, Sleep): the same Activity line; Sleep keeps the check-in route. The button: on iPhone, once the app has asked, "Check settings". On Android with nothing allowed, the phone counts as not connected, so the Connect text; if another item is allowed, "Check settings". On iOS denied and "no data" look the same, so the copy never says "denied" (scoring spec 10).
 
 ### 5.2 Building (S4): keep going
 
@@ -237,7 +237,7 @@ Area exceptions:
 - Line: "Turn it on to see your level, points and next step for this area." (`pillar.detail.scoreOffBody`).
 - Text link (not a primary button; H1 allows no nag): "Turn it on" (`pillar.detail.scoreOffTurnOn`) → the **health-data consent screen** → back to area detail (**decision 55**, 1 Dec 2026). The score consent *is* the health-data consent; there is no separate score consent screen.
   - The screen is onboarding screen 3's consent shown on its own (same text, same keys, same consent version and test IDs as the Me → Privacy and data toggle, [other screens, consent ruling copy 2](other-screens.md#consent-ruling-copy-halimat-30-nov-2026)), pushed over area detail, with **Back** instead of the onboarding progress bar. No other onboarding screens follow.
-  - **Agree** (the screen's primary button, "Connect Apple Health" / "Connect Health Connect", with the tick box where the market has it): stores the health-data consent (`granted = true`) at the current version, then runs the same connect step as onboarding (if the phone already asked for Health access, it continues without a new prompt). Then it closes, and area detail shows the area's normal state at once (the score recalculates; answers kept under decision 51 count again). Focus goes to the header. **Health access denied, Health Connect not installed or not supported:** the consent is still stored (it also covers answers the user types), the screen closes the same way, and Activity and Sleep show their usual "Check settings" gaps. No onboarding "Continue" screens in this route.
+  - **Agree** (the screen's primary button, "Connect Apple Health" / "Connect Health Connect", with the tick box where the market has it): stores the health-data consent (`granted = true`) at the current version, then runs the same connect step as onboarding (if the phone already asked for Health access, it continues without a new prompt). Then it closes, and area detail shows the area's normal state at once (the score recalculates; answers kept under decision 51 count again). Focus goes to the header. **Health access denied, Health Connect not installed or not supported:** the consent is still stored (it also covers answers the user types), the screen closes the same way, and Activity and Sleep show their usual gaps, with the link of 5.1: "Check settings", the Connect text (Android with nothing allowed, or Health Connect not installed), or none on a phone that isn't supported. No onboarding "Continue" screens in this route.
   - **"Continue without agreeing"** (`onboarding.consent.notNow`): stores a "no", returns to the same S1 card. **✕ or Back:** stores nothing, returns to the card as it was. No message, no second ask.
   - **AI reading stays off** after agreeing (other screens, consent ruling copy 2: turning health back on never turns AI back on).
   - The same route serves every "Turn it on" link: Home's "Your score is off · Turn it on" (Home 3.3), How your score works row 1 (14.1), and this card. Each returns to the screen it came from.
@@ -267,7 +267,7 @@ Area exceptions:
 |---|---|---|
 | Never added, can add now | "Not added yet" (`pillar.detail.notAddedYet`) | "Add" (`pillar.detail.addPart`), to the same target as 5.1 for that part |
 | Comes from the weekly review | "Asked in your weekly review" (`pillar.detail.gapWeeklyReview`) | None (review day brings it) |
-| Comes from Health and nothing arrived | "Comes from your phone or watch" (`pillar.detail.gapDevice`) | "Check settings" (`home.checkSettings`) |
+| Comes from Health and nothing arrived | "Comes from your phone or watch" (`pillar.detail.gapDevice`) | "Check settings" (`home.checkSettings`), or the Connect text while this phone isn't connected (5.1). **Known gap, for a later text round (27 Dec 2026):** a screen reader reads this link without the name of the part, unlike "Add". It needs a new text in three languages |
 | Expired (scoring spec 5) | "Last added {monthYear}. You can add a new one." (`pillar.detail.gapExpired`, changed and signed by Dr. Fatima, 26 Dec 2026) | "Add" |
 | Optional part the user didn't use | Section 9 line for that part | As listed |
 

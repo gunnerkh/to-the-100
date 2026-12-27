@@ -78,6 +78,8 @@ Checked with the SDK status before showing the Connect button:
 - The Health Connect screen has a **"Read privacy policy"** link (wording is Google's). It opens **our rationale screen (3.3)**. If our app doesn't provide that screen, Health Connect won't show the permission screen at all, so this is a launch blocker.
 
 ### 3.3 Health Connect rationale screen ("How Hale uses your health data")
+**Not built yet (checked in the code, 27 Dec 2026).** The `react-native-health-connect` plugin adds the two entries below to the manifest, so Health Connect can open our app, but the app has no such page and none of its texts. `packages/platform-health/README.md` lists it as open. It must be there before the store build (3.2).
+
 Required by Health Connect. Sulaman: one Activity, reached two ways (the same screen, same content):
 - **Android 13 and lower** (Health Connect app from Play): an activity with the intent filter `androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE`.
 - **Android 14 and later** (built into the system): an `activity-alias` pointing at the same activity, with `android.intent.action.VIEW_PERMISSION_USAGE`, category `android.intent.category.HEALTH_PERMISSIONS`, and `android:permission="android.permission.START_VIEW_PERMISSION_USAGE"`.
@@ -116,7 +118,7 @@ Counsel and Dr. Fatima check the policy text against the Play Data safety form a
 | Some granted | Back in the flow, no message. Me → [Connected data](connected-data.md) lists each item; one that isn't allowed says "Off in Health Connect" (Android does tell us) |
 | None granted, or Cancel (first time) | "No problem. You can add things by hand, and connect later in Me." (string 82). Continue |
 | Cancelled twice in a row | Health Connect won't show its screen again; the user must turn access on in Health Connect settings (Google's permissions UI guidance). Our screen: title "Turn on access in Health Connect", body "To bring in your steps and sleep, open Health Connect and allow Hale." Primary "Open Health Connect" (opens Health Connect's own first page, not our app's page there), secondary "Add things by hand". After setup, the second button is "Not now" on purpose: it only closes the page, and nothing is waiting to be filled in ([7.1](#71-connecting-after-setup-rf-154), part 4) |
-| Permission removed later (found on app open) | No pop-up. Me → Connected data shows Steps with "Off in Health Connect", and one "Open Health Connect" for all items (no switch for each item in Version 1). Steps show "—" at once: the app reads them live and stores none. Saved scores stay |
+| Permission removed later (found on app open) | No pop-up. Me → Connected data shows Steps with "Off in Health Connect", and one "Open Health Connect" for all items (no switch for each item in Version 1). Steps show "—" at once: the app reads them live and stores none. What's already saved stays, but recent scores may change ([Connected data 6](connected-data.md#6-english)). If nothing is allowed any more, the phone counts as not connected: Connected data shows the Connect button and no list ([7.1](#71-connecting-after-setup-rf-154)) |
 | Connected but no data arrives (no app writes steps to Health Connect) | Areas to add item: "No steps in Health Connect yet. Many phones need an app such as Samsung Health or Google Fit to record steps." → help screen with those steps **(Sulaman to confirm the advice per phone brand)** |
 
 ## 4. Camera
@@ -171,12 +173,12 @@ Shown when the user taps "Take a photo" and the camera permission is denied:
 
 ## 7. Turning things on later: Me
 
-Me → Privacy and data → **"Phone permissions"** (new row), and Me → Connected data for Health. Each row: name, status word, one button.
+**Apple Health and Health Connect:** Me → [Connected data](connected-data.md) (step 2e). Its sections 3 and 4 have the status of each item, the states and the buttons. They replace the two rows that stood in the table here.
+
+**Camera and notifications:** Me → Privacy and data → **"Phone permissions"** (new row). Each row: name, status word, one button.
 
 | Row | Status words | Button |
 |---|---|---|
-| Apple Health | "Connected" (asked, data arriving) · "Check access" (asked, no data) · "Not connected" | "Connect" or "Check" → 2.2 or 2.4 |
-| Health Connect | "On" (all) · "Some items on" · "Off" · "Not installed" | "Connect", "Manage in Health Connect" or "Install" |
 | Camera | "On" · "Off" · "Not asked yet" | "Open settings" (when off) |
 | Notifications | "On" · "Off" · "Not asked yet" | "Turn on" (6.2) |
 
@@ -188,7 +190,7 @@ Halimat, 23 Dec 2026. **Before the beta. Built after RF-130, which changes the s
 
 **Problem:** only onboarding screen 3 connects Apple Health or Health Connect. Someone who says "yes" to the health agreement later gets a score, but steps and sleep never arrive.
 
-**"Not connected" means:** health information is on, and this phone's saved answer (`healthConnection`) is neither `connected` nor `requested`. On Android the phone's own status counts too (RF-155): saved `connected` but nothing allowed any more is also "not connected"; saved `denied` but steps or sleep allowed since then becomes `connected`. An unsupported phone never gets the step, the row or the links. The app reads the status without a prompt at start and each time it comes to the front. If that fails, the saved answer decides. A saved "not installed" doesn't change by itself, even if Health Connect is installed and access is allowed there later: nothing is read until the person taps Connect. A new phone, or someone who chose "Not now" and has no saved answer, is not connected until they tap Connect.
+**"Not connected" means:** health information is on, and this phone's saved answer (`healthConnection`) is neither `connected` nor `requested`. On Android the phone's own status counts too (RF-155): saved `connected` but nothing allowed any more is also "not connected"; saved `denied` but steps or sleep allowed since then becomes `connected`. An unsupported phone never gets the step, the Connect button or the links. The app reads the status without a prompt at start and each time it comes to the front. If that fails, the saved answer decides. A saved "not installed" doesn't change by itself, even if Health Connect is installed and access is allowed there later: nothing is read until the person taps Connect. A new phone, or someone who chose "Not now" and has no saved answer, is not connected until they tap Connect.
 
 **1. The step.** One full-screen page. It replaces the primer in 2.2 for this case.
 
@@ -201,14 +203,14 @@ Halimat, 23 Dec 2026. **Before the beta. Built after RF-130, which changes the s
 | Secondary | `common.notNow` |
 
 - **It opens by itself once**, right after "Agree and continue" on the health agreement opened from Me, Home, an area page, How your score works or Why your score moved. Only if the "yes" counts and this phone isn't connected.
-- **It also opens** from the row (2) and the links (3).
+- **It also opens** from the Connect button on Connected data (2) and the links (3).
 - **The system prompt opens only after a tap on Connect.**
-- **"Not now", ✕ and Android Back** do the same: close, store nothing, change nothing about the agreement. The app doesn't offer it again by itself; the row stays.
-- **After closing**, the person is back where they started (Me, Home, the area page, How your score works or Why your score moved).
+- **"Not now", ✕ and Android Back** do the same: close, store nothing, change nothing about the agreement. The app doesn't offer it again by itself; the Connect button stays.
+- **After closing**, the person is back where they started (Me, Connected data, Home, the area page, How your score works or Why your score moved).
 - **After "Agree and continue"** the app waits at most 1 second for the phone's status, then uses the saved answer. The "yes" is already saved. During that second ✕ and the buttons do nothing; Android Back closes the page, and the step doesn't open.
-- **Closing while connecting, and late answers.** Closing doesn't cancel the phone's prompt. An answer that comes later is saved, and never opens, closes or changes another screen, except that the row and the links (2, 3) go away after a "yes". It is ignored if health information was turned off or the data was deleted meanwhile. If the person opens the step and taps Connect again, the first answer counts for both requests, and the open step shows it.
+- **Closing while connecting, and late answers.** Closing doesn't cancel the phone's prompt. An answer that comes later is saved, and never opens, closes or changes another screen, except that the Connect button and the Connect links (2, 3) go away after a "yes". It is ignored if health information was turned off or the data was deleted meanwhile. If the person opens the step and taps Connect again, the first answer counts for both requests, and the open step shows it.
 
-**2. The row.** Me → Privacy and data, directly under "Health information for your score": a `LinkRow` with a chevron. Label: the same Connect text as the button. Helper: `me.privacy.connectHealthHelper` (**new**). It shows only while the health row says "On" and this phone isn't connected; not while it says "Off" or "Paused". **Since step 2e** this row and its helper are gone: Connect is the button on [Connected data](connected-data.md).
+**2. The Connect button.** Since step 2e it is the primary button on Me → [Connected data](connected-data.md), in the state "Not connected". The row "Connected data" in Me shows only while health information is on; not while it is off or paused. *Before 2e, Connect was a row of its own in Privacy and data, with the helper `me.privacy.connectHealthHelper`. Both are gone.*
 
 **3. Home and Activity.** While not connected, "No step data" (`home.stepsNoData`) stays: it is true. Under it, the link is the Connect text instead of "Check settings", and opens the step. The same swap on the Activity page (next step card and "What counts"). No new text. Unsupported phone: no link. Connected phone: "Check settings" opens Connected data (since step 2e). Until the phone's status is known, neither link shows. If Activity has all its points but a part is missing, the Connect text replaces "Add now" while this phone isn't connected.
 
@@ -217,27 +219,27 @@ Halimat, 23 Dec 2026. **Before the beta. Built after RF-130, which changes the s
 | State | Text | Buttons |
 |---|---|---|
 | Connecting | `common.loading` above the buttons | Only Connect is dimmed and ignores taps. "Not now", ✕ and Back always work, so nobody is stuck if the phone's prompt never answers |
-| Connected (Android), or asked (iPhone) | `me.connectHealth.connected` (**new**). One text for both, because iPhone never says what was allowed | Primary `common.close`. **Android only**, secondary `permissions.hc.open`. Steps are read at once, without a restart; the row and links are gone |
+| Connected (Android), or asked (iPhone) | `me.connectHealth.connected` (**new**). One text for both, because iPhone never says what was allowed | Primary `common.close`. **Android only**, secondary `permissions.hc.open`. Steps are read at once, without a restart; the Connect button and links are gone |
 | Health Connect not installed, or too old | `onboarding.consent.installHealthConnect` (title) and `onboarding.consent.installBody` | `onboarding.consent.openPlayStore`, `common.notNow`. Back from the store with it installed: the step shows again, and the person taps Connect |
-| Refused | `onboarding.consent.permissionDenied` | `common.close`. The row stays |
+| Refused | `onboarding.consent.permissionDenied` | `common.close`. The Connect button stays |
 | Refused again (Android only: the saved answer was already `denied`) | `permissions.hc.cancelledTwiceTitle` (title) and `permissions.hc.cancelledTwiceBody` (**both new in the app**) | `permissions.hc.open` (**new in the app**), `common.notNow`. Needed because Android may no longer show its prompt. On return the app checks again: allowed gives Connected; otherwise this state stays |
 | Only steps or only sleep allowed (Android) | Same as Connected; the app reads what was allowed (RF-155, built with this). If one of them was already allowed when the person taps Connect, the phone's prompt doesn't open and this page shows at once. The app never asks for the other one and doesn't call it refused; the person can allow it in Health Connect, and the app then reads it on return. | As Connected on Android: primary `common.close`, secondary `permissions.hc.open` |
-| Unsupported, found only after the tap | `onboarding.consent.unsupported` | `common.close`. The row and links are gone |
+| Unsupported, found only after the tap | `onboarding.consent.unsupported` | `common.close`. The Connect button and links are gone; Connected data says that this phone can't share health data |
 
 The connected, refused and unsupported texts use the title of the step. No red, no warning icon.
 
 **"Open Health Connect" on the Connected page (Android).** On Android 14 and later, Health Connect is inside the phone's settings and has no app icon, so people may not find it. "Close" stays the main button, because most people are finished here. Coming back from Health Connect shows the same page. In both places where the button shows, it opens Health Connect's own first page, not our app's page there, so people still have to find Hale in its list of apps. Malik adds those taps to the test guide.
 
-**iPhone has only "Close" there.** The Health app has its own icon, so people can open it, but the place to check is a few taps inside it (2.4), and we have no confirmed link that opens it (R3). That is acceptable for the beta. Malik adds the steps in 2.4 to the test guide; the help screen 2.4 comes with Connected data.
+**iPhone has only "Close" there.** The Health app has its own icon, so people can open it, but the place to check is a few taps inside it (2.4), and we have no confirmed link that opens it (R3). That is acceptable for the beta. Malik adds the steps in 2.4 to the test guide; the help screen 2.4 opens from Connected data (step 2e).
 
-**5. A "yes" in Snap or say.** The step doesn't open, so the meal isn't interrupted. The row and links cover it.
+**5. A "yes" in Snap or say.** The step doesn't open, so the meal isn't interrupted. Connected data and the links cover it.
 
 **6. With a country change** ([Your country](other-screens.md#your-country-22-dec-2026-halimat), RF-130).
 - Already connected: after "Agree and continue", straight back to Me. No step. The same after turning health information off and on again.
 - Not connected: the step follows "Agree and continue".
-- The old "yes" returns without a question: no step; the row shows.
+- The old "yes" returns without a question: no step; the row "Connected data" shows, with the Connect button on its page.
 - The "yes" doesn't count: "Update the app to keep using your score", no step.
-- "Continue without agreeing" or ✕ on the agreement: no step, no row.
+- "Continue without agreeing" or ✕ on the agreement: no step, no row "Connected data".
 
 **7. New text.** English signed by Dr. Fatima, 23 Dec (below).
 
@@ -247,7 +249,7 @@ The connected, refused and unsupported texts use the title of the step. No red, 
 | `me.connectHealth.body` | The app reads your steps and sleep from {healthApp} for your score and suggestions. It never changes anything there. | Bu tətbiq balınızı hesablamaq və sizə təkliflər hazırlamaq üçün {healthApp} tətbiqindən addım və yuxu məlumatlarınızı oxuyur. Orada heç vaxt heç nə dəyişdirmir. | スコアと提案をつくるために、{healthApp}から歩数と睡眠のデータを読み込みます。{healthApp}のデータを変更することはありません。 | True for today's two data types. Changes when more are added |
 | `me.connectHealth.next` | Next, your phone may ask what you want to share. | Sonra telefonunuz nəyi paylaşmaq istədiyinizi soruşa bilər. | このあと、共有するデータを選ぶ画面がスマートフォンに表示されることがあります。 | "May": sometimes no prompt opens |
 | `me.connectHealth.connected` | Steps and sleep will show on Home once {healthApp} shares them. If nothing shows up, open {healthApp} and check that Hale is allowed. | {healthApp} tətbiqi addım və yuxu məlumatlarınızı paylaşandan sonra onlar Ana səhifədə görünəcək. Heç nə görünməsə, {healthApp} tətbiqini açın və Hale tətbiqinə icazə verildiyini yoxlayın. | {healthApp}から歩数と睡眠のデータが共有されると、ホームに表示されます。何も表示されない場合は、{healthApp}を開いて、Haleが許可されているか確認してください。 | Never "Connected": iPhone doesn't tell us |
-| `me.privacy.connectHealthHelper` | Brings in your steps and sleep. | Addım və yuxu məlumatlarınızı tətbiqə qoşur. | 歩数と睡眠のデータを取り込みます。 | **Long in AZ** (44 characters against 31): must wrap |
+| `me.privacy.connectHealthHelper` | Brings in your steps and sleep. | Addım və yuxu məlumatlarınızı tətbiqə qoşur. | 歩数と睡眠のデータを取り込みます。 | **Removed from the app in step 2e**, with its row (part 2) |
 | `permissions.hc.cancelledTwiceTitle` | Turn on access in Health Connect | Health Connect tətbiqində icazəni açın | ヘルスコネクトでアクセスを許可する | English from 3.4 |
 | `permissions.hc.cancelledTwiceBody` | To bring in your steps and sleep, open Health Connect and allow Hale. | Addım və yuxu məlumatlarınızı qoşmaq üçün Health Connect tətbiqini açın və Hale tətbiqinə icazə verin. | 歩数と睡眠のデータを取り込むには、ヘルスコネクトを開いて、Haleを許可してください。 | English from 3.4 |
 | `permissions.hc.open` | Open Health Connect | Health Connect tətbiqini açın | ヘルスコネクトを開く | English from 3.4. **Long in AZ** (29 characters against 19): the button must wrap |
@@ -269,18 +271,18 @@ The connected, refused and unsupported texts use the title of the step. No red, 
 **Azerbaijani and Japanese checked for meaning, Dr. Fatima, 23 Dec 2026:** all 8 texts in both languages, with `me.connectHealth.next` in Azerbaijani changed to "Sonra telefonunuz nəyi paylaşmaq istədiyinizi soruşa bilər." Not native-approved: a native speaker of each language checks them before they ship.
 
 **8. Large text and screen reader.**
-- 17 pt text, buttons and row at least 48 pt. Labels wrap, never shrink.
+- 17 pt text, buttons at least 48 pt. Labels wrap, never shrink. Every title of the step grows to 150% at most ([Connected data 5](connected-data.md#5-large-text-and-screen-reader), 27 Dec 2026).
 - From 150% text size the title, text and buttons scroll together, and each state starts at the top (`SnapFrame` `largeTextStep`, as on the mismatch screen).
 - **From 150%, on this page only, ✕ has its own line above the title**, at the end side, and the title uses the full width. Why: in Azerbaijani "məlumatlarınızı" (15 letters) is about 295 pt wide at 200%. Beside ✕ there are only 272 pt on a 360 pt screen, so the word would break in the middle; the full width is 328 pt. These are estimates: Malik checks on a device.
-- The Azerbaijani helper and buttons need no layout change: every word fits, and they wrap to 2 or 3 lines. The row and buttons grow; nothing has a fixed height.
+- The Azerbaijani buttons need no layout change: every word fits, and they wrap to 2 or 3 lines. The buttons grow; nothing has a fixed height.
 - Order: title, ✕, text, primary, secondary; from 150%, ✕ comes before the title. Focus goes to the title when the step opens or the title changes. A result without a new title is announced, and focus goes to its text. "Loading…" is announced once.
-- After closing: focus goes to the row or link that opened the step. If that is gone, to "Health information for your score" in Me, the Steps row on Home, or the title on an area page. On How your score works and Why your score moved, focus goes to the page title. After a country change, it goes to "Your country", where the person started.
+- After closing: focus goes to the button or link that opened the step. If that is gone, to the title on Connected data or an area page, or the Steps row on Home. If the step opened by itself after a "yes" in Me, focus goes to "Health information for your score". On How your score works and Why your score moved, focus goes to the page title. After a country change, it goes to "Your country", where the person started.
 
 **9. Test IDs.** `me.connectHealth` with `.title`, `.body`, `.next`, `.connect`, `.notNow`, `.close` (✕), `.busy`, `.openPlayStore`, `.openHealthConnect`, `.done` (the Close button), and `.state.connected`, `.state.notInstalled`, `.state.denied`, `.state.deniedAgain`, `.state.unsupported`. Button: `connectedData.connect` (before step 2e, the row `me.privacy.connectHealth`). Links: `home.today.connectHealth`, `area.detail.nextStep.connectHealth`; in "What counts" the existing `area.detail.addPart.<part>` stays.
 
-**10. If time is short.** The row needs the step and its states, so only the automatic opening after a "yes" can be left out. That saves about 0.25 day of 1.5 (Hirao). The three links in 3 need no new text, so build them with the row; otherwise someone on Home doesn't learn where to connect.
+**10. If time is short.** No longer needed: the step, its automatic opening, the Connect button and the links are all built.
 
-**11. Checks for Malik.** "Continue without agreeing" in setup, then "yes" in Me and Connect: steps arrive without a restart. "Not now": nothing is read, the row stays, no second offer. A "yes" that doesn't count: no step. A "yes" in Snap: the meal continues, the row is in Me. Skipped or refused in setup: the row is there. Android refused twice: "Open Health Connect" works, and allowing there connects. Connected on Android 14 or later: "Open Health Connect" opens it, and Back returns to the same page; on iPhone that button isn't there. Azerbaijani at 200%: no word in a title breaks in the middle. Health Connect not installed. Country changed on a connected phone: no step. Unsupported phone: no step, row or link. The prompt never answers: ✕, "Not now" and Back each close the step and the row stays. A "yes" that comes after closing: steps arrive, the row goes, no screen opens. Connect tapped again while the first request waits: one answer is enough and "Loading…" ends. Health information turned off while waiting: a late "yes" is not saved. Android, only steps or only sleep allowed: that one arrives. Android, all access removed later in Health Connect: the row is back. Android, "Not now", then only steps allowed in Health Connect, then Connect: no prompt, the Connected page, steps arrive. Health Connect missing in setup, then installed and access allowed there: nothing is read and the row stays; after Connect, steps and sleep arrive with no prompt. AZ and JA at 200% on 360 x 800 and iPhone SE.
+**11. Checks for Malik.** "The Connect button" here is the one on Me → Connected data (since step 2e). "Continue without agreeing" in setup, then "yes" in Me and Connect: steps arrive without a restart. "Not now": nothing is read, the Connect button stays, no second offer. A "yes" that doesn't count: no step. A "yes" in Snap: the meal continues, and Connected data in Me has the Connect button. Skipped or refused in setup: the Connect button is there. Android refused twice: "Open Health Connect" works, and allowing there connects. Connected on Android 14 or later: "Open Health Connect" opens it, and Back returns to the same page; on iPhone that button isn't there. Azerbaijani at 200%: no word in a title breaks in the middle. Health Connect not installed. Country changed on a connected phone: no step. Unsupported phone: no step, no link, and Connected data has no Connect button. The prompt never answers: ✕, "Not now" and Back each close the step and the Connect button stays. A "yes" that comes after closing: steps arrive, the Connect button goes, no screen opens. Connect tapped again while the first request waits: one answer is enough and "Loading…" ends. Health information turned off while waiting: a late "yes" is not saved. Android, only steps or only sleep allowed: that one arrives. Android, all access removed later in Health Connect: the Connect button is back. Android, "Not now", then only steps allowed in Health Connect, then Connect: no prompt, the Connected page, steps arrive. Health Connect missing in setup, then installed and access allowed there: nothing is read and the Connect button stays; after Connect, steps and sleep arrive with no prompt. AZ and JA at 200% on 360 x 800 and iPhone SE.
 
 ## 8. Purpose strings (system prompt text)
 
