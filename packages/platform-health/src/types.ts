@@ -1,3 +1,5 @@
+import type { Interval } from './intervals'
+
 export type HealthPlatform = 'ios' | 'android'
 
 // The data types this package reads. Read-only: nothing is ever written back.
@@ -86,6 +88,8 @@ export type RecordedWorkout = {
   end: Date
   // Pauses left out, where the platform knows them.
   minutes: number
+  // When it was going on, without the pauses. null: the app gave fewer minutes, but not when the pauses were.
+  active: readonly Interval[] | null
   kind: WorkoutKind
   sourceId: string
 }
@@ -161,9 +165,10 @@ export type HealthAdapter = {
   readDataSources: (range: LocalDayRange, dataTypes?: readonly HealthDataType[]) => Promise<HealthDataSources>
   /**
    * The three below need permissions that `requestPermissions` doesn't ask for yet. Without the permission they reject.
-   * Workouts that started in the range, each once also when several devices recorded it.
+   * Workouts that started in the range, each once also when several devices recorded it. `since`: recordings that started
+   * earlier are left out before recordings are put together (the Health import floor, after a deletion).
    */
-  readWorkouts: (range: LocalDayRange) => Promise<Workout[]>
+  readWorkouts: (range: LocalDayRange, since?: Date | null) => Promise<Workout[]>
   /** The last weight of each day that has one, oldest first. */
   readWeights: (range: LocalDayRange) => Promise<DailyWeight[]>
   /** `details`: only these are read, the others are null. Left out: all. Android has only the height. */

@@ -1,3 +1,4 @@
+import type { RecordResult } from 'react-native-health-connect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const healthConnect = vi.hoisted(() => ({
@@ -234,13 +235,20 @@ describe('sleepRecordToSegments', () => {
 })
 
 describe('createHealthConnectAdapter workouts and weight', () => {
-  const session = (startTime: Date, endTime: Date, exerciseType: number, dataOrigin: string) => ({
+  type SessionRecord = RecordResult<'ExerciseSession'>
+
+  const session = (startTime: Date, endTime: Date, exerciseType: number, dataOrigin: string, segments?: SessionRecord['segments']): SessionRecord => ({
     startTime: startTime.toISOString(),
     endTime: endTime.toISOString(),
     exerciseType,
     title: 'Physio for my knee',
     metadata: { dataOrigin },
+    ...(segments ? { segments } : {}),
   })
+
+  /** A time on 2 November, `minute` minutes after 08:00. */
+  const at = (minute: number, second = 0) => new Date(2026, 10, 2, 8, minute, second)
+  const segment = (segmentType: number, from: Date, to: Date) => ({ segmentType, startTime: from.toISOString(), endTime: to.toISOString(), repetitions: 0 })
 
   it('counts a workout two apps recorded once, from every page, without its title', async () => {
     healthConnect.readRecords
@@ -264,19 +272,45 @@ describe('createHealthConnectAdapter workouts and weight', () => {
     [0, 'other'],
     [999, 'other'],
   ] as const)('exercise type %i is %s', (type, kind) => {
-    expect(toRecordedWorkout(session(new Date(2026, 10, 2, 8), new Date(2026, 10, 2, 9), type, 'a') as never).kind).toBe(kind)
+    expect(toRecordedWorkout(session(new Date(2026, 10, 2, 8), new Date(2026, 10, 2, 9), type, 'a')).kind).toBe(kind)
   })
 
   it('leaves pauses out of the minutes, overlapping ones once', () => {
-    const segment = (segmentType: number, from: number, to: number) => ({
-      segmentType,
-      startTime: new Date(2026, 10, 2, 8, from).toISOString(),
-      endTime: new Date(2026, 10, 2, 8, to).toISOString(),
-      repetitions: 0,
-    })
-    const record = { ...session(new Date(2026, 10, 2, 8), new Date(2026, 10, 2, 9), 79, 'a'), segments: [segment(63, 0, 20), segment(39, 20, 30), segment(39, 25, 35)] }
+    const segments = [segment(63, at(0), at(20)), segment(39, at(20), at(30)), segment(39, at(25), at(35))]
 
-    expect(toRecordedWorkout(record as never).minutes).toBe(45)
+    expect(toRecordedWorkout(session(at(0), at(60), 79, 'a', segments)).minutes).toBe(45)
+  })
+
+  it('rounds once, after the pauses are taken out', () => {
+    // 60 min 29 s with a pause of 30 s is 59 min 59 s.
+    expect(toRecordedWorkout(session(at(0), at(60, 29), 79, 'a', [segment(39, at(20), at(20, 30))])).minutes).toBe(60)
+  })
+
+  it('a pause outside the session takes nothing off', () => {
+    expect(toRecordedWorkout(session(at(0), at(60), 79, 'a', [segment(39, at(50), at(70)), segment(39, at(80), at(90))])).minutes).toBe(50)
+  })
+
+  it('two apps recorded the same weights with the same pause: the pause stays out', async () => {
+    const pause = [segment(39, at(30), at(36))]
+    healthConnect.readRecords.mockResolvedValue({
+      records: [session(at(0), at(60), 0, 'watch'), session(at(20), at(40), 70, 'gym', pause), session(at(20), at(40), 70, 'copy', pause)],
+    })
+
+    expect(await createHealthConnectAdapter().readWorkouts(range)).toMatchObject([{ minutes: 60, strengthMinutes: 14 }])
+  })
+
+  it('from the floor on: a deleted recording leaves nothing in the workout that started after it', async () => {
+    healthConnect.readRecords.mockResolvedValue({ records: [session(at(-5), at(45), 70, 'gym'), session(at(5), at(65), 79, 'watch')] })
+
+    expect(await createHealthConnectAdapter().readWorkouts(range, at(0))).toEqual([
+      { date: '2026-11-02', start: at(5), end: at(65), minutes: 60, kind: 'walking', strengthMinutes: 0, sourceIds: ['watch'] },
+    ])
+  })
+
+  it('from the floor on: a longer deleted recording does not take a later workout with it', async () => {
+    healthConnect.readRecords.mockResolvedValue({ records: [session(at(-30), at(65), 0, 'gym'), session(at(0), at(60), 79, 'watch')] })
+
+    expect(await createHealthConnectAdapter().readWorkouts(range, at(0))).toMatchObject([{ start: at(0), minutes: 60, kind: 'walking', sourceIds: ['watch'] }])
   })
 
   it('keeps the last weight of a day in kilograms', async () => {
