@@ -36,7 +36,7 @@
 - **Why no "4 days":** a day without steps usually means a missing phone or watch. A day without a workout is normal. Two workouts a week can be enough: the WHO target is per week, and bouts of any length count ([WHO 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/)). In a study of about 90,000 people, activity packed into 1 or 2 days went with a similarly lower heart risk as activity spread over the week ([JAMA 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10354673)). It shows a link, not a cause.
 
 **Conditions**
-1. **Compare with the same day's other Activity parts, before rounding.** If the result would be the same, the part is left out. Active minutes never make Activity measured on their own: steps stay required, as today.
+1. **Compare with the same day's other Activity parts, with the points at 2 decimals, as the score adds them up,** never with whole points (6.4). If the result would be the same, the part is left out. Active minutes never make Activity measured on their own: steps stay required, as today.
 2. **No access is never 0.** If workouts can't be read (permission or health information off), the part isn't measured.
 3. **After "Delete my health information",** the part isn't measured until 7 full days can be read again. Before that, part of the week is unknown, not empty.
 4. No minimum length for active minutes. The 10 minutes are only for strength days.
@@ -118,3 +118,7 @@ Read: scoring spec 5, 6.1, 6.4, 11 to 13, `workoutInputs.ts` with its tests, the
 - **Why the second sentence:** otherwise people may think that the answer is already given, or copy the number.
 - **No line at 0 days, or when the week couldn't be read completely.** Never "0 days". Only days with at least 10 minutes are in the number.
 - If strength was also logged by voice, show one line with each day once, not two numbers. Its words come to me when that is built.
+
+### 6.4 Comparing at 2 decimals: accepted
+
+Section 2 first said "before rounding". Hirao compares the points at 2 decimals, as the score adds them up, before the result is rounded to whole points. **Accepted, 27 Dec 2026:** with completely unrounded values, rounding afterwards could still lower the result by 0.01 in rare cases. His way keeps the rule exactly: the Activity result with active minutes is never below the result without them.
