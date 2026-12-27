@@ -34,6 +34,23 @@ type Row = Record<string, unknown> & { id: string; updated_at: string; deleted: 
 type Change = { op: 'insert' | 'update'; record: Row; original_stamp?: string }
 type Answer = Awaited<ReturnType<RpcCaller>>
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isRow = (value: unknown): value is Row => isObject(value) && typeof value.id === 'string' && typeof value.updated_at === 'string' && typeof value.deleted === 'boolean'
+const isChange = (value: unknown): value is Change =>
+  isObject(value) && (value.op === 'insert' || value.op === 'update') && isRow(value.record) && (value.original_stamp === undefined || typeof value.original_stamp === 'string')
+const readChanges = (value: unknown): Change[] => {
+  if (!Array.isArray(value) || !value.every(isChange)) throw new Error('Not a list of changes')
+  return value
+}
+
+it('the stand-in server refuses a malformed change', () => {
+  const change = { op: 'insert', record: { id: 'a', updated_at: 't', deleted: false } }
+  expect(readChanges([change, { ...change, original_stamp: 't' }])).toHaveLength(2)
+  for (const malformed of [undefined, [{ ...change, op: 'delete' }], [change, { op: 'insert' }], [{ ...change, original_stamp: 1 }], [{ op: 'insert', record: { id: 'a' } }]]) {
+    expect(() => readChanges(malformed)).toThrow('Not a list of changes')
+  }
+})
+
 const notHealth = ['user_settings', 'consents', 'events', 'profile', 'review_days']
 const refusal = (code: string, message: string, details = ''): Answer => ({ data: null, error: { code, message, details } })
 
@@ -103,7 +120,7 @@ const createServer = () => {
     }
     if (fn === 'sync_push') {
       const result = { accepted: [] as Row[], dropped: [] as string[], rejected: [] as { id: string; reason: string }[], rekeyed: [] as { from_id: string; record: Row }[] }
-      for (const change of args.p_records as Change[]) {
+      for (const change of readChanges(args.p_records)) {
         const stored = change.record.deleted && change.record.id === server.refusesDeleteOf ? 'invalid' : store(table, change)
         if (stored === 'dropped') result.dropped.push(change.record.id)
         else if (stored === 'invalid') result.rejected.push({ id: change.record.id, reason: stored })

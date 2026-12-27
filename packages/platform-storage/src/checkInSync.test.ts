@@ -4,7 +4,7 @@ import { createCheckInRepository, type CheckInRepository } from './checkInReposi
 import { migrations } from './consts/migrations'
 import { runMigrations } from './runMigrations'
 import { createSyncOutboxRepository, type SyncOutboxRepository } from './syncOutboxRepository'
-import type { CheckInSyncRecord, SqlDatabase } from './types'
+import type { CheckInSyncRecord, SqlDatabase, SyncPayload } from './types'
 
 let db: SqlDatabase
 let repository: CheckInRepository
@@ -30,6 +30,36 @@ const remote = (overrides: Partial<CheckInSyncRecord> = {}): CheckInSyncRecord =
   extras: null,
   doneAt: null,
   ...overrides,
+})
+
+const isTextList = (value: unknown) => Array.isArray(value) && value.every((item) => typeof item === 'string')
+const fieldChecks: Record<Exclude<keyof CheckInSyncRecord, 'id' | 'updatedAt' | 'deleted' | 'deviceId'>, (value: unknown) => boolean> = {
+  day: (value) => typeof value === 'string',
+  mood: (value) => value === null || typeof value === 'number',
+  moodTags: (value) => value === null || isTextList(value),
+  rested: (value) => value === null || typeof value === 'number',
+  drinks: (value) => value === null || typeof value === 'number',
+  smokeFree: (value) => value === null || typeof value === 'boolean',
+  goodGroups: (value) => value === null || isTextList(value),
+  limitAnswer: (value) => value === null || typeof value === 'boolean',
+  limitGroups: (value) => value === null || isTextList(value),
+  extras: (value) => value === null || isTextList(value),
+  doneAt: (value) => value === null || typeof value === 'string',
+  sleepStart: (value) => value === undefined || value === null || typeof value === 'string',
+  sleepEnd: (value) => value === undefined || value === null || typeof value === 'string',
+  sleepCleared: (value) => value === undefined || typeof value === 'boolean',
+}
+const isCheckIn = (record: SyncPayload): record is SyncPayload & CheckInSyncRecord => Object.entries(fieldChecks).every(([field, isValid]) => isValid(record[field]))
+const readCheckIn = (record: SyncPayload): CheckInSyncRecord => {
+  if (!isCheckIn(record)) throw new Error('Not a check-in')
+  return { ...record }
+}
+
+it('the reader of a queued check-in refuses anything else', () => {
+  const queued: SyncPayload = { ...remote() }
+  expect(readCheckIn(queued)).toEqual(remote())
+  expect(() => readCheckIn({ ...queued, mood: '4' })).toThrow('Not a check-in')
+  expect(() => readCheckIn({ id: 'a', updatedAt: 't', deleted: false, deviceId: null })).toThrow('Not a check-in')
 })
 
 beforeEach(async () => {
@@ -525,8 +555,10 @@ describe('a cleared night says so', () => {
   const save = (answers: Parameters<CheckInRepository['saveAnswers']>[1]) => repository.saveAnswers(day, answers, options())
   const send = async (edit?: () => Promise<void>) => {
     const pushed = await outbox.peek(10)
+    // As it was pushed, so read before the edit.
+    const sent = pushed.map(({ record, sequence }) => ({ record: readCheckIn(record), sequence }))
     await edit?.()
-    await repository.markSent(pushed.map(({ record, sequence }) => ({ record: record as CheckInSyncRecord, sequence })))
+    await repository.markSent(sent)
     await outbox.acknowledge(pushed)
   }
 
