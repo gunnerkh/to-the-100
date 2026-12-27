@@ -5,7 +5,8 @@ import type { ConsentLanguage, ConsentRecord, ConsentSyncRecord, SqlDatabase } f
 import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
 
 // Consent decisions on the phone (compliance 3.3): one row per decision, never deleted, so the history is kept. Only
-// its time is ever changed, when the server corrects one that was in the future (putSyncRecords). The latest decision for
+// its time is ever changed, when the server corrects one that was in the future (putSyncRecords); an unsent "yes" before
+// it moves along. The latest decision for
 // a purpose is the one in force (latest recorded_at, then the row written last). A new decision is always recorded later
 // than the ones before it, so a phone clock that was ahead at a "yes" can't hide the "no" after it (RF-225).
 // Every decision made on this phone is queued for the server's append-only `consents` in the same transaction; decisions
@@ -324,7 +325,8 @@ type PulledConsent = ConsentSyncRecord & { recordedAt: string }
 
 // A "yes" taken off the queue (dropQueuedAiGrants) never gets a time from the server. When a later decision's time is
 // put right, it moves along, or it would look like the newer one. Only the server's copy gives a row an `updated_at`
-// of its own, so an equal one means that the server never had it.
+// of its own, so an equal one may never have reached the server. If it did, its time is already earlier, or the next
+// pull corrects it.
 const moveUnsentDecisionsBefore = (db: SqlDatabase, purpose: string, from: string, to: string) => {
   const purposes = purposesOrderedWith(purpose)
   return db.run(

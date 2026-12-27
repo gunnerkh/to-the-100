@@ -271,7 +271,7 @@ Two things are unchanged: append-only tables (`consents`, `events`) never update
 
 1. The phone records a new decision later than every earlier one it must follow (health and AI reading share one order), at least 1 ms.
 2. The server never stores a time in the future: `private.limit_decided_at` changes it to the moment the decision is stored. The decision is never refused for its time.
-3. The phone takes over the server's time when it is earlier than its own. The answer, version and language of a stored decision never change.
+3. The phone takes over the server's time when it is earlier than its own. The answer, version and language of a stored decision never change. An unsent AI "yes" before it moves along.
 
 An AI "no" also takes older AI grants off the phone's queue. A refused grant would otherwise be sent again and stored after the "no".
 

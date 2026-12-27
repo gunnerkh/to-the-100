@@ -177,12 +177,12 @@ describe("the server's copy", () => {
 
 describe('AI reading turned on and off before the phone synced, with the clock ahead', () => {
   const seconds = (count: number) => `2026-12-27T09:00:0${count}.5+00:00`
-  // What the server stores and gives back: everything still queued, at the moment it arrives.
+  // What the server stores and gives back: everything still queued, at the moment it arrives. In the sync client's order.
   const syncQueued = async () => {
     const queued = await createSyncOutboxRepository(db).peek(10)
     const records = queued.map(({ record }, index) => ({ ...(record as ConsentSyncRecord), decidedAt: seconds(index), updatedAt: seconds(index) }))
-    await sync.putSyncRecords(records)
     await createSyncOutboxRepository(db).acknowledge(queued)
+    await sync.putSyncRecords(records)
   }
   const aiDecision = () => consents.latestConsent('aiLogging')
 
