@@ -4,7 +4,7 @@
 |---|---|
 | Author | Kataoka, 26 December 2026 |
 | For | The founder and the team |
-| Status | **Step 1 is finished (27 December) and step 2 has started.** Questions 2 and 3 in section 5 are answered (decisions 97 and 96); 4 and 5 are still open. The pictures for the alcohol questions and Connected data are approved (decision 98). Dates for steps 2 to 4 corrected on 27 December (section 3), and once more after a new piece in step 2, the saved weight (2i). **Hirao checked the dates on 27 December:** the likely ones are fair, and the late ones here are his. Earlier: step 1 started on 26 December (decision 92), with the screens approved the same day (decision 93). Hirao approved the plan and its first update on 26 December |
+| Status | **Step 1 is finished (27 December) and step 2 has started.** Questions 2 and 3 in section 5 are answered (decisions 97 and 96); 4 and 5 are still open. The pictures for the alcohol questions and Connected data are approved (decision 98), and so are those for All readings (decision 99). Dates for steps 2 to 4 corrected on 27 December (section 3), and once more after a new piece in step 2, the saved weight (2i). **Hirao checked the dates on 27 December:** the likely ones are fair, and the late ones here are his. Earlier: step 1 started on 26 December (decision 92), with the screens approved the same day (decision 93). Hirao approved the plan and its first update on 26 December |
 | Based on | The code and specs on `main` at ed9f33ed (#562), and founder decision 88: "No, finish first" |
 | Replaces | The order and dates in the [25 Dec minutes](../meetings/2026-12-25-team-review.md), the February plan, and the 1 February plan on the [status page](status.md) |
 
@@ -98,13 +98,13 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 | RF-211 | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao; Gunduz reviews | **Built early, with step 1** |
 | 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: after 2h |
 | 2i, new | **Storage built, in review (27 Dec); waits for the restore fix.** Save the latest weight from the health app, on the phone and in the account; in the export and both deletions. Phone migration 23 and one new server column | Gunduz: storage, sync (1). Sulaman: phone, screens (1) | The weight reader from 2a. **When it is merged, we tell the separate session** (below) |
-| 2b | **Reader in progress (27 Dec).** Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. Hirao writes the storage rule (RF-39), Dr. Fatima approves it |
-| 2c | **In progress (27 Dec).** All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready |
-| 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c |
-| 2e | Connected data; "Check settings" comes back | Sulaman | 2a. Pictures: **approved on 27 Dec** (decision 98). Spec ready |
+| 2b | **Reader in progress (27 Dec).** Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. The storage rule (RF-39) is written and accepted (below) |
+| 2c | **In progress (27 Dec).** All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready. Pictures: **approved on 27 Dec** (decision 99) |
+| 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c. Your yes to its pictures: not recorded yet |
+| 2e | Connected data; "Check settings" comes back | Sulaman | 2a. Pictures: **approved on 27 Dec** (decision 98). Spec ready. **Waits for the score history fix, or ships first without the sentence about past scores if Dr. Fatima agrees** (below) |
 | 2f | Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information". Needs a server migration, even if it reuses `setup_answers`: that table accepts only the alcohol answer and the main focus | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Pictures: **approved on 27 Dec** (decision 98). Dr. Fatima's English is signed for team builds. Screens: after 2e |
 
-**Pictures:** Connected data and the alcohol questions are approved (decision 98). You see the real screens before we merge them (decision 90). All readings (2c) has a written spec but no pictures in the step 2 set. **At the same time:** Gunduz in the health readers, Sulaman in the screens, Hirao in the scoring. 2g and 2b are never in `core-scoring` at the same time.
+**Pictures:** Connected data and the alcohol questions are approved (decision 98), and All readings, change and delete (2c) too (decision 99). You see the real screens before we merge them (decision 90). **At the same time:** Gunduz in the health readers, Sulaman in the screens, Hirao in the scoring. 2g and 2b are never in `core-scoring` at the same time.
 
 **2g, Dr. Fatima's ruling (26 Dec): provisional, team builds only.**
 - With "No" or "Not sure", that reading is left out of the score. It neither adds nor costs points. This covers blood pressure, blood sugar and cholesterol.
@@ -118,11 +118,16 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 - **A strength day needs at least 10 minutes of recorded strength that day,** added together. The person's own weekly answer always wins, also when it is 0.
 - **Condition for both:** the physician confirms the 28 days and the 10 minutes.
 
-**The score history fix in the separate session (RF-223): we don't wait for it.** It changes no code in `core-scoring`. It has no date yet: it comes after the server restore fix (three PRs), sign-up and RF-226.
+**The score history fix in the separate session (RF-223): it affects only Connected data (2e).** It changes no code in `core-scoring`. It has no date yet: it comes after the server restore fix (three PRs), sign-up and RF-226.
+- **2e waits for the score history fix, or ships first without the sentence about past scores if Dr. Fatima agrees.** Its signed text promises that past scores stay when an item is turned off. Today, turning off steps can still change yesterday's finished score. We can build 2e now, but that sentence can't be in any build before the fix is merged ([Connected data](../design/connected-data.md), [rulings, section 1](../compliance/rulings-2026-12-27.md)).
 - **Shared files:** `apps/mobile/src/scoreSnapshots.ts`, `apps/mobile/src/hooks/useCheckIn.ts`, `packages/platform-storage/src/scoreSnapshotRepository.ts` and scoring spec section 8. Whoever needs to change one of these tells the other side first.
 - **We tell that session when 2i is merged.** Its RF-223 test deletes the only weight, and 2i changes where a weight can come from.
 
-**2b, the storage rule (RF-39, HC4), waiting for Dr. Fatima's approval.** Blood pressure values from the health app are read live and never stored or synced. We store only the date, the person's answer about the doctor's target, and the source. Without an answer, the reading doesn't count. The server needs a change because its table requires a value and accepts only typed or lab-photo readings.
+**2b, the storage rule (RF-39, HC4), accepted by Dr. Fatima on 27 December.** Blood pressure numbers from the health app stay on the phone that read them. The account gets only the time, the person's answer about the doctor's target, and the source; the server refuses the numbers. The full rule is in [architecture 5.3.7](../architecture/architecture.md), her conditions in [the rulings, sections 6 and 8](../compliance/rulings-2026-12-27.md).
+- **Trade-off:** another phone, or a new one, can show an older reading without its numbers. If the first phone is lost, they are gone.
+- A reading without an answer doesn't count. The latest answered one decides until it is 12 months old.
+- The server needs a change because its table requires a value and accepts only typed or lab-photo readings.
+- **Before anyone outside the team gets it:** the physician and counsel answer the questions in those rulings.
 
 **2f, Dr. Fatima's ruling (26 Dec, updated 27 Dec): team builds only.** The words and all rules are in [her page](../compliance/alcohol-questions-2026-12-27.md).
 - Preview and production builds refuse until three people have signed: the physician (limits and note), the mental-health advisor (tone) and counsel (licence). 2g builds the block for unsigned health rules; 2f adds the alcohol questions to it, with a test.
@@ -181,7 +186,7 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 | Step | Size: Sulaman / Gunduz | Plan of 26 Dec: likely / late | **Now, likely** | **Now, late** |
 |---|---|---|---|---|
 | 1. Areas to add, language, reminders, profile, RF-210 | 15 / 2.75, plus RF-210 | Sat 2 Jan / Wed 6 Jan | **Done Sun 27 Dec** | |
-| 2. Health data and health numbers | 17.75 / 8.75 | Thu 7 Jan / Fri 15 Jan | **Sat 2 Jan** | Fri 8 Jan |
+| 2. Health data and health numbers | 17.25 / 9.25 | Thu 7 Jan / Fri 15 Jan | **Sat 2 Jan** | Fri 8 Jan |
 | 3. Progress and Extras | 9.25 / 2.5 | Sat 9 Jan / Tue 19 Jan | **Tue 5 Jan** | Tue 12 Jan |
 | 4. Subscriptions, stand-in store | 9.5 / 3 | Tue 12 Jan / Sat 23 Jan | **Thu 7 Jan** | Sat 16 Jan |
 | 5. Family | 23.25 / 13 | Mon 25 Jan / Tue 16 Feb | **Mon 25 Jan**, not recalculated | Tue 16 Feb |
@@ -193,11 +198,12 @@ The size is in Hirao's estimated days, without the work added on 26 December. A 
 - **Likely** uses half of that pace for each person. **Late** started from a quarter; Hirao then made it 2 days later for steps 2, 3 and 4 (reasons below). I add one day per step for your answer on the pictures and for reviews. 1 January is off. These shares are my judgement.
 - **Why not the full pace:** it is one step only. Step 2 also needs readers for two phone systems, and two scoring changes that can't run at the same time. The server restore fix shares the reviews and the phone's database with us.
 - **The saved weight (2i) is new in step 2:** 1 day each for Gunduz and Sulaman. The build block now comes with 2g, which saves Sulaman 0.5. Step 2 grows from 17.25 to 17.75 days for Sulaman and from 7.75 to 8.75 for Gunduz. The likely date still holds, but only just: Gunduz's part sets it, and one slip makes it 3 January.
+- **Blood pressure (2b) has a newer estimate (27 December):** Gunduz 2 days, Sulaman 2, Malik 0.5. I count Gunduz's reader (1 day) on top, because the new task list leaves it out. Then Gunduz has 3 instead of 2.5 and Sulaman 2 instead of 2.5. Step 2 becomes 17.25 days for Sulaman and 9.25 for Gunduz; Malik's testing is never in these sizes. **The dates stay for now,** but by the same method the likely one is now right on the edge of Sunday 3 January. Hirao checks whether the reader is counted right.
 - **Why the late dates moved (Hirao, 27 December):**
   - Gunduz's part alone already fills the slow case.
   - Not in the sizes: 2h (Hirao, 1.5 days), the active minutes and strength rules (about 1 day), and Hirao's reviews for two sessions.
   - Changes to the phone's database go one at a time.
-- **Step 2 doesn't wait for the score history fix** of the separate session, so these dates don't change because of it. The biggest risks now are Gunduz's part, which has no spare time, the restore fix, because 2i waits for it, and Sulaman's screens, which come one after another.
+- **The step 2 dates don't include the wait for the score history fix** of the separate session. It has no date yet. Only Connected data (2e) is affected: it waits for the fix, or ships first without the sentence about past scores if Dr. Fatima agrees. If it waits, it can be merged later than the rest of step 2. The biggest risks now are Gunduz's part, which has no spare time, the restore fix, because 2i waits for it, and Sulaman's screens, which come one after another.
 - **Checked again later on 27 December: the dates stay.** You approved the pictures the same day and 2h is built, which helps. But 2h and 2i aren't merged yet, so I don't move any date forward. If the restore fix isn't merged by Tue 29 December, 2i goes first with the next free number.
 - **Family and later:** I correct those dates after step 2. Family is the largest and least certain step.
 
@@ -233,7 +239,7 @@ Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-21
 
 | When | Findings |
 |---|---|
-| **Step 2** | RF-193 (2g), which stays open until the physician signs. No one loses points from it today, because readings don't reach the score. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer |
+| **Step 2** | RF-193 (2g), which stays open until the physician signs. No one loses points from it today, because readings don't reach the score. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer. RF-234 (Gunduz, Sulaman), before the app reads weights: a past day can lose Body when a newer weight replaces the older one |
 | **Step 3** | RF-203 and RF-215 (3e); RF-218, RF-221, RF-222 |
 | **In the separate session, no date yet** | RF-226 (P1, before accounts), then RF-223 (score history) |
 | **Step 4** | RF-153, before any new notification; RF-172 (4e) |

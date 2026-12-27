@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Draft for the founder's pictures**, 27 Dec 2026 (Halimat). Nothing is built before the founder has seen them. Team builds only until the physician, the mental-health advisor and counsel have signed |
+| Status | **Pictures approved by the founder** on 27 Dec 2026 (decision 98); spec by Halimat. Team builds only until the physician, the mental-health advisor and counsel have signed |
 | Words and rules | [Dr. Fatima, 27 Dec 2026](../compliance/alcohol-questions-2026-12-27.md). She decides the words and when the safety note shows. This page says where things stand on the screen. If they disagree, her page wins |
 | Pictures | [alcohol-1.html](step2-2026-12-27/alcohol-1.html) (1 to 5), [alcohol-2.html](step2-2026-12-27/alcohol-2.html) (6 to 10), light and dark. [alcohol-fit-check.html](step2-2026-12-27/alcohol-fit-check.html): length test for the team, 360 wide |
 | Related | [Onboarding 6](onboarding.md#screen-6-alcohol), [Profile 7.4](profile.md#74-alcohol), [area detail D2](pillar-detail.md#3-area-detail-layout), [focus detail C2](focus-detail.md#4-layout), [check-in card C](daily-check-in.md#card-c-alcohol-drinkers-only) |
@@ -89,11 +89,9 @@ One size per line, in place of the two lines with dots: the drink at the start, 
 
 **Test IDs.** Setup: `onboarding.alcohol.days`, `.usual`, `.most`, each with `.continue`, `.skip`, `.caution`, `.sizes`, `.answer.<value>`. Profile: `me.alcohol.days`, `.usual`, `.most` for the rows; the pages `me.alcohol.days.screen` and so on, with `.answer.<value>`, `.caution`, `.sizes`, `.clear`. Areas to add: the same under `area.add.alcohol`. Values: `lessThan1`, `1` to `7`, `notSure`; `none`, `upTo1`, `2`, `3`, `4to5`, `6plus`, `notSure`. The reserved `.auditC` in `docs/qa/e2e.md` goes.
 
-## 7. Open
+## 7. Decided
 
-| Question | For |
-|---|---|
-| **One page for each question** (drawn), or all three on one long page? **I recommend one each:** one thing at a time, and each fits on a normal screen at the usual text size. The trade-off: the safety note is there three times in a row | Founder |
+**One page for each question, as drawn** (founder, 27 Dec 2026, decision 98). One thing at a time, and each fits on a normal screen at the usual text size. The trade-off: the safety note is there three times in a row.
 
 Decided 27 Dec 2026 (Dr. Fatima): she approved the pictures; the "These answers don't change your score…" line as in section 2, and on each page in Profile; a cleared answer counts as not answered.
 
