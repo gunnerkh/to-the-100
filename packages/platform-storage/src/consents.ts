@@ -135,7 +135,16 @@ const decisionTimeIn = async (db: SqlDatabase, purpose: string, now: string): Pr
   return latest === null || latest < now ? now : new Date(Date.parse(latest) + 1).toISOString()
 }
 
+// An AI grant the server refused waits to be sent again. Sent after a "no", it could be stored as the later one and count
+// (RF-225), so a "no" takes it off the queue. It stays in the history here, and the server never acted on it.
+const dropQueuedAiGrants = (db: SqlDatabase) =>
+  db.run(
+    "DELETE FROM sync_outbox WHERE table_name = ? AND json_extract(record, '$.purpose') = ? AND json_extract(record, '$.granted') = 1",
+    [consentSyncTable, toServerPurpose(aiLoggingConsentPurpose)],
+  )
+
 const recordAndQueue = async (db: SqlDatabase, consent: ConsentRecord) => {
+  if (consent.purpose === aiLoggingConsentPurpose && !consent.granted) await dropQueuedAiGrants(db)
   await insertConsent(db, consent)
   await enqueueSyncChange(db, consentSyncTable, toConsentSyncRecord(consent), 'insert')
 }

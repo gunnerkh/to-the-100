@@ -2,7 +2,7 @@
 -- A = 1111... (one phone, clock 3 days ahead at the "yes"), B = 2222... (a "no" from a second phone with the right clock).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -56,6 +56,10 @@ insert into pushes values ('b_no', public.sync_push('consents', jsonb_build_arra
   pg_temp.decision('b0000000-0000-0000-0000-000000000002', 'health_processing', false, clock_timestamp()))));
 select ok(not public.health_consent_ok(), 'a "no" from a phone with the right time counts');
 select throws_ok($$ select public.sync_push('checkins', '[]'::jsonb) $$, 'PT403', null, 'and health data is refused from then on');
+
+insert into pushes values ('b_no_time', public.sync_push('consents', jsonb_build_array(
+  pg_temp.decision('b0000000-0000-0000-0000-000000000004', 'product_improvement', true, null))));
+select is((select result #>> '{rejected,0,reason}' from pushes where name = 'b_no_time'), 'invalid', 'a decision without a time is still refused');
 
 -- A decision made offline keeps its real time.
 insert into pushes values ('b_offline', public.sync_push('consents', jsonb_build_array(

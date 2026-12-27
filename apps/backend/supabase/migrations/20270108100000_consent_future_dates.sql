@@ -15,7 +15,10 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  new.decided_at := least(new.decided_at, clock_timestamp());
+  -- An if, not least(): least() would turn a missing time into now instead of leaving it to be refused.
+  if new.decided_at > clock_timestamp() then
+    new.decided_at := clock_timestamp();
+  end if;
   return new;
 end;
 $$;

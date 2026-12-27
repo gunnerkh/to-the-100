@@ -267,13 +267,15 @@ The server enforces the same rule, so a client that skips it cannot bring a row 
 
 Two things are unchanged: append-only tables (`consents`, `events`) never update or delete over sync, and account deletion (5.4) removes rows rather than writing tombstones.
 
-**A consent decision's time (RF-225, 27 Dec 2026).** The latest decision counts, and its time comes from the phone, whose clock can be wrong. Three rules keep the latest decision the one that counts:
+**A consent decision's time (RF-225, 27 Dec 2026).** The latest decision counts, and its time comes from the phone, whose clock can be wrong. Three rules correct a clock that was ahead:
 
 1. The phone records a new decision later than every earlier one it must follow (health and AI reading share one order), at least 1 ms.
 2. The server never stores a time in the future: `private.limit_decided_at` changes it to the moment the decision is stored. The decision is never refused for its time.
 3. The phone takes over the server's time when it is earlier than its own. The answer, version and language of a stored decision never change.
 
-Not covered: a phone whose clock is behind and that hasn't yet seen another phone's "yes" can send a "no" that looks older. The server can't tell it from a "no" that was really given earlier.
+An AI "no" also takes older AI grants off the phone's queue. A refused grant would otherwise be sent again and stored after the "no".
+
+**Not covered (RF-226): two phones that haven't synced, one with a wrong clock.** The server orders their decisions by the times it gets, so one that is sent late can win over a newer one from the other phone. The fix is to send the phone's current time with each push, so the server can correct by the difference.
 
 **4. Move onboarding out of `apps/mobile` before the check-in screens start.** That move is now the first task of the next mobile feature, not "later".
 

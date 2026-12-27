@@ -89,6 +89,38 @@ describe('a decision after one made while the clock was ahead', () => {
   })
 })
 
+describe('an AI "yes" still waiting to be sent when AI reading goes off', () => {
+  const waiting = async () =>
+    (await createSyncOutboxRepository(db).peek(20)).filter(({ table }) => table === 'consents').map(({ record }) => {
+      const { purpose, granted } = record as unknown as ConsentSyncRecord
+      return `${purpose} ${granted}`
+    })
+
+  beforeEach(async () => {
+    await consents.recordHealthDecision(healthAnswer(true, now))
+    await consents.recordConsent(decision('aiLogging', true, now))
+  })
+
+  it('is not sent any more: refused once, it could arrive after the "no" and count again', async () => {
+    await consents.recordConsent(decision('aiLogging', false, now))
+    expect(await waiting()).toEqual(['health_processing true', 'ai_logging false'])
+  })
+
+  it('is not sent any more when health is withdrawn, also when it was parked', async () => {
+    const outbox = createSyncOutboxRepository(db)
+    const grant = (await outbox.peek(20)).find(({ record }) => (record as unknown as ConsentSyncRecord).purpose === 'ai_logging')
+    await outbox.park(grant ? [grant] : [])
+    await consents.withdrawHealthConsent({ version: '1.0-eu', recordedAt: now, newId })
+    await outbox.unparkAll()
+    expect(await waiting()).toEqual(['health_processing true', 'health_processing false', 'ai_logging false'])
+  })
+
+  it('stays in the history on this phone', async () => {
+    await consents.recordConsent(decision('aiLogging', false, now))
+    expect(await sync.listIds()).toHaveLength(3)
+  })
+})
+
 it('keeps the real time of a decision when the clock was right', async () => {
   await consents.recordHealthDecision(healthAnswer(true, now))
   await consents.withdrawHealthConsent({ version: '1.0-eu', recordedAt: '2026-12-27T10:00:00.000Z', newId })
