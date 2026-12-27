@@ -68,7 +68,13 @@ The health agreement also needs the "Where it is kept" line from section 1 befor
 1. Times confirmed before this update also go to the account, with a valid agreement. The sign-out line "The sleep times you confirmed" goes only when that is true. Until then it shows for any time not yet in the account.
 2. With health information off, a time held on the phone must still be named at sign-out: `heldLine` shows, or the `sleepTimes` line stays.
 3. If the person clears a confirmed time, it is cleared in the account and on their other phones too. An empty time from an older app version must not do that.
-4. The note about `carry.checkins` in `compliance.md` 3.4 ("never queued, synced, logged or exported") must match the finished code. Gunduz tells me if that part changes.
+4. The note about `carry.checkins` in `compliance.md` 3.4 must match the finished code. **Done 27 Dec:** the entry is never sent, but its sleep times can go back onto the day's check-in and sync from there.
+
+**Known limit to condition 3, accepted for team phones (27 Dec).** If the same night was confirmed on two phones before this update and is cleared on the first phone that updates, the time comes back when the second phone updates. Clearing it again removes it for good. Accepted because only the team has builds from before part S.
+- **Release block:** nobody outside the team gets a build without part S.
+- If the server is ever rolled back to a version without the sleep columns after people outside the team have joined, phones mark their times as "not sent" again and the same thing could happen. That comes back to me first.
+
+**`sleep_sync` in the export: it stays.** The export gives each row as it is stored, and the number is about the person's record. Before anyone outside the team uses the export, its format description explains it: "sleep_sync: whether your account has this night's sleep times. 0 = nothing to send, 1 = a change is waiting to be sent, 2 = saved before sleep times were stored in the account, not yet compared with it."
 
 ## 3. Part B: the person's own words
 
