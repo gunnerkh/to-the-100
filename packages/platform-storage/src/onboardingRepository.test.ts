@@ -75,7 +75,7 @@ describe('consents', () => {
       recordedAt: '2026-11-30T09:00:00.000Z',
       deviceId: 'phone-1',
     })
-    await repository.recordConsent({ id: 'c2', purpose: 'aiLogging', version: '1.0-az', granted: false, recordedAt: '2026-11-30T09:05:00.000Z' })
+    await repository.recordConsent({ id: 'c2', purpose: 'productImprovement', version: '1.0-az', granted: false, recordedAt: '2026-11-30T09:05:00.000Z' })
 
     const outbox = (await createSyncOutboxRepository(db).peek(10)).slice(1)
     expect(outbox.map(({ table, id, operation }) => ({ table, id, operation }))).toEqual([

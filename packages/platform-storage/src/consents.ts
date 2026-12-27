@@ -4,10 +4,13 @@ import { enqueueSyncChange } from './syncOutboxRepository'
 import type { ConsentLanguage, ConsentRecord, ConsentSyncRecord, SqlDatabase } from './types'
 import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
 
-// Consent decisions on the phone (compliance 3.3): one row per decision, never updated, never deleted, so the
-// history is kept. The latest decision for a purpose is the one in force (latest recorded_at, then the row written
-// last). Every decision made on this phone is queued for the server's append-only `consents` in the same
-// transaction; decisions made on another phone arrive through sync and are added as history (putSyncRecords).
+// Consent decisions on the phone (compliance 3.3): one row per decision, never deleted, so the history is kept. Only
+// its time is ever changed, when the server corrects one that was in the future (putSyncRecords); an unsent "yes" before
+// it moves along. The latest decision for
+// a purpose is the one in force (latest recorded_at, then the row written last). A new decision is always recorded later
+// than the ones before it, so a phone clock that was ahead at a "yes" can't hide the "no" after it (RF-225).
+// Every decision made on this phone is queued for the server's append-only `consents` in the same transaction; decisions
+// made on another phone arrive through sync and are added as history (putSyncRecords).
 //
 // Founder decision 44 and Dr. Fatima's consent ruling (30 Nov 2026), enforced here for every caller:
 // - An AI-logging grant needs the health-data consent first: recordConsent refuses it otherwise
@@ -79,17 +82,23 @@ const rowToSyncRecord = (row: ConsentRow): ConsentSyncRecord => ({
 
 const placeholders = (count: number) => Array.from({ length: count }, () => '?').join(', ')
 
+/**
+ * One phone never gives two decisions the same time (`decisionTimeIn`), so equal times come from two phones and nobody
+ * knows which was first: the "no" counts. The server does the same (`private.limit_decided_at`).
+ */
+export const latestDecisionFirst = 'recorded_at DESC, granted ASC, rowid DESC'
+
 /** The latest decision for a purpose, or the latest one recorded at or before `at` (ISO 8601) when given. */
 export const latestConsentIn = async (db: SqlDatabase, purpose: string, at?: string): Promise<ConsentRecord | null> => {
   const row =
     at === undefined
       ? await db.getFirst<ConsentRow>(
-          `SELECT ${consentColumns} FROM consents WHERE purpose = ? AND deleted = 0 ORDER BY recorded_at DESC, rowid DESC LIMIT 1`,
+          `SELECT ${consentColumns} FROM consents WHERE purpose = ? AND deleted = 0 ORDER BY ${latestDecisionFirst} LIMIT 1`,
           [purpose],
         )
       : await db.getFirst<ConsentRow>(
           `SELECT ${consentColumns} FROM consents WHERE purpose = ? AND deleted = 0 AND recorded_at <= ?
-           ORDER BY recorded_at DESC, rowid DESC LIMIT 1`,
+           ORDER BY ${latestDecisionFirst} LIMIT 1`,
           [purpose, at],
         )
   return row ? toConsentRecord(row) : null
@@ -118,7 +127,31 @@ const dropQueuedProductEvents = async (db: SqlDatabase) => {
   await clearFirstScoreMark(db)
 }
 
+// Health and AI logging are compared with each other (aiLoggingConsentIn), so they share one order.
+const purposesOrderedWith = (purpose: string): readonly string[] =>
+  purpose === healthConsentPurpose || purpose === aiLoggingConsentPurpose ? [healthConsentPurpose, aiLoggingConsentPurpose] : [purpose]
+
+/** `now`, or just after the latest decision it must follow when that one has the same or a later time. */
+const decisionTimeIn = async (db: SqlDatabase, purpose: string, now: string): Promise<string> => {
+  const purposes = purposesOrderedWith(purpose)
+  const row = await db.getFirst<{ latest: string | null }>(
+    `SELECT MAX(recorded_at) AS latest FROM consents WHERE deleted = 0 AND purpose IN (${placeholders(purposes.length)})`,
+    [...purposes],
+  )
+  const latest = row?.latest ?? null
+  return latest === null || latest < now ? now : new Date(Date.parse(latest) + 1).toISOString()
+}
+
+// An AI grant the server refused waits to be sent again. Sent after a "no", it could be stored as the later one and count
+// (RF-225), so a "no" takes it off the queue. It stays in the history here, and the server never acted on it.
+const dropQueuedAiGrants = (db: SqlDatabase) =>
+  db.run(
+    "DELETE FROM sync_outbox WHERE table_name = ? AND json_extract(record, '$.purpose') = ? AND json_extract(record, '$.granted') = 1",
+    [consentSyncTable, toServerPurpose(aiLoggingConsentPurpose)],
+  )
+
 const recordAndQueue = async (db: SqlDatabase, consent: ConsentRecord) => {
+  if (consent.purpose === aiLoggingConsentPurpose && !consent.granted) await dropQueuedAiGrants(db)
   await insertConsent(db, consent)
   await enqueueSyncChange(db, consentSyncTable, toConsentSyncRecord(consent), 'insert')
 }
@@ -162,7 +195,7 @@ export const recordConsentIn = (
         throw new StorageError('aiWithdrawalRequired', 'Withdrawing the health-data consent must withdraw AI logging too')
       }
     }
-    await recordAndQueue(transaction, consent)
+    await recordAndQueue(transaction, { ...consent, recordedAt: await decisionTimeIn(transaction, consent.purpose, consent.recordedAt) })
     if (consent.purpose === productImprovementConsentPurpose && !consent.granted) await dropQueuedProductEvents(transaction)
   })
 
@@ -182,12 +215,13 @@ export const withdrawHealthConsentIn = async (db: SqlDatabase, input: WithdrawHe
 const appendHealthWithdrawal = async (transaction: SqlDatabase, input: WithdrawHealthConsentInput): Promise<boolean> => {
   const ai = await latestConsentIn(transaction, aiLoggingConsentPurpose)
   const deviceId = input.deviceId ?? null
+  const recordedAt = await decisionTimeIn(transaction, healthConsentPurpose, input.recordedAt)
   await recordAndQueue(transaction, {
     id: input.newId(),
     purpose: healthConsentPurpose,
     version: input.version,
     granted: false,
-    recordedAt: input.recordedAt,
+    recordedAt,
     deviceId,
     language: input.language ?? null,
   })
@@ -197,7 +231,7 @@ const appendHealthWithdrawal = async (transaction: SqlDatabase, input: WithdrawH
       purpose: aiLoggingConsentPurpose,
       version: ai.version,
       granted: false,
-      recordedAt: input.recordedAt,
+      recordedAt,
       deviceId,
     })
   }
@@ -237,7 +271,7 @@ export const recordHealthDecisionIn = async (
       purpose: healthConsentPurpose,
       version: input.version,
       granted: true,
-      recordedAt: input.recordedAt,
+      recordedAt: await decisionTimeIn(transaction, healthConsentPurpose, input.recordedAt),
       deviceId: input.deviceId ?? null,
       language: input.language,
     })
@@ -270,9 +304,10 @@ export const aiLoggingConsentIn = async (
 export type ConsentSyncRepository = {
   getSyncRecords: (ids: readonly string[]) => Promise<Map<string, ConsentSyncRecord>>
   /**
-   * Adds decisions pulled from the server (or the server's copy of a pushed one) as history. Rows already on the
-   * phone are never changed (append-only). Rows with an item (buddy sharing, not recorded on the phone yet) and
-   * tombstones are not stored. Decision 44: an AI-logging grant is stored only if the health-data consent was
+   * Adds decisions pulled from the server (or the server's copy of a pushed one) as history. A row already on the
+   * phone keeps its answer (append-only) and takes only an earlier time: the server puts a time in the future back to when
+   * the decision arrived, and with the old one this phone would ignore a later "no" from another phone (RF-225).
+   * Rows with an item (buddy sharing, not recorded on the phone yet) and tombstones are not stored. Decision 44: an AI-logging grant is stored only if the health-data consent was
    * granted when it was made (rows are added oldest first, health-data rows before others of the same time).
    */
   putSyncRecords: (records: readonly ConsentSyncRecord[]) => Promise<void>
@@ -294,8 +329,25 @@ const purposeOrder = (record: ConsentSyncRecord) => (fromServerPurpose(record.pu
 
 type PulledConsent = ConsentSyncRecord & { recordedAt: string }
 
+// A "yes" taken off the queue (dropQueuedAiGrants) never gets a time from the server. When a later decision's time is
+// put right, it moves along, or it would look like the newer one. Only the server's copy gives a row an `updated_at`
+// of its own, so an equal one may never have reached the server. If it did, its time is already earlier, or the next
+// pull corrects it.
+const moveUnsentDecisionsBefore = (db: SqlDatabase, purpose: string, from: string, to: string) => {
+  const purposes = purposesOrderedWith(purpose)
+  return db.run(
+    `UPDATE consents SET recorded_at = ?, updated_at = ?
+     WHERE purpose IN (${placeholders(purposes.length)}) AND recorded_at > ? AND recorded_at < ? AND updated_at = recorded_at
+       AND id NOT IN (SELECT record_id FROM sync_outbox WHERE table_name = ?)`,
+    [to, to, ...purposes, to, from, consentSyncTable],
+  )
+}
+
+const compareText = (a: string, b: string) => (a === b ? 0 : a < b ? -1 : 1)
+
+// Within one millisecond the server's own text decides (it has microseconds, always in UTC).
 const byDecisionTime = (a: PulledConsent, b: PulledConsent) =>
-  a.recordedAt === b.recordedAt ? purposeOrder(a) - purposeOrder(b) : a.recordedAt < b.recordedAt ? -1 : 1
+  compareText(a.recordedAt, b.recordedAt) || compareText(a.decidedAt, b.decidedAt) || purposeOrder(a) - purposeOrder(b)
 
 export const createConsentSyncRepository = (db: SqlDatabase): ConsentSyncRepository => ({
   getSyncRecords: async (ids) => {
@@ -310,10 +362,17 @@ export const createConsentSyncRepository = (db: SqlDatabase): ConsentSyncReposit
         const recordedAt = toLocalInstant(record.decidedAt)
         return !record.deleted && record.item === null && recordedAt !== null ? [{ ...record, recordedAt }] : []
       })
-      let productWithdrawalAdded = false
+      let productDecisionsChanged = false
       for (const record of storable.sort(byDecisionTime)) {
-        if (await transaction.getFirst('SELECT 1 AS known FROM consents WHERE id = ?', [record.id])) continue
         const purpose = fromServerPurpose(record.purpose)
+        const known = await transaction.getFirst<{ recorded_at: string }>('SELECT recorded_at FROM consents WHERE id = ?', [record.id])
+        if (known) {
+          if (record.recordedAt >= known.recorded_at) continue
+          await transaction.run('UPDATE consents SET recorded_at = ?, updated_at = ? WHERE id = ?', [record.recordedAt, record.updatedAt, record.id])
+          await moveUnsentDecisionsBefore(transaction, purpose, known.recorded_at, record.recordedAt)
+          if (purpose === productImprovementConsentPurpose) productDecisionsChanged = true
+          continue
+        }
         if (purpose === aiLoggingConsentPurpose && record.granted) {
           if (!isGranted(await latestConsentIn(transaction, healthConsentPurpose, record.recordedAt))) continue
         }
@@ -322,10 +381,10 @@ export const createConsentSyncRepository = (db: SqlDatabase): ConsentSyncReposit
           { id: record.id, purpose, version: record.consentVersion, granted: record.granted, recordedAt: record.recordedAt, deviceId: record.deviceId, language: record.language },
           record.updatedAt,
         )
-        if (purpose === productImprovementConsentPurpose && !record.granted) productWithdrawalAdded = true
+        if (purpose === productImprovementConsentPurpose) productDecisionsChanged = true
       }
       // A "no" from another phone that is now the decision in force: this phone's queued events are not sent either.
-      if (productWithdrawalAdded && !isGranted(await latestConsentIn(transaction, productImprovementConsentPurpose))) {
+      if (productDecisionsChanged && !isGranted(await latestConsentIn(transaction, productImprovementConsentPurpose))) {
         await dropQueuedProductEvents(transaction)
       }
     }),
