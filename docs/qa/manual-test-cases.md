@@ -533,7 +533,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Look at the Steps row on a connected phone without step data. Open Activity from the list "Areas to add" | "Check settings" (`home.checkSettings`) shows under the Steps row, and on the Activity page on the next step card and under Steps in "What counts". Each opens "Connected data", and Back returns to the same page, with a screen reader's focus on the link. No tap anywhere on Home opens "This part isn't built yet" (`home.notBuilt.*`, RF-192) | |
+| 1 | Look at the Steps row on a connected phone without step data. Then open Activity under "Your areas" on Home, not in the list "Areas to add": there "Check settings" opens "Connected data" directly | "Check settings" (`home.checkSettings`) shows under the Steps row, and on the Activity page on the next step card and under Steps in "What counts". Each opens "Connected data", and Back returns to the same page, with a screen reader's focus on the link. No tap anywhere on Home opens "This part isn't built yet" (`home.notBuilt.*`, RF-192) | |
 | 2 | Look at the tab bar, then tap Progress | Three tabs: Home, Progress, Me. No Family tab. Progress opens a placeholder page; no crash; Back to Home works | |
 
 #### MT-HOME-07 · The first screen without scrolling · **P1**
@@ -556,7 +556,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| home-and-pillars A1, A2, A9 cases 2 and 8 | A build with Areas to add. Persona D on Home, day 1. Clock moves (section 0.6) | AZ, JA, 200%, TalkBack | Partly: `home-areas-to-add.yaml`, `home-consent-off.yaml` |
+| home-and-pillars A1, A2, A9 cases 2 and 8 | A build with Areas to add. Persona D on Home, day 1. The phone is not connected, or it is connected and has no step data: with steps, Activity is not in the list and the number left is lower. Clock moves (section 0.6) | AZ, JA, 200%, TalkBack | Partly: `home-areas-to-add.yaml`, `home-consent-off.yaml` |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -1973,7 +1973,7 @@ This version has two rows, Steps and Sleep. No step may show a number of steps o
 | 8 | **Real iPhone, help steps.** Tap "Choose what Hale can read" (`connectedData.help`) and follow the four steps exactly as written, in EN, AZ and JA. Write down the iOS version and the real taps | The page has the same title and four steps: "Open the Health app.", "Tap your picture or initials at the top.", "Tap Apps, then Hale.", "Turn items on or off." Every step matches the phone, and the last one reaches the switches for steps and sleep. **A step that doesn't match: Fail** (the text must change). Back goes to "Connected data", with VoiceOver's focus on the row | |
 | 9 | **Health information off.** Me → "Health information for your score" → "Turn off". Look at the card with "Profile" | No "Connected data" row. Turn health on again: the row is back | |
 | 10 | Connected, turn on airplane mode, close the app and open the page. A build without a server; then, signed in, a backend build | Without a server: the rows as before. Signed in: "This setting couldn't be loaded." (`me.privacy.loadError`) with "Try again" and no rows, never "No data found"; once online, "Try again" brings the rows | |
-| 11 | "Delete my health information" (made-up data only), agree to health information again, connect again if the page asks, and open the page | Steps and Sleep say "Nothing has arrived yet." (`connectedData.nothingYet`) until there is newer data, not "No data found for the last 30 days." | |
+| 11 | "Delete my health information" (made-up data only), agree to health information again, connect again if the page asks, and open the page | Without newer data, Steps and Sleep say "Nothing has arrived yet." (`connectedData.nothingYet`), not "No data found for the last 30 days." This holds only while the deletion is within the last 30 days, today included. Later, still without newer data, it is "No data found for the last 30 days." again (unit test) | |
 | 12 | AZ, then JA, at 200% on 360 x 800: the page not connected, connected, with an item off (Android), and the help page (iPhone) | Nothing cut off or overlapping, no break inside a word, the page scrolls to its last line. "Health Connect tətbiqində bağlıdır" wraps between words | |
 | 13 | TalkBack or VoiceOver, connected | Starts on the title. One element for each row: "Steps, latest data today" (`connectedData.latestA11y`). The arrows in the text about deleting aren't read as "arrow". After Back the focus is on the "Connected data" row in Me | |
 

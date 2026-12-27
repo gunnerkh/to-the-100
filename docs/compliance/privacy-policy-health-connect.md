@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft 0.6, 27 Dec 2026 (0.5 and 0.4: earlier the same day; 0.3 and 0.2: 1 Dec 2026; 0.1: 29 Nov 2026). **Not legal advice.** For the founder and counsel (EU/UK, Japan, Azerbaijan, US) to review before it is published. Placeholders in `{braces}` stay until the founder decides them |
-| Copy for lawyers | [Attachment B](lawyer-attachment-b-health-connect-privacy-text.md), updated 27 December 2026. Send that one, not this page. **It has the older wording of draft 0.4:** before anyone outside the team gets the app, the lawyers must see 0.6 |
+| Status | Draft 0.7, 28 Dec 2026 (0.6, 0.5 and 0.4: 27 Dec 2026; 0.3 and 0.2: 1 Dec 2026; 0.1: 29 Nov 2026). **Not legal advice.** For the founder and counsel (EU/UK, Japan, Azerbaijan, US) to review before it is published. Placeholders in `{braces}` stay until the founder decides them |
+| Copy for lawyers | [Attachment B](lawyer-attachment-b-health-connect-privacy-text.md), updated 27 December 2026. Send that one, not this page. **It has the older wording of draft 0.4:** before anyone outside the team gets the app, the lawyers must see 0.7 |
+| Changes in 0.7 | Three sentences about "Delete my health information" are now true as built (text list, rows 47b, 47c and 49). (1) The server part can also fail online, and is then tried again. (2) Other phones follow only after the servers have deleted. (3) After a deletion the app **uses** only newer data. It said "reads", but the app can also get older steps and sleep from Health Connect, and drops them (`healthImportFloor.ts`). Also: weight is used to check a typed weight for typing mistakes (row 9), so "We use this data only…" now says "only for the reasons above" (row 14). A new use must be named in the list first |
 | Changes in 0.6 | (1) Section 3 is rewritten in plainer words, line by line the same as the [page that Health Connect opens](../localisation/step2-health-connect-page-strings.md). Each part shows only in builds where it is true. (2) The name is Hale. (3) The promise that past scores stay is gone: recent scores may change. (4) Blood pressure follows the [storage rule of 27 Dec](rulings-2026-12-27.md): the numbers stay on the phone that read them; the account gets the time, the answer and the source. (5) A saved weight, and how to delete a weight or a blood pressure reading, are in. (6) VO2 max and mindfulness are out: "Coming soon" (decision 71). (7) Sharing is out until F10, and steps can't be shared. (8) "Two-step sign-in" shows only when it is on for everyone; "access logs" is out until Hirao confirms them |
 | Changes in 0.5 | (1) "Stop reading one item": no switch in our app in Version 1. (2) Workouts, weight and height (2a) written out: planned, not read today. (3) "The last 30 days" is now "at most the last 31 days", as in attachment B. (4) "On your phone" and "On our servers" no longer say that daily totals such as steps are saved: they aren't (Hirao, 27 Dec). Attachment B itself doesn't change now: it marks daily totals as "planned". The lawyers hear of (1), (2) and (4) in the [later addition](lawyer-later-addition-draft-2026-12-27.md). Reasons: [rulings of 27 Dec](rulings-2026-12-27.md) |
 | Changes in 0.4 | RF-210 part S: the sleep times the user confirms in the check-in are saved to the account. These times are the user's own answers: the app asks only when Health Connect has no sleep for that night, and suggests fixed times |
@@ -60,7 +61,7 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 > - **Steps:** how many steps you take each day. For your "Activity" area.
 > - **Sleep:** when you slept, with the sleep stages if they were recorded. We use this to work out how long you slept. For your "Sleep" area.
 > - `[workouts]` **Workouts** (called "Exercise" in Health Connect): the start, the end, the kind of exercise and the app it came from. We work out your active minutes and your days with strength exercise. For your "Activity" and "Fitness and strength" areas. We don't use titles, notes, routes, distance or calories.
-> - `[weight]` **Weight:** your last weight of each day. For your "Body" area, and to choose suggestions that suit you.
+> - `[weight]` **Weight:** your last weight of each day. For your "Body" area, to choose suggestions that suit you, and to check a weight you type for typing mistakes.
 > - `[height]` **Height:** your latest height, to fill in your profile. We save it only if you accept it. For your "Body" area.
 > - `[blood pressure]` **Blood pressure:** your readings and when they were taken. For your "Health numbers" area. We ask you if a reading is in the target range your doctor gave you. Your score uses your answer, not the numbers. We don't check the numbers or warn you about them.
 >
@@ -68,7 +69,7 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 >
 > We read at most the last 31 days, and only while you're using Hale. We only read. We never add or change anything in Health Connect.
 >
-> We use this data only to show it to you in Hale, and for your habits score, your weekly focus and your suggestions.
+> We use this data only for the reasons above, to show it to you in Hale, and for your habits score, your weekly focus and your suggestions.
 >
 > The score is about habits. It's not a medical test. It doesn't diagnose anything or predict your health. If you have questions about your health, talk to your doctor.
 >
@@ -104,12 +105,13 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 > - `[weight]` **Delete a weight:** if you delete a weight in Health Connect, we delete our copy the next time we read your weights, if we can still read that day. You can also delete it in Hale, under Me → Profile.
 > - `[blood pressure]` **Delete a blood pressure reading:** if you delete it in Health Connect, we delete our copy and your answer the next time we read your blood pressure, if we can still read that day. You can also delete it in Hale.
 > - **Keep a copy first:** before you delete your data in Hale, you can save a copy. Go to Me → Privacy and data → Export my data.
-> - **Delete your health information:** in Hale, go to Me → Privacy and data → Delete my health information. The app first shows you what is deleted and what stays. `[phone only]` It is deleted from this phone straight away. `[account]` It is deleted from this phone and our servers straight away, and from backup copies within 30 days. If this phone is offline, our servers delete it the next time you open Hale here, signed in and with an internet connection. Your other phones delete it the next time you open Hale there, signed in and with an internet connection. `[all]` We keep a record of what you agreed to and turned off, to show that we followed your choices. Your health data isn't in it.
-> - After you delete your health information, Hale doesn't bring back the days you deleted. If health information is still on, it reads only new data. Steps start again with the next full day, at midnight. To stop that, turn off health information first. `[height]` Your latest height is the one exception: it can be from before you deleted your health information. We save it only if you accept it.
+> - **Delete your health information:** in Hale, go to Me → Privacy and data → Delete my health information. The app first shows you what is deleted and what stays. `[phone only]` It is deleted from this phone straight away. `[account]` It is deleted from this phone and our servers straight away, and from backup copies within 30 days. If our servers can't delete it straight away, for example because this phone is offline, Hale tries again each time you open it here, signed in and with an internet connection, until it's deleted. Once it's deleted from our servers, your other phones delete it too, the next time you open Hale there, signed in, and it can reach our servers. `[all]` We keep a record of what you agreed to and turned off, to show that we followed your choices. Your health data isn't in it.
+> - After you delete your health information, Hale doesn't bring back the days you deleted. If health information is still on, it uses only data from after you deleted. When Hale reads from Health Connect, it can also get older data, but it doesn't show, use or save it. Steps start again with the next full day, at midnight. To stop that, turn off health information first. `[height]` Your latest height is the one exception: it can be from before you deleted your health information. We save it only if you accept it.
 > - `[phone only]` **Delete everything:** in Hale, go to Me → Privacy and data → Delete my account. Everything Hale has saved on this phone is deleted.
 > - `[account]` **Delete your account:** in Hale, go to Me → Privacy and data → Delete my account. Everything is deleted from this phone and our servers straight away, and from backup copies within 30 days. For 30 days, we keep a note about the deletion, so that we can finish it and answer questions. It has your account's ID and technical details, such as dates and error codes. Your health data isn't in it.
 > - If you delete the app from your phone, everything it saved on the phone is deleted too. `[account]` Your account stays. To delete it, do that in Hale first.
-> - None of this deletes anything in Health Connect. You can delete that data in Health Connect itself.>
+> - None of this deletes anything in Health Connect. You can delete that data in Health Connect itself.
+>
 > **How we protect it**
 >
 > What we save on your phone is encrypted. `[account]` What we save in your account is encrypted on the way to our servers and on our servers. `[account, when switched on]` The people who run our servers sign in with an extra security step.
@@ -149,7 +151,7 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 
 ### 3.2 Translations
 
-AZ and JA versions are written by Seima from the [text list](../localisation/step2-health-connect-page-strings.md), checked by Dr. Fatima, then by the native reviewers and counsel in each market (Japan: APPI wording for the purposes of use; Azerbaijan: language requirement, lawyer question 15). Area names are in quotes and must match the glossary. Row and screen names must match the in-app keys word for word. All three versions carry the same version number. **Seima (0.6):** the whole text is new.
+AZ and JA versions are written by Seima from the [text list](../localisation/step2-health-connect-page-strings.md), checked by Dr. Fatima, then by the native reviewers and counsel in each market (Japan: APPI wording for the purposes of use; Azerbaijan: language requirement, lawyer question 15). Area names are in quotes and must match the glossary. Row and screen names must match the in-app keys word for word. All three versions carry the same version number. **Seima (0.6):** the whole text is new. **(0.7):** rows 9, 14, 47b, 47c and 49 again.
 
 ## 4. How it appears in the app (summary; the screen spec is permissions 3.3)
 

@@ -15,7 +15,7 @@
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | **Done 27 Dec:** the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first. **Open:** row 2 AZ, changed after the check | Dr. Fatima | Sending |
+| 1 | **Done 27 Dec:** the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first. Row 2 AZ was changed after the check and approved the same day. Rows 9, 14, 47b, 47c and 49, new on 28 Dec because the English changed, were approved on 28 Dec. Nothing is open | Dr. Fatima | Sending |
 | 2 | The page is built and merged, so each row is the text in the app | Sulaman, then Kataoka | Sending |
 | 3 | Row 8: the word Health Connect itself shows for "Exercise", on a real phone in each language | Malik or Sulaman | Row 8 |
 | 4 | Founder sends it, **together with** [the page's text file](step2-health-connect-page-strings.md) | Founder | Answers |
