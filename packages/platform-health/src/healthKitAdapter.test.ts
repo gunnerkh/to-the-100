@@ -189,6 +189,10 @@ describe('createHealthKitAdapter workouts and weight', () => {
     expect(await createHealthKitAdapter(openAppSettings).readWorkouts(range)).toMatchObject([{ minutes: 90, kind: 'sport' }])
   })
 
+  it('never says whether weights may be read: Apple hides it', async () => {
+    expect(await createHealthKitAdapter(openAppSettings).canReadWeights()).toBeNull()
+  })
+
   describe('recordings on 2 November, in minutes after 08:00', () => {
     const at = (minute: number) => new Date(2026, 10, 2, 8, minute)
     const sample = (activityType: number, start: number, end: number, app: string, minutes = end - start, events?: { type: number; startDate: Date; endDate: Date }[]) => ({

@@ -202,6 +202,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const sourceName = (id: SourceId) =>
     id === 'health' ? t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect') : t(sourceKeys[id])
 
+  const sources = sourcesFor(pillarId, areaAnswers)
+
   const levelLine = (() => {
     if (!pillar || state === 'scoreOff') return null
     if (savedLineKey) return t('pillar.detail.savedNotMeasured')
@@ -302,7 +304,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
                 isSavedNotMeasured={savedLineKey !== null}
                 area={area}
                 parts={parts}
-                sources={joinList(sourcesFor(pillarId).map(sourceName), language)}
+                sources={sources.length === 0 ? null : joinList(sources.map(sourceName), language)}
                 hidePoints={pillarId === 'body' && answers.profile.hideWeight}
                 wheelchair={answers.profile.wheelchair === true}
                 quitPlan={quitPlan}

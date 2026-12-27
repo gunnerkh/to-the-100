@@ -63,13 +63,15 @@ const ProfileCards = ({ onBack, onOpen }: ProfileScreenProps) => {
     }, []),
   )
 
-  // The latest one that still counts (profile 2): the number, or with weights hidden when it was added.
+  // The latest one that still counts (profile 2): the number, or with weights hidden when it was added. The person didn't
+  // add one from the health app, so that shows its date alone (6.1).
   const measureValue = (kind: ListedMeasure, { current, today }: MeasureList): string | null => {
     if (current === null) return null
     const unit = measureUnitFor(kind, units)
     if (!hideWeight) return measureText(t, typedFrom(current.value, unit, i18n.language), unit, i18n.language)
     if (current.day === null) return t('profile.weights.fromSetup')
-    return t('pillar.body.bmi.statusHidden', { date: measureDay(current.day, today, localeFor(i18n.language, services.region)) })
+    const date = measureDay(current.day, today, localeFor(i18n.language, services.region))
+    return current.isFromHealthApp ? date : t('pillar.body.bmi.statusHidden', { date })
   }
 
   // At once, both ways, with no question. Taps are saved in order; the last one decides what shows.

@@ -39,7 +39,7 @@
 | Health information off, paused or never answered | Cards 2 and 3 and Wheelchair are left out. Birth year, sex and height stay. No line about it: Privacy and data on Me is the place to turn it on |
 | Not saved | The old value stays; "That wasn't saved. Try again." (`common.saveError`) on the screen where it happened, read aloud |
 | Offline | Works the same |
-| A value from the phone's health app (step 2) | Out of step 1 |
+| The latest weight is from the phone's health app (2i) | The number; hidden: the date alone (6.1) |
 
 After each change the score and the low-BMI rule for Body ideas are worked out again at once (ruling 3.2). Nothing on Profile says that the score moved.
 
@@ -119,12 +119,13 @@ Weight opens a list, newest first, with primary **"Add weight"** (`/add/weight`)
 - No change since last time, no arrow, no chart, no colour (ruling 3.5).
 - **Delete window:** title "Delete this weight?"; the weight and its date on one line, so the person sees which one goes (hidden: the date only; not copied yet: "From setup" in place of the date); the signed text; **primary "Keep it", then outline "Delete"**, as in Health numbers (ruling 3.5).
 - After: "Weight deleted." (signed), above "Add weight" and never over it; from 150% text, where the button scrolls, above the phone's own bar (Halimat, 27 Dec 2026). If it fails: the signed line in the window, and the window stays open.
-- **A weight from the phone's health app** (step 2, not built yet; [ruling 5 of 27 Dec](../compliance/rulings-2026-12-27.md#5-a-weight-from-the-health-app-that-counts-for-90-days), which replaces "You can delete it there"): only the latest one is kept, so usually one row is like this. For a short time an older one can stand next to it (ruling 5, condition 2): then both rows show the text, each with its own "Delete". [Pictures 9 and 10](step2-2026-12-27/connected-2.html). Both texts are signed, for both phones. They never name the health app, because after a change of phone the name could be wrong.
+- **A weight from the phone's health app** (step 2, built 28 Dec 2026; [ruling 5 of 27 Dec](../compliance/rulings-2026-12-27.md#5-a-weight-from-the-health-app-that-counts-for-90-days), which replaces "You can delete it there"): only the latest one is kept, so usually one row is like this. For a short time an older one can stand next to it (ruling 5, condition 2): then both rows show the text, each with its own "Delete". [Pictures 9 and 10](step2-2026-12-27/connected-2.html). Both texts are signed, for both phones. They never name the health app, because after a change of phone the name could be wrong.
   - **Row:** number, date and "Delete" as in the others (hidden: the date only). Under them, **inside the same row** and over its full width, secondary text: **"This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too."** (`profile.weights.fromHealthApp`). In the row and not under the list, because "this weight" would be unclear with several weights. No icon or colour. It also shows with weights hidden.
   - **Window:** the title and the line with weight and date as above, then one text in place of the usual one: **"This deletes the weight in this app, on all your phones. It isn't deleted from the health app it came from. The app won't copy a weight from that day again, but you can type one. Your score will be worked out again without the deleted weight."** (`profile.weights.deleteBodyHealthApp`). The score sentence isn't there twice.
   - **Screen reader:** number, date and this text are one element, read before "Delete".
   - **Deleted here:** no weight from the health app for that day is copied again, a corrected one included. A typed one for that day stays possible, and other days still arrive.
   - **Deleted in the health app:** when the app can tell (ruling 5, condition 4), the row goes by itself, without a message. Otherwise it stays, as the text says.
+  - The rest is in 6.1.
 - Waist: the same screen with "waist measurement" and "Add waist measurement".
 - **The weight from setup** (27 Dec 2026, corrects the first version: it is no longer only on the phone where it was typed). With the health agreement it is copied to the account once, as a weight dated the day setup was finished ([setup answers, 6](../architecture/rf210-answers-sync.md#6-texts)).
   - **Copied:** it is a weight like the others. It shows its date, the same on every phone. Nothing in the data says it came from setup, and nothing has to.
@@ -133,6 +134,39 @@ Weight opens a list, newest first, with primary **"Add weight"** (`/add/weight`)
   - **Deleted before the copy, it is never copied afterwards**, also when the copy is running at that moment or the agreement is given again. Deleted after it, it goes from the account, also from a screen that still said "From setup".
   - Deleting another weight leaves it alone.
 - **Two phones:** every weight and waist in the account, the one from setup too, is deleted on the person's other phones. The app says nothing about other phones.
+
+### 6.1 A weight from the health app: order, other places, large text (2i, 28 Dec 2026)
+
+Pictures: [weights.html](step2-2026-12-27/weights.html). No new component and no new text.
+
+| What | Rule |
+|---|---|
+| Order | By date with all the others, newest first. **Same day: the typed one first** (or the one from setup), then the one from the health app, because the typed one counts in the score. Both rows stay |
+| Number | As the others: in the person's unit, at most one decimal |
+| Profile, row "Weight" | The first in this order that still counts, whatever its source: "72.4 kg". Where it came from is said in the list only |
+| The same row, weights hidden | From the health app: **the date alone**, "27 December", with the year when it isn't this one. Not "Added": the person didn't add it. Typed: "Added {date}", as before |
+| Older than 90 days | The Profile row shows "—" if no other weight counts. The weight stays in the list with its text and "Delete" (ruling 5, condition 7) |
+| Body page | "Weight and height" is measured, as with a typed weight. The page shows no weight and no date today, and this change adds none. If the status line of [area detail 9.8](pillar-detail.md#98-body-body-6) is built later: the same rule as the Profile row, so never "added" for this weight |
+| Body page, "From your answers" | **Left out when the weight that counts is from the health app:** it isn't an answer, and the app doesn't know which app it came from. So no "From Apple Health" either |
+| The older one goes by itself | When its number is emptied (ruling 5, condition 2) its row disappears, without a message |
+| Focus when any row goes without a window (also a typed one, after a sync) | **The app doesn't move the screen reader's focus:** if it was on that row, the phone itself puts it on something nearby. A jump to the title would interrupt someone who is reading another row (Halimat, 28 Dec 2026) |
+| Its window is open at that moment | The window stays. "Delete" then ends as usual, with "Weight deleted.", never with an error |
+| Two of them, the newer deleted | The older one is the latest now, in Profile and in the score, if it still counts |
+| The last weight deleted | "Weight deleted.", the focus on the title, "Not added yet" and "Add weight". Profile: "—". Body: without a waist "—", never 0; with one, it counts from the waist alone. A weight from another day can still arrive from the health app and then shows here, without a message |
+
+**Screen reader**
+
+| Element | Reads |
+|---|---|
+| Row | "72.4 kg, Sunday 27 December. This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too." Hidden: from the date on |
+| Delete | The labels of section 4, unchanged: "Delete 72.4 kg, Sunday 27 December, button"; hidden: "Delete weight from Sunday 27 December, button" |
+| Profile row, hidden | "Weight, 27 December, button" |
+
+On the screen the text stands under "Delete", but it is heard before it, so the person knows about the health app before the button.
+
+**Very large text (from 150%):** one column in each row: number, date, the text, then "Delete" at the start of the line, so here too it comes after what it is about. The window scrolls inside itself, with "Keep it" and "Delete" stacked below the text; nothing is shortened.
+
+**Small touches** (Halimat, 28 Dec 2026, after the simulator pictures; built the same day, not yet seen on a simulator): in Japanese the weekday stays in one piece (「土曜日」, not 「土 / 曜日」), in the row and in the window, for drawing only. From 150% text there are 4 pt between the date and the text, as at the normal size.
 
 ## 7. Tobacco and alcohol (approved by Dr. Fatima, ruling 5)
 
@@ -239,7 +273,7 @@ What the person sees in that time:
 
 `onboarding.profile.birthYear`, `.height`, `.weight` and `.hideWeight` on their own are text keys, so they can't be test IDs: hence `.group` and `.switch`.
 
-**Profile.** Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, `me.profile.loading` while the answers are read, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry screen `profile.edit.<field>` with `.back` and `.error`; birth year and height also `.field`, `.save`, `.clear`, and `profile.edit.height.field.inches`; sex `profile.edit.sex.answer.female`, `.male`, `.preferNotToSay`; wheelchair `profile.edit.wheelchair.answer.yes`, `.no`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). Switch line `me.profile.hideWeight.error`. List `me.weights`, `.back`, `.empty`, `.add`, `.row<n>`, `.row<n>.delete`, `.footer`; window `me.weights.delete`, its line `me.weights.delete.detail` and `.delete.error`, buttons `me.weights.keep`, `me.weights.confirm`; waists the same with `me.waists`. Alcohol `me.alcohol`, `.title`, `.back`, `.whyWeAsk`, `.answer.yes`, `.answer.noOrRarely`, `.caution`, `.message`. Tobacco `me.tobacco` with `.back`, `.save`, `.error`, and the IDs of setup's question under it (`.answer.<answer>`, `.stopped.<time>`, `.type.<product>`, `.perDay.increase`, `.smokeAtHome.yes`); with a plan running also `.openPlan` and `.newDate`.
+**Profile.** Me row `tabs.me.profile`. Screen `me.profile`, `me.profile.back`, `me.profile.loading` while the answers are read, rows `me.profile.birthYear`, `.sex`, `.height`, `.wheelchair`, `.weight`, `.waist`, `.hideWeight`, `.tobacco`, `.alcohol`. Entry screen `profile.edit.<field>` with `.back` and `.error`; birth year and height also `.field`, `.save`, `.clear`, and `profile.edit.height.field.inches`; sex `profile.edit.sex.answer.female`, `.male`, `.preferNotToSay`; wheelchair `profile.edit.wheelchair.answer.yes`, `.no`. Check `valueCheck.window`, `valueCheck.window.confirm`, `valueCheck.window.change`; age `ageCheck.window`, `ageCheck.window.yes`, `ageCheck.window.no` (`valueCheck.confirm` and `.change` are text keys, and a test ID may never equal one). Switch line `me.profile.hideWeight.error`. List `me.weights`, `.back`, `.empty`, `.add`, `.row<n>`, `.row<n>.delete`, `.row<n>.fromHealthApp` (the text of 6), `.footer`; window `me.weights.delete`, its line `me.weights.delete.detail` and `.delete.error`, buttons `me.weights.keep`, `me.weights.confirm`; waists the same with `me.waists`. Alcohol `me.alcohol`, `.title`, `.back`, `.whyWeAsk`, `.answer.yes`, `.answer.noOrRarely`, `.caution`, `.message`. Tobacco `me.tobacco` with `.back`, `.save`, `.error`, and the IDs of setup's question under it (`.answer.<answer>`, `.stopped.<time>`, `.type.<product>`, `.perDay.increase`, `.smokeAtHome.yes`); with a plan running also `.openPlan` and `.newDate`.
 
 ## 9. Tests (Malik)
 
@@ -259,4 +293,8 @@ What the person sees in that time:
 11c. Setup, weight 250, "Change it", 72, "Looks right": the next page, no question.
 11d. Quit plan finished with an exact date 3 months ago: open Tobacco, "Save": the same date and points. Change only the home answer: the same date. Choose "1 to 5 years ago": the date is gone.
 11e. Hide on: meal photos still work.
+11h. Health app 72.4 kg yesterday and 72.8 kg four days ago, 73 kg typed in November: three rows in this order, the text in the first two only, Profile "72.4 kg". Delete the first: Profile "72.8 kg", and a new reading of the health app doesn't bring yesterday back.
+11i. A typed and a health app weight on the same day: the typed one first, and Profile shows its number.
+11j. Hide on, newest weight from the health app: Profile shows the date without "Added"; the list and the window show dates and texts but no number, also for VoiceOver.
+11k. Only a health app weight, deleted: "Not added yet", Profile "—", Body "—" without a waist. With the weight still there: no "From your answers" on the Body page.
 12. 195% text, 390 x 844 and 360 x 800, three languages, light and dark: nothing cut, both window buttons reachable.

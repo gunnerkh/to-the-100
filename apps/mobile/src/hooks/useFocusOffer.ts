@@ -50,8 +50,8 @@ export const useFocusOffer = (forWeekStart?: string): FocusOffer => {
   const scored = score.status === 'ready' ? score.input : undefined
   // Null while health isn't on, or the saved weights and setup's date are loading or can't be read: then no weight is
   // used, not even the one from setup, and the protection counts as on (Dr. Fatima, 26 Dec 2026).
-  const periodic = isHealthOn && checkInStatus === 'ready' && weekly?.status === 'ready' ? weekly.data.periodic : null
-  const lowBmi = periodic === null || hasLowWeight(answers, { periodic, setupDay, now: services.now() })
+  const saved = isHealthOn && checkInStatus === 'ready' && weekly?.status === 'ready' ? weekly.data : null
+  const lowBmi = saved === null || hasLowWeight(answers, { periodic: saved.periodic, healthWeights: saved.healthWeights, setupDay, now: services.now() })
   const tobaccoStatus = scored ? (scored.tobacco?.status ?? null) : onboardingTobaccoStatus(answers.tobacco)
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
   const recentDays = focusDays?.recentDays

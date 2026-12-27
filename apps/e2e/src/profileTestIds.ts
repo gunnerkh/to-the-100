@@ -18,6 +18,7 @@ export const profileTestIds: readonly string[] = [
   ...['me.weights', 'me.waists'].flatMap((list) =>
     ['', '.back', '.empty', '.add', '.row0', '.row0.delete', '.row1', '.delete', '.delete.detail', '.delete.error', '.keep', '.confirm'].map((part) => `${list}${part}`),
   ),
+  'me.weights.row0.fromHealthApp',
   ...['', '.title', '.back', '.whyWeAsk', '.answer.yes', '.answer.noOrRarely', '.caution', '.message'].map((part) => `me.alcohol${part}`),
   ...['birthYear', 'height'].flatMap((field) => ['', '.back', '.field', '.save', '.clear', '.error'].map((part) => `profile.edit.${field}${part}`)),
   'profile.edit.height.field.inches',

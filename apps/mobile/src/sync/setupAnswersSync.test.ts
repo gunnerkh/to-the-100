@@ -180,7 +180,7 @@ describe('the one-time copy', () => {
       const periodic = rows.map((row) => toPeriodicAnswerInput(row, '2026-12-26'))
       const context = { now: now(), country: 'GB', dateKeys: checkInHistoryFor('2026-12-26'), health: null, setupDay, weekly: { weeks: [], periodic, healthWeights: [], heightCm } }
       const score = calculateScore(checkInScoringInputFor(answers, [], context))
-      return { score: score.score, body: score.pillars.find(({ id }) => id === 'body'), isLow: hasLowWeight(answers, { periodic: rows, setupDay, now: now() }) }
+      return { score: score.score, body: score.pillars.find(({ id }) => id === 'body'), isLow: hasLowWeight(answers, { periodic: rows, healthWeights: [], setupDay, now: now() }) }
     }
     const before = await effects()
     expect(before).toMatchObject({ body: { measured: true }, isLow })

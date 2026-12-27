@@ -819,6 +819,10 @@ export const az: TranslationResource = {
       deleteSetupHiddenA11y: 'Silin: çəki, başlanğıcda əlavə olunub',
       deleteTitle: 'Bu çəki silinsin?',
       deleteBody: 'Balınız onsuz yenidən hesablanacaq.',
+      // Step 2 (2i), signed: never the health app's name (rulings of 27 Dec 2026, section 5).
+      fromHealthApp: 'Bu çəki başqa bir sağlamlıq tətbiqindən gəlib. Onu orada silsəniz, burada qala bilər. Onu burada da silə bilərsiniz.',
+      deleteBodyHealthApp:
+        'Bu çəki bütün telefonlarınızda bu tətbiqdən silinəcək. Gəldiyi sağlamlıq tətbiqindən isə silinmir. Bu tətbiq həmin günə aid çəkini bir daha köçürməyəcək, amma onu özünüz yaza bilərsiniz. Balınız silinən çəki olmadan yenidən hesablanacaq.',
       keep: 'Qalsın',
       delete: 'Silin',
       deleted: 'Çəki silindi.',

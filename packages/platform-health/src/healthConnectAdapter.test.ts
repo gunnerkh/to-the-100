@@ -313,6 +313,15 @@ describe('createHealthConnectAdapter workouts and weight', () => {
     expect(await createHealthConnectAdapter().readWorkouts(range, at(0))).toMatchObject([{ start: at(0), minutes: 60, kind: 'walking', sourceIds: ['watch'] }])
   })
 
+  it.each([
+    ['allowed', [{ accessType: 'read', recordType: 'Weight' }], true],
+    ['only steps, or only writing', [readSteps, { accessType: 'write', recordType: 'Weight' }], false],
+  ])('says whether weights may be read, without asking: %s', async (_, granted, expected) => {
+    healthConnect.getGrantedPermissions.mockResolvedValue(granted)
+    expect(await createHealthConnectAdapter().canReadWeights()).toBe(expected)
+    expect(healthConnect.requestPermission).not.toHaveBeenCalled()
+  })
+
   it('keeps the last weight of a day in kilograms', async () => {
     healthConnect.readRecords.mockResolvedValue({
       records: [

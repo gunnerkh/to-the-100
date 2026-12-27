@@ -17,6 +17,8 @@ type HealthOnReturnOptions = {
   healthCheckCount: number
   today: string
   onRead: (report: HealthCoverageReport) => void
+  // Reads the health app's weight too, once per return.
+  readWeight: () => void
 }
 
 type Return = { loadsStarted: number; healthCheckCount: number }
@@ -64,6 +66,7 @@ export const useHealthOnReturn = (options: HealthOnReturnOptions) => {
     const now = services.now()
     // The day has just changed: its own load is about to start.
     if (checkInDayFor(now) !== today) return
+    latest.current.readWeight()
     const read = (lastRead.current += 1)
     const isCurrent = () => read === lastRead.current && loadsStarted.current === returned.loadsStarted
     readHealthCoverageReport(services.healthAdapter, { timeZone: services.timeZone, now }).then(

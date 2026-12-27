@@ -1,6 +1,7 @@
 import type { Migration } from '../types'
 import {
   foodDayMarkStatements,
+  healthDailyStatements,
   healthNumbersSavedAtStatements,
   healthNumbersStatements,
   migration10Statements,
@@ -535,5 +536,15 @@ export const migrations: readonly Migration[] = [
     // of the row: the health erase deletes it. Never exported. Rollback: none on the phone (migrations only move forward); an
     // older build refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: ['ALTER TABLE sync_outbox ADD COLUMN original_stamp TEXT', ...sleepClearedStatements()],
+  },
+  {
+    version: 23,
+    name: 'create_health_daily',
+    // The latest weight from Apple Health or Health Connect (architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5): the
+    // local copy of the server's health_daily, its weight columns only. Health data: the health erase deletes it, the
+    // export has the days with a weight, every wipe deletes it with the database. Starts empty, nothing is queued.
+    // Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer database and
+    // keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: healthDailyStatements(),
   },
 ]

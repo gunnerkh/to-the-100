@@ -10,6 +10,7 @@ import {
   type FoodDaySyncRecord,
   type HealthNumberSettingsRepository,
   type HealthNumbersRepository,
+  type HealthWeightRepository,
   type ProfileRepository,
   type ReviewDaysRepository,
   type ScoreSnapshotRepository,
@@ -25,6 +26,7 @@ import {
   setupAnswerChoices,
   syncTables,
   toFocusDaySyncRecord,
+  toHealthDailySyncRecord,
   toHealthNumberSettingsSyncRecord,
   toHealthNumberSyncRecord,
   toProfileSyncRecord,
@@ -237,7 +239,7 @@ const reviewDaysLocalTable = (repository: ReviewDaysRepository): LocalSyncTable 
 /**
  * The tables this app keeps locally: the consent market, consents, check-ins, food days, the weekly review tables
  * (not its local state), the tobacco row (the quit plan), the profile, the health numbers, the daily
- * score, the setup answers and the review days.
+ * score, the setup answers, the review days and the weight from the health app.
  */
 export const localSyncTables = ({
   userSettings,
@@ -253,6 +255,7 @@ export const localSyncTables = ({
   scoreSnapshots,
   setupAnswers,
   reviewDays,
+  healthWeights,
 }: {
   /** The consent market row; syncs without the health-data consent (platform-storage createUserSettingsRepository). */
   userSettings?: UserSettingsRepository
@@ -287,6 +290,8 @@ export const localSyncTables = ({
   setupAnswers?: SetupAnswersRepository
   /** The weekly review day (RF-210): a setting, natural key `{fromDay}`. */
   reviewDays?: ReviewDaysRepository
+  /** The weight from the health app (architecture 5.3.4, H4): a health table, natural key `{day}`, weight columns only. */
+  healthWeights?: HealthWeightRepository
 }): LocalSyncTables => ({
   ...(userSettings ? { user_settings: localSyncTable(userSettings, toUserSettingsSyncRecord) } : {}),
   ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
@@ -312,6 +317,7 @@ export const localSyncTables = ({
   ...(healthNumberSettings ? { health_number_settings: localSyncTable(healthNumberSettings, toHealthNumberSettingsSyncRecord) } : {}),
   ...(scoreSnapshots ? { score_snapshots: localSyncTable(scoreSnapshots, toScoreSnapshotSyncRecord) } : {}),
   ...(setupAnswers ? { setup_answers: setupAnswersLocalTable(setupAnswers) } : {}),
+  ...(healthWeights ? { health_daily: localSyncTable(healthWeights, toHealthDailySyncRecord) } : {}),
   ...(reviewDays ? { review_days: reviewDaysLocalTable(reviewDays) } : {}),
 })
 

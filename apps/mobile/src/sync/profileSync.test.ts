@@ -247,7 +247,7 @@ describe('screens read the pulled profile (RF-89)', () => {
     const weekly = createWeeklyReviewStore(
       {
         weeklyAnswers: sync.weeklyAnswers,
-        periodicAnswers: sync.periodicAnswers,
+        periodicAnswers: sync.periodicAnswers, healthWeights: sync.healthWeights,
         focus: sync.focus,
         state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
       },

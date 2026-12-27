@@ -6,7 +6,7 @@ import {
   type PeriodicAnswerType,
   type PillarId,
 } from '@tothe100/core-scoring'
-import type { PeriodicAnswer } from '@tothe100/platform-storage'
+import type { HealthWeight, PeriodicAnswer } from '@tothe100/platform-storage'
 import { bodyMassIndex, isLowBmiForIdeas } from './firstScore'
 import { daysBetween } from './homeState'
 import type { OnboardingAnswers } from './onboardingAnswers'
@@ -39,17 +39,24 @@ export const setupAnswerInputs = (answers: OnboardingAnswers, setupDay: string |
 type LowWeightSources = {
   /** Every answer of the weekly review on this phone, the newest weight included however old it is. */
   periodic: readonly DatedAnswer[]
+  /** The saved weight from the health app, however old. */
+  healthWeights: readonly HealthWeight[]
   setupDay: string | null
   now: Date
 }
 
-const lastKnownWeightKg = ({ profile }: OnboardingAnswers, { periodic, setupDay }: LowWeightSources): number | null => {
-  const typed = periodic
-    .filter(({ answerType }) => answerType === 'weight')
-    .reduce<DatedAnswer | null>((newest, entry) => (newest === null || entry.answeredOn > newest.answeredOn ? entry : newest), null)
-  if (typed === null) return profile.weightKg
-  const isSetupNewer = profile.weightKg !== null && setupDay !== null && setupDay > typed.answeredOn
-  return isSetupNewer ? profile.weightKg : typed.value
+const lastKnownWeightKg = ({ profile }: OnboardingAnswers, { periodic, healthWeights, setupDay }: LowWeightSources): number | null => {
+  // On the same day the typed weight wins (H4), so the health app's come last.
+  const dated = [
+    ...periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn, value }) => ({ day: answeredOn, kg: value })),
+    ...healthWeights,
+  ]
+  const newest = dated.reduce<HealthWeight | null>((known, entry) => (known === null || entry.day > known.day ? entry : known), null)
+  if (newest === null) return profile.weightKg
+  if (profile.weightKg === null || setupDay === null) return newest.kg
+  const isTyped = periodic.some(({ answerType, answeredOn }) => answerType === 'weight' && answeredOn === newest.day)
+  // Setup's weight was typed too: on its own day it wins over the health app's.
+  return setupDay > newest.day || (setupDay === newest.day && !isTyped) ? profile.weightKg : newest.kg
 }
 
 /**
@@ -72,13 +79,14 @@ const scoringTypes: Record<PeriodicAnswer['answerType'], { type: PeriodicAnswerT
   weight: { type: 'weight', pillar: 'body' },
 }
 
-type AnswerDays = { periodic: readonly DatedAnswer[]; setupDay: string | null }
+type AnswerDays = { periodic: readonly DatedAnswer[]; healthWeights: readonly HealthWeight[]; setupDay: string | null }
 
-// The day of the newest answer of each type, setup and the weekly review together.
-const newestDaysFor = (answers: OnboardingAnswers, { periodic, setupDay }: AnswerDays): Map<PeriodicAnswerType, string> => {
+// The day of the newest answer of each type, setup, the weekly review and the health app's weight together.
+const newestDaysFor = (answers: OnboardingAnswers, { periodic, healthWeights, setupDay }: AnswerDays): Map<PeriodicAnswerType, string> => {
   const typed = periodic.map(({ answerType, answeredOn }) => ({ type: scoringTypes[answerType].type, day: answeredOn }))
   const setup = setupDay === null ? [] : setupValues(answers).map(({ type }) => ({ type, day: setupDay }))
-  return [...typed, ...setup].reduce((days, { type, day }) => {
+  const measured = healthWeights.map(({ day }) => ({ type: scoringTypes.weight.type, day }))
+  return [...typed, ...measured, ...setup].reduce((days, { type, day }) => {
     const known = days.get(type)
     return known === undefined || day > known ? days.set(type, day) : days
   }, new Map<PeriodicAnswerType, string>())

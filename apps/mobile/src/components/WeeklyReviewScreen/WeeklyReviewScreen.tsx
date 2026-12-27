@@ -10,6 +10,7 @@ import type { LastWeeklyScore } from '../../homeState'
 import { measureText, measureUnitFor, unitLabelKeys, type TypedMeasure } from '../../measureUnits'
 import { checkMeasure, lastWeightFor, type MeasureCheck } from '../../measureCheck'
 import { addDays } from '../../checkInAnswers'
+import { canCalculateScore } from '../../onboardingFlow'
 import { nextReviewWeekday } from '../../reviewDays'
 import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
@@ -161,7 +162,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const [openedAtEraseCount] = useState(weekly.eraseCountNow)
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
-  const { answers, completedAt, services } = useOnboarding()
+  const { answers, completedAt, healthConsent, services } = useOnboarding()
   const { history: reviewDays } = useReviewDays()
   const isOffline = useIsOffline()
   const isScreenReaderOn = useScreenReaderEnabled()
@@ -189,6 +190,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       answersFor: checkIn.answersFor,
       mealLogFor: (day) => mealLogs?.forDay(day) ?? null,
       health: checkIn.health,
+      isHealthOn: canCalculateScore(healthConsent),
       result,
       // Home's comparison (rows 7 and 8), read with the score above; the screen waited for it.
       lastWeeklyScore: weeklyScoreFor(checkIn.lastWeeklyScore, result),
@@ -295,7 +297,13 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   const commitMeasure = (kind: 'weight' | 'waist', { typed, metric, typedAtEraseCount, isUnitCorrection }: CommittedMeasure) => {
     const periodic = isUnitCorrection ? weekly.data.periodic.filter(({ answeredOn }) => answeredOn !== today) : weekly.data.periodic
-    const lastWeight = lastWeightFor(today, { periodic, setupWeightKg: answers.profile.weightKg, completedAt })
+    const lastWeight = lastWeightFor(today, {
+      periodic,
+      setupWeightKg: answers.profile.weightKg,
+      completedAt,
+      healthWeights: weekly.data.healthWeights,
+      isHealthOn: canCalculateScore(healthConsent),
+    })
     const measure = { kind, typed, check: checkMeasure(kind, metric, lastWeight), typedAtEraseCount }
     if (measure.check.outcome === 'save') void saveMeasure(measure)
     else openMeasure.current = measure

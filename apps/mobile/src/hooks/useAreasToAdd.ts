@@ -4,6 +4,7 @@ import { areasToAdd, suggestedItem, withItemPutOff, type AreaItem, type AreaItem
 import type { MeasureKind } from '../consts'
 import { checkMeasure, lastWeightFor } from '../measureCheck'
 import type { AlcoholAnswer, TobaccoAnswers } from '../onboardingAnswers'
+import { canCalculateScore } from '../onboardingFlow'
 import { purposeAnswer } from '../weeklyReview'
 import { useAreaAnswers, type StoredAreaAnswers } from './useAreaAnswers'
 import { useCheckIn } from './useCheckIn'
@@ -49,7 +50,7 @@ export type AreasToAdd = {
 // Areas to add (home-and-pillars, "Areas to add: build spec"): what is missing, "Not now", and saving one answer in the
 // same place as setup and the weekly review do.
 export const useAreasToAdd = (): AreasToAdd => {
-  const { answers, completedAt, healthLink, saveAnswer, editProfile, services } = useOnboarding()
+  const { answers, completedAt, healthConsent, healthLink, saveAnswer, editProfile, services } = useOnboarding()
   const { score } = useCheckIn()
   const { status: weeklyStatus, data, answerWeek, eraseCountNow, savePeriodic, updateState } = useWeeklyReview()
   const { saveFirstAnswer } = useQuitPlan()
@@ -71,17 +72,18 @@ export const useAreasToAdd = (): AreasToAdd => {
 
   const putOff = useCallback((id: AreaItemId) => updateState((state) => withItemPutOff(state, id, todayNow())), [todayNow, updateState])
 
-  const { periodic } = data
+  const { periodic, healthWeights } = data
+  const isHealthOn = canCalculateScore(healthConsent)
   const saveMeasure = useCallback(
     async (kind: MeasureKind, typed: number, { isConfirmed = false, typedAtEraseCount }: SaveMeasureOptions = {}): Promise<SaveMeasureResult> => {
       const day = todayNow()
-      const { value, outcome } = checkMeasure(kind, typed, lastWeightFor(day, { periodic, setupWeightKg: weightKg, completedAt }))
+      const { value, outcome } = checkMeasure(kind, typed, lastWeightFor(day, { periodic, setupWeightKg: weightKg, completedAt, healthWeights, isHealthOn }))
       if (outcome === 'refused' || (outcome === 'ask' && !isConfirmed)) return outcome
       const isSaved =
         kind === 'height' ? await editProfile({ heightCm: value }) : await savePeriodic({ answerType: kind, answeredOn: day, value, itemAnswers: null }, typedAtEraseCount)
       return isSaved ? 'saved' : 'failed'
     },
-    [completedAt, periodic, editProfile, savePeriodic, todayNow, weightKg],
+    [completedAt, periodic, healthWeights, isHealthOn, editProfile, savePeriodic, todayNow, weightKg],
   )
 
   const save = useMemo<SaveAreaAnswer>(
