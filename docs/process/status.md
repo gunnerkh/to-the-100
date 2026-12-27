@@ -10,11 +10,11 @@ Last updated: 27 December 2026: step 1 of the feature plan is finished (#587) an
 
 **Step 1 is finished (27 December):** Areas to add, language choice, reminder settings, help and contact, profile, and setup answers and sleep times that are kept in the account (RF-210). The last piece was #587.
 
-**Now: step 2,** workouts, weight, blood pressure, health numbers and our own alcohol questions. The founder has started it and answered its two questions (decisions 96 and 97). **Next:** Halimat's pictures of the new screens go to the founder before we build them, and Hirao starts with the rule for readings (2g), which has no new screens. Likely done Sat 2 January, late Wed 6 January, with no spare time: saving the latest weight from the health app (2i) is new in this step. Steps 2 to 4 are likely done by Thu 7 January, late Thu 14 January. The dates for Family and real phones are not recalculated yet: likely Thu 28 January for real phones, late Tue 23 February.
+**Now: step 2,** workouts, weight, blood pressure, health numbers and our own alcohol questions. The founder has started it and answered its two questions (decisions 96 and 97). **Next:** Halimat's pictures of the new screens go to the founder before we build them, and Hirao starts with the rule for readings (2g), which has no new screens. Likely done Sat 2 January, late Fri 8 January, with no spare time in the likely case: saving the latest weight from the health app (2i) is new in this step. If the step slips, our alcohol questions (2f) move out first. Steps 2 to 4 are likely done by Thu 7 January, late Sat 16 January. Hirao checked the dates on 27 December. The dates for Family and real phones are not recalculated yet: likely Thu 28 January for real phones, late Tue 23 February.
 
 **In a separate session:**
-- The fix for a server restore. It has phone migration 22, so the next one for the feature plan is 23.
-- After that: sign-up, RF-226 and the score history fix (RF-223), without a date yet. **Step 2 doesn't wait for them:** the score history fix changes no code in `core-scoring`, so active minutes and strength start right after 2g. We tell that session when the saved weight (2i) is merged, and both sides ask first before changing a shared file ([list](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
+- The fix for a server restore. It has phone migration 22, so the next one for the feature plan is 23, for the saved weight (2i). If the restore fix is late, 2i takes the next free number and goes first.
+- After that: sign-up, RF-226 and the score history fix (RF-223), without a date yet. **Step 2 doesn't wait for them:** the score history fix changes no code in `core-scoring`, so active minutes and strength start after 2h, which follows 2g. We tell that session when the saved weight (2i) is merged, and both sides ask first before changing a shared file ([list](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
 
 **Workouts in the score (Kataoka: yes, 27 Dec):** active minutes come from recorded workouts, and a strength day needs 10 minutes. Conditions: the Activity page says where the minutes come from, and the physician confirms the 28 days and the 10 minutes ([plan, step 2](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
 
@@ -338,9 +338,9 @@ These don't hold up the beta (Kataoka, 23 Dec). Dr. Fatima agrees for RF-151, if
 | Step | Likely | Late |
 |---|---|---|
 | ~~1. Areas to add, language choice, RF-210, reminder settings, profile~~ | Done 27 Dec | |
-| 2. Workouts, weight, blood pressure, health numbers, alcohol questions, blood pressure rule | Sat 2 Jan | Wed 6 Jan |
-| 3. Progress and Extras | Tue 5 Jan | Sun 10 Jan |
-| 4. Subscriptions with a stand-in store | Thu 7 Jan | Thu 14 Jan |
+| 2. Workouts, weight, blood pressure, health numbers, alcohol questions, blood pressure rule | Sat 2 Jan | Fri 8 Jan |
+| 3. Progress and Extras | Tue 5 Jan | Tue 12 Jan |
+| 4. Subscriptions with a stand-in store | Thu 7 Jan | Sat 16 Jan |
 | 5. Family (from here not recalculated yet) | Mon 25 Jan | Tue 16 Feb |
 | 6. Lab photos | Tue 26 Jan | Wed 17 Feb |
 | Full check, then real phones | Thu 28 Jan | Tue 23 Feb |
