@@ -777,8 +777,14 @@ as $$
 $$;
 
 -- Makes every row of restore_old.<table> the same in the restored table: updates the ones that differ, then adds the
--- missing ones. It deletes nothing. Updates first, and deleted rows before live ones, so an email address or a day that
--- moved to another row is free again. p_where: a condition on `o`, the old row.
+-- missing ones. A row that is not in restore_old stays.
+-- A unique index is checked row by row, so two rows that exchanged an email address or a day would fail, and one account
+-- would stop the whole restore. So first every row whose unique values will change lets go of them, whatever its table:
+--   * a row with `deleted` is marked as deleted: these indexes count live rows only;
+--   * otherwise the values become empty (auth.users);
+--   * if they can't be empty (auth.identities), the row is taken out, and added again below.
+-- Then every row gets its final values. pgTAP 44 fails if a new unique index fits none of the three.
+-- p_where: a condition on `o`, the old row.
 create function private.copy_from_old_database(p_schema text, p_table text, p_where text default 'true')
 returns void
 language plpgsql
@@ -792,7 +798,8 @@ declare
   v_columns text;
   v_values text;
   v_changes text;
-  v_part text;
+  v_emptied text;
+  v_moves text;
 begin
   select array_agg(a.attname::text) into v_key
   from pg_catalog.pg_index i
@@ -806,15 +813,32 @@ begin
   from pg_catalog.pg_attribute a
   where a.attrelid = v_target and a.attnum > 0 and not a.attisdropped and a.attgenerated = '';
 
-  foreach v_part in array
-    case when exists (select 1 from pg_catalog.pg_attribute a
-                      where a.attrelid = v_target and a.attname = 'deleted' and not a.attisdropped)
-      then array['o.deleted', 'not o.deleted'] else array['true'] end
-  loop
-    execute format('update %1$I.%2$I as t set %3$s from restore_old.%2$I as o
-                      where %4$s and %5$s and (%6$s) and to_jsonb(t) is distinct from to_jsonb(o)',
-      p_schema, p_table, v_changes, v_match, v_part, p_where);
-  end loop;
+  -- Of the columns in its unique indexes: the ones that can be empty, and "one of them changes".
+  select string_agg(format('%I = null', a.attname), ', ') filter (where not a.attnotnull),
+         string_agg(format('t.%1$I is distinct from o.%1$I', a.attname), ' or ')
+  into v_emptied, v_moves
+  from pg_catalog.pg_attribute a
+  where a.attrelid = v_target and exists (
+    select 1 from pg_catalog.pg_index i
+    where i.indrelid = v_target and i.indisunique and not i.indisprimary and a.attnum = any (i.indkey));
+  if v_moves is not null then
+    if exists (select 1 from pg_catalog.pg_attribute a
+               where a.attrelid = v_target and a.attname = 'deleted' and not a.attisdropped) then
+      execute format('update %1$I.%2$I as t set deleted = true from restore_old.%2$I as o
+                        where %3$s and (%4$s) and not t.deleted and (o.deleted or %5$s)',
+        p_schema, p_table, v_match, p_where, v_moves);
+    elsif v_emptied is not null then
+      execute format('update %1$I.%2$I as t set %6$s from restore_old.%2$I as o where %3$s and (%4$s) and (%5$s)',
+        p_schema, p_table, v_match, p_where, v_moves, v_emptied);
+    else
+      execute format('delete from %1$I.%2$I as t using restore_old.%2$I as o where %3$s and (%4$s) and (%5$s)',
+        p_schema, p_table, v_match, p_where, v_moves);
+    end if;
+  end if;
+
+  execute format('update %1$I.%2$I as t set %3$s from restore_old.%2$I as o
+                    where %4$s and (%5$s) and to_jsonb(t) is distinct from to_jsonb(o)',
+    p_schema, p_table, v_changes, v_match, p_where);
   execute format('insert into %1$I.%2$I (%3$s) overriding system value select %4$s from restore_old.%2$I as o
                     where (%6$s) and not exists (select 1 from %1$I.%2$I as t where %5$s)',
     p_schema, p_table, v_columns, v_values, v_match, p_where);

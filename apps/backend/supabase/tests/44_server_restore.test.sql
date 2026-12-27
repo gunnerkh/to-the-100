@@ -5,7 +5,7 @@
 -- scripts/rehearse-restore.sh does that with real dumps.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(134);
+select plan(149);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------------
 
@@ -994,6 +994,92 @@ select pg_temp.stamp('checkins', '43c00000-0000-4000-8000-000000000020', now() -
 select private.purge_tombstones_batch('checkins', 10000);
 select is((select count(*)::int from public.checkins where id = '43c00000-0000-4000-8000-000000000020'), 0,
   'without a restore a delete marker goes after 30 days');
+
+-- Rows that exchanged a unique value after the backup --------------------------------------------------------------------------
+-- A unique index is checked row by row, so the copy must free the old values before it writes the new ones. Each case is
+-- copied on its own. A chain is tried in both directions, because the order of the rows decides which one fails.
+
+drop schema if exists restore_old cascade;
+create schema restore_old;
+insert into auth.users (id, email)
+select format('43000000-0000-4000-8000-0000000000%s', n)::uuid, format('rf231-key%s@example.test', n)
+from generate_series(51, 58) as n;
+insert into auth.identities (id, user_id, provider, provider_id, identity_data)
+select format('43400000-0000-4000-8000-0000000000%s', n)::uuid, format('43000000-0000-4000-8000-0000000000%s', n)::uuid,
+  'apple', 'rf231-key' || n, '{}' from generate_series(51, 52) as n;
+insert into public.checkins (id, user_id, day, mood)
+select format('43200000-0000-4000-8000-0000000000%s', n)::uuid, '43000000-0000-4000-8000-000000000051',
+  '2026-10-01'::date + n, 3 from generate_series(51, 58) as n;
+insert into public.review_days (id, user_id, from_day, day)
+select format('43b00000-0000-4000-8000-0000000000%s', n)::uuid, '43000000-0000-4000-8000-000000000051',
+  current_date - n, 'sat' from generate_series(51, 52) as n;
+
+create table restore_old.users as select * from auth.users where email like 'rf231-key%';
+create table restore_old.identities as select * from auth.identities where provider_id like 'rf231-key%';
+create table restore_old.checkins as select * from public.checkins where user_id = '43000000-0000-4000-8000-000000000051';
+create table restore_old.review_days as select * from public.review_days where user_id = '43000000-0000-4000-8000-000000000051';
+-- 51 and 52 swap. 53 to 55 move up one place, 56 to 58 move down one. A new row takes the place that 53 left.
+create function pg_temp.moved(n integer) returns integer language sql as $$
+  select case when n = 51 then 52 when n = 52 then 51 when n in (53, 54) then n + 1 when n = 55 then 60
+    when n in (57, 58) then n - 1 when n = 56 then 61 end;
+$$;
+update restore_old.users set email = format('rf231-key%s@example.test', pg_temp.moved(right(id::text, 2)::int));
+update restore_old.identities set provider_id = 'rf231-key' || pg_temp.moved(right(id::text, 2)::int);
+update restore_old.checkins set day = '2026-10-01'::date + pg_temp.moved(right(id::text, 2)::int), mood = 5,
+  updated_at = now() - interval '12 hours';
+update restore_old.review_days set from_day = current_date - pg_temp.moved(right(id::text, 2)::int),
+  updated_at = now() - interval '12 hours';
+create temporary table new_rows on commit drop as select * from restore_old.users where id::text like '%53';
+update new_rows set id = '43000000-0000-4000-8000-000000000059', email = 'rf231-key53@example.test';
+insert into restore_old.users select * from new_rows;
+insert into restore_old.checkins (id, user_id, day, mood, updated_at, deleted) values
+  ('43200000-0000-4000-8000-000000000059', '43000000-0000-4000-8000-000000000051', '2026-10-01'::date + 53, 5,
+   now() - interval '12 hours', false);
+
+-- As prepare_restored_server does it: triggers off, except on the tables of Supabase.
+create function pg_temp.copy_rows(p_schema text, p_table text, p_from integer, p_to integer) returns void language plpgsql as $$
+begin
+  if p_schema <> 'auth' then execute format('alter table %I.%I disable trigger user', p_schema, p_table); end if;
+  perform private.copy_from_old_database(p_schema, p_table, format('right(o.id::text, 2)::int between %s and %s', p_from, p_to));
+  if p_schema <> 'auth' then execute format('alter table %I.%I enable trigger user', p_schema, p_table); end if;
+end;
+$$;
+-- Old rows that are missing here or differ in any column.
+create function pg_temp.not_copied(p_schema text, p_table text) returns integer language plpgsql as $$
+declare v_count integer;
+begin
+  execute format('select count(*) from restore_old.%2$I o left join %1$I.%2$I t on t.id = o.id
+    where to_jsonb(t) is distinct from to_jsonb(o)', p_schema, p_table) into v_count;
+  return v_count;
+end;
+$$;
+select lives_ok($$ select pg_temp.copy_rows('public', 'checkins', 51, 52) $$, 'two check-ins that exchanged days are copied');
+select lives_ok($$ select pg_temp.copy_rows('public', 'checkins', 53, 55) $$, 'and three that each moved to the next day');
+select lives_ok($$ select pg_temp.copy_rows('public', 'checkins', 56, 58) $$, 'or to the day before');
+select lives_ok($$ select pg_temp.copy_rows('public', 'checkins', 59, 59) $$, 'and a new one on the day that was left');
+select is(pg_temp.not_copied('public', 'checkins'), 0, 'every one is exactly the old one, with its old time');
+select lives_ok($$ select pg_temp.copy_rows('auth', 'users', 51, 52) $$, 'two accounts that exchanged email addresses are copied');
+select lives_ok($$ select pg_temp.copy_rows('auth', 'users', 53, 55) $$, 'and three where each took the address of the next');
+select lives_ok($$ select pg_temp.copy_rows('auth', 'users', 56, 58) $$, 'or of the one before');
+select lives_ok($$ select pg_temp.copy_rows('auth', 'users', 59, 59) $$, 'and a new account with the address that was left');
+select is(pg_temp.not_copied('auth', 'users'), 0, 'every account is exactly the old one');
+select lives_ok($$ select pg_temp.copy_rows('public', 'review_days', 51, 52) $$, 'the same for another table with answers');
+select is(pg_temp.not_copied('public', 'review_days'), 0, 'exactly');
+select lives_ok($$ select pg_temp.copy_rows('auth', 'identities', 51, 52) $$, 'and for sign-in methods, whose key can''t be empty');
+select is(pg_temp.not_copied('auth', 'identities'), 0, 'exactly');
+
+-- The copy knows three ways to free a value: mark the row as deleted, empty the value, or take the row out and add it again.
+-- A new table must fit one of them. The third would take rows of other tables with it if they pointed to this one.
+select is_empty($$
+  select c.table_name, i.indexrelid::regclass::text
+  from private.restored_tables() c
+  join pg_index i on i.indrelid = format('%I.%I', c.table_schema, c.table_name)::regclass and i.indisunique and not i.indisprimary
+  where i.indexprs is not null
+    or case when exists (select 1 from pg_attribute a where a.attrelid = i.indrelid and a.attname = 'deleted')
+      then coalesce(pg_get_expr(i.indpred, i.indrelid), '') <> '(NOT deleted)'
+      else not exists (select 1 from pg_attribute a where a.attrelid = i.indrelid and a.attnum = any (i.indkey) and not a.attnotnull)
+        and exists (select 1 from pg_constraint f where f.contype = 'f' and f.confrelid = i.indrelid) end
+$$, 'every unique value in the restored tables can be freed');
 
 select * from finish();
 rollback;

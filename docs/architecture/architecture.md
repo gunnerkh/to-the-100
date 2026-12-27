@@ -1054,7 +1054,7 @@ So with phone A on version 2 and phone B on version 3, version 3 wins in either 
 - A phone that sends the same version changes nothing: the stamps are equal.
 - An edit that was never sent has no original stamp and wins, as always.
 - A `Z` stamp (section 3) loses to the copy.
-- Within a table, tombstones are copied before live rows. Otherwise a day that moved to another row would meet the unique key of the old one.
+- Two rows may have exchanged a day, or passed one on. A unique index is checked row by row, so the copy works in two steps, in one transaction: first every row whose unique values change lets go of them, then every row gets its final values (section 7, item 4).
 
 The comparison above is still needed: for left-out tables, and for a phone that is on an older version.
 
@@ -1119,7 +1119,8 @@ The steps and commands are in `apps/backend/README.md`, "Restoring a backup". In
 1. **Erases again** for everyone whose old epoch is higher than the one in the backup. It compares epochs, not times, so a wrong `restored_to` can't miss an erase or delete rows added after an earlier one. The same rows as `erase_my_health_data` (one shared function).
 2. **Deletes the data again** of every account in the old `account_deletions`, and of no one else. Their steps are emptied, so the hourly retry runs each one again. If the old log says the sign-in record was already deleted, it is deleted here too: a new account may have the same email address, and the copy would fail.
 3. Records the original stamps of the changed rows (section 4).
-4. **Copies** the rest with the old stamps: accounts and sign-in methods, epochs, erase requests, receipts, floors, market, consents, sharing, original stamps, and the synced rows stamped after `since`. It updates and adds, and never deletes. So a changed email stays changed.
+4. **Copies** the rest with the old stamps: accounts and sign-in methods, epochs, erase requests, receipts, floors, market, consents, sharing, original stamps, and the synced rows stamped after `since`. It updates and adds; a row that is not in the old database stays. So a changed email stays changed.
+   **Unique values first become free.** Otherwise one pair of accounts that exchanged an email address would stop the whole restore. In every table, a row whose unique values change is first marked as deleted (the live keys count live rows only), or, without that column, its unique values are emptied (`auth.users`), or, if they can't be empty, it is taken out and added again (`auth.identities`; no other table points to it). A new unique index that fits none of the three fails pgTAP 44.
 5. Deletes the product events of everyone whose latest product decision is "no".
 6. **Ends every sign-in:** deletes all `auth.refresh_tokens` and `auth.sessions` (Hirao, 27 Dec 2026). The backup brings back sessions that were ended after it (a sign-out, a lost phone), and which ones the host brings back isn't known. An access token that was already given out can't be ended, so the server opens no sooner than one access-token lifetime later. People sign in again; phones keep their data (5.3.3).
 7. Adds the restore row, with the left-out tables.
@@ -1232,7 +1233,7 @@ MOB-003 is a separate fix and must be merged before any restore: its race can al
 3. A re-sent tombstone is stored without content and blocks a later live re-send.
 4. A natural-key row: the newer version wins, as `rekeyed`.
 5. **Preparation stamps:** a profile whose wheelchair answer was erased again, and a row a migration changed, both lose to a phone's later edit, also when `restored_to` is an hour late. A changed row with a saved stamp keeps that one; an unchanged row gets none. The wheelchair answer stays empty. A copied market beats a phone's older one and loses to a newer one.
-6. `prepare_restored_server`: erases by epoch, rows added after an earlier erase stay, deleted accounts (also when a new account has the same email), an account that is only missing stays, events after a product "no", a changed email, floors, sharing that was turned on again after a health "no". It refuses without `restore_old`.
+6. `prepare_restored_server`: erases by epoch, rows added after an earlier erase stay, deleted accounts (also when a new account has the same email), an account that is only missing stays, events after a product "no", a changed email, floors, sharing that was turned on again after a health "no". Days, email addresses and sign-in methods that two rows exchanged, or passed on in a row of three, are copied exactly, also when a new row takes the one that was left. It refuses without `restore_old`.
    **No phone returns:** a new day, an edit, a delete, a day that moved to another row and a cleared night are back with their old times; an original stamp from an earlier restore still counts. A phone with the same version changes nothing; an unsent edit wins. An erase and a deleted account stay gone, also when a row was left in the old database. A missing table or column is refused, by name; one changed row fails the check. A left-out table is reported and not copied; only synced tables can be left out.
    **Sign-ins:** none from the backup is left, and an old one fails the check. **Withdrawn agreement:** the rows are copied, refused to the phone, and can be deleted. **Decisions** are the same in every column.
    **Nights:** a row sent again that wins without a word about the night leaves it, in both orders and under either id; with the mark, and by an ordinary edit, it is cleared.
