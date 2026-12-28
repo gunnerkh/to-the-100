@@ -399,6 +399,83 @@ describe('Health import floor (decision 53)', () => {
     expect(health.readWorkouts).toHaveBeenCalledWith(range, deletedAt)
   })
 
+  // The adapter starts sleep a day before the range, so a later start of the range alone would not keep deleted nights out.
+  it.each([
+    ['in the range', rangeOf(30, readAt)],
+    ['on the day before the range', rangeOf(5, readAt)],
+  ])('after a delete %s, the adapter is told from when data sources may be named (RF-235)', async (_name, range) => {
+    const sync = await open({ now: () => deletedAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+
+    await createFlooredHealthAdapter(health, sync.healthImportFloor).readDataSources(range, ['sleep'])
+
+    expect(health.readDataSources).toHaveBeenCalledWith(range, ['sleep'], deletedAt)
+  })
+
+  // Steps count from the day after the deletion, sleep from the deletion itself: the apps named follow the same rule.
+  it('after a delete, step apps are named from the next day on, sleep apps from the deletion (RF-235)', async () => {
+    const sync = await open({ now: () => deletedAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+    const app = (id: string) => ({ id, name: id, isBuiltInDevice: false })
+    // Both apps wrote once, an hour after the deletion. As on iPhone, both kinds are answered whatever was asked for.
+    const written = new Date(2026, 10, 15, 13)
+    jest.mocked(health.readDataSources).mockImplementation(async (_range, _dataTypes, since) => {
+      const isNamed = !since || written >= since
+      return { steps: isNamed ? [app('walk')] : [], sleep: isNamed ? [app('nap')] : [] }
+    })
+
+    const adapter = createFlooredHealthAdapter(health, sync.healthImportFloor)
+    expect(await adapter.readDataSources(rangeOf(30, readAt))).toEqual({ steps: [], sleep: [app('nap')] })
+    expect(await adapter.readDataSources(rangeOf(30, readAt), ['steps'])).toEqual({ steps: [], sleep: [] })
+    expect(health.readDataSources).toHaveBeenCalledWith(rangeOf(30, readAt), ['steps'], new Date(2026, 10, 16))
+  })
+
+  it('on the day of the delete, no step app is looked for', async () => {
+    const sync = await open({ now: () => deletedAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+    const range = rangeOf(30, new Date(2026, 10, 15, 18))
+
+    expect((await createFlooredHealthAdapter(health, sync.healthImportFloor).readDataSources(range)).steps).toEqual([])
+    expect(jest.mocked(health.readDataSources).mock.calls).toEqual([[range, ['sleep'], deletedAt]])
+  })
+
+  it.each([
+    ['later than the delete: it counts', new Date(2026, 10, 18, 9), new Date(2026, 10, 18, 9)],
+    ['earlier than the delete: the delete counts', new Date(2026, 10, 10, 9), deletedAt],
+  ])('data sources asked for from a time %s', async (_name, asked, used) => {
+    const sync = await open({ now: () => deletedAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+    const range = rangeOf(30, readAt)
+
+    await createFlooredHealthAdapter(health, sync.healthImportFloor).readDataSources(range, ['sleep'], asked)
+
+    expect(health.readDataSources).toHaveBeenCalledWith(range, ['sleep'], used)
+  })
+
+  it('without a delete, the time data sources are asked for from is passed on', async () => {
+    const sync = await open()
+    const health = thirtyDaysOfHealth()
+    const range = rangeOf(30, readAt)
+    const asked = new Date(2026, 10, 18, 9)
+
+    await createFlooredHealthAdapter(health, sync.healthImportFloor).readDataSources(range, ['steps', 'sleep'], asked)
+
+    expect(health.readDataSources).toHaveBeenCalledWith(range, ['steps', 'sleep'], asked)
+  })
+
+  it('a delete after the range: no data source is even looked for', async () => {
+    const sync = await open({ now: () => readAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+
+    expect(await createFlooredHealthAdapter(health, sync.healthImportFloor).readDataSources(rangeOf(3, deletedAt))).toEqual({ steps: [], sleep: [] })
+    expect(health.readDataSources).not.toHaveBeenCalled()
+  })
+
   it('without a delete, workouts, weights and all profile details are read', async () => {
     const sync = await open()
     const health = thirtyDaysOfHealth()

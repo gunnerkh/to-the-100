@@ -1975,6 +1975,10 @@ export const en = {
         aiLine: 'AI reading of photos and text will turn off too.',
         confirm: 'Turn off',
         cancel: 'Keep on',
+        // RF-226 (architecture 5.3.13): a dialog on Home, with `common.ok`, when two answers differ and the app can't tell which
+        // came last.
+        answersDiffer:
+          "We have different answers from you about using your health information. To be safe, we've turned this off. What you've already saved stays, but isn't used for your score or suggestions. You can delete it, or turn this back on, in Me.",
       },
       aiOff: {
         title: 'Turn off AI reading?',

@@ -63,7 +63,7 @@ export type SettleHealthWeightOptions = WriteOptions & {
 }
 
 /**
- * The latest weight from the health app (migration 23; architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5).
+ * The latest weight from the health app (migration 24; architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5).
  * One weight, no history: a newer one replaces it, and the older day's row stays without a number. A typed weight is in
  * `periodic_answers`.
  */

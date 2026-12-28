@@ -570,7 +570,7 @@ describe('createAppSync', () => {
 
   it('the weight from the health app: a day deleted on another phone stays deleted, also after this phone sent its number', async () => {
     const server = fakeRpc()
-    // The server's trigger: the day was deleted on another phone, so its answer has no number (20270111100000).
+    // The server's trigger: the day was deleted on another phone, so its answer has no number (20270113100000).
     const rpc: RpcCaller = async (fn, args) => {
       const answer = await server.rpc(fn, args)
       if (fn !== 'sync_push' || args.p_table !== 'health_daily') return answer
@@ -1134,7 +1134,9 @@ describe('toCheckInSyncRecord', () => {
 describe('toConsentSyncRecord', () => {
   it('keeps the decision fields; a row without them is not stored', () => {
     const row = { id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', language: null, granted: true, decidedAt: 't', userId: 'x' }
-    expect(toConsentSyncRecord(row as never)).toEqual({ id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', language: null, granted: true, decidedAt: 't' })
+    expect(toConsentSyncRecord(row as never)).toEqual({ id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', language: null, granted: true, decidedAt: 't', phoneDecidedAt: null, madeAfter: null, orderUnknownWith: null })
+    const order = { phoneDecidedAt: '2026-12-27T08:00:00.123456Z', madeAfter: '2026-12-27T07:00:00.654321Z', orderUnknownWith: 'other' }
+    expect(toConsentSyncRecord({ ...row, ...order, sharingStopped: [] } as never)).toMatchObject(order)
     expect(toConsentSyncRecord({ ...row, granted: 'yes' } as never)).toBeNull()
     expect(toConsentSyncRecord({ ...row, decidedAt: undefined } as never)).toBeNull()
   })

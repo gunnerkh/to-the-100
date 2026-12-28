@@ -39,7 +39,7 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   health_number_settings: 'health',
   // The daily score (RF-23, migration 16): erased with the answers it is calculated from, exported live only.
   score_snapshots: 'health',
-  // The latest weight from Apple Health or Health Connect (migration 23), exported only while there is a weight.
+  // The latest weight from Apple Health or Health Connect (migration 24), exported only while there is a weight.
   health_daily: 'health',
   // The alcohol answer and the main focus (RF-210, migration 20).
   setup_answers: 'health',

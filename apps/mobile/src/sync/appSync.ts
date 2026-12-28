@@ -38,6 +38,7 @@ import {
   readHealthEraseCount,
   readHealthConsentFacts,
   storeConsentFloors,
+  storeConsentsReadUpTo,
   readOtherAccountSeen,
   readSyncedProvider,
   setupAnswersCopiedKey,
@@ -71,6 +72,7 @@ import {
   createHealthEraseAwareSync,
   createSupabaseAccountServer,
   createSupabaseTransport,
+  createMemoryOutbox,
   createSyncClient,
   deleteHealthData,
   fetchHealthConsentFloors,
@@ -101,6 +103,7 @@ import {
   type RefreshSession,
   type RpcCaller,
   type SyncClient,
+  type SyncStore,
   type SyncClientOptions,
   type SyncRunResult,
   type SyncTable,
@@ -683,6 +686,25 @@ const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChange
  */
 const staysClosedSignedOut = (db: SqlDatabase): Promise<boolean> => readOtherAccountSeen(db)
 
+/** For a pull that stores nothing: `position` is how far it has read. */
+const createPositionStore = (): SyncStore & { position: () => string | null } => {
+  let position: string | null = null
+  return {
+    position: () => position,
+    getRecords: async () => new Map(),
+    putRecords: async () => undefined,
+    markDeleted: async () => undefined,
+    removeRecords: async () => undefined,
+    getCursor: async () => position,
+    setCursor: async (_table, cursor) => {
+      position = cursor
+    },
+    listIds: async () => [],
+    getFullPull: async () => null,
+    setFullPull: async () => undefined,
+  }
+}
+
 export const createAppSync = async (dependencies: AppSyncDependencies): Promise<AppSync> => {
   const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData, endExport, clearPhotoFiles } = dependencies
   const isOnline = dependencies.isOnline ?? (async () => true)
@@ -764,6 +786,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const fullPass = createPassStorage()
   const consentsPass = createPassStorage()
   const sendOnlyPass = createPassStorage({ runsWhileErasePending: true })
+  const positionPass = createPassStorage()
   const { pullTables } = fullPass
 
   const onTableChanged = (table: SyncTable, listener: () => void) => {
@@ -896,6 +919,26 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // health data (RF-161): the answers and the country still go up, and nothing is fetched.
   const consentsSendOnly = rpc ? createConsentsClient(rpc, sendOnlyPass, []) : undefined
 
+  // Before the first answer nothing is downloaded, so a "yes" in setup would look as if it had missed the account's last
+  // "no", and health would go off again (architecture 5.3.13, section 4). This reads the account's own consent decisions,
+  // keeps none of them and sends nothing; only after a complete read it keeps how far it read, apart from the download
+  // position, so the first download still brings them all. If it fails, the answer is saved without it.
+  const readConsentPosition = async (): Promise<void> => {
+    if (!rpc || (await state.get(cursorKey('consents'))) !== null) return
+    const store = createPositionStore()
+    const result = await createSyncClient({
+      transport: createSupabaseTransport(rpc, { healthEpoch: positionPass.guard.healthEpoch, restoreId: positionPass.guard.restoreId }),
+      outbox: createMemoryOutbox(),
+      store,
+      pullTables: ['consents'],
+      retry: { isRetryable: isRetryableSyncError },
+      beforeRun: positionPass.guard.begin,
+      followServerRestore: followRestore,
+    }).sync()
+    const position = store.position()
+    if (result.status === 'complete' && position !== null) await storeConsentsReadUpTo(db, position)
+  }
+
   // A health erase this account signed out with before it reached the server (`carriedHealthErase.ts`) goes back on
   // this database as pending, with the same request id, once per account and app start, before any pass can pull: the
   // erase-aware pass then deletes the server copy first, and the Health import floor keeps the erase time. Nothing is
@@ -1022,24 +1065,33 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // Signed in as the database's owner (or adopting it), and the person answered the health-data consent once, or consent
   // decisions or the market are waiting. With the consent on everything syncs. Another account's session never syncs: no
   // push, no pull, no cursor reset.
-  const canSync = async (): Promise<boolean> => {
+  const passAllowed = async (): Promise<'yes' | 'no' | 'noAnswerYet'> => {
     await expireFirstScoreMark()
-    if (!client) return false
+    if (!client) return 'no'
     const binding = await accountBinding()
-    if (binding === 'signedOut') return false
+    if (binding === 'signedOut') return 'no'
     if (binding === 'otherAccount') {
       mismatchListeners.forEach((listener) => listener())
-      return false
+      return 'no'
     }
     // A pending server erase must reach the server with the health consent on or off, before any other call.
     const isErasePending = (await eraseStore.getState()).serverErasePending
     // The floors before anything asks whether the consent is on.
     if (!isErasePending) await refreshConsentFloors()
     await sendFirstScoreMark()
-    if (isErasePending) return true
-    if ((await hasHealthConsent()) || (await consentsOnlyOutbox(outbox).size()) > 0) return true
+    if (isErasePending) return 'yes'
+    if ((await hasHealthConsent()) || (await consentsOnlyOutbox(outbox).size()) > 0) return 'yes'
     // Off, paused or an old app: another phone may have answered (RF-152) or deleted the health data (RF-161) since.
-    return (await readHealthConsentFacts(db)).latest !== null
+    return (await readHealthConsentFacts(db)).latest === null ? 'noAnswerYet' : 'yes'
+  }
+
+  const canSync = async (): Promise<boolean> => (await passAllowed()) === 'yes'
+
+  // For the scheduler only, whose passes nothing on the screen waits for.
+  const canSyncOrReadPosition = async (): Promise<boolean> => {
+    const allowed = await passAllowed()
+    if (allowed === 'noAnswerYet') await readConsentPosition()
+    return allowed === 'yes'
   }
 
   // RF-100: the mark kept before sign-in becomes `first_score_seen` on the first pass with an account, only with the
@@ -1250,7 +1302,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     return account === null || (await state.get(firstFullPullKey)) === account
   }
 
-  const scheduler = createSyncScheduler({ ...dependencies.scheduler, run, canSync, onResult: recordParked })
+  const scheduler = createSyncScheduler({ ...dependencies.scheduler, run, canSync: canSyncOrReadPosition, onResult: recordParked })
   const stopAuth = backend?.auth.onChange(({ userId }) => {
     if (userId) scheduler.request('signedIn')
   })

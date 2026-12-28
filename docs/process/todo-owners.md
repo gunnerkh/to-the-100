@@ -48,7 +48,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/hooks/useMealLogs.ts:129` | Sulaman, Hirao | TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet |
 | `apps/mobile/src/needHelpServices.ts:28` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:35` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |
-| `apps/mobile/src/onboardingServices.ts:149` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
+| `apps/mobile/src/onboardingServices.ts:151` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
 | `apps/mobile/src/privacyDeletionServices.ts:56` | Gunduz | TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth). |
 | `apps/mobile/src/privacyDeletionServices.ts:171` | Sulaman | TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired. |
 | `apps/mobile/src/weeklyReviewScore.ts:14` | Sulaman | TODO(Sulaman): logged strength sessions and Health strength workouts (H3 steps 2 and 3) once platform-health |

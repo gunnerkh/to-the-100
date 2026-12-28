@@ -79,7 +79,10 @@ const memoryKeyStore = (): SecureKeyValueStore => {
   }
 }
 
-export type Phone = { name: string; client: SupabaseClient; db: SqlDatabase; sync: AppSync; checkIns: CheckInStore; auth: AuthService }
+// How far a phone's clock is off. A test can change it while the phone is in use.
+export type PhoneClock = { offsetMs: number }
+
+export type Phone = { name: string; client: SupabaseClient; db: SqlDatabase; sync: AppSync; checkIns: CheckInStore; auth: AuthService; clock: PhoneClock; now: () => Date }
 
 const realFetch = nodeFetch as unknown as typeof fetch
 
@@ -125,7 +128,9 @@ export const closeAdmin = async (): Promise<void> => {
 }
 
 // `beforeFirstSync` runs on the new phone's local data before its first pass (say, onboarding answers saved before the
-// account existed on this phone).
+// account existed on this phone). RF-226: with `clock` the phone runs on that clock and asks the app's own question whether
+// health is on. `setupBeforeSignIn` answers before the phone can read anything of the account; with `readsAccountFirst` the
+// app's scheduler gets its pass after sign-in, before the first answer.
 export const openPhone = async (
   name: string,
   email: string,
@@ -133,9 +138,22 @@ export const openPhone = async (
     consent = true,
     newInstallRegion,
     beforeFirstSync,
+    clock,
+    setupBeforeSignIn,
+    readsAccountFirst = false,
     throughNetwork = (rpc) => rpc,
-  }: { consent?: boolean; newInstallRegion?: string; beforeFirstSync?: (sync: AppSync, db: SqlDatabase) => Promise<unknown>; throughNetwork?: (rpc: SessionRpcCaller) => SessionRpcCaller } = {},
+  }: {
+    consent?: boolean
+    newInstallRegion?: string
+    beforeFirstSync?: (sync: AppSync, db: SqlDatabase) => Promise<unknown>
+    clock?: PhoneClock
+    setupBeforeSignIn?: (phone: Pick<Phone, 'db' | 'now'>) => Promise<unknown>
+    readsAccountFirst?: boolean
+    throughNetwork?: (rpc: SessionRpcCaller) => SessionRpcCaller
+  } = {},
 ): Promise<Phone> => {
+  const phoneClock = clock ?? { offsetMs: 0 }
+  const now = () => new Date(Date.now() + phoneClock.offsetMs)
   const sessionStorage = createChunkedSessionStorage(memoryKeyStore())
   const client = createBackendClient({
     url: url ?? '',
@@ -161,23 +179,28 @@ export const openPhone = async (
     // supabase/seed.sql), and only in the market of the server's user_settings row (set in beforeAll; architecture 13.4).
     await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: healthVersion, granted: true, recordedAt: new Date().toISOString() })
   }
+  if (setupBeforeSignIn) await setupBeforeSignIn({ db, now })
   const sync = await step(
     `${name}: start sync`,
     createAppSync({
       db,
       backend: { auth, rpc: throughNetwork((fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`)) },
-      hasHealthConsent: newInstallRegion
+      hasHealthConsent: newInstallRegion || clock
         ? () => consents.hasHealthConsent()
         : async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
       allowsProductEvents: async () => false,
       appVersion: 'test',
       newId: randomUUID,
-      now: () => new Date(),
+      now,
     }),
   )
+  if (readsAccountFirst) {
+    sync.request('foreground')
+    await step(`${name}: the pass after sign-in`, sync.scheduler.settled())
+  }
   sync.stop()
-  const checkIns = createCheckInStore(sync.checkIns, { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId })
-  const phone = { name, client, db, sync, checkIns, auth }
+  const checkIns = createCheckInStore(sync.checkIns, { now, newId: randomUUID, deviceId: sync.deviceId })
+  const phone: Phone = { name, client, db, sync, checkIns, auth, clock: phoneClock, now }
   openedPhones.push(phone)
   if (beforeFirstSync) await step(`${name}: before the first pass`, beforeFirstSync(sync, db))
   // The health-data consent recorded in onboarding reaches the server first, so the counts below are the test's own.
@@ -196,7 +219,7 @@ export const expireAccessToken = async (phone: Phone): Promise<void> => {
 export const syncNow = (phone: Phone) => step(`${phone.name}: sync`, phone.sync.syncNow(), syncDeadlineMs)
 
 // Where and why a pass stopped: the phase, the table and the error kind and code, never a server message.
-const whyFailed = (result: Awaited<ReturnType<AppSync['syncNow']>>): string => {
+export const whyFailed = (result: Awaited<ReturnType<AppSync['syncNow']>>): string => {
   if (result === 'notAllowed') return 'not allowed'
   if (result.status === 'complete') return 'complete'
   const { error } = result

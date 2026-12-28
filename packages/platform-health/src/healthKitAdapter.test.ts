@@ -26,7 +26,7 @@ const healthKit = vi.hoisted(() => ({
 vi.mock('@kingstinct/react-native-healthkit', () => healthKit)
 
 const { createHealthKitAdapter, toHealthKitWorkoutKind, toSleepSegmentKind } = await import('./healthKitAdapter')
-const { createLocalDayRange } = await import('./localDays')
+const { createLocalDayRange, sleepQueryStart } = await import('./localDays')
 
 const range = createLocalDayRange(3, new Date(2026, 10, 3, 18))
 const openAppSettings = vi.fn(async () => undefined)
@@ -141,6 +141,24 @@ describe('createHealthKitAdapter reads', () => {
       steps: [{ id: 'com.apple.health.phone', name: 'iPhone', isBuiltInDevice: true }],
       sleep: [{ id: 'com.ouraring.oura', name: 'Oura', isBuiltInDevice: false }],
     })
+  })
+
+  // Apple Health finds the sources itself, so only the start it is given can keep deleted days out (RF-235). It also finds
+  // a night that began before the start and ended after it.
+  it.each([
+    ['without a deletion: sleep from the evening before the first day', null, range.start, sleepQueryStart(range)],
+    ['a deletion in the range: both from there', new Date(2026, 10, 2, 12), new Date(2026, 10, 2, 12), new Date(2026, 10, 2, 12)],
+    ['a deletion on the day before the range: sleep from there', new Date(2026, 9, 31, 12), range.start, new Date(2026, 9, 31, 12)],
+    ['a deletion long before: as without one', new Date(2026, 9, 1), range.start, sleepQueryStart(range)],
+  ])('looks for sources from the deletion on: %s', async (_name, since, stepsFrom, sleepFrom) => {
+    healthKit.querySources.mockResolvedValue([])
+
+    await createHealthKitAdapter(openAppSettings).readDataSources(range, ['steps', 'sleep'], since)
+
+    expect(healthKit.querySources.mock.calls).toEqual([
+      ['HKQuantityTypeIdentifierStepCount', { date: { startDate: stepsFrom, endDate: range.end } }],
+      ['HKCategoryTypeIdentifierSleepAnalysis', { date: { startDate: sleepFrom, endDate: range.end } }],
+    ])
   })
 })
 

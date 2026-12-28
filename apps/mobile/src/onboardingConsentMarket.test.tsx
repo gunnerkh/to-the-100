@@ -60,6 +60,14 @@ describe('the market on the consent screen', () => {
     ])
   })
 
+  it('asks for a sync pass when it opens, so the answer knows the latest one from another phone (RF-226)', async () => {
+    const onHealthTextShown = jest.fn()
+    const repository = createMemoryRepository({ currentStep: 'consent', answers: serializeAnswers(emptyAnswers), completedAt: null, updatedAt: 't0' })
+    await renderRouter(createRouteMap(repository, createFakeServices({ onHealthTextShown })), { initialUrl: '/onboarding' })
+    await screen.findByTestId('onboarding.consent')
+    expect(onHealthTextShown).toHaveBeenCalledTimes(1)
+  })
+
   it('a "no" saves the market too', async () => {
     const { repository } = await openConsent({ region: 'JP' })
     await press('onboarding.consent.notNow')

@@ -52,7 +52,8 @@ export type CountryChange = 'needsConfirm' | 'saved' | 'askAgain'
 export type AiConsentGate = {
   // The consent market: the saved one, or the phone's region before one is saved (RF-127). It decides the health-data
   // text and whether the AI screen uses the checkbox variant (consent ruling 2: on for Azerbaijan). Never rejects: when
-  // it can't be read the region's is shown, and `answerHealth` reads it again before it stores anything.
+  // it can't be read the region's is shown, and `answerHealth` reads it again before it stores anything. Asks for a sync
+  // pass, which it doesn't wait for: the answer then says that this phone knew the latest one from another phone (RF-226).
   healthText: () => Promise<HealthText>
   // For the row in Me. Rejects when it can't be read.
   healthSetting: () => Promise<HealthSetting>
@@ -159,7 +160,10 @@ export const createAiConsentGate = ({
     }
   }
   return {
-    healthText: () => readHealthText().catch(() => ({ market: consentMarketFor(region), needsAppUpdate: false, reason: null })),
+    healthText: () => {
+      void openSyncSafely(openSync).then((sync) => sync?.request('recordSaved'))
+      return readHealthText().catch(() => ({ market: consentMarketFor(region), needsAppUpdate: false, reason: null }))
+    },
 
     healthSetting: async () => {
       const consents = await openConsents()
