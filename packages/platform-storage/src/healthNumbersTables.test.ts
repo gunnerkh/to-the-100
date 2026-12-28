@@ -135,6 +135,24 @@ describe('RF-238: the check-in day a date was set on', () => {
     expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'cursor.%'")).toEqual([{ key: 'cursor.checkins' }])
     expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
   })
+
+  // Without the mark, that download can't remove a reading the server no longer has (syncClient `reconcile`).
+  it.each([
+    ['a phone that has synced marks the download as complete', [['cursor.health_numbers', 'a']], '[]'],
+    ['one that was in a complete download starts it again', [['cursor.health_numbers', 'a'], ['fullPull.health_numbers', '["n-1"]']], '[]'],
+    ['one before the first page of it goes on', [['fullPull.health_numbers', '[]']], '[]'],
+    ['one that has never synced gets no mark', [['cursor.checkins', 'b']], undefined],
+  ])('%s', async (_name, state, mark) => {
+    db = await openMemoryDatabase()
+    await runMigrations(db, migrations.slice(0, isBefore))
+    for (const entry of state) await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', entry)
+
+    await runMigrations(db, migrations)
+
+    expect(await db.getAll("SELECT key, value FROM sync_state WHERE key LIKE '%.health_numbers'")).toEqual(
+      mark === undefined ? [] : [{ key: 'fullPull.health_numbers', value: mark }],
+    )
+  })
 })
 
 describe('health_number_settings on the phone (HN8, ruling 9)', () => {

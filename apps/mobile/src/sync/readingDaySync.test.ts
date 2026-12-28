@@ -3,7 +3,7 @@
  */
 import { readingDayFor } from '@tothe100/core-scoring'
 import type { AuthService } from '@tothe100/platform-auth'
-import type { HealthNumberInput } from '@tothe100/platform-storage'
+import { migrations, runMigrations, type HealthNumberInput } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { createSavedReadingsStore } from '../savedReadings'
 import { createAppSync } from './appSync'
@@ -70,9 +70,9 @@ const opened: { stop: () => void }[] = []
 afterEach(() => opened.splice(0).forEach((sync) => sync.stop()))
 
 let ids = 0
-const openPhone = async (rpc: RpcCaller) => {
+const openPhone = async (rpc: RpcCaller, db = openTestDatabase()) => {
   const sync = await createAppSync({
-    db: await openTestDatabase(),
+    db: await db,
     backend: { auth, rpc },
     hasHealthConsent: async () => true,
     allowsProductEvents: async () => false,
@@ -143,5 +143,40 @@ describe('a reading that got a new date at 01:00', () => {
     await phoneB.sync.syncNow()
     expect(server.rows.get(id)).toMatchObject({ value: 131, date_set_on: '2026-12-06' })
     expect(await syncBoth()).toEqual([['2026-12-06'], ['2026-12-06']])
+  })
+})
+
+describe('the upgrade downloads the readings once more', () => {
+  const isBefore = migrations.findIndex(({ name }) => name === 'health_numbers_date_set_on')
+  const [known, deletedElsewhere, waiting] = [1, 2, 3].map((n) => `e2380000-0000-4000-8000-00000000001${n}`) as [string, string, string]
+  const record = (id: string) => ({
+    id, number_type: 'blood_pressure', value: 128, value_secondary: 82, unit: 'mmHg', measured_on: '2026-12-01', in_target_range: 'yes',
+    source: 'manual', saved_at: local(1, 9).toISOString(), updated_at: local(1, 9).toISOString(), deleted: false, device_id: null,
+  })
+
+  it('after more than 30 days away: a reading deleted elsewhere goes, a new one that still waits stays', async () => {
+    const db = await openTestDatabase(migrations.slice(0, isBefore))
+    for (const id of [known, deletedElsewhere, waiting]) {
+      const fields = Object.entries({ ...record(id), deleted: 0 })
+      await db.run(`INSERT INTO health_numbers (${fields.map(([name]) => name).join(', ')}) VALUES (${fields.map(() => '?').join(', ')})`, fields.map(([, value]) => value))
+    }
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.health_numbers', 'old')")
+    await runMigrations(db, migrations)
+
+    // The server has long removed the deleted reading and its delete mark. It refuses the new one, which then keeps waiting.
+    const rpc: RpcCaller = async (fn, args) => {
+      if (fn === 'health_consent_floors') return { data: [], error: null }
+      if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
+      if (fn === 'sync_push') return { data: { accepted: [], rejected: (args.p_records as { record: Row }[]).map(({ record: { id } }) => ({ id, reason: 'invalid' })) }, error: null }
+      return { data: { records: args.p_table === 'health_numbers' ? [{ ...record(known), date_set_on: '2026-12-01' }] : [], next_cursor: null, has_more: false }, error: null }
+    }
+    const { sync } = await openPhone(rpc, Promise.resolve(db))
+    await sync.outbox.enqueue('health_numbers', (await sync.healthNumbers.getSyncRecords([waiting])).get(waiting)!, 'insert')
+    await sync.syncNow()
+
+    const readings = await sync.healthNumbers.listReadings()
+    expect(readings.map(({ id }) => id).sort()).toEqual([known, waiting])
+    expect(readings.find(({ id }) => id === known)).toMatchObject({ dateSetOn: '2026-12-01' })
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key = 'fullPull.health_numbers'")).toEqual([])
   })
 })

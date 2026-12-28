@@ -547,11 +547,16 @@ export const sleepClearedStatements = (): string[] => [
 ]
 
 // RF-238: the check-in day in which a reading got its date. Clearing the download position brings the readings once more,
-// with the days other phones stored while this one still had an older app.
+// with the days other phones stored while this one still had an older app. `fullPull` marks that download as complete, so a
+// reading the server no longer has goes (syncClient `reconcile`): without a position the server can't say it expired. A
+// phone that has never synced has none and gets no mark.
 export const readingDateSetStatements = (): string[] => [
   `ALTER TABLE health_numbers ADD COLUMN date_set_on TEXT ${dayCheck('date_set_on')}`,
   'DROP TRIGGER health_numbers_tombstone_clear_update',
   'DROP TRIGGER health_numbers_tombstone_clear_insert',
   ...tombstoneContentStatements(readingDateSetContent),
+  `INSERT INTO sync_state (key, value)
+   SELECT 'fullPull.health_numbers', '[]' FROM sync_state WHERE key = 'cursor.health_numbers'
+   ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
   "DELETE FROM sync_state WHERE key = 'cursor.health_numbers'",
 ]
