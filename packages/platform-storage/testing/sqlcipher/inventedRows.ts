@@ -235,6 +235,7 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       source: 'manual',
       // Before migration 17 a live reading could have no save time.
       saved_at: version < 17 && index === 1 ? null : onThisPhone(dayAt(index)),
+      date_set_on: index === 2 ? null : dayAt(index),
       updated_at: onThisPhone(dayAt(index)),
       deleted: index === 4 ? 1 : 0,
       device_id: deviceId,

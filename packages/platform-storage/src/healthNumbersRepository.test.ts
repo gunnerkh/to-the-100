@@ -1,3 +1,4 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
@@ -6,6 +7,7 @@ import { eraseHealthData } from './healthErase'
 import { createHealthNumberSettingsRepository, defaultHealthNumberSettings } from './healthNumberSettingsRepository'
 import { createHealthNumbersRepository, type HealthNumberInput, type HealthNumberRowSyncRecord } from './healthNumbersRepository'
 import { runMigrations } from './runMigrations'
+import { followServerRestore } from './serverRestore'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
 import type { RecordChangeHook, SqlDatabase } from './types'
 
@@ -52,7 +54,7 @@ describe('createHealthNumbersRepository', () => {
   it('stores a reading as entered and queues its insert in the wire shape', async () => {
     const readings = createHealthNumbersRepository(db)
     const stored = await readings.insertReading(glucose, options())
-    expect(stored).toEqual({ ...glucose, id: 'hn-1', savedAt: at, updatedAt: at })
+    expect(stored).toEqual({ ...glucose, id: 'hn-1', savedAt: at, dateSetOn: checkInDayFor(new Date(at)), updatedAt: at })
     expect(await readings.listReadings()).toEqual([stored])
     expect(await outbox()).toMatchObject([
       {
@@ -171,6 +173,75 @@ describe('createHealthNumbersRepository', () => {
     await readings.insertReading(bloodPressure, options())
     await readings.deleteReading('hn-1', { updatedAt: later })
     expect(changes).toEqual(['health_numbers:insert', 'health_numbers:update'])
+  })
+})
+
+describe('the check-in day a reading got its date (RF-238)', () => {
+  // Local time on 7 December: until 04:00 it is still check-in day 6 December.
+  const local = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString()
+  const newDate = { ...bloodPressure, measuredOn: '2026-12-07' }
+  const dayOf = async (id = 'hn-1') => (await createHealthNumbersRepository(db).listReadings()).find((reading) => reading.id === id)?.dateSetOn
+  const queued = async () => (await outbox()).at(-1)?.record
+
+  it('is set at the save', async () => {
+    const readings = createHealthNumbersRepository(db)
+    expect(await readings.insertReading(newDate, options(local(7, 1)))).toMatchObject({ dateSetOn: '2026-12-06' })
+    expect(await queued()).toMatchObject({ dateSetOn: '2026-12-06' })
+    expect(await readings.insertReading(newDate, options(local(7, 14)))).toMatchObject({ dateSetOn: '2026-12-07' })
+  })
+
+  it('is set again when the date changes, and kept by every other edit', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(bloodPressure, options(local(1, 9)))
+    await pushed()
+    expect(await readings.updateReading('hn-1', newDate, { updatedAt: local(7, 1) })).toMatchObject({ dateSetOn: '2026-12-06' })
+    expect(await queued()).toMatchObject({ measuredOn: '2026-12-07', dateSetOn: '2026-12-06' })
+    expect(await readings.updateReading('hn-1', { ...newDate, value: 131, inTargetRange: 'no' }, { updatedAt: local(7, 14) })).toMatchObject({ value: 131, dateSetOn: '2026-12-06' })
+    expect(await queued()).toMatchObject({ value: 131, dateSetOn: '2026-12-06' })
+    expect(await readings.updateReading('hn-1', { ...newDate, measuredOn: '2026-12-05' }, { updatedAt: local(8, 14) })).toMatchObject({ dateSetOn: '2026-12-08' })
+  })
+
+  it('an older reading has none: an edit adds none and names none to the server, a new date sets it', async () => {
+    const readings = createHealthNumbersRepository(db)
+    const old: HealthNumberRowSyncRecord = { id: 'old', updatedAt: at, deleted: false, deviceId: null, ...bloodPressure, savedAt: at }
+    await readings.putSyncRecords([old])
+    expect(await readings.updateReading('old', { ...bloodPressure, value: 131 }, { updatedAt: local(7, 1) })).toMatchObject({ dateSetOn: null })
+    expect(await queued()).not.toHaveProperty('dateSetOn')
+    await readings.updateReading('old', newDate, { updatedAt: local(7, 1) })
+    expect(await queued()).toMatchObject({ dateSetOn: '2026-12-06' })
+  })
+
+  it("the server's row brings its day, or takes it away", async () => {
+    const readings = createHealthNumbersRepository(db)
+    const row: HealthNumberRowSyncRecord = { id: 'hn-1', updatedAt: at, deleted: false, deviceId: null, ...newDate, savedAt: at, dateSetOn: '2026-12-06' }
+    await readings.putSyncRecords([row])
+    expect(await dayOf()).toBe('2026-12-06')
+    await readings.putSyncRecords([{ ...row, measuredOn: '2026-12-01', dateSetOn: null }])
+    expect(await dayOf()).toBeNull()
+  })
+
+  it('goes along when the reading is sent again after the server was restored (5.3.12)', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.putSyncRecords([
+      { id: 'lost', updatedAt: '2026-12-07T13:00:00.000001+00:00', deleted: false, deviceId: null, ...newDate, savedAt: at, dateSetOn: '2026-12-06' },
+      { id: 'lost-old', updatedAt: '2026-12-07T13:00:01.000001+00:00', deleted: false, deviceId: null, ...bloodPressure, savedAt: at },
+    ])
+    expect(await followServerRestore(db, { current: 'r1', restores: [{ id: 'r1', since: '2026-12-06T00:00:00.000000+00:00' }] })).toBe(true)
+    const records = (await outbox()).map(({ record }) => record)
+    expect(records).toMatchObject([{ id: 'lost', dateSetOn: '2026-12-06' }, { id: 'lost-old' }])
+    expect(records[1]).not.toHaveProperty('dateSetOn')
+  })
+
+  it('is in the export, and a delete or the health erase leaves none', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(newDate, options(local(7, 1)))
+    await readings.insertReading(newDate, options(local(7, 1)))
+    expect((await exportLocalData(db)).health_numbers).toMatchObject([{ date_set_on: '2026-12-06' }, { date_set_on: '2026-12-06' }])
+    await readings.deleteReading('hn-1', { updatedAt: later })
+    expect(await db.getFirst("SELECT date_set_on FROM health_numbers WHERE id = 'hn-1'")).toEqual({ date_set_on: null })
+    await eraseHealthData(db, { at: later, serverErasePending: false })
+    expect(await db.getAll('SELECT * FROM health_numbers')).toEqual([])
+    expect(await outbox()).toEqual([])
   })
 })
 

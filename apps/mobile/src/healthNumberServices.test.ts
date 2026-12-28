@@ -15,7 +15,7 @@ const reading: HealthNumberInput = {
   source: 'manual',
 }
 
-const record = (input: Partial<HealthNumberRecord>): HealthNumberRecord => ({ ...reading, id: 'r', savedAt: 't', updatedAt: 't', ...input })
+const record = (input: Partial<HealthNumberRecord>): HealthNumberRecord => ({ ...reading, id: 'r', savedAt: 't', dateSetOn: null, updatedAt: 't', ...input })
 
 const setUp = (rows: HealthNumberRecord[] = []) => {
   const calls = { inserts: [] as unknown[], updates: [] as unknown[], deletes: [] as unknown[], settings: [] as unknown[], events: [] as string[], saved: 0, urls: [] as string[] }

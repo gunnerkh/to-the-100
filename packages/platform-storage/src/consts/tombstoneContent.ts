@@ -173,6 +173,14 @@ const sleepClearedContent: ContentColumns = {
   },
 }
 
+// RF-238, frozen: health_numbers gains `date_set_on` (its triggers are re-created).
+const readingDateSetContent: ContentColumns = {
+  health_numbers: {
+    ...healthNumbersContent.health_numbers,
+    date_set_on: 'NULL',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
 export const tombstoneContent: ContentColumns = {
@@ -186,6 +194,7 @@ export const tombstoneContent: ContentColumns = {
   ...setupAnswersContent,
   ...sleepTimesContent,
   ...sleepClearedContent,
+  ...readingDateSetContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -535,4 +544,14 @@ export const sleepClearedStatements = (): string[] => [
   'DROP TRIGGER checkins_tombstone_clear_update',
   'DROP TRIGGER checkins_tombstone_clear_insert',
   ...tombstoneContentStatements(sleepClearedContent),
+]
+
+// RF-238: the check-in day in which a reading got its date. Clearing the download position brings the readings once more,
+// with the days other phones stored while this one still had an older app.
+export const readingDateSetStatements = (): string[] => [
+  `ALTER TABLE health_numbers ADD COLUMN date_set_on TEXT ${dayCheck('date_set_on')}`,
+  'DROP TRIGGER health_numbers_tombstone_clear_update',
+  'DROP TRIGGER health_numbers_tombstone_clear_insert',
+  ...tombstoneContentStatements(readingDateSetContent),
+  "DELETE FROM sync_state WHERE key = 'cursor.health_numbers'",
 ]

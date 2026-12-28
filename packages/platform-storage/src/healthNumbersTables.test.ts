@@ -58,7 +58,7 @@ describe('health_numbers on the phone (architecture 5.3.7)', () => {
     const columns = await db.getAll<{ name: string }>('PRAGMA table_info(health_numbers)')
     expect(columns.map(({ name }) => name)).toEqual([
       'id', 'number_type', 'value', 'value_secondary', 'unit', 'measured_on', 'in_target_range', 'source', 'saved_at',
-      'updated_at', 'deleted', 'device_id',
+      'updated_at', 'deleted', 'device_id', 'date_set_on',
     ])
   })
 
@@ -71,18 +71,19 @@ describe('health_numbers on the phone (architecture 5.3.7)', () => {
     ['a live reading without the target answer', { in_target_range: null }],
     ['a live reading without a date', { measured_on: null }],
     ['a live reading without its save time (RF-72)', { saved_at: null }],
+    ['a date-set day that is not a day (RF-238)', { date_set_on: 'today' }],
   ])('refuses %s', async (_, columns) => {
     await expect(insertReading(columns)).rejects.toThrow()
   })
 
   it('empties a deleted reading (tombstones keep nothing, 5.3.5)', async () => {
-    await insertReading({})
+    await insertReading({ date_set_on: '2026-12-04' })
     await db.run("UPDATE health_numbers SET deleted = 1 WHERE id = 'n-1'")
     expect(await db.getFirst("SELECT * FROM health_numbers WHERE id = 'n-1'")).toMatchObject({
       number_type: null, value: null, value_secondary: null, unit: null, measured_on: null, in_target_range: null,
-      source: null, saved_at: null, deleted: 1,
+      source: null, saved_at: null, date_set_on: null, deleted: 1,
     })
-    expect(Object.keys(tombstoneContent.health_numbers ?? {})).toHaveLength(8)
+    expect(Object.keys(tombstoneContent.health_numbers ?? {})).toHaveLength(9)
   })
 })
 
@@ -113,6 +114,26 @@ describe('RF-72: a live reading keeps its save time (migration 17)', () => {
         { name: 'health_numbers_tombstone_clear_update' },
         { name: 'health_numbers_type_day_live' },
       ])
+  })
+})
+
+describe('RF-238: the check-in day a date was set on', () => {
+  const isBefore = migrations.findIndex(({ name }) => name === 'health_numbers_date_set_on')
+
+  it('upgrades a phone with readings: they stay as they are, without a day, and are downloaded once more', async () => {
+    db = await openMemoryDatabase()
+    await runMigrations(db, migrations.slice(0, isBefore))
+    await insertReading({})
+    await insertReading({ id: 'n-2', deleted: 1, number_type: null, value: null, value_secondary: null, unit: null,
+      measured_on: null, in_target_range: null, source: null, saved_at: null })
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.health_numbers', 'a'), ('cursor.checkins', 'b')")
+    const before = await db.getAll<Record<string, unknown>>('SELECT * FROM health_numbers ORDER BY id')
+
+    await runMigrations(db, migrations)
+
+    expect(await db.getAll('SELECT * FROM health_numbers ORDER BY id')).toEqual(before.map((row) => ({ ...row, date_set_on: null })))
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'cursor.%'")).toEqual([{ key: 'cursor.checkins' }])
+    expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
   })
 })
 

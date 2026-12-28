@@ -7,6 +7,7 @@ import {
   migration11Statements,
   migration13Statements,
   migration9Statements,
+  readingDateSetStatements,
   scoreSnapshotsStatements,
   setupAnswersStatements,
   sleepClearedStatements,
@@ -535,5 +536,15 @@ export const migrations: readonly Migration[] = [
     // of the row: the health erase deletes it. Never exported. Rollback: none on the phone (migrations only move forward); an
     // older build refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: ['ALTER TABLE sync_outbox ADD COLUMN original_stamp TEXT', ...sleepClearedStatements()],
+  },
+  {
+    version: 23,
+    name: 'health_numbers_date_set_on',
+    // RF-238 (architecture 5.3.7): the check-in day in which a reading got its date, after the server's 20270115100000.
+    // Readings stored before this keep none: it can't be worked out later, and `readingDayFor` then goes by the times.
+    // Health data like the rest of the row: the health erase deletes it, the export has it. Readings are downloaded once
+    // more. Nothing is queued here. Rollback: none on the phone (migrations only move forward); an older build refuses to
+    // open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: readingDateSetStatements(),
   },
 ]
