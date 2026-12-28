@@ -1,8 +1,11 @@
-import { toLocalDateKey, type HealthAdapter, type HealthDataSources, type HealthProfileDetails, type LocalDayRange, type SleepSegment } from '@tothe100/platform-health'
+import { laterOf, requiredDataTypes, toLocalDateKey, type HealthAdapter, type HealthDataSources, type HealthDataType, type HealthProfileDetails, type SleepSegment } from '@tothe100/platform-health'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 
 const noSources: HealthDataSources = { steps: [], sleep: [] }
 const noProfileDetails: HealthProfileDetails = { birthYear: null, sex: null, heightCm: null, wheelchair: null }
+
+// By calendar day, so a day of 23 or 25 hours is one day too.
+const startOfNextLocalDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
 
 /**
  * Apple Health and Health Connect read only from the Health import floor on (decision 53; Dr. Fatima's F15 checklist
@@ -15,6 +18,8 @@ const noProfileDetails: HealthProfileDetails = { birthYear: null, sex: null, hei
  *   here is a second guard); weights measured before it are left out too. Of the profile details only wheelchair
  *   use is: the delete removes it and keeps birth year, sex and height (compliance 3, profile on the delete), and the
  *   health app gives it no date. The person answers it again.
+ *   Data sources follow the same rule, so no app is named for data that isn't used: step apps from the day after the
+ *   floor's day, sleep apps from the floor itself (RF-235).
  * - `canReadHealth: false` (signed in, the server's erase time not known yet, or the floor could not be read):
  *   nothing is read, so Home shows "no data yet" and nothing deleted can come back. It fails closed.
  *
@@ -64,14 +69,19 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
         .filter((segment) => segment.end.getTime() > since.getTime())
         .map((segment): SleepSegment => (segment.start.getTime() < since.getTime() ? { ...segment, start: since } : segment))
     },
-    readDataSources: async (range, dataTypes) => {
+    readDataSources: async (range, dataTypes = requiredDataTypes, askedSince) => {
       const current = await floor()
       if (!current.canReadHealth) return noSources
       const since = sinceOf(current)
-      if (!since || since.getTime() <= range.start.getTime()) return adapter.readDataSources(range, dataTypes)
-      if (since.getTime() >= range.end.getTime()) return noSources
-      const fromFloor: LocalDayRange = { ...range, start: since }
-      return adapter.readDataSources(fromFloor, dataTypes)
+      if (!since) return adapter.readDataSources(range, dataTypes, askedSince)
+      const readFrom = async (dataType: HealthDataType, floorOfType: Date) => {
+        const from = laterOf(floorOfType, askedSince)
+        if (!dataTypes.includes(dataType) || from.getTime() >= range.end.getTime()) return []
+        // The iPhone answers both types whatever is asked for: only this one was read from its own start.
+        return (await adapter.readDataSources(range, [dataType], from))[dataType]
+      }
+      const [steps, sleep] = await Promise.all([readFrom('steps', startOfNextLocalDay(since)), readFrom('sleep', since)])
+      return { steps, sleep }
     },
     readWorkouts: async (range) => {
       const current = await floor()

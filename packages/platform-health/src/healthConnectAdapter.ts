@@ -18,7 +18,7 @@ import { coverageDayCount, healthConnectRecordTypes, healthConnectWorkoutKinds, 
 import { toDailySteps } from './dailySteps'
 import { healthConnectSource, uniqueSources } from './dataSources'
 import { coveredMs, minuteMs, withoutPauses } from './intervals'
-import { bucketStartToLocalDateKey, createLocalDayRange, sleepQueryStart } from './localDays'
+import { bucketStartToLocalDateKey, createLocalDayRange, laterOf, sleepQueryStart } from './localDays'
 import { mapHealthConnectPermission } from './permissionState'
 import type { HealthConnectSdkStatus } from './permissionState'
 import type {
@@ -188,15 +188,17 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
 
   const readSleepSegments = async (range: LocalDayRange) => (await readSleepRecords(range)).flatMap(sleepRecordToSegments)
 
-  const readDataSources = async (range: LocalDayRange, dataTypes: readonly HealthDataType[] = requiredDataTypes) => {
+  const readDataSources = async (range: LocalDayRange, dataTypes: readonly HealthDataType[] = requiredDataTypes, since?: Date | null) => {
     await ensureInitialized()
     const [stepsOrigins, sleepRecords] = await Promise.all([
       dataTypes.includes('steps')
-        ? aggregateRecord({ recordType: healthConnectRecordTypes.steps, timeRangeFilter: between(range.start, range.end) }).then(({ dataOrigins }) => dataOrigins)
+        ? aggregateRecord({ recordType: healthConnectRecordTypes.steps, timeRangeFilter: between(laterOf(range.start, since), range.end) }).then(({ dataOrigins }) => dataOrigins)
         : [],
       dataTypes.includes('sleep') ? readSleepRecords(range) : [],
     ])
-    const sleepOrigins = sleepRecords.flatMap((record) => (record.metadata?.dataOrigin ? [record.metadata.dataOrigin] : []))
+    // Sleep that ended after the deletion is still used, also when it began before it.
+    const usedSleep = since ? sleepRecords.filter(({ endTime }) => Date.parse(endTime) > since.getTime()) : sleepRecords
+    const sleepOrigins = usedSleep.flatMap((record) => (record.metadata?.dataOrigin ? [record.metadata.dataOrigin] : []))
     return {
       steps: uniqueSources(stepsOrigins.map(healthConnectSource)),
       sleep: uniqueSources(sleepOrigins.map(healthConnectSource)),
