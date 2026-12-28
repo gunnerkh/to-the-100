@@ -65,7 +65,26 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   `private.consent_floors` (`buddy_sharing`, `all`), changed through `set_consent_floor` like the
   health floors; `seed.sql` lowers it to 0 locally. **A stored health "no" turns every sharing
   switch of that person off** and writes a "no" for each item that was on
-  (`stop_sharing_on_health_no`), so sharing never starts again by itself.
+  (`stop_sharing_on_health_no`), so sharing never starts again by itself (one whose order
+  is not known writes none, see below).
+- **Which consent decision counts** (RF-226, architecture 5.3.13; migration `20270112100000`, pgTAP 47). The latest
+  `decided_at` counts, and `private.limit_decided_at` sets that place when a decision is stored. A "yes" beats another
+  phone's "no" only if that phone had already received the "no": its `made_after` (how far it had downloaded `consents`) is
+  at or after the arrival (`updated_at`) of the "no". Two
+  answers from one phone (`device_id`) are ordered by its `phone_decided_at`. Otherwise the "no" counts, and the row stored
+  second names the other one in `order_unknown_with`. A health "no" counts against an AI "yes" as well. No clock decides between two phones. A decision without it (an older app) follows the time rules of
+  `20270108100000`. **A health "no" that names a health "yes"** turns the sharing switches off too, but writes no sharing "no"; its
+  `sharing_stopped` lists what it switched off (`[{"link_id", "item"}]`, `[]` if nothing was on). Nothing else is deleted or
+  ended because of it, except product events after a "no" to product improvement. The server sets `order_unknown_with` and
+  `sharing_stopped` and ignores what a phone sends. What a phone sends in a consent record:
+
+  | Field | Value |
+  |---|---|
+  | `made_after` | The time in the phone's `consents` cursor when the person answered: the part before the comma, **unchanged, with all six decimals**. A JavaScript `Date` drops three of them, and the "yes" then loses. `null` if nothing was downloaded. A value in the future counts as none received |
+  | `phone_decided_at` | ISO 8601, the phone's clock at the answer, moved if needed to stay after this phone's earlier answers. Without it the rule isn't applied |
+
+  Both are text columns: an unreadable value (the whole cursor, a word, a date alone) is stored as `null` and never refuses the
+  decision. Unreadable means not received, so the "no" counts.
 - **Locks.** Anything that changes a link or a switch calls `private.lock_people(...)` first, with
   both people for a link and one for a switch, and reads again after it. Two-session test:
   `scripts/test-buddy-locks.sh`.

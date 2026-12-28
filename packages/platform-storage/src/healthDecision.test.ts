@@ -132,7 +132,7 @@ describe('the language of a decision', () => {
 
   it('is kept from another phone', async () => {
     await createConsentSyncRepository(db).putSyncRecords([
-      { id: 'p1', updatedAt: '2026-12-22T09:00:00Z', deleted: false, deviceId: 'b', purpose: 'health_processing', item: null, consentVersion: '1.0-az', granted: true, decidedAt: '2026-12-22T09:00:00Z', language: 'az' },
+      { id: 'p1', updatedAt: '2026-12-22T09:00:00Z', deleted: false, deviceId: 'b', purpose: 'health_processing', item: null, consentVersion: '1.0-az', granted: true, decidedAt: '2026-12-22T09:00:00Z', language: 'az', phoneDecidedAt: null, madeAfter: null },
     ])
     expect(await createOnboardingRepository(db).latestConsent('healthProcessing')).toMatchObject({ version: '1.0-az', language: 'az' })
   })

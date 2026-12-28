@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 179 cases: 71 P0, 101 P1, 7 P2. 153 run on the take-home APK, whole or in part (recounted 27 Dec: at least one step runs there; the steps for another build are marked). The other 26: 6 only on an in-room build (MT-WR-08, MT-WR-09, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 18 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 180 cases: 72 P0, 101 P1, 7 P2. 153 run on the take-home APK, whole or in part (recounted 27 Dec: at least one step runs there; the steps for another build are marked). The other 27: 6 only on an in-room build (MT-WR-08, MT-WR-09, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 19 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -2701,6 +2701,22 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 | 5 | A new account: in setup continue without agreeing, skip the main focus, and choose Saturday as the review day. Sign in, then "Sign out" | The same warning as in step 3. With Sunday instead of Saturday, and nothing else answered: no warning | |
 | 6 | Step 3 again, with "Sign out anyway". Sign in and agree | The day from before the change is ticked: what the warning said is true | |
 
+#### MT-BE-19 · Two phones with different answers on health information: the notice · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-226; architecture 5.3.13 section 7; other-screens.md | A backend build with RF-226. Two spare phones on one account, setup finished, health information on, everything sent. Phone 2's clock is set five hours ahead by hand (section 0.6). Which answer counts with other clocks is tested in `twoDevices.integration.test.ts`, not by hand | AZ, JA, 200%, TalkBack, Dark | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Both phones in airplane mode. Phone 2: turn health information off in Me, then on again. Phone 1: turn it off | Phone 2 shows it on, phone 1 off. No notice on either | |
+| 2 | Phone 1: airplane mode off, Home open for 15 seconds. Then phone 2: airplane mode off, on the Me tab, for 30 seconds | No notice over Me. On phone 2 health information goes off | |
+| 3 | Phone 2: open Home | One dialog without a title: "We have different answers from you about using your health information. To be safe, we've turned this off. What you've already saved stays, but isn't used for your score or suggestions. You can delete it, or turn this back on, in Me." (`me.privacy.healthOff.answersDiffer`), with "OK" only. Home shows no score. It doesn't say which phone, when, or that a clock is wrong. | |
+| 4 | "OK". Go to Me and back to Home, then force-stop the app and open it | The dialog doesn't come back. In Me health information is still off, and yesterday's check-in is still there | |
+| 5 | Phone 1: open Home and wait 30 seconds | The same dialog, once: "OK" on phone 2 didn't close it here. Close it with Back (Android) or "OK"; it doesn't come back | |
+| 6 | Phone 2: turn health information on in Me. Open Home on phone 1 and wait 30 seconds | On on both phones, with the score back and no dialog. AI reading and sharing stay off until each is turned on again | |
+| 7 | Steps 1 and 2 again. Before Home is opened on phone 2, turn health information on in Me, then open Home | No dialog: the newer answer counts | |
+
 ---
 
 ## 17. Findings from writing these cases
@@ -2748,8 +2764,8 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
-| MT-BE | 11 | 7 | 0 | 18 |
-| **All** | **71** | **101** | **7** | **179** |
+| MT-BE | 12 | 7 | 0 | 19 |
+| **All** | **72** | **101** | **7** | **180** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2771,11 +2787,12 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
 | PRD F13 Need help and safety | MT-HELP-01 to 10, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
-| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 18 |
+| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 19 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | Connected data in Me (2e) | MT-ME-30, MT-HOME-06 step 1 |
 | AI reading agreement (RF-169) | MT-ME-21 |
+| Two different answers on health information (RF-226) | MT-BE-19 |
 | PRD F16 Notifications | MT-NOT-01 to 15 (10 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
 | Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, 26, 27, MT-WR-12 |

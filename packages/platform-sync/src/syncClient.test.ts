@@ -1408,3 +1408,32 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
     })
   })
 })
+
+describe('whether more pages follow', () => {
+  it('is stored before the position of an unfinished page, and cleared after the last page', async () => {
+    const { server, local } = setup()
+    for (const id of ['a', 'b', 'c']) server.seed('checkins', record(id))
+    const steps: string[] = []
+    const store: SyncStore = {
+      ...local.store,
+      setCursor: async (table, cursor) => {
+        steps.push('position')
+        await local.store.setCursor(table, cursor)
+      },
+      setHasMorePages: async (_table, hasMore) => void steps.push(hasMore ? 'more' : 'all'),
+    }
+    const client = createSyncClient({ transport: server.transport, outbox: createMemoryOutbox(), store, pullTables: ['checkins'], pullPageSize: 2, retry: { maxAttempts: 1 } })
+    let pulls = 0
+    server.control.beforePull = async () => {
+      pulls += 1
+      if (pulls === 2) throw new Error('offline')
+    }
+    expect((await client.sync()).status).not.toBe('complete')
+    expect(steps).toEqual(['more', 'position'])
+    await client.sync()
+    expect(steps).toEqual(['more', 'position', 'position', 'all'])
+    // Also when nothing new is there: the position doesn't move then.
+    await client.sync()
+    expect(steps.at(-1)).toBe('all')
+  })
+})

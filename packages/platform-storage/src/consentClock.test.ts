@@ -39,6 +39,8 @@ const fromServer = (overrides: Partial<ConsentSyncRecord>): ConsentSyncRecord =>
   granted: true,
   decidedAt: '2026-12-27T09:00:00.5+00:00',
   language: 'en',
+  phoneDecidedAt: null,
+  madeAfter: null,
   ...overrides,
 })
 // The server's copy of the only decision on this phone, a "no", with the time the server gave it.
@@ -143,11 +145,11 @@ describe("the server's copy", () => {
     expect(await isHealthOn()).toBe(false)
   })
 
-  it('never makes a stored decision later', async () => {
+  it('makes a stored decision later when the server put it behind one from another phone (RF-226)', async () => {
     await consents.recordHealthDecision(healthAnswer(true, now))
     const [own] = await sync.listIds()
     await sync.putSyncRecords([fromServer({ id: own, decidedAt: '2026-12-29T09:00:00+00:00' })])
-    expect((await consents.latestConsent('healthProcessing'))?.recordedAt).toBe(now)
+    expect((await consents.latestConsent('healthProcessing'))?.recordedAt).toBe('2026-12-29T09:00:00.000Z')
   })
 
   it('changes only the time of a stored decision', async () => {

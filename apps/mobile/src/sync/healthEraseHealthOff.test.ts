@@ -442,13 +442,15 @@ describe('a "yes" given on another phone after a "no" here (RF-152, Dr. Fatima\'
     expect(await aiStatus()).toBe('granted')
   })
 
-  it('5: a phone where nobody answered asks the server nothing', async () => {
+  it('5: a phone where nobody answered reads only the consent decisions and keeps only the position', async () => {
     const server = createAccountServer({ erasedAt: at(5) })
     const app = await openApp(server)
     server.answerOnAnotherPhone(true, at(8))
     await foreground(app)
     expect(await app.sync.syncNow()).toBe('notAllowed')
-    expect(server.calls).toEqual([])
+    expect(server.calls).toEqual(['sync_pull:consents'])
+    expect(await answersHere()).toEqual([])
+    expect(await healthState()).toBeNull()
   })
 
   it('another account on this phone asks nothing, and gets nothing', async () => {

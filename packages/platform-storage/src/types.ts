@@ -89,6 +89,17 @@ export type ConsentRecord = {
   language?: ConsentLanguage | null
 }
 
+// A stored decision, with what the server needs to place it between those of another phone (RF-226, architecture 5.3.13).
+// All three are null for rows from before they were stored.
+export type StoredConsent = ConsentRecord & {
+  // This phone's clock at the answer, moved if needed to stay after this phone's earlier answers.
+  phoneDecidedAt: string | null
+  // The phone had received every decision the server stored up to this time. Text with six decimals: a Date would cut them.
+  madeAfter: string | null
+  // The other decision, when the server couldn't tell which of the two came first: the "no" of the two counts.
+  orderUnknownWith: string | null
+}
+
 export type ConsentLanguage = 'en' | 'az' | 'ja'
 
 // A consent decision as pushed to the server's append-only `consents` table (apps/backend migration
@@ -106,6 +117,10 @@ export type ConsentSyncRecord = {
   granted: boolean
   decidedAt: string
   language: ConsentLanguage | null
+  phoneDecidedAt: string | null
+  madeAfter: string | null
+  // Only in records from the server, which alone sets it. Left out: a server from before it.
+  orderUnknownWith?: string | null
 }
 
 // Onboarding progress, kept on the phone only. `answers` is the app's own JSON; this package does not read it.
