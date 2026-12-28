@@ -166,13 +166,8 @@ const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, o
   await markSavedHere(transaction, { day, kg })
 }
 
-// Only the phone that copied a weight can tell that it is gone: another phone's health app may never have had it.
-const isGone = (saved: HealthWeight, savedHere: HealthWeight | null, { weights, fromDay, toDay, isAllowed }: HealthWeightReading): boolean =>
-  savedHere?.day === saved.day &&
-  saved.day >= fromDay &&
-  saved.day <= toDay &&
-  !weights.some(({ day }) => day === saved.day) &&
-  (isAllowed ?? weights.length > 0)
+const isGoneFromHealthApp = (copied: HealthWeight, { weights, fromDay, toDay, isAllowed }: HealthWeightReading): boolean =>
+  copied.day >= fromDay && copied.day <= toDay && !weights.some(({ day }) => day === copied.day) && (isAllowed ?? weights.length > 0)
 
 export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepository => ({
   ...createSyncedTable(db, spec, dropOrphanedSavedHere),
@@ -186,11 +181,16 @@ export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepos
       if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
       const { today } = options
       const savedHere = await readSavedHere(transaction)
-      for (const saved of await liveWeights(transaction)) {
-        if (!isGone(saved, savedHere, reading)) continue
-        await updateRow(transaction, saved.id, null, options)
-        goneDays.push(saved.day)
-        isChanged = true
+      // Only the phone that copied a weight can tell that it is gone: another phone's health app may never have had it. So
+      // another number for the day, which came from another phone, stays. This phone then only forgets its own copy.
+      if (savedHere && isGoneFromHealthApp(savedHere, reading)) {
+        const saved = (await liveWeights(transaction)).find(({ day, kg }) => day === savedHere.day && kg === savedHere.kg)
+        if (saved) {
+          await updateRow(transaction, saved.id, null, options)
+          goneDays.push(saved.day)
+          isChanged = true
+        }
+        await transaction.run('DELETE FROM sync_state WHERE key = ?', [healthWeightSavedHereKey])
       }
 
       const deletedHere = new Set(

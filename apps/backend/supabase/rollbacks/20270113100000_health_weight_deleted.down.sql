@@ -2,7 +2,10 @@
 -- list and the export of 20270108200000. The saved weights stay.
 -- ONLY FOR A SERVER WITHOUT DELETED WEIGHTS. Without the marks a weight that a person deleted could come back from a phone
 -- that hasn't heard of the delete, so it refuses while there is one: write a new migration that fixes the problem instead.
--- Whoever accepts that says so in the same session:
+-- A PASSED CHECK ISN'T ENOUGH ONCE ANY PHONE HAS PHONE MIGRATION 24 (create_health_daily). The check sees only marks that reached
+-- the server. A phone that deleted a weight while offline still holds its mark; after this rollback the server ignores it,
+-- the phone takes over the answer without it, and the weight can return. From then on a new migration is the only way.
+-- Whoever accepts the loss on a server for tests says so in the same session:
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -c "set tothe100.accept_weight_mark_loss = 'yes'" -f <this file>
 -- Phones don't have to be undone first: sync_push ignores columns the table doesn't have. A phone keeps its own mark until
 -- it downloads that day's row again; the row then says nothing of the delete, and the mark is gone there too.
