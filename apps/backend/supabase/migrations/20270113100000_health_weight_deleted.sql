@@ -24,8 +24,8 @@ comment on column public.health_daily.weight_deleted is
   'True = the person deleted this day''s weight in the app: no weight comes back for the day. Otherwise null. Not in the export.';
 
 -- The name sorts before tombstone_clear, which then still empties a deleted row without the mark. An update of a row that is
--- already deleted is still ignored (tombstone_wins). Security definer for the same reason as private.clear_tombstone_content:
--- the writing role has no usage on the private schema. It only reads NEW, OLD and the fixed column list.
+-- already deleted is still ignored (tombstone_wins). Security definer, because
+-- the writing role may not run private.tombstone_content_columns. It only reads NEW, OLD and that fixed column list.
 create function private.keep_weight_deleted()
 returns trigger
 language plpgsql
