@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { toHealthDailySyncRecord } from './healthDaily'
-import type { SyncRecord } from './types'
 
 const meta = { id: 'a', updatedAt: 't', deleted: false, deviceId: null }
-const wire = (fields: Record<string, unknown>) => toHealthDailySyncRecord({ ...meta, ...fields } as SyncRecord)
+const wire = (fields: Record<string, unknown>) => toHealthDailySyncRecord({ ...meta, ...fields })
 
 describe('toHealthDailySyncRecord', () => {
   it('keeps the weight columns and ignores the others', () => {

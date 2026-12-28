@@ -108,7 +108,7 @@ const createServer = () => {
     // As private.keep_weight_deleted (20270113100000).
     if (table === 'health_daily') {
       row.weight_deleted = record.weight_deleted || before?.weight_deleted ? true : null
-      if (row.weight_deleted) row.weight_kg = null
+      if (row.weight_deleted) Object.assign(row, { weight_kg: null, deleted: false })
     }
     tables[table] = [...rows.filter(({ id }) => id !== row.id), row]
     if (original !== undefined) originals.set(row.id, { original, storedAt: row.updated_at })

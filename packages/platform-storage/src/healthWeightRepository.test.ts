@@ -32,8 +32,9 @@ const rows = () => db.getAll('SELECT day, weight_kg AS kg, weight_deleted AS gon
 const mark = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthWeightSavedHereKey]))?.value ?? null
 const queued = async () =>
   (await db.getAll<{ operation: string; record: string }>("SELECT operation, record FROM sync_outbox WHERE table_name = 'health_daily' ORDER BY sequence")).map(({ operation, record }) => {
-    const { day, weightKg, weightDeleted } = JSON.parse(record) as Record<string, unknown>
-    return { operation, day, weightKg, weightDeleted }
+    const parsed: unknown = JSON.parse(record)
+    if (typeof parsed !== 'object' || parsed === null || !('day' in parsed && 'weightKg' in parsed && 'weightDeleted' in parsed)) throw new Error(`Not a weight record: ${record}`)
+    return { operation, day: parsed.day, weightKg: parsed.weightKg, weightDeleted: parsed.weightDeleted }
   })
 const fromOtherPhone = (day: string, weightKg: number | null, weightDeleted = false, id = `other-${day}`) =>
   weights.putSyncRecords([{ id, updatedAt: at, deleted: false, deviceId: 'phone-b', day, weightKg, weightDeleted }])
@@ -122,6 +123,28 @@ describe('deleted in the health app', () => {
   it('is not told by the number: another number that day keeps the day', async () => {
     await settle(reading([['2026-12-20', 80]]))
     expect(await kept()).toEqual([{ day: '2026-12-20', kg: 80 }])
+  })
+
+  // Only the phone that copied that number can tell that it is gone (CodeRabbit on #603).
+  it('a number of another phone for that day stays, and this phone forgets its own copy', async () => {
+    const own = [...(await weights.getSyncRecords(['new-1'])).values()]
+    await weights.putSyncRecords(own.map((record) => ({ ...record, deviceId: 'phone-b', weightKg: 70 })))
+    await db.run('DELETE FROM sync_outbox')
+    // Apple hides a refused permission: nothing is known, so the copy stays too.
+    expect(await settleWhole(reading([], { isAllowed: null }))).toEqual({ isChanged: false, goneDays: [] })
+    expect(await mark()).toBe('{"day":"2026-12-20","kg":71.4}')
+
+    expect(await settleWhole(reading([]))).toEqual({ isChanged: false, goneDays: [] })
+    expect(await kept()).toEqual([{ day: '2026-12-20', kg: 70 }])
+    expect(await queued()).toEqual([])
+    expect(await mark()).toBeNull()
+  })
+
+  it('its own number that came back from the server, rounded, still goes', async () => {
+    await settle(reading([['2026-12-26', 70.94]]))
+    const own = [...(await weights.getSyncRecords(await weights.listIds())).values()]
+    await weights.putSyncRecords(own.map((record) => ({ ...record, updatedAt: '2026-12-27T09:00:01.000000+00:00' })))
+    expect(await settleWhole(reading([['2026-12-10', 72]]))).toEqual({ isChanged: true, goneDays: ['2026-12-26'] })
   })
 
   it('iPhone, an empty reading: it stays, because access may be off', async () => {
