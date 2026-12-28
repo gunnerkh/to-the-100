@@ -174,24 +174,22 @@ describe('the dialog', () => {
     await waitFor(() => expect(dialog()).toBeTruthy())
   })
 
-  it('is gone after unlocking when a newer answer arrived under the lock', async () => {
+  it.each<[string, string[]]>([
+    ['is gone when a newer answer arrived under the lock', []],
+    ['comes back when nothing changed', ['pair']],
+  ])('after unlocking, shows only once it was read again: %s', async (_name, found) => {
     const { notice, setLock } = await showHomeWithLock(['pair'])
+    // Reads wait for the sync to end, so one that starts under the lock or after it can take a while.
+    const waiting: (() => void)[] = []
+    notice.read.mockImplementation(() => new Promise((resolve) => waiting.push(() => resolve(found))))
     await setLock(locked)
-    await notice.learn([])
-    // The read after unlocking takes a while: the old notice must not show until then.
-    notice.read.mockImplementation(() => new Promise(() => undefined))
-    await setLock({})
-    expect(dialog()).toBeNull()
-  })
-
-  it('stays under the lock when nothing changed, and brings no other one there', async () => {
-    const { notice, setLock } = await showHomeWithLock(['pair'])
-    await setLock(locked)
+    // The lock covers it, so it isn't closed there.
     expect(dialog()).toBeTruthy()
-    await notice.learn(['another'])
-    expect(dialog()).toBeNull()
+    await notice.learn(found)
     await setLock({})
-    await waitFor(() => expect(dialog()).toBeTruthy())
+    expect(dialog()).toBeNull()
+    await act(async () => waiting.forEach((finish) => finish()))
+    expect(dialog() !== null).toBe(found.length > 0)
   })
 
   it('waits while the app is too old for the agreement', async () => {

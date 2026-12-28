@@ -33,12 +33,12 @@ export const useHealthAnswersDiffer = (): { isShown: boolean; close: () => void 
   const isInFront = useIsInFront()
   // Me then says "Update the app", so the way back on in the text isn't there.
   const canShow = isInFront && status === 'ready' && completed && !needsAppUpdate
-  // The lock covers a dialog that is open, so it only keeps a new one waiting. The open one still goes away after a newer
-  // answer, or it would show for a moment after unlocking.
+  // The lock covers a dialog that is open, so it only keeps a new one waiting.
   const isLockInFront = lock !== undefined && (lock.setting === 'loading' || lock.isLocked || lock.isCovered || lock.showsTurnedOffNotice)
   const canOpen = canShow && !isLockInFront
   const [ids, setIds] = useState<readonly string[]>([])
-  const isListening = canOpen || (canShow && ids.length > 0)
+  // Whether `ids` was read since the lock went away: a newer answer can have arrived under it.
+  const [isFresh, setIsFresh] = useState(false)
   // Also when saving that failed: it is not said twice while the app runs.
   const closed = useRef(new Set<string>())
 
@@ -47,7 +47,11 @@ export const useHealthAnswersDiffer = (): { isShown: boolean; close: () => void 
   }, [canShow])
 
   useEffect(() => {
-    if (!isListening || !answersDiffer) return undefined
+    if (!canOpen) setIsFresh(false)
+  }, [canOpen])
+
+  useEffect(() => {
+    if (!canOpen || !answersDiffer) return undefined
     let isActive = true
     let latestRead = 0
     const read = () => {
@@ -55,8 +59,8 @@ export const useHealthAnswersDiffer = (): { isShown: boolean; close: () => void 
       answersDiffer.read().then(
         (found) => {
           if (!isActive || thisRead !== latestRead) return
-          const unseen = found.filter((id) => !closed.current.has(id))
-          setIds((shown) => (canOpen ? unseen : unseen.filter((id) => shown.includes(id))))
+          setIds(found.filter((id) => !closed.current.has(id)))
+          setIsFresh(true)
         },
         (error: unknown) => {
           // Home has gone or is covered, as during a wipe: that the database is closed is expected then.
@@ -70,7 +74,7 @@ export const useHealthAnswersDiffer = (): { isShown: boolean; close: () => void 
       isActive = false
       unsubscribe()
     }
-  }, [isListening, canOpen, answersDiffer])
+  }, [canOpen, answersDiffer])
 
   const close = useCallback(() => {
     ids.forEach((id) => closed.current.add(id))
@@ -78,5 +82,5 @@ export const useHealthAnswersDiffer = (): { isShown: boolean; close: () => void 
     answersDiffer?.markSeen(ids).catch((error: unknown) => logStorageFailure('healthAnswersDiffer', error))
   }, [ids, answersDiffer])
 
-  return { isShown: canShow && ids.length > 0, close }
+  return { isShown: canShow && ids.length > 0 && (isFresh || isLockInFront), close }
 }
