@@ -121,6 +121,9 @@ describe('createAiConsentGate', () => {
       recordedAt: '2026-11-30T10:00:00.000Z',
       deviceId: sync.deviceId,
       language: null,
+      phoneDecidedAt: '2026-11-30T10:00:00.000Z',
+      madeAfter: null,
+      orderUnknownWith: null,
     })
     expect(await sync.outbox.pendingIds('consents')).toEqual(new Set([expect.any(String)]))
   })
@@ -147,6 +150,8 @@ describe('createAiConsentGate', () => {
               granted: true,
               decided_at: '2026-11-30T10:00:00.000Z',
               language: null,
+              phone_decided_at: '2026-11-30T10:00:00.000Z',
+              made_after: null,
             },
           },
         ],

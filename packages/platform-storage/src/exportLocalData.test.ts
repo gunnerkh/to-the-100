@@ -96,6 +96,12 @@ describe('exportLocalData (F15 plan 4)', () => {
     expect(tables.weekly_review_state?.map((row) => row.key)).toEqual(['who5Draft', 'quitOfferHiddenUntil'])
   })
 
+  it('has what orders two phones\' answers, and the mark (RF-226)', async () => {
+    const order = { phone_decided_at: at, made_after: '2026-11-30T08:00:00.123456Z', order_unknown_with: 'k9' }
+    await db.run('UPDATE consents SET phone_decided_at = ?, made_after = ?, order_unknown_with = ?', Object.values(order))
+    expect((await exportLocalData(db)).consents).toEqual([expect.objectContaining(order)])
+  })
+
   it('works with the health consent withdrawn (E13): the consent rows are in the file', async () => {
     const tables = await exportLocalData(db)
     expect(tables.consents).toEqual([expect.objectContaining({ id: 'k1', purpose: 'health_processing', granted: 0 })])

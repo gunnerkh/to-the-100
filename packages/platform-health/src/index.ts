@@ -14,7 +14,7 @@ export { toDailySteps } from './dailySteps'
 export { healthConnectSource, healthKitSource, uniqueSources } from './dataSources'
 export { createHealthConnectAdapter } from './healthConnectAdapter'
 export { createHealthKitAdapter } from './healthKitAdapter'
-export { bucketStartToLocalDateKey, createLocalDayRange, sleepQueryStart, toLocalDateKey } from './localDays'
+export { bucketStartToLocalDateKey, createLocalDayRange, laterOf, sleepQueryStart, toLocalDateKey } from './localDays'
 export {
   isHealthAvailable,
   mapHealthConnectPermission,

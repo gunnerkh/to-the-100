@@ -25,7 +25,7 @@ report.stepsCoverage // { daysWithSteps, daysAtLeastThreshold, percentWithSteps,
 | `requestPermissions()` | `requestAuthorization({ toRead: [steps, sleep] })` | `requestPermission([read Steps, read SleepSession])` |
 | `readDailySteps(range)` | `queryStatisticsCollectionForQuantity` (cumulative sum, 1-day interval anchored at local midnight) | `aggregateGroupByPeriod` (1-day period slicer) |
 | `readSleepSegments(range)` | `queryCategorySamples(SleepAnalysis)` | `readRecords('SleepSession')`, every page |
-| `readDataSources(range)` | `querySources` for each type | Data origins from the steps aggregate and the sleep records |
+| `readDataSources(range, dataTypes?, since?)` | `querySources` for each type | Data origins from the steps aggregate and the sleep records |
 | `readWorkouts(range, since?)` | `queryWorkoutSamples` | `readRecords('ExerciseSession')`, every page |
 | `readWeights(range)` | `queryQuantitySamples(BodyMass)` in kg | `readRecords('Weight')`, every page |
 | `readProfileDetails(details?)` | Year of birth, sex, wheelchair use, latest height | Height only, from the last 30 days |
@@ -105,7 +105,7 @@ None of this can be checked in CI. Use a development build (Expo Go has neither 
 - [ ] Health Connect only returns data from 30 days before the **first** permission grant unless the history permission is granted (we do not ask for it). On a fresh grant, the oldest days may be empty; record how many.
 - [ ] Time zone change (Baku, Tokyo, London, back): no day appears twice or goes missing, and the "Read at" line shows the new offset.
 - [ ] Sleep: watch sleep, iPhone Sleep Schedule (in bed only) and Android OEM sleep all show as nights on the wake-up date; split nights (short wake-up) count once.
-- [ ] Sources: iPhone and Apple Watch appear as Apple built-in sources; Android shows Samsung Health, Google Fit, Mi Fitness and others by name, or by package name when unknown (send those package names to Sulaman to add).
+- [ ] Sources: iPhone and Apple Watch appear as Apple built-in sources; Android shows Samsung Health, Google Fit, Mi Fitness and others by name, or by package name when unknown (send those package names to Sulaman to add). iOS, after "Delete my health information" during a night: an app whose sleep began before the deletion and ended after it is still named, one whose sleep all ended before it is not (RF-235).
 
 - [ ] Workouts: one recorded by a watch and a phone, and one shared by two apps, count once. Minutes match the health app, with a pause in between. Android: does the watch's app write pauses as segments?
 - [ ] iOS: with a detail not set or not allowed, `readProfileDetails` answers null and doesn't reject.

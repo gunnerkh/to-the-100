@@ -536,4 +536,13 @@ export const migrations: readonly Migration[] = [
     // older build refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: ['ALTER TABLE sync_outbox ADD COLUMN original_stamp TEXT', ...sleepClearedStatements()],
   },
+  {
+    version: 23,
+    name: 'consents_order',
+    // RF-226 (architecture 5.3.13): what the server needs to place a decision between those of another phone, and its mark
+    // when it can't tell which came first. Rows stored before this keep null, which the server treats as before; nothing
+    // is guessed and nothing is queued. Rollback: none on the phone (migrations only move forward); an older build refuses to
+    // open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: ['phone_decided_at', 'made_after', 'order_unknown_with'].map((column) => `ALTER TABLE consents ADD COLUMN ${column} TEXT`),
+  },
 ]

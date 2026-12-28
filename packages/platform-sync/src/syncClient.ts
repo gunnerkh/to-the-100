@@ -376,10 +376,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
 
       const moved = page.nextCursor !== null && page.nextCursor !== cursor
       if (moved && page.nextCursor !== null) {
+        if (page.hasMore) await store.setHasMorePages?.(table, true)
         await store.setCursor(table, page.nextCursor)
         cursor = page.nextCursor
       }
       if (!page.hasMore) {
+        await store.setHasMorePages?.(table, false)
         if (page.heldBack === true) totals.heldBack.push(table)
         // RF-111: a full pull that held rows back has not seen the whole table, so rows it did not return may be young,
         // not purged. The full-pull state stays; a later pass goes on from the cursor and reconciles then.

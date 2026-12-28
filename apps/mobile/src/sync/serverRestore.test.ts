@@ -105,7 +105,7 @@ const createServer = () => {
     const columns = table === 'checkins' ? { sleep_start: null, sleep_end: null, sleep_cleared: null } : {}
     const row: Row = { ...columns, ...before, ...record, id: before?.id ?? record.id, updated_at: stamp() }
     if (table === 'checkins') row.sleep_cleared = !row.sleep_end && (record.sleep_cleared || before?.sleep_end || before?.sleep_cleared) ? true : null
-    // As private.keep_weight_deleted (20270111100000).
+    // As private.keep_weight_deleted (20270113100000).
     if (table === 'health_daily') {
       row.weight_deleted = record.weight_deleted || before?.weight_deleted ? true : null
       if (row.weight_deleted) row.weight_kg = null

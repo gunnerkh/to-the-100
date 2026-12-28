@@ -1996,6 +1996,11 @@ export const ja: TranslationResource = {
         aiLine: 'AIによる写真・テキストの読み取りもオフになります。',
         confirm: 'オフにする',
         cancel: 'オンのままにする',
+        // RF-226 (architecture 5.3.13): a dialog on Home, with `common.ok`, when two answers differ and the app can't tell which
+        // came last.
+        // NEEDS NATIVE REVIEW: RF-226, Dr. Fatima, 27 Dec 2026, for team builds (LEGAL).
+        answersDiffer:
+          '健康情報の利用について、いただいた回答の中に、内容の異なるものがありました。念のため、健康情報の利用をオフにしました。すでに保存した記録はそのまま残りますが、オフの間は、スコアや提案に使われません。マイページから、保存した記録を削除することも、健康情報の利用をまたオンにすることもできます。',
       },
       aiOff: {
         title: 'AIによる読み取りをオフにしますか？',

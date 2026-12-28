@@ -161,8 +161,11 @@ export type HealthAdapter = {
   requestPermissions: () => Promise<HealthPermissionStatus>
   readDailySteps: (range: LocalDayRange) => Promise<DailySteps[]>
   readSleepSegments: (range: LocalDayRange) => Promise<SleepSegment[]>
-  /** `dataTypes`: only these are read (Android refuses the whole read for one that isn't allowed). Left out: all. */
-  readDataSources: (range: LocalDayRange, dataTypes?: readonly HealthDataType[]) => Promise<HealthDataSources>
+  /**
+   * `dataTypes`: only these are read (Android refuses the whole read for one that isn't allowed). Left out: all. `since`:
+   * an app that only has older data is not named (the Health import floor, after a deletion).
+   */
+  readDataSources: (range: LocalDayRange, dataTypes?: readonly HealthDataType[], since?: Date | null) => Promise<HealthDataSources>
   /**
    * The three below need permissions that `requestPermissions` doesn't ask for yet. Without the permission they reject.
    * Workouts that started in the range, each once also when several devices recorded it. `since`: recordings that started
