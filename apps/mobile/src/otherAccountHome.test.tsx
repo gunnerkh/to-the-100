@@ -368,8 +368,10 @@ const settle = async (isDone = () => false) => {
       jest.advanceTimersByTime(ms)
       await new Promise<void>((resolve) => nextTurn(resolve))
     })
-  for (let turn = 0; turn < 60 && !isDone(); turn += 1) {
-    await takeTurn(10)
+  // The last 40 turns are for more calls to the database at start. They don't move the clock: the tests count on 600 ms.
+  const turnsWithTime = 60
+  for (let turn = 0; turn < turnsWithTime + 40 && !isDone(); turn += 1) {
+    await takeTurn(turn < turnsWithTime ? 10 : 0)
     for (let setupTurn = 0; mockMigrations.areRunning && !isDone(); setupTurn += 1) {
       if (setupTurn > 1000) throw new Error('The migrations of a new database do not end')
       await takeTurn(0)
