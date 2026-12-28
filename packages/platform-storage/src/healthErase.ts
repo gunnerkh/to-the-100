@@ -2,6 +2,7 @@ import { lastAppOpenDayKey } from './appOpenMark'
 import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
 import { healthEmptyLoadsKey } from './healthEmptyLoads'
+import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { scoringAnswersKey } from './scoringAnswersKey'
 import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey } from './setupAnswersKeys'
@@ -65,6 +66,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  *   healthEmptyLoads.ts); erased, so the past days wait again after an erase.
  * - `scoreSnapshots.numberGone`: the score last had no number (scoreNumberGoneMark.ts); it comes from health answers.
  * - `scoreSnapshots.answers`: the answers the score last used and the day each changed (RF-219, scoringAnswers.ts).
+ * - `scoreSnapshots.changes`: the deletions and late readings past scores still have to follow, with their days
+ *   (scoreChanges.ts).
  * - `setupAnswers.copied`: the one-time copy of the setup answers is done (RF-210); kept, so it never runs again.
  * - `setupAnswers.unknown.<question>`: the account's answer is one this app doesn't know; goes with the row.
  * - `reviewDays.copied`, `reviewDays.unknown`: the same for the review day; kept, it is a setting.
@@ -78,6 +81,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [healthEmptyLoadsKey]: 'health',
   [scoreNumberGoneKey]: 'health',
   [scoringAnswersKey]: 'health',
+  [scoreChangesKey]: 'health',
   [setupAnswersCopiedKey]: 'setting',
   [reviewDayCopiedKey]: 'setting',
   [reviewDayUnknownKey]: 'setting',

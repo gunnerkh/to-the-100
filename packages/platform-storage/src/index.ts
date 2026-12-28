@@ -53,6 +53,17 @@ export {
 } from './healthErase'
 export { lastAppOpenDayKey, readLastAppOpenDay, storeLastAppOpenDay } from './appOpenMark'
 export { isScoreNumberGone, noteScoreNumber } from './scoreNumberGoneMark'
+export { scoreChangesKey } from './consts/scoreChangesKey'
+export {
+  addScoreChange,
+  clearScoreChanges,
+  isDeletionOnDay,
+  keepStoredScoreChanges,
+  readScoreChanges,
+  scoreChangeKinds,
+  unreadableChangesDay,
+} from './scoreChanges'
+export type { ScoreChange, ScoreChangeKind } from './scoreChanges'
 export { clearHealthEmptyLoads, healthEmptyLoadsKey, readHealthEmptyLoads, recordHealthEmptyLoad } from './healthEmptyLoads'
 export type { HealthEmptyLoads } from './healthEmptyLoads'
 export { noteScoringAnswers, scoringAnswerNames } from './scoringAnswers'
@@ -129,12 +140,16 @@ export {
 } from './scoreSnapshotRepository'
 export type {
   PillarFractions,
+  RemoveScoreSnapshotOptions,
+  RemoveScoreSnapshotOutcome,
   SaveScoreSnapshotOutcome,
   ScoreSnapshotInput,
   ScoreSnapshotPillar,
   ScoreSnapshotRecord,
   ScoreSnapshotRepository,
   ScoreSnapshotRowSyncRecord,
+  ShownScoreOptions,
+  ShownScoreOutcome,
 } from './scoreSnapshotRepository'
 export { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupAnswerValues, setupQuestions } from './setupAnswersKeys'
 export type { SetupQuestionId } from './setupAnswersKeys'
