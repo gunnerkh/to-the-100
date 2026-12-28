@@ -1,4 +1,4 @@
-import { healthConsentPurpose, latestDecisionFirst } from './consents'
+import { countsAsGrant, healthConsentPurpose, latestDecisionFirst } from './consents'
 import type { SqlDatabase } from './types'
 import { isConsentMarketSetting, type ConsentMarketSetting } from './userSettingsRepository'
 
@@ -33,7 +33,7 @@ export const readHealthConsentFacts = async (db: SqlDatabase): Promise<HealthCon
        (SELECT consent_market FROM user_settings WHERE deleted = 0) AS market,
        (SELECT json_group_object(substr(key, ?), value) FROM sync_state WHERE substr(key, 1, ?) = ?) AS floors
      FROM (SELECT 1) LEFT JOIN (
-       SELECT version, granted FROM consents WHERE purpose = ? AND deleted = 0 ORDER BY ${latestDecisionFirst} LIMIT 1
+       SELECT version, ${countsAsGrant} AS granted FROM consents WHERE purpose = ? AND deleted = 0 ORDER BY ${latestDecisionFirst} LIMIT 1
      ) AS latest`,
     [consentFloorKeyPrefix.length + 1, consentFloorKeyPrefix.length, consentFloorKeyPrefix, healthConsentPurpose],
   )

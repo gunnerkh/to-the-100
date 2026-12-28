@@ -51,7 +51,7 @@ end
 roll_back() {
   {
     echo "begin;"
-    # On the way: 20270111100000 refuses while there are deleted weights.
+    # On the way: 20270113100000 refuses while there are deleted weights.
     echo "set local tothe100.accept_weight_mark_loss = 'yes';"
     echo "$setup_sql"
     echo "$1"

@@ -1,4 +1,4 @@
--- Rollback of 20270111100000_health_weight_deleted.sql: drops health_daily.weight_deleted and restores the tombstone content
+-- Rollback of 20270113100000_health_weight_deleted.sql: drops health_daily.weight_deleted and restores the tombstone content
 -- list and the export of 20270108200000. The saved weights stay.
 -- ONLY FOR A SERVER WITHOUT DELETED WEIGHTS. Without the marks a weight that a person deleted could come back from a phone
 -- that hasn't heard of the delete, so it refuses while there is one: write a new migration that fixes the problem instead.
@@ -103,4 +103,4 @@ begin
 end;
 $$;
 
-delete from supabase_migrations.schema_migrations where version = '20270111100000';
+delete from supabase_migrations.schema_migrations where version = '20270113100000';

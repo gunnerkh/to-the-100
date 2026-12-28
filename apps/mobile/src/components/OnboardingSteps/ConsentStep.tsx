@@ -72,6 +72,7 @@ export const ConsentStep = () => {
     stopWaiting()
   }, [stopWaiting])
   useFocusEffect(useCallback(() => stopConnecting, [stopConnecting]))
+  useFocusEffect(useCallback(() => services.onHealthTextShown?.(), [services]))
   // Never pre-ticked; it shows ticked only if the user gave consent before, came back, and that "yes" still counts.
   const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
   const { fontScale } = useWindowDimensions()

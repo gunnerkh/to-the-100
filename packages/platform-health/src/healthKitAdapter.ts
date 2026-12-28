@@ -24,11 +24,12 @@ import { toDailySteps } from './dailySteps'
 import { healthKitSource, uniqueSources } from './dataSources'
 import { coveredMs, minuteMs, withoutPauses } from './intervals'
 import type { Interval } from './intervals'
-import { bucketStartToLocalDateKey, sleepQueryStart } from './localDays'
+import { bucketStartToLocalDateKey, laterOf, sleepQueryStart } from './localDays'
 import { mapHealthKitPermission } from './permissionState'
 import type { HealthKitRequestStatus } from './permissionState'
 import type {
   HealthAdapter,
+  HealthDataType,
   HealthPermissionStatus,
   HealthProfileDetail,
   HealthProfileDetails,
@@ -108,11 +109,11 @@ const readSleepSegments = async (range: LocalDayRange): Promise<SleepSegment[]> 
   }))
 }
 
-const readDataSources = async (range: LocalDayRange) => {
-  const dateFilter = { date: { startDate: sleepQueryStart(range), endDate: range.end } }
+const readDataSources = async (range: LocalDayRange, _dataTypes?: readonly HealthDataType[], since?: Date | null) => {
+  const filterFrom = (start: Date) => ({ date: { startDate: laterOf(start, since), endDate: range.end } })
   const [stepSources, sleepSources] = await Promise.all([
-    querySources(healthKitIdentifiers.steps, dateFilter),
-    querySources(healthKitIdentifiers.sleep, dateFilter),
+    querySources(healthKitIdentifiers.steps, filterFrom(range.start)),
+    querySources(healthKitIdentifiers.sleep, filterFrom(sleepQueryStart(range))),
   ])
   return {
     steps: uniqueSources(stepSources.map(healthKitSource)),

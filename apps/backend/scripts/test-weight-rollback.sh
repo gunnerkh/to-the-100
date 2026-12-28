@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rolling back 20270111100000_health_weight_deleted forgets which weights people deleted, so
+# Rolling back 20270113100000_health_weight_deleted forgets which weights people deleted, so
 # - it refuses while a live day has the mark;
 # - it runs when none has, and when the loss is accepted; the saved weights stay.
 # After it, the migration's row is gone from the migration history, so the next deployment runs it again.
@@ -7,7 +7,7 @@
 set -euo pipefail
 
 db_container="$1"
-target="20270111100000"
+target="20270113100000"
 cd "$(dirname "$0")/.."
 
 # shellcheck source=lib/docker-timeout.sh
@@ -36,7 +36,7 @@ end
 \$\$;"
 
 # Rolls back to before the target in a transaction that is undone. $1: SQL before it, $2: SQL after it.
-# This database may have sleep times, answers to the alcohol questions (20270113100000) and readings from the health app
+# This database may have sleep times, answers to the alcohol questions (20270114100000) and readings from the health app
 # (20270115100000) too; their own scripts check those refusals. A setting no rollback here reads does nothing.
 roll_back() {
   {

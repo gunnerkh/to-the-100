@@ -470,7 +470,7 @@ export const gateHealthAdapter = (adapter: HealthAdapter, run: AccountGate['run'
     ...adapter,
     readDailySteps: (range) => read(() => adapter.readDailySteps(range)),
     readSleepSegments: (range) => read(() => adapter.readSleepSegments(range)),
-    readDataSources: (range, dataTypes) => read(() => adapter.readDataSources(range, dataTypes)),
+    readDataSources: (range, dataTypes, since) => read(() => adapter.readDataSources(range, dataTypes, since)),
     readWorkouts: (range, since) => read(() => adapter.readWorkouts(range, since)),
     readWeights: (range) => read(() => adapter.readWeights(range)),
     readProfileDetails: (details) => read(() => adapter.readProfileDetails(details)),

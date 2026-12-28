@@ -34,3 +34,6 @@ export const createLocalDayRange = (dayCount: number, now: Date = new Date()): L
 // Sleep that ends on the first day of the range starts the evening before, so sleep reads start one day earlier.
 export const sleepQueryStart = (range: LocalDayRange): Date =>
   new Date(range.start.getFullYear(), range.start.getMonth(), range.start.getDate() - 1)
+
+/** `start`, or `since` when that is later. */
+export const laterOf = (start: Date, since: Date | null | undefined): Date => (since && since.getTime() > start.getTime() ? since : start)

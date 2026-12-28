@@ -1,7 +1,7 @@
 import type { SyncRecord } from './types'
 
 // A day's weight from Apple Health or Health Connect in the sync wire format (backend `health_daily`, migration
-// 20270111100000_health_weight_deleted). Health data, `edit` mode, natural key `day`. The phone has only the weight columns,
+// 20270113100000_health_weight_deleted). Health data, `edit` mode, natural key `day`. The phone has only the weight columns,
 // so it names only those: sync_push leaves the others as they are. The shape must not change without the backend.
 
 export const healthDailySyncTable = 'health_daily'

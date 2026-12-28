@@ -165,6 +165,44 @@ describe('createHealthConnectAdapter reads', () => {
       sleep: [{ id: 'com.mi.health', name: 'Mi Fitness', isBuiltInDevice: false }],
     })
   })
+
+  describe('after a deletion (RF-235)', () => {
+    const night = (start: Date, end: Date, dataOrigin: string) => ({ startTime: start.toISOString(), endTime: end.toISOString(), metadata: { dataOrigin } })
+    const sleepSourcesSince = async (since: Date | null, ...records: object[]) => {
+      healthConnect.aggregateRecord.mockResolvedValue({ COUNT_TOTAL: 0, dataOrigins: [] })
+      healthConnect.readRecords.mockResolvedValue({ records })
+      return (await createHealthConnectAdapter().readDataSources(range, ['steps', 'sleep'], since)).sleep.map(({ id }) => id)
+    }
+
+    it('names an app only for sleep that ended after it, also a night that began before it', async () => {
+      const deletedAt = new Date(2026, 10, 2, 3)
+      const nights = [
+        night(new Date(2026, 10, 1, 22), new Date(2026, 10, 2, 2), 'before'),
+        night(new Date(2026, 10, 1, 23), deletedAt, 'until'),
+        night(new Date(2026, 10, 1, 22), new Date(2026, 10, 2, 6), 'across'),
+        night(new Date(2026, 10, 2, 22), new Date(2026, 10, 3, 6), 'after'),
+      ]
+
+      expect(await sleepSourcesSince(deletedAt, ...nights)).toEqual(['across', 'after'])
+      expect(await sleepSourcesSince(null, ...nights)).toEqual(['across', 'after', 'before', 'until'])
+    })
+
+    it('a deletion on the day before the range: a night that ended before it is not named', async () => {
+      expect(await sleepSourcesSince(new Date(2026, 9, 31, 12), night(new Date(2026, 9, 31, 0), new Date(2026, 9, 31, 7), 'before'))).toEqual([])
+    })
+
+    it.each([
+      ['in the range: from there', new Date(2026, 10, 2, 12), new Date(2026, 10, 2, 12)],
+      ['before the range: from the first day', new Date(2026, 9, 31, 12), range.start],
+    ])('a deletion %s for steps', async (_name, since, from) => {
+      await sleepSourcesSince(since)
+
+      expect(healthConnect.aggregateRecord).toHaveBeenCalledWith({
+        recordType: 'Steps',
+        timeRangeFilter: { operator: 'between', startTime: from.toISOString(), endTime: range.end.toISOString() },
+      })
+    })
+  })
 })
 
 describe('data sources with only one type allowed (RF-155)', () => {

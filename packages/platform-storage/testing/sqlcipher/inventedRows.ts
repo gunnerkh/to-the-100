@@ -131,6 +131,9 @@ const consent = (index: number, day: string, purpose: string, version: string, g
   deleted: 0,
   device_id: index % 2 === 0 ? deviceId : null,
   language,
+  phone_decided_at: onThisPhone(day),
+  made_after: fromServer(day).replace('+00:00', 'Z'),
+  order_unknown_with: index === 3 ? idFor(2, 2) : null,
 })
 
 const waiting = (sequence: number, table: string, id: string, operation: string, record: Row, parked = 0): Row => ({

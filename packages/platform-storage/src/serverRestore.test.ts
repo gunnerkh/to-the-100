@@ -475,6 +475,35 @@ describe('consent decisions', () => {
       { record_id: 'yes-last', parked: 0 },
     ])
   })
+
+  it('a waiting decision keeps what it said about its order: how far this phone had downloaded, and this phone\'s time (RF-226)', async () => {
+    let ids = 0
+    const answer = (granted: boolean, recordedAt: string) =>
+      createOnboardingRepository(db).recordHealthDecision({ granted, version: '1.0-eu', market: 'eu', language: 'en', recordedAt, newId: () => `c${(ids += 1)}` })
+    // Later than `since`, so following the restore moves the position back.
+    await setState('cursor.consents', `2026-12-21T08:00:00.123456Z,${noId}`)
+    await answer(true, at(24))
+    // The clock was set back.
+    await answer(false, at(22))
+    const fields = async () => ({
+      waiting: (await queue('consents')).map(({ originalStamp, record: { granted, madeAfter, phoneDecidedAt } }) => ({ originalStamp, granted, madeAfter, phoneDecidedAt })),
+      stored: await db.getAll('SELECT made_after, phone_decided_at FROM consents ORDER BY rowid'),
+    })
+    const asAnswered = {
+      waiting: [
+        { originalStamp: null, granted: true, madeAfter: '2026-12-21T08:00:00.123456Z', phoneDecidedAt: at(24) },
+        { originalStamp: null, granted: false, madeAfter: '2026-12-21T08:00:00.123456Z', phoneDecidedAt: '2026-12-24T09:00:00.001Z' },
+      ],
+      stored: [
+        { made_after: '2026-12-21T08:00:00.123456Z', phone_decided_at: at(24) },
+        { made_after: '2026-12-21T08:00:00.123456Z', phone_decided_at: '2026-12-24T09:00:00.001Z' },
+      ],
+    }
+    expect(await fields()).toEqual(asAnswered)
+    await followServerRestore(db, restore)
+    expect(await stateOf('cursor.consents')).toBe(sincePosition)
+    expect(await fields()).toEqual(asAnswered)
+  })
 })
 
 // A copy of a setup answer is older than anything a person answered since: it only fills a gap.

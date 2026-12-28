@@ -50,7 +50,7 @@ Translations live in `@tothe100/core-i18n`; the encrypted database in `@tothe100
 
 ### Health data check (development builds only)
 
-For the [device test sheet](../../docs/qa/device-test-sheet.md). Open it from the Me tab ("Health data check (testing)") or with `tothe100://debug/health`. Release builds redirect it to Home and hide the link. It shows the permission state, steps and sleep coverage for the last 30 local days with per-day values, the data source apps, the time zone, and a **Share summary** button. The shared text has counts, percentages and app names only: no per-day values, and Apple device names (which can contain a person's name) are replaced by "Apple device".
+For the [device test sheet](../../docs/qa/device-test-sheet.md). Open it from the Me tab ("Health data check (testing)") or with `tothe100://debug/health`. Release builds redirect it to Home and hide the link. It shows the permission state, steps and sleep coverage for the last 30 local days with per-day values, the data source apps, the time zone, and a **Share summary** button. The shared text has counts, percentages and app names only: no per-day values, and Apple device names (which can contain a person's name) are replaced by "Apple device". After "Delete my health information" the numbers are still what the phone returns, but an app that only has deleted data is not named; while the time of the deletion can't be checked (signed in and offline), the screen shows an error with **Try again**.
 
 ## Sign-in and sync
 

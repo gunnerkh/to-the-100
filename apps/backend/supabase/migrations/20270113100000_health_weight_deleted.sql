@@ -10,10 +10,10 @@
 -- - A phone names only the weight columns, so sync_push leaves the others as they are. An older app never names the mark.
 -- - Everything health_daily already has covers it: row-level security (own rows only), the health agreement, both deletes, the
 --   health epoch and the export. Not for buddies: buddy_shared_status reads only the steps of health_daily.
--- No rows are changed. Nothing here depends on a region. The server goes live before the phone part (phone migration 23): on
+-- No rows are changed. Nothing here depends on a region. The server goes live before the phone part (phone migration 24): on
 -- a server without the column, a deleted weight could come back from another phone.
--- pgTAP: 46_health_weight_deleted.
--- Rollback: supabase/rollbacks/20270111100000_health_weight_deleted.down.sql
+-- pgTAP: 48_health_weight_deleted.
+-- Rollback: supabase/rollbacks/20270113100000_health_weight_deleted.down.sql
 
 alter table public.health_daily
   add column weight_deleted boolean,

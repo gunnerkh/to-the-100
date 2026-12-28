@@ -246,6 +246,11 @@ export type SyncStore = {
   getCursor: (table: SyncTable) => Promise<SyncCursor | null>
   /** `null` restarts the table from the beginning. */
   setCursor: (table: SyncTable, cursor: SyncCursor | null) => Promise<void>
+  /**
+   * Whether more pages follow the stored position. `true` before the position of such a page is stored, `false` after the
+   * position of the last one. For a store that must know if the last time in it is complete.
+   */
+  setHasMorePages?: (table: SyncTable, hasMore: boolean) => Promise<void>
   /** All local ids of the table, tombstones included. */
   listIds: (table: SyncTable) => Promise<readonly string[]>
   getFullPull: (table: SyncTable) => Promise<FullPullState | null>

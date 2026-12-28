@@ -26,12 +26,14 @@ import {
   isDatabaseKeyMissing,
   noteScoringAnswers,
   openEncryptedDatabase,
+  readHealthAnswersDiffer,
   readHealthEraseCount,
   readLastAppOpenDay,
   isScoreNumberGone,
   noteScoreNumber,
   recordHealthEmptyLoad,
   StorageError,
+  storeHealthAnswersDifferSeen,
   storeLastAppOpenDay,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -334,6 +336,24 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     hasBackend: auth !== null,
     // The account gate's own answer, so the save step and the routes never disagree (RF-126).
     isSignedIn: async () => appAccountGate().isSignedIn(),
+    healthAnswersDiffer: {
+      read: async () => {
+        // Both before the wait: a wipe during it must not make this read open the next database.
+        const sync = await openPersonalSync()
+        const db = await openPersonalDatabase()
+        // Before the pass has ended a "no" may still be on its way: a "yes" given then would lose to it again.
+        await sync.scheduler.settled()
+        return readHealthAnswersDiffer(db)
+      },
+      markSeen: async (ids) => storeHealthAnswersDifferSeen(await openPersonalDatabase(), ids),
+      onChange: onAppHealthConsentChanged,
+    },
+    onHealthTextShown: () => {
+      openAppSync().then(
+        (sync) => sync.request('recordSaved'),
+        () => undefined,
+      )
+    },
     onAccountChange: (listener) => appAccountGate().onChange(listener),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),

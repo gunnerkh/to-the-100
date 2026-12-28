@@ -39,7 +39,7 @@ end
 # A shares with B (a "yes" for that link) and has the same switches on for C with no decision for C's link.
 {
   echo "begin;"
-  # On the way: 20270108200000 refuses while a check-in has sleep times, 20270111100000 while there are deleted weights.
+  # On the way: 20270108200000 refuses while a check-in has sleep times, 20270113100000 while there are deleted weights.
   echo "set local tothe100.accept_sleep_time_loss = 'yes';"
   echo "set local tothe100.accept_weight_mark_loss = 'yes';"
   cat <<'SQL'

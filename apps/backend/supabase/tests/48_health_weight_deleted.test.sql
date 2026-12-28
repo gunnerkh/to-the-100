@@ -1,4 +1,4 @@
--- The weight from Apple Health or Health Connect, deleted in our app (architecture 5.3.4, H4; migration 20270111100000): the
+-- The weight from Apple Health or Health Connect, deleted in our app (architecture 5.3.4, H4; migration 20270113100000): the
 -- mark stays, no weight comes back for the day, other columns stay, own rows only, the health agreement, the export, both
 -- deletes, nothing for buddies. Tombstone guard: 19.
 -- A = 1111... (consent, two phones, erases), B = 2222... (consent), C = 3333... (no health consent), D = 4444... (consent, two

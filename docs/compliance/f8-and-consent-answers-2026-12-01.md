@@ -26,7 +26,7 @@ Answers [pillar detail](../design/pillar-detail.md) open questions and Gunduz's 
 ## Consent sync (#83)
 
 **Acceptable.** A consent row (purpose, version, yes/no, time) isn't health data, and keeping it is how we prove consent and withdrawal (GDPR Art. 7(1), 5(2)). Conditions:
-1. Only `consents` rows are pushed: no pulls, no other tables.
+1. Only `consents` rows are pushed: no pulls, no other tables. (**changed by RF-152 and RF-226, Dr. Fatima, 23 and 27 Dec 2026:** signed in, such a phone also reads the country and consent decisions once someone has answered on it; before that it reads only the account's own consent decisions and keeps only the position. No health data is read or sent.)
 2. A "no" is pushed too.
 3. On a health withdrawal the server stops processing at once and the deletion offer follows. Counsel decides if synced health data must be erased without a request **(verify: GDPR Art. 17(1)(b), APPI)**.
 
