@@ -241,6 +241,50 @@ describe('weekly review flow', () => {
     expect(seen).toEqual(['weeklyReview.groups', ...(isAsked ? ['weeklyReview.waist'] : [])])
   })
 
+  // Section 6.2: no weight question for someone whose scale sends it to the health app.
+  describe('the monthly weight question and a weight from the health app', () => {
+    // Setup's 75 kg is from 1 October, so the question is due.
+    const openWith = (healthWeight: string | null) =>
+      renderReview({
+        ...known,
+        completedAt: new Date(2026, 9, 1, 10, 0).toISOString(),
+        seed: async (db) => {
+          await known.seed?.(db)
+          if (healthWeight) await db.run(`INSERT INTO health_daily (id, day, weight_kg, weight_deleted, updated_at) VALUES ('h-1', ${healthWeight}, 't')`)
+        },
+      })
+    const walkToFocus = async () => {
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      let isAsked = false
+      while (!screen.queryByTestId('weeklyReview.focus')) {
+        isAsked ||= screen.queryByTestId('weeklyReview.weight.field') !== null
+        await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+      }
+      return isAsked
+    }
+
+    it.each([
+      ['none', null, true],
+      ['one from 36 days ago', "'2026-10-24', 72.4, 0", true],
+      ['one from 35 days ago', "'2026-10-25', 72.4, 0", false],
+      ['one deleted here', "'2026-11-28', NULL, 1", true],
+    ])('%s', async (_name, healthWeight, isAsked) => {
+      await openWith(healthWeight)
+      expect(await walkToFocus()).toBe(isAsked)
+    })
+
+    it('not asked: the week is done as usual, and nothing is saved as an answer', async () => {
+      const harness = await openWith("'2026-11-28', 72.4, 0")
+      expect(await walkToFocus()).toBe(false)
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+      expect((await loadWeek(harness))?.completedAt).toBe(reviewSunday.toISOString())
+      expect(await harness.repositories.periodicAnswers.listAnswers('2020-01-01')).toEqual([])
+      const [review] = await harness.db.getAll<{ value: string }>("SELECT value FROM weekly_review_state WHERE key = 'review'")
+      expect(JSON.parse(review?.value ?? '{}').plan.screens).not.toContain('weight')
+    })
+  })
+
   // Section 8 with an active quit plan (Halimat, #167): a Smoke-free focus finishes its week and is never carried on.
   describe('a Smoke-free focus this week', () => {
     // A former smoker: `cravingPlan` is theirs to keep (8.2).

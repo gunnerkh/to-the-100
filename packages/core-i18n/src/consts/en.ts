@@ -806,6 +806,10 @@ export const en = {
       deleteSetupHiddenA11y: 'Delete weight from setup',
       deleteTitle: 'Delete this weight?',
       deleteBody: 'Your score will be worked out again without it.',
+      // Step 2 (2i), signed: never the health app's name (rulings of 27 Dec 2026, section 5).
+      fromHealthApp: 'This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too.',
+      deleteBodyHealthApp:
+        "This deletes the weight in this app, on all your phones. It isn't deleted from the health app it came from. The app won't copy a weight from that day again, but you can type one. Your score will be worked out again without the deleted weight.",
       keep: 'Keep it',
       delete: 'Delete',
       deleted: 'Weight deleted.',
@@ -1971,6 +1975,10 @@ export const en = {
         aiLine: 'AI reading of photos and text will turn off too.',
         confirm: 'Turn off',
         cancel: 'Keep on',
+        // RF-226 (architecture 5.3.13): a dialog on Home, with `common.ok`, when two answers differ and the app can't tell which
+        // came last.
+        answersDiffer:
+          "We have different answers from you about using your health information. To be safe, we've turned this off. What you've already saved stays, but isn't used for your score or suggestions. You can delete it, or turn this back on, in Me.",
       },
       aiOff: {
         title: 'Turn off AI reading?',

@@ -1,6 +1,7 @@
 import type { Migration } from '../types'
 import {
   foodDayMarkStatements,
+  healthDailyStatements,
   healthNumbersSavedAtStatements,
   healthNumbersStatements,
   migration10Statements,
@@ -539,6 +540,25 @@ export const migrations: readonly Migration[] = [
   },
   {
     version: 23,
+    name: 'consents_order',
+    // RF-226 (architecture 5.3.13): what the server needs to place a decision between those of another phone, and its mark
+    // when it can't tell which came first. Rows stored before this keep null, which the server treats as before; nothing
+    // is guessed and nothing is queued. Rollback: none on the phone (migrations only move forward); an older build refuses to
+    // open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: ['phone_decided_at', 'made_after', 'order_unknown_with'].map((column) => `ALTER TABLE consents ADD COLUMN ${column} TEXT`),
+  },
+  {
+    version: 24,
+    name: 'create_health_daily',
+    // The latest weight from Apple Health or Health Connect (architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5): the
+    // local copy of the server's health_daily, its weight columns only. Health data: the health erase deletes it, the
+    // export has the days with a weight, every wipe deletes it with the database. Starts empty, nothing is queued.
+    // Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer database and
+    // keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: healthDailyStatements(),
+  },
+  {
+    version: 25,
     name: 'health_numbers_date_set_on',
     // RF-238 (architecture 5.3.7): the check-in day in which a reading got its date, after the server's 20270115100000.
     // Readings stored before this keep none: it can't be worked out later, and `readingDayFor` then goes by the times.

@@ -1,3 +1,4 @@
+import type { HealthWeight } from '@tothe100/platform-storage'
 import { randomUUID } from 'expo-crypto'
 import { SQLiteStorage } from 'expo-sqlite/kv-store'
 import { appSeedFlags } from './debugSeed'
@@ -58,4 +59,18 @@ export const saveAppSeedProfile = async ({ birthYear, sex, heightCm, wheelchair,
     { birthYear, sex, heightCm, wheelchair, hideWeight },
     { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: sync.deviceId },
   )
+}
+
+/**
+ * Writes a scenario's weights from the health app through the app's own repository, one reading each, oldest first.
+ * `isAllowed: false`: a missing day never counts as deleted. `arePastDaysSaved: false`: the older one stays next to the newer.
+ */
+export const saveAppSeedHealthWeights = async (weights: readonly HealthWeight[], today: string): Promise<void> => {
+  const sync = await openAppSync()
+  for (const weight of weights) {
+    await sync.healthWeights.settleReading(
+      { weights: [weight], fromDay: weight.day, toDay: weight.day, isAllowed: false },
+      { today, arePastDaysSaved: false, updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: sync.deviceId },
+    )
+  }
 }

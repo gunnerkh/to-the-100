@@ -8,6 +8,7 @@ import { eraseHealthData, localTableClasses } from './healthErase'
 import { createHealthEraseGuard } from './healthEraseGuard'
 import { hasUnsentSleepTimes } from './phoneOnlyDetails'
 import { createOnboardingRepository } from './onboardingRepository'
+import { createHealthWeightRepository, type HealthDailyRowSyncRecord } from './healthWeightRepository'
 import { createProfileRepository, profileCopyPendingKey } from './profileRepository'
 import { createReviewDaysRepository } from './reviewDaysRepository'
 import { runMigrations } from './runMigrations'
@@ -262,6 +263,44 @@ describe('sleep times', () => {
   })
 })
 
+// A deleted weight must not come back. The server never takes its mark away, so it goes without a stamp: the comparison could
+// only lose it.
+describe('the weight from the health app', () => {
+  const weights = () => createHealthWeightRepository(db)
+  const row = (day: string, updatedAt: string, fields: Partial<HealthDailyRowSyncRecord> = {}): HealthDailyRowSyncRecord => ({
+    id: `w-${day}`, updatedAt, deleted: false, deviceId: 'phone-a', day, weightKg: null, weightDeleted: false, ...fields,
+  })
+
+  it('a weight and a replaced day keep their stamps, a deleted day has none; older ones stay home', async () => {
+    await weights().putSyncRecords([
+      row('2026-12-17', before, { weightDeleted: true }),
+      row('2026-12-18', after),
+      row('2026-12-19', after, { weightDeleted: true }),
+      row('2026-12-20', phoneTime, { weightDeleted: true }),
+      row('2026-12-21', later, { weightKg: 71.4 }),
+    ])
+    await followServerRestore(db, restore)
+    const queued = (await queue('health_daily')).sort((a, b) => a.id.localeCompare(b.id))
+    expect(queued).toMatchObject([
+      { id: 'w-2026-12-18', operation: 'insert', originalStamp: after, record: { weightKg: null, weightDeleted: false } },
+      { id: 'w-2026-12-19', operation: 'insert', originalStamp: null, record: { weightKg: null, weightDeleted: true } },
+      { id: 'w-2026-12-20', operation: 'insert', originalStamp: null, record: { weightKg: null, weightDeleted: true } },
+      { id: 'w-2026-12-21', operation: 'insert', originalStamp: later, record: { weightKg: 71.4, weightDeleted: false } },
+    ])
+    expect(queued).toHaveLength(4)
+  })
+
+  it('a deletion that waits becomes an insert, and a second restore changes nothing about it', async () => {
+    await weights().putSyncRecords([row('2026-12-21', after, { weightKg: 71.4 })])
+    await weights().deleteWeight('2026-12-21', { updatedAt: phoneTime })
+    const waiting = [{ id: 'w-2026-12-21', operation: 'insert', originalStamp: null, record: { weightKg: null, weightDeleted: true } }]
+    await followServerRestore(db, restore)
+    expect(await queue()).toMatchObject(waiting)
+    await followServerRestore(db, { current: 'r2', restores: [{ id: 'r2', since }] })
+    expect(await queue()).toMatchObject(waiting)
+  })
+})
+
 describe('download positions and restore ids', () => {
   it('every position becomes the earlier of itself and `since`; a table never downloaded stays at the start', async () => {
     await setState('cursor.checkins', `2026-12-22T09:00:00.000000Z,${noId}`)
@@ -435,6 +474,35 @@ describe('consent decisions', () => {
       { record_id: 'no-sent', parked: 0 },
       { record_id: 'yes-last', parked: 0 },
     ])
+  })
+
+  it('a waiting decision keeps what it said about its order: how far this phone had downloaded, and this phone\'s time (RF-226)', async () => {
+    let ids = 0
+    const answer = (granted: boolean, recordedAt: string) =>
+      createOnboardingRepository(db).recordHealthDecision({ granted, version: '1.0-eu', market: 'eu', language: 'en', recordedAt, newId: () => `c${(ids += 1)}` })
+    // Later than `since`, so following the restore moves the position back.
+    await setState('cursor.consents', `2026-12-21T08:00:00.123456Z,${noId}`)
+    await answer(true, at(24))
+    // The clock was set back.
+    await answer(false, at(22))
+    const fields = async () => ({
+      waiting: (await queue('consents')).map(({ originalStamp, record: { granted, madeAfter, phoneDecidedAt } }) => ({ originalStamp, granted, madeAfter, phoneDecidedAt })),
+      stored: await db.getAll('SELECT made_after, phone_decided_at FROM consents ORDER BY rowid'),
+    })
+    const asAnswered = {
+      waiting: [
+        { originalStamp: null, granted: true, madeAfter: '2026-12-21T08:00:00.123456Z', phoneDecidedAt: at(24) },
+        { originalStamp: null, granted: false, madeAfter: '2026-12-21T08:00:00.123456Z', phoneDecidedAt: '2026-12-24T09:00:00.001Z' },
+      ],
+      stored: [
+        { made_after: '2026-12-21T08:00:00.123456Z', phone_decided_at: at(24) },
+        { made_after: '2026-12-21T08:00:00.123456Z', phone_decided_at: '2026-12-24T09:00:00.001Z' },
+      ],
+    }
+    expect(await fields()).toEqual(asAnswered)
+    await followServerRestore(db, restore)
+    expect(await stateOf('cursor.consents')).toBe(sincePosition)
+    expect(await fields()).toEqual(asAnswered)
   })
 })
 

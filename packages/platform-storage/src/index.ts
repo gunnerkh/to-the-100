@@ -28,9 +28,12 @@ export {
   createConsentSyncRepository,
   healthConsentPurpose,
   productImprovementConsentPurpose,
+  consentsHaveMorePagesKey,
+  storeConsentsReadUpTo,
   toConsentSyncRecord,
 } from './consents'
 export type { ConsentSyncRepository, HealthDecisionInput, IsHealthConsentOn, WithdrawHealthConsentInput } from './consents'
+export { healthAnswersDifferSeenKey, readHealthAnswersDiffer, storeHealthAnswersDifferSeen } from './healthAnswersDiffer'
 export { consentFloorKeyPrefix, readHealthConsentFacts, storeConsentFloors } from './healthConsentFacts'
 export type { ConsentFloors, HealthConsentFacts } from './healthConsentFacts'
 export type { OnboardingRepository } from './onboardingRepository'
@@ -137,6 +140,8 @@ export { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAn
 export type { SetupQuestionId } from './setupAnswersKeys'
 export { countHeldSetupAnswers, createSetupAnswersRepository, setupAnswersSyncTable, toSetupAnswerRowSyncRecord } from './setupAnswersRepository'
 export type { SettleSetupAnswersOutcome, SetupAnswerRowSyncRecord, SetupAnswersRepository, SetupChoices } from './setupAnswersRepository'
+export { createHealthWeightRepository, healthDailySyncTable, toHealthDailyRowSyncRecord } from './healthWeightRepository'
+export type { HealthDailyRowSyncRecord, HealthWeight, HealthWeightReading, HealthWeightRepository, HealthWeightSettled, SavedHealthWeights } from './healthWeightRepository'
 export { countHeldReviewDay, countWaitingReviewDays, createReviewDaysRepository, reviewDaysSyncTable, toReviewDayRowSyncRecord } from './reviewDaysRepository'
 export type { ReviewDayRowSyncRecord, ReviewDaysRepository, StoredReviewDay } from './reviewDaysRepository'
 export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'

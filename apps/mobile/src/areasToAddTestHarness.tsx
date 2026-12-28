@@ -6,6 +6,7 @@ import {
   createHealthNumberSettingsRepository,
   createHealthNumbersRepository,
   createOnboardingRepository,
+  createHealthWeightRepository,
   createPeriodicAnswersRepository,
   createProfileRepository,
   createScoreSnapshotRepository,
@@ -17,6 +18,7 @@ import {
   noteScoreNumber,
   noteScoringAnswers,
   readHealthEraseCount,
+  type HealthWeight,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import type { ReactNode } from 'react'
@@ -26,10 +28,11 @@ import type { AreaAnswers } from './areasToAdd'
 import { createCheckInStore } from './checkInStore'
 import { CheckInProvider, OnboardingProvider, QuitPlanProvider, SavedReadingsProvider, WeeklyReviewProvider } from './components'
 import { storeHealthDecision } from './healthConsentTestHarness'
+import { createHealthWeightService } from './healthWeight'
 import type { OnboardingServices } from './hooks'
 import { emptyAnswers, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createOnboardingStore } from './onboardingStore'
-import { createFakeServices, safeAreaMetrics } from './onboardingTestHarness'
+import { createFakeHealthAdapter, createFakeServices, safeAreaMetrics } from './onboardingTestHarness'
 import { createChangeSignal } from './changeSignal'
 import { createSavedReadingsStore } from './savedReadings'
 import { createQuitPlanStore } from './quitPlanStore'
@@ -85,6 +88,8 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
   const tobacco = createTobaccoRepository(db)
   const checkIns = createCheckInRepository(db)
   const requestSync = jest.fn()
+  const healthWeights = createHealthWeightRepository(db)
+  const healthWeightChanges = createChangeSignal()
   const readEraseCount = () => readHealthEraseCount(db)
   const readReadingsEraseCount = jest.fn(readEraseCount)
   const shared = { now: () => now, newId: newTestId, onSaved: requestSync }
@@ -92,11 +97,27 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     {
       weeklyAnswers: createWeeklyAnswersRepository(db),
       periodicAnswers: createPeriodicAnswersRepository(db),
+      healthWeights,
       focus: createFocusRepository(db),
       state: createWeeklyReviewStateRepository(db),
     },
-    { ...shared, healthEraseCount: await readEraseCount(), readHealthEraseCount: readEraseCount },
+    { ...shared, onExternalChange: healthWeightChanges.subscribe, healthEraseCount: await readEraseCount(), readHealthEraseCount: readEraseCount },
   )
+  // The app's own service on a health app with these weights. Read only when a test asks for it.
+  const healthApp: { weights: HealthWeight[] } = { weights: [] }
+  const healthWeight = createHealthWeightService({
+    adapter: { ...createFakeHealthAdapter('android'), canReadWeights: async () => true, readWeights: async () => healthApp.weights.map(({ day, kg }) => ({ date: day, kilograms: kg, measuredAt: new Date(`${day}T08:00:00`), sourceId: 'scale' })) },
+    readFloor: async () => ({ canReadHealth: true, healthImportSince: null }),
+    hasHealthConsent: () => createOnboardingRepository(db).hasHealthConsent(),
+    readHealthEraseCount: readEraseCount,
+    repository: healthWeights,
+    now: () => now,
+    newId: newTestId,
+    onChanged: () => {
+      requestSync()
+      healthWeightChanges.notify()
+    },
+  })
   const scoreSnapshots = storesScores
     ? createScoreSnapshotStore(createScoreSnapshotRepository(db), {
         now: () => now,
@@ -112,7 +133,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
   const tobaccoChanges = createChangeSignal()
   const onboardingRepository = createOnboardingRepository(db)
   const i18n = createI18n({ language })
-  const fakeServices = createFakeServices({ now: () => now, ...services })
+  const fakeServices = createFakeServices({ now: () => now, deleteHealthWeight: healthWeight.deleteWeight, ...services })
   const Providers = ({ children }: { children: ReactNode }) => (
     <SafeAreaProvider initialMetrics={safeAreaMetrics}>
       <I18nextProvider i18n={i18n}>
@@ -152,6 +173,9 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     // A pull, or a health erase, changed the tobacco row.
     tobaccoChanges,
     checkIns,
+    healthApp,
+    healthWeight,
+    healthWeights,
     requestSync,
     queued: async () => (await db.getAll<{ table_name: string }>('SELECT table_name FROM sync_outbox ORDER BY table_name')).map((row) => row.table_name),
     periodic: () => db.getAll('SELECT answer_type, answered_on, value, item_answers FROM periodic_answers WHERE deleted = 0'),

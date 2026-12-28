@@ -1,4 +1,4 @@
-import { calculateScore, checkInDayFor, currentScoringConfig, measuredPillars, readingDayFor, type MeasuredPillar, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
+import { calculateScore, checkInDayFor, currentScoringConfig, isPeriodicAnswerCurrent, measuredPillars, readingDayFor, type MeasuredPillar, type PillarId, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import type {
   CheckInRecord,
@@ -15,11 +15,12 @@ import type {
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays, dateOf } from './checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
+import { daysBetween } from './homeState'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
 import type { ReadingsForScore } from './savedReadings'
 import { areasKeptOn, scoringAnswerValues, withStoredAreas, type ScoringAnswerSources } from './scoringAnswers'
-import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
+import { weeklyScoringSources, type DeletedMeasures, type WeeklyScoringData } from './weeklyReviewScore'
 import type { HealthEraseGuard } from './weeklyReviewStore'
 
 // The writer of the daily score (RF-23 PR C; docs/architecture/rf-23-score-snapshots-plan.md section 3 and Hirao's Q3).
@@ -32,6 +33,9 @@ import type { HealthEraseGuard } from './weeklyReviewStore'
 //   change to the weekly review answers (a review filed late for a finished week): the days that count them (RF-113 1).
 // - A changed answer without a date (birth year, sex, height, wheelchair, alcohol, tobacco, the quit plan) counts from the
 //   day it is given: a day before it keeps the areas it decides (RF-219, scoringAnswers.ts).
+// - A past day keeps Body when its weight from the health app was only replaced by a newer one, and loses it when the
+//   weight was deleted (RF-234). `areasPastDayKeeps` has both rules. Two exceptions: a setup weight not copied
+//   to the account yet counts as a changed answer when it is deleted (RF-219), and the app closing too early (RF-236).
 // - A health reading counts on a past day only if it was measured and saved by that day (scoring spec 6.5), so one saved
 //   today with last week's date changes no earlier score. One from another phone that arrives late marks the days it
 //   counted on (`daysAfterNewReadings`).
@@ -100,7 +104,7 @@ const healthAtEndOf = (health: HealthCoverageReport | null, day: string): Health
  *
  * Accepted approximation (Q3): the onboarding answers, the profile (birth year, height, sex), the tobacco row and the
  * quit plan are used at their current value, not as they were on that day. For a day with a row, `scoreAgainForDay` then
- * keeps the areas of an answer changed since (RF-219); a day with no row uses today's answers. On the last day of a year the age is counted at the day's end, which is already the
+ * keeps the areas of `areasPastDayKeeps`; a day with no row uses today's answers. On the last day of a year the age is counted at the day's end, which is already the
  * next year, so a backfilled 31 December can be one year older than the live score was that evening.
  */
 export const scoreForDay = (day: string, sources: DayScoringSources): ScoreResult => {
@@ -122,9 +126,59 @@ export const scoreForDay = (day: string, sources: DayScoringSources): ScoreResul
   return calculateScore(input)
 }
 
+/** Why a past day keeps an area as its row has it. */
+export type KeptAreaReason =
+  /** An answer that decides it changed after that day (RF-219). */
+  | 'answerChanged'
+  /** Its weight from the health app was replaced by a newer one; only one weight is saved (RF-234). */
+  | 'weightReplaced'
+
+const newestUpTo = (day: string, days: readonly string[]): string =>
+  days.reduce((newest, other) => (other <= day && other > newest ? other : newest), '')
+
+const typedDays = ({ periodic }: WeeklyScoringData, type: 'weight' | 'waist'): string[] =>
+  periodic.filter(({ answerType }) => answerType === type).map(({ answeredOn }) => answeredOn)
+
+// The weight `day` used by its date, whether its number is still here or not. On the same day a typed one wins (H4), so
+// a replaced one counts only when it is newer than all others.
+const weightStateOn = (day: string, { answers, setupDay }: DayScoringSources, weekly: WeeklyScoringData): 'here' | 'replaced' | 'deleted' => {
+  const { healthWeights = [], replacedHealthWeightDays = [], deletedHealthWeightDays = [], justDeleted } = weekly
+  const deletedDays = justDeleted?.weightDays ?? []
+  // Setup's weight counts as given that day for a day before setup (`setupAnswerInputs`).
+  const setup = setupDay === null || answers.profile.weightKg === null ? '' : newestUpTo(day, [setupDay]) || day
+  const here = [newestUpTo(day, [...healthWeights.map((weight) => weight.day), ...typedDays(weekly, 'weight')]), setup].sort().at(-1)!
+  // A weight gone from the health app looks replaced once a later day has one.
+  const replaced = newestUpTo(day, replacedHealthWeightDays.filter((other) => !deletedDays.includes(other)))
+  const deleted = newestUpTo(day, deletedDays)
+  if (deleted !== '' && deleted >= here && deleted >= replaced) return 'deleted'
+  const isReplaced = replaced > here && replaced > newestUpTo(day, deletedHealthWeightDays) && isPeriodicAnswerCurrent('weight', daysBetween(replaced, day))
+  return isReplaced ? 'replaced' : 'here'
+}
+
+const isWaistDeletedOn = (day: string, weekly: WeeklyScoringData): boolean => {
+  const deleted = newestUpTo(day, weekly.justDeleted?.waistDays ?? [])
+  return deleted !== '' && deleted >= newestUpTo(day, typedDays(weekly, 'waist'))
+}
+
 /**
- * A past day that has a row, scored again: the areas of an answer that changed after that day stay as the row has them
- * (RF-219), the others are worked out again. From an older config's row (the trend, row 7) these areas keep that config's
+ * The areas a past day that has a row keeps exactly as the row has them ("not measured" too), each with its reasons. All
+ * other areas are worked out again. A new reason belongs here.
+ *
+ * A deletion always wins: when the weight or waist the day used was deleted, Body is worked out again, whatever else changed.
+ */
+export const areasPastDayKeeps = (day: string, sources: DayScoringSources, answerChanges: ScoringAnswerChanges): ReadonlyMap<PillarId, readonly KeptAreaReason[]> => {
+  const kept = new Map<PillarId, readonly KeptAreaReason[]>([...areasKeptOn(day, answerChanges)].map((area) => [area, ['answerChanged']]))
+  const { weekly } = sources
+  if (!weekly) return kept
+  const weight = weightStateOn(day, sources, weekly)
+  if (weight === 'deleted' || isWaistDeletedOn(day, weekly)) kept.delete('body')
+  else if (weight === 'replaced') kept.set('body', [...(kept.get('body') ?? []), 'weightReplaced'])
+  return kept
+}
+
+/**
+ * A past day that has a row, scored again: the areas of `areasPastDayKeeps` stay as the row has them, the others are
+ * worked out again. From an older config's row (the trend, row 7) these areas keep that config's
  * fraction: the answer behind them is not stored.
  */
 export const scoreAgainForDay = (
@@ -132,7 +186,7 @@ export const scoreAgainForDay = (
   sources: DayScoringSources,
   row: Pick<ScoreSnapshotRecord, 'pillarFractions'>,
   answerChanges: ScoringAnswerChanges,
-): ScoreResult => withStoredAreas(scoreForDay(day, sources), row.pillarFractions, areasKeptOn(day, answerChanges))
+): ScoreResult => withStoredAreas(scoreForDay(day, sources), row.pillarFractions, new Set(areasPastDayKeeps(day, sources, answerChanges).keys()))
 
 /** The lower bounds a past day must meet. */
 export type PastDayBounds = {
@@ -200,20 +254,40 @@ export type WeeklyAnswerSaves = ReadonlyMap<string, { from: string; savedAt: str
 
 /**
  * A week's answers count from its review day (`weekStart` + 6, `weeklyScoringSources`), a periodic answer from the day
- * it was answered.
+ * it was answered. A weight deleted in our app changes the days from its own on.
  */
-export const weeklyAnswerSaves = ({ weeks, periodic }: WeeklyScoringData): WeeklyAnswerSaves =>
+export const weeklyAnswerSaves = ({ weeks, periodic, deletedHealthWeightDays = [] }: WeeklyScoringData): WeeklyAnswerSaves =>
   new Map([
     ...weeks.map((week) => [`week:${week.weekStart}`, { from: addDays(week.weekStart, 6), savedAt: week.updatedAt }] as const),
     ...periodic.map((answer) => [`periodic:${answer.id}`, { from: answer.answeredOn, savedAt: answer.updatedAt }] as const),
+    ...deletedHealthWeightDays.map((day) => [`weightDeleted:${day}`, { from: day, savedAt: '' }] as const),
   ])
+
+/** The weights and waists deleted between two reads. One corrected, or saved again for its day, isn't deleted. */
+export const deletedMeasuresBetween = (before: WeeklyScoringData, after: WeeklyScoringData): DeletedMeasures => {
+  const missing = (was: readonly string[], now: readonly string[]) => was.filter((day) => !now.includes(day))
+  return {
+    weightDays: [
+      ...missing(typedDays(before, 'weight'), typedDays(after, 'weight')),
+      ...missing(after.deletedHealthWeightDays ?? [], before.deletedHealthWeightDays ?? []),
+    ],
+    waistDays: missing(typedDays(before, 'waist'), typedDays(after, 'waist')),
+  }
+}
+
+/** The past days a change dated `from` counts on: from it to yesterday, at most `backfillDayCount` days back. */
+export const pastDaysFrom = (from: string, today: string): string[] => {
+  const windowStart = addDays(today, -backfillDayCount)
+  const days: string[] = []
+  for (let day = from < windowStart ? windowStart : from; day < today; day = addDays(day, 1)) days.push(day)
+  return days
+}
 
 /**
  * The past days to score again after weekly review answers changed (saved, pulled or removed): from the first day a
  * changed answer counts on to yesterday, at most `backfillDayCount` days back. The writer's bounds still apply.
  */
 export const daysAfterWeeklyChanges = (before: WeeklyAnswerSaves, after: WeeklyAnswerSaves, today: string): string[] => {
-  const windowStart = addDays(today, -backfillDayCount)
   const days = new Set<string>()
   for (const key of new Set([...before.keys(), ...after.keys()])) {
     const was = before.get(key)
@@ -221,7 +295,7 @@ export const daysAfterWeeklyChanges = (before: WeeklyAnswerSaves, after: WeeklyA
     if (was?.savedAt === now?.savedAt && was?.from === now?.from) continue
     // The earliest day it counted on, before or after the change.
     const from = [was?.from, now?.from].filter((day): day is string => day !== undefined).sort()[0]!
-    for (let day = from < windowStart ? windowStart : from; day < today; day = addDays(day, 1)) days.add(day)
+    for (const day of pastDaysFrom(from, today)) days.add(day)
   }
   return [...days].sort()
 }
@@ -421,7 +495,7 @@ export const createScoreSnapshotStore = (
 /**
  * Writes past days: each is scored with `scoreForDay` and saved, except a day whose row is from another scoring config
  * (scoring spec 10: old snapshots keep their version; the trend recalculates them in memory and stores nothing).
- * A day that has a row keeps the areas of an answer changed since (`scoreAgainForDay`).
+ * A day that has a row keeps the areas of `areasPastDayKeeps`.
  * `loadRecords` reads the check-ins for the given days. Returns the days that were scored.
  */
 export const writePastScoreSnapshots = async (

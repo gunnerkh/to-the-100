@@ -30,6 +30,10 @@ export const keepAreasToAddWhole = (text: string): string => keepCheckInWhole(te
 // same reason.
 export const keepReminderWordWhole = (text: string): string => text.replace(/お知らせ/g, joinCharacters)
 
+// The weekday of a weight or waist in Profile, in its row and its window (Halimat, 28 Dec 2026): 「土曜日」, not 「土 / 曜日」.
+// Only there, for the same reason.
+export const keepWeekdayWhole = (text: string): string => text.replace(/[月火水木金土日]曜日/g, joinCharacters)
+
 // The help row of Connected data and the title of its page: the line breaks before データを選ぶ, not inside it, and ぶ never
 // stands alone (Halimat, 27 Dec). Only there, for the same reason.
 export const keepChooseDataWhole = (text: string): string => text.replace(/データを選ぶ/g, joinCharacters)

@@ -343,6 +343,7 @@ const thirtyDaysOfHealth = (): HealthAdapter => ({
   readWorkouts: jest.fn(async (range: LocalDayRange) =>
     range.dateKeys.map((date) => ({ date, start: at(date, 8), end: at(date, 9), minutes: 60, kind: 'walking' as const, strengthMinutes: 0, sourceIds: ['watch'] })),
   ),
+  canReadWeights: jest.fn(async () => null),
   readWeights: jest.fn(async (range: LocalDayRange) => range.dateKeys.map((date) => ({ date, measuredAt: at(date, 8), kilograms: 70, sourceId: 'scale' }))),
   readProfileDetails: jest.fn(async () => ({ birthYear: 1968, sex: 'female' as const, heightCm: 165, wheelchair: true })),
   openSettings: jest.fn(async () => undefined),

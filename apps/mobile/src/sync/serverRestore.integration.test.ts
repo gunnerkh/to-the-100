@@ -29,6 +29,7 @@ import {
   healthVersion,
   isConsentRequired,
   leaveUnsentTimes,
+  localCount,
   night,
   noTimes,
   openPhone,
@@ -142,7 +143,7 @@ const agree = (phone: Phone, purpose: string, version: string) =>
 
 const editTables = resentTables.filter((table) => table !== 'consents')
 // Synced on the server, but no phone has them yet (architecture 5.1), so phones can't send them again.
-const tablesNoPhoneHas = ['activities', 'extras', 'health_daily']
+const tablesNoPhoneHas = ['activities', 'extras']
 /** Every row of a person in every synced table that can be edited, with the server's time. */
 const everyServerRowAndTime = async (userId: string): Promise<Record<string, Record<string, unknown>>> => {
   const rows: Record<string, Record<string, unknown>> = {}
@@ -452,6 +453,76 @@ describeIfRehearsal('the restore rehearsal: the server goes back to a backup, an
     expect(await everyServerRow(userId)).toMatchObject(before)
   })
 
+  // RF-226 (5.3.13) ---------------------------------------------------------------------------------------------------------------
+
+  // The old database always brings the answers back, in both runs. Only a "no" given after it was saved is lost, and then
+  // phone A sends it again.
+  for (const isNoCopied of [true, false]) {
+    for (const isBFirst of [true, false]) {
+      const how = isNoCopied ? 'copied back' : 'lost and sent again by A'
+      rehearse(`a health "yes" waiting on B, whose clock is ahead, loses to A's later "no" that is ${how}, ${isBFirst ? 'B' : 'A'} back first`, async function* () {
+        const { email, userId } = await newAccount('answers')
+        const a = await openPhone('A', email)
+        const b = await openPhone('B', email, { consent: false, clock: { offsetMs: 3 * 24 * 60 * 60 * 1000 } })
+        const answerOnB = (granted: boolean) =>
+          consentsOf(b).recordHealthDecision({ granted, market: 'ww', version: healthVersion, language: 'en', recordedAt: b.now().toISOString(), newId: randomUUID })
+        const serverAnswers = async () => {
+          const { data, error } = await step(
+            'read the server answers',
+            admin().from('consents').select('granted, device_id, order_unknown_with').eq('user_id', userId).eq('purpose', 'health_processing').order('decided_at').order('updated_at'),
+          )
+          if (error) throw new Error('Could not read the server answers')
+          return data
+        }
+        const isOnFor = async (phone: Phone) => {
+          const { data, error } = await step('ask the server whether health counts', phone.client.rpc('health_consent_ok'))
+          if (error) throw new Error('Could not ask the server')
+          return { server: data as boolean, phone: await isHealthOn(phone) }
+        }
+        // The server refuses the health tables to a phone that has just learned of the "no".
+        const pass = async (phone: Phone) => {
+          const result = await syncNow(phone)
+          if (!isConsentRequired(result)) expect(result).toMatchObject({ status: 'complete' })
+        }
+        await answerOnB(true)
+        await syncOk(b)
+        // A knows this "yes", so its "no" is only uncertain against what B says next.
+        await syncUntil(a, async () => (await localCount(a, 'consents')) === 2)
+        yield 'backup'
+
+        // B is offline: off and on again. Then A turns it off.
+        await answerOnB(false)
+        await answerOnB(true)
+        await saveMood(b, '2026-12-11', 3)
+        if (!isNoCopied) yield 'save-old'
+        await consentsOf(a).withdrawHealthConsent({ version: healthVersion, recordedAt: new Date().toISOString(), newId: randomUUID })
+        await syncOk(a)
+        expect((await serverAnswers()).map(({ granted }) => granted)).toEqual([true, true, false])
+        yield 'restore'
+
+        expect((await serverAnswers()).map(({ granted }) => granted)).toEqual(isNoCopied ? [true, true, false] : [true, true])
+        expect(await b.db.getFirst("SELECT count(*) AS waiting FROM sync_outbox WHERE table_name = 'consents'")).toEqual({ waiting: 2 })
+        const phones = isBFirst ? [b, a] : [a, b]
+        for (let round = 1; round <= 3; round += 1) {
+          if (round > 1) await waitForSettleWindow()
+          for (const phone of phones) await pass(phone)
+        }
+
+        const answers = await serverAnswers()
+        // Everything both phones said is there once. The last one is a "no", and B's "yes" and A's "no" are marked as a pair.
+        expect(answers).toHaveLength(5)
+        expect(answers.at(-1)).toMatchObject({ granted: false })
+        const marked = answers.filter((answer) => answer.order_unknown_with !== null)
+        expect(marked).toEqual([expect.objectContaining(isBFirst && !isNoCopied ? { granted: false, device_id: a.sync.deviceId } : { granted: true, device_id: b.sync.deviceId })])
+        for (const phone of [a, b]) expect([phone.name, await isOnFor(phone)]).toEqual([phone.name, { server: false, phone: false }])
+        // Nothing more goes up. B's first day did only where the server didn't have the "no" yet.
+        await saveMood(b, '2026-12-12', 4)
+        await pass(b)
+        expect(await daysOnServer(userId)).toEqual(isBFirst && !isNoCopied ? { '2026-12-11': 3 } : {})
+      })
+    }
+  }
+
   // Sleep times ------------------------------------------------------------------------------------------------------------------
 
   type Times = Awaited<ReturnType<typeof timesOn>>
@@ -602,6 +673,49 @@ describeIfRehearsal('the restore rehearsal: the server goes back to a backup, an
     expect(await nights(userId, b, e)).toEqual(everywhere(times))
     expect(await timesOn(c)).toEqual(times)
   })
+
+  // The weight from the health app -----------------------------------------------------------------------------------------------
+
+  // B is offline when it saves a corrected number, so it doesn't know that A deleted the day. Without the rule that a deleted
+  // day goes without its original stamp, the number is back in the left-out run with B first.
+  for (const isAFirst of [true, false]) {
+    rehearse(`a weight A deleted stays deleted when B has a corrected one waiting, a replaced one stays replaced and a typed one stays, ${isAFirst ? 'A' : 'B'} back first`, async function* () {
+      const [replaced, removed, today] = ['2026-12-10', '2026-12-11', '2026-12-12'] as const
+      const { email, userId } = await newAccount('weight')
+      const a = await openPhone('A', email)
+      const b = await openPhone('B', email)
+      const readOnB = (weights: { day: string; kg: number }[]) =>
+        b.sync.healthWeights.settleReading({ weights, fromDay: '2026-12-01', toDay: today, isAllowed: true }, { ...writeOptions(b), today, arePastDaysSaved: true })
+      const weightsOnServer = async () => {
+        const { data, error } = await step('read the server weights', admin().from('health_daily').select('day, weight_kg, weight_deleted').eq('user_id', userId).eq('deleted', false).order('day'))
+        if (error) throw new Error('Could not read the server weights')
+        return data.map((row) => ({ day: String(row.day), kg: row.weight_kg === null ? null : Number(row.weight_kg), isRemoved: row.weight_deleted === true }))
+      }
+      await readOnB([{ day: replaced, kg: 71.4 }])
+      await syncOk(b)
+      yield 'backup'
+
+      await readOnB([{ day: replaced, kg: 71.4 }, { day: removed, kg: 70.9 }])
+      await syncOk(b)
+      await syncUntil(a, async () => (await a.sync.healthWeights.load()).weights[0]?.day === removed)
+      expect(await a.sync.healthWeights.deleteWeight(removed, writeOptions(a))).toBe(true)
+      await a.sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: removed, value: 72.4, itemAnswers: null }, writeOptions(a))
+      await syncOk(a)
+      expect((await readOnB([{ day: replaced, kg: 71.4 }, { day: removed, kg: 71.9 }])).isChanged).toBe(true)
+      const before = [{ day: replaced, kg: null, isRemoved: false }, { day: removed, kg: null, isRemoved: true }]
+      expect(await weightsOnServer()).toEqual(before)
+      yield 'restore'
+
+      expect(await weightsOnServer()).toEqual(byRun<unknown>({ complete: before, leftOut: [{ day: replaced, kg: 71.4, isRemoved: false }] }))
+      await syncRounds(isAFirst ? [a, b] : [b, a])
+      expect(await weightsOnServer()).toEqual(before)
+      expect((await serverPeriodicAnswers(userId)).map((row) => ({ ...row, value: Number(row.value) }))).toEqual([{ answer_type: 'weight', answered_on: removed, value: 72.4 }])
+      for (const phone of [a, b]) {
+        expect(await phone.sync.healthWeights.load()).toEqual({ weights: [], replacedDays: [replaced], deletedDays: [removed] })
+        expect(await phone.sync.periodicAnswers.listAnswers(replaced)).toMatchObject([{ answerType: 'weight', answeredOn: removed, value: 72.4 }])
+      }
+    })
+  }
 
   // Held-back rows ---------------------------------------------------------------------------------------------------------------
 

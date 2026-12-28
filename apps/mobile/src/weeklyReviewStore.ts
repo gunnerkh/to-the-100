@@ -4,6 +4,8 @@ import {
   type FocusInput,
   type FocusRecord,
   type FocusRepository,
+  type HealthWeight,
+  type HealthWeightRepository,
   type PeriodicAnswer,
   type PeriodicAnswerRecord,
   type PeriodicAnswersRepository,
@@ -27,6 +29,12 @@ export type WeeklyReviewSnapshot = {
   // Newest first. Every weight and waist is here, however old: Profile lists them, and the low-weight protection uses the
   // last weight (compliance 6.3).
   periodic: PeriodicAnswerRecord[]
+  // The weight from the health app, newest first and however old (one, for a short time two). Typed weights are in `periodic`.
+  healthWeights: HealthWeight[]
+  // Days whose weight from the health app was replaced, not deleted: their saved score keeps Body (RF-234).
+  replacedHealthWeightDays: string[]
+  // Days whose weight from the health app was deleted in our app: a saved score that used it loses Body.
+  deletedHealthWeightDays: string[]
   focus: FocusRecord[]
   state: ReviewLocalState
   typicalDay: TypicalDay | null
@@ -50,7 +58,7 @@ export type WeeklyReviewStore = {
   saveFocus: (focus: FocusInput, guard?: HealthEraseGuard) => Promise<void>
   saveState: (state: ReviewLocalState, guard?: HealthEraseGuard) => Promise<void>
   setTypicalDay: (typicalDay: TypicalDay) => Promise<void>
-  // Sync wrote weekly answers, periodic answers or focus from another phone. Returns an unsubscribe function.
+  // Sync wrote weekly answers, periodic answers, focus or a health-app weight from another phone, or this phone read one. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
   // "Delete my health information" ran, here or followed from another phone. The first load listens, so a load that was
   // already running never writes the onboarding answers back (MF-20). Returns an unsubscribe function.
@@ -60,6 +68,7 @@ export type WeeklyReviewStore = {
 export type WeeklyReviewRepositories = {
   weeklyAnswers: WeeklyAnswersRepository
   periodicAnswers: PeriodicAnswersRepository
+  healthWeights: Pick<HealthWeightRepository, 'load'>
   focus: FocusRepository
   state: WeeklyReviewStateRepository
 }
@@ -89,7 +98,7 @@ const periodicBack = 400
 const isTypicalDay = (value: string | null): value is TypicalDay => typicalDayOptions.some((option) => option.value === value)
 
 export const createWeeklyReviewStore = (
-  { weeklyAnswers, periodicAnswers, focus, state }: WeeklyReviewRepositories,
+  { weeklyAnswers, periodicAnswers, healthWeights, focus, state }: WeeklyReviewRepositories,
   { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, healthEraseCount, readHealthEraseCount }: WeeklyReviewStoreDependencies,
 ): WeeklyReviewStore => {
   const options = (guard: HealthEraseGuard = {}) => ({ updatedAt: now().toISOString(), newId, deviceId, ...guard })
@@ -101,10 +110,11 @@ export const createWeeklyReviewStore = (
     healthEraseCount,
     readHealthEraseCount,
     load: async (today) => {
-      const [weeks, recent, measures, focusRows, stored, typicalDay] = await Promise.all([
+      const [weeks, recent, measures, saved, focusRows, stored, typicalDay] = await Promise.all([
         weeklyAnswers.listWeeks(addDays(today, -weeksBack), addDays(today, 7)),
         periodicAnswers.listAnswers(addDays(today, -periodicBack)),
         periodicAnswers.listAnswersOf(['weight', 'waist']),
+        healthWeights.load(),
         focus.listFocus(addDays(today, -weeksBack), addDays(today, 14)),
         state.get(stateKey),
         state.getTypicalDay(),
@@ -112,7 +122,16 @@ export const createWeeklyReviewStore = (
       const recentIds = new Set(recent.map(({ id }) => id))
       // The others are all older than the recent ones.
       const periodic = [...recent, ...measures.filter(({ id }) => !recentIds.has(id))]
-      return { weeks, periodic, focus: focusRows, state: parseLocalState(stored), typicalDay: isTypicalDay(typicalDay) ? typicalDay : null }
+      return {
+        weeks,
+        periodic,
+        healthWeights: saved.weights,
+        replacedHealthWeightDays: saved.replacedDays,
+        deletedHealthWeightDays: saved.deletedDays,
+        focus: focusRows,
+        state: parseLocalState(stored),
+        typicalDay: isTypicalDay(typicalDay) ? typicalDay : null,
+      }
     },
     saveWeeklyAnswers: (weekStart, answers, guard) => andNotify(weeklyAnswers.saveAnswers(weekStart, answers, options(guard))),
     markCompleted: async (weekStart, guard) => {

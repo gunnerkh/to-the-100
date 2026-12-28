@@ -55,7 +55,7 @@ it('the stand-in server refuses a malformed change', () => {
 const notHealth = ['user_settings', 'consents', 'events', 'profile', 'review_days']
 const refusal = (code: string, message: string, details = ''): Answer => ({ data: null, error: { code, message, details } })
 
-const naturalKeys: Record<string, string> = { checkins: 'day', tobacco: 'singleRow', profile: 'singleRow', setup_answers: 'question', review_days: 'from_day' }
+const naturalKeys: Record<string, string> = { checkins: 'day', health_daily: 'day', tobacco: 'singleRow', profile: 'singleRow', setup_answers: 'question', review_days: 'from_day' }
 
 const createServer = () => {
   let tables: Record<string, Row[]> = {}
@@ -105,6 +105,11 @@ const createServer = () => {
     const columns = table === 'checkins' ? { sleep_start: null, sleep_end: null, sleep_cleared: null } : {}
     const row: Row = { ...columns, ...before, ...record, id: before?.id ?? record.id, updated_at: stamp() }
     if (table === 'checkins') row.sleep_cleared = !row.sleep_end && (record.sleep_cleared || before?.sleep_end || before?.sleep_cleared) ? true : null
+    // As private.keep_weight_deleted (20270113100000).
+    if (table === 'health_daily') {
+      row.weight_deleted = record.weight_deleted || before?.weight_deleted ? true : null
+      if (row.weight_deleted) row.weight_kg = null
+    }
     tables[table] = [...rows.filter(({ id }) => id !== row.id), row]
     if (original !== undefined) originals.set(row.id, { original, storedAt: row.updated_at })
     return row
@@ -375,6 +380,78 @@ describe('a night another phone confirmed', () => {
     await c.save(day1, 4)
     for (const phone of [c, b]) await phone.sync.syncNow()
     await expectNight(server, [b, c], 4)
+  })
+})
+
+// A deletes the weight after the backup, so the restored server has neither the weight nor that it was deleted.
+describe('a weight from the health app', () => {
+  type Phone = Awaited<ReturnType<typeof openPhone>>
+  const copy = ({ sync }: Phone, day: string, kg: number) =>
+    sync.healthWeights.settleReading({ weights: [{ day, kg }], fromDay: '2026-12-01', toDay: day4, isAllowed: true }, { ...saved(), today: day4, arePastDaysSaved: true })
+  const expectEverywhere = async (server: Server, phones: readonly Phone[], row: object, onPhone: object) => {
+    expect(server.rows('health_daily')).toMatchObject([row])
+    for (const phone of phones) expect(await phone.sync.healthWeights.load()).toEqual(onPhone)
+  }
+  const deletedDay = { weights: [], replacedDays: [], deletedDays: [day2] }
+
+  const cases = ['B only has the old copy', 'B has a corrected number waiting', "A never stored the server's answer to its deletion", 'B has the day under another id'].flatMap((state) =>
+    [true, false].map((isAFirst) => [state, isAFirst ? 'A' : 'B', isAFirst] as const),
+  )
+  it.each(cases)('deleted on A stays deleted: %s, %s back first', async (state, _first, isAFirst) => {
+    const server = createServer()
+    const [a, b] = [await openPhone(server), await openPhone(server)]
+    const backup = server.backUp()
+    await copy(b, day2, 71.4)
+    await b.sync.syncNow()
+    await a.sync.syncNow()
+    expect(await a.sync.healthWeights.deleteWeight(day2, saved())).toBe(true)
+    await a.sync.syncNow()
+    if (state === 'B has a corrected number waiting') await copy(b, day2, 71.9)
+    if (state.startsWith('A never stored')) await a.db.run('UPDATE health_daily SET updated_at = ?', [now().toISOString()])
+    if (state === 'B has the day under another id') await b.db.run('UPDATE health_daily SET id = ?', [newId()])
+    server.restore('r1', backup)
+    for (const phone of isAFirst ? [a, b, a, b] : [b, a, b, a]) await phone.sync.syncNow()
+    await expectEverywhere(server, [a, b], { day: day2, weight_kg: null, weight_deleted: true }, deletedDay)
+    // The health app still has the number.
+    for (const phone of [a, b]) expect((await copy(phone, day2, 71.4)).isChanged).toBe(false)
+  })
+
+  // The backup has the first weight. B is offline when it saves the new one, so it doesn't know that A deleted the day.
+  it.each([['A', true], ['B', false]])('deleted on A, then a new one saved on B: deleted everywhere, a typed weight stays, %s back first', async (_first, isAFirst) => {
+    const server = createServer()
+    const [a, b] = [await openPhone(server), await openPhone(server)]
+    await copy(b, day2, 71.4)
+    await b.sync.syncNow()
+    await a.sync.syncNow()
+    const backup = server.backUp()
+    await b.sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: day2, value: 72.4, itemAnswers: null }, saved())
+    await b.sync.syncNow()
+    expect(await a.sync.healthWeights.deleteWeight(day2, saved())).toBe(true)
+    await a.sync.syncNow()
+    expect((await copy(b, day2, 71.9)).isChanged).toBe(true)
+    server.restore('r1', backup)
+    expect(server.rows('health_daily')).toMatchObject([{ day: day2, weight_kg: 71.4 }])
+    expect(server.rows('periodic_answers')).toEqual([])
+    for (const phone of isAFirst ? [a, b, a, b] : [b, a, b, a]) await phone.sync.syncNow()
+    await expectEverywhere(server, [a, b], { day: day2, weight_kg: null, weight_deleted: true }, deletedDay)
+    expect(server.rows('periodic_answers')).toMatchObject([{ answered_on: day2, value: 72.4, deleted: false }])
+    for (const phone of [a, b]) expect(await phone.sync.periodicAnswers.listAnswers(day1)).toMatchObject([{ answerType: 'weight', answeredOn: day2, value: 72.4 }])
+  })
+
+  it.each([['A', true], ['B', false]])('replaced on A by a newer one: both phones and the server have only the newer, %s back first', async (_first, isAFirst) => {
+    const server = createServer()
+    const [a, b] = [await openPhone(server), await openPhone(server)]
+    const backup = server.backUp()
+    await copy(b, day2, 71.4)
+    await b.sync.syncNow()
+    await a.sync.syncNow()
+    await copy(a, day3, 70.9)
+    await a.sync.syncNow()
+    server.restore('r1', backup)
+    for (const phone of isAFirst ? [a, b, a] : [b, a, b]) await phone.sync.syncNow()
+    const stored = server.rows('health_daily').map((row) => [row.day, row.weight_kg, row.weight_deleted]).sort()
+    expect(stored).toEqual([[day2, null, null], [day3, 70.9, null]])
+    for (const phone of [a, b]) expect(await phone.sync.healthWeights.load()).toEqual({ weights: [{ day: day3, kg: 70.9 }], replacedDays: [day2], deletedDays: [] })
   })
 })
 

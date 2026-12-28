@@ -1,5 +1,6 @@
 import {
   createFocusRepository,
+  createHealthWeightRepository,
   createPeriodicAnswersRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
@@ -75,6 +76,7 @@ const setUp = async ({ beforeOpen, open }: Race) => {
         {
           weeklyAnswers: createWeeklyAnswersRepository(db),
           periodicAnswers: createPeriodicAnswersRepository(db),
+          healthWeights: createHealthWeightRepository(db),
           focus: createFocusRepository(db),
           state: createWeeklyReviewStateRepository(db),
         },

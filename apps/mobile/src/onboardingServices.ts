@@ -14,7 +14,7 @@ import {
 } from '@tothe100/platform-auth'
 import { backendConfigWarning } from './backendConfigWarning'
 import { appCrashReports } from './crashReportServices'
-import { createHealthAdapter } from '@tothe100/platform-health'
+import { createHealthAdapter, type HealthAdapter } from '@tothe100/platform-health'
 import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
   clearHealthEmptyLoads,
@@ -26,12 +26,14 @@ import {
   isDatabaseKeyMissing,
   noteScoringAnswers,
   openEncryptedDatabase,
+  readHealthAnswersDiffer,
   readHealthEraseCount,
   readLastAppOpenDay,
   isScoreNumberGone,
   noteScoreNumber,
   recordHealthEmptyLoad,
   StorageError,
+  storeHealthAnswersDifferSeen,
   storeLastAppOpenDay,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -64,6 +66,7 @@ import { openOnboardingRepository } from './healthConsent'
 import { createChangeSignal } from './changeSignal'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
+import { createHealthWeightService, type HealthWeightService } from './healthWeight'
 import type { EmailSignIn, OnboardingServices } from './hooks'
 import { appLanguage, i18n } from './i18n'
 import { appUnits } from './units'
@@ -298,14 +301,17 @@ const healthImportFloor = async (): Promise<HealthImportFloor> => {
 export const createAppOnboardingServices = (): OnboardingServices => {
   const auth = appBackend()?.auth ?? null
   const emailSignIn = createAppEmailSignIn()
+  // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
+  // information" never come back, and signed in, nothing is read until the server's erase time is known.
+  // The account gate is outside the floor, which answers "no data" when it can't be read (RF-126).
+  const healthAdapter = gateHealthAdapter(
+    createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor),
+    (work) => appAccountGate().run(work),
+  )
   return {
-    // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
-    // information" never come back, and signed in, nothing is read until the server's erase time is known.
-    // The account gate is outside the floor, which answers "no data" when it can't be read (RF-126).
-    healthAdapter: gateHealthAdapter(
-      createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor),
-      (work) => appAccountGate().run(work),
-    ),
+    healthAdapter,
+    readLatestWeight: async (options) => (await openAppHealthWeightService(healthAdapter)).readLatest(options),
+    deleteHealthWeight: async (day) => (await openAppHealthWeightService(healthAdapter)).deleteWeight(day),
     healthReader: (isWanted) =>
       gateHealthAdapter(createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, isWanted), (work) => appAccountGate().run(work)),
     healthImportFloor: () => appAccountGate().run(healthImportFloor),
@@ -334,6 +340,24 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     hasBackend: auth !== null,
     // The account gate's own answer, so the save step and the routes never disagree (RF-126).
     isSignedIn: async () => appAccountGate().isSignedIn(),
+    healthAnswersDiffer: {
+      read: async () => {
+        // Both before the wait: a wipe during it must not make this read open the next database.
+        const sync = await openPersonalSync()
+        const db = await openPersonalDatabase()
+        // Before the pass has ended a "no" may still be on its way: a "yes" given then would lose to it again.
+        await sync.scheduler.settled()
+        return readHealthAnswersDiffer(db)
+      },
+      markSeen: async (ids) => storeHealthAnswersDifferSeen(await openPersonalDatabase(), ids),
+      onChange: onAppHealthConsentChanged,
+    },
+    onHealthTextShown: () => {
+      openAppSync().then(
+        (sync) => sync.request('recordSaved'),
+        () => undefined,
+      )
+    },
     onAccountChange: (listener) => appAccountGate().onChange(listener),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
@@ -782,6 +806,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
     {
       weeklyAnswers: sync.weeklyAnswers,
       periodicAnswers: sync.periodicAnswers,
+      healthWeights: sync.healthWeights,
       focus: sync.focus,
       state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
     },
@@ -791,12 +816,41 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       deviceId: sync.deviceId,
       onSaved: () => sync.request('recordSaved'),
       onEvent: (name) => void sync.recordEvent(name),
-      onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
+      onExternalChange: (listener) => {
+        const unsubscribes = [
+          onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables])(listener),
+          appHealthWeightChanges.subscribe(listener),
+        ]
+        return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+      },
       onHealthErased: sync.onHealthErased,
       healthEraseCount,
       readHealthEraseCount: () => readHealthEraseCount(db),
     },
   )
+}
+
+// The weight from the health app was saved, replaced or deleted on this phone: the weekly review's data is read again.
+const appHealthWeightChanges = createChangeSignal()
+
+/** Reads and deletes the weight from the health app (healthWeight.ts). `adapter`: the services' `healthAdapter`. */
+export const openAppHealthWeightService = async (adapter: HealthAdapter): Promise<HealthWeightService> => {
+  const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
+  return createHealthWeightService({
+    adapter,
+    readFloor: healthImportFloor,
+    hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent(),
+    readHealthEraseCount: () => readHealthEraseCount(db),
+    repository: sync.healthWeights,
+    now: () => new Date(),
+    newId: randomUUID,
+    deviceId: sync.deviceId,
+    onChanged: () => {
+      sync.request('recordSaved')
+      appHealthWeightChanges.notify()
+    },
+  })
 }
 
 // Counted focus days (architecture 5.3.6, migration 13), in the same encrypted database. Each write is queued for sync

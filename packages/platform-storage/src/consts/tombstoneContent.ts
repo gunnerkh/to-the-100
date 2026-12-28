@@ -173,6 +173,14 @@ const sleepClearedContent: ContentColumns = {
   },
 }
 
+// Migration 24, frozen: the local copy of the server's health_daily, the weight columns only. `day` is the natural key and stays.
+const healthDailyContent: ContentColumns = {
+  health_daily: {
+    weight_kg: 'NULL',
+    weight_deleted: '0',
+  },
+}
+
 // RF-238, frozen: health_numbers gains `date_set_on` (its triggers are re-created).
 const readingDateSetContent: ContentColumns = {
   health_numbers: {
@@ -194,6 +202,7 @@ export const tombstoneContent: ContentColumns = {
   ...setupAnswersContent,
   ...sleepTimesContent,
   ...sleepClearedContent,
+  ...healthDailyContent,
   ...readingDateSetContent,
 }
 
@@ -544,6 +553,23 @@ export const sleepClearedStatements = (): string[] => [
   'DROP TRIGGER checkins_tombstone_clear_update',
   'DROP TRIGGER checkins_tombstone_clear_insert',
   ...tombstoneContentStatements(sleepClearedContent),
+]
+
+// Migration 24: the weight from Apple Health or Health Connect (architecture 5.3.4, H4). A live row without a weight is a
+// day whose weight was replaced by a newer one, or deleted.
+export const healthDailyStatements = (): string[] => [
+  `CREATE TABLE health_daily (
+     id TEXT PRIMARY KEY NOT NULL,
+     day TEXT NOT NULL ${dayCheck('day')},
+     weight_kg REAL CHECK (weight_kg BETWEEN 20 AND 400),
+     weight_deleted INTEGER NOT NULL DEFAULT 0 CHECK (weight_deleted IN (0, 1)),
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (weight_deleted = 0 OR weight_kg IS NULL)
+   ) STRICT`,
+  'CREATE UNIQUE INDEX health_daily_day_live ON health_daily (day) WHERE deleted = 0',
+  ...tombstoneContentStatements(healthDailyContent),
 ]
 
 // RF-238: the check-in day in which a reading got its date. Clearing the download position brings the readings once more,

@@ -16,12 +16,14 @@ import { calculateCheckInScore, checkInHistoryFor } from './checkInScore'
 import { checkInRecord } from './checkInTestHarness'
 import { emptyAnswers, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import {
+  areasPastDayKeeps,
   checkInDayEnd,
   createHealthEmptyLoadCount,
   createScoreSnapshotStore,
   daysAfterNewReadings,
   daysAfterWeeklyChanges,
   daysToBackfill,
+  deletedMeasuresBetween,
   isHealthMissing,
   isHealthWaitOver,
   pastDaysFloorFor,
@@ -416,6 +418,59 @@ describe('the store holds past days until the first full pull (RF-113 2)', () =>
     expect(await store.pastDaysFloor()).toEqual({ canWrite: true, floorDay: '2026-12-14' })
     const phoneOnly = createScoreSnapshotStore(repository, { now: () => new Date(), newId: () => 'id' })
     expect(await phoneOnly.pastDaysFloor()).toEqual({ canWrite: true, floorDay: null })
+  })
+})
+
+describe('the areas a past day keeps (RF-219, RF-234)', () => {
+  const day = '2026-12-15'
+  const noSetupWeight = { ...sources, answers: { ...answers, profile: { ...answers.profile, weightKg: null } } }
+  const kept = (data: Partial<WeeklyScoringData>, { changes = {}, from = noSetupWeight, on = day }: { changes?: Parameters<typeof areasPastDayKeeps>[2]; from?: DayScoringSources; on?: string } = {}) =>
+    Object.fromEntries(areasPastDayKeeps(on, { ...from, weekly: { weeks: [], periodic: [], ...data } }, changes))
+  const replacedOn12 = { healthWeights: [{ day: today, kg: 70 }], replacedHealthWeightDays: ['2026-12-12'] }
+
+  it.each<[string, Partial<WeeklyScoringData>, object]>([
+    ['nothing changed', { healthWeights: [{ day: '2026-12-12', kg: 70 }] }, {}],
+    ['its weight was replaced by a newer one', replacedOn12, { body: ['weightReplaced'] }],
+    ['the newer weight was deleted in our app since', { deletedHealthWeightDays: [today], replacedHealthWeightDays: ['2026-12-12'] }, { body: ['weightReplaced'] }],
+    ['the replaced weight is from after the day', { healthWeights: [{ day: '2026-12-17', kg: 70 }], replacedHealthWeightDays: [today] }, {}],
+    ['a weight that still counts is newer than the replaced one', { healthWeights: [{ day: '2026-12-14', kg: 70 }], replacedHealthWeightDays: ['2026-12-12'] }, {}],
+    ['a typed weight of the same day counts instead', { ...replacedOn12, periodic: [periodic('weight', '2026-12-12', 71)] }, {}],
+    ['a typed weight is older than the replaced one', { ...replacedOn12, periodic: [periodic('weight', '2026-12-11', 71)] }, { body: ['weightReplaced'] }],
+    ['its own weight was deleted in our app, an older one replaced', { ...replacedOn12, deletedHealthWeightDays: ['2026-12-14'] }, {}],
+    ['its own weight is gone from the health app, though a later day has one', { ...replacedOn12, justDeleted: { weightDays: ['2026-12-12'], waistDays: [] } }, {}],
+    ['a weight older than its own was deleted', { ...replacedOn12, justDeleted: { weightDays: ['2026-12-10'], waistDays: [] } }, { body: ['weightReplaced'] }],
+    ['its waist was deleted', { ...replacedOn12, justDeleted: { weightDays: [], waistDays: ['2026-12-10'] } }, {}],
+    ['an older waist than its own was deleted', { ...replacedOn12, periodic: [periodic('waist', '2026-12-11', 80)], justDeleted: { weightDays: [], waistDays: ['2026-12-10'] } }, { body: ['weightReplaced'] }],
+    ['the replaced weight was too old to count', { healthWeights: [{ day: today, kg: 70 }], replacedHealthWeightDays: ['2026-09-15'] }, {}],
+  ])('%s', (_name, data, expected) => {
+    expect(kept(data)).toEqual(expected)
+  })
+
+  it("setup's weight counts from the day setup finished", () => {
+    expect(kept(replacedOn12, { from: { ...sources, setupDay: '2026-12-13' } })).toEqual({})
+    expect(kept(replacedOn12, { from: sources })).toEqual({ body: ['weightReplaced'] })
+  })
+
+  it('names every reason; a deletion wins over a changed answer too', () => {
+    const changes = { heightCm: today, alcohol: today }
+    expect(kept(replacedOn12, { changes })).toEqual({ body: ['answerChanged', 'weightReplaced'], alcohol: ['answerChanged'] })
+    expect(kept({ justDeleted: { weightDays: ['2026-12-12'], waistDays: [] } }, { changes })).toEqual({ alcohol: ['answerChanged'] })
+  })
+
+  it('without the weekly data only the changed answers count', () => {
+    expect(Object.fromEntries(areasPastDayKeeps(day, { ...sources, weekly: null }, { alcohol: today }))).toEqual({ alcohol: ['answerChanged'] })
+  })
+
+  it('finds deleted weights and waists; a corrected or newly saved one is not deleted', () => {
+    const before = { weeks: [], periodic: [periodic('weight', '2026-12-10', 70), periodic('waist', '2026-12-11', 80), periodic('who5', '2026-12-01', 8)] }
+    const after = { weeks: [], periodic: [{ ...periodic('weight', '2026-12-10', 71), id: 'other' }], deletedHealthWeightDays: ['2026-12-14'] }
+    expect(deletedMeasuresBetween(before, after)).toEqual({ weightDays: ['2026-12-14'], waistDays: ['2026-12-11'] })
+    expect(deletedMeasuresBetween(after, after)).toEqual({ weightDays: [], waistDays: [] })
+  })
+
+  it('a weight deleted in our app marks the days it counted on', () => {
+    const saves = (deletedHealthWeightDays: string[]) => weeklyAnswerSaves({ weeks: [], periodic: [], deletedHealthWeightDays })
+    expect(daysAfterWeeklyChanges(saves([]), saves(['2026-12-14']), today)).toEqual(['2026-12-14', '2026-12-15'])
   })
 })
 

@@ -22,7 +22,6 @@ const notRecordTables: ReadonlySet<string> = new Set(['onboarding_state', 'weekl
  */
 const serverOnlyTables: Readonly<Record<string, string>> = {
   activities: 'F6: not on the phone yet',
-  health_daily: 'F6: not on the phone yet',
   extras: 'F6: not on the phone yet',
   events: 'write-only product events: pushed, never pulled',
 }

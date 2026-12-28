@@ -16,6 +16,7 @@ import {
   isFirstReview,
   isQuietWeek,
   isReviewEligible,
+  hasSmartScaleFor,
   monthlyDueFor,
   onboardingStrengthWeekStart,
   otherDaysFor,
@@ -168,6 +169,17 @@ describe('monthly block (section 6)', () => {
     expect(monthlyDueFor({ ...input, onboardingWeightDay: '2026-10-01' }).weight).toBe(true)
     expect(monthlyDueFor({ ...input, periodic: [periodic('weight', '2026-11-15', 70)] }).weight).toBe(false)
     expect(monthlyDueFor({ ...input, hasSmartScale: true }).weight).toBe(false)
+  })
+
+  it('a smart scale: a saved weight from the health app of the last 35 days, only with health information on', () => {
+    const from = (days: string[], isHealthOn = true) => hasSmartScaleFor(days.map((day) => ({ day, kg: 72.4 })), sunday, isHealthOn)
+    expect(from(['2026-10-25'])).toBe(true)
+    expect(from(['2026-10-24'])).toBe(false)
+    expect(from(['2026-10-24', '2026-11-20'])).toBe(true)
+    // The review day was Sunday and it is opened on Monday, after stepping on the scale.
+    expect(from(['2026-11-30'])).toBe(true)
+    expect(from([])).toBe(false)
+    expect(from(['2026-11-28'], false)).toBe(false)
   })
 })
 

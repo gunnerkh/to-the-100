@@ -59,7 +59,7 @@ describe('score_snapshots table (migration 16)', () => {
     await runMigrations(old, migrations.slice(0, 15))
     await old.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f-1', '2026-12-08', 'sleep', 'a', 't')")
     const outboxBefore = await createSyncOutboxRepository(old).peek(100)
-    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 15, applied: ['create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'health_numbers_date_set_on'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 15, applied: ['create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on'] })
     expect(await old.getAll('SELECT id FROM score_snapshots')).toEqual([])
     expect(await old.getFirst('SELECT id, progress_days FROM focus')).toEqual({ id: 'f-1', progress_days: 0 })
     expect(await createSyncOutboxRepository(old).peek(100)).toEqual(outboxBefore)

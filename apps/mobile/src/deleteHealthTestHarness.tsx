@@ -224,7 +224,7 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
               createWeeklyReviewStore(
                 {
                   weeklyAnswers: sync.weeklyAnswers,
-                  periodicAnswers: sync.periodicAnswers,
+                  periodicAnswers: sync.periodicAnswers, healthWeights: sync.healthWeights,
                   focus: sync.focus,
                   state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
                 },

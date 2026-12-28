@@ -7,7 +7,7 @@ import type { Migration, SqlDatabase } from './types'
 
 const latestVersion = migrations.length
 
-const allTables = ['checkins', 'consents', 'focus', 'focus_days', 'food_days', 'health_number_settings', 'health_numbers', 'onboarding_state', 'periodic_answers', 'profile', 'review_days', 'score_snapshots', 'setup_answers', 'sync_outbox', 'sync_state', 'tobacco', 'user_settings', 'weekly_answers', 'weekly_review_state']
+const allTables = ['checkins', 'consents', 'focus', 'focus_days', 'food_days', 'health_daily', 'health_number_settings', 'health_numbers', 'onboarding_state', 'periodic_answers', 'profile', 'review_days', 'score_snapshots', 'setup_answers', 'sync_outbox', 'sync_state', 'tobacco', 'user_settings', 'weekly_answers', 'weekly_review_state']
 
 const schemaVersion = async (db: SqlDatabase): Promise<number> =>
   (await db.getFirst<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0
@@ -30,7 +30,7 @@ describe('runMigrations', () => {
     expect(result).toEqual({
       fromVersion: 0,
       toVersion: latestVersion,
-      applied: ['create_profile', 'create_consents_and_onboarding_state', 'create_checkins', 'create_sync_outbox_and_state', 'create_food_days', 'create_weekly_review', 'queue_unsynced_rows_and_checkin_done_at', 'create_user_settings', 'clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'health_numbers_date_set_on'],
+      applied: ['create_profile', 'create_consents_and_onboarding_state', 'create_checkins', 'create_sync_outbox_and_state', 'create_food_days', 'create_weekly_review', 'queue_unsynced_rows_and_checkin_done_at', 'create_user_settings', 'clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on'],
     })
     expect(await schemaVersion(db)).toBe(latestVersion)
     expect(await tableNames(db)).toEqual(allTables)
@@ -43,7 +43,7 @@ describe('runMigrations', () => {
 
     const result = await runMigrations(db, migrations)
 
-    expect(result).toMatchObject({ fromVersion: 1, applied: ['create_consents_and_onboarding_state', 'create_checkins', 'create_sync_outbox_and_state', 'create_food_days', 'create_weekly_review', 'queue_unsynced_rows_and_checkin_done_at', 'create_user_settings', 'clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'health_numbers_date_set_on'] })
+    expect(result).toMatchObject({ fromVersion: 1, applied: ['create_consents_and_onboarding_state', 'create_checkins', 'create_sync_outbox_and_state', 'create_food_days', 'create_weekly_review', 'queue_unsynced_rows_and_checkin_done_at', 'create_user_settings', 'clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on'] })
     expect(await db.getFirst('SELECT birth_year FROM profile')).toEqual({ birth_year: 1960 })
   })
 

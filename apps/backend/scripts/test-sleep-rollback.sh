@@ -51,6 +51,9 @@ end
 roll_back() {
   {
     echo "begin;"
+    # On the way: 20270113100000 refuses while there are deleted weights, 20270115100000 while a reading has a stored day.
+    echo "set local tothe100.accept_weight_mark_loss = 'yes';"
+    echo "set local tothe100.accept_reading_day_loss = 'yes';"
     echo "$setup_sql"
     echo "$1"
     for down in $(ls supabase/rollbacks/*.down.sql | sort -r); do

@@ -131,6 +131,9 @@ const consent = (index: number, day: string, purpose: string, version: string, g
   deleted: 0,
   device_id: index % 2 === 0 ? deviceId : null,
   language,
+  phone_decided_at: onThisPhone(day),
+  made_after: fromServer(day).replace('+00:00', 'Z'),
+  order_unknown_with: index === 3 ? idFor(2, 2) : null,
 })
 
 const waiting = (sequence: number, table: string, id: string, operation: string, record: Row, parked = 0): Row => ({
@@ -276,6 +279,11 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       deletedRow({ id: idFor(117, 0), question: 'alcohol', answer: 'yes' }),
       { id: idFor(17, 0), question: 'alcohol', answer: 'noOrRarely', updated_at: now, deleted: 0, device_id: deviceId },
       { id: idFor(17, 1), question: 'main_focus', answer: 'sleep', updated_at: now, deleted: 0, device_id: deviceId },
+    ],
+    health_daily: [
+      deletedRow({ id: idFor(119, 0), day: dayAt(3), weight_kg: 71.2, weight_deleted: 0 }),
+      { id: idFor(19, 0), day: dayAt(3), weight_kg: 70.4, weight_deleted: 0, updated_at: now, deleted: 0, device_id: deviceId },
+      { id: idFor(19, 1), day: dayAt(2), weight_kg: null, weight_deleted: 1, updated_at: now, deleted: 0, device_id: deviceId },
     ],
     review_days: [
       deletedRow({ id: idFor(118, 0), from_day: dayAt(2), day: 'sat' }),

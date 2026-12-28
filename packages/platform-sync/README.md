@@ -163,7 +163,7 @@ market row exists and refuses health tables until a grant (`syncClient.test.ts`,
 
 ## Not built yet
 
-- Sync for the other tables (`activities`, `health_daily`, `extras`, `score_snapshots`): each needs a local table with the sync columns and the four store operations. The profile has both halves in the packages (RF-89); the app wiring is Sulaman's.
+- Sync for the other tables (`activities`, `extras`, and the other columns of `health_daily`: today only the weight, `toHealthDailySyncRecord`): each needs a local table with the sync columns and the four store operations. The profile has both halves in the packages (RF-89); the app wiring is Sulaman's.
 - Carrying the table and reason with `sync_change_parked`: needs two enum-checked columns on `events` (Dr. Fatima to agree first).
 
 ## Round 2 decisions (architecture 5.3.2): all coded

@@ -202,7 +202,7 @@ Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 1
 | `profile` | Birth year, sex, height, wheelchair, typical day, region, language, hide-weight flag |
 | `consents` | Purpose, version, granted/withdrawn, timestamp; for health rows the language of the text shown (13.4) |
 | `user_settings` | The consent market (`eu`, `uk`, `us`, `jp`, `az`, `ww`), set once by the user, never from location (13.4) |
-| `health_daily` | **Planned (no phone table).** Per day, from Apple Health or Health Connect only: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
+| `health_daily` | **On the phone and syncing: the latest weight only** (phone migration 24, 5.3.4 H4). The other columns are planned. Per day, from Apple Health or Health Connect only: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
 | `checkins` | Per day: the user's own answers: mood, mood tags, drinks, smoke-free answer, rested face, and the food answers (`good_groups`, `limit_answer`, `limit_groups`); the done time (synced, 5.3.4 decision 9); the sleep times the person confirmed (synced, [RF-210 part S](rf210-answers-sync.md#5-part-s)) |
 | `food_days` | Per day: food groups from confirmed AI meal logs (photo, voice), grams of alcohol computed on the phone, log count. The grams and the count never sync, so the alcohol safety rule (RF-147) can't see drinks logged on another phone. The phone therefore marks a day on which another phone logged food or drink (`logged_on_other_phone`, only on the phone, never synced), and such a day counts as not known (RF-157). When the day also has a check-in food answer, scoring uses the check-in answer (team decision, Kataoka, 29 Nov 2026; [snap-confirm 14](../design/snap-confirm.md#14-team-decisions)) |
 | `activities` | **Planned (no phone table).** Logged activities with minutes; MET values live in code, never from the AI (7.2) |
@@ -275,7 +275,7 @@ Two things are unchanged: append-only tables (`consents`, `events`) never update
 
 An AI "no" also takes older AI grants off the phone's queue. A refused grant would otherwise be sent again and stored after the "no".
 
-**Not covered (RF-226): two phones that haven't synced, one with a wrong clock.** The server orders their decisions by the times it gets, so one that is sent late can win over a newer one from the other phone. The fix is to send the phone's current time with each push, so the server can correct by the difference.
+**Not covered (RF-226): two phones that haven't synced, one with a wrong clock.** The server orders their decisions by the times it gets, so one that is sent late can win over a newer one from the other phone. The fix is in 5.3.13: a "yes" beats another phone's "no" only if its phone had received that "no".
 
 **4. Move onboarding out of `apps/mobile` before the check-in screens start.** That move is now the first task of the next mobile feature, not "later".
 
@@ -691,6 +691,14 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 - Reason: `health_daily` stays a pure copy of what Apple Health or Health Connect reported, one row per day, which the import can overwrite and rebuild at any time. A `weight_source` column would make the import column-aware ("do not overwrite a typed weight") and still allow only one weight per day. Typed weight is a user answer with a date, exactly like typed waist, which already lives in `periodic_answers`.
 - Scoring: the latest weight from either table by date wins; on the same day the typed weight wins (the user's explicit answer).
 - Trade-off: the weight input builder reads two tables. That is one query each.
+- **As built (27 Dec 2026), the weight from the health app.** Dr. Fatima's conditions: [rulings, section 5](../compliance/rulings-2026-12-27.md).
+  - One weight, no history. A newer one replaces it: the older day's row stays live with `weight_kg` null. That happens only once the past days' scores are saved (or the newer weight is 7 or more days old); until then both stay, or up to 7 past days would lose Body. Pulled after `score_snapshots` for the same reason.
+  - Rounded to 1 decimal before saving. "Deleted in the health app" is decided by day, never by number, and only by the phone that saved it (`sync_state` key `healthWeight.savedHere`, not `device_id`), when the import floor allowed the reading and that day was read. Android: the permission is granted. iPhone: the same reading has another weight.
+  - Deleted in our app: `weight_deleted` is true and the number is gone. The server keeps the mark whatever a phone sends, so no weight from the health app comes back for that day. Not in the export. A day whose number was just replaced, or gone from the health app, while its delete window was open gets the mark too: the window promises that nothing from that day is copied again.
+  - The copied number in `healthWeight.savedHere` goes as soon as its day has no live row with a number, whoever removed it: at the end of a reading, at a delete here, and in the transaction that stores rows from the server. Not in a rekey, where the row is gone only for a moment.
+  - Replaced or deleted (RF-234): `load` gives the replaced days (a live row without a number or mark, and a later day with a weight or a mark) and the days deleted in our app. A reading gives the days whose weight was gone from the health app. A saved past score keeps Body for a replaced weight and loses it for a deleted one. The dates of replaced weights stay for this. The rule is `areasPastDayKeeps` (`scoreSnapshots.ts`), with the kept areas of RF-219 and the reasons. The check-in reads the weights twice per load, the second time only once the past days are written, and once on each return to the app.
+  - Known limit: the health app's day follows the phone's time zone, so after a long flight a weight can come back under the neighbouring day.
+  - Code: `healthWeightRepository.ts` (platform-storage), `healthDaily.ts` (platform-sync), `healthWeight.ts` (app). Server: `20270113100000_health_weight_deleted.sql`.
 - Changes for Gunduz (about 0.5 day): migration that replaces the `answer_type` check on `periodic_answers` with one that adds `'weight'`, plus `check (answer_type <> 'weight' or value between 20 and 400)`; rollback script; pgTAP for the new type and the range; export already includes the table.
 - Changes for Sulaman: the local `periodic_answers` table (with the same check); the review saves weight there in kg (converted from lb in app code); the weight input in `core-scoring` takes both sources.
 
@@ -1026,6 +1034,7 @@ Assumes RF-225 (5.3.1) is merged. **PR 1 and PR 2 must both be merged before the
 1. **Waiting changes stay.** Every waiting `update` becomes an `insert`, parked ones included (they stay parked). The server already treats an `insert` of an id it has as an update, so the change is stored whether the server lost the row or not. Without this it would be answered with `dropped`.
 2. **Rows to send again.** Every row with no waiting change and a stamp after `since` is queued as an `insert` with its original stamp. Tombstones too, and before live rows: another phone may still have the row live. The phone does not work out what the server has; the server decides (section 4).
    - A stamp ending in `Z` is the phone's own: the app stopped between "the server has it" and "store the server's copy". Such a row gets `since` plus 1 ms as its original stamp. It fills a gap and beats a row from the backup, but never a version a phone knows the stamp of. A test must check the two stamp formats.
+   - **A weight the person deleted** (`health_daily.weight_deleted`, 5.3.4 H4) goes without an original stamp, so it always counts. The server never takes that mark away, but after a restore it may have lost it. With a stamp the mark could lose to another phone's offline change that came first, and the deleted weight would be back. The mark is final: no weight from the health app is taken for that day again, in normal sync too. So there is no newer version it could wrongly beat. A typed weight is in `periodic_answers` and isn't touched. A weight, and a day whose weight was replaced, keep their stamps.
    - The held onboarding copies (`tobacco.copyPending`, `profile.copyPending`) are left out. They settle after the pull, as today. The copies of tobacco, profile, `setup_answers` and `review_days` are always queued as inserts with the original stamp `1970-01-01T00:00:00+00:00`. **The stamp is sent only once a restore is known**; then the copy fills a gap and never beats a real answer. It is what tells a waiting copy from an answer: a real change empties it, and following a restore keeps it. A profile copy the person edited has none: it counts as new (RF-217). Copies queued by builds before this have none either (team phones only).
 3. **Consents** have their own rule (section 5).
 4. **Download positions.** Every table's cursor becomes the earlier of itself and `since`. The phone already has everything older, so no full download is needed.
@@ -1086,6 +1095,7 @@ The comparison above is still needed: for left-out tables, and for a phone that 
 | Kind | Rule |
 |---|---|
 | Edit tables, natural-key tables, `score_snapshots`, `user_settings` | The table above |
+| `health_daily`: a day whose weight the person deleted | Sent without a stamp, so it is stored whatever the server has. From then on the trigger keeps it |
 | Rekeyed ids | The phone already uses the server's id. A new `rekeyed` answer is handled as today |
 | `consents` | Section 5 |
 | `events` | Waiting ones are sent. Events already sent are not kept on the phone, so the ones after the backup are lost. Accepted: they are statistics |
@@ -1203,6 +1213,7 @@ The sign-out warning counts the queue, so rows still to be sent again are in it.
 - **A night removed since the backup can come back**, if `checkins` was left out and that day has a waiting change of another answer (section 14, PR 2, choice 2). Saying "removed" there could erase a newer night from another phone. An old night can be removed again; a lost one can't be recovered.
 - **A removed night can come back through a third phone**, if `checkins` was left out. With the whole old database the server has the removed mark from the start, and the night stays removed. Without it: the phone that removed it returns last, a second one has already sent a newer answer without the night, and a third one with the older night fills it in between (Hirao, 27 Dec 2026). The rehearsal's `left-out` run has a story that states this, and `complete` one that shows it stays removed.
 - **Weight and close people from two setups both stay**, if `periodic_answers` was left out and the phone whose own setup answers still wait is back before the one that sent the account's answers (Hirao, 27 Dec 2026). They are dated answers without a natural key, because an account may have many weights, so the server can't tell that they answer the same question, and an original stamp wouldn't help. With the same setup day, the one uploaded last counts in the score. The choices (alcohol, main focus) don't have this problem. With the whole old database only the account's answers stay, because the waiting phone downloads them and drops its own. The rehearsal has a story for each.
+- **A deleted weight can come back**, if `health_daily` was left out and no phone that knows it comes back: another phone's weight for that day returns and stays. Until such a phone is back, the number also counts in the score. The person can delete it again.
 
 #### 12. Later item: the old database is gone
 
@@ -1304,6 +1315,210 @@ Phones A and B are the simulated phones of `twoDevices.integration.test.ts`: rea
 23. **Setup answers:** a phone's own answer from setup (quit plan, profile, `setup_answers`, review day; for weight and close people see section 11) doesn't beat an answer the server lost, with either phone first. It may still wait for its first full pull, because the server holds the other one back, or be queued since before the restore.
 24. **A higher health epoch** (section 6): the phone is refused, deletes nothing, and still syncs consents and the market. After support's steps both phones sync and no server row is lost.
 25. **Signed out:** a phone with an unsent edit asks for a new token and gets none. It keeps everything, and after signing in again the edit arrives.
+26. **The weight from the health app:** a weight A deleted stays deleted, also when B has a corrected one for that day waiting, with either phone first. A replaced weight stays replaced, and a typed one for the same day stays.
+
+### 5.3.13 Two phones: which consent decision counts (RF-226; design, 27 Dec 2026, Hirao; revised the same day after Dr. Fatima's ruling; the server part and the phone part are built, not merged)
+
+**The problem.** The latest decision counts, by the phone's time (5.3.1). Two phones that haven't synced can disagree. If one clock is wrong, an old "yes" can win over the last "no".
+
+**The rule (Dr. Fatima, 27 Dec 2026).** A "yes" beats a "no" from another phone only if the phone that said "yes" had already received that "no". Otherwise "no" wins, and the two are marked "order unknown". **No clock decides between a "yes" and a "no" from two phones.**
+
+**Said plainly:** a "no" also wins over another phone's *later* "yes" that it hadn't received. Someone turns health on today on phone B. Phone A was offline for a month with an unsent "no" and comes online. Health goes off on both phones, a dialog says why, and the person turns it on again. That is the price of never using health data after a last "no".
+
+**This replaces "each phone sends its time and the server corrects".** The phone sends how far it had downloaded instead. That is a server time, so a wrong or changed clock can't falsify it. Correcting by the clock missed a clock that was put right before sending, and then the "yes" could win.
+
+#### 1. What the phone sends
+
+Two new fields in the consent record. `sync_push` and `sync_pull` don't change: they already pass on every column of the table.
+
+| Field | What it is |
+|---|---|
+| `made_after` | How far the phone had downloaded `consents` when the person answered (the time in `cursor.consents`), read in the same transaction. It had every decision stored up to then. Null: it had downloaded none. **Text on the server**: ISO 8601 with a zone, stored with six decimals |
+| `phone_decided_at` | The phone's clock at the answer, moved if needed to at least 1 ms after this phone's earlier answers (health and AI reading share one order). An earlier time that is missing or unreadable is skipped. Moving only `decided_at` isn't enough: the server orders one phone's answers by `phone_decided_at`, because it may have moved `decided_at` itself. **It never decides between two phones;** it only orders the answers of one phone. Text on the server, like `made_after` |
+
+**An unreadable time never refuses a decision (Hirao's review, 27 Dec 2026).** As a timestamp column, a malformed value would refuse the row, and a "no" would be lost. So both columns are text, and the trigger reads them. Anything but a date and time with a zone (the whole cursor, a word such as "now", a date alone) is stored as null. A `phone_decided_at` that was sent but can't be read still brings the rule below, not RF-225: nothing counts as received because of it.
+
+**No longer needed, so not built:** the time of sending, the corrected time, time spans and the 2 minutes. Between two answers that agree, the order changes no permission: at most an older text version counts, and then the person is asked again. For the record, `made_after` and the arrival (`updated_at`) are better than a corrected time: they are two server times, and the answer was given between them.
+
+#### 2. The rule on the server
+
+In `private.limit_decided_at`, after the per-person lock, for a decision that has `phone_decided_at`. Opposite answers are: the same purpose, or a health "no" and an AI "yes".
+
+**A "yes" had received a "no"** if the "no" arrived at or before the `made_after` of the "yes", or if both are from the same phone (`device_id`) and the `phone_decided_at` of the "yes" is later than that of the "no". Missing or unreadable means not received. `decided_at` isn't used for this: the server may have moved the "no" behind another phone's "yes".
+
+| What arrives | What it meets | Result |
+|---|---|---|
+| A "no" | Any "yes" | The "no" goes after every opposite "yes": **"no" counts**. Marked if the "yes" in force is from another phone and arrived after the `made_after` of the "no" |
+| A "yes" | The "yes" is already in force | "Yes" stays. An older "no" that this "yes" replaced doesn't count again |
+| A "yes" | One or more "no"s since the last "yes", and it had received all of them | It goes after them: **"yes" counts** |
+| A "yes" | The same, but it had not received one of them | It goes before that "no": **"no" counts**, marked |
+| An AI "yes" | A health "no" it had not received, also one that a later health "yes" replaced | It goes before that "no": AI reading stays off, marked. A health "yes" never turns AI reading on |
+
+"After" is at least 1 ms, "before" at least 1 microsecond. RF-225's rules for future times and ties stay.
+
+#### 3. The mark and the record
+
+| Column on `consents` | On the phone too | Note on the column and in the export |
+|---|---|---|
+| `decided_at` | Yes | "The place in the order. Not a proven time." |
+| `phone_decided_at` | Yes | "The time on the phone's clock, moved if needed to stay after this phone's earlier answers." If missing: "not known" |
+| `made_after` | Yes | "The phone had received every decision stored up to this time." If missing: "Not known, and treated as none received." |
+| `order_unknown_with` | Yes | "The order against this other decision is not known, so the 'no' counts." |
+| `sharing_stopped` | No | "The sharing this 'no' switched off, at the time it arrived." |
+
+- The mark is the id of the other decision. It is set once, on the row that arrives second, so no stored row changes. If several fit, it names the latest of the same purpose, or else of the other. The server sets it and ignores a mark sent by a phone.
+- The answer, version and language stay as given. No "no" is ever written.
+- Both phones learn it by the normal sync: the sender from the answer to its push, the other from its next download.
+
+**When sharing went off.** Here an uncertain health "no" is one whose mark names a health "yes". Marked only because of an AI "yes" it hadn't received, it is clear as an answer about health, and it writes the sharing "no" rows as usual (Dr. Fatima, review of PR 1). An uncertain health "no" turns the switches off and writes no sharing "no". Today this would not be traceable: `buddies.updated_at` is overwritten by the next change, and the link is deleted later. So the health "no" gets the list of what it switched off (`sharing_stopped`: link id and item, no names), filled by the server when the row is stored. The time is the row's `updated_at`, from the same transaction. The mark is the neutral reason. It stays when the link is gone, is in the owner's export, and a buddy can't read it. A certain "no" keeps writing sharing "no" rows, as today.
+
+**Who reads the result:**
+
+| Reader | Change |
+|---|---|
+| `health_consent_ok`, `has_consent`, AI functions, product events | None: the order already says "no" |
+| `stop_sharing_on_health_no` | No sharing rows for a "no" whose mark names a health "yes" |
+| Phone, latest decision | It takes the server's time in **both** directions (today only an earlier one). Unsent decisions written after that one stay after it; their queued records don't change. **A marked "yes" never counts**, also before the "no" is downloaded |
+| Phone, AI reading | A health "no" ends every AI "yes" that was on the phone before it. Such an AI "yes" leaves the queue |
+| Both exports | The new columns, with the notes above in F15's format document |
+
+**Never done because of an uncertain "no":** deleting health data, an erase, a higher health epoch, ending a buddy link. No code path does this today; a test keeps it so.
+
+**Direct sharing decisions need nothing.** Turning on needs the internet and gets the server's time. A waiting "off" gets the time it arrives, so it already wins.
+
+#### 4. How often people are asked again
+
+| Situation | Asked again? |
+|---|---|
+| Two phones used daily | Almost never. Both sync when opened. Only if the two answers fall between two syncs |
+| New phone or reinstall, the account's answer in force is "yes" | No, also if there is an older "no" |
+| The account's answer in force is "no"; the person signs in first (link on the first screen), then says "yes" | No, with the change below |
+| The same, but setup first, sign-in at the end | **Once.** The phone couldn't know of the "no" |
+| A phone offline for a long time sends an old "no" | **Once**, on a "yes" given since. The rule wants this |
+| New phone, "no" in setup, then sign-in; the account says "yes" | Health goes off on all phones. It is the person's newest answer, but the phone hadn't received the "yes", so the dialog shows |
+
+**Two small changes remove needless asking:**
+1. **After sign-in, before the first consent screen,** the phone reads all consent decisions of the account and keeps the position for the answers in setup. Without this `made_after` would be empty there, because nothing is downloaded before a first answer. It stores nothing else and ticks nothing. The Family plan needs the same read (PR 8b); it is built once, here. If it fails, the answer is saved without it and the person may be asked once more.
+2. **Opening the health or AI text starts a sync pass.** Nobody waits for it. `made_after` is read when the answer is saved.
+
+**As built on the phone (`consents.ts` in platform-storage):**
+- `device_id` is always sent: storage fills in this phone's id when the caller has none.
+- "In force" is read in one place (`latestConsentIn`, and `readHealthConsentFacts`): a marked "yes" is reported as not given.
+- A new "no" takes a *refused* waiting "yes" of its purpose off the queue. One that was never refused goes up before the "no", as given. A "no" to health, also a downloaded one, takes off every waiting "yes" to AI reading.
+- AI reading ends at a health "no" with a later time **or** one that reached this phone after the AI "yes". So an old "no" downloaded late can mean that AI reading is asked for once more.
+- **A download that stopped between two pages** (`consents.hasMorePages` in `sync_state`): decisions of one server transaction share their arrival time, and a page can end between them. Until the last page is there, `made_after` is one to two milliseconds before the position. That can only lead to "no".
+- **The read after sign-in** (`readConsentPosition` in `appSync.ts`): with no answer on the phone, a scheduled pass asks for `consents` only, sends nothing and discards what it reads. Dr. Fatima's conditions (27 Dec), each with a test in `consentOrder.test.ts`: only after sign-in and only the account that owns this phone's data; the position is kept only after a complete read, in `consents.readUpTo`, apart from `cursor.consents`, so the first download skips nothing; nothing is ticked or hinted; a slow or failed read holds nothing up, and `made_after` is then empty.
+- **One phone:** "no", installed again, then "yes" in setup. Signed in before setup, the "yes" counts. Signed in at the end of setup, the phone couldn't know of the "no": health goes off and the dialog shows once.
+- The pass at an open text is a normal request to the scheduler: 2 s later, once for several.
+
+#### 5. `made_after` is empty, and after a restore
+
+- **Empty means "it had received nothing".** Then "no" wins against any "no" in force from another phone. The rule holds.
+- **Copied decisions keep their arrival times** (5.3.12, section 7), so what a phone had received stays provable. New columns are copied with the row.
+- **The download position moves back** to `since`. A decision made before the next download claims less than the phone knew. That can only lead to "no".
+- **A decision only a phone still had** is sent again with its fields, which is why the phone keeps them. It gets a new arrival time. A "yes" that had received it then looks as if it hadn't: "no" wins, and the person is asked once more. This needs a gap in the old database.
+- **Section 5 of 5.3.12 stays.** A marked "yes" isn't in force, so it isn't sent again. Nothing is corrected, so nothing can be corrected twice.
+
+#### 6. Older apps and release order
+
+- **A decision without `phone_decided_at`** (an older app, or one saved before the update) follows RF-225 as today. So an old app's "yes" can still win by its clock. No such build may exist outside the team: **PRs 1 and 2 must be merged before the first build that leaves it.** This is a written gate.
+- An older app ignores the new columns and shows health as off, without the dialog.
+- A new app against an old server works as today.
+- So either order is safe. Server first, so that the phone part can be tested against it.
+
+#### 7. Asking again
+
+**Health: one dialog on Home** (Halimat; `ConfirmDialog`, like `appLock.turnedOffNotice`), with one button, "OK".
+
+- **When:** at once, if Home is in front when the phone learns it. Otherwise the next time Home is in front. Never over another task, app lock, onboarding or another dialog. The sync pass must have ended, so the "no" itself is on the phone; otherwise a new "yes" would lose again.
+- **Checked just before showing:** for each marked pair of a health "yes" and a health "no" whose dialog was not closed yet, it shows if all three are true (Hirao, 28 Dec 2026):
+  1. The latest health decision is a "no". It need not be the "no" of the pair: a phone can say "no" and then "yes" while another phone's older "no" is still unsent.
+  2. No unmarked health "yes" other than that of the pair has a later `recorded_at` than the "no" of the pair.
+  3. The latest "no" isn't known to come after the "yes" of the pair. Known means: from the same phone (`device_id`) with a later `phone_decided_at`, or its `made_after` is at or after the arrival (`updated_at`) of the "yes". Missing or unreadable means not known. This also holds when the latest "no" is the one of the pair, so one phone's late "yes" brings no dialog.
+
+  Times are compared to the microsecond. The dialog also waits while the app is too old for the current text, because Me then says "Update the app".
+- **Once per pair on each phone.** OK on one phone doesn't stop the other. OK and Back close it for good and store **no consent decision**, only the ids of the marked rows whose dialog was closed, in `sync_state` (`consent.orderNoticeSeen`; never synced or exported). Signing out and in again counts as a new phone.
+- **The way back on** is the health row in Me, which opens the full current text.
+- **As built:** text key `me.privacy.healthOff.answersDiffer`, because it can also show for someone with one phone (section 4). English approved by the founder and Dr. Fatima, AZ and JA by Dr. Fatima for team builds (27 Dec); **native review and counsel are still needed before outside accounts**. `readHealthAnswersDiffer` in platform-storage finds the pair; `useHealthAnswersDiffer` decides when; `HealthAnswersDifferDialog` is on Home. If another screen opens over the dialog, it goes and comes back with Home. If "OK" can't be saved, it isn't said again until the app restarts.
+
+| Other question | Asked again |
+|---|---|
+| AI reading | At the next tap on an AI feature. The status is `needed`, so `aiConsent.changed` ("we've changed the text") doesn't show: no code, but a test |
+| Product improvement | Never. Me shows it off |
+| Sharing | When they open that buddy's sharing: `family.share.healthOff`, then each switch is off. Built with the Family screens |
+
+After a new health "yes", AI reading and every sharing switch still show as off.
+
+**Facts the text may rely on:**
+- Two answers about health information differ, and the app can't tell which came last. They can come from one phone (section 4), so the text doesn't say "phones".
+- So health information is off now, on every phone once it syncs.
+- What was saved stays. It isn't used for the score or suggestions.
+- It can be deleted, or health information turned on again, in Me.
+- AI reading and sharing are off too, until each is turned on again. Name them only if they were on.
+
+**It may not say:** which phone or when, that a clock is wrong, that the "no" was the last answer, or that everything has reached the server.
+
+#### 8. Tests (each must fail without the fix, except where marked)
+
+**pgTAP 47**
+1. A "yes" that hadn't received the "no" loses, with clocks ahead, behind and right, in both orders of arrival. The "no" also wins over a really later "yes".
+2. A "yes" that had received the "no" wins, with a clock a year behind and one a year ahead. One microsecond short of the arrival: it loses.
+3. Several "no"s: the "yes" must have received every one since the last "yes".
+4. A new phone's "yes" with an empty `made_after`: it counts when a "yes" is in force after an old "no"; it loses when a "no" is in force.
+5. Same phone: "no", then "yes", sent together with an empty `made_after`: "yes" counts, no mark. Also when another phone's later "yes" had moved that "no". A refused old "yes" from a fast clock loses to the same phone's later "no".
+   - An unreadable `made_after` or `phone_decided_at`: the decision is stored, and the "no" counts.
+6. A "no" that had received the "yes" has no mark.
+7. Health, AI reading and product improvement: the right mark, no extra row, the other row unchanged. Product events go.
+8. Uncertain health "no": switches off, no sharing rows, `sharing_stopped` right and still there after the link is deleted; link active; health rows, epoch and erase requests unchanged. A new health "yes" restores neither AI reading nor sharing.
+9. A certain health "no" still writes the sharing rows. A decision without `phone_decided_at` behaves as in pgTAP 42 (guards: both pass before too).
+10. A mark or `sharing_stopped` sent by a phone is ignored.
+11. After a restore: copied pairs keep their result; a "yes" sent again loses to a "no" it hadn't received.
+
+**Unit tests (phone)**
+
+12. `made_after` is the position at the answer. `phone_decided_at` is the clock, or 1 ms after this phone's latest earlier answer if the clock was set back; a missing or unreadable earlier time doesn't stop saving. With the clock set back in between: "yes", then "no", then the "yes" refused and sent again: the "no" counts. "No", then "yes": the "yes" counts. A "yes" refused before an app update, then "no": the "no" counts.
+13. The read after sign-in gives setup answers their position; if it fails, the answer is saved without it. It stores no decision.
+14. A new "no" drops a refused, waiting "yes" of that purpose from the queue. The phone takes a later server time; an unsent decision written after it stays after it. A marked "yes" doesn't count before the "no" is downloaded.
+15. AI reading stays off after an uncertain health "no" and a new health "yes", also with a refused AI "yes" in the queue. The status is `needed`.
+16. A decision sent again after a restore keeps its fields; a marked "yes" isn't sent.
+17. The phone migration `consents_order` keeps every row and the queue.
+18. The dialog: at once on Home, not over another task, once per pair, OK and Back store no decision, and "yes" in Me after it counts.
+    - Shown, once on each phone: A "no", B "no" and then "yes", with A sent first, with right clocks and with B's clock five hours ahead. Also after a third phone's "no" that had not received the "yes", and when its `made_after` is one microsecond short.
+    - Skipped: a newer "no" from the phone of the "yes", or from a phone that had received the "yes" (`made_after` equal to its arrival is enough); a new "yes", also when a "no" follows it; one phone's late "yes".
+    - After OK, never again for that pair, also after a later "no".
+
+**Two phones on the local stack:** tests 1, 2 and 4 with real sync, turning health on again after the dialog, and an older app's requests.
+
+#### 9. Order of work
+
+| PR | What | Files | Who |
+|---|---|---|---|
+| 1, server (small) | Four nullable columns with notes; the rule in `private.limit_decided_at`; `stop_sharing_on_health_no` | `apps/backend/supabase/migrations/20270112100000_consent_order.sql` and its rollback, `tests/47_consent_order.test.sql`, the column list in `tests/19`, `apps/backend/README.md`, the F15 export notes | Gunduz |
+| 2, phone (medium) | **Phone migration `consents_order`** (three nullable columns); times in both directions; marked "yes"; AI rule; **when a new "no" is saved, a refused, waiting "yes" of that purpose leaves the queue** (today only an AI "yes" does); the read after sign-in; a pass when a text opens | `packages/platform-storage/src`: `consts/migrations.ts`, `consents.ts`, `healthConsentFacts.ts`, `types.ts`. `apps/mobile/src/sync`: `syncAdapters.ts`, `appSync.ts`. `apps/mobile/src/onboardingStore.ts`, `aiConsent.ts` | Sulaman |
+| 3, dialog (small) | After PR 2 and the founder's yes to the text, in three languages | a hook and Home in `apps/mobile/src`, the locale files | Sulaman |
+| 4, two-phone test (small) | The last block of section 8 | `apps/mobile/src/sync/twoDevices.integration.test.ts` | Malik |
+
+**All four landed in one PR,** because the server part alone protects nobody and the two-phone tests need all of them. After the restore PRs, because PR 2 changes files they change. `supabaseTransport.ts` no longer changes. The phone migration takes the next free number on main when PR 2 is ready, so that it never has the same one as other open work. **RF-226 closes with it.** Dr. Fatima reviews PRs 1 to 3.
+
+#### 10. Accepted limits
+
+- **People are sometimes asked again though their "yes" was last** (section 4).
+- **A phone that never syncs again** can't tell anyone about its "no". Until a phone syncs, the server doesn't know its "no".
+- **A "no" the server refused** (an app fault) and got only after an app update counts as the last answer, even if the same phone said "yes" since.
+- **Two answers from one phone** keep their order also when its clock was set back, because the phone moves the later time (section 1). A "yes" that reaches the server after this phone's own later "no" doesn't count, but it can be marked. Health stays off, as the person last said, and no dialog shows (section 7). Answers saved before this field have no time to compare. A "no" and then a "yes" within seconds, while the "no" is being sent, can lead to one more question.
+- **`made_after` is what the phone had downloaded,** not what the person had seen.
+
+#### 11. Decided and to confirm
+
+**Dr. Fatima, 27 Dec 2026:** the rule; the notes on the columns and "not known" for a missing time; no sharing "no" rows, with a traceable time; the dialog at once on Home, once on each phone.
+
+**The founder, 27 Dec 2026:** yes to the rule and to its price (an old, late "no" can turn health off until the person turns it on again), and yes to the text of the dialog:
+
+> We have different answers from you about using your health information. To be safe, we've turned this off. What you've already saved stays, but isn't used for your score or suggestions. You can delete it, or turn this back on, in Me.
+
+**To confirm:**
+1. **Dr. Fatima, in the review of PR 1:** `sharing_stopped` as the trace.
+2. **Counsel, before accounts outside the team:** the rule and how it is recorded, keeping copies while health is off, whether the dialog must name AI reading and sharing, and the text in every language.
 
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
@@ -2131,7 +2346,7 @@ CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and o
 - **"Typecheck and test":** install, typecheck, lint (ESLint, including the dependency-direction rules in 3.1) and unit tests (with `core-scoring` coverage thresholds). It must pass before a PR merges.
 - **"Database tests":** starts a local Supabase database with the pinned Supabase CLI (`supabase db start`, which applies every migration), runs the pgTAP tests (`supabase test db`: row-level security, buddy sharing, export and deletion, schema guards), then checks that the applied migrations match the folder and that every rollback script undoes its migration. It uses no secrets and no hosted project.
 
-- **"Sync and AI integration tests"** (RF-25): starts the full local stack (`supabase start`, unneeded services left out), then runs `apps/mobile`'s `test:sync-integration` (two phones on one account through real Auth and the sync RPCs) and `test:ai-integration` (the AI client against the edge functions with the fake vendor). `REQUIRE_STACK=1` makes a missing stack a failure, not a skip. Local development keys only; no secrets.
+- **"Sync and AI integration tests"** (RF-25): starts the full local stack (`supabase start`, unneeded services left out), then runs `apps/mobile`'s `test:sync-integration` (two phones on one account through real Auth and the sync RPCs) and `test:ai-integration` (the AI client against the edge functions with the fake vendor). `REQUIRE_STACK=1` makes a missing stack a failure, not a skip. Local development keys only; no secrets. The two-phone cases of RF-226 run at the same time in a job of their own, "Two-phone tests, answers and wrong clocks", with its own stack.
 
 - **"Edge function tests"** (RF-97): installs a pinned Deno (`denoland/setup-deno` at a commit, Deno 2.9.8) and runs `apps/backend/scripts/test-functions.sh`: `deno check` of every function's `index.ts`, `deno lint`, and `deno test` of all `*.test.ts` under `supabase/functions` (fake AI vendor, no database, no keys). `REQUIRE_DENO=1` makes a missing Deno a failure, not a skip. On a laptop without Deno the script still prints SKIPPED and exits 0, and so does `pnpm test` in "Typecheck and test", which has no Deno. To move Deno: change `deno-version` here and check that it still reads the version 3 `deno.lock` (apps/backend README, "Lock file").
 
@@ -2276,7 +2491,7 @@ Where this differs from items 1 to 4 above, this is the reference. Of item 5 (sc
 | Saving | The decision, its language and the market are written in one transaction (`recordHealthDecision`). In onboarding the same answer to the same version stores nothing new, unless it is a "yes" that doesn't count |
 | Turning off in Me | Shows no text, so it saves no market. The "no" carries the current version of the market's text; after a `-default` "yes" it keeps that version, so the market is still chosen when the person is asked again |
 | Floors | Read by the first pass after the app opens or comes to the front, once per account, and again when the server refuses with `consentRequired`. If the read fails, the last ones stay. A pending "Delete my health information" goes to the server first. The call runs with health off too; it carries nothing of the person |
-| Health off | Off, paused or an app too old for the text: a pass sends and pulls only `user_settings` and `consents`, once anyone has answered on this phone or an answer or country is waiting (RF-152). A phone with no answer asks nothing. **First it asks for a delete on another phone** (`health_erase_status`) and follows a higher count (RF-161, F15 plan 5.3). Without an answer to that, what waits is sent, nothing is fetched or removed, and the pass counts as failed, so it is tried again. When the pull brings a "yes" that counts, a full pass follows. When the pull held rows back (younger than 10 s), one more pass follows after the settle window. A full pass that stops because it brought a "no" or a new country asks for one more pass, 2 s later. AI reading stays off after any health "no" newer than the AI "yes", also when a later health "yes" arrives |
+| Health off | Off, paused or an app too old for the text: a pass sends and pulls only `user_settings` and `consents`, once anyone has answered on this phone or an answer or country is waiting (RF-152). A phone with no answer reads only the account's own consent decisions and keeps only the position; no health data is read or sent (RF-226, 5.3.13 section 4). **First it asks for a delete on another phone** (`health_erase_status`) and follows a higher count (RF-161, F15 plan 5.3). Without an answer to that, what waits is sent, nothing is fetched or removed, and the pass counts as failed, so it is tried again. When the pull brings a "yes" that counts, a full pass follows. When the pull held rows back (younger than 10 s), one more pass follows after the settle window. A full pass that stops because it brought a "no" or a new country asks for one more pass, 2 s later. AI reading stays off after any health "no" newer than the AI "yes", also when a later health "yes" arrives |
 | Onboarding | Only `granted` and "not answered yet" show steps 5 to 7. A "yes" to a text the server no longer accepts is not stored, there or anywhere else (RF-130): the screen changes to "Update the app", whose "Continue" stores nothing and goes on without those steps. A "yes" given in a newer app keeps counting on an older one, and the older one doesn't write its own version over it: a "yes" there stores nothing and counts as done, on every screen and also when the new floor isn't known yet (`hasNewerHealthGrant`). A "no" is always stored |
 | AI reading | An AI "yes" is kept while health is `askAgain` or `updateApp`, and counts again after a new health "yes" (C7) |
 

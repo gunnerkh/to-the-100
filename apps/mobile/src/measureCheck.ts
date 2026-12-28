@@ -1,5 +1,5 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
-import type { PeriodicAnswer } from '@tothe100/platform-storage'
+import type { HealthWeight, PeriodicAnswer } from '@tothe100/platform-storage'
 import { birthYearLimits, measureLimits, type MeasureKind } from './consts'
 import { daysBetween } from './homeState'
 
@@ -16,16 +16,29 @@ export type WeightSources = {
   setupWeightKg: number | null
   // When setup was finished: the day of the weight from setup.
   completedAt: string | null
+  // Those still saved: never a deleted one.
+  healthWeights: readonly HealthWeight[]
+  // A valid health agreement, with health information on. Without it the health app's weights aren't used.
+  isHealthOn: boolean
 }
 
-/** The newest weight on this phone, for `checkMeasure`. A weight typed after setup comes before the one from setup. */
-export const lastWeightFor = (day: string, { periodic, setupWeightKg, completedAt }: WeightSources): LastWeight | null => {
-  const typed = periodic
-    .filter((entry) => entry.answerType === 'weight')
-    .sort((a, b) => b.answeredOn.localeCompare(a.answeredOn))[0]
-  if (typed) return { value: typed.value, ageDays: daysBetween(typed.answeredOn, day) }
-  if (setupWeightKg === null || completedAt === null) return null
-  return { value: setupWeightKg, ageDays: daysBetween(checkInDayFor(new Date(completedAt)), day) }
+type DatedWeight = { value: number; day: string }
+
+const newestOf = (weights: readonly DatedWeight[]): DatedWeight | null =>
+  weights.reduce<DatedWeight | null>((newest, weight) => (newest === null || weight.day > newest.day ? weight : newest), null)
+
+/**
+ * The newest weight on this phone, for `checkMeasure`. A weight typed after setup comes before the one from setup, and on one
+ * day a typed one before the health app's. That one is only compared with (Dr. Fatima, 28 Dec 2026): nothing about the check
+ * is saved, and no screen says which weight it was.
+ */
+export const lastWeightFor = (day: string, { periodic, setupWeightKg, completedAt, healthWeights, isHealthOn }: WeightSources): LastWeight | null => {
+  const typed = newestOf(periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn, value }) => ({ day: answeredOn, value })))
+  const setup = setupWeightKg === null || completedAt === null ? null : { day: checkInDayFor(new Date(completedAt)), value: setupWeightKg }
+  const fromHealthApp = isHealthOn ? healthWeights.map(({ day: measuredOn, kg }) => ({ day: measuredOn, value: kg })) : []
+  const own = typed ?? setup
+  const last = newestOf(own === null ? fromHealthApp : [own, ...fromHealthApp])
+  return last && { value: last.value, ageDays: daysBetween(last.day, day) }
 }
 
 const isWithin = (value: number, { min, max }: { min: number; max: number }): boolean => value >= min && value <= max

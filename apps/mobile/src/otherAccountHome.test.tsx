@@ -15,6 +15,7 @@ import {
   createHealthNumbersRepository,
   createOnboardingRepository,
   deleteEncryptedDatabase,
+  migrations,
   openEncryptedDatabase,
 } from '@tothe100/platform-storage'
 import { storeHealthDecision } from './healthConsentTestHarness'
@@ -74,6 +75,8 @@ const mockStoreSession = (session: MockSession) => {
 const mockOwnerRead = { mode: 'answers' as 'answers' | 'fails' | 'waits', waiting: [] as (() => void)[] }
 // Deleting the database file: works, fails, or waits until `letDeleteGo`. `asked` counts the calls.
 const mockFileDelete = { mode: 'works' as 'works' | 'fails' | 'waits', asked: 0, waiting: [] as (() => void)[] }
+// A new database is getting its tables: from the first read of its version until the last migration is stored.
+const mockMigrations = { areRunning: false, latest: migrations.length }
 const mockServerDelete = { result: 'deleted' as DeleteAccountOnServerResult | 'throws', waits: false, waiting: [] as (() => void)[] }
 const mockDeviceLock = { unlock: (): void => undefined }
 const mockStoredSession = { neverAnswers: false }
@@ -151,12 +154,14 @@ jest.mock('expo-sqlite', () => {
         const rows: unknown[] = []
         while (statement.step()) rows.push(statement.getAsObject())
         statement.free()
+        if (sql === 'PRAGMA user_version') mockMigrations.areRunning = Number(Object.values(rows[0] as object)[0]) < mockMigrations.latest
         return rows
       }
       return {
         execAsync: async (sql: string) => {
           await answerLater()
           database.exec(sql)
+          if (sql === `PRAGMA user_version = ${mockMigrations.latest}`) mockMigrations.areRunning = false
         },
         runAsync: async (sql: string, params: readonly unknown[] = []) => {
           await answerLater()
@@ -354,14 +359,23 @@ const routes = {
 
 // `renderRouter` turns on fake timers, so time moves only here: 60 real turns of the event loop for the database calls,
 // with 10 ms on the clock at each. That is 0.6 s, less than the 2 s a saved record waits for its pass, so a later pass
-// can't hide a screen the person was left on.
+// can't hide a screen the person was left on. While a new database is getting its tables no turn counts and the clock
+// stands still, so a new migration never uses up the turns the screens need.
 const settle = async (isDone = () => false) => {
   const { setImmediate: nextTurn } = jest.requireActual<typeof MockTimers>('timers')
-  for (let turn = 0; turn < 60 && !isDone(); turn += 1) {
-    await act(async () => {
-      jest.advanceTimersByTime(10)
+  const takeTurn = (ms: number) =>
+    act(async () => {
+      jest.advanceTimersByTime(ms)
       await new Promise<void>((resolve) => nextTurn(resolve))
     })
+  // The last 40 turns are for more calls to the database at start. They don't move the clock: the tests count on 600 ms.
+  const turnsWithTime = 60
+  for (let turn = 0; turn < turnsWithTime + 40 && !isDone(); turn += 1) {
+    await takeTurn(turn < turnsWithTime ? 10 : 0)
+    for (let setupTurn = 0; mockMigrations.areRunning && !isDone(); setupTurn += 1) {
+      if (setupTurn > 1000) throw new Error('The migrations of a new database do not end')
+      await takeTurn(0)
+    }
   }
 }
 
@@ -476,6 +490,7 @@ beforeEach(async () => {
   realReadings.isOn = false
   Object.assign(mockHealth, { isOn: false, reads: 0, waits: false, waiting: [] })
   realWipeScreens.isOn = false
+  mockMigrations.areRunning = false
   mockFileDelete.mode = 'works'
   mockFileDelete.waiting = []
   mockServerDelete.result = 'deleted'
@@ -1372,6 +1387,8 @@ describe('the app starts again after a wipe (RF-137)', () => {
   }
   const expectWelcome = async () => {
     await pass(closeScreensMs)
+    // The emptied database is made again, which takes a few turns for every migration.
+    await settle()
     await settle()
     await settle()
     expect(screen).toHavePathname('/onboarding/welcome')
@@ -1495,10 +1512,10 @@ describe('the app starts again after a wipe (RF-137)', () => {
 
   it('nothing open: no wait', async () => {
     await startAsOwner()
+    const startedAt = performance.now()
     await comeBackDeleted()
-    await settle()
-    // The new database takes about 62 turns of 10 ms, one for each statement of its migrations; a wait would add 70.
-    for (let turn = 0; turn < 20; turn += 1) await pass(10)
+    // The clock stood still for the new database, so a wait of `closeScreensMs` would not be over yet.
+    expect(performance.now() - startedAt).toBeLessThan(closeScreensMs)
     expect(screen).toHavePathname('/onboarding/welcome')
   })
 

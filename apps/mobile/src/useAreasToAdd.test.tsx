@@ -1,6 +1,6 @@
 import { act, render, waitFor } from '@testing-library/react-native'
 import type { PillarId } from '@tothe100/core-scoring'
-import { eraseHealthData, exportLocalData, readHealthEraseCount } from '@tothe100/platform-storage'
+import { createHealthWeightRepository, eraseHealthData, exportLocalData, readHealthEraseCount } from '@tothe100/platform-storage'
 import { areasNow, newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
 import { useAreasToAdd, useCheckIn, useOnboarding, type AreasToAdd } from './hooks'
 import { emptyAnswers, emptyTobacco, type OnboardingAnswers, type TobaccoAnswers } from './onboardingAnswers'
@@ -154,6 +154,24 @@ describe('"Is this right?" (Dr. Fatima, step 1 ruling 3.1)', () => {
     expect(await app.periodic()).toEqual([])
     expect(await save(() => areas.save.measure('weight', 210, { isConfirmed: true }))).toBe('saved')
     expect(await app.periodic()).toHaveLength(1)
+  })
+
+  it('compares with the weight from the health app too, until it is deleted, and saves nothing about the check', async () => {
+    const app = await start({
+      onboarding: profileWith({ heightCm: 165 }),
+      seed: async (db) => {
+        await createHealthWeightRepository(db).settleReading(
+          { weights: [{ day: '2026-12-01', kg: 72.4 }], fromDay: '2026-11-03', toDay: today, isAllowed: true },
+          { today, arePastDaysSaved: false, ...writeOptions },
+        )
+      },
+    })
+    expect(await save(() => areas.save.measure('weight', 159))).toBe('ask')
+    expect(await app.periodic()).toEqual([])
+    expect(await app.queued()).toEqual([])
+    expect(await save(() => app.healthWeight.deleteWeight('2026-12-01'))).toBe(true)
+    await waitFor(() => expect(pillar('body')?.measured).toBe(false))
+    expect(await save(() => areas.save.measure('weight', 159))).toBe('saved')
   })
 
   it('compares with the weight from setup, and then with the last one added', async () => {

@@ -120,5 +120,5 @@ None of this can be checked in CI. Use a development build (Expo Go has neither 
 - Writing data (alcohol, State of Mind) and any other data types (blood pressure, Apple's exercise minutes, VO2 max).
 - Asking for workouts, weight and the profile details, and using them.
 - A limit for a watch workout left running for hours. Needed before workouts are used in the score.
-- Storing daily totals in `health_daily` (platform-storage) and the user-facing permission and "No step data" screens.
+- Storing steps and sleep in `health_daily` (platform-storage; the weight has its table since phone migration 24) and the user-facing permission and "No step data" screens.
 - A rationale screen for the Health Connect privacy-policy intent.
