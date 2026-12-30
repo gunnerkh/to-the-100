@@ -64,7 +64,8 @@ export const createHealthWeightService = ({
     const floor = await readImportFloor()
     return (await hasHealthConsent()) ? floor : { canReadHealth: false, reason: 'offline' }
   }
-  const adapter = gate(createFlooredHealthAdapter(phoneAdapter, readFloor))
+  // `isWanted`: closed, or a check that failed, rejects. As an empty list it would say that the weight was deleted.
+  const adapter = gate(createFlooredHealthAdapter(phoneAdapter, readFloor, () => true))
 
   // Null: nothing may be read, or the reading can't be trusted. An empty list from a closed floor never means "deleted".
   const read = async (at: Date): Promise<HealthWeightReading | null> => {

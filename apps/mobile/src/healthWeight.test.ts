@@ -30,12 +30,13 @@ const setUp = (platform: 'ios' | 'android' = 'ios') => {
   const adapter: HealthAdapter = { ...createFakeHealthAdapter(platform), canReadWeights, readWeights }
   const { requestPermissions } = adapter
   const readFloor = jest.fn(async () => phone.floor)
+  const hasHealthConsent = jest.fn(async () => phone.consent)
   const onChanged = jest.fn()
   let ids = 0
   const service = createHealthWeightService({
     adapter,
     readFloor,
-    hasHealthConsent: async () => phone.consent,
+    hasHealthConsent,
     readHealthEraseCount: () => readHealthEraseCount(db),
     repository,
     now: () => now,
@@ -45,7 +46,7 @@ const setUp = (platform: 'ios' | 'android' = 'ios') => {
   })
   const { readLatest } = service
   const read = async () => (await readLatest({ arePastDaysSaved: true })).isChanged
-  return { phone, service, readLatest, readFloor, canReadWeights, readWeights, requestPermissions, onChanged, read }
+  return { phone, service, readLatest, readFloor, hasHealthConsent, canReadWeights, readWeights, requestPermissions, onChanged, read }
 }
 
 beforeEach(async () => {
@@ -104,6 +105,21 @@ describe('readLatest', () => {
     })
     expect(await read()).toBe(false)
     expect(readWeights).not.toHaveBeenCalled()
+  })
+
+  it.each(['the agreement', 'the import floor'] as const)('Android: %s can\'t be read right before the weights: that is no empty health app, so the saved weight stays', async (failing) => {
+    const { phone, read, readFloor, hasHealthConsent, canReadWeights, readWeights } = setUp('android')
+    phone.weights = [weightOn('2026-12-20', 71)]
+    await read()
+    readWeights.mockClear()
+    canReadWeights.mockImplementationOnce(async () => {
+      const check = failing === 'the agreement' ? hasHealthConsent : readFloor
+      check.mockRejectedValueOnce(new Error('db'))
+      return true
+    })
+    expect(await read()).toBe(false)
+    expect(readWeights).not.toHaveBeenCalled()
+    expect(await saved()).toEqual([{ day: '2026-12-20', kg: 71 }])
   })
 
   it.each(['ios', 'android'] as const)('%s: a closed floor answers with an empty list, and that deletes nothing', async (platform) => {
