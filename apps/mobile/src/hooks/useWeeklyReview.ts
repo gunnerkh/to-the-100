@@ -116,6 +116,8 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     eraseCountNow,
   } = useStoredAnswers<WeeklyReviewStore, WeeklyReviewSnapshot>({ initial: emptySnapshot, read: loadToday })
   const [attempt, setAttempt] = useState(0)
+  // A change from another phone, or a health-app weight, heard during the first load and not read yet.
+  const hasMissedChange = useRef(false)
   const reviewDays = useReviewDays()
   // Read when the answers load: a day changed later doesn't load them again.
   const reviewDayHistory = useRef(reviewDays.history)
@@ -132,6 +134,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     // (the erase clears them and the next load decides again), so after one this load writes nothing.
     let erases = 0
     let unsubscribeErase: (() => void) | undefined
+    let unsubscribeChanges: (() => void) | undefined
     setStatus('loading')
     const load = async () => {
       try {
@@ -139,6 +142,10 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         if (!isActive) return
         unsubscribeErase = store.onHealthErased?.(() => {
           erases += 1
+        })
+        // From before the first read, as in useOnboarding: `useExternalReload` takes over once this is ready.
+        unsubscribeChanges = store.onExternalChange?.(() => {
+          hasMissedChange.current = true
         })
         const mayWrite = () => isActive && erases === 0
         // RF-101: an erase is heard only after it commits, and one that finished before the listener was added is not
@@ -156,10 +163,17 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
           }
         }
         const today = checkInDayFor(services.now())
-        let erasesRead = erases
+        // Again after a change or an erase during the read, so what it removed is never shown. The writes below come before
+        // a read, never during one, so they can't make it go round.
         const read = async () => {
-          erasesRead = erases
-          return store.load(today)
+          let erasesRead: number
+          let stored: WeeklyReviewSnapshot
+          do {
+            hasMissedChange.current = false
+            erasesRead = erases
+            stored = await store.load(today)
+          } while (isActive && (hasMissedChange.current || erasesRead !== erases))
+          return stored
         }
         let snapshot = await read()
         // H2: the onboarding strength answer counts as one answered week, stored once (health consent only).
@@ -183,8 +197,6 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
           await write(() => store.saveState({ ...snapshot.state, onboardingFocusWritten: true }, guard))
           snapshot = await read()
         }
-        // An erase after the last read: read again, so the rows it removed are never shown.
-        while (isActive && erasesRead !== erases) snapshot = await read()
         if (!isActive) return
         storeRef.current = store
         // The count from before the snapshot was read.
@@ -200,12 +212,13 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     return () => {
       isActive = false
       unsubscribeErase?.()
+      unsubscribeChanges?.()
     }
   }, [isReadyToLoad, openStore, services, attempt, setStored, storeRef, hasConsent, completedAt, onboardingStrength, onboardingFocusAction, answersHealthEraseCount])
 
   // Sync pulled weekly answers, periodic answers or focus from another phone: the review and Home's focus card
   // reload quietly, after any answer still being saved here.
-  useExternalReload({ isReady: status === 'ready', storeRef, localWrites, load: readStored, apply: setStored })
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites, hasMissedChange, load: readStored, apply: setStored })
 
   const nowIso = useCallback(() => services.now().toISOString(), [services])
 

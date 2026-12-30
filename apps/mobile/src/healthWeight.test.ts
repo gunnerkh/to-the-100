@@ -3,9 +3,9 @@ import type { DailyWeight, HealthAdapter, LocalDayRange } from '@tothe100/platfo
 import { createHealthWeightRepository, eraseHealthData, readHealthEraseCount, type HealthWeightRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { checkInScoringInputFor } from './checkInScore'
-import { createFlooredHealthAdapter } from './healthImportFloor'
 import { createHealthWeightService } from './healthWeight'
 import { emptyAnswers } from './onboardingAnswers'
+import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { hasLowWeight } from './setupAnswers'
 import { openTestDatabase } from './sync/testDatabase'
 import { weeklyScoringSources } from './weeklyReviewScore'
@@ -17,10 +17,7 @@ const today = '2026-12-27'
 const allowed: HealthImportFloor = { canReadHealth: true, healthImportSince: null }
 const closed: HealthImportFloor = { canReadHealth: false, reason: 'offline' }
 
-const weightOn = (date: string, kilograms: number): DailyWeight => {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
-  return { date, measuredAt: new Date(year, month - 1, day, 8), kilograms, sourceId: 'scale' }
-}
+const weightOn = (date: string, kilograms: number): DailyWeight => ({ date, measuredAt: new Date(`${date}T08:00:00`), kilograms, sourceId: 'scale' })
 
 let db: SqlDatabase
 let repository: HealthWeightRepository
@@ -29,13 +26,15 @@ const saved = async () => (await repository.load()).weights
 const setUp = (platform: 'ios' | 'android' = 'ios') => {
   const phone = { weights: [] as DailyWeight[], isAllowed: (platform === 'ios' ? null : true) as boolean | null, floor: allowed as HealthImportFloor, consent: true }
   const readWeights = jest.fn(async ({ dateKeys }: LocalDayRange) => phone.weights.filter(({ date }) => dateKeys.includes(date)))
-  const requestPermissions = jest.fn()
-  const adapter = { platform, canReadWeights: async () => phone.isAllowed, readWeights, requestPermissions } as unknown as HealthAdapter
+  const canReadWeights = jest.fn(async () => phone.isAllowed)
+  const adapter: HealthAdapter = { ...createFakeHealthAdapter(platform), canReadWeights, readWeights }
+  const { requestPermissions } = adapter
+  const readFloor = jest.fn(async () => phone.floor)
   const onChanged = jest.fn()
   let ids = 0
   const service = createHealthWeightService({
-    adapter: createFlooredHealthAdapter(adapter, async () => phone.floor),
-    readFloor: async () => phone.floor,
+    adapter,
+    readFloor,
     hasHealthConsent: async () => phone.consent,
     readHealthEraseCount: () => readHealthEraseCount(db),
     repository,
@@ -46,7 +45,7 @@ const setUp = (platform: 'ios' | 'android' = 'ios') => {
   })
   const { readLatest } = service
   const read = async () => (await readLatest({ arePastDaysSaved: true })).isChanged
-  return { phone, service, readLatest, readWeights, requestPermissions, onChanged, read }
+  return { phone, service, readLatest, readFloor, canReadWeights, readWeights, requestPermissions, onChanged, read }
 }
 
 beforeEach(async () => {
@@ -78,6 +77,33 @@ describe('readLatest', () => {
     })
     expect(await read()).toBe(false)
     expect(await saved()).toEqual([])
+  })
+
+  it('turned off while the permission is checked: the health app is not asked for a weight', async () => {
+    const { phone, read, canReadWeights, readWeights } = setUp()
+    phone.weights = [weightOn('2026-12-20', 71)]
+    let answer = (_isAllowed: null) => undefined as void
+    canReadWeights.mockImplementationOnce(() => new Promise((resolve) => void (answer = resolve)))
+    const reading = read()
+    while (canReadWeights.mock.calls.length === 0) await new Promise((resolve) => setTimeout(resolve, 0))
+    phone.consent = false
+    answer(null)
+    expect(await reading).toBe(false)
+    expect(readWeights).not.toHaveBeenCalled()
+  })
+
+  it('turned off while the import floor is read, right before the weights: the health app is not asked either', async () => {
+    const { phone, read, readFloor, canReadWeights, readWeights } = setUp()
+    phone.weights = [weightOn('2026-12-20', 71)]
+    canReadWeights.mockImplementationOnce(async () => {
+      readFloor.mockImplementationOnce(async () => {
+        phone.consent = false
+        return phone.floor
+      })
+      return null
+    })
+    expect(await read()).toBe(false)
+    expect(readWeights).not.toHaveBeenCalled()
   })
 
   it.each(['ios', 'android'] as const)('%s: a closed floor answers with an empty list, and that deletes nothing', async (platform) => {

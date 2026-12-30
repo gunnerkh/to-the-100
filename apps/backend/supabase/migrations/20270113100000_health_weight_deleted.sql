@@ -8,6 +8,7 @@
 --   erase and the account deletion remove it. Its other columns (steps and so on) are not touched. No phone deletes such a
 --   row; if one asks for it, everything but the day and the mark goes. As a deleted row it would lose the mark, and the day
 --   could then have a weight again under a new id. The answer shows the phone the live row with the mark.
+--   A marked row also keeps its day, or the mark would move away with it.
 -- - The deleted number is not kept, only the day. The mark is left out of the export (only sync needs it, like sleep_cleared).
 -- - A phone names only the weight columns, so sync_push leaves the others as they are. An older app never names the mark.
 -- - Everything health_daily already has covers it: row-level security (own rows only), the health agreement, both deletes, the
@@ -37,6 +38,10 @@ begin
     if new.deleted then
       new := jsonb_populate_record(new, private.tombstone_content_columns('health_daily'));
       new.deleted := false;
+    end if;
+    -- sync_push lets an update name another day. The mark is the day's, so a marked row keeps its day.
+    if tg_op = 'UPDATE' and old.weight_deleted then
+      new.day := old.day;
     end if;
     new.weight_deleted := true;
     new.weight_kg := null;

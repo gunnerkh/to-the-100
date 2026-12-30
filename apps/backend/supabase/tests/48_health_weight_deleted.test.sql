@@ -5,7 +5,7 @@
 -- phones after a restore).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(39);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -84,6 +84,18 @@ insert into pushes values ('old_app', public.sync_push('health_daily', $$[{"op":
 select results_eq(
   $$ select weight_kg, weight_deleted from public.health_daily where day = '2026-12-22' $$,
   $$ values (null::numeric, true) $$, 'a push that does not name the mark changes nothing either');
+insert into pushes values ('other_day', public.sync_push('health_daily', $$[{"op": "update", "record": {
+  "id": "f6000000-0000-0000-0000-0000000000a2", "day": "2026-12-21", "deleted": false, "weight_kg": 70.4, "weight_deleted": false}}]$$));
+select results_eq(
+  $$ select r ->> 'day', r -> 'weight_kg', r -> 'weight_deleted' from (select result -> 'accepted' -> 0 as r from pushes where name = 'other_day') a $$,
+  $$ values ('2026-12-22', 'null'::jsonb, 'true'::jsonb) $$,
+  'the marked row cannot move to another day, and the answer says so');
+insert into pushes values ('after_other_day', public.sync_push('health_daily', $$[{"op": "insert", "record": {
+  "id": "f6000000-0000-0000-0000-0000000000ab", "day": "2026-12-22", "deleted": false, "weight_kg": 70.4, "weight_deleted": false}}]$$));
+select results_eq(
+  $$ select id::text, day, weight_kg, weight_deleted from public.health_daily where day in ('2026-12-21', '2026-12-22') $$,
+  $$ values ('f6000000-0000-0000-0000-0000000000a2', '2026-12-22'::date, null::numeric, true) $$,
+  'so its own day still takes no weight, also under a new id');
 insert into pushes values ('new_marked', public.sync_push('health_daily', $$[{"op": "insert", "record": {
   "id": "f6000000-0000-0000-0000-0000000000a4", "day": "2026-12-23", "deleted": false, "weight_kg": 70.1, "weight_deleted": true}}]$$));
 select results_eq(
