@@ -169,3 +169,85 @@ describe('"No or rarely" (scoring spec 6.8, Dr. Fatima 26 Dec 2026)', () => {
     })
   })
 })
+
+// Scoring spec 5: Food keeps its last measured value for 14 days after the newest logged day in it.
+describe('food in a break (SCO-003)', () => {
+  const good = (goodGroups: number) => day({ goodGroups, limitGroups: 1 })
+  /** `logged` ends on the newest logged day; then `daysSince` more days, the last one is today. */
+  const afterBreak = (logged: readonly CheckInDay[], daysSince: number) => [...blanks(15), ...logged, ...blanks(daysSince)]
+  const withAnswers = (days: CheckInDay[], answers: Record<number, CheckInDay>) => days.map((entry, index) => answers[days.length - 1 - index] ?? entry)
+  const threeDays = [good(2), good(3), good(4)]
+  const lastValue = { loggedDays: 3, avgGoodGroups: 3, avgLimitGroups: 1 }
+  const noneCount = { loggedDays: 0, avgGoodGroups: null, avgLimitGroups: null, hasEarlierAnswers: true }
+
+  it.each([
+    [4, undefined],
+    [5, 9],
+    [13, 1],
+    [14, 0],
+  ])('%i days after the newest logged day the last value counts', (daysSince, carriedDaysLeft) => {
+    expect(foodFromCheckIns(afterBreak(threeDays, daysSince))).toEqual({ ...lastValue, carriedDaysLeft })
+  })
+
+  it('stops on day 15, as not measured and never as zero', () => {
+    const food = foodFromCheckIns(afterBreak(threeDays, 15))
+    expect(food).toEqual(noneCount)
+    const result = calculateScore({ ageYears: 50, sex: 'female', country: 'AZ', wheelchair: false, food })
+    expect(result.pillars.find(({ id }) => id === 'food')).toMatchObject({ measured: false, fraction: null, progress: { have: 0, need: 3 } })
+  })
+
+  it('counts from the newest logged day, not from the last day it was measured', () => {
+    // Measured until 4 days after the newest one: 14 days from there would be day 18.
+    for (const daysSince of [15, 16, 17, 18]) expect(foodFromCheckIns(afterBreak(threeDays, daysSince))).toEqual(noneCount)
+  })
+
+  it('keeps the value of the last measured day: the days that were in its window', () => {
+    const week = [good(7), good(7), good(7), good(7), good(2), good(3), good(4)]
+    expect(foodFromCheckIns(afterBreak(week, 4))).toEqual(lastValue)
+    expect(foodFromCheckIns(afterBreak(week, 5))).toEqual({ ...lastValue, carriedDaysLeft: 9 })
+  })
+
+  it('one or two new days change nothing and move the end by nothing', () => {
+    const days = afterBreak(threeDays, 10)
+    expect(foodFromCheckIns(withAnswers(days, { 0: good(7) }))).toEqual({ ...lastValue, carriedDaysLeft: 4 })
+    expect(foodFromCheckIns(withAnswers(days, { 0: good(7), 1: good(7) }))).toEqual({ ...lastValue, carriedDaysLeft: 4 })
+    const ended = afterBreak(threeDays, 15)
+    expect(foodFromCheckIns(withAnswers(ended, { 0: good(7), 1: good(7) }))).toEqual({ loggedDays: 2, avgGoodGroups: 7, avgLimitGroups: 1 })
+  })
+
+  it('three new days within 7 replace it, and three spread wider do not', () => {
+    const days = afterBreak(threeDays, 10)
+    expect(foodFromCheckIns(withAnswers(days, { 0: good(7), 1: good(7), 2: good(7) }))).toEqual({ loggedDays: 3, avgGoodGroups: 7, avgLimitGroups: 1 })
+    expect(foodFromCheckIns(withAnswers(afterBreak(threeDays, 14), { 0: good(7), 3: good(7), 7: good(7) }))).toEqual({ ...lastValue, carriedDaysLeft: 0 })
+  })
+
+  it('a deleted day never counts: fewer than 3 left is not measured', () => {
+    expect(foodFromCheckIns(afterBreak([good(2), blank, good(4)], 5))).toEqual({ loggedDays: 1, avgGoodGroups: 4, avgLimitGroups: 1 })
+    expect(foodFromCheckIns(afterBreak([good(2), blank, good(4)], 7))).toEqual(noneCount)
+  })
+
+  it('a deleted day with 3 others within 7 days: worked out from those, and the end follows the newest one left', () => {
+    expect(foodFromCheckIns(afterBreak([good(1), good(2), good(3), blank], 8))).toEqual({ loggedDays: 3, avgGoodGroups: 2, avgLimitGroups: 1, carriedDaysLeft: 5 })
+  })
+
+  it('a half-answered day is not logged, also in the carried value', () => {
+    expect(foodFromCheckIns(afterBreak([good(2), day({ goodGroups: 3 }), good(4)], 8))).toEqual(noneCount)
+  })
+
+  it('needs 21 days: the oldest day it can use is 20 days back', () => {
+    const days = [good(2), ...blanks(4), good(3), good(4), ...blanks(14)]
+    expect(days).toHaveLength(21)
+    expect(foodFromCheckIns(days)).toEqual({ ...lastValue, carriedDaysLeft: 0 })
+  })
+
+  it('knows of answers from before the days it gets', () => {
+    expect(foodFromCheckIns(blanks(30), undefined, { hasEarlierAnswers: true })).toEqual(noneCount)
+    expect(foodFromCheckIns(blanks(30))).toBeUndefined()
+  })
+
+  it('never carries mood, drinks or rested', () => {
+    const days = afterBreak(Array.from({ length: 7 }, () => day({ drinks: 1, rested: 4 })), 7)
+    expect(alcoholFromCheckIns(days, { nonDrinker: false })).toBeUndefined()
+    expect(restedFromCheckIns(days)).toBeUndefined()
+  })
+})
