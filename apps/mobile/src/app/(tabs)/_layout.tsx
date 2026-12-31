@@ -3,7 +3,7 @@ import { Redirect, Tabs } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { OnboardingLoadingView, RouteStorageErrorView, tabBarHeightFor, TabBarLabel } from '../../components'
+import { OnboardingLoadingView, OnboardingStorageErrorView, tabBarHeightFor, TabBarLabel } from '../../components'
 import { radius, tabs } from '../../consts'
 import { useOnboarding, useThemeColors } from '../../hooks'
 import { resumeStep, stepPaths } from '../../onboardingFlow'
@@ -17,7 +17,7 @@ const TabLayout = () => {
   const { status, answers, completed, currentStep, healthConsent } = useOnboarding()
 
   if (status === 'loading') return <OnboardingLoadingView />
-  if (status === 'error') return <RouteStorageErrorView />
+  if (status === 'error') return <OnboardingStorageErrorView />
   // First run, or onboarding not finished: resume on the screen the user left.
   if (!completed) return <Redirect href={stepPaths[resumeStep(currentStep, healthConsent, answers.alcohol)]} />
 

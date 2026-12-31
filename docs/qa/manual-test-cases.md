@@ -2559,14 +2559,14 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| RF-253 (MOB-006); other-screens "When what is saved here doesn't open for another reason" | A **development build** with invented answers, **once on iOS and once on Android**, because the app reads the reason from the phone's own error text. Sulaman or Hirao prepares the phone for each step; never a phone with someone's real answers. **Step 3 deletes all app data** | 100% and 200%, AZ at 200%; VoiceOver and TalkBack for steps 1 and 5 | No |
+| RF-253 (MOB-006); other-screens "When what is saved here doesn't open for another reason" | A **development build without a backend** (empty `.env`) with invented answers, **once on iOS and once on Android**, because the app reads the reason from the phone's own error text. This build writes that text to the log, in lines that start with `[storage]`; a build with accounts shows its start screen before anything writes them. Sulaman or Hirao prepares the phone for each step; never a phone with someone's real answers. **Step 3 deletes all app data** | 100% and 200%, AZ at 200%; VoiceOver and TalkBack for steps 1 and 5 | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Prepared so that what is saved can't be read. Open the app | "What is saved on this phone can't be opened" and "The app can't read it…". Not the general error view: that would mean the error text on this system is another one. Write the text down from the log | |
-| 2 | Tap "Try again" twice, then "Start again", then "Cancel" | The same screen each time. Nothing is deleted | |
+| 1 | Prepared so that what is saved can't be read. Open the app | "What is saved on this phone can't be opened" and "The app can't read it…". Not the general error view: that would mean the error text on this system is another one. Write the text down from the log (`[storage] onboarding could not load`) | |
+| 2 | Tap "Try again" twice, then "Start again", then "Cancel" | "Try again": the same screen each time. "Start again": a second screen, "Delete what is saved here and start again?". "Cancel": back to the first screen. Nothing is deleted | |
 | 3 | "Start again", wait a second, "Delete and start again" | The app starts on the welcome screen, empty | |
-| 4 | Prepare step 1 again and open the app. While the second step shows, put the sound copy back, then tap "Delete and start again" | The app opens with the answers. Nothing is deleted | |
+| 4 | Prepare step 1 again, open the app and tap "Start again". While the second screen shows, put the sound copy back, then tap "Delete and start again" | The app opens with the answers. Nothing is deleted | |
 | 5 | Prepared with a database from a newer app. Open the app | "This version of Hale can't open what is saved here", with Try again and Need help?. No "Start again". The app opens again once the newer version is installed | |
 
 ---
@@ -2878,7 +2878,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-ONB | 5 | 17 | 1 | 23 |
 | MT-HOME | 3 | 3 | 2 | 8 |
 | MT-CHK | 3 | 8 | 0 | 11 |
-| MT-AREA | 2 | 12 | 0 | 14 |
+| MT-AREA | 2 | 13 | 0 | 15 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
 | MT-WR | 1 | 11 | 1 | 13 |
 | MT-FOC | 1 | 4 | 0 | 5 |
@@ -2892,7 +2892,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 5 | 0 | 5 |
 | MT-BE | 12 | 7 | 0 | 19 |
-| **All** | **72** | **106** | **7** | **185** |
+| **All** | **72** | **108** | **7** | **187** |
 
 ### 18.2 Stories and areas to cases
 

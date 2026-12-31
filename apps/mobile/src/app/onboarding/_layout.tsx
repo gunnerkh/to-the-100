@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router'
-import { OnboardingLoadingView, RouteStorageErrorView } from '../../components'
+import { OnboardingLoadingView, OnboardingStorageErrorView } from '../../components'
 import { useOnboarding, useThemeColors } from '../../hooks'
 
 // Onboarding screens push onto one stack, so the system back gesture works like the Back link. Each
@@ -10,7 +10,7 @@ const OnboardingLayout = () => {
   const themeColors = useThemeColors()
 
   if (status === 'loading') return <OnboardingLoadingView />
-  if (status === 'error') return <RouteStorageErrorView />
+  if (status === 'error') return <OnboardingStorageErrorView />
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: themeColors.background } }} />
 }
 

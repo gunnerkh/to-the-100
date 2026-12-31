@@ -1,5 +1,6 @@
 import { useIsFocused } from 'expo-router'
-import { useRef, type ReactNode } from 'react'
+import { NavigationContext } from 'expo-router/react-navigation'
+import { useContext, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -42,10 +43,19 @@ export const OnboardingLoadingView = () => {
   )
 }
 
+type StorageErrorViewProps = { onRetry?: () => void }
+
 // The database could not be opened (for example SQLCipher missing): say what happened and offer a retry. A failure the app
 // knows the reason of has its own screen over this one (failedStart.ts).
-// `onRetry`: when it was other answers that couldn't be read. `isInFront`: false while another screen lies over this one.
-export const OnboardingStorageErrorView = ({ onRetry, isInFront = true }: { onRetry?: () => void; isInFront?: boolean }) => {
+// `onRetry`: when it was other answers that couldn't be read.
+export const OnboardingStorageErrorView = (props: StorageErrorViewProps) =>
+  // Undefined in a test without navigation: nothing can be on top there.
+  useContext(NavigationContext) ? <RouteStorageErrorView {...props} /> : <StorageErrorView {...props} isInFront />
+
+// A route under another one stays mounted.
+const RouteStorageErrorView = (props: StorageErrorViewProps) => <StorageErrorView {...props} isInFront={useIsFocused()} />
+
+const StorageErrorView = ({ onRetry, isInFront }: StorageErrorViewProps & { isInFront: boolean }) => {
   const { t } = useTranslation()
   const { retry } = useOnboarding()
   const themeColors = useThemeColors()
@@ -53,8 +63,8 @@ export const OnboardingStorageErrorView = ({ onRetry, isInFront = true }: { onRe
   const titleRef = useRef<ViewInstance | null>(null)
   const title = t('onboarding.storageError.title')
   // Only the screen the person sees speaks.
-  const isSilent = useAreScreensCovered() || !isInFront
-  useAnnounceOnShow(titleRef, isSilent ? null : title, true)
+  const isCovered = useAreScreensCovered()
+  useAnnounceOnShow(titleRef, isCovered || !isInFront ? null : title, true)
   return (
     <View testID="onboarding.storageError" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <ScrollView testID="onboarding.storageError.scroll" contentContainerStyle={styles.scrolled}>
@@ -67,9 +77,6 @@ export const OnboardingStorageErrorView = ({ onRetry, isInFront = true }: { onRe
     </View>
   )
 }
-
-// In a route file: a route under another one stays mounted.
-export const RouteStorageErrorView = () => <OnboardingStorageErrorView isInFront={useIsFocused()} />
 
 const styles = StyleSheet.create({
   screen: {

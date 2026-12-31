@@ -307,7 +307,8 @@ describe('the database is damaged', () => {
     expect(screen.getAllByTestId('onboarding.storageError', { includeHiddenElements: true })).toHaveLength(2)
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
     announce.mockClear()
-    await fireEvent.press(screen.getAllByTestId('onboarding.storageError.tryAgain').at(-1) as never)
+    // The one under it is hidden.
+    await press('onboarding.storageError.tryAgain')
     await settle()
     expect(announce.mock.calls).toEqual([[title]])
   })
