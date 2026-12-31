@@ -232,6 +232,21 @@ describe('what it is used for', () => {
     expect(bodyOn(today, await saved())).toBe(true)
   })
 
+  // RF-277: the clock was ahead when the scale's first weight was copied, and is right again.
+  it('the low-weight protection switches on after the real lower weight arrives, next to a weight of a later day', async () => {
+    const { phone, readLatest } = setUp()
+    await repository.settleReading(
+      { weights: [{ day: '2027-03-01', kg: 80 }], fromDay: '2027-02-01', toDay: '2027-03-01', isAllowed: null },
+      { today: '2027-03-01', arePastDaysSaved: true, updatedAt: '2027-03-01T09:00:00.000Z', newId: () => 'ahead', deviceId: 'phone-a' },
+    )
+    const isLow = async () => hasLowWeight({ ...person, profile: { ...person.profile, weightKg: 80 } }, { periodic: [], healthWeights: await saved(), setupDay: '2026-12-01', now })
+    expect(await isLow()).toBe(false)
+    phone.weights = [weightOn(today, 48)]
+    await readLatest({ arePastDaysSaved: true })
+    expect(await isLow()).toBe(true)
+    expect(bodyOn(today, await saved())).toBe(true)
+  })
+
   it('the low-weight protection reads it, however old; the newest day wins, and typed wins on the same day', () => {
     const isLow = (healthWeights: { day: string; kg: number }[], periodic: ReturnType<typeof typed>[] = [], setupDay: string | null = null, setupKg: number | null = null) =>
       hasLowWeight({ ...person, profile: { ...person.profile, weightKg: setupKg } }, { periodic, healthWeights, setupDay, now })

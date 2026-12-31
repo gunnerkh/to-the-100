@@ -45,15 +45,20 @@ type LowWeightSources = {
   now: Date
 }
 
-const lastKnownWeightKg = ({ profile }: OnboardingAnswers, { periodic, healthWeights, setupDay }: LowWeightSources): number | null => {
+const newestWeight = (weights: readonly HealthWeight[]): HealthWeight | null =>
+  weights.reduce<HealthWeight | null>((known, entry) => (known === null || entry.day > known.day ? entry : known), null)
+
+// A weight of a day after today (the clock was ahead) never counts as the newest: only when no other is known (RF-277).
+const lastKnownWeightKg = ({ profile }: OnboardingAnswers, { periodic, healthWeights, setupDay, now }: LowWeightSources): number | null => {
+  const today = checkInDayFor(now)
   // On the same day the typed weight wins (H4), so the health app's come last.
   const dated = [
     ...periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn, value }) => ({ day: answeredOn, kg: value })),
     ...healthWeights,
   ]
-  const newest = dated.reduce<HealthWeight | null>((known, entry) => (known === null || entry.day > known.day ? entry : known), null)
-  if (newest === null) return profile.weightKg
-  if (profile.weightKg === null || setupDay === null) return newest.kg
+  const newest = newestWeight(dated.filter(({ day }) => day <= today))
+  if (newest === null) return profile.weightKg ?? newestWeight(dated)?.kg ?? null
+  if (profile.weightKg === null || setupDay === null || setupDay > today) return newest.kg
   const isTyped = periodic.some(({ answerType, answeredOn }) => answerType === 'weight' && answeredOn === newest.day)
   // Setup's weight was typed too: on its own day it wins over the health app's.
   return setupDay > newest.day || (setupDay === newest.day && !isTyped) ? profile.weightKg : newest.kg

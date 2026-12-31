@@ -501,6 +501,7 @@ describe('monthlyReviewDue scenarios', () => {
     const monthly = monthlyDueFor({
       isFirstReview: false,
       reviewDay,
+      today: reviewDay,
       language: 'en',
       periodic,
       state: emptyLocalState,
