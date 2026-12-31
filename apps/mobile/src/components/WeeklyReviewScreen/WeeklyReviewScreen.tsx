@@ -1,7 +1,7 @@
 import { checkInDayFor, type FocusDay, type ScoreResult } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import { supportedLanguages } from '@tothe100/core-i18n'
-import type { PeriodicAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, type HealthSaveRefusal, type PeriodicAnswer, type WeeklyAnswers } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, Keyboard, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
@@ -23,6 +23,8 @@ import {
   useFocusOffer,
   useRecentFocusDaysLoaded,
   useIsOffline,
+  useLeaveInFront,
+  useLeaveRefused,
   useMealLogs,
   useOnboarding,
   useOptionalFocusDays,
@@ -106,6 +108,12 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   const weekly = useWeeklyReview()
   const checkIn = useCheckIn()
   const reviewToday = useReviewToday()
+  // It closes once, also when the agreement went off and a save was refused in the same moment.
+  const { leave: leaveInFront } = useLeaveInFront()
+  const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
+  const { onClose } = props
+  const close = useCallback((exit: ReviewExit) => leave(() => onClose(exit)), [leave, onClose])
+  const closeRefused = useCallback((refusedAs: HealthSaveRefusal) => leaveRefused(refusedAs, () => onClose(null)), [leaveRefused, onClose])
   const week = props.mode === 'edit' ? reviewToday.editable : (reviewToday.review?.week ?? null)
   const isUnavailable = weekly.status === 'ready' && checkIn.status === 'ready' && (!reviewToday.hasConsent || !week)
   // Step 1 is fixed when the review opens, so its focus result waits for the counted days (MF-19). A failed read
@@ -122,12 +130,12 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
 
   // Section 14: with consent off (or no review today) a reminder tap or a stale link just goes back to Home.
   useEffect(() => {
-    if (isUnavailable) props.onClose(null)
-  }, [isUnavailable, props])
+    if (isUnavailable) close(null)
+  }, [close, isUnavailable])
 
   if (weekly.status === 'ready' && checkIn.status === 'ready' && week && reviewToday.onboardingDay && !isFocusDaysLoading && !isWeeklyScoreLoading) {
     hasOpened.current = true
-    return <ReviewContent {...props} week={week} onboardingDay={reviewToday.onboardingDay} isFirstReview={reviewToday.review?.isFirst ?? false} />
+    return <ReviewContent {...props} onClose={close} onRefused={closeRefused} week={week} onboardingDay={reviewToday.onboardingDay} isFirstReview={reviewToday.review?.isFirst ?? false} />
   }
   const failed = weekly.status === 'error' || checkIn.status === 'error'
   return (
@@ -143,7 +151,7 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
             }}
             testID="weeklyReview.tryAgain"
           />
-          <TextLink label={t('common.close')} onPress={() => props.onClose(null)} testID="weeklyReview.close" />
+          <TextLink label={t('common.close')} onPress={() => close(null)} testID="weeklyReview.close" />
         </>
       ) : (
         <>
@@ -155,9 +163,15 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   )
 }
 
-type ReviewContentProps = WeeklyReviewScreenProps & { week: ReviewWeek; onboardingDay: string; isFirstReview: boolean }
+type ReviewContentProps = WeeklyReviewScreenProps & {
+  week: ReviewWeek
+  onboardingDay: string
+  isFirstReview: boolean
+  // The health agreement refused an answer (RF-250): the review closes, and the toast says why.
+  onRefused: (refusedAs: HealthSaveRefusal) => void
+}
 
-const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNeedHelp, onOpenQuitPlan, onOpenPaywall, onOpenScoreReason }: ReviewContentProps) => {
+const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRefused, onNeedHelp, onOpenQuitPlan, onOpenPaywall, onOpenScoreReason }: ReviewContentProps) => {
   const { t, i18n } = useTranslation()
   const weekly = useWeeklyReview()
   // A health erase makes the check-in load again, and the review then opens anew with a new count.
@@ -230,7 +244,16 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const [focusMode, setFocusMode] = useState<FocusPicker['mode']>('ideas')
   const screen = screens[index] ?? 'week'
   const record = weekly.data.weeks.find((entry) => entry.weekStart === week.weekStart) ?? null
-  const { updateState } = weekly
+  const { updateState, savePeriodic: storePeriodic } = weekly
+  const closeIfRefused = useCallback(
+    (error: unknown) => {
+      const refusedAs = healthSaveRefusalOf(error)
+      if (refusedAs) onRefused(refusedAs)
+      return false
+    },
+    [onRefused],
+  )
+  const savePeriodic = useCallback((answer: PeriodicAnswer, typedAtEraseCount?: number) => storePeriodic(answer, typedAtEraseCount).catch(closeIfRefused), [closeIfRefused, storePeriodic])
 
   // Saved once when the review opens: the plan (so "Change answers" shows the same screens), the resume point
   // and "started" for Home's "Finish your weekly review" (K1). After a health erase the review opens again and plans anew.
@@ -286,7 +309,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   const saveMeasure = async ({ kind, check, typedAtEraseCount }: OpenMeasure) => {
     const editsAtStart = measureEdits.current[kind]
-    const isSaved = await weekly.savePeriodic({ answerType: kind, answeredOn: today, value: check.value, itemAnswers: null }, typedAtEraseCount)
+    const isSaved = await savePeriodic({ answerType: kind, answeredOn: today, value: check.value, itemAnswers: null }, typedAtEraseCount)
     if (isSaved && measureEdits.current[kind] === editsAtStart) setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
   }
 
@@ -385,7 +408,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   // WHO-5 and purpose: a draft on the phone until every statement is answered; stored only when complete (6.1, 7).
   const answerItem = (kind: 'who5' | 'purpose', itemIndex: number, value: number) => {
-    weekly.answerItem({ kind, weekStart: week.weekStart, index: itemIndex, value, today })
+    weekly.answerItem({ kind, weekStart: week.weekStart, index: itemIndex, value, today }).catch(closeIfRefused)
     answered()
   }
 
@@ -559,7 +582,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             value={latestToday('close_people')}
             showIntro={firstQuarterly}
             onSelect={(value) => {
-              void weekly.savePeriodic({ answerType: 'close_people', answeredOn: today, value, itemAnswers: null })
+              void savePeriodic({ answerType: 'close_people', answeredOn: today, value, itemAnswers: null })
               answered()
             }}
           />
@@ -570,7 +593,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             value={latestToday('groups')}
             showIntro={firstQuarterly}
             onSelect={(value) => {
-              void weekly.savePeriodic({ answerType: 'groups', answeredOn: today, value, itemAnswers: null })
+              void savePeriodic({ answerType: 'groups', answeredOn: today, value, itemAnswers: null })
               answered()
             }}
           />

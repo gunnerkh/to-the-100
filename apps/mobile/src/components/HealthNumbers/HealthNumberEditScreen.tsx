@@ -1,10 +1,10 @@
-import type { HealthNumberRecord, ImportedReadingRecord } from '@tothe100/platform-storage'
+import type { HealthNumberRecord, HealthSaveRefusal, ImportedReadingRecord } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
 import { numberForType } from '../../healthNumberEntry'
-import { useLeaveInFront, useStoreRead, useThemeColors } from '../../hooks'
+import { useLeaveInFront, useLeaveRefused, useStoreRead, useThemeColors } from '../../hooks'
 import type { PastReadingsStore } from '../../pastReadings'
 import { TopBar } from '../TopBar'
 import { EntryFlow } from './EntryFlow'
@@ -38,10 +38,12 @@ export const HealthNumberEditScreen = (props: HealthNumberEditScreenProps) => (
 const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNumberEditScreenProps) => {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  const hasConsent = useHomeWithoutConsent(onHome)
+  const { leave: leaveInFront } = useLeaveInFront()
+  const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
+  const goHome = useCallback(() => leave(onHome), [leave, onHome])
+  const hasConsent = useHomeWithoutConsent(goHome)
   const preferences = useEntryPreferences(services, hasConsent)
   const { status, data, retry } = useStoreRead(openStore, 'pastReadings', { keepsWhenUnsure: true })
-  const { leave } = useLeaveInFront()
   // As it was when the page opened: a change on another phone doesn't replace what is being typed; the last save wins.
   const [reading, setReading] = useState<HealthNumberRecord | null>(null)
   const [isDeleting, setDeleting] = useState(false)
@@ -82,6 +84,7 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
     }
   }
 
+  const closeRefused = (refusedAs: HealthSaveRefusal) => leaveRefused(refusedAs, onHome)
   if (imported) {
     return (
       <ImportedReadingPage
@@ -92,6 +95,7 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
         openStore={openStore}
         services={services}
         leave={leave}
+        onRefused={closeRefused}
         onClose={onClose}
         onHome={onHome}
       />
@@ -105,6 +109,7 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
         services={services}
         isOpen={hasConsent && !isGone}
         onClose={close}
+        onRefused={closeRefused}
         editing={{ reading, onDelete: deleteReading, onGone: closeAsGone }}
       />
     )

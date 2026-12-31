@@ -30,6 +30,7 @@ export type WeeklyReviewContextValue = {
   // erase since then, which is no failed save (RF-168); a tap is a new answer and is saved (RF-165).
   answerWeek: (weekStart: string, answers: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => Promise<boolean>
   // Resolves true once stored; false when it could not be saved, or was typed before a health erase and is dropped.
+  // Rejects only when the health agreement refused it: `healthSaveRefusalOf` says why (RF-250).
   savePeriodic: (answer: PeriodicAnswer, typedAtEraseCount?: number) => Promise<boolean>
   // Deletes one weight or waist here and in the account, and reads the answers again. False: it is still there.
   deletePeriodic: (answer: PeriodicAnswerRecord) => Promise<boolean>
@@ -38,8 +39,8 @@ export type WeeklyReviewContextValue = {
   takeAnsweredFrom?: () => readonly string[]
   // Reads the stored answers again, after a change made outside this hook. False: they could not be read.
   reload: () => Promise<boolean>
-  // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one.
-  answerItem: (answer: ItemAnswer) => void
+  // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one. Rejects like `savePeriodic`.
+  answerItem: (answer: ItemAnswer) => Promise<void>
   saveFocus: (focus: FocusInput) => Promise<void>
   // The health erase count of the answers in `data`. The review keeps the one it opened with, for `saveWeek`.
   eraseCountNow: () => number | undefined
@@ -100,6 +101,11 @@ const mergeFocus = (records: readonly FocusRecord[], focus: FocusInput, now: str
   [...records.filter((record) => record.weekStart !== focus.weekStart), { id: '', ...focus, updatedAt: now }].sort((a, b) =>
     a.weekStart.localeCompare(b.weekStart),
   )
+
+const falseUnlessRefused = (error: unknown): false => {
+  if (healthSaveRefusalOf(error) !== null) throw error
+  return false
+}
 
 // Loads the review's answers once onboarding is finished and saves every answer at once, in order.
 export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>): WeeklyReviewContextValue => {
@@ -272,7 +278,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         apply: (current) => ({ ...current, periodic: mergePeriodic(current.periodic, answer, now) }),
         save: (store, _before, guard) => store.savePeriodic(answer, guard),
         dropAfterErase: dropSince(typedAtEraseCount),
-      }).catch(() => false)
+      }).catch(falseUnlessRefused)
     },
     [commit, nowIso],
   )
@@ -293,20 +299,21 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   )
 
   const answerItem = useCallback(
-    (answer: ItemAnswer) => {
+    async (answer: ItemAnswer) => {
       const now = nowIso()
       answeredFrom.current = [...answeredFrom.current, answer.today]
-      void commit({
+      await commit({
         apply: (current) => {
           const { state, completed } = withItemAnswer(current.state, answer)
           return { ...current, state, periodic: completed ? mergePeriodic(current.periodic, completed, now) : current.periodic }
         },
         save: async (store, before, guard) => {
           const { state, completed } = withItemAnswer(before.state, answer)
-          await store.saveState(state, guard)
+          // First, or a refused answer would take the draft with it.
           if (completed) await store.savePeriodic(completed, guard)
+          await store.saveState(state, guard)
         },
-      }).catch(() => undefined)
+      }).catch(falseUnlessRefused)
     },
     [commit, nowIso],
   )

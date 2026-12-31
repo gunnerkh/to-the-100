@@ -1,7 +1,7 @@
 import { onlyWaitingFields, queueChangedFields, queueWholeRowsAgain, type ChangedFieldsRecord } from './changedFields'
+import { checkLatestHealthAnswer, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
 import { createSyncedTable, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
-import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 // The health number choices (architecture 5.3.7; phone migration `create_health_numbers`, server
 // `health_number_settings`): "Leave blood sugar out of my score" with its date (HN8, ruling 9: no reason, by design)
@@ -155,7 +155,7 @@ export type HealthNumberSettingsRepository = Omit<SyncedTable<HealthNumberSettin
   getSettings: () => Promise<HealthNumberSettings>
   /**
    * Applies one change to the live row (or makes one from the defaults) and queues its fields in the same transaction. A change
-   * that changes nothing writes and queues nothing. Returns the settings as stored.
+   * that changes nothing writes and queues nothing. Refused without a valid health agreement, the unit too (RF-250). Returns the settings as stored.
    */
   saveSettings: (change: HealthNumberSettingsChange, options: WriteOptions) => Promise<HealthNumberSettings>
 }
@@ -165,7 +165,7 @@ const liveRow = (db: SqlDatabase) =>
 
 export const createHealthNumberSettingsRepository = (
   db: SqlDatabase,
-  { onRecordChanged }: RepositoryHooks = {},
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
 ): HealthNumberSettingsRepository => {
   const table = createSyncedTable(db, spec)
   return {
@@ -180,7 +180,7 @@ export const createHealthNumberSettingsRepository = (
 
     saveSettings: async (change, { updatedAt, newId, deviceId }) => {
       let stored = defaultHealthNumberSettings
-      await db.transaction(async (transaction) => {
+      await saveHealthInformation(db, { checkHealthAgreement }, async (transaction) => {
         const existing = await liveRow(transaction)
         const current = existing ? toSettings(existing) : defaultHealthNumberSettings
         const next = applyChange(current, change)

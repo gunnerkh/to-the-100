@@ -16,7 +16,7 @@ describe('useBloodSugarChoice', () => {
     readAgain(false)
     let finishSave: () => void = () => undefined
     const save = () => new Promise<void>((resolve) => (finishSave = resolve))
-    const { result, rerender } = await renderHook(() => useBloodSugarChoice(save))
+    const { result, rerender } = await renderHook(() => useBloodSugarChoice(save, jest.fn()))
 
     let choosing: Promise<void> = Promise.resolve()
     await act(async () => {

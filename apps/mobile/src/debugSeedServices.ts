@@ -93,7 +93,9 @@ const removeSeedReadings = async (healthNumbers: HealthNumbersRepository, stamp:
   for (const { measuredAt } of imported.filter(({ numbers }) => numbers)) {
     await healthNumbers.settleImported({ readings: [], from: measuredAt, to: measuredAt, isAllowed: true }, stamp())
   }
-  await healthNumbers.removeRecords(imported.filter(({ numbers }) => !numbers).map(({ id }) => id))
+  // The rest: readings without their numbers, and what is left of deleted ones. One deleted by hand in the app is marked, and
+  // the same time couldn't be written again. The deletes for the other phones wait in the queue by themselves.
+  await healthNumbers.removeRecords((await healthNumbers.listIds()).filter((id) => isSeeded({ id })))
 }
 
 /**

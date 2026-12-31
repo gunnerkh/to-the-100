@@ -1,0 +1,293 @@
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import type { HealthNumberInput } from '@tothe100/platform-storage'
+import { router, Stack } from 'expo-router'
+import { renderRouter } from 'expo-router/testing-library'
+import { Text } from 'react-native'
+import AddEntryRoute from './app/add/[question]'
+import AreaRoute from './app/area/[pillar]/index'
+import ReadingRoute from './app/health-numbers/[id]'
+import AddReadingRoute from './app/health-numbers/add'
+import PastReadingsRoute from './app/health-numbers/index'
+import { newTestId, setUpAreasToAdd } from './areasToAddTestHarness'
+import { HealthNumbersToastHost, healthNumbersToast, NotSavedToastHost } from './components'
+import { storeHealthDecision } from './healthConsentTestHarness'
+import { notSavedToast } from './notSavedToast'
+import { createPastReadingsStore } from './pastReadings'
+import { noPastReadingsSafeguards } from './noSafeguardsTestHarness'
+import { openTestDatabase } from './sync/testDatabase'
+
+// RF-250, part 3: the health agreement stops counting between the tap and the save, on every page that saves a reading, the
+// blood sugar choice or a periodic answer. Only the database knows it, as when another phone's "no" has just been downloaded.
+// The app's own routes, stores and database (design README 7.1).
+
+type App = Awaited<ReturnType<typeof setUpAreasToAdd>>
+let mockApp: App
+// Runs before each write of a reading or of the blood sugar choice.
+let mockBeforeWrite: () => Promise<void>
+
+const mockReadings = (): App['readings'] => ({
+  ...mockApp.readings,
+  insertReading: async (...values) => (await mockBeforeWrite(), mockApp.readings.insertReading(...values)),
+  updateReading: async (...values) => (await mockBeforeWrite(), mockApp.readings.updateReading(...values)),
+  answerImported: async (...values) => (await mockBeforeWrite(), mockApp.readings.answerImported(...values)),
+})
+const mockSettings = (): App['readingSettings'] => ({
+  ...mockApp.readingSettings,
+  saveSettings: async (...values) => (await mockBeforeWrite(), mockApp.readingSettings.saveSettings(...values)),
+})
+const mockOpenStore = async () => createPastReadingsStore(mockApp.readings, { ...noPastReadingsSafeguards, onExternalChange: mockApp.readingChanges.subscribe })
+jest.mock('./onboardingServices', () => ({
+  openAppPastReadingsStore: () => mockOpenStore(),
+  appReadingChanges: { notify: () => mockApp.readingChanges.notify() },
+  openAppSync: async () => ({
+    healthNumbers: mockReadings(),
+    healthNumberSettings: mockSettings(),
+    deviceId: 'device',
+    request: () => undefined,
+    recordEvent: async () => undefined,
+  }),
+}))
+const mockNewId = () => newTestId()
+jest.mock('expo-crypto', () => ({ randomUUID: () => mockNewId() }))
+
+beforeAll(async () => {
+  await (await openTestDatabase()).close()
+})
+beforeEach(() => {
+  mockBeforeWrite = async () => undefined
+})
+afterEach(async () => {
+  await act(async () => {
+    notSavedToast.dismiss()
+    healthNumbersToast.dismiss()
+  })
+  jest.restoreAllMocks()
+})
+
+const settle = async () => {
+  for (let round = 0; round < 3; round += 1) await act(async () => void (await jest.advanceTimersByTimeAsync(200)))
+}
+const press = async (testID: string) => {
+  await fireEvent.press(await screen.findByTestId(testID))
+  await settle()
+}
+const type = async (testID: string, text: string) => void (await fireEvent.changeText(await screen.findByTestId(testID), text))
+
+const pressure: HealthNumberInput = { numberType: 'blood_pressure', value: 128, valueSecondary: 82, unit: 'mmHg', measuredOn: '2026-11-30', inTargetRange: 'yes', source: 'manual' }
+const sugar: HealthNumberInput = { ...pressure, numberType: 'hba1c', value: 39, valueSecondary: null, unit: 'mmol/mol' }
+const stamp = { updatedAt: '2026-12-01T10:00:00.000Z', newId: newTestId }
+
+type Setup = { fill?: () => Promise<string | void> }
+// `fill` can return the ID that stands for `$0` in the link.
+const open = async (url: string, { fill }: Setup = {}) => {
+  mockApp = await setUpAreasToAdd({ onboarding: { profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: null, wheelchair: false, hideWeight: false } } })
+  const id = (await fill?.()) ?? ''
+  const app = mockApp
+  const view = await renderRouter(
+    {
+      _layout: () => (
+        <app.Providers>
+          <Stack screenOptions={{ headerShown: false }} />
+          <HealthNumbersToastHost />
+          <NotSavedToastHost />
+        </app.Providers>
+      ),
+      index: () => <Text>Home</Text>,
+      'add/[question]': AddEntryRoute,
+      'area/[pillar]/index': AreaRoute,
+      'health-numbers/index': PastReadingsRoute,
+      'health-numbers/[id]': ReadingRoute,
+      'health-numbers/add': AddReadingRoute,
+    },
+    { initialUrl: url.replace('$0', id) },
+  )
+  await settle()
+  await app.db.run('DELETE FROM sync_outbox')
+  const stored = async () => [
+    await app.db.getAll('SELECT id, value, value_secondary, in_target_range, deleted FROM health_numbers ORDER BY id'),
+    await app.db.getAll('SELECT blood_sugar_left_out FROM health_number_settings'),
+    await app.db.getAll('SELECT answer_type, value FROM periodic_answers'),
+    // Without the "no" itself.
+    (await app.queued()).filter((table) => table !== 'consents'),
+  ]
+  const sayNo = () => storeHealthDecision(app.db, { granted: false, recordedAt: '2026-12-02T14:59:00.000Z' })
+  return { ...app, stored, sayNo, path: () => view.getPathname() }
+}
+
+const refusedText = /That wasn't saved, because health information is off\.$/
+const expectRefused = () => {
+  expect(screen.getByTestId('notSaved.toast')).toHaveTextContent(refusedText)
+  expect(screen.queryByTestId('home.toast.healthNumbers')).toBeNull()
+  expect(screen.queryByText(/[Tt]ry again/)).toBeNull()
+}
+
+const typePressure = async () => {
+  await type('healthNumbers.add.top', '124')
+  await type('healthNumbers.add.bottom', '80')
+  await press('healthNumbers.add.next')
+}
+const addPressure = async () => void (await mockApp.readings.insertReading(pressure, stamp))
+const importPressure = async () => {
+  const measuredAt = new Date(2026, 11, 2, 8, 40).toISOString()
+  await mockApp.readings.settleImported({ readings: [{ measuredAt, measuredOn: '2026-12-02', systolic: 131, diastolic: 84 }], from: measuredAt, to: measuredAt, isAllowed: false }, stamp)
+}
+const idOf = async (fill: () => Promise<void>) => {
+  await fill()
+  const [row] = await mockApp.db.getAll<{ id: string }>('SELECT id FROM health_numbers')
+  if (!row) throw new Error('No reading')
+  return row.id
+}
+
+type Case = { url: string; fill?: () => Promise<string | void>; before?: () => Promise<void>; save: () => Promise<void> }
+const pages: Record<string, Case> = {
+  'a new reading': {
+    url: '/health-numbers/add?number=bloodPressure',
+    before: async () => {
+      await typePressure()
+      await press('healthNumbers.add.target.yes')
+    },
+    save: () => press('healthNumbers.add.save'),
+  },
+  'a changed reading': {
+    url: '/health-numbers/$0',
+    fill: () => idOf(addPressure),
+    before: typePressure,
+    save: () => press('healthNumbers.add.save'),
+  },
+  'the answer for a reading from the health app': {
+    url: '/health-numbers/$0',
+    fill: () => idOf(importPressure),
+    before: () => press('healthNumbers.imported.yes'),
+    save: () => press('healthNumbers.imported.save'),
+  },
+  'the switch on the blood sugar entry': {
+    url: '/health-numbers/add?number=bloodSugar',
+    save: async () => {
+      await fireEvent(screen.getByTestId('healthNumbers.add.sugarLeaveOut'), 'valueChange', true)
+      await settle()
+    },
+  },
+  'a weight': { url: '/add/weight', before: () => type('area.add.field', '75'), save: () => press('area.add.save') },
+  'a weight after "Is this right?"': {
+    url: '/add/weight',
+    before: async () => {
+      await type('area.add.field', '290')
+      await press('area.add.save')
+    },
+    save: () => press('valueCheck.window.confirm'),
+  },
+  'a waist': { url: '/add/waist', before: () => type('area.add.field', '90'), save: () => press('area.add.save') },
+  'close people': { url: '/add/closePeople', save: () => press('area.add.answer.3to5') },
+  groups: { url: '/add/groups', save: () => press('area.add.answer.no') },
+  purpose: { url: '/add/purpose', before: () => press('area.add.answer.4'), save: () => press('area.add.answer.3') },
+}
+
+it.each(Object.keys(pages))('%s: the page closes to Home, the toast says why, and nothing is stored', async (name) => {
+  const { url, fill, before, save } = pages[name] ?? { url: '', save: async () => undefined }
+  const app = await open(url, { fill })
+  await before?.()
+  const stored = await app.stored()
+  await app.sayNo()
+  await save()
+  expect(app.path()).toBe('/')
+  expectRefused()
+  expect(await app.stored()).toEqual(stored)
+})
+
+describe('on the Health numbers page', () => {
+  const link = { leaveOut: 'area.detail.reading.bloodSugar.leaveOut', addBack: 'area.detail.reading.bloodSugar.addBack' }
+  it.each([
+    ['"Leave blood sugar out of my score"', false, link.leaveOut],
+    ['"Count it again"', true, link.addBack],
+  ])('%s: the link stays as it was, with the toast', async (_name, isLeftOut, tapped) => {
+    const app = await open('/area/healthNumbers', {
+      fill: async () => {
+        await mockApp.readings.insertReading(sugar, stamp)
+        if (isLeftOut) await mockApp.readingSettings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-01' }, stamp)
+      },
+    })
+    const stored = await app.stored()
+    await app.sayNo()
+    await press(tapped)
+    expect(app.path()).toBe('/area/healthNumbers')
+    expect(screen.getByTestId(tapped)).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.state.leaveOutError')).toBeNull()
+    expectRefused()
+    expect(await app.stored()).toEqual(stored)
+  })
+})
+
+it('quick taps on the switch: one toast, not one for each', async () => {
+  const app = await open('/health-numbers/add?number=bloodSugar')
+  await app.sayNo()
+  const count = notSavedToast.count()
+  const toggle = screen.getByTestId('healthNumbers.add.sugarLeaveOut')
+  await act(async () => {
+    for (const value of [true, false, true]) void fireEvent(toggle, 'valueChange', value)
+  })
+  await settle()
+  expect(notSavedToast.count()).toBe(count + 1)
+})
+
+it.each([
+  ['typed', addPressure, 'healthNumbers.edit.button.delete'],
+  ['from the health app', importPressure, 'healthNumbers.imported.button.delete'],
+])('deleting a reading works without the agreement (%s)', async (_name, fill, button) => {
+  const app = await open('/health-numbers/$0', { fill: () => idOf(fill) })
+  await press(button)
+  await app.sayNo()
+  await press('healthNumbers.delete.button.confirm')
+  expect(await app.readings.listReadings()).toEqual([])
+  expect(await app.readings.listImportedReadings()).toEqual([])
+  expect(screen.getByTestId('home.toast.healthNumbers')).toHaveTextContent(/Reading deleted\./)
+  expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+})
+
+describe('while a typed reading is being saved', () => {
+  const startSave = async () => {
+    const app = await open('/')
+    await act(async () => router.push('/health-numbers/add?number=bloodPressure'))
+    await settle()
+    await typePressure()
+    await press('healthNumbers.add.target.yes')
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    mockBeforeWrite = () => held
+    await press('healthNumbers.add.save')
+    const finish = async () => {
+      await act(async () => write())
+      await settle()
+    }
+    return { app, finish }
+  }
+
+  it('Back, another answer and a second "Save" do nothing; it is saved once', async () => {
+    const { app, finish } = await startSave()
+    await press('healthNumbers.add.target.no')
+    expect(screen.getByTestId('healthNumbers.add.target.yes')).toBeSelected()
+    await press('healthNumbers.add.save')
+    await press('healthNumbers.add.back')
+    expect(screen.getByTestId('healthNumbers.add.target')).toBeOnTheScreen()
+    await finish()
+    expect(app.path()).toBe('/')
+    expect((await app.readings.listReadings()).map(({ inTargetRange }) => inTargetRange)).toEqual(['yes'])
+  })
+
+  it.each([
+    ['saved', false],
+    ['refused', true],
+  ])('another page on top stays when it is %s, and the message about a refusal waits', async (_name, isRefused) => {
+    const { app, finish } = await startSave()
+    await act(async () => router.push('/area/food'))
+    await settle()
+    if (isRefused) await app.sayNo()
+    await finish()
+    expect(app.path()).toBe('/area/food')
+    expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+    await act(async () => router.back())
+    await settle()
+    expect(app.path()).toBe('/')
+    if (isRefused) expectRefused()
+    expect(await app.readings.listReadings()).toHaveLength(isRefused ? 0 : 1)
+  })
+})

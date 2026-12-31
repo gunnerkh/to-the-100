@@ -609,6 +609,7 @@ describe('blood pressure scenarios', () => {
 
   const open = async () => {
     const db = await openTestDatabase()
+    await storeSyncedHealthYes(db)
     const readings = createHealthNumbersRepository(db)
     jest.mocked(openAppSync).mockResolvedValue({ healthNumbers: readings, deviceId: 'phone-a' } as unknown as Awaited<ReturnType<typeof openAppSync>>)
     const imported = async () => (await readings.listImportedReadings()).map(({ measuredAt, numbers, inTargetRange }) => [new Date(measuredAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }), numbers?.value ?? null, inTargetRange])
@@ -656,6 +657,19 @@ describe('blood pressure scenarios', () => {
     // Typed, answered and not answered: each without the time that would stop another import.
     expect(await deletesToSend()).toEqual([null, null, null])
     expect(await imported()).toEqual([['27/12/2026, 08:40', 131, null]])
+  })
+
+  it.each([
+    ['from today, not answered', 'bloodPressureFirst', 0, ['27/12/2026, 08:40', 131, null]],
+    ['answered, from 8 days ago', 'bloodPressureImported', 1, ['19/12/2026, 07:55', 127, 'yes']],
+  ] as const)('a reading deleted by hand is written again by the next link: %s', async (_name, scenario, position, expected) => {
+    const { readings, imported, seed } = await open()
+    await seed(scenario)
+    const id = (await readings.listImportedReadings())[position]?.id
+    if (id === undefined) throw new Error('No reading')
+    expect(await readings.deleteReading(id, { updatedAt: '2026-12-27T12:00:00.000Z' })).toBe(true)
+    await seed(scenario)
+    expect((await imported())[position]).toEqual(expected)
   })
 
   it('no other scenario writes readings', () => {

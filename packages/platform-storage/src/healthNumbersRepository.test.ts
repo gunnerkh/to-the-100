@@ -1,5 +1,6 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { exportLocalData } from './exportLocalData'
@@ -40,7 +41,8 @@ const glucose: HealthNumberInput = {
   source: 'lab_photo',
 }
 
-const outbox = () => createSyncOutboxRepository(db).peek(100)
+// Without the health agreement, which goes again too after a restore of the server.
+const outbox = async () => (await createSyncOutboxRepository(db).peek(100)).filter(({ table }) => table !== 'consents')
 // As if the queued changes reached the server: a later change is then queued as an update, not folded into the insert.
 const pushed = () => db.run('DELETE FROM sync_outbox')
 
@@ -48,6 +50,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('createHealthNumbersRepository', () => {

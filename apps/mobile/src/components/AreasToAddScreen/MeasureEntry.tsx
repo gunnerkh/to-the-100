@@ -1,3 +1,4 @@
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Keyboard, type ViewInstance } from 'react-native'
@@ -25,7 +26,7 @@ export type MeasureEntryProps = EntryProps & {
 
 // One height, weight or waist, in the units in use (profile 5). Save: an empty field, then a refused number, then "Is this
 // right?", then saved.
-export const MeasureEntry = ({ kind, isShown, onSaved, onBack }: MeasureEntryProps) => {
+export const MeasureEntry = ({ kind, isShown, onSaved, onRefused, onBack }: MeasureEntryProps) => {
   const { t, i18n } = useTranslation()
   const { save } = useAreasToAdd()
   const { answers } = useOnboarding()
@@ -65,7 +66,15 @@ export const MeasureEntry = ({ kind, isShown, onSaved, onBack }: MeasureEntryPro
 
   const saveNumber = (value: number, isConfirmed: boolean) =>
     run(async () => {
-      const result = await save.measure(kind, value, { isConfirmed, typedAtEraseCount: typedAtEraseCount.current })
+      const result = await save.measure(kind, value, { isConfirmed, typedAtEraseCount: typedAtEraseCount.current }).catch((error: unknown) => {
+        const refusedAs = healthSaveRefusalOf(error)
+        if (!refusedAs) return 'failed' as const
+        // As after a save: the page goes with its window.
+        saveRef.current = null
+        onRefused(refusedAs)
+        return null
+      })
+      if (result === null) return
       setRefused(result === 'refused')
       if (result === 'saved') leaveSaved()
       else if (result === 'ask') {

@@ -1,5 +1,6 @@
 import { checkInDayFor, currentScoringConfig } from '@tothe100/core-scoring'
 import { scoreChangesKey } from './consts/scoreChangesKey'
+import { dayBefore } from './dayBefore'
 import type { SqlDatabase } from './types'
 
 // What the stored past scores still have to follow (RF-223, RF-236, RF-237): a deleted or late reading, a deleted weight or
@@ -22,6 +23,18 @@ export type ScoreChange = {
 
 /** As stored. `addedOn`: the check-in day it was added, as past scores go by, for its end (`expireScoreChanges`). Null: not known yet. */
 type StoredChange = ScoreChange & { addedOn: string | null }
+
+/**
+ * The first day a deleted reading may have been in the score. That is the day it was saved, in the time zone of then, which only
+ * `date_set_on` tells. Without it, or with a later one (the date was changed), a flight east can have moved the day this phone
+ * works out now one day on, so the day before counts too (RF-283).
+ */
+export const dayDeletedReadingCounted = ({ savedAt, dateSetOn }: { savedAt: string; dateSetOn: string | null }): string => {
+  const savedDay = checkInDayFor(new Date(savedAt))
+  if (dateSetOn !== null && dateSetOn <= savedDay) return dateSetOn
+  // One nobody can read stays as it is: `addScoreChangeOfRow` leaves it out.
+  return isDay(savedDay) ? dayBefore(savedDay) : savedDay
+}
 
 /**
  * The day of the entries for a list that can't be read: earlier than any score. Callers keep to their own bounds and don't

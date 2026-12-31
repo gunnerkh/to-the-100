@@ -1,6 +1,6 @@
 # RF-250: the health agreement is checked inside every save
 
-Gunduz, 1 January 2027. **Plan, approved by Hirao on 1 January 2027 with the changes in this text. PRs 1 and 2 are built (1 January); PRs 3 to 5 are not.** Rules: [Dr. Fatima's ruling](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027). Where the message shows: [design README 7.1](../design/README.md#71-a-save-refused-because-of-the-health-agreement-rf-250-1-jan-2027-halimat).
+Gunduz, 1 January 2027. **Plan, approved by Hirao on 1 January 2027 with the changes in this text. PRs 1 to 3 are built (1 January); PRs 4 and 5 are not.** Rules: [Dr. Fatima's ruling](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027). Where the message shows: [design README 7.1](../design/README.md#71-a-save-refused-because-of-the-health-agreement-rf-250-1-jan-2027-halimat).
 
 The app checks the agreement before most saves. This plan moves the check into the save's own transaction, as setup does since RF-248.
 

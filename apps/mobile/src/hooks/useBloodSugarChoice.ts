@@ -1,3 +1,4 @@
+import { healthSaveRefusalOf, type HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { SavedReadings } from '../savedReadings'
 import { newNotice, type Notice } from './useReadOnShow'
@@ -12,7 +13,7 @@ export type BloodSugarChoice = {
   // The last one saved here, a new object each time. Null before that.
   savedChoice: { isLeftOut: boolean } | null
   saveError: Notice | null
-  // Never rejects: a failed save sets `saveError`.
+  // Never rejects: a failed save sets `saveError`, one the health agreement refused calls `onRefused`.
   choose: (isLeftOut: boolean) => Promise<void>
 }
 
@@ -22,8 +23,9 @@ const saveOrder: { last: Promise<void> } = { last: Promise.resolve() }
 
 /**
  * "Leave blood sugar out of my score" (health-numbers 5.2). `unreadIsLeftOut` is used until the saved readings are read.
+ * `onRefused`: nothing was stored and the choice is as it was (RF-250). Called once for several quick taps.
  */
-export const useBloodSugarChoice = (save: SaveBloodSugarChoice, unreadIsLeftOut = false): BloodSugarChoice => {
+export const useBloodSugarChoice = (save: SaveBloodSugarChoice, onRefused: (refusedAs: HealthSaveRefusal) => void, unreadIsLeftOut = false): BloodSugarChoice => {
   const saved = useSavedReadings()
   const readings = saved?.isRead ? saved.readings : null
   const [savedChoice, setSavedChoice] = useState<SavedChoice | null>(null)
@@ -34,7 +36,10 @@ export const useBloodSugarChoice = (save: SaveBloodSugarChoice, unreadIsLeftOut 
     latestReadings.current = readings
   }, [readings])
 
+  const choices = useRef(0)
   const choose = async (isLeftOut: boolean) => {
+    choices.current += 1
+    const own = choices.current
     setSaveError(null)
     const saving = saveOrder.last.then(() => save(isLeftOut))
     saveOrder.last = saving.catch(() => undefined)
@@ -43,8 +48,11 @@ export const useBloodSugarChoice = (save: SaveBloodSugarChoice, unreadIsLeftOut 
       setSavedChoice({ isLeftOut, readings: latestReadings.current })
       // An earlier tap can have failed after this one was made.
       setSaveError(null)
-    } catch {
-      setSaveError(newNotice())
+    } catch (error) {
+      const refusedAs = healthSaveRefusalOf(error)
+      if (!refusedAs) setSaveError(newNotice())
+      // A later tap has its own answer.
+      else if (own === choices.current) onRefused(refusedAs)
     }
   }
 

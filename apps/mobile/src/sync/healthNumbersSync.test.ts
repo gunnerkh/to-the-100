@@ -5,8 +5,8 @@ import { checkInDayFor } from '@tothe100/core-scoring'
 import type { AuthService } from '@tothe100/platform-auth'
 import { createSyncOutboxRepository, type HealthNumberInput, type SqlDatabase } from '@tothe100/platform-storage'
 import { countUnsyncedChanges, type RpcCaller } from '@tothe100/platform-sync'
+import { openAgreedDatabase } from '../healthConsentTestHarness'
 import { createAppSync, localOnlyRecordTables, type AppSyncDependencies } from './appSync'
-import { openTestDatabase } from './testDatabase'
 
 // RF-20 (architecture 5.3.7): health number readings and the settings row reach the server and come back on another
 // phone, through the real app sync and the encrypted database's SQL. Before the fix they never left the phone.
@@ -71,7 +71,7 @@ let db: SqlDatabase
 
 beforeEach(async () => {
   ids = 0
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
 })
 
 const opened: { stop: () => void }[] = []
@@ -160,7 +160,7 @@ describe('health numbers sync (RF-20)', () => {
     await phoneA.syncNow()
     const pushedOf = (table: string) => ({ ...first.pushes.find((push) => push.p_table === table)?.p_records[0]?.record, updated_at: serverTime })
 
-    db = await openTestDatabase()
+    db = await openAgreedDatabase()
     const second = fakeServer({ health_numbers: [pushedOf('health_numbers')], health_number_settings: [{ ...settingsDefaults, ...pushedOf('health_number_settings') }] })
     const phoneB = await open({ backend: { auth: fakeAuth(), rpc: second.rpc } })
     const listener = jest.fn()
@@ -187,13 +187,14 @@ describe('health numbers sync (RF-20)', () => {
     expect(await phoneB.outbox.size()).toBe(0)
   })
 
-  it('syncs nothing without the health-data consent: the reading waits in the outbox', async () => {
+  it('syncs no readings without the health-data consent: the reading waits in the outbox', async () => {
     const server = fakeServer()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
     await sync.healthNumbers.insertReading(bloodPressure, options(sync.deviceId))
-    expect(await sync.syncNow()).toBe('notAllowed')
-    // The floors only, which carry nothing of the person.
-    expect(jest.mocked(server.rpc).mock.calls.map(([fn]) => fn)).toEqual(['health_consent_floors'])
+    await sync.syncNow()
+    expect(server.pushes).toEqual([])
+    const asked = jest.mocked(server.rpc).mock.calls.map(([, args]) => String(args.p_table))
+    expect(asked.filter((table) => table.startsWith('health_number'))).toEqual([])
     expect(await sync.outbox.size()).toBe(1)
   })
 })
@@ -247,7 +248,7 @@ describe('two phones change different health number settings (RF-251)', () => {
 
   const twoPhones = async () => {
     const server = settingsServer()
-    const openPhone = async () => open({ db: await openTestDatabase(), backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const openPhone = async () => open({ db: await openAgreedDatabase(), backend: { auth: fakeAuth(), rpc: server.rpc } })
     return { server, a: await openPhone(), b: await openPhone() }
   }
   // Twice: a phone sees the other's last change with its next sync.

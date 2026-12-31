@@ -676,7 +676,7 @@ export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: Recor
   checkIns: createCheckInRepository(db, health),
   foodDays: createFoodDayRepository(db),
   weeklyAnswers: createWeeklyAnswersRepository(db, health),
-  periodicAnswers: createPeriodicAnswersRepository(db),
+  periodicAnswers: createPeriodicAnswersRepository(db, health),
   focus: createFocusRepository(db, health),
   focusDays: createFocusDaysRepository(db, health),
   tobacco: createTobaccoRepository(db, health),
@@ -684,8 +684,8 @@ export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: Recor
   // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
   // when a Me edit is built (pass `deviceId`).
   profile: createProfileRepository(db, { onRecordChanged, isHealthConsentOn: isHealthConsentOnIn }),
-  healthNumbers: createHealthNumbersRepository(db),
-  healthNumberSettings: createHealthNumberSettingsRepository(db),
+  healthNumbers: createHealthNumbersRepository(db, health),
+  healthNumberSettings: createHealthNumberSettingsRepository(db, health),
   scoreSnapshots: createScoreSnapshotRepository(db, health),
   setupAnswers: createSetupAnswersRepository(db, health),
   reviewDays: createReviewDaysRepository(db),

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { bindAccount, syncedUserIdKey } from './accountBinding'
 import { migrations } from './consts/migrations'
@@ -82,7 +83,9 @@ const goneOnServer = (id: string, measuredAt: string | null): HealthNumberRowSyn
 })
 
 const live = async () => (await readings().listImportedReadings()).map(({ id, numbers, inTargetRange }) => [id, numbers?.value ?? null, inTargetRange])
-const waiting = async () => (await createSyncOutboxRepository(db).peek(100)).map(({ operation, record }) => ({ operation, id: record.id, deleted: record.deleted, measuredAt: record.measuredAt }))
+// Without the health agreement, which goes again too after a restore of the server.
+const waiting = async () =>
+  (await createSyncOutboxRepository(db).peek(100)).filter(({ table }) => table !== 'consents').map(({ operation, record }) => ({ operation, id: record.id, deleted: record.deleted, measuredAt: record.measuredAt }))
 const pushed = () => db.run('DELETE FROM sync_outbox')
 const row = (id: string) => db.getFirst<Record<string, unknown>>('SELECT * FROM health_numbers WHERE id = ?', [id])
 const changes = async () => (await readScoreChanges(db)).map(({ kind, day }) => `${kind} ${day}`)
@@ -96,6 +99,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('what is saved', () => {
@@ -351,6 +355,25 @@ describe('the same reading saved by two phones', () => {
     expect(await live()).toEqual([[kept, 128, null]])
   })
 
+  it('one replaced and the other new in one download: the numbers move to the one that stays (RF-282)', async () => {
+    await settle([measured(20, 8)])
+    await readings().putSyncRecords([goneOnServer('hn-1', null), fromServer('z-1', 20, 8, { inTargetRange: 'yes' })])
+    expect(await live()).toEqual([['z-1', 128, 'yes']])
+  })
+
+  it('a replaced one gives its numbers to no other reading', async () => {
+    await settle([measured(20, 8)])
+    await readings().putSyncRecords([goneOnServer('hn-1', null), fromServer('z-1', 20, 9)])
+    expect(await live()).toEqual([['z-1', null, null]])
+  })
+
+  it('deleted here and the other copy new in one download: nothing stays', async () => {
+    await settle([measured(20, 8)])
+    await readings().putSyncRecords([goneOnServer('hn-1', time(20, 8)), fromServer('z-1', 20, 8)])
+    expect(await live()).toEqual([])
+    expect(await db.getAll('SELECT id FROM health_numbers WHERE imported_value IS NOT NULL')).toEqual([])
+  })
+
   it.each([
     ['the earliest', [128, null, null]],
     ['the middle one', [null, 128, null]],
@@ -440,7 +463,7 @@ describe('past scores', () => {
     await readings().answerImported('hn-1', 'no', { updatedAt: time(24, 9) })
     expect(await changes()).toEqual([])
     await readings().deleteReading('hn-1', { updatedAt: now })
-    expect(await changes()).toEqual([`readingDeleted ${dayKey(22)}`])
+    expect(await changes()).toEqual([`readingDeleted ${dayKey(21)}`])
   })
 
   it('answered on another phone, here without an answer before: from the day of the answer', async () => {
@@ -455,7 +478,37 @@ describe('past scores', () => {
     await readings().answerImported('hn-1', 'yes', { updatedAt: time(22, 9) })
     await followed()
     await settle([])
-    expect(await changes()).toEqual([`readingDeleted ${dayKey(22)}`])
+    expect(await changes()).toEqual([`readingDeleted ${dayKey(21)}`])
+  })
+})
+
+describe('after a flight east (RF-283)', () => {
+  const zone = process.env.TZ
+  afterEach(() => {
+    if (zone === undefined) delete process.env.TZ
+    else process.env.TZ = zone
+  })
+
+  // Answered at 20:30 on 20 December in London, which is 05:30 on the 21st in Tokyo. The score of the 20th counted it.
+  const answeredInLondon = async () => {
+    process.env.TZ = 'Europe/London'
+    await settle([{ measuredAt: '2026-12-20T08:00:00.000Z', measuredOn: '2026-12-20', systolic: 128, diastolic: 82 }])
+    await readings().answerImported('hn-1', 'yes', { updatedAt: '2026-12-20T20:30:00.000Z' })
+    await followed()
+    process.env.TZ = 'Asia/Tokyo'
+  }
+
+  it('a deleted reading is followed from the day that counted it', async () => {
+    await answeredInLondon()
+    await readings().deleteReading('hn-1', { updatedAt: now })
+    expect(await changes()).toEqual(['readingDeleted 2026-12-20'])
+  })
+
+  it('and one an erase taken over from the account removes', async () => {
+    await answeredInLondon()
+    await bindAccount(db, 'user-1', 'email')
+    await createHealthEraseStore(db, () => 'request').takeOverErase({ healthEpoch: 1, erasedAt: '2026-12-22T12:00:00.000400+00:00' })
+    expect(await changes()).toEqual(['readingDeleted 2026-12-20'])
   })
 })
 
@@ -492,7 +545,7 @@ describe('export and deletions', () => {
     await createHealthEraseStore(db, () => 'request').takeOverErase({ healthEpoch: 1, erasedAt })
     expect(await db.getAll('SELECT id FROM health_numbers ORDER BY id')).toEqual([{ id: 'hn-1' }, { id: 'hn-4' }])
     expect((await waiting()).map(({ id }) => id).sort()).toEqual(['hn-1', 'hn-4'])
-    expect(await changes()).toEqual([`readingDeleted ${dayKey(20)}`])
+    expect(await changes()).toEqual([`readingDeleted ${dayKey(19)}`])
   })
 })
 
@@ -505,7 +558,7 @@ describe('after the server was restored (5.3.12)', () => {
       { ...fromServer('live', 26, 9), updatedAt: stamp(3) },
     ])
     expect(await followServerRestore(db, { current: 'r1', restores: [{ id: 'r1', since: '2026-12-25T00:00:00.000000+00:00' }] })).toBe(true)
-    const queued = (await createSyncOutboxRepository(db).peek(10)).map(({ id, operation, originalStamp, record }) => [id, operation, originalStamp, record.measuredAt])
+    const queued = (await createSyncOutboxRepository(db).peek(10)).filter(({ table }) => table !== 'consents').map(({ id, operation, originalStamp, record }) => [id, operation, originalStamp, record.measuredAt])
     expect(queued).toEqual([
       ['mark', 'insert', null, time(20, 8)],
       ['replaced', 'insert', stamp(2), null],

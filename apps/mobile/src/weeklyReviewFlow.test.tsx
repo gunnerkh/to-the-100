@@ -11,6 +11,8 @@ import { FocusScreen, type FocusPicker, type FocusPickerInput } from './componen
 import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
 import { createMemoryFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
+import { storeHealthDecision } from './healthConsentTestHarness'
+import { notSavedToast } from './notSavedToast'
 import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
 import { historyFromSetup, withReviewDay } from './reviewDays'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
@@ -240,6 +242,39 @@ describe('weekly review flow', () => {
     }
     // "Groups" shows that this is a quarterly review.
     expect(seen).toEqual(['weeklyReview.groups', ...(isAsked ? ['weeklyReview.waist'] : [])])
+  })
+
+  // RF-250: only the database knows of the "no". The review closes once, and the toast says why.
+  it.each([
+    ['close people', 'weeklyReview.closePeople', ['weeklyReview.closePeople.answer.3to5']],
+    ['groups', 'weeklyReview.groups', ['weeklyReview.groups.answer.no']],
+    ['the last purpose statement', 'weeklyReview.purpose', ['weeklyReview.purpose.answer.4', 'weeklyReview.purpose.answer.3']],
+  ])('%s, and the health agreement stopped counting: nothing is stored, and the review closes with the toast', async (_name, screenId, taps) => {
+    const harness = await renderReview({
+      ...known,
+      completedAt: new Date(2025, 6, 20, 10, 0).toISOString(),
+      seed: async (db) => {
+        await known.seed?.(db)
+        for (const [type, value] of [['who5', 15], ['weight', 75]] as const) {
+          await db.run('INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES (?, ?, ?, ?, ?)', [type, type, '2026-11-15', value, 't'])
+        }
+      },
+    })
+    const periodic = () => harness.repositories.periodicAnswers.listAnswers('2020-01-01')
+    const before = await periodic()
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    while (!screen.queryByTestId(screenId)) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await storeHealthDecision(harness.db, { granted: false, recordedAt: reviewSunday.toISOString() })
+    for (const [index, tap] of taps.entries()) {
+      // The second statement comes by itself, a moment after the first answer.
+      if (index > 0) await screen.findByTestId('weeklyReview.purpose.statement2')
+      await fireEvent.press(await screen.findByTestId(tap))
+    }
+    await waitFor(() => expect(harness.onClose).toHaveBeenCalledTimes(1))
+    expect(harness.onClose).toHaveBeenCalledWith(null)
+    expect(notSavedToast.current()).toBe('healthOff')
+    expect(await periodic()).toEqual(before)
+    notSavedToast.dismiss()
   })
 
   // Section 6.2: no weight question for someone whose scale sends it to the health app.

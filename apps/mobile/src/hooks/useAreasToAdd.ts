@@ -24,6 +24,8 @@ export type SaveMeasureOptions = {
 
 // Each resolves true once the answer is on the phone (the score then follows, and sync sends it), and false when nothing
 // was saved, so the screen stays open.
+// False when it wasn't stored. A periodic answer (close people, groups, purpose, weight, waist) and tobacco reject when the
+// health agreement refused them (`healthSaveRefusalOf`).
 export type SaveAreaAnswer = {
   // For the review week the question was shown for, also when that week has ended since.
   strengthDays: (weekStart: string, days: number, typedAtEraseCount?: number) => Promise<boolean>

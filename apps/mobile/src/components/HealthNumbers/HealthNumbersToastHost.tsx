@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { notSavedToast } from '../../notSavedToast'
 import { Toast } from '../HomeScreen'
@@ -10,6 +10,11 @@ export const HealthNumbersToastHost = () => {
   const key = useSyncExternalStore(healthNumbersToast.subscribe, healthNumbersToast.current)
   const count = useSyncExternalStore(healthNumbersToast.subscribe, healthNumbersToast.count)
   const bottom = useSyncExternalStore(healthNumbersToast.subscribe, healthNumbersToast.bottom)
+  // The host is mounted anew for another account (the root layout's key): nothing of the one before shows there.
+  useLayoutEffect(() => {
+    healthNumbersToast.dismiss()
+    return healthNumbersToast.dismiss
+  }, [])
   // It would cover this one for up to 10 seconds.
   useEffect(() => {
     if (key) notSavedToast.dismiss()

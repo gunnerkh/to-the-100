@@ -87,6 +87,8 @@ describe('weekly answers repository', () => {
 })
 
 describe('periodic answers repository', () => {
+  beforeEach(() => storeHealthYes(db))
+
   it('stores a complete WHO-5 with its item answers', async () => {
     const repository = createPeriodicAnswersRepository(db, { onRecordChanged: hook })
     await repository.saveAnswer({ answerType: 'who5', answeredOn: '2026-11-29', value: 14, itemAnswers: [3, 3, 2, 3, 3] }, options())

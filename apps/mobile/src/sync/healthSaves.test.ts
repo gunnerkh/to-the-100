@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { createOnboardingRepository, createWeeklyReviewStateRepository, storeConsentFloors, type HealthSaveRefusal, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
+import { createOnboardingRepository, createWeeklyReviewStateRepository, storeConsentFloors, type HealthNumberInput, type HealthSaveRefusal, type PeriodicAnswer, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
 import { storeHealthDecision } from '../healthConsentTestHarness'
 import { createAppSync, createRecordRepositories, type AppSync } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -33,6 +33,25 @@ const states: readonly [string, HealthSaveRefusal, (db: SqlDatabase) => Promise<
 const smoker: TobaccoInput = { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: false, answeredOn: '2026-11-20', stoppedAgo: null }
 const plan: TobaccoInput = { ...smoker, status: 'quitting', quitDate: '2026-12-04' }
 
+const typedReading: HealthNumberInput = { numberType: 'blood_pressure', value: 135, valueSecondary: 85, unit: 'mmHg', measuredOn: '2026-12-08', inTargetRange: 'yes', source: 'manual' }
+const typedId = 'reading-1'
+const addTyped = (sync: AppSync) => sync.healthNumbers.insertReading(typedReading, { ...options, newId: () => typedId })
+const importedId = 'reading-2'
+const readBloodPressure = (measuredAt: string | null, newReadingId = importedId) => (sync: AppSync) =>
+  sync.healthNumbers.settleImported(
+    { readings: measuredAt === null ? [] : [{ measuredAt, measuredOn: measuredAt.slice(0, 10), systolic: 128, diastolic: 82 }], from: '2026-11-20T00:00:00.000Z', to: at, isAllowed: true },
+    { ...options, newId: () => newReadingId },
+  )
+const addImported = readBloodPressure('2026-12-09T08:00:00.000Z')
+const weight: PeriodicAnswer = { answerType: 'weight', answeredOn: '2026-12-10', value: 74, itemAnswers: null }
+const periodicAnswers: readonly PeriodicAnswer[] = [
+  weight,
+  { ...weight, answerType: 'waist', value: 85 },
+  { ...weight, answerType: 'close_people', value: 3 },
+  { ...weight, answerType: 'groups', value: 1 },
+  { ...weight, answerType: 'purpose', value: 4, itemAnswers: [4, 4] },
+]
+
 type Save = { name: string; prepare?: (sync: AppSync, db: SqlDatabase) => Promise<unknown>; save: (sync: AppSync) => Promise<unknown> }
 
 // For what the app saves by itself through a function that people's taps use too. PR 4 makes it the rule for those.
@@ -49,6 +68,21 @@ const refused: readonly Save[] = [
   { name: 'tobacco.save, first answer', save: (sync) => sync.tobacco.save(smoker, options) },
   { name: 'tobacco.save, a plan', prepare: (sync) => sync.tobacco.save(smoker, options), save: (sync) => sync.tobacco.save(plan, options) },
   { name: 'tobacco.edit', prepare: (sync) => sync.tobacco.save(smoker, options), save: (sync) => sync.tobacco.edit((row) => ({ ...row, products: ['vape'] }), options) },
+  ...periodicAnswers.map((answer) => ({ name: `periodicAnswers.saveAnswer, ${answer.answerType}`, save: (sync: AppSync) => sync.periodicAnswers.saveAnswer(answer, options) })),
+  { name: 'periodicAnswers.saveAnswer, again on the same day', prepare: (sync) => sync.periodicAnswers.saveAnswer(weight, options), save: (sync) => sync.periodicAnswers.saveAnswer({ ...weight, value: 75 }, options) },
+  { name: 'healthNumbers.insertReading', save: addTyped },
+  { name: 'healthNumbers.updateReading', prepare: addTyped, save: (sync) => sync.healthNumbers.updateReading(typedId, { ...typedReading, value: 140 }, options) },
+  { name: 'healthNumbers.answerImported', prepare: addImported, save: (sync) => sync.healthNumbers.answerImported(importedId, 'no', options) },
+  {
+    name: 'healthNumberSettings.saveSettings, leave blood sugar out',
+    save: (sync) => sync.healthNumberSettings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-10' }, options),
+  },
+  {
+    name: 'healthNumberSettings.saveSettings, count it again',
+    prepare: (sync) => sync.healthNumberSettings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-09' }, options),
+    save: (sync) => sync.healthNumberSettings.saveSettings({ bloodSugarLeftOut: false }, options),
+  },
+  { name: 'healthNumberSettings.saveSettings, the remembered unit', save: (sync) => sync.healthNumberSettings.saveSettings({ glucoseUnit: 'mg/dL' }, options) },
   { name: 'tobacco.saveOnboardingCopy', save: (sync) => sync.tobacco.saveOnboardingCopy(smoker, options) },
 ]
 
@@ -75,13 +109,25 @@ const refusedQuietly: readonly (Save & { says?: unknown })[] = [
     save: readWeights([]),
     says: { isChanged: false, goneDays: [] },
   },
+  { name: 'healthNumbers.settleImported, a new reading', save: addImported, says: { isChanged: false } },
+  { name: 'healthNumbers.settleImported, a newer reading', prepare: addImported, save: readBloodPressure('2026-12-10T08:00:00.000Z', 'reading-3'), says: { isChanged: false } },
+  { name: 'healthNumbers.settleImported, gone from the health app', prepare: addImported, save: readBloodPressure(null), says: { isChanged: false } },
   { name: 'scoreSnapshots.saveScoreSnapshot', save: saveScore },
   { name: 'scoreSnapshots.saveShownScore', save: (sync) => sync.scoreSnapshots.saveShownScore('2026-12-09', score, { ...removal, isStillLoading: false }) },
   { name: 'scoreSnapshots.saveShownScore, no number', prepare: saveScore, save: (sync) => sync.scoreSnapshots.saveShownScore('2026-12-09', noScore, { ...removal, isStillLoading: false }) },
   { name: 'scoreSnapshots.removeScoreSnapshot', prepare: saveScore, save: (sync) => sync.scoreSnapshots.removeScoreSnapshot('2026-12-09', removal) },
 ]
 
-const allowed: readonly Save[] = [{ name: 'tobacco.stopPlan', prepare: (sync) => sync.tobacco.save(plan, options), save: (sync) => sync.tobacco.stopPlan(options) }]
+const allowed: readonly Save[] = [
+  { name: 'tobacco.stopPlan', prepare: (sync) => sync.tobacco.save(plan, options), save: (sync) => sync.tobacco.stopPlan(options) },
+  { name: 'healthNumbers.deleteReading, typed', prepare: addTyped, save: (sync) => sync.healthNumbers.deleteReading(typedId, options) },
+  { name: 'healthNumbers.deleteReading, from the health app', prepare: addImported, save: (sync) => sync.healthNumbers.deleteReading(importedId, options) },
+  {
+    name: 'periodicAnswers.deleteAnswer',
+    prepare: (sync) => sync.periodicAnswers.saveAnswer(weight, { ...options, newId: () => 'answer-1' }),
+    save: (sync) => sync.periodicAnswers.deleteAnswer('answer-1', options),
+  },
+]
 
 const stored = async (db: SqlDatabase) => {
   const tables = await db.getAll<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
@@ -137,17 +183,19 @@ it.each([...refused, ...refusedQuietly, ...allowed])('with a valid agreement $na
   expect(await stored(db)).not.toEqual(before)
 })
 
+it.each<[string, (sync: AppSync) => Promise<unknown>]>([
+  ['healthNumbers.updateReading', (sync) => sync.healthNumbers.updateReading('gone', typedReading, options)],
+  ['healthNumbers.answerImported', (sync) => sync.healthNumbers.answerImported('gone', 'yes', options)],
+])('%s says why it is refused, also for a reading that is gone', async (name, save) => {
+  const { sync } = await open({ name, save }, (db) => storeHealthDecision(db, { granted: false, recordedAt: at }))
+  await expect(save(sync)).rejects.toMatchObject({ refusedAs: 'healthOff' })
+})
+
 // Every function of the app's repositories is in exactly one of the lists below, or a new one could save health information
 // without anyone noticing that it isn't checked.
 
 /** Saves of health information without the check, with the PR of RF-250 that adds it. RF-250 closes only when this is empty. */
-const notYetChecked: Readonly<Record<string, 3 | 4 | 5>> = {
-  'healthNumbers.insertReading': 3,
-  'healthNumbers.updateReading': 3,
-  'healthNumbers.settleImported': 3,
-  'healthNumbers.answerImported': 3,
-  'healthNumberSettings.saveSettings': 3,
-  'periodicAnswers.saveAnswer': 3,
+const notYetChecked: Readonly<Record<string, 4 | 5>> = {
   // Checked for the app's own saves (`needsHealthConsent`), not for a tap.
   'weeklyAnswers.saveAnswers': 4,
   'focus.saveFocus': 4,
