@@ -1,4 +1,4 @@
-import { calculateScore, checkInDayFor, currentScoringConfig, isPeriodicAnswerCurrent, measuredPillars, readingDayFor, type MeasuredPillar, type PillarId, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
+import { calculateScore, currentScoringConfig, isPeriodicAnswerCurrent, measuredPillars, readingDayFor, type MeasuredPillar, type PillarId, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import {
   isChangeOnDay,
@@ -33,9 +33,9 @@ import type { HealthEraseGuard } from './weeklyReviewStore'
 //   score has no number (`saveShown`).
 // - A past day without a row stays empty: it is never written later. One with a row is scored again when something about it
 //   arrives late: yesterday on each load (late Health data), a day whose answer is saved later, the days a changed weekly
-//   answer or a late reading counts on, and the days a deleted weight or waist counted on (`scoreSnapshots.changes`, the
-//   stored list, so closing the app in between loses nothing). It keeps the areas of `areasPastDayKeeps`, and its row goes
-//   when it has no number any more.
+//   answer counts on, and the days a late reading, or a deleted reading, weight, waist or night counts on
+//   (`scoreSnapshots.changes`, the stored list, so closing the app in between loses nothing). It keeps the areas of
+//   `areasPastDayKeeps`, and its row goes when it has no number any more.
 // - Never a row from an older scoring config, a day more than 7 days back, before the onboarding day, or on or before the
 //   Health import floor's day (an erased day is not rescored from what is left).
 // - A health reading counts on a past day only if it was measured and saved by that day (scoring spec 6.5), so one saved
@@ -134,6 +134,10 @@ export type KeptAreaReason =
   | 'weightReplaced'
   /** Health returned nothing at all of the type it is measured with: turned off, disconnected, or the read failed. */
   | 'healthTypeEmpty'
+  /** No reading it may have used was deleted, so another answer or date came later (Dr. Fatima, 27 December 2026). */
+  | 'noReadingDeleted'
+  /** One was deleted, but another that was saved by then was corrected after that day, which can also explain it. */
+  | 'readingCorrected'
 
 const newestUpTo = (day: string, days: readonly string[]): string =>
   days.reduce((newest, other) => (other <= day && other > newest ? other : newest), '')
@@ -180,12 +184,24 @@ const areasWithoutHealth = (day: string, { health, records, weekly }: Pick<DaySc
   return empty.filter((area) => !isMeasured(area))
 }
 
+// Whether a reading that was saved by the end of `day` got another answer or a later day since: the row's Health numbers may
+// come from what it was before.
+const hasReadingCorrectedAfter = (day: string, readings: readonly StoredHealthReading[]): boolean => {
+  const end = checkInDayEnd(day).getTime()
+  return readings.some(
+    (reading) =>
+      Date.parse(reading.savedAt) <= end &&
+      Date.parse(reading.changedAt ?? reading.savedAt) > end &&
+      (reading.inTargetRange !== 'yes' || readingDayFor(reading) > day),
+  )
+}
+
 /**
  * The areas a past day that has a row keeps exactly as the row has them ("not measured" too), each with its reasons. All
  * other areas are worked out again. A new reason belongs here. `result`: the day's score without them (`scoreForDay`).
  *
  * A deletion always wins: when the weight or waist the day used was deleted, Body is worked out again, whatever else changed.
- * The same for Sleep when the times of one of its nights were cleared.
+ * The same for Sleep when the times of one of its nights were cleared, and for Health numbers when a reading was deleted.
  */
 export const areasPastDayKeeps = (
   day: string,
@@ -197,7 +213,13 @@ export const areasPastDayKeeps = (
   const keep = (area: PillarId, reason: KeptAreaReason) => kept.set(area, [...(kept.get(area) ?? []), reason])
   for (const area of areasKeptOn(day, answerChanges)) keep(area, 'answerChanged')
   for (const area of areasWithoutHealth(day, sources, result)) keep(area, 'healthTypeEmpty')
-  const { weekly } = sources
+  const { weekly, readings } = sources
+  const isReadingDeleted = readings?.justDeletedDays?.some((from) => from <= day) ?? false
+  if (isReadingDeleted) kept.delete('healthNumbers')
+  if (!result.pillars.some(({ id, measured }) => id === 'healthNumbers' && measured)) {
+    if (!isReadingDeleted) keep('healthNumbers', 'noReadingDeleted')
+    else if (hasReadingCorrectedAfter(day, readings?.readings ?? [])) keep('healthNumbers', 'readingCorrected')
+  }
   if (!weekly) return kept
   const weight = weightStateOn(day, sources, weekly)
   if (weight === 'deleted' || isWaistDeletedOn(day, weekly)) kept.delete('body')
@@ -224,15 +246,23 @@ export const scoreAgainForDay = (
 const isUnreadable = ({ day }: ScoreChange): boolean => day === unreadableChangesDay
 
 /**
- * The weekly data with the weights, waists and nights deleted according to `changes`, to score `day` again. A list that can't be
- * read counts as a deletion of what the day used, but only for a row this phone wrote: it could take points from another
- * phone's row that nobody would give back.
+ * The sources with what was deleted according to `changes`, to score `day` again. A list that can't be read counts as a
+ * deletion of what the day used, but only for a row this phone wrote: it could take points from another phone's row that
+ * nobody would give back.
  */
-export const withDeletedMeasures = (weekly: WeeklyScoringData | null, changes: readonly ScoreChange[], day: string, isOwnRow: boolean): WeeklyScoringData | null => {
-  if (!weekly) return null
+export const followDeletions = <Sources extends Pick<DayScoringSources, 'weekly' | 'readings'>>(
+  { weekly, readings, ...others }: Sources,
+  changes: readonly ScoreChange[],
+  day: string,
+  isOwnRow: boolean,
+) => {
   const daysOf = (kind: ScoreChange['kind']) =>
     changes.filter((change) => change.kind === kind).flatMap((change) => (!isUnreadable(change) ? [change.day] : isOwnRow ? [day] : []))
-  return { ...weekly, justDeleted: { weightDays: daysOf('weightDeleted'), waistDays: daysOf('waistDeleted'), nights: daysOf('sleepCleared') } }
+  return {
+    ...others,
+    weekly: weekly && { ...weekly, justDeleted: { weightDays: daysOf('weightDeleted'), waistDays: daysOf('waistDeleted'), nights: daysOf('sleepCleared') } },
+    readings: readings && { ...readings, justDeletedDays: daysOf('readingDeleted') },
+  }
 }
 
 /** The lower bounds a past day must meet. */
@@ -265,13 +295,16 @@ const isWritablePastDay = (day: string, { today, onboardingDay, floorDay }: Past
 /** Each weekly review row and periodic answer by key: the first day it counts on, and its last save. */
 export type WeeklyAnswerSaves = ReadonlyMap<string, { from: string; savedAt: string }>
 
+/** A week's answers count from its review day (`weeklyScoringSources`). */
+export const weekCountsFrom = (weekStart: string): string => addDays(weekStart, 6)
+
 /**
- * A week's answers count from its review day (`weekStart` + 6, `weeklyScoringSources`), a periodic answer from the day
+ * A week's answers count from its review day, a periodic answer from the day
  * it was answered. Deleted weights and waists are on the stored list (`scoreSnapshots.changes`).
  */
 export const weeklyAnswerSaves = ({ weeks, periodic }: WeeklyScoringData): WeeklyAnswerSaves =>
   new Map([
-    ...weeks.map((week) => [`week:${week.weekStart}`, { from: addDays(week.weekStart, 6), savedAt: week.updatedAt }] as const),
+    ...weeks.map((week) => [`week:${week.weekStart}`, { from: weekCountsFrom(week.weekStart), savedAt: week.updatedAt }] as const),
     ...periodic.map((answer) => [`periodic:${answer.id}`, { from: answer.answeredOn, savedAt: answer.updatedAt }] as const),
   ])
 
@@ -296,22 +329,6 @@ export const daysAfterWeeklyChanges = (before: WeeklyAnswerSaves, after: WeeklyA
     // The earliest day it counted on, before or after the change.
     const from = [was?.from, now?.from].filter((day): day is string => day !== undefined).sort()[0]!
     for (const day of pastDaysFrom(from, today)) days.add(day)
-  }
-  return [...days].sort()
-}
-
-/**
- * The past days a reading that wasn't here before counts on: from the day it was both measured and saved, to yesterday,
- * at most `pastDayCount` days back. None for a reading saved today, only for one that arrived late from another phone.
- */
-export const daysAfterNewReadings = (before: readonly StoredHealthReading[], after: readonly StoredHealthReading[], today: string): string[] => {
-  const known = new Set(before.map(({ id }) => id))
-  const windowStart = addDays(today, -pastDayCount)
-  const days = new Set<string>()
-  for (const reading of after) {
-    if (known.has(reading.id)) continue
-    const from = [readingDayFor(reading), checkInDayFor(new Date(reading.savedAt)), windowStart].sort().at(-1)!
-    for (let day = from; day < today; day = addDays(day, 1)) days.add(day)
   }
   return [...days].sort()
 }
@@ -592,9 +609,9 @@ export const writePastScoreSnapshots = async (
   for (const day of days) {
     const row = await store.rowFor(day)
     if (!row || row.configVersion !== configVersion) continue
-    const weekly = withDeletedMeasures(sources.weekly, changes, day, await store.isOwnRow(row))
+    const followed = followDeletions(sources, changes, day, await store.isOwnRow(row))
     if (!isStillCurrent()) break
-    const result = scoreAgainForDay(day, { ...sources, weekly, records }, row, answerChanges)
+    const result = scoreAgainForDay(day, { ...followed, records }, row, answerChanges)
     if (result.score === null) await store.remove(day, changes, guard)
     else await store.save(day, result, guard)
     written.push(day)

@@ -777,12 +777,13 @@ const onReadingsChanged = (sync: AppSync) => (listener: () => void) => {
 
 // The saved health readings, for the score, Home, Areas to add and the Health numbers page. Read again after a reading saved
 // here, a pull from another phone and a health erase.
+// Copied in scoreHistoryTestHarness.tsx (`openApp`): a change here must be made there too.
 export const openAppSavedReadingsStore = async (): Promise<SavedReadingsStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
   return createSavedReadingsStore(
     { readings: sync.healthNumbers, settings: sync.healthNumberSettings },
-    { readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) },
+    { readScoreChanges: () => readScoreChanges(db), readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) },
   )
 }
 

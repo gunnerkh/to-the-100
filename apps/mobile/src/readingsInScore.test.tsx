@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react-native'
 import type { StoredHealthReading } from '@tothe100/core-scoring'
-import { createScoreSnapshotRepository, eraseHealthData, noteScoringAnswers, readHealthEraseCount, type SqlDatabase } from '@tothe100/platform-storage'
+import { addScoreChange, clearScoreChanges, createScoreSnapshotRepository, eraseHealthData, keepStoredScoreChanges, noteScoringAnswers, readHealthEraseCount, readScoreChanges, type SqlDatabase } from '@tothe100/platform-storage'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { useState } from 'react'
@@ -64,6 +64,7 @@ const start = async (first: SavedReadingsContextValue, day = today) => {
     now: () => at,
     newId: () => `s-${(ids += 1)}`,
     noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
+    scoreChanges: { read: () => readScoreChanges(db), keepStored: (seen) => keepStoredScoreChanges(db, seen), clear: (seen) => clearScoreChanges(db, seen) },
   })
   const App = () => {
     const [saved, set] = useState(first)
@@ -130,7 +131,9 @@ it('a "No" saved today takes the area away today; yesterday keeps it, also after
 it('one from another phone that arrives late counts from the day it was saved there', async () => {
   await openOn(ready([]), '2026-11-27', '2026-11-28', yesterday)
   await start(ready([]))
-  await change(ready([reading({ savedAt: noonOf(28) })]))
+  // Storage lists it when it is pulled.
+  await addScoreChange(db, { kind: 'readingArrived', day: '2026-11-28' })
+  await change(ready([reading({ savedAt: noonOf(28) })], { scoreChanges: await readScoreChanges(db) }))
   expect(await healthNumbersOn('2026-11-27')).toBeNull()
   expect(await healthNumbersOn('2026-11-28')).toBe(1)
   expect(await healthNumbersOn(yesterday)).toBe(1)

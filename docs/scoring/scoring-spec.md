@@ -325,11 +325,7 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
 
 A past score shows what was known on that day. It changes only when something about that day arrives late, or when the person deletes something it was based on. The rules for readings follow Dr. Fatima's [ruling of 27 December 2026, section 9](../compliance/rulings-2026-12-27.md#9-past-scores-after-a-reading-is-deleted-or-corrected).
 
-**What is built (31 December 2026).** These are the rules after the whole score history fix (RF-223), which must be merged before anyone outside the team gets the app. A rule marked with a step is **not built yet**; a rule without a mark is.
-
-| Step | What it brings | What the app does until then |
-|---|---|---|
-| **Readings step** | A deleted reading is followed; a corrected one takes nothing away | Deleting a reading marks no past day. If a day is scored again for another reason, a deleted or corrected reading can change it |
+**What is built (31 December 2026).** These are the rules after the whole score history fix (RF-223), which must be merged before anyone outside the team gets the app. All of them are built.
 
 **Which past days are scored again**
 
@@ -337,7 +333,7 @@ A past score shows what was known on that day. It changes only when something ab
 - **Yesterday,** on each load, because Health data can arrive late.
 - **A day whose answer is saved later.**
 - **Days that count a changed weekly review or periodic answer** (a review filed late, or one from another phone): from the review day, or the periodic answer's day, to yesterday.
-- **Days after a late reading:** a reading that arrives from another phone counts from its own day or the day it was saved, whichever is later, to yesterday. This also holds when the app was closed before the past days were scored (Readings step).
+- **Days after a late reading:** a reading that arrives from another phone counts from its own day or the day it was saved, whichever is later, to yesterday. This also holds when the app was closed before the past days were scored.
 - **Days that counted something now deleted** (see "Deletions always win").
 - **Never:** a day more than 7 days back; before the onboarding day; on or before the calendar date of the Health import floor (set by "Delete my health information"; an erase between 00:00 and 03:59 also skips the check-in day that starts that morning); a day whose row is from an older config version (section 10).
 - **When:** after the weekly answers have loaded, after a signed-in phone has finished its first full sync pull (so it never replaces another phone's rows before it has them), and when the floor can be read. If one of these isn't ready, the app tries again later.
@@ -353,7 +349,7 @@ When a past day is scored again, these areas stay as its row has them. All other
 | **An answer without a date was changed after that day** (RF-219) | The areas that answer decides: birth year Activity and Body; sex Alcohol; height Body; wheelchair use Activity; alcohol Alcohol; tobacco and the quit plan Smoke-free; "Leave blood sugar out of my score" Health numbers |
 | **A weight from the health app was only replaced by a newer one** (RF-234) | Body |
 | **Health returned nothing of that type** in the whole period the app reads | No steps at all: Activity. No nights at all, and no confirmed sleep times to measure how long the person slept: Sleep |
-| **No reading was deleted** (Readings step) | Health numbers, if the new score would no longer have it |
+| **No reading was deleted** | Health numbers, if the new score would no longer have it |
 
 - **A changed answer without a date** counts from the check-in day it is given, also when it corrects a mistake (Dr. Fatima, RF-219). So a changed "No or rarely" or "Yes" for alcohol rewrites no past day. On a phone that scores for the first time (new, reinstalled, or just updated) the day comes from when the answer's row was last written, so for that one day an unrelated edit of the profile, or of a unit for the health numbers, can also keep these areas as they were. An alcohol answer, setup weight or close people with no row yet has no such day (accepted).
 - **Late data still counts.** Steps that arrive late, or sleep times confirmed late, change Activity or Sleep as usual. Only "nothing at all" keeps the area.
@@ -363,11 +359,11 @@ When a past day is scored again, these areas stay as its row has them. All other
 - Someone who deletes something doesn't want it used. A deletion wins over every reason in the table above, also when both happen together.
 - **A deleted weight or waist:** Body is worked out again without it, on each of the last 7 days that has a row and could count it. This includes a weight deleted in the health app, and one deleted on another phone.
 - **Sleep times the person cleared in the check-in:** Sleep doesn't stay from the row when one of the 7 nights that day counts was cleared, also without any sleep from Health. It is worked out again from the nights that are left, on each of those days that has a row, also when they were cleared on another phone or the whole check-in was deleted. The same holds for keeping today's row.
-- **A deleted reading (Readings step):** Health numbers is worked out with the readings that are left, from the day the deleted reading was saved to yesterday. The area can go, or an older "Yes" can count in its place. This includes imported readings and readings deleted on another phone.
+- **A deleted reading:** Health numbers is worked out with the readings that are left, from the day the deleted reading was saved to yesterday. The area can go, or an older "Yes" can count in its place. This includes imported readings and readings deleted on another phone.
 - **If the day then has fewer than 6 areas,** its row is removed.
 - To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).
 
-**Corrected readings (Readings step)**
+**Corrected readings**
 
 - A new date or another answer marks no past day. The correction counts from the day it is made, and it never takes Health numbers away from a past day.
 - If another reading was deleted as well, the area still stays when a reading that was saved by the end of that day was changed later to "No" or "Not sure", or now counts from a later day.
@@ -381,9 +377,9 @@ When a past day is scored again, these areas stay as its row has them. All other
 
 **Two phones**
 
-- Deletions sync, so each phone scores its own past days again and both end with the same areas (for readings: Readings step).
+- Deletions sync, so each phone scores its own past days again and both end with the same areas.
 - Otherwise the last write wins, for example when both phones score yesterday again.
-- A new phone's first full pull is no reason to score past days again. The rows it pulls are used as they are (Readings step for readings).
+- A new phone's first full pull is no reason to score past days again. The rows it pulls are used as they are.
 
 **Health turned off or disconnected**
 

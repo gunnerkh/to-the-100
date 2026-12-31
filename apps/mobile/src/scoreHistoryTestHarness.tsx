@@ -372,7 +372,7 @@ export const openApp = async (phone: Phone, { closeBefore = () => false, screens
                   createSavedReadingsStore(
                     { readings: sync.healthNumbers, settings: sync.healthNumberSettings },
                     {
-                      readHealthEraseCount: eraseCount,
+                      readScoreChanges: () => readScoreChanges(db), readHealthEraseCount: eraseCount,
                       onExternalChange: (listener) => {
                         const unsubscribes = [readingChanges.subscribe(listener), onAnyTableChanged(sync, ['health_numbers', 'health_number_settings'])(listener)]
                         return () => unsubscribes.forEach((unsubscribe) => unsubscribe())

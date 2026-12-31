@@ -36,7 +36,7 @@ export type WeeklyReviewSnapshot = {
   replacedHealthWeightDays: string[]
   // Days whose weight from the health app was deleted in our app: a saved score that used it loses Body.
   deletedHealthWeightDays: string[]
-  // What past scores still have to follow (platform-storage scoreChanges.ts). A change on it is already in the rest.
+  // The deleted weights and waists past scores still have to follow (platform-storage scoreChanges.ts). A change on it is already in the rest.
   scoreChanges: readonly ScoreChange[]
   // Whether the setup weight and close people had been copied to `periodic` before this was read. Left out: not known.
   isSetupCopied?: boolean
@@ -121,7 +121,7 @@ export const createWeeklyReviewStore = (
     load: async (today) => {
       // Both before the rows: a deletion or the copy that comes in between is then in the rows and not here, never the other
       // way round.
-      const scoreChanges = (await readScoreChanges?.()) ?? []
+      const scoreChanges = ((await readScoreChanges?.()) ?? []).filter(({ kind }) => kind === 'weightDeleted' || kind === 'waistDeleted')
       const isCopied = await isSetupCopied?.()
       const [weeks, recent, measures, saved, focusRows, stored, typicalDay] = await Promise.all([
         weeklyAnswers.listWeeks(addDays(today, -weeksBack), addDays(today, 7)),

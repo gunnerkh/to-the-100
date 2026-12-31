@@ -1,0 +1,253 @@
+import { act } from '@testing-library/react-native'
+import { createPeriodicAnswersRepository } from '@tothe100/platform-storage'
+import { newTestId } from './areasToAddTestHarness'
+import { addDays } from './checkInAnswers'
+import { useWeeklyReview, type WeeklyReviewContextValue } from './hooks'
+import {
+  areasOf,
+  at,
+  db,
+  hold,
+  latest,
+  purposeOn,
+  reviewDay,
+  rowFromPhoneB,
+  rowOf,
+  setUp,
+  setUpScoreHistoryTests,
+  settle,
+  start,
+  today,
+  yesterday,
+  type App,
+} from './scoreHistoryOnePhoneTestHarness'
+
+// A new phone's first full download (scoring spec 8.1 "Two phones"): what it brings is what the account already had, so no
+// past day is scored again for it.
+
+setUpScoreHistoryTests()
+
+const answered = '2026-11-20'
+let weekly: WeeklyReviewContextValue | null = null
+const WeeklyProbe = () => {
+  weekly = useWeeklyReview()
+  return null
+}
+
+// The first full pull of the account signed in on this phone: `end` sets the mark, then tells the listeners, as appSync does.
+const firstPull = () => {
+  const listeners = new Set<() => void>()
+  let isDone = false
+  return {
+    stores: {
+      hasFinishedFirstPull: async () => isDone,
+      onFirstPullFinished: (listener: () => void) => {
+        listeners.add(listener)
+        return () => void listeners.delete(listener)
+      },
+    },
+    signIn: () => {
+      isDone = false
+    },
+    end: () => {
+      isDone = true
+      listeners.forEach((listener) => listener())
+    },
+  }
+}
+type Pull = ReturnType<typeof firstPull>
+
+const pulledScores = async () => {
+  for (const day of [reviewDay, addDays(today, -2)]) await rowFromPhoneB(day)
+}
+const heard = async (app: App) => {
+  await act(async () => app.weeklyChanges.notify())
+  await settle()
+}
+const ended = async (pull: Pull) => {
+  await act(async () => pull.end())
+  await settle()
+}
+const answerPurpose = async (day: string) => {
+  await act(async () => void (await weekly!.savePeriodic({ answerType: 'purpose', answeredOn: day, value: 8, itemAnswers: [4, 4] })))
+  await settle()
+}
+const mounted = (pull: Pull, prepare?: (app: App) => void) => start({ stores: pull.stores, screens: <WeeklyProbe />, prepare })
+
+describe('the first full download marks no past day', () => {
+  beforeEach(async () => {
+    await setUp()
+    await pulledScores()
+  })
+
+  it('the answers are read again before the download ends', async () => {
+    const before = await rowOf(reviewDay)
+    const pull = firstPull()
+    const app = await mounted(pull)
+    await purposeOn(answered)(db)
+    await heard(app)
+    await ended(pull)
+    expect(await rowOf(reviewDay)).toEqual(before)
+  })
+
+  it('the answers are read again after the download ended', async () => {
+    const before = await rowOf(reviewDay)
+    const pull = firstPull()
+    const app = await mounted(pull)
+    await purposeOn(answered)(db)
+    await ended(pull)
+    await heard(app)
+    expect(await rowOf(reviewDay)).toEqual(before)
+  })
+
+  it('the download ends while the answers are being read again', async () => {
+    const before = await rowOf(reviewDay)
+    const pull = firstPull()
+    const app = await mounted(pull)
+    await purposeOn(answered)(db)
+    const { release, held } = hold(app.weekly.load)
+    app.weekly.load = held
+    await act(async () => app.weeklyChanges.notify())
+    await ended(pull)
+    expect(await rowOf(reviewDay)).toEqual(before)
+    release()
+    await settle()
+    expect(await rowOf(reviewDay)).toEqual(before)
+    // The answers themselves arrived.
+    expect(await areasOf(today)).toContain('purpose')
+  })
+
+  it('the app closes in between: before the end, and after the end but before the answers are read again', async () => {
+    const before = await rowOf(reviewDay)
+    const pull = firstPull()
+    await mounted(pull)
+    await purposeOn(answered)(db)
+    const app = await mounted(pull)
+    await createPeriodicAnswersRepository(db).saveAnswer({ answerType: 'who5', answeredOn: answered, value: 80, itemAnswers: null }, { updatedAt: at(answered).toISOString(), newId: newTestId })
+    await heard(app)
+    pull.end()
+    await mounted(pull)
+    expect(await rowOf(reviewDay)).toEqual(before)
+  })
+
+  it('a phone without an account signs in while the app is open', async () => {
+    const before = await rowOf(reviewDay)
+    const pull = firstPull()
+    pull.end()
+    const app = await mounted(pull)
+    pull.signIn()
+    await purposeOn(answered)(db)
+    await ended(pull)
+    await heard(app)
+    expect(await rowOf(reviewDay)).toEqual(before)
+  })
+})
+
+describe('what is still followed', () => {
+  beforeEach(async () => {
+    await setUp()
+    await pulledScores()
+  })
+
+  it.each(['before', 'after'] as const)('an answer given here for a past day during the download, read again %s its end', async (order) => {
+    const before = await rowOf(reviewDay)
+    const pull = firstPull()
+    const app = await mounted(pull)
+    const day = addDays(today, -2)
+    await answerPurpose(day)
+    // Older answers of the account come with the download.
+    await purposeOn(answered)(db)
+    if (order === 'before') await heard(app)
+    expect((await rowOf(day)).score).toBe(88)
+    await ended(pull)
+    if (order === 'after') await heard(app)
+    expect((await rowOf(day)).score).not.toBe(88)
+    expect(await rowOf(reviewDay)).toEqual(before)
+  })
+
+  it('a week answered here during the download', async () => {
+    const pull = firstPull()
+    await mounted(pull)
+    await act(async () => void (await weekly!.answerWeek('2026-11-23', { strengthDays: 2 })))
+    await settle()
+    await ended(pull)
+    expect((await rowOf(reviewDay)).score).not.toBe(88)
+  })
+
+  it('a check-in answered here for a past day during the download', async () => {
+    const before = await rowOf(reviewDay)
+    const pull = firstPull()
+    await mounted(pull)
+    await act(async () => latest!.answer(yesterday, { mood: 5 }))
+    await act(async () => latest!.answer(addDays(today, -2), { mood: 5 }))
+    await settle()
+    await ended(pull)
+    expect((await rowOf(addDays(today, -2))).score).not.toBe(88)
+    expect(await rowOf(reviewDay)).toEqual(before)
+  })
+
+  it("another phone's change after the download", async () => {
+    const pull = firstPull()
+    const app = await mounted(pull)
+    await ended(pull)
+    expect((await rowOf(reviewDay)).score).toBe(88)
+    await purposeOn(answered)(db)
+    await heard(app)
+    expect((await rowOf(reviewDay)).score).not.toBe(88)
+  })
+
+  it('a change on a phone without an account', async () => {
+    await start({ screens: <WeeklyProbe /> })
+    await answerPurpose(reviewDay)
+    expect((await rowOf(reviewDay)).score).not.toBe(88)
+  })
+
+  it('a change waits while it is not known whether the download ended', async () => {
+    let isBroken = true
+    const app = await start({
+      stores: {
+        hasFinishedFirstPull: async () => {
+          if (isBroken) throw new Error('disk')
+          return true
+        },
+      },
+    })
+    await purposeOn(answered)(db)
+    await heard(app)
+    expect((await rowOf(reviewDay)).score).toBe(88)
+    isBroken = false
+    await act(async () => latest!.answer(today, { mood: 4 }))
+    await settle()
+    expect((await rowOf(reviewDay)).score).not.toBe(88)
+  })
+})
+
+describe('other changes the first full download brings', () => {
+  it('check-ins for past days mark no day', async () => {
+    await setUp()
+    await pulledScores()
+    const before = await rowOf(reviewDay)
+    const pull = firstPull()
+    const app = await mounted(pull)
+    await app.checkIns.saveAnswers(reviewDay, { mood: 5 }, { updatedAt: at(reviewDay).toISOString(), newId: newTestId })
+    await act(async () => app.checkInChanges.notify())
+    await ended(pull)
+    await act(async () => app.checkInChanges.notify())
+    await settle()
+    expect(await rowOf(reviewDay)).toEqual(before)
+  })
+
+  it('a tobacco answer marks no day', async () => {
+    await setUp()
+    await pulledScores()
+    const before = await rowOf(reviewDay)
+    const pull = firstPull()
+    const app = await mounted(pull)
+    await db.run("UPDATE tobacco SET updated_at = '2026-11-20T10:00:00.000Z'")
+    await act(async () => app.tobaccoChanges.notify())
+    await ended(pull)
+    await act(async () => app.tobaccoChanges.notify())
+    await settle()
+    expect(await rowOf(reviewDay)).toEqual(before)
+  })
+})

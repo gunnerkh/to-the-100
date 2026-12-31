@@ -24,18 +24,18 @@ import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
 import { useSavedReadings } from './useSavedReadings'
 import type { ScoringQuitPlan } from '../quitPlan'
-import type { ReadingsForScore } from '../savedReadings'
 import { logStorageFailure } from '../storageFailureLog'
 import {
-  daysAfterNewReadings,
   daysAfterWeeklyChanges,
   daysToFollow,
+  followDeletions,
+  pastDaysFrom,
   pastDaysToRewrite,
   scoreAgainForDay,
   weeklyAnswerSaves,
-  withDeletedMeasures,
   writePastScoreSnapshots,
   type DayScoringSources,
+  type ScoreSnapshotStore,
   type WeeklyAnswerSaves,
 } from '../scoreSnapshots'
 import {
@@ -154,6 +154,10 @@ type LoggedAlcoholLookup = (day: string) => LoggedAlcohol
 const noLogsRead: LoggedAlcoholLookup = () => null
 
 export const CheckInContext = createContext<CheckInContextValue | null>(null)
+
+// Weekly answers that changed without being given on this phone, and the past days they count on.
+// `tick`: when it was seen (`answerTick`). `endedPulls`: how many first full downloads had ended by then.
+type ArrivedChange = { days: readonly string[]; tick: number; endedPulls: number }
 
 // What the score writer read after its pass: the weekly score and Home's baseline inputs (RF-113 14).
 type WeeklyRead = { key: string; weekly: WeeklyScore | null; earliestDay: string | null; eraseFloorDay: string | null; firstPullPending: boolean }
@@ -290,6 +294,23 @@ export const useCheckInState = (
   // Read only when the time setup finished isn't known.
   const [firstCheckInDay, setFirstCheckInDay] = useState<string | null>(null)
   const setupDay = setupDayFor(completedAt, firstCheckInDay)
+  // This phone's first full download (RF-113 2). What it brings is what the account already had, so it marks no past day
+  // (scoring spec 8.1). It can end before or after the weekly answers are read again, so `endedPulls` counts each end as it
+  // is heard, and `pullsInWeekly` the ends the weekly answers on screen are known to be read after.
+  const endedPulls = useRef(0)
+  const [firstPullTick, setFirstPullTick] = useState(0)
+  const [pullsInWeekly, setPullsInWeekly] = useState(0)
+  const stopHearingPulls = useRef<(() => void) | undefined>(undefined)
+  const hearFirstPullEnd = useCallback((snapshots: ScoreSnapshotStore | null | undefined) => {
+    // The new listener first, so no end falls in between.
+    const stop = snapshots?.onFirstPullFinished(() => {
+      endedPulls.current += 1
+      setFirstPullTick(endedPulls.current)
+    })
+    stopHearingPulls.current?.()
+    stopHearingPulls.current = stop
+  }, [])
+  useEffect(() => () => stopHearingPulls.current?.(), [])
   // The day the records were last loaded for: a new day reloads them quietly, without the loading state.
   const loadedDay = useRef<string | null>(null)
   // The time that load used. Until the new day's records are in, the score keeps it, so the old records are never
@@ -319,6 +340,8 @@ export const useCheckInState = (
       try {
         const store = await openStore()
         if (!isActive) return
+        // Before anything is read: the first full download can end during this load.
+        hearFirstPullEnd(store.scoreSnapshots)
         // MF-21: after a health erase, load again from scratch (records, Health under the new import floor, the stored
         // score). Heard from the moment the store opens, not only once ready (RF-121, Hirao's #480 review): an erase
         // during this load (another phone's, pulled at start, or a carried one restored at sign-in) would otherwise leave
@@ -581,12 +604,13 @@ export const useCheckInState = (
 
   // RF-23 PR C and RF-223, the score writer (the rules: scoreSnapshots.ts). After each recalculation:
   // 1. Past days that have a row, once the weekly answers are in: yesterday once per load (late Health for it), every past
-  //    day answered since the last write, the days that count a changed weekly answer (RF-113 1) or a late reading, and the
-  //    days of the stored list of deleted weights, waists and sleep times. They wait for this phone's first full pull when
-  //    signed in (RF-113 2) and for the Health import floor.
+  //    day answered since the last write, the days that count a changed weekly answer (RF-113 1), and the days of the stored
+  //    list: late readings, and deleted readings, weights, waists and sleep times. They wait for this phone's first full pull
+  //    when signed in (RF-113 2) and for the Health import floor.
   // 2. Then today's row from the score above, in its own step, so it is written even when step 1 failed.
-  // 3. Only when both worked, the followed changes go from the stored list. The list comes with the weekly data, read before
-  //    it; a pass uses the entries that are still stored. Cleared sleep times belong to the check-ins: `clearedNights`.
+  // 3. Only when both worked, the followed changes go from the stored list. The list comes with the weekly data and with the
+  //    readings, each read before its rows; a pass uses the entries that are still stored. Cleared sleep times
+  //    belong to the check-ins: `clearedNights`.
   // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written. Writes run
   // in order on their own queue; a failure is logged and never shown, because the check-in answers themselves were saved.
   // 4. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
@@ -610,22 +634,36 @@ export const useCheckInState = (
   const weightsClearedLoad = useRef<number | null>(null)
   // The last changes followed from the stored list: a change of them means the review day is worked out again too.
   const followedChanges = useRef('')
-  const readingsSeen = useRef<ReadingsForScore['readings'] | null>(null)
   // The weekly score, read after each writer pass (so a review day just scored again is in it). Keyed by the load and the
   // review day: after a new load (an erase reload included), a new day or a changed review day it is pending again, so
   // an old comparison never shows.
+  const weeklyStatus = weekly?.status ?? null
+  const takeAnsweredFrom = weekly?.takeAnsweredFrom
   const reviewDays = useReviewDays()
   // Null while the review days aren't known: comparing with another day's score would be wrong.
   const reviewDayBefore = reviewDays.status === 'ready' ? lastReviewDayBefore(scored.day, reviewDays.history) : null
   const weeklyKey = `${loadCount}|${reviewDayBefore}`
   const [weeklyRead, setWeeklyRead] = useState<WeeklyRead | null>(null)
-  // Bumped when the first full pull ends, so the rows it brought are read again (RF-113 14).
-  const [firstPullTick, setFirstPullTick] = useState(0)
-  useEffect(() => snapshotStore?.onFirstPullFinished(() => setFirstPullTick((tick) => tick + 1)), [snapshotStore])
+  // The weekly answers once more after the first full download ended: past days wait for them. `firstPullTick` also makes the
+  // writer read the rows it brought (RF-113 14).
+  const readWeeklyAgain = weekly?.reload
+  useEffect(() => {
+    if (firstPullTick === pullsInWeekly || weeklyStatus === 'loading' || weeklyStatus === 'error') return undefined
+    let isActive = true
+    void Promise.resolve(readWeeklyAgain?.()).then(() => {
+      if (isActive) setPullsInWeekly(firstPullTick)
+    })
+    return () => {
+      isActive = false
+    }
+  }, [firstPullTick, pullsInWeekly, weeklyStatus, readWeeklyAgain])
+  // The ends the writer has taken over in `weeklySeen`.
+  const pullsSeen = useRef(0)
+  // Changed weekly answers this phone didn't give, until it is known that the first full download didn't bring them.
+  const arrivedChanges = useRef<readonly ArrivedChange[]>([])
   // Bumped when a queued pass was thrown away for newer readings whose own pass is already queued without yesterday.
   const [yesterdayTick, setYesterdayTick] = useState(0)
   const weeklyRecalculation = useRef<WeeklyRecalculationCache['current']>(null)
-  const weeklyStatus = weekly?.status ?? null
   const isMounted = useRef(true)
   useEffect(() => {
     isMounted.current = true
@@ -645,45 +683,60 @@ export const useCheckInState = (
     const eraseCounts = [healthEraseCount, answersHealthEraseCount, readingsEraseCount].filter((count): count is number => count !== undefined)
     const guard: HealthEraseGuard = { unlessHealthErasedSince: eraseCounts.length > 0 ? Math.min(...eraseCounts) : undefined }
     if (weeklySettled && weeklyNow) {
+      for (const from of takeAnsweredFrom?.() ?? []) {
+        for (const changedDay of pastDaysFrom(from, day)) pastDaysAnswered.current.set(changedDay, (answerTick.current += 1))
+      }
       const saves = weeklyAnswerSaves(weeklyNow)
-      if (weeklySeen.current) {
-        for (const changedDay of daysAfterWeeklyChanges(weeklySeen.current, saves, day)) pastDaysAnswered.current.set(changedDay, (answerTick.current += 1))
+      const changedDays = weeklySeen.current ? daysAfterWeeklyChanges(weeklySeen.current, saves, day) : []
+      // Not when the download ended since: these are what it brought.
+      if (changedDays.length > 0 && pullsSeen.current === endedPulls.current) {
+        arrivedChanges.current = [...arrivedChanges.current, { days: changedDays, tick: (answerTick.current += 1), endedPulls: endedPulls.current }]
       }
       weeklySeen.current = saves
     }
+    if (weeklySettled) pullsSeen.current = pullsInWeekly
+    const isWeeklyBehindPull = () => pullsInWeekly !== endedPulls.current
     const sources = { ...rest, weekly: weeklyNow }
-    if (rest.readings) {
-      const now = rest.readings.readings
-      if (readingsSeen.current) {
-        for (const changedDay of daysAfterNewReadings(readingsSeen.current, now, day)) pastDaysAnswered.current.set(changedDay, (answerTick.current += 1))
-      }
-      readingsSeen.current = now
-    }
     // False once the readings this score comes from are read again, failed to, or were replaced.
     const areReadingsStillCurrent = () => savedNow.current === null || (savedNow.current.status === 'ready' && savedNow.current.readings === rest.readings)
     const scoresYesterday = weeklySettled && yesterdayLoad.current !== loadCount
     if (scoresYesterday) yesterdayLoad.current = loadCount
-    // Deleted weights, waists and sleep times still to follow, set at the start of the pass.
+    // Late readings, and deleted readings, weights, waists and sleep times still to follow, set at the start of the pass.
     let changes: readonly ScoreChange[] = []
-    // Those that prove a deletion: not a night that has times again.
+    // Those that can take something away: not a night that has times again.
     let deletions: readonly ScoreChange[] = []
     // Until the answers moved out of the setup answers are in the weekly ones, an area can be missing for a moment.
     // Also when that can't be read.
     let isBehindCopy = true
     // Each answered day with the tick of its latest answer: a day answered again while it is written stays pending.
     const answered = weeklySettled ? [...pastDaysAnswered.current] : []
+    const arrived = arrivedChanges.current
+    // Marks the days of `arrived`, unless the first full download brought them.
+    const markArrivedChanges = async () => {
+      if (arrived.length === 0) return
+      const isPullFinished = await snapshotStore.hasFinishedFirstPull()
+      const waiting = arrived.filter((change) => arrivedChanges.current.includes(change))
+      arrivedChanges.current = arrivedChanges.current.filter((change) => !arrived.includes(change))
+      if (!isPullFinished) return
+      for (const { days, tick, endedPulls: endsThen } of waiting) {
+        if (endsThen !== endedPulls.current) continue
+        for (const changedDay of days) {
+          if ((pastDaysAnswered.current.get(changedDay) ?? 0) < tick) pastDaysAnswered.current.set(changedDay, tick)
+          answered.push([changedDay, tick])
+        }
+      }
+    }
     const writePastDays = async (): Promise<boolean> => {
-      if (!areReadingsStillCurrent()) return false
+      await markArrivedChanges()
+      if (isWeeklyBehindPull() || !areReadingsStillCurrent()) return false
       isBehindCopy = await snapshotStore.isBehindSetupCopy(weeklyNow)
       if (isBehindCopy) return false
-      if (weeklySettled && weeklyNow) {
-        // Readings follow their own way (`daysAfterNewReadings`).
-        const seen = (weeklyNow.scoreChanges ?? []).filter(({ kind }) => kind === 'weightDeleted' || kind === 'waistDeleted')
-        const measures = await snapshotStore.keepStoredChanges(seen)
+      if (weeklySettled) {
+        const listed = await snapshotStore.keepStoredChanges([...(weeklyNow?.scoreChanges ?? []), ...(rest.readings?.scoreChanges ?? [])])
         await localWrites.current.catch(() => undefined)
         const nights = await snapshotStore.clearedNights(day, scored.records, store.loadDays)
-        changes = [...measures, ...nights.changes]
-        deletions = [...measures, ...nights.cleared]
+        changes = [...listed, ...nights.changes]
+        deletions = [...listed, ...nights.cleared]
         if (changes.length > 0) followedChanges.current = changes.map(({ kind, day: from, token }) => `${kind} ${from} ${token}`).join()
       }
       // With every score: a changed answer gets today as its day even when no past day is written (RF-219).
@@ -729,8 +782,8 @@ export const useCheckInState = (
           configVersion: result.configVersion,
           recalculate: async (pastDay, row) => {
             const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
-            const weeklyThen = withDeletedMeasures(weeklyNow, deletions, pastDay, await snapshotStore.isOwnRow(row))
-            return scoreAgainForDay(pastDay, { ...sources, weekly: weeklyThen, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges)
+            const followed = followDeletions(sources, deletions, pastDay, await snapshotStore.isOwnRow(row))
+            return scoreAgainForDay(pastDay, { ...followed, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges)
           },
           // Past-day answers, weekly changes and pulls bump `answerTick`: the review day is scored again after them.
           cache: { key: `${key}|${answerTick.current}|${followedChanges.current}`, entry: weeklyRecalculation },
@@ -806,7 +859,7 @@ export const useCheckInState = (
       .then(readWeekly)
       // Outside the queue: a slow health app never holds back a score.
       .then(() => void clearOlderWeights())
-  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, isQuitPlanFailed, areReadingsCurrent, healthEraseCount, answersHealthEraseCount, readingsEraseCount, yesterdayTick, readWeight])
+  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, pullsInWeekly, takeAnsweredFrom, isQuitPlanFailed, areReadingsCurrent, healthEraseCount, answersHealthEraseCount, readingsEraseCount, yesterdayTick, readWeight])
 
   // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
   const lastWeeklyScore = useMemo(
