@@ -1,5 +1,5 @@
 import { createContext, useContext, type Ref } from 'react'
-import { Pressable, StyleSheet, Text, type ViewInstance } from 'react-native'
+import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { SelectionMark, selectionFrame } from './SelectionMark'
@@ -10,6 +10,8 @@ export const setupAnswerHeight = 52
 
 export type AnswerButtonProps = {
   label: string
+  // A second line, in smaller text. Read after the label.
+  detail?: string
   isSelected: boolean
   onPress: () => void
   // "radio" for single choice, "checkbox" for multi-select chips.
@@ -32,6 +34,7 @@ export type AnswerButtonProps = {
 // never widens a chip, re-wraps its label or moves the chips after it (MF-16, Halimat).
 export const AnswerButton = ({
   label,
+  detail,
   isSelected,
   onPress,
   kind = 'radio',
@@ -44,11 +47,16 @@ export const AnswerButton = ({
 }: AnswerButtonProps) => {
   const themeColors = useThemeColors()
   const minHeight = useContext(AnswerHeightContext)
+  const labelText = (
+    <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
+      {label}
+    </Text>
+  )
   return (
     <Pressable
       ref={ref}
       accessibilityRole={kind}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? (detail === undefined ? undefined : `${label}, ${detail}`)}
       accessibilityLanguage={accessibilityLanguage}
       // `selected` on both kinds, so tests and Maestro read one state (docs/qa/e2e.md 3).
       accessibilityState={kind === 'radio' ? { selected: isSelected } : { selected: isSelected, checked: isSelected }}
@@ -70,9 +78,16 @@ export const AnswerButton = ({
       ]}
     >
       <SelectionMark kind={kind} isSelected={isSelected} size={layout === 'cell' ? cellMarkSize : undefined} testID={testID} />
-      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
-        {label}
-      </Text>
+      {detail === undefined ? (
+        labelText
+      ) : (
+        <View style={styles.texts}>
+          {labelText}
+          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.detail, { color: themeColors.secondaryText }]}>
+            {detail}
+          </Text>
+        </View>
+      )}
     </Pressable>
   )
 }
@@ -111,5 +126,12 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: typography.body,
     lineHeight: lineHeights.body,
+  },
+  texts: {
+    flexShrink: 1,
+  },
+  detail: {
+    fontSize: typography.secondary,
+    lineHeight: lineHeights.secondary,
   },
 })

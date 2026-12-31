@@ -21,8 +21,10 @@ export const healthNumbersTestIds: readonly string[] = [
   'healthNumbers.when.sheet',
   'healthNumbers.when.option.today',
   'healthNumbers.when.option.yesterday',
-  'healthNumbers.when.option.savedDate',
+  'healthNumbers.when.option.otherDay',
   'healthNumbers.when.done',
+  // The calendar. Its days (`.day14`), years (`healthNumbers.when.year.y2025`) and months (`healthNumbers.when.month.m9`) depend on the date.
+  ...['back', 'previous', 'month', 'next', 'chosen', 'done'].map((part) => `healthNumbers.when.calendar.${part}`),
   'healthNumbers.discard.button.keep',
   'healthNumbers.discard.button.confirm',
   ...['', '.back', '.title', '.add', '.label.helper', '.state.loading', '.state.loadError', '.tryAgain'].map((part) => `healthNumbers.list${part}`),
