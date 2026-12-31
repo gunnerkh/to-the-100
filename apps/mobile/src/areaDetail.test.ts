@@ -1,6 +1,6 @@
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { ComponentResult, PeriodicAnswerType, PillarId, PillarResult, ScoringInput } from '@tothe100/core-scoring'
-import type { HealthCoverageReport } from '@tothe100/platform-health'
+import { computeSleepCoverage, computeStepsCoverage, createLocalDayRange, type HealthCoverageReport } from '@tothe100/platform-health'
 import { noAreaAnswers } from './areasToAddTestHarness'
 import { isLowBmiForIdeas } from './firstScore'
 import type { QuitPhase, QuitProduct } from './quitPlan'
@@ -127,18 +127,30 @@ describe('parts the app has no source for', () => {
     const periodic = { who5: 80, purpose: 4, closePeople: 3, groups: 1, waist: 85, weight: 75 }
     const reading = { measuredOn: today, savedAt: `${today}T08:00:00.000Z`, inTargetRange: 'yes' as const }
     const onboarding: OnboardingAnswers = { ...emptyAnswers, alcohol: 'yes', tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false } }
+    const now = new Date(2026, 10, 30, 15, 0)
+    const days = daysBack.map((date) => ({ date, steps: 8000 }))
+    const nights = daysBack.map((date) => ({ date, sessionCount: 1, asleepMinutes: 450, inBedMinutes: 480, sourceIds: [] }))
+    const health: HealthCoverageReport = {
+      platform: 'ios',
+      generatedAt: now,
+      timeZone: 'Europe/London',
+      range: createLocalDayRange(30, now),
+      permission: { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] },
+      days,
+      nights,
+      stepsCoverage: computeStepsCoverage(days),
+      sleepCoverage: computeSleepCoverage(nights),
+      sources: { steps: [], sleep: [] },
+    }
     const result = calculateCheckInScore(
       onboarding,
       daysBack.map((day) => checkInRecord(day, everyAnswer)),
       {
-        now: new Date(2026, 10, 30, 15, 0),
+        now,
         country: 'GB',
         dateKeys: daysBack,
         setupDay: daysBack[0] ?? today,
-        health: {
-          days: daysBack.map((date) => ({ date, steps: 8000 })),
-          nights: daysBack.map((date) => ({ date, sessionCount: 1, asleepMinutes: 450, inBedMinutes: 480, sourceIds: [] })),
-        } as unknown as HealthCoverageReport,
+        health,
         weekly: {
           weeks: [1, 8, 15].map((ageDays) => ({ ageDays, ...week })),
           periodic: Object.entries(periodic).map(([type, value]) => ({ type: type as PeriodicAnswerType, ageDays: 1, value })),
