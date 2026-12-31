@@ -513,7 +513,7 @@ The score is recalculated on the phone after each saved answer, as after a check
 | Strength days | Fitness and strength: strength days (3) | Average of the last 4 weeks; measured once 2 weeks are answered (scoring 6.4). Onboarding's strength answer counts as one week (Hirao H2, decided) |
 | Social days and call share | Family and friends: social days (4) | Effective days = `social_days × (1 − 0.5 × call_share)`, averaged over the last 4 answered weeks; measured from 2 answered weeks. Close people from onboarding already measures the area |
 | Cigarettes | None | Never scored |
-| Fill in other days | Food, Alcohol | That day's answers join the 7-day window; past days recalculated (scoring 10) |
+| Fill in other days | Food, Alcohol | That day's answers join the 7-day window; past days recalculated (scoring 10). In a break Food keeps its last value for up to 14 days (scoring 5); nothing about it shows here |
 | WHO-5 | Mood: wellbeing (2) | From the second review; valid 60 days; no thresholds |
 | Weight, waist | Body: BMI (3), waist-to-height (3) | Weight valid 90 days, waist 180 days |
 | Purpose | Purpose (3) | Valid 4 months |

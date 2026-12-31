@@ -112,7 +112,7 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
           wheelchair={false}
           smokeAtHome={null}
           measuredDate={() => ''}
-          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false }}
           savedReadings={noSavedReadings}
           today="2026-12-02"
           expiredLine={(day) => day}
