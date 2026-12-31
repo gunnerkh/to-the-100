@@ -147,6 +147,9 @@ and the [compliance doc](../../docs/compliance/compliance.md).
     **Deploy this migration before an app build with the phone part of RF-261**: that build
     downloads every table once more after its update, and the older `sync_pull` can't finish a
     long one.
+  - **Limits (RF-278, migration `20270130100000_date_and_row_limits.sql`, test 65):** a day outside 1 January 1969 to
+    400 days ahead, and a new row above 50,000 for one person in one table (`private.max_rows_per_table()`; not for
+    `consents`), are `rejected` as `invalid`. Why and what still works: architecture 5.3, "Limits on the server".
   - `sync_table_mode(table)`: the list of synced tables and how each accepts pushes. A guard
     test checks it against every public table (except `buddies`) and its grants.
   - Both RPCs refuse every table except `consents`, `user_settings` and `events`
@@ -736,6 +739,8 @@ export PGOPTIONS='-c statement_timeout=0'
 6. **Apply the migrations the old database had, and no newer ones.** Newer ones wait until the server is open again.
    This lists them, on each side: `select version from supabase_migrations.schema_migrations order by 1;`
    A migration can add a cron job, and that job is on. So stop the cron jobs once more.
+   A backup from before `20270130100000` can hold a day outside the limits (RF-278). That migration then stops and changes
+   nothing: look at the row, correct or delete it, and run the migration again.
 7. **Load the old database** into the closed schema `restore_old`. Nothing is written to a file. Accounts, decisions and the
    like are loaded whole; of the tables with answers only the rows changed since 24 hours before the backup. **So this schema
    holds health answers** until step 9 drops it. If it stops halfway, run `drop table` on the tables it made (not
@@ -1017,6 +1022,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    `scripts/test-several-phones-rollback.sh` pushes before and after the rollback of `20270119100000`, and checks what
    that migration does with stored rows.
    `scripts/test-cursor-rollback.sh` pulls with a phone's saved cursor before and after the rollback of `20270120100000`.
+   `scripts/test-limits-rollback.sh` pushes a far day and a row above the limit before and after the rollback of
+   `20270130100000`, and checks that `sync_push` is the same once the migration has run again.
 
 ## Adding a migration or a test
 
