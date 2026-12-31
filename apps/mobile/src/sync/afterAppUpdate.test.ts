@@ -4,7 +4,7 @@
 // After an app update every table is downloaded once more in full (architecture 5.3.2, RF-242 and RF-261), and a download in
 // pages ends. The server here pages and expires cursors as sync_pull does (pgTAP 55 checks the real one).
 import type { AuthService } from '@tothe100/platform-auth'
-import { createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createCheckInRepository, createSyncOutboxRepository, createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { appPullTables, createAppSync, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -162,6 +162,32 @@ describe('an app update', () => {
     await updated.sync.syncNow()
     expect(await live(db)).toEqual([2, 3, 4])
     expect(await stateOf(db, 'fullPull')).toEqual({})
+  })
+
+  it('keeps and sends what was not sent before it, parked or waiting, and what is entered while the download runs', async () => {
+    const server = createServer([checkInRow(1, 60)])
+    const { db, sync } = await openPhone(server.rpc)
+    await sync.syncNow()
+    sync.stop()
+    const checkIns = createCheckInRepository(db)
+    const enter = (day: string) => checkIns.saveAnswers(day, { mood: 3 }, { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
+    const outbox = createSyncOutboxRepository(db)
+    await enter('2026-12-28')
+    await outbox.park((await outbox.peek(10)).map(({ table, id }) => ({ table, id })))
+    await enter('2026-12-29')
+    expect(await outbox.unsyncedCounts()).toEqual({ waiting: 1, parked: 1 })
+
+    const updated = await openPhone(server.rpc, { db, buildCommit: 'second' })
+    server.beforePull = async () => {
+      server.beforePull = async () => undefined
+      await enter('2026-12-30')
+    }
+    await updated.sync.syncNow()
+    await updated.sync.syncNow()
+    const days = ['2026-10-01', '2026-12-28', '2026-12-29', '2026-12-30']
+    expect((await checkIns.listDays('2026-01-01', '2026-12-31')).map(({ day }) => day)).toEqual(days)
+    expect(server.checkIns.filter((row) => !row.deleted).map((row) => row.day).sort()).toEqual(days)
+    expect(await outbox.unsyncedCounts()).toEqual({ waiting: 0, parked: 0 })
   })
 })
 
