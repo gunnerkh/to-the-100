@@ -229,11 +229,10 @@ The **server** counts, at the moment it returns a result to the phone; the phone
 |---|---|---|---|
 | Photo unreadable, vendor error or 15-second time-out | "Couldn't read this photo. Try again in better light, or choose the foods instead." | "Try again" | "Choose foods" |
 | Voice not understood | "Didn't catch that. Try again or type it." | "Try again" | "Type it" (opens Add an item, 4.6) |
-| No food or drink found (`notFood`) | "We didn't find food or drinks in this photo." | "Retake photo" | "Choose foods" |
-| Until step 3c: a photo with only an activity or people | "We didn't find food or drinks in this photo." | "Retake photo" | "Choose foods" |
+| No food or drink found (`notFood`), also a photo with only an activity or people: a photo can only give food and drinks | "We didn't find food or drinks in this photo." | "Retake photo" | "Choose foods" |
 | Until step 3c: a voice log with only an activity or people | "We can't save activity or time with people yet, so we left that out." | "Try again" | "Type it" |
 
-None of these count as an AI log, except the last two: the AI gave a result, so they count and the line "This doesn't count…" is left out. All appear inside the same sheet, in place of the item list, with the AI label still on top. No error icon, no red. Free users also see one small line: "This doesn't count toward today's AI logs." It is reassurance, not a counter: it never says how many are left.
+None of these count as an AI log, except the last one: the AI gave a result, so it counts and the line "This doesn't count…" is left out. All appear inside the same sheet, in place of the item list, with the AI label still on top. No error icon, no red. Free users also see one small line: "This doesn't count toward today's AI logs." It is reassurance, not a counter: it never says how many are left.
 
 ### 7.3 Other states
 

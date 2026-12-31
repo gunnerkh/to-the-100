@@ -78,8 +78,8 @@ Levels: **M** Maestro flow (file), **R** RNTL component test, **U** unit test, *
 | S5 | 8 | D2, Food, today's check-in open | "Building · 1 of 3 days" and "Start check-in" (opens the check-in at Food) | M `area-building` |
 | S6 | 8 | D2 after today's check-in Done | No button; "Nothing more to do today." | H, R |
 | S7 | 5.2 | Activity Building from Health (D5) | No button; "This fills in by itself from your phone or watch." | R |
-| S8 | 9 | Activity measured, sitting and TV never answered (D5) | Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; "x of 13 points" with the counted-parts line; weight line says 15 | R |
-| S9 | 10 | Fitness, phone only, strength measured (D5) | Cardio gap "Needs a watch that measures it. Not having one doesn't lower your score."; no functional test row | R |
+| S8 | 9 | Activity measured, sitting and TV never answered (D5) | Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; "x of 8 points" (steps only, until active minutes have a source) with the counted-parts line; weight line says 15 | R |
+| S9 | 10 | Fitness, phone only, strength measured (D5) | Only the Strength days row: no cardio fitness and no functional test; state Full | R |
 | S10 | 12 | Area with all available points (D1 Smoke-free or Alcohol) | "You have all {n} points from the parts measured now.", no primary button | R, H |
 | S11 | 5.3 | No focus idea fits | "Nothing to change here right now.", no button | R |
 | S12 | 5.1 | Activity and Sleep with Health permission denied | Same copy as no data ("Connect" while not connected, no button once connected (RF-192); Sleep keeps the check-in route); never the word "denied" | R, H (iOS and Android) |
