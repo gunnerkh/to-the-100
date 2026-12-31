@@ -75,7 +75,7 @@ const calendarOfTheRegion = [
   },
   {
     selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
-    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar. For a number, use Intl.NumberFormat.',
   },
 ]
 

@@ -212,7 +212,7 @@ Title (22 pt): "Is it in the target range your doctor gave you?" (`pillar.health
 
 ### 5.2 "Leave blood sugar out of my score" (ruling 9, HN8) (part 2)
 
-Not in part 1 (#320): neither slot J nor the area detail row is built yet.
+Not in part 1 (#320). Built with 2d on 31 Dec 2026: the switch (slot J), the area detail row and the line in the list (6, slot F).
 
 - **Where:** a switch row at the bottom of the **blood sugar entry screen** (slot J, below "Scan a lab report", separated by 24 pt) and on the **blood sugar row in area detail**. Not in Areas to add, not in the chooser, not on the lab screen. Never suggested from a reading; the app never asks why or about diabetes.
 - **Row:** label "Leave blood sugar out of my score" (`healthNumbers.sugar.leaveOut`), helper (secondary) "Your score is then worked out without it." (`healthNumbers.sugar.leaveOutHelper`; "It won't go down." removed 12 Dec 2026 because it isn't always true, [ruling 9 note](../compliance/health-numbers-ruling-2026-12-05.md#9-answers-to-kataokas-story-questions-storieshealth-numbersmd-pr-206)), and a switch (48 pt target, "on"/"off" read out; a switch is not a slider). It acts at once, stores `bloodSugarLeftOut = true` with its date, recalculates; no dialog, no toast.
@@ -224,7 +224,7 @@ Not in part 1 (#320): neither slot J nor the area detail row is built yet.
 
 ## 6. Past readings (part 2)
 
-Built with the "See all readings" link on area detail (3) in step 2c (27 Dec 2026). Not built yet: the "Left out of your score" line (slot F), which comes with leaving blood sugar out (2d).
+Built with the "See all readings" link on area detail (3) in step 2c (27 Dec 2026). The "Left out of your score" line (slot F) came with leaving blood sugar out (2d, 31 Dec 2026).
 
 Route `/health-numbers`. Title "Health numbers" (existing area name). The title grows to 150% at most: at 200% the Azerbaijani word "göstəriciləri" would be wider than a 360 pt phone and break inside the word.
 
@@ -550,7 +550,7 @@ Format per [e2e 3](../qa/e2e.md#3-test-id-convention). Roots `healthNumbers.add`
 | Toasts | `home.toast.healthNumbers` (all texts) |
 | Calendar, year and month page (2d) | 4.6 |
 | Imported reading (2b) | 7.1; delete window as for a typed reading |
-| Other screens | `area.detail.reading.bloodPressure.answer` (2b, the question link), `area.detail.reading.<number>.add`, `area.detail.readings.seeAll`, `area.detail.reading.bloodSugar.leaveOut`, `area.detail.reading.bloodSugar.addBack` |
+| Other screens | `area.detail.reading.bloodPressure.answer` (2b, the question link), `area.detail.reading.<number>.add`, `area.detail.readings.seeAll`, `area.detail.reading.bloodSugar.leaveOut`, `area.detail.reading.bloodSugar.addBack`; the save failed (5.2): `area.detail.state.leaveOutError`, on the entry screen `healthNumbers.add.state.leaveOutError` |
 
 **Renamed 12 Dec 2026 (F7Q2), old → new**, so flows and Sulaman's screens use only the new ones: `scan.aiLabel` → `scan.label.ai`; `scan.take` → `scan.button.take`; `scan.choose` → `scan.button.choose`; `scan.fakeBanner` → `scan.banner.fake`; `edit.delete` → `edit.button.delete`; `discard.keep` / `.confirm` → `discard.button.keep` / `.button.confirm`; `delete.keep` / `.confirm` → `delete.button.keep` / `.button.confirm`; `check.unitButton` → `check.button.unit`; `check.confirmYes` / `.confirmChange` → `check.confirm.button.yes` / `.button.change`; `safety.urgent` / `.callButton` / `.remeasure` / `.doctor` → `check.confirm.line.urgent` / `.button.call` / `.line.remeasure` / `.line.doctor`; `when.today` / `.yesterday` / `.otherDay` / `.noTime` → `when.option.today` / `.option.yesterday` / `.option.otherDay` / `.option.noTime` (`when.done` unchanged); `list.helper` → `list.label.helper`; `list.showOlder` → `list.button.showOlder` (since 27 Dec 2026 `list.section.<number>.showOlder`); `list.reading.<id>` → `list.reading.<number>.<position>`; numberType values camelCase. All under `healthNumbers.`.
 
