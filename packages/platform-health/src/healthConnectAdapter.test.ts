@@ -88,6 +88,16 @@ describe('createHealthConnectAdapter permissions', () => {
     expect(status).toEqual({ state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: ['steps'] })
   })
 
+  // Off for everyone until the physician and counsel have signed (feature plan, 2b, part E).
+  it('blood pressure has a reader, but is not asked for', async () => {
+    healthConnect.requestPermission.mockResolvedValue([])
+
+    await createHealthConnectAdapter().requestPermissions()
+
+    expect(healthConnect.requestPermission).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(healthConnect.requestPermission.mock.calls)).not.toContain('BloodPressure')
+  })
+
   it('does not open the permission sheet when Health Connect is not installed', async () => {
     healthConnect.getSdkStatus.mockResolvedValue(2)
 
@@ -373,11 +383,61 @@ describe('createHealthConnectAdapter workouts and weight', () => {
     ])
   })
 
+  it.each([
+    ['allowed', [{ accessType: 'read', recordType: 'BloodPressure' }], true],
+    ['only steps, or only writing', [readSteps, { accessType: 'write', recordType: 'BloodPressure' }], false],
+  ])('says whether blood pressure may be read, without asking: %s', async (_, granted, expected) => {
+    healthConnect.getGrantedPermissions.mockResolvedValue(granted)
+    expect(await createHealthConnectAdapter().canReadBloodPressure()).toBe(expected)
+    expect(healthConnect.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('blood pressure may not be read without Health Connect', async () => {
+    healthConnect.getSdkStatus.mockResolvedValue(healthConnect.SdkAvailabilityStatus.SDK_UNAVAILABLE)
+    expect(await createHealthConnectAdapter().canReadBloodPressure()).toBe(false)
+    expect(healthConnect.initialize).not.toHaveBeenCalled()
+  })
+
+  it('reads blood pressure, every reading of a day, from every page', async () => {
+    const record = (hour: number, systolic: number, diastolic: number, metadata: object) => ({
+      time: new Date(2026, 10, 2, hour).toISOString(),
+      systolic: { inMillimetersOfMercury: systolic },
+      diastolic: { inMillimetersOfMercury: diastolic },
+      bodyPosition: 2,
+      measurementLocation: 1,
+      metadata,
+    })
+    healthConnect.readRecords
+      .mockResolvedValueOnce({ records: [record(7, 135, 85, { dataOrigin: 'com.withings.wiscale2' })], pageToken: 'next' })
+      .mockResolvedValueOnce({ records: [record(20, 124.6, 79.7, {})] })
+
+    expect(await createHealthConnectAdapter().readBloodPressure(range)).toEqual([
+      { date: '2026-11-02', measuredAt: new Date(2026, 10, 2, 7), systolic: 135, diastolic: 85, sourceId: 'com.withings.wiscale2' },
+      { date: '2026-11-02', measuredAt: new Date(2026, 10, 2, 20), systolic: 125, diastolic: 80, sourceId: 'unknown' },
+    ])
+    expect(healthConnect.readRecords.mock.calls[0]?.[0]).toBe('BloodPressure')
+  })
+
+  it('blood pressure from two apps within a minute, one before the deletion and one after: the one after stays', async () => {
+    const deletedAt = new Date(2026, 10, 2, 7)
+    const at = (seconds: number, dataOrigin: string) => ({
+      time: new Date(deletedAt.getTime() + seconds * 1000).toISOString(),
+      systolic: { inMillimetersOfMercury: 125 },
+      diastolic: { inMillimetersOfMercury: 80 },
+      metadata: { dataOrigin },
+    })
+    healthConnect.readRecords.mockResolvedValue({ records: [at(-20, 'cuff'), at(20, 'copy')] })
+
+    expect(await createHealthConnectAdapter().readBloodPressure(range, deletedAt)).toMatchObject([{ sourceId: 'copy', systolic: 125, diastolic: 80 }])
+    expect(await createHealthConnectAdapter().readBloodPressure(range)).toMatchObject([{ sourceId: 'cuff' }])
+  })
+
   it('without the permission the read rejects, it does not answer "none"', async () => {
     healthConnect.readRecords.mockRejectedValue(new Error('SecurityException'))
 
     await expect(createHealthConnectAdapter().readWorkouts(range)).rejects.toThrow('SecurityException')
     await expect(createHealthConnectAdapter().readWeights(range)).rejects.toThrow('SecurityException')
+    await expect(createHealthConnectAdapter().readBloodPressure(range)).rejects.toThrow('SecurityException')
   })
 })
 
