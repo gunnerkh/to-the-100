@@ -393,7 +393,10 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     const { data, error } = await step('read the server food days', admin().from('food_days').select('*').eq('user_id', userId).eq('day', day))
     if (error) throw new Error('Could not read the server food days')
     expect(data).toHaveLength(1)
-    expect(data[0]).toMatchObject({ deleted: false })
+    // RF-267: the server says that two phones logged the day, and keeps the groups of both.
+    expect(data[0]).toMatchObject({ deleted: false, several_phones: true, good_groups: ['vegetables'] })
+    const own = await step('read the day of one phone', admin().from('food_days').select('several_phones').eq('user_id', userId).eq('day', ownDay))
+    expect(own.data).toEqual([{ several_phones: false }])
     for (const column of ['alcohol_grams', 'log_count', 'logged_on_other_phone']) expect(data[0]).not.toHaveProperty(column)
 
     // The second phone knows in the pass that meets the first phone's row, not only after the settle window.
@@ -410,9 +413,8 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     }
     expect(await first.sync.foodDays.loadDay(day)).toMatchObject({ ...marked, ...firstLogs })
     expect(await second.sync.foodDays.loadDay(day)).toMatchObject({ ...marked, ...secondLogs })
-    // A day only one phone logged. Marked on both: until the server says who logged, a day that comes back from it counts
-    // as logged on both phones once another phone uses the account (RF-267).
-    expect(await first.sync.foodDays.loadDay(ownDay)).toMatchObject({ loggedOnOtherPhone: true, logCount: 1 })
+    // A day only one phone logged: known there, not on the other one.
+    expect(await first.sync.foodDays.loadDay(ownDay)).toMatchObject({ loggedOnOtherPhone: false, logCount: 1 })
     expect(await second.sync.foodDays.loadDay(ownDay)).toMatchObject({ loggedOnOtherPhone: true, logCount: 0 })
   })
 

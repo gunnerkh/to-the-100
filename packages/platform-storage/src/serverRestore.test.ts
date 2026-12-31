@@ -9,7 +9,9 @@ import { eraseHealthData, localTableClasses } from './healthErase'
 import { createHealthEraseGuard } from './healthEraseGuard'
 import { hasUnsentSleepTimes } from './phoneOnlyDetails'
 import { createOnboardingRepository } from './onboardingRepository'
+import { createFoodDayRepository } from './foodDayRepository'
 import { createHealthWeightRepository, type HealthDailyRowSyncRecord } from './healthWeightRepository'
+import { markOtherPhoneSeen } from './otherPhone'
 import { createProfileRepository, profileCopyPendingKey } from './profileRepository'
 import { createReviewDaysRepository } from './reviewDaysRepository'
 import { runMigrations } from './runMigrations'
@@ -630,5 +632,35 @@ describe('with a full queue to send again', () => {
 
   it('the sign-out count has every row', async () => {
     expect(await createSyncOutboxRepository(db).unsyncedCounts()).toEqual({ waiting: 3, parked: 0 })
+  })
+})
+
+// RF-267: the backup may be from before the other phone logged, and then the server's "no" is not to be trusted.
+describe('the days with a meal log', () => {
+  const lunch = { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 0, source: 'photo' as const }
+  const marks = () => db.getAll('SELECT id, logged_on_other_phone AS mark FROM food_days ORDER BY id')
+  const logTwoDays = async () => {
+    const foodDays = createFoodDayRepository(db)
+    for (const [id, day] of [['food-1', '2026-12-18'], ['food-2', '2026-12-21']] as const) {
+      await foodDays.addLog(day, lunch, { updatedAt: phoneTime, newId: () => id, deviceId: 'phone-a' })
+    }
+    await foodDays.markDeleted(['food-1'])
+  }
+
+  it('are marked once more when another phone uses the account, deleted ones not', async () => {
+    await markOtherPhoneSeen(db)
+    await logTwoDays()
+    expect(await marks()).toEqual([{ id: 'food-1', mark: 0 }, { id: 'food-2', mark: 0 }])
+    expect(await followServerRestore(db, restore)).toBe(true)
+    expect(await marks()).toEqual([{ id: 'food-1', mark: 0 }, { id: 'food-2', mark: 1 }])
+  })
+
+  it('stay as they are with one phone, and when the restore is not followed', async () => {
+    await logTwoDays()
+    expect(await followServerRestore(db, restore)).toBe(true)
+    expect(await marks()).toEqual([{ id: 'food-1', mark: 0 }, { id: 'food-2', mark: 0 }])
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('otherPhoneSeen', '1')")
+    expect(await followServerRestore(db, { current: null, restores: [] })).toBe(false)
+    expect(await marks()).toEqual([{ id: 'food-1', mark: 0 }, { id: 'food-2', mark: 0 }])
   })
 })

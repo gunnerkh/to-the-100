@@ -259,6 +259,8 @@ export type FoodDaySyncRecord = {
   limitGroups: readonly string[]
   // Null only on a tombstone, which keeps no content (architecture 5.3.5).
   source: FoodDayRecord['source'] | null
+  // Only in what the server sends (RF-267): more than one phone logged this day. Missing = a server from before the column.
+  severalPhones?: boolean
 }
 
 export type FoodDayLog = {
