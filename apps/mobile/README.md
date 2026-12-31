@@ -1,10 +1,10 @@
 # To-the-100 mobile app
 
-Expo SDK 58 (React Native 0.88, New Architecture), TypeScript strict and Expo Router. Right now it is only the shell: four tabs (Home, Progress, Family, Me), each showing its translated title.
+Expo SDK 58 (React Native 0.88, New Architecture), TypeScript strict and Expo Router. Four tabs: Home, Progress, Family (still empty) and Me; setup, the check-in, the weekly review and the rest open on top of them. New here? Read [Start here](../../docs/start-here.md) first.
 
 ## Run it
 
-Needs Node 22.13 or newer, pnpm 10, and Xcode (iOS) or Android Studio (Android).
+Needs Node 22.18 or newer in version 22, or 23.6 and newer (`engines` in `package.json`), pnpm 10, and Xcode (iOS) or Android Studio (Android).
 
 ```sh
 pnpm install              # from the repo root
@@ -35,14 +35,19 @@ app.config.ts        App config (bundle ID, targets, plugins)
 eas.json             EAS Build profiles: development, development-simulator, team, preview, production
 release/             Bundle ID rules (appIdentity.ts), the release-safety check (pnpm release:check) and the
                      agreement copies (pnpm agreements:refresh after changing a draft agreement text)
-src/app/             Expo Router routes (default exports are required here)
-  _layout.tsx        Root: i18n provider, status bar
+src/app/             Expo Router routes (default exports are required here); `debug/` is for development builds only
+  _layout.tsx        Root: providers, app lock, account gate, which routes are open
   (tabs)/            Home (index), Progress, Family, Me
-  debug/health.tsx   Health data check (development builds only)
-src/components/      PlaceholderScreen (temporary), HealthDebugScreen
-src/consts/          Tab list, placeholder theme tokens
-src/hooks/           useThemeColors, useHealthCoverageReport
-src/i18n.ts          Creates the i18n instance from the device language
+src/components/      Screens and their parts, one folder each. PlaceholderScreen is the page frame of Me, Family and
+                     "Not built yet"
+src/hooks/           What the screens read and do
+src/consts/          Tab list, theme (colours, sizes), crisis lines and other fixed values
+src/consents/        Agreement texts
+src/sync/            Sync (below)
+src/onboardingServices.ts  Opens the database, sign-in, sync and the stores the screens use
+src/*.ts             Rules and stores without a screen, each with its test beside it
+src/i18n.ts          Creates the i18n instance in the chosen language, or the phone's
+modules/             Our own native module: the share sheet for "Export my data" (iOS)
 locales/             Translated iOS permission text (Info.plist)
 ```
 
@@ -58,14 +63,14 @@ Sign-in is Supabase Auth through `@tothe100/platform-auth`; sync is `@tothe100/p
 
 | File | What it does |
 |---|---|
-| `syncAdapters.ts` | Wraps the storage repositories as platform-sync's `Outbox` and `SyncStore`. Only `checkins` has a local table so far, so only check-ins are pulled. |
+| `syncAdapters.ts` | Wraps the storage repositories as platform-sync's `Outbox` and `SyncStore`. `appPullTables` in `appSync.ts` lists the tables that are pulled: all synced tables but `activities`, `extras` and `events`. |
 | `syncScheduler.ts` | When a pass runs: app start, foreground, 2 seconds after a check-in save, after sign-in, 2 seconds after the connection returns, and on the way to the background if something waits. One pass at a time, retry with back-off (30 s doubling to 15 min, not for signed-out errors). Never blocks the UI. |
-| `appSync.ts` | Puts it together. **Nothing syncs unless the build has a backend, someone is signed in and the latest health-data consent is a grant**; signing in alone is allowed. Unparks parked changes once per app version, queues `sync_change_parked` (name only, with product-improvement consent only), resets pull cursors when another account signs in. |
+| `appSync.ts` | Puts it together. **Nothing syncs unless the build has a backend, someone is signed in and the latest health-data consent is a grant**; signing in alone is allowed. Two things still pass without that grant: answers to the agreements, and a "Delete my health information" that waits. Unparks parked changes once per app version, queues `sync_change_parked` (name only, with product-improvement consent only), never syncs one person's data into another account (RF-126, `accountGate.ts`). |
 | `components/SyncProvider` | Starts sync on launch, on every return to the foreground, when the connection returns (`connection.ts`) and on the way to the background; refreshes the session only while the app is in front. |
 
 Saves go to the encrypted database first and are queued in the same transaction, so a check-in works offline and syncs later. When sync writes check-ins from another phone, the check-in state reloads quietly.
 
-Onboarding: "Continue with email" (save screen and "I already have an account") asks for the address, then the code from the email. Apple and Google say "not ready" until the developer accounts exist. After "I already have an account" the user goes through the steps (the consent screen comes first); restoring an account that already has answers is still open. A build without the two `EXPO_PUBLIC_SUPABASE_*` values behaves as before: email is "not ready" too and onboarding finishes on the phone. The Maestro flows use such a build.
+Onboarding: "Continue with email" (save screen and "I already have an account") asks for the address, then the code from the email. Apple and Google wait for the developer accounts: the save screen hides their buttons, and "I already have an account" shows them and says that signing in isn't ready yet. After "I already have an account" the user goes through the steps (the consent screen comes first); restoring an account that already has answers is still open. A build without the two `EXPO_PUBLIC_SUPABASE_*` values has no sign-in buttons, and onboarding finishes on the phone. The Maestro flows use such a build.
 
 ### Run it against local Supabase
 
@@ -76,7 +81,7 @@ Onboarding: "Continue with email" (save screen and "I already have an account") 
 
 ### Two phones on one account
 
-- **Automated (Node, no simulator):** `pnpm --filter @tothe100/mobile test:sync-integration` with the local stack running. Two simulated phones (each with its own SQLite database, outbox and session) sign in to one new account with an email code: a check-in on phone A reaches phone B, then A's delete reaches B; both phones fill in the same day offline and end with one record; a phone without consent sends nothing. About 35 seconds, because the server holds back changes younger than 10 seconds (settle window). The test user is deleted at the end. CI runs it, and `test:ai-integration`, in the `integration` job (RF-25) with `REQUIRE_STACK=1`, so a missing stack fails instead of skipping.
+- **Automated (Node, no simulator):** `pnpm --filter @tothe100/mobile test:sync-integration` with the local stack running. Two simulated phones (each with its own SQLite database, outbox and session) sign in to one new account with an email code: a check-in on phone A reaches phone B, then A's delete reaches B; both phones fill in the same day offline and end with one record; a phone without consent sends nothing. It has many more cases now, and takes minutes, because the server holds back changes younger than 10 seconds (settle window). The test user is deleted at the end. CI runs it, `test:export-integration` ("Export my data" with two accounts) and `test:ai-integration` in the `integration` job (RF-25) with `REQUIRE_STACK=1`, so a missing stack fails instead of skipping.
 - **Two real simulators:** boot two iOS simulators (for example `xcrun simctl boot "iPhone 16"` and `xcrun simctl boot "iPhone 16 Plus"`), then `pnpm ios --device "iPhone 16"` and `pnpm ios --device "iPhone 16 Plus"`; both use the same Metro server and `.env`. An iOS simulator plus an Android emulator also works (step 3 above). Sign in with the same address on both (two codes from Mailpit). Answer a check-in on one, wait about 10 seconds, bring the other to the foreground: Home's score and Today card use the answers (the "done" time is local, so the other phone shows the day as done only when every card is answered). There is no delete button for a check-in yet, so the delete path is covered only by the automated test.
 
 ## Settings
@@ -93,10 +98,7 @@ Onboarding: "Continue with email" (save screen and "I already have an account") 
 ## What is placeholder
 
 - **Bundle ID.** Store builds take one neutral, company-based ID from `APP_BUNDLE_ID` in `eas.json` (decision 43); it is still the placeholder `TODO_FOUNDER_COMPANY_REVERSE_DOMAIN`, so every EAS build stops until the founder gives the company domain. Local builds and the Maestro flows use `com.tothe100.app`, which is never registered; a local build with a company ID and no `APP_VARIANT` stops. See `release/appIdentity.ts` and [the first-build runbook](../../docs/process/first-testflight.md).
-- Tab screens show only a title. Theme colours and sizes in `src/consts/theme.ts` are stand-ins until `platform-ui` exists.
-- Tab icons are Ionicons outlines; Halimat to confirm.
-- App icon and splash screen are Expo defaults.
-- The encrypted database is not opened at start-up yet. The first feature that stores data (onboarding / profile) will wire it in, with loading and error states.
+- The Family tab shows only its title.
 - Azerbaijani and Japanese tab titles are Seima's proposals and still need native review.
 
 ## Needs the founder's accounts
@@ -117,7 +119,7 @@ Also to decide before the first App Store upload: `ios.config.usesNonExemptEncry
 
 ## Still to test on real devices
 
-- The app starts on one iPhone (iOS 16.4 or later) and one mid-range Android phone (Android 9 or later) and shows four tabs.
+- The app starts on one iPhone (iOS 16.4 or later) and one mid-range Android phone (Android 9 or later) and opens on the first setup screen; after setup it shows four tabs.
 - Tab labels in Azerbaijani and Japanese, at default size and at 200% text: no truncation, labels readable.
 - VoiceOver and TalkBack read each tab by its name.
 - Dark mode on both platforms.
