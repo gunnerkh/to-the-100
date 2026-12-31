@@ -5,6 +5,7 @@
 # The restore rehearsal (apps/backend/scripts/test-server-restore.sh) uses it for its own stack and test:
 #   SYNC_TEST_STACK_DIR  the folder with the stack's supabase/config.toml (default ../backend)
 #   SYNC_TEST_FILE       the test to run (default src/sync/twoDevices.integration.test.ts)
+# `pnpm test:export-integration` uses it for src/exportData.integration.test.ts.
 # The keys are the local stack's own development keys, read from `supabase status`; they are never written to a file.
 set -euo pipefail
 

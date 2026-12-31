@@ -123,6 +123,16 @@ describe('createHealthNumbersRepository', () => {
     expect(await outbox()).toHaveLength(before)
   })
 
+  it('a delete says whether there was something to delete', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(bloodPressure, options())
+    expect(await readings.deleteReading('hn-1', { updatedAt: later })).toBe(true)
+    const before = await outbox()
+    expect(await readings.deleteReading('hn-1', { updatedAt: later })).toBe(false)
+    expect(await readings.deleteReading('nope', { updatedAt: later })).toBe(false)
+    expect(await outbox()).toEqual(before)
+  })
+
   it('a delete is a tombstone that keeps no content, queued as an update', async () => {
     const readings = createHealthNumbersRepository(db)
     await readings.insertReading(bloodPressure, options())

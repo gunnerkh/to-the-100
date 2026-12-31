@@ -53,6 +53,17 @@ describe('pastReadings', () => {
     expect(sections[0]?.records.map(({ id }) => id)).toEqual(['newest', 'evening', 'noon', 'morning', 'old'])
   })
 
+  it('two saved in different time zones stand by the times this phone shows', () => {
+    // Saved in a zone where it was already the 3rd. Here both rows say 2 December.
+    const evening = (hour: number) => new Date(2026, 11, 2, hour).toISOString()
+    const abroad = imported('abroad', evening(21), { measuredOn: '2026-12-03' })
+    const here = imported('here', evening(22), { measuredOn: '2026-12-02' })
+    const typedNextDay = record('typed', 'blood_pressure', { measuredOn: '2026-12-03', savedAt: evening(20) })
+    for (const both of [[abroad, here], [here, abroad]]) {
+      expect(pastReadingsSections({ records: [typedNextDay], imported: both })[0]?.records.map(({ id }) => id)).toEqual(['typed', 'here', 'abroad'])
+    }
+  })
+
   it('reads the erase count before the readings (RF-131)', async () => {
     const order: string[] = []
     const store = createPastReadingsStore(reads(order), { ...noPastReadingsSafeguards, readHealthEraseCount: async () => (order.push('count'), 2) })
@@ -76,6 +87,15 @@ describe('what became of an open reading (health-numbers 7.1)', () => {
     expect(await createPastReadingsStore(reads([], 'replaced', [newest]), noPastReadingsSafeguards).fateOf(open)).toEqual({ kind: 'replaced', by: 'newest' })
     // The one that is newer can be typed.
     expect(await createPastReadingsStore(reads([], 'replaced', [], [record('typed', 'blood_pressure', { measuredOn: '2026-12-02' })]), noPastReadingsSafeguards).fateOf(open)).toEqual({ kind: 'replaced', by: 'typed' })
+  })
+
+  it('between midnight and 04:00 the one that is left counts, not the one on top of the list', async () => {
+    const night = (hour: number, minute = 0) => new Date(2026, 11, 3, hour, minute).toISOString()
+    // Both belong to the day of 2 December for the score, and the typed one is later.
+    const onTop = imported('onTop', night(0, 30), { measuredOn: '2026-12-03', inTargetRange: 'yes' })
+    const typed = record('typed', 'blood_pressure', { measuredOn: '2026-12-02', savedAt: night(1), updatedAt: night(1), dateSetOn: '2026-12-02' })
+    expect(pastReadingsSections({ records: [typed], imported: [onTop] })[0]?.records[0]?.id).toBe('onTop')
+    expect(await createPastReadingsStore(reads([], 'replaced', [onTop], [typed]), noPastReadingsSafeguards).fateOf(open)).toEqual({ kind: 'replaced', by: 'typed' })
   })
 
   it('one with an answer is never replaced', async () => {

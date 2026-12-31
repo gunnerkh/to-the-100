@@ -49,7 +49,7 @@ export type SavedReadingsStoreOptions = {
 
 const targetAnswers = { yes: 'yes', no: 'no', not_sure: 'notSure' } as const satisfies Record<TargetRangeRowAnswer, StoredHealthReading['inTargetRange']>
 
-const toImportedReading = ({ id, numberType, measuredOn, measuredAt, savedAt, updatedAt, inTargetRange }: ImportedReadingRecord): StoredHealthReading => ({
+export const toImportedReading = ({ id, numberType, measuredOn, measuredAt, savedAt, updatedAt, inTargetRange }: ImportedReadingRecord): StoredHealthReading => ({
   id,
   marker: numberType,
   measuredOn,
@@ -59,7 +59,7 @@ const toImportedReading = ({ id, numberType, measuredOn, measuredAt, savedAt, up
   inTargetRange: inTargetRange === null ? null : targetAnswers[inTargetRange],
 })
 
-const toStoredReading = ({ id, numberType, measuredOn, savedAt, dateSetOn, updatedAt, inTargetRange }: HealthNumberRecord): StoredHealthReading => ({
+export const toStoredReading = ({ id, numberType, measuredOn, savedAt, dateSetOn, updatedAt, inTargetRange }: HealthNumberRecord): StoredHealthReading => ({
   id,
   marker: numberType,
   measuredOn,

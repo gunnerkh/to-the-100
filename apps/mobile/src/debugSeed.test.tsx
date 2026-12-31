@@ -613,7 +613,12 @@ describe('blood pressure scenarios', () => {
     jest.mocked(openAppSync).mockResolvedValue({ healthNumbers: readings, deviceId: 'phone-a' } as unknown as Awaited<ReturnType<typeof openAppSync>>)
     const imported = async () => (await readings.listImportedReadings()).map(({ measuredAt, numbers, inTargetRange }) => [new Date(measuredAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }), numbers?.value ?? null, inTargetRange])
     const typed = async () => (await readings.listReadings()).map(({ measuredOn, value }) => [measuredOn, value])
-    return { readings, imported, typed, seed: (name: SeedScenarioName) => saveAppSeedReadings(seedReadingsFor(name, '2026-12-27')) }
+    const deletesToSend = async () =>
+      (await db.getAll<{ record: string }>("SELECT record FROM sync_outbox WHERE table_name = 'health_numbers'"))
+        .map(({ record }) => JSON.parse(record) as { deleted: boolean; measuredAt: string | null })
+        .filter(({ deleted }) => deleted)
+        .map(({ measuredAt }) => measuredAt)
+    return { deletesToSend, readings, imported, typed, seed: (name: SeedScenarioName) => saveAppSeedReadings(seedReadingsFor(name, '2026-12-27')) }
   }
 
   it('each writes its own, and takes away only what an earlier link wrote', async () => {
@@ -641,6 +646,16 @@ describe('blood pressure scenarios', () => {
     await seed('bloodPressureFirst')
     expect(await imported()).toEqual([['27/12/2026, 08:40', 131, null]])
     expect(await typed()).toEqual([['2026-10-01', 120]])
+  })
+
+  it('the readings of the link before go on the other phone too, and the same time can be written again', async () => {
+    const { deletesToSend, imported, seed } = await open()
+    await seed('bloodPressureImported')
+    expect(await deletesToSend()).toEqual([])
+    await seed('bloodPressureFirst')
+    // Typed, answered and not answered: each without the time that would stop another import.
+    expect(await deletesToSend()).toEqual([null, null, null])
+    expect(await imported()).toEqual([['27/12/2026, 08:40', 131, null]])
   })
 
   it('no other scenario writes readings', () => {

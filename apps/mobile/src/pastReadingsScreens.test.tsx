@@ -694,6 +694,25 @@ describe('deleting a reading', () => {
     expect(screen.getByText('This reading was deleted.')).toBeTruthy()
   })
 
+  it('"Keep it" while it is being deleted does nothing, so a failure shows in the open window', async () => {
+    const app = await start({ readings: [pressure('2026-11-30', 128)] })
+    await press(row(1))
+    await press('healthNumbers.edit.button.delete')
+    let fail: () => void = () => undefined
+    mockFails.remove = new Promise<never>((_resolve, reject) => {
+      fail = () => reject(new Error('disk'))
+    })
+    await press('healthNumbers.delete.button.confirm')
+    await press('healthNumbers.delete.button.keep')
+    await fireEvent(screen.getByTestId('healthNumbers.delete'), 'requestClose')
+    await act(async () => fail())
+    await settle()
+    expect(screen.getByTestId('healthNumbers.delete.state.error')).toHaveTextContent(/Couldn't delete it/)
+    expect(await app.readings.listReadings()).toHaveLength(1)
+    await press('healthNumbers.delete.button.keep')
+    expect(screen.queryByTestId('healthNumbers.delete')).toBeNull()
+  })
+
   it('two deleted within 4 seconds: "Reading deleted." is read out twice, and the second has its full time', async () => {
     await start({ readings: [pressure('2026-11-30', 128), pressure('2026-11-20', 126)] })
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)

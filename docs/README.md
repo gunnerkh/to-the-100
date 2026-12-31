@@ -4,6 +4,8 @@ To-the-100 is a mobile app for adults who want a longer, healthier and happier l
 
 These docs are the single source of truth for the product. Start with the PRD.
 
+**New to the code:** [start-here.md](start-here.md) (set-up, commands, packages, how to add a synced table).
+
 **Current status and handoff:** [process/status.md](process/status.md) (read this first in a new session).
 
 ## Product
