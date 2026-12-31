@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { createFocusRepository } from './focusRepository'
@@ -139,6 +140,16 @@ describe('weekly review state repository', () => {
     expect(await state.get('who5.draft')).toBe('[5,4]')
     await state.remove('who5.draft')
     expect(await state.get('who5.draft')).toBeNull()
+  })
+
+  it('what the app marks by itself needs a valid health agreement (RF-250)', async () => {
+    const state = createWeeklyReviewStateRepository(db)
+    const save = () => state.set('review', '{"onboardingStrengthWritten":true}', 't', { needsHealthConsent: true })
+    await expect(save()).rejects.toMatchObject({ code: 'healthConsentRequired', refusedAs: 'agreementNeeded' })
+    expect(await state.get('review')).toBeNull()
+    await storeHealthYes(db)
+    await save()
+    expect(await state.get('review')).not.toBeNull()
   })
 
   it('writes the typical day to the profile, or keeps it locally without one', async () => {

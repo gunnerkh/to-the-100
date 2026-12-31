@@ -11,7 +11,7 @@ import { createOnboardingStore } from '../onboardingStore'
 import { toPeriodicAnswerInput } from '../weeklyReviewScore'
 import { createAppSync, onAnyTableChanged, setupAnswersSyncTables, type AppSyncDependencies } from './appSync'
 import { saveAfter } from './saveAfterTestHelper'
-import { openTestDatabase } from './testDatabase'
+import { openAgreedDatabase } from '../healthConsentTestHarness'
 
 // RF-210 part S: confirmed sleep times between two phones of one account (docs/architecture/rf210-answers-sync.md
 // section 5), with the app's real sync and phone tables. Against the real server: twoDevices.integration.test.ts.
@@ -134,7 +134,7 @@ const opened: { stop: () => void }[] = []
 afterEach(() => opened.splice(0).forEach((sync) => sync.stop()))
 
 const openPhone = async (account: Account, { db, ...overrides }: Partial<AppSyncDependencies> = {}) => {
-  const database = db ?? (await openTestDatabase())
+  const database = db ?? (await openAgreedDatabase())
   const sync = await createAppSync({
     db: database,
     backend: { auth, rpc: account.rpc },

@@ -10,6 +10,8 @@ import {
   createSyncStateRepository,
   createUserSettingsRepository,
   createWeeklyReviewStateRepository,
+  readScoreChanges,
+  scoreChangesKey,
   healthRevealingEventNames,
   readFirstScoreMark,
   type SqlDatabase,
@@ -683,6 +685,14 @@ describe('createAppSync', () => {
     expect((await sync.foodDays.loadDay(day))?.alcoholGrams).toBeCloseTo(13.02)
   })
 
+  it('RF-272: a note for past scores ends at a start more than 7 days after it was added, also without the health agreement', async () => {
+    const dayAgo = (days: number) => new Date(now().getTime() - days * 86_400_000).toISOString().slice(0, 10)
+    const note = (kind: string, days: number) => ({ kind, day: dayAgo(days), token: kind, addedOn: dayAgo(days) })
+    await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [scoreChangesKey, JSON.stringify([note('weightDeleted', 8), note('waistDeleted', 7)])])
+    await open({ backend: null, hasHealthConsent: async () => false })
+    expect((await readScoreChanges(db)).map(({ kind }) => kind)).toEqual(['waistDeleted'])
+  })
+
   it('the weight from the health app: a day deleted on another phone stays deleted, also after this phone sent its number', async () => {
     const server = fakeRpc()
     // The server's trigger: the day was deleted on another phone, so its answer has no number (20270113100000).
@@ -692,6 +702,7 @@ describe('createAppSync', () => {
       return { data: { accepted: acceptedRows(answer.data).map((record) => ({ ...record, weight_kg: null, weight_deleted: true, steps: null })) }, error: null }
     }
     const sync = await open({ backend: { auth: fakeAuth(), rpc } })
+    await storeSyncedHealthYes(db)
     const reading = { weights: [{ day, kg: 71.44 }], fromDay: '2026-11-01', toDay: day, isAllowed: true }
     const options = { today: day, arePastDaysSaved: true, updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
     expect((await sync.healthWeights.settleReading(reading, options)).isChanged).toBe(true)

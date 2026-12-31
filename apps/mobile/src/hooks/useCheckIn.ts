@@ -1,6 +1,6 @@
 import { calculateScore, checkInDayFor, currentScoringConfig, previousScoringConfigOf, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
-import { isHealthErasedError, type CheckInAnswers, type CheckInRecord, type ScoreChange } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, isHealthErasedError, type CheckInAnswers, type CheckInRecord, type ScoreChange } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersChange, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
@@ -401,7 +401,7 @@ export const useCheckInState = (
           .then(() => writeOnboardingCheckIn(store, { ...onboarding, now: services.now() }, screen8Guard))
           .catch((error: unknown) => {
             if (isHealthErasedError(error)) refusedScreen8Count.current = onboarding.answersHealthEraseCount
-            else logStorageFailure('checkIn', error)
+            else if (healthSaveRefusalOf(error) === null) logStorageFailure('checkIn', error)
             return false
           })
         localWrites.current = moving.then(() => undefined)

@@ -4,7 +4,7 @@ import { scoreChangesKey } from './consts/scoreChangesKey'
 import { migrations } from './consts/migrations'
 import { eraseHealthData, syncStateMarkClasses } from './healthErase'
 import { runMigrations } from './runMigrations'
-import { addScoreChange, clearScoreChanges, isDeletionOnDay, keepStoredScoreChanges, readScoreChanges, type ScoreChange } from './scoreChanges'
+import { addScoreChange, clearScoreChanges, expireScoreChanges, isDeletionOnDay, keepStoredScoreChanges, readScoreChanges, type ScoreChange } from './scoreChanges'
 import type { SqlDatabase } from './types'
 
 let db: SqlDatabase
@@ -46,12 +46,12 @@ describe('the list of changes the past days still have to follow', () => {
   })
 
   // Design test 36.
-  it('holds the kind, the day and a token, and nothing is queued', async () => {
+  it('holds the kind, the day, a token and the date it was added, and nothing is queued', async () => {
     // A caller can pass more than the type names, such as the whole row.
     const row = { kind: 'readingDeleted', day: '2026-12-10', id: 'reading-1', value: 142 } as const
     await addScoreChange(db, row)
     const entries: unknown = JSON.parse((await stored()) ?? 'null')
-    expect(entries).toEqual([{ kind: 'readingDeleted', day: '2026-12-10', token: expect.stringMatching(/^[0-9a-f]{32}$/) }])
+    expect(entries).toEqual([{ kind: 'readingDeleted', day: '2026-12-10', token: expect.stringMatching(/^[0-9a-f]{32}$/), addedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }])
     expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
   })
 
@@ -104,6 +104,54 @@ describe('clearing', () => {
     await clearScoreChanges(db, seen.filter(({ kind }) => kind === 'weightDeleted'))
     await addScoreChange(db, { kind: 'waistDeleted', day: '2026-12-10' })
     expect(withoutToken(await keepStoredScoreChanges(db, seen))).toEqual([{ kind: 'readingDeleted', day: '2026-12-10' }])
+  })
+})
+
+// Dr. Fatima's ruling of 1 January 2027: also without a "yes", because then no score takes them off the list.
+describe('the end after 7 days (RF-272)', () => {
+  const entry = (kind: string, addedOn?: string) => ({ kind, day: '2026-12-10', token: `t-${kind}`, ...(addedOn ? { addedOn } : {}) })
+  const on = (date: string) => expireScoreChanges(db, new Date(`${date}T12:00:00Z`))
+  const kinds = async () => (await readScoreChanges(db)).map(({ kind }) => kind)
+
+  it('an entry goes at the first start more than 7 days after it was added, not before', async () => {
+    await store(JSON.stringify([entry('weightDeleted', '2026-12-10'), entry('waistDeleted', '2026-12-12')]))
+    await on('2026-12-17')
+    expect(await kinds()).toEqual(['weightDeleted', 'waistDeleted'])
+    await on('2026-12-18')
+    expect(await kinds()).toEqual(['waistDeleted'])
+    await on('2027-02-01')
+    expect(await stored()).toBeNull()
+  })
+
+  it('one without a date, or with a later one, counts from the first start that sees it', async () => {
+    await store(JSON.stringify([entry('weightDeleted'), entry('waistDeleted', '2030-01-01')]))
+    await on('2026-12-20')
+    await on('2026-12-27')
+    expect(await kinds()).toEqual(['weightDeleted', 'waistDeleted'])
+    await on('2026-12-28')
+    expect(await stored()).toBeNull()
+  })
+
+  it('so does a list that cannot be read, which still counts as every change until then', async () => {
+    await store('not JSON')
+    const unreadable = await readScoreChanges(db)
+    await on('2026-12-20')
+    expect(await readScoreChanges(db)).toEqual(unreadable)
+    await on('2026-12-28')
+    expect(await stored()).toBeNull()
+  })
+
+  it('clearing one keeps the date of the others, and adding it again gives it a new one', async () => {
+    await store(JSON.stringify([entry('weightDeleted', '2026-12-10'), entry('waistDeleted', '2026-12-10'), entry('readingDeleted', '2026-12-10')]))
+    await clearScoreChanges(db, [{ kind: 'weightDeleted', day: '2026-12-10', token: 't-weightDeleted' }])
+    await addScoreChange(db, { kind: 'waistDeleted', day: '2026-12-10' })
+    const entries = JSON.parse((await stored()) ?? '[]') as { kind: string; addedOn: string }[]
+    expect(entries.map(({ kind, addedOn }) => [kind, addedOn === '2026-12-10'])).toEqual([['readingDeleted', true], ['waistDeleted', false]])
+  })
+
+  it('without a list nothing is written', async () => {
+    await on('2026-12-20')
+    expect(await stored()).toBeNull()
   })
 })
 

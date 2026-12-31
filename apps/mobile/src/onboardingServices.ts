@@ -834,7 +834,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       periodicAnswers: sync.periodicAnswers,
       healthWeights: sync.healthWeights,
       focus: sync.focus,
-      state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
+      state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged, checkHealthAgreement: healthAgreementCheck(deviceRegion()) }),
     },
     {
       now: () => new Date(),

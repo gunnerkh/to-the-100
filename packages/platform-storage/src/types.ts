@@ -299,6 +299,10 @@ export type WriteOptions = {
   // then throw `healthErased` (`isHealthErasedError`), so the caller can save only the new answer (RF-165); the daily
   // score and the automatic focus days are skipped.
   unlessHealthErasedSince?: number
+  // RF-250: stored only while the health agreement counts, asked in the write's own transaction; else it throws
+  // `healthConsentRequired` (healthSave.ts). For what the app saves by itself through a function that people's taps use too.
+  // PR 4 makes this the rule for those functions, except for the check-in.
+  needsHealthConsent?: boolean
 }
 
 // One review week's answers (`weekly_answers`). **null = not answered or not shown, never "no".** 0 is an answer.

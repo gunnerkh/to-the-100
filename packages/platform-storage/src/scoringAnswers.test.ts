@@ -107,6 +107,13 @@ describe('the day an answer of the score changed (RF-219)', () => {
     }
   })
 
+  it('without a valid health agreement nothing is noted, and it says so (RF-250)', async () => {
+    await storeHealthYes(db, { granted: false, recordedAt: '2026-12-19T09:00:00.000Z' })
+    expect(await noteScoringAnswers(db, answers, { day: '2026-12-20' })).toBeNull()
+    expect(await stored()).toBeUndefined()
+    expect(await noteScoringAnswers(db, answers, { day: '2026-12-20', checkHealthAgreement: async () => null })).toEqual({})
+  })
+
   it('stays on the phone, goes with "Delete my health information", and is not stored again from answers read before it', async () => {
     await noteScoringAnswers(db, answers, { day: '2026-12-20', unlessHealthErasedSince: 0 })
     expect(await stored()).toBeDefined()

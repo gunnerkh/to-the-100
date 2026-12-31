@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { storeConsentFloors, type HealthSaveRefusal, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
+import { createOnboardingRepository, storeConsentFloors, type HealthSaveRefusal, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
 import { storeHealthDecision } from '../healthConsentTestHarness'
 import { createAppSync, type AppSync } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -33,22 +33,48 @@ const states: readonly [string, HealthSaveRefusal, (db: SqlDatabase) => Promise<
 const smoker: TobaccoInput = { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: false, answeredOn: '2026-11-20', stoppedAgo: null }
 const plan: TobaccoInput = { ...smoker, status: 'quitting', quitDate: '2026-12-04' }
 
-type Save = { name: string; prepare?: (sync: AppSync) => Promise<unknown>; save: (sync: AppSync) => Promise<unknown> }
+type Save = { name: string; prepare?: (sync: AppSync, db: SqlDatabase) => Promise<unknown>; save: (sync: AppSync) => Promise<unknown> }
+
+// For what the app saves by itself through a function that people's taps use too. PR 4 makes it the rule for those.
+const byTheApp = { ...options, needsHealthConsent: true }
 
 const refused: readonly Save[] = [
+  { name: "weeklyAnswers.saveAnswers, setup's strength answer", save: (sync) => sync.weeklyAnswers.saveAnswers('2026-12-07', { strengthDays: 2 }, byTheApp) },
+  { name: "focus.saveFocus, setup's focus", save: (sync) => sync.focus.saveFocus({ weekStart: '2026-12-07', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, byTheApp) },
+  {
+    name: 'focusDays.insertFocusDays, automatic',
+    save: (sync) => sync.focusDays.insertFocusDays([{ weekStart: '2026-12-07', day: '2026-12-10', action: 'activity.steps', source: 'automatic', markedOn: '2026-12-10' }], byTheApp),
+  },
+  { name: "checkIns.saveAnswers, setup's mood and drinks", save: (sync) => sync.checkIns.saveAnswers('2026-12-10', { mood: 4, drinks: 0 }, { ...byTheApp, onlyIfNoRecord: true }) },
   { name: 'tobacco.save, first answer', save: (sync) => sync.tobacco.save(smoker, options) },
   { name: 'tobacco.save, a plan', prepare: (sync) => sync.tobacco.save(smoker, options), save: (sync) => sync.tobacco.save(plan, options) },
   { name: 'tobacco.edit', prepare: (sync) => sync.tobacco.save(smoker, options), save: (sync) => sync.tobacco.edit((row) => ({ ...row, products: ['vape'] }), options) },
   { name: 'tobacco.saveOnboardingCopy', save: (sync) => sync.tobacco.saveOnboardingCopy(smoker, options) },
 ]
 
+const readWeights = (weights: readonly { day: string; kg: number }[]) => (sync: AppSync) =>
+  sync.healthWeights.settleReading({ weights, fromDay: '2026-11-20', toDay: '2026-12-10', isAllowed: true }, { ...options, today: '2026-12-10', arePastDaysSaved: true, deviceId: 'phone-a' })
 const score = { score: 70, measuredCount: 7, configVersion: '1', pillarFractions: { activity: 1 } } as const
 const noScore = { ...score, score: null, measuredCount: 2 }
 const removal = { ...options, changes: [], canRemove: true, deviceId: 'phone-a' }
 const saveScore = (sync: AppSync) => sync.scoreSnapshots.saveScoreSnapshot('2026-12-09', score, { ...options, deviceId: 'phone-a' })
 
 // What the app works out by itself: nobody waits for it, so it says `refused` and doesn't throw.
-const refusedQuietly: readonly Save[] = [
+const refusedQuietly: readonly (Save & { says?: unknown })[] = [
+  {
+    name: 'setupAnswers.settleSetupAnswers',
+    prepare: (_sync, db) =>
+      createOnboardingRepository(db).saveState({ currentStep: 'save', answers: JSON.stringify({ alcohol: 'yes', profile: { weightKg: 74 } }), completedAt: at, updatedAt: at }),
+    save: (sync) => sync.setupAnswers.settleSetupAnswers(options),
+    says: 'none',
+  },
+  { name: 'healthWeights.settleReading, a new weight', save: readWeights([{ day: '2026-12-09', kg: 74 }]), says: { isChanged: false, goneDays: [] } },
+  {
+    name: 'healthWeights.settleReading, gone from the health app',
+    prepare: readWeights([{ day: '2026-12-09', kg: 74 }]),
+    save: readWeights([]),
+    says: { isChanged: false, goneDays: [] },
+  },
   { name: 'scoreSnapshots.saveScoreSnapshot', save: saveScore },
   { name: 'scoreSnapshots.saveShownScore', save: (sync) => sync.scoreSnapshots.saveShownScore('2026-12-09', score, { ...removal, isStillLoading: false }) },
   { name: 'scoreSnapshots.saveShownScore, no number', prepare: saveScore, save: (sync) => sync.scoreSnapshots.saveShownScore('2026-12-09', noScore, { ...removal, isStillLoading: false }) },
@@ -57,7 +83,10 @@ const refusedQuietly: readonly Save[] = [
 
 const allowed: readonly Save[] = [{ name: 'tobacco.stopPlan', prepare: (sync) => sync.tobacco.save(plan, options), save: (sync) => sync.tobacco.stopPlan(options) }]
 
-const stored = (db: SqlDatabase) => Promise.all(['tobacco', 'score_snapshots', 'sync_state', 'sync_outbox'].map((table) => db.getAll(`SELECT * FROM ${table}`)))
+const stored = async (db: SqlDatabase) => {
+  const tables = await db.getAll<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+  return Promise.all(tables.map(({ name }) => db.getAll(`SELECT * FROM "${name}"`)))
+}
 
 const open = async ({ prepare }: Save, change: (db: SqlDatabase) => Promise<unknown>) => {
   const db = await openTestDatabase()
@@ -73,7 +102,7 @@ const open = async ({ prepare }: Save, change: (db: SqlDatabase) => Promise<unkn
     newId,
     now: () => new Date(at),
   })
-  await prepare?.(sync)
+  await prepare?.(sync, db)
   await change(db)
   return { db, sync }
 }
@@ -89,7 +118,7 @@ describe.each(states)('%s', (_state, refusedAs, change) => {
   it.each(refusedQuietly)('$name is refused quietly and stores nothing', async (save) => {
     const { db, sync } = await open(save, change)
     const before = await stored(db)
-    expect(await save.save(sync)).toBe('refused')
+    expect(await save.save(sync)).toEqual(save.says ?? 'refused')
     expect(await stored(db)).toEqual(before)
   })
 

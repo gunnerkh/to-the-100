@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { exportLocalData } from './exportLocalData'
@@ -44,6 +45,7 @@ const fromOtherPhone = (day: string, weightKg: number | null, weightDeleted = fa
 const openDatabase = async () => {
   const opened = await openMemoryDatabase()
   await runMigrations(opened, migrations)
+  await storeHealthYes(opened)
   return opened
 }
 

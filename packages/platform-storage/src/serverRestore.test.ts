@@ -538,7 +538,7 @@ describe('the one-time setup copies', () => {
     },
     setup_answers: async () => {
       await finishSetup({ alcohol: 'yes' })
-      await createSetupAnswersRepository(db).settleSetupAnswers(options)
+      await withHealthYes(() => createSetupAnswersRepository(db).settleSetupAnswers(options))
     },
     review_days: async () => {
       await finishSetup({ rhythm: { reviewDay: 'sat' } })

@@ -7,7 +7,7 @@ import { createHealthWeightService } from './healthWeight'
 import { emptyAnswers } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { hasLowWeight } from './setupAnswers'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 import { weeklyScoringSources } from './weeklyReviewScore'
 
 // The weight from the health app, from the reading to the score (architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5).
@@ -51,7 +51,7 @@ const setUp = (platform: 'ios' | 'android' = 'ios') => {
 }
 
 beforeEach(async () => {
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createHealthWeightRepository(db)
 })
 

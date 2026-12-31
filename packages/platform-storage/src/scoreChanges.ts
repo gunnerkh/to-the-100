@@ -4,7 +4,7 @@ import type { SqlDatabase } from './types'
 
 // What the stored past scores still have to follow (RF-223, RF-236, RF-237): a deleted or late reading, a deleted weight or
 // waist, cleared sleep times. Stored, not kept in memory, so closing the app before the past days are scored again loses nothing.
-// One JSON value in `sync_state`: on this phone only, never queued or sent, not in the export. Its class is `health` in
+// One JSON value in `sync_state`: on this phone only, never queued or sent, not in the export. An entry ends after 7 days. Its class is `health` in
 // `syncStateMarkClasses`, so "Delete my health information" removes it, and every wipe deletes it with the database.
 
 export const scoreChangeKinds = ['readingArrived', 'readingDeleted', 'weightDeleted', 'waistDeleted', 'sleepCleared'] as const
@@ -20,6 +20,9 @@ export type ScoreChange = {
   token: string
 }
 
+/** As stored. `addedOn`: the UTC date it was added, for its end (`expireScoreChanges`). Null: not known yet. */
+type StoredChange = ScoreChange & { addedOn: string | null }
+
 /**
  * The day of the entries for a list that can't be read: earlier than any score. Callers keep to their own bounds and don't
  * walk the days from here.
@@ -32,7 +35,7 @@ const unreadableToken = 'unreadable'
 // A change may be lost here, and nobody would notice. So it counts as every change on every day: scoring a day again that
 // needn't be is harmless, a deleted reading that stays in a score is not. It never proves a deletion (`isDeletionOnDay`),
 // because another phone's row can't be brought back.
-const unreadableChanges: readonly ScoreChange[] = scoreChangeKinds.map((kind) => ({ kind, day: unreadableChangesDay, token: unreadableToken }))
+const unreadableChanges: readonly StoredChange[] = scoreChangeKinds.map((kind) => ({ kind, day: unreadableChangesDay, token: unreadableToken, addedOn: null }))
 
 const isDay = (value: unknown): value is string => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
@@ -43,17 +46,18 @@ const isDay = (value: unknown): value is string => {
 
 const isKind = (value: unknown): value is ScoreChangeKind => scoreChangeKinds.some((kind) => kind === value)
 
-const toScoreChange = (entry: unknown): ScoreChange | null => {
+const toStoredChange = (entry: unknown): StoredChange | null => {
   if (typeof entry !== 'object' || entry === null || !('kind' in entry) || !('day' in entry) || !('token' in entry)) return null
   const { kind, day, token } = entry
-  return isKind(kind) && isDay(day) && typeof token === 'string' && token !== '' ? { kind, day, token } : null
+  const addedOn = 'addedOn' in entry && isDay(entry.addedOn) ? entry.addedOn : null
+  return isKind(kind) && isDay(day) && typeof token === 'string' && token !== '' ? { kind, day, token, addedOn } : null
 }
 
-const parsed = (value: string): readonly ScoreChange[] => {
+const parsed = (value: string): readonly StoredChange[] => {
   try {
     const entries: unknown = JSON.parse(value)
     if (!Array.isArray(entries)) return unreadableChanges
-    const changes = entries.map(toScoreChange)
+    const changes = entries.map(toStoredChange)
     const readable = changes.filter((change) => change !== null)
     return readable.length === changes.length ? readable : [...readable, ...unreadableChanges]
   } catch {
@@ -63,7 +67,7 @@ const parsed = (value: string): readonly ScoreChange[] => {
 
 const isSame = (first: ScoreChange, second: ScoreChange) => first.kind === second.kind && first.day === second.day && first.token === second.token
 
-const write = async (transaction: SqlDatabase, changes: readonly ScoreChange[]) => {
+const write = async (transaction: SqlDatabase, changes: readonly StoredChange[]) => {
   if (changes.length === 0) await transaction.run('DELETE FROM sync_state WHERE key = ?', [scoreChangesKey])
   else
     await transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [
@@ -72,20 +76,23 @@ const write = async (transaction: SqlDatabase, changes: readonly ScoreChange[]) 
     ])
 }
 
-const newToken = async (db: SqlDatabase): Promise<string> => {
-  const row = await db.getFirst<{ token: string }>('SELECT lower(hex(randomblob(16))) AS token')
+const newMark = async (db: SqlDatabase): Promise<{ token: string; addedOn: string }> => {
+  const row = await db.getFirst<{ token: string; addedOn: string }>("SELECT lower(hex(randomblob(16))) AS token, date('now') AS addedOn")
   if (!row) throw new Error('score changes: no token')
-  return row.token
+  return row
+}
+
+const readStored = async (db: SqlDatabase): Promise<readonly StoredChange[]> => {
+  const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [scoreChangesKey])
+  return row ? parsed(row.value) : []
 }
 
 /**
  * The changes still to follow. A value that can't be read gives every kind from `unreadableChangesDay`.
  * Read this first and the readings and weights after it: a change that is in the list is then also in the rows.
  */
-export const readScoreChanges = async (db: SqlDatabase): Promise<readonly ScoreChange[]> => {
-  const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [scoreChangesKey])
-  return row ? parsed(row.value) : []
-}
+export const readScoreChanges = async (db: SqlDatabase): Promise<readonly ScoreChange[]> =>
+  (await readStored(db)).map(({ kind, day, token }) => ({ kind, day, token }))
 
 /**
  * Adds a change, in the caller's transaction: the one that deletes or stores the row. One entry per kind and day; adding it
@@ -93,8 +100,8 @@ export const readScoreChanges = async (db: SqlDatabase): Promise<readonly ScoreC
  */
 export const addScoreChange = async (transaction: SqlDatabase, { kind, day }: Pick<ScoreChange, 'kind' | 'day'>): Promise<void> => {
   if (!isDay(day)) throw new RangeError('score changes: the day is not a date')
-  const others = (await readScoreChanges(transaction)).filter((change) => change.kind !== kind || change.day !== day)
-  await write(transaction, [...others, { kind, day, token: await newToken(transaction) }])
+  const others = (await readStored(transaction)).filter((change) => change.kind !== kind || change.day !== day)
+  await write(transaction, [...others, { kind, day, ...(await newMark(transaction)) }])
 }
 
 /**
@@ -119,13 +126,31 @@ export const keepStoredScoreChanges = async (db: SqlDatabase, seen: readonly Sco
 export const clearScoreChanges = async (db: SqlDatabase, seen: readonly ScoreChange[]): Promise<void> => {
   if (seen.length === 0) return
   await db.transaction(async (transaction) => {
-    const stored = await readScoreChanges(transaction)
+    const stored = await readStored(transaction)
     const left = stored.filter((change) => !seen.some((other) => isSame(change, other)))
     if (left.length < stored.length) await write(transaction, left)
   })
 }
 
 const daysFromTo = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000
+
+/** Past scores follow a change for this many days: older days are never scored again. */
+export const scoreChangeDays = 7
+
+/**
+ * Ends the entries that were added more than `scoreChangeDays` days ago (RF-272, Dr. Fatima's ruling of 1 January 2027). At
+ * every start of the app, also without a valid health agreement: then no score follows them, and they would stay. One without a
+ * date, or with a later one than now (the clock was set back), counts from this start.
+ */
+export const expireScoreChanges = (db: SqlDatabase, now: Date): Promise<void> =>
+  db.transaction(async (transaction) => {
+    const today = now.toISOString().slice(0, 10)
+    const stored = await readStored(transaction)
+    const left = stored
+      .map((change) => ({ ...change, addedOn: change.addedOn === null || change.addedOn > today ? today : change.addedOn }))
+      .filter(({ addedOn }) => daysFromTo(addedOn, today) <= scoreChangeDays)
+    if (JSON.stringify(left) !== JSON.stringify(stored)) await write(transaction, left)
+  })
 
 /** Whether the score of `day` may count what changed. A night counts for a few days only; a list that can't be read for every day. */
 export const isChangeOnDay = ({ kind, day: from }: ScoreChange, day: string): boolean =>
