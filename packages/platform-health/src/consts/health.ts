@@ -16,6 +16,10 @@ export const healthKitIdentifiers = {
   workouts: 'HKWorkoutTypeIdentifier',
   weight: 'HKQuantityTypeIdentifierBodyMass',
   height: 'HKQuantityTypeIdentifierHeight',
+  // A pair of the two below. iOS asks for permission for the two, never for the pair.
+  bloodPressure: 'HKCorrelationTypeIdentifierBloodPressure',
+  systolic: 'HKQuantityTypeIdentifierBloodPressureSystolic',
+  diastolic: 'HKQuantityTypeIdentifierBloodPressureDiastolic',
   dateOfBirth: 'HKCharacteristicTypeIdentifierDateOfBirth',
   sex: 'HKCharacteristicTypeIdentifierBiologicalSex',
   wheelchair: 'HKCharacteristicTypeIdentifierWheelchairUse',
@@ -27,6 +31,7 @@ export const healthConnectRecordTypes = {
   workouts: 'ExerciseSession',
   weight: 'Weight',
   height: 'Height',
+  bloodPressure: 'BloodPressure',
 } as const
 
 export const profileDetails: readonly HealthProfileDetail[] = ['birthYear', 'sex', 'heightCm', 'wheelchair']
@@ -34,6 +39,15 @@ export const profileDetails: readonly HealthProfileDetail[] = ['birthYear', 'sex
 // The limits of the weight and height a person can type (platform-storage's weight check, platform-sync's profile).
 export const weightKgRange = { min: 20, max: 400 } as const
 export const heightCmRange = { min: 50, max: 260 } as const
+
+// In mmHg: what a person can type (the block limits of core-health-numbers' entryChecks; a test in apps/mobile compares them).
+export const bloodPressureRanges = { systolic: { min: 50, max: 300 }, diastolic: { min: 20, max: 200 } } as const
+
+// Apple Health gives blood pressure in the unit chosen there: mmHg or kPa.
+export const mmHgPerUnit: Readonly<Record<string, number>> = { mmHg: 1, kPa: 7.500617 }
+
+// The same values less than a minute apart are one reading that two apps wrote.
+export const copiedReadingMaxGapMs = 60_000
 
 // Apple's built-in sources (iPhone, Apple Watch) use bundle identifiers with this prefix.
 export const appleBuiltInSourcePrefix = 'com.apple.health'

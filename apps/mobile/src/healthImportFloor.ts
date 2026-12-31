@@ -14,10 +14,10 @@ const startOfNextLocalDay = (date: Date) => new Date(date.getFullYear(), date.ge
  * - No floor: every read as before.
  * - A floor: steps only for days after the floor's day. Steps come as one total per day, so the day of the deletion
  *   is skipped whole (it would bring back the steps taken before the deletion). Sleep is cut at the floor itself.
- *   Workout recordings that started before it are left out by the adapter, before it puts recordings together (the check
- *   here is a second guard); weights measured before it are left out too. Of the profile details only wheelchair
- *   use is: the delete removes it and keeps birth year, sex and height (compliance 3, profile on the delete), and the
- *   health app gives it no date. The person answers it again.
+ *   Workout recordings that started before it, and blood pressure measured before it, are left out by the adapter, before
+ *   it puts recordings together or drops copies (the check here is a second guard); weights measured before it are left
+ *   out too. Of the profile details only wheelchair use is: the delete removes it and keeps birth year, sex and height
+ *   (compliance 3, profile on the delete), and the health app gives it no date. The person answers it again.
  *   Data sources follow the same rule, so no app is named for data that isn't used: step apps from the day after the
  *   floor's day, sleep apps from the floor itself (RF-235).
  * - `canReadHealth: false` (signed in, the server's erase time not known yet, or the floor could not be read):
@@ -98,6 +98,14 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
       if (since && since.getTime() >= range.end.getTime()) return []
       const weights = await adapter.readWeights(range)
       return since ? weights.filter(({ measuredAt }) => measuredAt.getTime() >= since.getTime()) : weights
+    },
+    readBloodPressure: async (range) => {
+      const current = await floor()
+      if (!current.canReadHealth) return []
+      const since = sinceOf(current)
+      if (since && since.getTime() >= range.end.getTime()) return []
+      const readings = await adapter.readBloodPressure(range, since)
+      return since ? readings.filter(({ measuredAt }) => measuredAt.getTime() >= since.getTime()) : readings
     },
     readProfileDetails: async (details) => {
       const current = await floor()
