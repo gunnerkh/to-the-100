@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { emptyAnswers, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
-import { stepPaths, type OnboardingStep } from './onboardingFlow'
+import { stepPaths, withoutSetupHealthAnswers, type OnboardingStep } from './onboardingFlow'
 import { createFakeServices, createMemoryRepository, createRouteMap, storeMemoryHealthDecision, type MemoryRepository } from './onboardingTestHarness'
 
 // RF-248: a setup page about health without a health agreement that counts, however it was opened.
@@ -16,6 +17,9 @@ const saved: OnboardingAnswers = {
 }
 
 type Agreement = 'granted' | 'askAgain' | 'neverAsked' | 'declined' | 'updateApp'
+
+// What a start of the app, or a refused save, leaves: after a "no", or without any answer, the health answers of setup go.
+const keptAtStart = (agreement: Agreement) => (agreement === 'declined' || agreement === 'neverAsked' ? withoutSetupHealthAnswers(saved, null) : saved)
 
 const setAgreement = (repository: MemoryRepository, agreement: Agreement) => {
   if (agreement === 'neverAsked') return
@@ -54,20 +58,20 @@ const agreementsToAsk = ['askAgain', 'neverAsked'] as const
 
 describe('opened by a link', () => {
   it.each([...healthPages.map(({ step }) => step), 'profile' as const].flatMap((step) => agreementsToAsk.map((agreement) => ({ step, agreement }))))(
-    '$step, $agreement: the agreement instead, and the saved answers stay',
+    '$step, $agreement: the agreement instead, and the saved answers stay only after an earlier "yes"',
     async ({ step, agreement }) => {
       const app = await open(step, agreement)
       expect(app.path()).toBe('/onboarding/consent')
-      expect(app.stored()).toEqual(saved)
+      expect(app.stored()).toEqual(keptAtStart(agreement))
     },
   )
 
   it.each(healthPages.flatMap(({ step }) => (['declined', 'updateApp'] as const).map((agreement) => ({ step, agreement }))))(
-    '$step, $agreement: the score page instead, and the saved answers stay',
+    '$step, $agreement: the score page instead, and the saved answers stay only after an earlier "yes"',
     async ({ step, agreement }) => {
       const app = await open(step, agreement)
       expect(app.path()).toBe('/onboarding/score')
-      expect(app.stored()).toEqual(saved)
+      expect(app.stored()).toEqual(keptAtStart(agreement))
     },
   )
 
@@ -104,13 +108,14 @@ describe('the agreement stops while the page is open', () => {
     expect(screen.queryByText(/wasn.t saved/)).toBeNull()
   })
 
-  it('two quick taps and Continue: neither answer is saved, also not with the next page', async () => {
+  it('two quick taps, an answer and Continue, after a "no": the answer is not saved, also not with the next page, and the earlier ones are cleared', async () => {
     const app = await open('baseline', 'granted')
     setAgreement(app.repository, 'declined')
     const taps = ['onboarding.baseline.crisisContacts.notSure', 'onboarding.baseline.continue'].map((testID) => screen.getByTestId(testID))
     for (const tap of taps) await fireEvent.press(tap)
     await waitFor(() => expect(app.path()).toBe('/onboarding/score'))
-    expect(app.stored()).toEqual(saved)
+    await settle()
+    expect(app.stored()).toEqual(keptAtStart('declined'))
   })
 })
 
@@ -139,21 +144,59 @@ describe('Back after the page made way', () => {
     expect(app.path()).toBe('/onboarding/focus')
   })
 
-  // Each page under it makes way once more, so Back never opens one and never goes round.
-  it('to the score page: Back ends on Profile, after at most the six health pages under it', async () => {
+  // `router.back()` is what the iPhone's swipe and Android's Back do.
+  it.each([
+    { name: 'the Back link', goBack: () => press('onboarding.back') },
+    { name: 'the swipe or Android Back', goBack: () => act(async () => router.back()) },
+  ])('to the score page: one Back with $name opens Profile, and the next one the agreement', async ({ goBack }) => {
     const app = await walkToBaseline()
     setAgreement(app.repository, 'declined')
     await app.hearChange()
     await waitFor(() => expect(app.path()).toBe('/onboarding/score'))
-    let presses = 0
-    while (app.path() !== '/onboarding/profile' && presses < 10) {
-      await press('onboarding.back')
-      await settle()
-      presses += 1
-    }
+    await goBack()
+    await settle()
     expect(app.path()).toBe('/onboarding/profile')
-    expect(presses).toBeLessThanOrEqual(6)
-    // Connected on the way.
-    expect(app.stored()).toEqual({ ...saved, healthConnection: 'connected' })
+    // Connected on the way; the "no" took the health answers of setup.
+    expect(app.stored()).toEqual({ ...keptAtStart('declined'), healthConnection: 'connected' })
+    await goBack()
+    await settle()
+    expect(app.path()).toBe('/onboarding/consent')
+  })
+
+  it('another phone answers "No or rarely": the Back link from screen 7 opens the alcohol page, not one of its three questions', async () => {
+    const app = await walkToBaseline()
+    const { state } = app.repository
+    if (!state) throw new Error('nothing saved')
+    app.repository.state = { ...state, answers: serializeAnswers({ ...app.stored(), alcohol: 'noOrRarely' }) }
+    await app.hearChange()
+    await press('onboarding.back')
+    await settle()
+    expect(app.path()).toBe('/onboarding/alcohol')
+  })
+
+  it('a page opened by a link from Welcome: the Back link opens the step before it, not Welcome', async () => {
+    const app = await open('welcome', 'granted')
+    const { state } = app.repository
+    if (!state) throw new Error('nothing saved')
+    app.repository.state = { ...state, answers: serializeAnswers({ ...saved, alcohol: 'noOrRarely' }) }
+    await app.hearChange()
+    await act(async () => router.push('/onboarding/baseline'))
+    await screen.findByTestId('onboarding.baseline')
+    await press('onboarding.back')
+    await settle()
+    expect(app.path()).toBe('/onboarding/alcohol')
+  })
+
+  it('a health page that stopped being asked under the score page: the swipe or Android Back opens Profile at once', async () => {
+    const app = await walkToBaseline()
+    await press('onboarding.baseline.continue')
+    await screen.findByTestId('onboarding.checkIn')
+    await press('onboarding.checkIn.continue')
+    await waitFor(() => expect(app.path()).toBe('/onboarding/score'))
+    setAgreement(app.repository, 'declined')
+    await app.hearChange()
+    await act(async () => router.back())
+    await settle()
+    expect(app.path()).toBe('/onboarding/profile')
   })
 })

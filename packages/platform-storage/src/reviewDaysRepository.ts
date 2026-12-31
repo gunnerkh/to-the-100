@@ -115,6 +115,21 @@ const saveEntry = async (transaction: SqlDatabase, entry: StoredReviewDay, optio
   await queueRow(transaction, spec, live.id, 'update')
 }
 
+/** `ReviewDaysRepository.change`, in the caller's transaction. */
+export const changeReviewDayIn = async (transaction: SqlDatabase, entry: StoredReviewDay, options: WriteOptions) => {
+  const rows = await transaction.getAll<{ id: string; from_day: string; day: StoredReviewDayChoice }>('SELECT id, from_day, day FROM review_days WHERE deleted = 0 ORDER BY from_day')
+  for (const { id, from_day: fromDay } of rows) if (fromDay > entry.fromDay) await tombstoneRow(transaction, spec, id, options)
+  const first = rows[0]
+  if (!first || first.from_day >= entry.fromDay) {
+    // The weeks before the change keep the day they had: the first row's, unless a wrong clock dated it, or setup's.
+    const setup = await readSetupReviewDay(transaction)
+    const day = first && first.from_day <= checkInDayFor(new Date(options.updatedAt)) ? first.day : setup.day
+    const setupDay = await setupFromDay(transaction, setup.completedAt, options.updatedAt)
+    await insertEntry(transaction, { fromDay: setupDay < entry.fromDay ? setupDay : dayBefore(entry.fromDay), day }, options)
+  }
+  await saveEntry(transaction, entry, options)
+}
+
 /**
  * 1 while the only copy of a setup review day other than Sunday is on this phone. A sign-out deletes it, so its check
  * counts it (Dr. Fatima, RF-210 ruling 4.2). Sunday is what everyone starts with, so nothing is lost with it.
@@ -136,20 +151,7 @@ export const createReviewDaysRepository = (db: SqlDatabase): ReviewDaysRepositor
       ({ from_day: fromDay, day }) => ({ fromDay, day }),
     ),
 
-  change: (entry, options) =>
-    db.transaction(async (transaction) => {
-      const rows = await transaction.getAll<{ id: string; from_day: string; day: StoredReviewDayChoice }>('SELECT id, from_day, day FROM review_days WHERE deleted = 0 ORDER BY from_day')
-      for (const { id, from_day: fromDay } of rows) if (fromDay > entry.fromDay) await tombstoneRow(transaction, spec, id, options)
-      const first = rows[0]
-      if (!first || first.from_day >= entry.fromDay) {
-        // The weeks before the change keep the day they had: the first row's, unless a wrong clock dated it, or setup's.
-        const setup = await readSetupReviewDay(transaction)
-        const day = first && first.from_day <= checkInDayFor(new Date(options.updatedAt)) ? first.day : setup.day
-        const setupDay = await setupFromDay(transaction, setup.completedAt, options.updatedAt)
-        await insertEntry(transaction, { fromDay: setupDay < entry.fromDay ? setupDay : dayBefore(entry.fromDay), day }, options)
-      }
-      await saveEntry(transaction, entry, options)
-    }),
+  change: (entry, options) => db.transaction((transaction) => changeReviewDayIn(transaction, entry, options)),
 
   settleReviewDay: async (options) => {
     let outcome: 'none' | 'copied' = 'none'

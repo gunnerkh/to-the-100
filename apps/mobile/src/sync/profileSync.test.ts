@@ -8,13 +8,15 @@ import {
   profileCopyEditedKey,
   profileCopyPendingKey,
   reviewDayCopiedKey,
+  storeConsentFloors,
   tobaccoCopyPendingKey,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { storeHealthDecision } from '../healthConsentTestHarness'
 import { noWeeklyReviewSafeguards } from '../noSafeguardsTestHarness'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
-import { createOnboardingStore } from '../onboardingStore'
+import { createOnboardingStore, withSyncedProfile } from '../onboardingStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
@@ -172,10 +174,12 @@ const reinstallAnswers: OnboardingAnswers = {
   profile: { birthYear: 1990, sex: 'male', heightCm: 180, weightKg: null, wheelchair: null, hideWeight: false },
 }
 
-// Finishing onboarding, as `useOnboardingState.complete` does: the profile, then the finished state.
+// Finishing onboarding, as `useOnboardingState.complete` does: the profile and the finished state in one step. What was left
+// unanswered keeps the row's value.
 const finishOnboarding = async (store: ReturnType<typeof onboardingStoreOf>, answers: OnboardingAnswers = reinstallAnswers) => {
-  await store.saveProfile(answers)
-  await store.save({ answers, currentStep: 'save', completed: true })
+  const keepsHealthAnswers = await store.keepsHealthAnswers()
+  const merged = withSyncedProfile(answers, await store.loadProfile?.(), false)
+  await store.save({ answers: merged, currentStep: 'save', completed: true }, { setupProfile: { keepsHealthAnswers } })
   await reviewDayIsInAccount()
 }
 
@@ -491,7 +495,8 @@ describe('profile writes ask for a pass (RF-89)', () => {
     await state.setTypicalDay('onFeet', '2026-12-10T09:30:00.000Z')
     expect(request).toHaveBeenCalledWith('recordSaved')
     request.mockClear()
-    await store.saveProfile({ ...reinstallAnswers, profile: { ...reinstallAnswers.profile, heightCm: 181 } })
+    const changed = { ...reinstallAnswers, profile: { ...reinstallAnswers.profile, heightCm: 181 } }
+    await store.save({ answers: changed, currentStep: 'save', completed: true }, { setupProfile: { keepsHealthAnswers: false } })
     expect(request).toHaveBeenCalledWith('recordSaved')
   })
 })
@@ -650,4 +655,26 @@ describe('the phone-only build (no backend, RF-89)', () => {
     expect(await heldCopyId()).toEqual(expect.any(String))
     expect(await profileOutbox()).toEqual([])
   })
+})
+
+it("wheelchair use follows the app's rule for an agreement that counts, not only the latest answer (RF-248)", async () => {
+  const sync = await open()
+  const save = () => sync.profile.save({ wheelchair: true }, { updatedAt: now().toISOString(), newId, needsHealthConsent: true })
+  // A "yes" without a saved country: nobody knows which text it was for.
+  await createOnboardingRepository(db).recordConsent({ id: newId(), purpose: 'healthProcessing', version: '0.0-uk', granted: true, recordedAt: '2026-12-01T10:00:00.000Z' })
+  await expect(save()).rejects.toMatchObject({ code: 'healthConsentRequired' })
+  await storeHealthDecision(db, { recordedAt: '2026-12-02T10:00:00.000Z' })
+  await save()
+  expect(await sync.profile.load()).toMatchObject({ wheelchair: true })
+})
+
+it('wheelchair use is refused under a "yes" to a text that is too old now, with the country saved (RF-248)', async () => {
+  const sync = await open()
+  const save = (wheelchair: boolean) => sync.profile.save({ wheelchair }, { updatedAt: now().toISOString(), newId, needsHealthConsent: true })
+  await storeHealthDecision(db, { recordedAt: '2026-12-02T10:00:00.000Z', market: 'uk' })
+  await save(true)
+  // The same "yes": only the version the server asks for changes.
+  await storeConsentFloors(db, { uk: 1 })
+  await expect(save(false)).rejects.toMatchObject({ code: 'healthConsentRequired' })
+  expect(await sync.profile.load()).toMatchObject({ wheelchair: true })
 })

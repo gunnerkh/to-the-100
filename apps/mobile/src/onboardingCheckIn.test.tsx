@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen } from './components'
+import { useCheckIn, useOnboarding } from './hooks'
 import { emptyAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { onboardingCheckInDay, onboardingCheckInPatch, onboardingCheckInStep, type OnboardingCheckInInput } from './onboardingCheckIn'
 
@@ -55,9 +56,9 @@ describe('onboardingCheckInStep', () => {
     expect(onboardingCheckInStep(input(dayOne), checkInRecord('2026-11-30', { drinks: 0 }))).toEqual({ write: null, clearCopy: true })
   })
 
-  it('a later day: never back-dates, and clears the copy only when that day already holds its answers', () => {
-    expect(onboardingCheckInStep(input(earlier), null)).toEqual({ write: null, clearCopy: false })
-    expect(onboardingCheckInStep(input(earlier), checkInRecord('2026-11-20', { mood: 2 }))).toEqual({ write: null, clearCopy: false })
+  it('a later day: never back-dates, and always clears the copy, whatever that day holds', () => {
+    expect(onboardingCheckInStep(input(earlier), null)).toEqual({ write: null, clearCopy: true })
+    expect(onboardingCheckInStep(input(earlier), checkInRecord('2026-11-20', { mood: 2 }))).toEqual({ write: null, clearCopy: true })
     expect(onboardingCheckInStep(input(earlier), checkInRecord('2026-11-20', { mood: 4, drinks: 0 }))).toEqual({ write: null, clearCopy: true })
   })
 
@@ -157,6 +158,118 @@ describe('finishing onboarding with screen 8 answered', () => {
 
     await waitFor(() => expect(copyOf(repository)).toEqual({ mood: null, drinksToday: null }))
     expect(store.records.map((record) => record.day)).toEqual([today])
+  })
+})
+
+describe('a "yes" on a later day than setup finished', () => {
+  const setupDay = '2026-11-30'
+  const later: CheckInSetup = {
+    now: new Date(2026, 11, 2, 15, 0),
+    completedAt: new Date(2026, 10, 30, 14, 55).toISOString(),
+    onboarding: { checkIn: { mood: 4, drinksToday: 0 } },
+  }
+  const home = (Providers: ReturnType<typeof setUpCheckIn>['Providers']) => (
+    <Providers>
+      <HomeScreen onOpen={jest.fn()} />
+    </Providers>
+  )
+
+  it.each([
+    { name: 'no check-in', records: [] },
+    { name: 'a check-in with some of the answers', records: [checkInRecord(setupDay, { mood: 2 })] },
+    { name: 'a check-in with both answers', records: [checkInRecord(setupDay, { mood: 2, drinks: 3 })] },
+  ])('that day has $name: it stays as it is, and the copy is cleared', async ({ records }) => {
+    const { store, repository, Providers } = setUpCheckIn({ ...later, records })
+    await render(home(Providers))
+    await waitFor(() => expect(copyOf(repository)).toEqual({ mood: null, drinksToday: null }))
+    expect(store.records).toEqual(records)
+  })
+
+  it('with the app open, and clearing fails: no score uses the copy, and the next start clears it', async () => {
+    const { store, repository, Providers } = setUpCheckIn({ ...later, consent: false })
+    const { saveState } = repository
+    const failing = jest.fn(async () => Promise.reject(new Error('disk full')))
+    repository.saveState = failing
+    const scored: unknown[] = []
+    let sayYes: () => Promise<unknown> = async () => undefined
+    let isReady = false
+    const ScoreProbe = () => {
+      const { recordHealthConsent } = useOnboarding()
+      const { score, status } = useCheckIn()
+      sayYes = () => recordHealthConsent(true, 'en')
+      isReady = status === 'ready'
+      if (score.status === 'ready') scored.push({ mood: score.input?.mood, daysWithDrinksAnswer: score.input?.alcohol?.daysAnswered })
+      return null
+    }
+    const first = await render(
+      <Providers>
+        <ScoreProbe />
+      </Providers>,
+    )
+    await waitFor(() => expect(isReady).toBe(true))
+    await act(async () => void (await sayYes()))
+    await waitFor(() => expect(failing).toHaveBeenCalled())
+    await waitFor(() => expect(scored.length).toBeGreaterThan(0))
+    expect(scored).toEqual(scored.map(() => ({ mood: undefined, daysWithDrinksAnswer: 0 })))
+    expect(copyOf(repository)).toEqual({ mood: 4, drinksToday: 0 })
+    await first.unmount()
+
+    repository.saveState = saveState
+    await render(home(Providers))
+    await waitFor(() => expect(copyOf(repository)).toEqual({ mood: null, drinksToday: null }))
+    expect(store.records).toEqual([])
+  })
+})
+
+describe('a "yes" on the day setup finished, while the check-in is open', () => {
+  it('the check-in stays open, and an answer given there while setup\'s answers are being moved wins', async () => {
+    const { store, repository, Providers } = setUpCheckIn({
+      now: new Date(2026, 10, 30, 15, 0),
+      completedAt: new Date(2026, 10, 30, 14, 55).toISOString(),
+      onboarding: { checkIn: { mood: 4, drinksToday: 0 } },
+      consent: false,
+    })
+    let sayYes: () => Promise<unknown> = async () => undefined
+    let answerMood: () => void = () => undefined
+    const statuses: string[] = []
+    const Probe = () => {
+      const { recordHealthConsent } = useOnboarding()
+      const { answer, status } = useCheckIn()
+      sayYes = () => recordHealthConsent(true, 'en')
+      answerMood = () => answer('2026-11-30', { mood: 2 })
+      statuses.push(status)
+      return null
+    }
+    await render(
+      <Providers>
+        <Probe />
+        <CheckInSheet onClose={jest.fn()} onFinished={jest.fn()} onNeedHelp={jest.fn()} />
+      </Providers>,
+    )
+    await waitFor(() => expect(statuses.at(-1)).toBe('ready'))
+    const whenOpen = statuses.length
+
+    const { saveAnswers } = store
+    let goOn: () => void = () => undefined
+    const isMoving = new Promise<void>((resolve) => {
+      store.saveAnswers = async (...args) => {
+        store.saveAnswers = saveAnswers
+        resolve()
+        await new Promise<void>((release) => {
+          goOn = release
+        })
+        await saveAnswers(...args)
+      }
+    })
+    await act(async () => void (await sayYes()))
+    await act(async () => isMoving)
+    await act(async () => answerMood())
+    await act(async () => goOn())
+
+    await waitFor(() => expect(copyOf(repository)).toEqual({ mood: null, drinksToday: null }))
+    await waitFor(() => expect(screen.getByTestId('checkIn.mood.answer.2').props.accessibilityState).toMatchObject({ selected: true }))
+    expect(store.records).toEqual([expect.objectContaining({ day: '2026-11-30', mood: 2, drinks: 0 })])
+    expect(new Set(statuses.slice(whenOpen))).toEqual(new Set(['ready']))
   })
 })
 
