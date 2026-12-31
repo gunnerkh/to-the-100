@@ -71,7 +71,7 @@ For team builds. Not legal or medical advice.
 
 | Action | Without a valid agreement |
 |---|---|
-| Mood, food, sleep and Extras in the check-in, and a meal log without alcohol | **Saved on this phone only.** Not scored, not sent. No message |
+| Mood, food, sleep, Extras and "Done" in the check-in, and a meal log without alcohol | **Saved on this phone only.** Not scored, not sent. No message |
 | Alcohol and smoke-free in the check-in, the weekly question there, and a meal or drink log with alcohol | Refused, nothing stored |
 | Save or change any other answer, a reading, weight, review or quit plan | Refused, nothing stored |
 | Main focus, weekly focus, focus days, typical day, and the remembered unit of a reading | Refused, nothing stored. The typical day and the unit aren't health information by themselves, but they serve only the score and the readings, so there is no need to save them meanwhile. The unit needs no message of its own |
