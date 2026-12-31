@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react-native'
+import { act, render, screen } from '@testing-library/react-native'
 import { healthSaveRefusalOf, type TobaccoInput } from '@tothe100/platform-storage'
 import { setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
 import { storeHealthDecision } from './healthConsentTestHarness'
@@ -99,4 +99,105 @@ it('a plan another phone has ended is not stopped again', async () => {
   expect(await app.attempt((plan) => plan.stop('stop'))).toBe('planEnded')
   expect(stopPlan).toHaveBeenCalledTimes(1)
   expect(app.seen.plan).toMatchObject({ activeQuitDate: null, toast: null })
+})
+
+// The "no" arrives while the app is saving: `before` runs just before the store writes.
+const during = (app: Awaited<ReturnType<typeof start>>, method: 'load' | 'edit' | 'saveOnboardingCopy' | 'stopPlan', change: () => Promise<unknown>, when: 'before' | 'after') => {
+  const original = app.tobacco[method] as (...values: unknown[]) => Promise<unknown>
+  jest.spyOn(app.tobacco, method).mockImplementationOnce((async (...values: unknown[]) => {
+    if (when === 'before') await change()
+    const result = await original(...values)
+    if (when === 'after') await change()
+    return result
+  }) as never)
+}
+
+describe('a "no" at different moments of the save', () => {
+  it('after the plan was read again and before the write: refused', async () => {
+    const app = await start(running)
+    during(app, 'load', app.sayNo, 'after')
+    expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toEqual({ refusedAs: 'healthOff' })
+    expect(await app.tobacco.load()).toMatchObject(running)
+  })
+
+  it('right after the write: what was saved stays, and the app says so', async () => {
+    const app = await start(running)
+    expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toBe('saved')
+    await app.sayNo()
+    await act(async () => app.seen.plan.retry())
+    await settle()
+    expect(app.seen.plan).toMatchObject({ status: 'ready', activeQuitDate: '2026-12-11', toast: 'changed' })
+  })
+
+  it('between the first answer and its copy: the answer stays, and the copy is made after a "yes"', async () => {
+    const app = await start(null)
+    during(app, 'saveOnboardingCopy', app.sayNo, 'before')
+    expect(await app.attempt((plan) => plan.saveFirstAnswer({ ...emptyTobacco, status: 'never', smokeAtHome: false }))).toBe(true)
+    expect((await app.storedAnswers()).tobacco.status).toBe('never')
+    expect(await app.tobacco.load()).toBeNull()
+    await storeHealthDecision(app.db, { recordedAt: '2026-12-10T10:00:00.000Z' })
+    await act(async () => app.seen.plan.retry())
+    await settle()
+    expect(await app.tobacco.load()).toMatchObject({ status: 'never', answeredOn: '2026-12-10' })
+  })
+
+  it('while the plan is being stopped: it is stopped', async () => {
+    const app = await start(running)
+    during(app, 'stopPlan', app.sayNo, 'before')
+    expect(await app.attempt((plan) => plan.stop('stop'))).toBe('saved')
+    expect(await app.tobacco.load()).toMatchObject({ status: 'current', quitDate: null })
+    expect(app.seen.plan).toMatchObject({ activeQuitDate: null, toast: 'stopped' })
+  })
+})
+
+it('never answered, on the screens\' own path: the reason is "answer first", and stopping works', async () => {
+  const app = await start(running)
+  await app.db.run('DELETE FROM consents')
+  expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toEqual({ refusedAs: 'agreementNeeded' })
+  expect(await app.attempt((plan) => plan.stop('keepQuitDate'))).toEqual({ refusedAs: 'agreementNeeded' })
+  expect(await app.attempt((plan) => plan.stop('removeQuitDate'))).toBe('saved')
+})
+
+it.each([
+  ['"Yes, keep my quit date"', (plan: QuitPlanContextValue) => plan.stop('keepQuitDate')],
+  ['a new date', (plan: QuitPlanContextValue) => plan.setQuitDate('2026-12-11')],
+])('%s on a plan whose year has passed: refused, and it still ends on the anniversary after a "yes"', async (_name, save) => {
+  const app = await start(overdue, { sayNoFirst: true })
+  expect(await app.attempt(save)).toEqual({ refusedAs: 'healthOff' })
+  expect(await app.tobacco.load()).toMatchObject(overdue)
+  await storeHealthDecision(app.db, { recordedAt: '2026-12-10T10:00:00.000Z' })
+  await act(async () => app.seen.plan.retry())
+  await settle()
+  expect(await app.tobacco.load()).toMatchObject({ status: 'former', quitDate: '2025-12-01', answeredOn: '2026-12-01' })
+})
+
+it('a refused date is never saved later by itself: not after a restart, not after a "yes"', async () => {
+  const app = await start(running)
+  await app.sayNo()
+  expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toEqual({ refusedAs: 'healthOff' })
+  await screen.unmount()
+  await storeHealthDecision(app.db, { recordedAt: '2026-12-10T10:00:00.000Z' })
+  const again = await start(null, { restartOn: app.db })
+  expect(again.seen.plan).toMatchObject({ status: 'ready', activeQuitDate: '2026-12-01', toast: null })
+  expect(await again.tobacco.load()).toMatchObject(running)
+})
+
+it('stopped while the answer is "no", then a restart and a "yes": it stays stopped, and waits to be sent', async () => {
+  const app = await start(overdue, { sayNoFirst: true })
+  await app.db.run('DELETE FROM sync_outbox')
+  expect(await app.attempt((plan) => plan.stop('removeQuitDate'))).toBe('saved')
+  expect(await app.queued()).toEqual(['tobacco'])
+  await screen.unmount()
+  await storeHealthDecision(app.db, { recordedAt: '2026-12-10T10:00:00.000Z' })
+  const again = await start(null, { restartOn: app.db })
+  expect(again.seen.plan).toMatchObject({ status: 'ready', activeQuitDate: null })
+  expect(await again.tobacco.load()).toMatchObject({ status: 'current', quitDate: null })
+})
+
+it('another phone has stopped the plan, and its "no" is here too: a new date starts no plan again', async () => {
+  const app = await start(running)
+  await app.tobacco.save({ ...running, status: 'current', quitDate: null }, { updatedAt: now.toISOString(), newId: () => 'x' })
+  await app.sayNo()
+  expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toBe('planEnded')
+  expect(await app.tobacco.load()).toMatchObject({ status: 'current', quitDate: null })
 })

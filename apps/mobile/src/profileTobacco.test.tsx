@@ -1,6 +1,6 @@
 import { createTobaccoRepository, type TobaccoInput } from '@tothe100/platform-storage'
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, Text } from 'react-native'
 import ProfileEntryRoute from './app/profile/[field]'
@@ -440,6 +440,42 @@ describe('a save the health agreement refuses', () => {
     if (stored) expect(row()).toBe(shown)
     else expect(screen.queryByTestId('me.profile.tobacco')).toBeNull()
     expect([await app.stored(), (await app.storedAnswers()).tobacco]).toEqual(before)
+  })
+
+  it('must be asked again: its own words', async () => {
+    const app = await start(smoker)
+    await open()
+    await pressAll('answer.never')
+    await app.db.run('DELETE FROM consents')
+    await pressAll('save')
+    expect(app.path()).toBe('/profile')
+    expect(toast()).toHaveTextContent(/That wasn't saved\. Answer the health agreement first\.$/)
+    expect(await app.stored()).toEqual(smoker)
+  })
+
+  it.each([
+    ['Save tapped twice', 'save'],
+    ['Back tapped while it is saved', 'back'],
+  ])('%s: closed once, and one toast', async (_name, second) => {
+    const app = await start(smoker, { url: '/me' })
+    await act(async () => router.push('/profile'))
+    await settle()
+    await open()
+    await pressAll('answer.never')
+    await sayNo(app)
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    const edit = app.tobacco.edit
+    jest.spyOn(app.tobacco, 'edit').mockImplementation(async (...values) => (await held, edit(...values)))
+    const count = notSavedToast.count()
+    await pressAll('save')
+    await press(`me.tobacco.${second}`)
+    await act(async () => write())
+    await settle()
+    expect(app.path()).toBe('/profile')
+    expect(toast()).toHaveTextContent(/That wasn't saved, because health information is off\.$/)
+    expect(notSavedToast.count()).toBe(count + 1)
+    expect(await app.stored()).toEqual(smoker)
   })
 })
 

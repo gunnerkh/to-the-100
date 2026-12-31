@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { radius, spacing } from '../../consts'
 import type { FocusRef } from '../../accessibilityFocus'
 import { newNotice, useReadOnShow, useThemeColors, type QuitPlanStopAnswer } from '../../hooks'
+import { notSavedToast } from '../../notSavedToast'
 import type { QuitProduct } from '../../quitPlan'
 import { AppModal } from '../AppModal'
 import { NotSavedLine, type RefusedSave } from '../NotSaved'
@@ -56,8 +57,12 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
     try {
       await onAnswer(choice)
     } catch (error) {
-      if (opening.current !== answeredIn) return
       const refusedAs = choice === 'keepQuitDate' ? healthSaveRefusalOf(error) : null
+      if (opening.current !== answeredIn) {
+        // Closed while it was saved: the person would think the quit date is kept.
+        if (refusedAs) notSavedToast.show(refusedAs)
+        return
+      }
       if (refusedAs) setRefused({ refusedAs, notice: newNotice() })
       else setSaveError(true)
     } finally {

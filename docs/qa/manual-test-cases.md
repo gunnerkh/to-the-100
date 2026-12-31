@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 188 cases: 72 P0, 109 P1, 7 P2. 158 run on the take-home APK, whole or in part (recounted 31 Dec: at least one step runs there; the steps for another build are marked). The other 30: MT-GEN-05 on a prepared development build (added 31 Dec), 8 only on an in-room build (MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 19 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-AREA-14 the one with 2d part B (added 31 Dec), MT-AREA-15 the one with Food in a break and MT-AREA-16 the one with RF-249 (both added 31 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 191 cases: 74 P0, 110 P1, 7 P2. 160 run on the take-home APK, whole or in part (recounted 1 Jan 2027: at least one step runs there; the steps for another build are marked). The other 31: MT-GEN-05 on a prepared development build (added 31 Dec), 8 only on an in-room build (MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 20 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec), MT-BE-21 one with RF-250, part 1 (added 1 Jan 2027; number 20 is kept for blood pressure on two phones, in its own pull request); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-QP-07 and 08 the one with RF-250, part 1 (added 1 Jan 2027), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-AREA-14 the one with 2d part B (added 31 Dec), MT-AREA-15 the one with Food in a break and MT-AREA-16 the one with RF-249 (both added 31 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1346,6 +1346,36 @@ Coverage: setting the quit date, day 1, the daily Smoke-free or Vape-free card, 
 | 2 | Tap "Keep my plan" | Nothing changes | |
 | 3 | Stop again and choose "Yes, keep my quit date", then confirm | The toast "Your quit date is kept." (`stop.keptToast`); the daily question stops; the Smoke-free area keeps the quit date | |
 | 4 | Start a new plan, stop it and choose "No, not right now" | The toast "Quit plan stopped." (`stop.toast`); the quit date is removed; no daily question | |
+
+#### MT-QP-07 · Health information off: a plan can be stopped, not changed · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-250; rulings of 31 Dec, last section; design README 7.1 | From the build with RF-250, part 1. Persona A with a quit date of 2 days ago (clock moves, section 0.6). Then Me → turn health information off. Home shows no areas then, so open the plan with `adb shell am start -a android.intent.action.VIEW -d tothe100://quit-plan` | AZ, JA, 200% on 360 x 800, TalkBack, Dark | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open the plan with the link, "Change quit date", "Tomorrow", "Save new date" | The page stays. One line in place: "That wasn't saved, because health information is off." (`common.notSaved.healthOff`). "Tomorrow" isn't ticked any more. No "Try again" and no toast | |
+| 2 | Choose "Today", then Back | The line goes with the tap. Back on the plan with the old quit date | |
+| 3 | "Stop the quit plan", "Yes, keep my quit date" | The window stays, with the same one line. The plan still runs | |
+| 4 | "Yes, keep my quit date" again, with TalkBack | The line is read again, once for each tap | |
+| 5 | "Keep my plan", open the window again | The line isn't there | |
+| 6 | "No, not right now" | "Quit plan stopped." (`stop.toast`), and the plan closes. No line about health information | |
+| 7 | Force-stop the app, open it, then turn health information on in Me | No plan runs, no quit date, and no Smoke-free question in the check-in. The date from step 1 is nowhere | |
+| 8 | Steps 1 and 3 at 200%, in all three languages | The whole line can be read, no word breaks inside, and every button can be reached | |
+
+#### MT-QP-08 · A plan whose year has passed while health information is off · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-250; decision 61; rulings of 31 Dec, last section | From the build with RF-250, part 1. Persona A with a quit date of today, no slips. Turn health information off in Me, then move the clock one year and 3 days on (section 0.6). Open the plan with the link of MT-QP-07 | — | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open the plan | It is still there, with its quit date and a day number over 365. No message | |
+| 2 | Close it. Turn health information on in Me, then open Smoke-free from Home | The plan has ended by itself: no "Your quit plan" and no message or toast. Me → Profile says "I used to" | |
+| 3 | Start again from the preconditions. Open the plan, "Stop the quit plan", "No, not right now" | "Quit plan stopped." It works with health information off | |
+| 4 | Turn health information on and open Smoke-free | No plan and no quit date. Me → Profile says "Yes", not "I used to" | |
 
 ---
 
@@ -2867,6 +2897,24 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 | 6 | Phone 2: turn health information on in Me. Open Home on phone 1 and wait 30 seconds | On on both phones, with the score back and no dialog. AI reading and sharing stay off until each is turned on again | |
 | 7 | Steps 1 and 2 again. Before Home is opened on phone 2, turn health information on in Me, then open Home | No dialog: the newer answer counts | |
 
+#### MT-BE-21 · The health agreement stops counting on another phone while a page is open · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-250; rulings of 31 Dec, last section; design README 7.1 | A backend build with RF-250, part 1. Phones A and B on one test account, persona A with a quit date of 2 days ago, health information on, both online and showing the same. Step 7 needs the local stack and the setup of MT-BE-10 | AZ, JA, TalkBack | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | A: open the plan, "Change quit date", and leave it open. B: turn health information off in Me. Wait for the sync | A's page stays open, without a message | |
+| 2 | A: "Tomorrow", "Save new date" | The line in place: "That wasn't saved, because health information is off." (`common.notSaved.healthOff`). The old quit date stays | |
+| 3 | A: Back, "Stop the quit plan", "No, not right now". Then turn health information on again on B and wait for the sync | "Quit plan stopped." on A. After the "on" neither phone has a plan | |
+| 4 | Both with health information on. A: Me → Profile → Tobacco or nicotine, change an answer, don't save. B: turn health information off. Wait for the sync | A goes back to Profile without a message, because nothing was saved. The tobacco row is gone. After turning it on again the old answer is there on both | |
+| 5 | Start again with a plan. A: open "Change quit date". B: Me → "Your country", choose another country, and close the agreement with ✕. Wait for the sync. A: choose a day, "Save new date" | "That wasn't saved. Answer the health agreement first." (`common.notSaved.agreementNeeded`). Nothing changes | |
+| 6 | Agree on B, wait for the sync. A: tap "Save new date" after choosing the day again | "Quit date changed." The same date on both. It was never saved by itself before this tap | |
+| 7 | In the state "Update the app" (MT-BE-10 step 2): open the plan with `tothe100://quit-plan` and save another date, then stop the plan with "No, not right now" | The date: "That wasn't saved. Update the app first, then answer the health agreement." (`common.notSaved.updateFirst`). Stopping works | |
+
+By unit test, not by hand: a "no" that arrives between the tap and the save. A page that closes by itself then shows the reason in a toast for 10 seconds; the moment is too short to hit by hand.
+
 ---
 
 ## 17. Findings from writing these cases
@@ -2905,7 +2953,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-SCORE | 1 | 1 | 0 | 2 |
 | MT-WR | 1 | 11 | 1 | 13 |
 | MT-FOC | 1 | 4 | 0 | 5 |
-| MT-QP | 3 | 3 | 0 | 6 |
+| MT-QP | 4 | 4 | 0 | 8 |
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
@@ -2914,8 +2962,8 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 5 | 0 | 5 |
-| MT-BE | 12 | 7 | 0 | 19 |
-| **All** | **72** | **109** | **7** | **188** |
+| MT-BE | 13 | 7 | 0 | 20 |
+| **All** | **74** | **110** | **7** | **191** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2931,18 +2979,19 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30; MT-ME-32, MT-WR-13 (weight) |
 | PRD F7 Health numbers | MT-AREA-13, 14; MT-AREA-06 step 4 (the area page), MT-AREA-08 step 4. The lab photo isn't built |
 | PRD F8 Area detail, How your score works | MT-AREA-01 to 16, MT-SCORE-01, 02 |
-| PRD F9 Quit-smoking mode | MT-QP-01 to 06, MT-AREA-06, MT-CHK-06, MT-WR-05 |
+| PRD F9 Quit-smoking mode | MT-QP-01 to 08, MT-AREA-06, MT-CHK-06, MT-WR-05 |
 | PRD F10 Buddy | **none**: not built (Family tab is a placeholder, MT-HOME-06) |
 | PRD F11 Extras badges | MT-CHK-01 step 6 (the extras card only); **badges: none**, not built |
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
 | PRD F13 Need help and safety | MT-HELP-01 to 10, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
-| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 19 |
+| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 19, 21 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | Connected data in Me (2e) | MT-ME-30, MT-HOME-06 step 1 |
 | AI reading agreement (RF-169) | MT-ME-21 |
 | Two different answers on health information (RF-226) | MT-BE-19 |
+| A save refused because of the health agreement (RF-250) | MT-QP-07, 08, MT-BE-21 |
 | What is saved on the phone doesn't open (RF-253) | MT-GEN-05 |
 | PRD F16 Notifications | MT-NOT-01 to 15 (10 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |

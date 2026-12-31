@@ -276,6 +276,22 @@ describe('a save the health agreement refuses', () => {
     expect(line()).toBeNull()
   })
 
+  it('"Yes, keep my quit date", and the window is closed while it is saved: the toast says it', async () => {
+    const { quitPlanStore } = await renderPlan({ tobacco: planRow('2026-11-19') })
+    let refuseNow: () => void = () => undefined
+    const save = jest.spyOn(quitPlanStore as Store, 'save').mockImplementation(
+      () => new Promise((_resolve, reject) => (refuseNow = () => reject(new StorageError('healthConsentRequired', 'RF-250', { refusedAs: 'healthOff' })))),
+    )
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.answer.yes'))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    await fireEvent.press(screen.getByTestId('quit.stop.close'))
+    expect(notSavedToast.current()).toBeNull()
+    await act(async () => refuseNow())
+    expect(notSavedToast.current()).toBe('healthOff')
+    expect(line()).toBeNull()
+  })
+
   it('the window opens again without the line', async () => {
     const { quitPlanStore } = await renderPlan({ tobacco: planRow('2026-11-19') })
     refuse(quitPlanStore)
