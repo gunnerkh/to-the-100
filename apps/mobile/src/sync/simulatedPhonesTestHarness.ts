@@ -26,6 +26,7 @@ import { noCheckInSafeguards } from '../noSafeguardsTestHarness'
 import { defaultRhythm, emptyAnswers, emptyBaseline, emptyDrinking, emptyProfile, type OnboardingAnswers, type ReviewDay } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { createReviewDaysStore } from '../reviewDaysStore'
+import { createAutomaticPasses } from './automaticPassesTestHelper'
 import { createAppSync, type AppSync, type SessionRpcCaller } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -102,27 +103,6 @@ export const emailCode = async (label: string, email: string): Promise<string> =
   const { data, error } = await step(`${label}: sign-in code`, admin().auth.admin.generateLink({ type: 'magiclink', email }))
   if (error || !data.properties.email_otp) throw new Error('Could not create a sign-in code')
   return data.properties.email_otp
-}
-
-/**
- * The app's own passes, which a test can switch off so that every pass is one it started with `syncNow`. Not `sync.stop()`:
- * that is final, and nothing is sent after it (RF-270).
- */
-const createAutomaticPasses = () => {
-  let isOn = true
-  return {
-    timers: {
-      setTimeout: (callback: () => void, milliseconds: number) =>
-        setTimeout(() => {
-          if (isOn) callback()
-        }, milliseconds),
-      clearTimeout: (handle: ReturnType<typeof setTimeout>) => clearTimeout(handle),
-    },
-    switchOff: ({ scheduler }: Pick<AppSync, 'scheduler'>) => {
-      isOn = false
-      scheduler.request = () => undefined
-    },
-  }
 }
 
 // Every phone a test opens, closed after the test so nothing of one test runs into the next.
