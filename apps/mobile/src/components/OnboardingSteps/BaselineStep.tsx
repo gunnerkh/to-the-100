@@ -14,7 +14,7 @@ const questionOrder: readonly BaselineQuestion[] = ['vegDays', 'closePeople', 's
 // question (wireframes recommendation 10), without animation when reduced motion is on.
 export const BaselineStep = () => {
   const { t } = useTranslation()
-  const { answers, update } = useOnboarding()
+  const { answers, updateHealthAnswer } = useOnboarding()
   const { goNext } = useOnboardingNavigation('baseline')
   const isReducedMotion = useReducedMotion()
   const scrollRef = useRef<ScrollViewInstance | null>(null)
@@ -46,7 +46,7 @@ export const BaselineStep = () => {
   ]
 
   const answer = <Question extends BaselineQuestion>(question: Question, value: BaselineAnswers[Question]) => {
-    update((current) => ({ ...current, baseline: { ...current.baseline, [question]: value } }))
+    updateHealthAnswer((current) => ({ ...current, baseline: { ...current.baseline, [question]: value } }))
     const next = questionOrder[questionOrder.indexOf(question) + 1]
     const y = next ? positions.current[next] : undefined
     if (y !== undefined) scrollRef.current?.scrollTo({ y, animated: !isReducedMotion })
