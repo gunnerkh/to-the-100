@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, type ScrollViewInstance, type ViewIn
 import { dateOf, emptyAnswers, isCardAnswered } from '../../checkInAnswers'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useCheckIn, useOnboarding, useScrollRowToTop, useThemeColors } from '../../hooks'
-import { localeFor } from '../../locale'
+import { dateFormat, localeFor } from '../../locale'
 import { DrinksCard, FoodCard } from '../CheckInCards'
 import { AppText } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
@@ -16,8 +16,8 @@ export type OtherDaysQuestionProps = {
   scrollRef: RefObject<ScrollViewInstance | null>
 }
 
-const formatDay = (language: string, day: string) =>
-  new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
+const formatDay = (locale: string, day: string) =>
+  dateFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
 
 // 5.6 Fill in other days: one day open at a time, with the check-in's Food and Alcohol cards for that day. Answers
 // save on tap to that day's check-in, with the check-in's rules; untouched questions stay unanswered.

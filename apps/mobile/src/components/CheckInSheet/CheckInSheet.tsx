@@ -8,7 +8,7 @@ import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, 
 import { largeTextFontScale, spacing } from '../../consts'
 import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveInFront, useOnboarding, useReducedMotion, useSaveOnAppLeave, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
-import { localeFor } from '../../locale'
+import { dateFormat, localeFor } from '../../locale'
 import { FieldScrollView } from '../FieldScrollView'
 import { LogNotSavedMessage, Toast } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
@@ -29,7 +29,7 @@ export type CheckInSheetProps = {
 
 // `locale` comes from localeFor (language plus the phone's region), as on Home and the weekly review (RF-103).
 const formatDay = (locale: string, day: string) =>
-  new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
+  dateFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
 
 // The daily check-in (docs/design/daily-check-in.md 1.0) as a full-screen sheet opened from Home.
 export const CheckInSheet = (props: CheckInSheetProps) => {

@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react-native'
 import type { StoredHealthReading } from '@tothe100/core-scoring'
-import { createScoreSnapshotRepository, eraseHealthData, noteScoringAnswers, readHealthEraseCount, type SqlDatabase } from '@tothe100/platform-storage'
+import { addScoreChange, clearScoreChanges, createScoreSnapshotRepository, eraseHealthData, keepStoredScoreChanges, noteScoringAnswers, readHealthEraseCount, readScoreChanges, type SqlDatabase } from '@tothe100/platform-storage'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { useState } from 'react'
@@ -15,7 +15,6 @@ import { openTestDatabase } from './sync/testDatabase'
 // Saved health readings in the score and its stored days (2h; scoring spec 6.5). Monday 30 November 2026, 15:00.
 const today = '2026-11-30'
 const yesterday = addDays(today, -1)
-const now = new Date(2026, 10, 30, 15, 0)
 const noonOf = (day: number) => new Date(2026, 10, day, 12, 0).toISOString()
 
 const reading = (change: Partial<StoredHealthReading> = {}): StoredHealthReading => ({
@@ -49,9 +48,10 @@ const settle = async () => {
   for (let tick = 0; tick < 12; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 }
 
-const start = async (first: SavedReadingsContextValue) => {
+const start = async (first: SavedReadingsContextValue, day = today) => {
+  const at = new Date(`${day}T15:00:00`)
   const { store, Providers } = setUpCheckIn({
-    now,
+    now: at,
     onboarding: {
       profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
       tobacco: { ...emptyTobacco, status: 'never' },
@@ -61,9 +61,10 @@ const start = async (first: SavedReadingsContextValue) => {
     readHealthEraseCount: () => readHealthEraseCount(db),
   })
   store.scoreSnapshots = createScoreSnapshotStore(createScoreSnapshotRepository(db), {
-    now: () => now,
+    now: () => at,
     newId: () => `s-${(ids += 1)}`,
     noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
+    scoreChanges: { read: () => readScoreChanges(db), keepStored: (seen) => keepStoredScoreChanges(db, seen), clear: (seen) => clearScoreChanges(db, seen) },
   })
   const App = () => {
     const [saved, set] = useState(first)
@@ -79,6 +80,11 @@ const start = async (first: SavedReadingsContextValue) => {
   const view = await render(<App />)
   await settle()
   return view
+}
+
+// The app opened on these days, so they have a row (one without stays empty, RF-223).
+const openOn = async (saved: SavedReadingsContextValue, ...days: string[]) => {
+  for (const day of days) await (await start(saved, day)).unmount()
 }
 
 const change = async (saved: SavedReadingsContextValue) => {
@@ -98,6 +104,7 @@ beforeEach(async () => {
 })
 
 it('a reading saved today with an earlier date counts today, and no earlier day, also after a restart', async () => {
+  await openOn(ready([]), yesterday)
   const view = await start(ready([]))
   expect(await healthNumbersOn(today)).toBeNull()
   await change(ready([reading()]))
@@ -111,6 +118,7 @@ it('a reading saved today with an earlier date counts today, and no earlier day,
 it('a "No" saved today takes the area away today; yesterday keeps it, also after a restart', async () => {
   const yes = reading({ savedAt: noonOf(21) })
   const no = reading({ id: 'newer', measuredOn: '2026-11-28', inTargetRange: 'no' })
+  await openOn(ready([yes]), yesterday)
   const view = await start(ready([yes]))
   await change(ready([yes, no]))
   expect(isMeasuredNow()).toBe(false)
@@ -121,8 +129,11 @@ it('a "No" saved today takes the area away today; yesterday keeps it, also after
 })
 
 it('one from another phone that arrives late counts from the day it was saved there', async () => {
+  await openOn(ready([]), '2026-11-27', '2026-11-28', yesterday)
   await start(ready([]))
-  await change(ready([reading({ savedAt: noonOf(28) })]))
+  // Storage lists it when it is pulled.
+  await addScoreChange(db, { kind: 'readingArrived', day: '2026-11-28' })
+  await change(ready([reading({ savedAt: noonOf(28) })], { scoreChanges: await readScoreChanges(db) }))
   expect(await healthNumbersOn('2026-11-27')).toBeNull()
   expect(await healthNumbersOn('2026-11-28')).toBe(1)
   expect(await healthNumbersOn(yesterday)).toBe(1)
@@ -130,6 +141,7 @@ it('one from another phone that arrives late counts from the day it was saved th
 
 it('blood sugar left out today: today changes, yesterday stays', async () => {
   const sugar = reading({ marker: 'hba1c', savedAt: noonOf(21) })
+  await openOn(ready([sugar]), yesterday)
   const view = await start(ready([sugar]))
   expect(await healthNumbersOn(today)).toBe(1)
   await change(ready([sugar], { bloodSugarLeftOut: true }))
@@ -147,9 +159,10 @@ it('no number while the readings load', async () => {
 })
 
 it('readings that could not be read: the other areas still show, nothing is stored until they are read', async () => {
+  await openOn(ready([]), yesterday)
   await start(unread('error'))
   expect(latest?.score.status).toBe('ready')
-  expect([await healthNumbersOn(yesterday), await healthNumbersOn(today)]).toEqual(['no row', 'no row'])
+  expect([await healthNumbersOn(yesterday), await healthNumbersOn(today)]).toEqual([null, 'no row'])
   await change(ready([reading({ savedAt: noonOf(21) })]))
   expect([await healthNumbersOn(yesterday), await healthNumbersOn(today)]).toEqual([1, 1])
 })

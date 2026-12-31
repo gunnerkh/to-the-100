@@ -30,7 +30,7 @@ export const useAreaItemTexts = (): ((item: AreaItem) => AreaItemTexts) => {
       } as const
       return {
         area: t(pillarLabelKeys[item.pillar]),
-        line: 'expiredOn' in line ? t('pillar.detail.gapExpired', { monthYear: monthYear(line.expiredOn, language, localeFor(language, services.region)) }) : t(line.key),
+        line: 'expiredOn' in line ? t('pillar.detail.gapExpired', { monthYear: monthYear(line.expiredOn, localeFor(language, services.region)) }) : t(line.key),
         buttonLabel: t(buttonKeys[link?.to ?? 'addQuestion']),
         link,
       }

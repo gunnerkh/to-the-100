@@ -99,7 +99,7 @@ apps/e2e/
       snap-open.yaml             Home "Snap or say a meal" to the Snap or say screen
       snap-say.yaml              On "Say it": types TRANSCRIPT (ASCII only), Continue, waits for confirm, failed or limit
       snap-pick-gallery-photo.yaml  Take a photo, camera-off view, Choose from gallery, picks a photo in the system picker
-      snap-counted-read.yaml     One counted voice read ("Walked for 40 minutes"), closed; checks no count is shown
+      snap-counted-read.yaml     One counted voice read ("Lentil soup"), closed; checks no count is shown
       weeklyreview-seed.yaml     fresh install, then the review-day seed (tothe100://debug/seed-home?scenario=reviewDay)
       weeklyreview-open.yaml     Home review card to the review screen it opens on
       weeklyreview-to-other-days.yaml  Step 1, typical day, Skip on each question, to "Fill in other days"
@@ -271,7 +271,7 @@ reset to it, since the live row is the scoring base.
 | `trendUp` | Onboarding with 4 areas **moved 10 days back**, score consent given, a review day from today's weekday (below), sleep and food on each of the last 37 days, and **the last review day's score row 3 points under today's score** | "3 higher than last week", no "See why" |
 | `trendDown` | The same, with the row 2 points over today's score | "2 lower than last week" and "See why" |
 | `trendDownAreas` | The same as `trendUp`, but the row is today's areas with Food 0.89 (today 0.78), Family and friends 1 (today 0.75) and Sleep 0.97 (today 1), its score worked out by core-scoring (`combinePillars`) from those fractions, 97 against 91 on the steady data | "6 lower than last week" and "See why"; Why your score moved shows "Family and friends · 4 lower" then "Food · 3 lower" (Sleep moved under half a point: no line) |
-| `trendWaiting` | The same onboarding and review day, with the `sixAreas` check-ins only (the review day has no number, so no row). **Fresh install only, phone-only (not signed in) and with no Health data:** after another trend scenario the review day keeps that one's row and check-ins, so the seed stops with `debug.seed.state.error`; Health data or a server pull arriving after the seed could still give the review day a number, and the app's backfill would then write its row (a trend line, not the waiting line) | "First comparison after your review on Saturday/Sunday/Monday" |
+| `trendWaiting` | The same onboarding and review day, with the `sixAreas` check-ins only (the review day has no number, so no row). **Fresh install only, phone-only (not signed in) and with no Health data:** after another trend scenario the review day keeps that one's row and check-ins, so the seed stops with `debug.seed.state.error`; a server pull arriving after the seed could still bring a row for the review day (a trend line, not the waiting line). Health data can't: the app never writes a row for a past day that has none | "First comparison after your review on Saturday/Sunday/Monday" |
 | `trendOldConfig` | The same as `trendUp`, with the row stored under config `seed-old-config`, 30 points away from today | "Same as last week" (the day is recalculated in memory; the old number never shows) |
 | `reviewDayTrendDown` | `trendDown` on the review day: review day Sunday and **the app's clock moved forward to the next Sunday** (as `reviewDay`); onboarding with 4 areas moved to **10 days before that Sunday** (the first review was the Sunday a week back, so this one is not the first); sleep and food on each of the last 37 days; **the score row for the Sunday a week back** 2 points over today's score | Home: "2 lower than last week", "See why" and the review card. Weekly review step 1: "2 lower than last week" and "See why" (to Why your score moved); no "Fill in other days" first (every day of the week has a check-in) |
 | `reviewDayAreaAdded` | The same, with a mood tap (4 of 5) on each of the 37 days too (Mood is a 7th area), and the row a week back is today's other 6 areas without Mood, its score worked out by core-scoring (91; today 89) | Home: "2 lower than last week", 7 of 11 areas. Step 1: "2 lower than last week" and "See why", which opens How your score works at What changed this week (row 8: an area added) |
@@ -291,7 +291,7 @@ score with the daily score row of the last review day (RF-23). The clock is **no
 day once, when it loads); the scenario picks the review day from today's real weekday so the last one is 2 to 6 days
 back, never today (Home would offer the review) or yesterday (the app rescores yesterday on every load, which would
 replace the seeded row): Monday gives Saturday, Tuesday to Friday give Sunday, Saturday and Sunday give Monday. It
-works out today's score the way the app's backfill does (`scoreForDay`, from the stored check-ins and the seeded
+works out today's score the way the app scores a past day (`scoreForDay`, from the stored check-ins and the seeded
 answers), with the live sources Home scores from (the check-in's `scoringSources()`: the quit plan, the tobacco row,
 the weekly answers and the Health report), then writes the review day's row through the app's snapshot store (not
 SQL). So Health data or weekly answers already on the device count on both sides, and the exact "3 higher" holds; a
@@ -333,7 +333,7 @@ The same development build with `EXPO_PUBLIC_E2E_SEED=1` is needed (below). Try 
 lower", on line 2, never split; AZ "Ailə və dostlar · " then "4 bal az") and `trendWaiting` (first, or after deleting
 the app and finishing onboarding again: the seed never removes data, so after another trend seed the review day still
 has a row and `trendWaiting` stops with its error rather than show "6 lower than last week"; and on a phone-only install
-with no Health data, since Health or a server pull arriving later could give the review day a number): the waiting line is the longest status line (AZ on a Saturday or Sunday run: "İlk müqayisə bazar
+with no Health data; a server pull arriving later could still bring a row for the review day): the waiting line is the longest status line (AZ on a Saturday or Sunday run: "İlk müqayisə bazar
 ertəsi, icmaldan sonra") and the down state adds "See why" ("Səbəbinə baxın") under the card. Record the result in the PR (PR checklist, "Large text").
 
 The code is `apps/mobile/src/debugSeed.ts` and `src/app/debug/seed-home.tsx`. Onboarding must be finished first
@@ -509,9 +509,9 @@ Ten flows (tag `snap`), written against Sulaman's screens from PR #58 and the fa
 |---|---|
 | Any photo | Your meal: Food `item.0` Bread (Not sure, not in a food group), `item.1` Lentil soup (Beans or soy · Vegetables), `item.2` Salad with olive oil (Vegetables · Healthy oils); Drinks `item.3` Cola (Sugary drinks). Sauce (0.2) is below the drop threshold and never shown |
 | "Lentil soup, bread and a salad" | What you told us: the same three foods, Bread first |
-| "Two beers with friends" | `item.0` Beer × 2, Not sure (size not said), "330 ml each · about 2.6 drinks"; `item.1` With friends |
-| "Walked for 40 minutes" | `item.0` Walk, 40 minutes |
-| "Salat dostlarla" (AZ) | Çörək (Not sure), Mərci şorbası, Zeytun yağlı salat; Dostlarla |
+| "Two beers with friends" | `item.0` Beer × 2, Not sure (size not said), "330 ml each · about 2.6 drinks"; With friends is left out (`snap.confirm.leftOut`) |
+| "Walked for 40 minutes" | No list: `snap.failed.state.leftOut` (counted). Until step 3c |
+| "Salat dostlarla" (AZ) | Çörək (Not sure), Mərci şorbası, Zeytun yağlı salat; Dostlarla is left out |
 | Words with nothing it knows ("Hello there") | Not found, shown as "Didn't catch that" (not counted) |
 
 "Two beers" is **about 2.6 drinks in English**, not "about 2": the English default is a 330 ml can (snap-confirm 5.2 and test case 8). In Azerbaijani the default is 0,5 l, so "iki pivə" would be "hər biri 500 ml · təxminən 4 içki". Changing the English size to 500 ml gives "about 4" (39.5 g), which `snap-voice-drinks.yaml` checks in the editor, on the chip, and as "From your logs: about 4 drinks" with "3 or more" on the check-in.

@@ -18,6 +18,7 @@ export {
 } from './accountBinding'
 export type { AccountBindingResult, SyncedSignInMethod } from './accountBinding'
 export type { SyncStateRepository } from './syncStateRepository'
+export { firstFullPullKey } from './firstFullPull'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
 export { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
 export type { FoodDayRepository, SaveFoodDayOptions } from './foodDayRepository'
@@ -53,8 +54,18 @@ export {
 } from './healthErase'
 export { lastAppOpenDayKey, readLastAppOpenDay, storeLastAppOpenDay } from './appOpenMark'
 export { isScoreNumberGone, noteScoreNumber } from './scoreNumberGoneMark'
-export { clearHealthEmptyLoads, healthEmptyLoadsKey, readHealthEmptyLoads, recordHealthEmptyLoad } from './healthEmptyLoads'
-export type { HealthEmptyLoads } from './healthEmptyLoads'
+export { scoreChangesKey } from './consts/scoreChangesKey'
+export {
+  addScoreChange,
+  clearScoreChanges,
+  isChangeOnDay,
+  isDeletionOnDay,
+  keepStoredScoreChanges,
+  readScoreChanges,
+  scoreChangeKinds,
+  unreadableChangesDay,
+} from './scoreChanges'
+export type { ScoreChange, ScoreChangeKind } from './scoreChanges'
 export { noteScoringAnswers, scoringAnswerNames } from './scoringAnswers'
 export type { NoteScoringAnswersOptions, ScoringAnswerChanges, ScoringAnswerName, ScoringAnswerValues } from './scoringAnswers'
 export { scoringAnswersKey } from './scoringAnswersKey'
@@ -129,12 +140,17 @@ export {
 } from './scoreSnapshotRepository'
 export type {
   PillarFractions,
+  RemoveScoreSnapshotOptions,
+  RemoveScoreSnapshotOutcome,
+  SaveScoreSnapshotOptions,
   SaveScoreSnapshotOutcome,
   ScoreSnapshotInput,
   ScoreSnapshotPillar,
   ScoreSnapshotRecord,
   ScoreSnapshotRepository,
   ScoreSnapshotRowSyncRecord,
+  ShownScoreOptions,
+  ShownScoreOutcome,
 } from './scoreSnapshotRepository'
 export { drinkingSetupQuestions, reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupAnswerValues, setupQuestions } from './setupAnswersKeys'
 export type { DrinkingSetupQuestionId, SetupQuestionId } from './setupAnswersKeys'

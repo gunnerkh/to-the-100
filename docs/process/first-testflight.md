@@ -20,7 +20,7 @@ Nothing secret goes into the repo. Signing keys (Apple distribution certificate 
 
 ## 2. App Store Connect (founder)
 
-1. Certificates, Identifiers & Profiles: nothing to do by hand. The first `eas build` registers the bundle ID and turns on the HealthKit capability from the app config.
+1. Certificates, Identifiers & Profiles, Identifiers, **+**, App IDs, App: register the company ID (`APP_BUNDLE_ID` in `eas.json`, without `.dev`) and turn on HealthKit. The app in step 2 needs it, and its Apple ID is needed before the first store build (section 4). A team build registers only the ID that ends in `.dev`.
 2. My Apps, **+ New App**: iOS, a working name (the store name can change later), primary language English (U.K.) or (U.S.), the bundle ID from step 1, SKU (any internal code).
 3. Users and Access: add each tester as a user (role "Developer" or "Marketing" is enough). Internal testers must be App Store Connect users; up to 100.
 4. Users and Access, Integrations, App Store Connect API: create the key with role App Manager. Download the `.p8` once.
@@ -48,6 +48,8 @@ eas init                      # links the EAS project; commit the projectId it w
 pnpm --filter @tothe100/mobile release:check
 ```
 
+Every EAS build uses committed code only (`cli.requireCommit` in `eas.json`), team builds too. Never set `EAS_NO_VCS`: it turns this off. If `eas` says there are changes, don't let it commit them. `expo start` changes `apps/mobile/tsconfig.json` and removes `apps/mobile/expo-env.d.ts`: put those two back with `git restore`, or use a clean checkout. Any other change goes through a PR first.
+
 Each team build, until the agreement texts are 1.0 (from `apps/mobile`, on an up-to-date `main`):
 
 ```sh
@@ -58,23 +60,46 @@ eas build --platform android --profile team                   # an APK
 
 Open the install link from the EAS build page on the phone. An iPhone registered later needs a new build. The app ID ends in `.dev`, as in a development build, so the two replace each other on a phone, and the later store app installs next to it as a separate app: nothing moves over. **Give these builds to the team only.** The "yes" a person gives in them is a test and doesn't count as consent.
 
-Each store build, once every agreement text is 1.0. Three addresses must be EAS environment variables first, or the build refuses: `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL` and `EXPO_PUBLIC_TERMS_URL` (real ones, the pages with `https://` and `{language}`, for example `?lang={language}` when one page has all languages; see `apps/mobile/.env.example`). Before the first one, a person also checks the pages ([rulings 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec)).
+Each store build, once every agreement text is 1.0 and a native speaker has reviewed Azerbaijani and Japanese (`localeInfo` in `packages/core-i18n`; the build refuses before that). Three addresses must be EAS environment variables first, or the build refuses: `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL` and `EXPO_PUBLIC_TERMS_URL` (real ones, the pages with `https://` and `{language}`, for example `?lang={language}` when one page has all languages; see `apps/mobile/.env.example`). Before the first one, a person also checks the pages ([rulings 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec)).
+
+**Build only from a tag on `main`:**
+
+1. Choose a commit on `main`. In a clean checkout of it, at the root of the repository (not in `apps/mobile`), run `pnpm install --frozen-lockfile` and the full local check: `CI=true TURBO_TELEMETRY_DISABLED=1 pnpm -s turbo run lint typecheck test --force`. On GitHub, every CI job must be green on the same commit. A cancelled job doesn't count: run it again.
+2. Tag that commit, push the tag and check it out (the commands below). `git status --short` must print nothing.
+3. Make the builds. Before you submit one, check that its EAS build page shows that commit, and copy the build ID from that page: `eas submit` gets this ID, never `--latest`, which could take another build.
+4. After the builds, write the tag, the full commit, the local result line and the link to the GitHub run in `docs/process/status.md`, by PR from another checkout. A changed file before the build would stop it.
+
+```sh
+git fetch origin
+git merge-base --is-ancestor <commit> origin/main && echo "on main"   # go on only if it prints "on main"
+```
+
+```sh
+git tag -a store-<version>-<number> <commit> -m "Store build"         # for example store-0.1.0-1
+git push origin store-<version>-<number>
+git checkout store-<version>-<number>
+git status --short                                                    # must print nothing
+```
+
+**Before the first iOS submit:** put the app's Apple ID (a number: App Store Connect, App Information) in `eas.json` as `submit.production.ios.ascAppId`, by PR, before you choose the commit to tag. Without it `eas submit` looks for the app by the local ID, or makes a new one with it.
+
+Then, from `apps/mobile`:
 
 ```sh
 eas build --platform ios --profile production
-eas submit --platform ios --profile production --latest       # first time: asks for the API key and stores it
+eas submit --platform ios --profile production --id <build ID> # first time: asks for the API key and stores it
 eas build --platform android --profile production
 ```
 
 **Android, first build only:** Google does not accept the first upload through the API. Download the `.aab` from the EAS build page and upload it by hand in Play Console, Internal testing, Create new release. From the second build on:
 
 ```sh
-eas submit --platform android --profile production --latest   # goes to the internal track as a draft
+eas submit --platform android --profile production --id <build ID>   # goes to the internal track as a draft
 ```
 
 Then in Play Console, open the draft release and roll it out to internal testing. The production profile raises the build number by itself (`autoIncrement`, numbers kept on EAS); raise `version` in `app.config.ts` only for a new marketing version.
 
-Every EAS build runs the release-safety check after install (`eas-build-post-install`) and stops if it fails. `app.config.ts` also stops any EAS build whose `APP_BUNDLE_ID` is missing, the placeholder or not neutral.
+Every EAS build runs the release-safety check after install (`eas-build-post-install`) and stops if it fails. `app.config.ts` also stops any EAS build whose `APP_BUNDLE_ID` is missing, the placeholder or not neutral, and any local build (no `APP_VARIANT`) whose ID doesn't contain `tothe100`.
 
 The `preview` profile makes an internal APK (Android) or ad hoc build (iOS, needs each iPhone registered with `eas device:create`). It needs the 1.0 agreement texts too, because it may reach people outside the team.
 

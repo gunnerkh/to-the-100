@@ -157,6 +157,8 @@ export type CheckInRecord = CheckInAnswers & {
   // Local only: when Done was tapped with at least one answer. Cleared when every answer is cleared.
   doneAt: string | null
   updatedAt: string
+  // Local only: the person removed the times this night had, here or on another phone. Only there when true.
+  sleepCleared?: true
 }
 
 // Sync (platform-sync contracts, kept structurally the same here: platform packages do not import each other).

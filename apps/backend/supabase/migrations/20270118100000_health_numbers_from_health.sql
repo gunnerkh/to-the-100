@@ -18,7 +18,7 @@
 -- date_set_on (RF-238) stays as it is: an imported reading leaves it empty, its day comes from measured_at. The two
 -- reading_day triggers fire before those of tombstones and look only at measured_on and date_set_on.
 -- The server goes live before the phone part. An app without it skips 'health' rows when it downloads them.
--- pgTAP: 52_health_numbers_from_health. Rollback: supabase/rollbacks/20270118100000_health_numbers_from_health.down.sql
+-- pgTAP: 53_health_numbers_from_health. Rollback: supabase/rollbacks/20270118100000_health_numbers_from_health.down.sql
 
 alter table public.health_numbers
   add column measured_at timestamptz,

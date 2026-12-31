@@ -299,6 +299,10 @@ No objection to a new label: "not added yet" is untrue here. My wording for Hali
 - The label never gives the reading, the number of drinks or the answer about the doctor's target.
 - **The same mistake is visible on the area's own page:** it says "Not added yet" for every area that isn't measured and isn't building. In the first case it should say "Saved, not measured right now". Signed. Change both together.
 - A different wording from Halimat comes back to me. AZ and JA come to me for a meaning check.
+- **Fourth case, added 31 December 2026 (Dr. Fatima), for team builds:** Health numbers isn't measured, blood sugar is left out of the score, and a blood sugar reading from the last 12 months is saved, whatever the answer. Home and the area's page then use the same two texts as in the first row, because "Not added yet" isn't true. English, AZ and JA stay as they are.
+  - "Not counted yet. Areas you haven't added don't lower your score." is left out here.
+  - The next step card, "Left out of your score" in the blood sugar row and the list of areas to add don't change.
+  - The two texts never say that the reading is blood sugar, or why it doesn't count. Without such a reading (deleted, or older than 12 months) and with nothing else saved that fits the first row, "Not added yet" stays.
 
 ### 5.9 AZ and JA of rows 91 to 110: meaning check (26 Dec)
 

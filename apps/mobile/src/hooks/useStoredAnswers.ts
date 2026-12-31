@@ -145,13 +145,16 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
     [readAgain, show],
   )
 
-  // After everything that is being saved.
-  const reload = useCallback((): Promise<void> => {
-    const next = localWrites.current.then(async () => {
-      if (storeRef.current) await readAgain(storeRef.current)
-    })
-    localWrites.current = next.catch(() => undefined)
-    return localWrites.current
+  // After everything that is being saved. Resolves false when the answers could not be read: the old ones then stay.
+  const reload = useCallback((): Promise<boolean> => {
+    const next = localWrites.current
+      .then(async () => {
+        if (storeRef.current) await readAgain(storeRef.current)
+        return true
+      })
+      .catch(() => false)
+    localWrites.current = next.then(() => undefined)
+    return next
   }, [readAgain])
 
   const eraseCountNow = useCallback(() => eraseCount.current, [])
