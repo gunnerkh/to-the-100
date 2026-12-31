@@ -1360,9 +1360,9 @@ Coverage: setting the quit date, day 1, the daily Smoke-free or Vape-free card, 
 | 3 | "Stop the quit plan", "Yes, keep my quit date" | The window stays, with the same one line. The plan still runs | |
 | 4 | "Yes, keep my quit date" again, with TalkBack | The line is read again, once for each tap | |
 | 5 | "Keep my plan", open the window again | The line isn't there | |
-| 6 | "No, not right now" | "Quit plan stopped." (`stop.toast`), and the plan closes. No line about health information | |
-| 7 | Force-stop the app, open it, then turn health information on in Me | No plan runs, no quit date, and no Smoke-free question in the check-in. The date from step 1 is nowhere | |
-| 8 | Steps 1 and 3 at 200%, in all three languages | The whole line can be read, no word breaks inside, and every button can be reached | |
+| 6 | "Keep my plan". Then steps 1 and 3 again at 200%, in all three languages. The plan still runs, so nothing has to be set up again | The whole line can be read, no word breaks inside, and every button can be reached | |
+| 7 | "Keep my plan", back to normal text. "Stop the quit plan", "No, not right now" | "Quit plan stopped." (`stop.toast`), and the plan closes. No line about health information | |
+| 8 | Force-stop the app, open it, then turn health information on in Me | No plan runs, no quit date, and no Smoke-free question in the check-in. The date from step 1 is nowhere | |
 
 #### MT-QP-08 · A plan whose year has passed while health information is off · **P1**
 
@@ -1374,7 +1374,7 @@ Coverage: setting the quit date, day 1, the daily Smoke-free or Vape-free card, 
 |---|---|---|---|
 | 1 | Open the plan | It is still there, with its quit date and a day number over 365. No message | |
 | 2 | Close it. Turn health information on in Me, then open Smoke-free from Home | The plan has ended by itself: no "Your quit plan" and no message or toast. Me → Profile says "I used to" | |
-| 3 | Start again from the preconditions. Open the plan, "Stop the quit plan", "No, not right now" | "Quit plan stopped." It works with health information off | |
+| 3 | Fresh install (section 0.7), because the answer is now "I used to" and no new plan can start. Set up the preconditions again from the clock's present day. Open the plan, "Stop the quit plan", "No, not right now" | "Quit plan stopped." It works with health information off | |
 | 4 | Turn health information on and open Smoke-free | No plan and no quit date. Me → Profile says "Yes", not "I used to" | |
 
 ---
@@ -2909,9 +2909,9 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 | 2 | A: "Tomorrow", "Save new date" | The line in place: "That wasn't saved, because health information is off." (`common.notSaved.healthOff`). The old quit date stays | |
 | 3 | A: Back, "Stop the quit plan", "No, not right now". Then turn health information on again on B and wait for the sync | "Quit plan stopped." on A. After the "on" neither phone has a plan | |
 | 4 | Both with health information on. A: Me → Profile → Tobacco or nicotine, change an answer, don't save. B: turn health information off. Wait for the sync | A goes back to Profile without a message, because nothing was saved. The tobacco row is gone. After turning it on again the old answer is there on both | |
-| 5 | Start again with a plan. A: open "Change quit date". B: Me → "Your country", choose another country, and close the agreement with ✕. Wait for the sync. A: choose a day, "Save new date" | "That wasn't saved. Answer the health agreement first." (`common.notSaved.agreementNeeded`). Nothing changes | |
-| 6 | Agree on B, wait for the sync. A: tap "Save new date" after choosing the day again | "Quit date changed." The same date on both. It was never saved by itself before this tap | |
-| 7 | In the state "Update the app" (MT-BE-10 step 2): open the plan with `tothe100://quit-plan` and save another date, then stop the plan with "No, not right now" | The date: "That wasn't saved. Update the app first, then answer the health agreement." (`common.notSaved.updateFirst`). Stopping works | |
+| 5 | Both with health information on. A: start a new plan with "Today" and wait for the sync, then open "Change quit date". B: Me → "Your country", choose another country, and close the agreement with ✕. Wait for the sync. A: "Tomorrow", "Save new date" | "That wasn't saved. Answer the health agreement first." (`common.notSaved.agreementNeeded`). Nothing changes | |
+| 6 | Agree on B, wait for the sync. A: "Tomorrow" again, "Save new date" | "Quit date changed." The same date on both. It was never saved by itself before this tap | |
+| 7 | On one phone with the preconditions of MT-BE-10 and a new plan with "Today": do steps 1 and 2 of MT-BE-10. Open the plan with `tothe100://quit-plan`, "Change quit date", "Tomorrow", "Save new date". Then Back, "Stop the quit plan", "Stop the plan" (on the quit date itself the window doesn't ask "Are you smoke-free now?") | The date: "That wasn't saved. Update the app first, then answer the health agreement." (`common.notSaved.updateFirst`). Then "Quit plan stopped." | |
 
 By unit test, not by hand: a "no" that arrives between the tap and the save. A page that closes by itself then shows the reason in a toast for 10 seconds; the moment is too short to hit by hand.
 
