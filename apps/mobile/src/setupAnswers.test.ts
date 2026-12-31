@@ -93,6 +93,52 @@ describe('hasLowWeight (compliance 6.3)', () => {
   })
 })
 
+// RF-277: a weight dated after today never counts as the newest (Dr. Fatima).
+describe('hasLowWeight with a weight of a day that has not come yet', () => {
+  const now = new Date(2026, 11, 26, 15, 0)
+  const later = '2027-03-01'
+  const withWeight = (weightKg: number | null): OnboardingAnswers => ({ ...answers, profile: { ...answers.profile, weightKg } })
+  const isLow = (weightKg: number | null, given: Partial<Parameters<typeof hasLowWeight>[1]>) => hasLowWeight(withWeight(weightKg), { periodic: [], healthWeights: [], setupDay, now, ...given })
+
+  it('from the health app or typed: the real lower weight counts', () => {
+    const real = { day: '2026-12-26', kg: 48 }
+    expect(isLow(68, { healthWeights: [{ day: later, kg: 80 }, real] })).toBe(true)
+    expect(isLow(68, { periodic: [typed('weight', later, 80)], healthWeights: [real] })).toBe(true)
+    expect(isLow(48, { healthWeights: [{ day: later, kg: 80 }] })).toBe(true)
+  })
+
+  it('from setup, finished while the clock was ahead: the real lower weight counts', () => {
+    expect(isLow(80, { setupDay: later, healthWeights: [{ day: '2026-12-26', kg: 48 }] })).toBe(true)
+  })
+
+  // Another phone, or this one before a flight, may be a day ahead: tomorrow's can only switch the protection on.
+  describe.each<[string, (day: string, kg: number) => [number | null, Partial<Parameters<typeof hasLowWeight>[1]>]]>([
+    ['the health app', (day, kg) => [null, { healthWeights: [{ day, kg }] }]],
+    ['a typed weight', (day, kg) => [null, { periodic: [typed('weight', day, kg)] }]],
+    ['setup', (day, kg) => [kg, { setupDay: day }]],
+  ])('dated tomorrow, from %s', (_name, given) => {
+    const today = '2026-12-26'
+    const isLowWith = (day: string, kg: number, todayKg: number) => {
+      const [setupKg, sources] = given(day, kg)
+      return [
+        isLow(setupKg, { ...sources, healthWeights: [...(sources.healthWeights ?? []), { day: today, kg: todayKg }] }),
+        isLow(setupKg, { ...sources, periodic: [...(sources.periodic ?? []), typed('weight', today, todayKg)] }),
+      ]
+    }
+
+    it('low, and today normal: on', () => expect(isLowWith('2026-12-27', 48, 68)).toEqual([true, true]))
+    it('normal, and today low: on', () => expect(isLowWith('2026-12-27', 68, 48)).toEqual([true, true]))
+    it('both normal: off', () => expect(isLowWith('2026-12-27', 68, 68)).toEqual([false, false]))
+    it("low in two days, and today normal: it doesn't count", () => expect(isLowWith('2026-12-28', 48, 68)).toEqual([false, false]))
+  })
+
+  it('is used only when no other weight is known', () => {
+    expect(isLow(null, { healthWeights: [{ day: later, kg: 48 }] })).toBe(true)
+    expect(isLow(48, { setupDay: later })).toBe(true)
+    expect(isLow(68, { healthWeights: [{ day: later, kg: 48 }] })).toBe(false)
+  })
+})
+
 describe('expiredBetween', () => {
   const between = (from: string, to: string, periodic: ReturnType<typeof typed>[] = []) => expiredBetween(answers, { periodic, healthWeights: [], setupDay, from, to })
 

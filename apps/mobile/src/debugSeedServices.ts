@@ -1,11 +1,11 @@
-import type { HealthWeight } from '@tothe100/platform-storage'
+import type { HealthWeight, HealthNumbersRepository } from '@tothe100/platform-storage'
 import { randomUUID } from 'expo-crypto'
 import { SQLiteStorage } from 'expo-sqlite/kv-store'
-import { appSeedFlags } from './debugSeed'
+import { appSeedFlags, type SeedReading } from './debugSeed'
 import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
 import { openOnboardingRepository } from './healthConsent'
 import type { ProfileAnswers } from './onboardingAnswers'
-import { openAppDatabase, openAppSync } from './onboardingServices'
+import { appReadingChanges, openAppDatabase, openAppSync } from './onboardingServices'
 
 // The app's side of the dev seed (debugSeed.ts): the dev clock, backdating onboarding and the synced profile. Development builds with
 // EXPO_PUBLIC_E2E_SEED=1 only: the root layout applies the clock through `withAppDevClock`, which leaves a release
@@ -73,4 +73,51 @@ export const saveAppSeedHealthWeights = async (weights: readonly HealthWeight[],
       { today, arePastDaysSaved: false, updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: sync.deviceId },
     )
   }
+}
+
+// Marks the readings the seed wrote, so opening another link takes only those away.
+const seedReadingIdStart = '5eed0000'
+const newSeedReadingId = () => `${seedReadingIdStart}${randomUUID().slice(seedReadingIdStart.length)}`
+
+type SeedStamp = () => { updatedAt: string; newId: () => string; deviceId: string }
+
+/**
+ * Takes the seed's earlier readings away on every phone, and never as "deleted here": the same time is written again. One
+ * from the health app goes as if it was gone there, by a read of that moment only. One without its numbers here goes only on
+ * this phone: the server may not know it.
+ */
+const removeSeedReadings = async (healthNumbers: HealthNumbersRepository, stamp: SeedStamp) => {
+  const isSeeded = ({ id }: { id: string }) => id.startsWith(seedReadingIdStart)
+  for (const { id } of (await healthNumbers.listReadings()).filter(isSeeded)) await healthNumbers.deleteReading(id, stamp())
+  const imported = (await healthNumbers.listImportedReadings()).filter(isSeeded)
+  for (const { measuredAt } of imported.filter(({ numbers }) => numbers)) {
+    await healthNumbers.settleImported({ readings: [], from: measuredAt, to: measuredAt, isAllowed: true }, stamp())
+  }
+  await healthNumbers.removeRecords(imported.filter(({ numbers }) => !numbers).map(({ id }) => id))
+}
+
+/**
+ * Writes a scenario's blood pressures, oldest first, through the app's own repository: an import of one reading each and the
+ * answer, or a row as sync brings it from another phone. It never reads the health app. Those of an earlier link go first.
+ */
+export const saveAppSeedReadings = async (seeded: readonly SeedReading[]): Promise<void> => {
+  const { healthNumbers, deviceId } = await openAppSync()
+  const stamp = () => ({ updatedAt: new Date().toISOString(), newId: newSeedReadingId, deviceId })
+  await removeSeedReadings(healthNumbers, stamp)
+  for (const { from, measuredOn, measuredAt, top, bottom, answer } of seeded) {
+    if (from === 'typed') {
+      if (!answer) throw new Error('A typed reading always has an answer')
+      await healthNumbers.insertReading({ numberType: 'blood_pressure', value: top, valueSecondary: bottom, unit: 'mmHg', measuredOn, inTargetRange: answer, source: 'manual' }, stamp())
+    } else if (from === 'otherPhone') {
+      const updatedAt = new Date().toISOString()
+      await healthNumbers.putSyncRecords([
+        { id: newSeedReadingId(), updatedAt, deleted: false, deviceId: null, numberType: 'blood_pressure', value: null, valueSecondary: null, unit: 'mmHg', measuredOn, inTargetRange: answer, source: 'health', savedAt: updatedAt, measuredAt },
+      ])
+    } else {
+      await healthNumbers.settleImported({ readings: [{ measuredAt, measuredOn, systolic: top, diastolic: bottom }], from: measuredAt, to: measuredAt, isAllowed: false }, stamp())
+      const saved = (await healthNumbers.listImportedReadings()).find((reading) => reading.measuredAt === measuredAt)
+      if (answer && saved) await healthNumbers.answerImported(saved.id, answer, stamp())
+    }
+  }
+  appReadingChanges.notify()
 }

@@ -244,6 +244,8 @@ const olderThan = (day: string | null, today: string, days: number): boolean => 
 export type MonthlyDueInput = {
   isFirstReview: boolean
   reviewDay: string
+  // The day the review is opened, on or after the review day. A weight of a later day doesn't count (RF-277).
+  today: string
   language: SupportedLanguage
   periodic: readonly PeriodicAnswerRecord[]
   state: ReviewLocalState
@@ -255,19 +257,21 @@ export type MonthlyDueInput = {
 
 /**
  * Section 6.2: a saved weight from the health app in the smart-scale window, so the review doesn't ask for one. A deleted one
- * isn't in `healthWeights`; without a valid health agreement none is used.
+ * isn't in `healthWeights`; without a valid health agreement none is used. One of a day after today doesn't count (RF-277).
  */
-export const hasSmartScaleFor = (healthWeights: readonly HealthWeight[], reviewDay: string, isHealthOn: boolean): boolean =>
-  isHealthOn && healthWeights.some(({ day }) => daysBetween(day, reviewDay) <= weeklyReviewConfig.smartScaleWindowDays)
+export const hasSmartScaleFor = (
+  healthWeights: readonly HealthWeight[],
+  { reviewDay, today, isHealthOn }: { reviewDay: string; today: string; isHealthOn: boolean },
+): boolean => isHealthOn && healthWeights.some(({ day }) => day <= today && daysBetween(day, reviewDay) <= weeklyReviewConfig.smartScaleWindowDays)
 
 // Section 6: WHO-5 once a calendar month (behind the per-language flag), weight when no smart scale and older than 28 days.
-export const monthlyDueFor = ({ isFirstReview, reviewDay, language, periodic, state, onboardingWeightDay, hasSmartScale }: MonthlyDueInput) => {
+export const monthlyDueFor = ({ isFirstReview, reviewDay, today, language, periodic, state, onboardingWeightDay, hasSmartScale }: MonthlyDueInput) => {
   if (isFirstReview) return { who5: false, weight: false }
   const month = monthOf(reviewDay)
   const who5DoneThisMonth = periodic.some((answer) => answer.answerType === 'who5' && monthOf(answer.answeredOn) === month)
   const who5 = who5Enabled[language] && !who5DoneThisMonth && state.who5SkippedMonth !== month
-  const typedWeightDay = latestOf(periodic, 'weight')?.answeredOn ?? null
-  const latestWeightDay = [typedWeightDay, onboardingWeightDay].filter((day): day is string => day !== null).sort().at(-1) ?? null
+  const typedWeightDays = periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn }) => answeredOn)
+  const latestWeightDay = [...typedWeightDays, onboardingWeightDay].filter((day): day is string => day !== null && day <= today).sort().at(-1) ?? null
   const weight = !hasSmartScale && olderThan(latestWeightDay, reviewDay, weeklyReviewConfig.weightDueAfterDays)
   return { who5, weight }
 }

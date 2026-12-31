@@ -142,7 +142,8 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   opens "Delete my account" at `unknown` when it is true.
 - `createKeyValueDeletionReceiptStore(store)`: the receipt store over a key-value secure store (key
   `deletionReceiptStorageKey`).
-- `createPrivacyDeletionServices`: the two shapes the F15 screens take (`deleteHealthData: () => Promise<void>`,
+- `createPrivacyDeletionServices`: used only by this package's tests; the app has its own in
+  `apps/mobile/src/privacyDeletionServices.ts`. The two shapes the F15 screens take (`deleteHealthData: () => Promise<void>`,
   `deleteAccountOnServer: () => Promise<'deleted' | 'noAccount' | 'offline' | 'unknown'>`; `unknown` only with receipts).
 
 ## Export my data (F15 4)

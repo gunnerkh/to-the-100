@@ -21,8 +21,8 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/app/weekly-review.tsx:28` | Sulaman | TODO(Sulaman): pass onOpenPaywall once the paywall is built. |
 | `apps/mobile/src/areaRoutes.ts:6` | Sulaman | TODO(Sulaman): these are hidden until their screens exist (RF-192). Bring each one back with its screen: |
 | `apps/mobile/src/components/AreaDetailScreen/PointsSection.tsx:112` | Sulaman | TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. |
-| `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:198` | Sulaman | TODO(Sulaman): the target answer sheet (F7 part 2, Q-H3). |
-| `apps/mobile/src/components/AreaDetailScreen/areaFormat.ts:95` | Sulaman | TODO(Sulaman): the 4-week lists for Fitness, Family and friends and Mood (weekly_answers, practice days). |
+| `apps/mobile/src/components/AreaDetailScreen/ReadingRow.tsx:41` | Sulaman | TODO(Sulaman): the target answer sheet for typed readings (F7 part 2, Q-H3). |
+| `apps/mobile/src/components/AreaDetailScreen/areaFormat.ts:101` | Sulaman | TODO(Sulaman): the 4-week lists for Fitness, Family and friends and Mood (weekly_answers, practice days). |
 | `apps/mobile/src/components/CheckInCards/DrinksCard.tsx:27` | Halimat | TODO(Halimat): drink pictures per language (step 3, 3e); until then the sizes are text. |
 | `apps/mobile/src/components/CheckInCards/FoodCard.tsx:26` | Halimat | TODO(Halimat): chip icons and "What counts?" examples. |
 | `apps/mobile/src/components/CheckInCards/SleepCard.tsx:25` | Sulaman | TODO(Sulaman): native time pickers; until then "Change" opens two 15-minute steppers (never a slider). |
@@ -35,7 +35,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/OnboardingSteps/SignInStep.tsx:104` | Hirao, Sulaman | TODO(Hirao, Sulaman): restore an account that already has onboarding answers (status "Still open"). |
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:20` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |
 | `apps/mobile/src/components/SnapScreen/StateViews.tsx:190` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
-| `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:131` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
+| `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:132` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
 | `apps/mobile/src/connectedData.ts:85` | Sulaman | TODO(Sulaman): the day of the saved weight, also an older one, once 2i saves it. |
 | `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
 | `apps/mobile/src/consts/privacy.ts:34` | Sulaman | TODO(Sulaman): both links, once the store entries exist. |

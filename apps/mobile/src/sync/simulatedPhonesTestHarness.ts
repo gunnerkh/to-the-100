@@ -68,7 +68,7 @@ export const step = async <T,>(name: string, work: PromiseLike<T>, deadlineMs = 
   }
 }
 
-const memoryKeyStore = (): SecureKeyValueStore => {
+export const memoryKeyStore = (): SecureKeyValueStore => {
   const items = new Map<string, string>()
   return {
     getItem: async (key) => items.get(key) ?? null,
@@ -86,7 +86,7 @@ export type PhoneClock = { offsetMs: number }
 
 export type Phone = { name: string; client: SupabaseClient; db: SqlDatabase; sync: AppSync; checkIns: CheckInStore; auth: AuthService; clock: PhoneClock; now: () => Date }
 
-const realFetch = nodeFetch as unknown as typeof fetch
+export const realFetch = nodeFetch as unknown as typeof fetch
 
 // One service-role client for the whole file, so no admin client is left behind per call.
 let adminClient: SupabaseClient | undefined
