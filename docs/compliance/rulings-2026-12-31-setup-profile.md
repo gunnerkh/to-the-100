@@ -30,3 +30,24 @@ For the version without the agreement: "You can skip these. They help us set fai
 ## Tests
 
 Each state of the agreement; "yes" and then "no"; a wheelchair answer from the account that survives a "no".
+
+## Answers from a setup whose agreement stopped counting (31 December 2026)
+
+Found by Gunduz in the review of this part: answers could stay on the phone after a "no" from another phone, or when the app closed right after "no". After a later "yes" they would have gone to the account.
+
+**Rule: if the latest answer is "no" while setup isn't finished on this phone, all health answers from this setup are cleared. If the agreement must be asked again, they are kept but not used or sent, until the person answers.**
+
+| State during setup | Health answers from this setup |
+|---|---|
+| "No", on this phone or another | Clear |
+| Never agreed | Clear. There should be none, and there would be no basis to keep them |
+| Must be asked again, or the app must be updated first, after an earlier "yes" | Keep, unused and unsent |
+| Valid "yes" | Keep and use |
+
+- **When:** when setup finishes, and at each app start while setup isn't finished.
+- **Only after the agreement has really been read.** If reading fails: clear nothing, use nothing, check again next time.
+- **Never touched:** what the account already has, birth year, sex, height, the main focus, "Hide my weight numbers", and a check-in already saved as a normal check-in.
+- **After "must be asked again":** a "yes" copies the answers, dated to the day setup finished. A "no" before setup is finished clears them. A "no" after it follows decision 51: what is saved stays, unused, and the person can delete it.
+- **All setup health answers,** not only weight and wheelchair use.
+
+How long answers may be kept while someone hasn't answered is still open with counsel (question L14).
