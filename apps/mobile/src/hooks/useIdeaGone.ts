@@ -9,7 +9,7 @@ export type IdeaGoneOptions = {
   isOffered: boolean
   // Only with another phone on the account (`ideaCanGo`): with one phone nothing goes by itself.
   canGo: boolean
-  // Not while another screen is on top: it moves the focus.
+  // Reads what took its place; focus stays. Not while another screen is on top.
   onGone?: () => void
 }
 

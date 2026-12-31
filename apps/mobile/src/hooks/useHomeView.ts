@@ -8,7 +8,7 @@ import { baselineStartDayFor, homeViewFor, type HomeView } from '../homeState'
 import { canCalculateScore } from '../onboardingFlow'
 import { sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
 import { lastWeeklyScoreFor } from '../scoreTrend'
-import { currentFocusFor } from '../weeklyReview'
+import { currentFocusFor, runningFocusRows } from '../weeklyReview'
 import { historyDayCount, useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
 import { useIsOffline } from './useIsOffline'
@@ -170,7 +170,7 @@ export const useHomeView = (): HomeData => {
     ...view,
     reviewStarted: reviewToday.review?.started ?? false,
     focus: focusViewFor(
-      weekly?.status === 'ready' ? weekly.data.focus : [],
+      weekly?.status === 'ready' ? runningFocusRows(weekly.data, checkInToday) : [],
       checkInToday,
       focusDays?.view?.done ?? 0,
     ),

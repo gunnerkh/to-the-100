@@ -1,9 +1,8 @@
 import type { PillarId, ScoreResult } from '@tothe100/core-scoring'
 import type { FocusInput, FocusRecord } from '@tothe100/platform-storage'
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useEffect, useMemo, useState, type MutableRefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View, type TextInstance } from 'react-native'
-import { focusOn } from '../../accessibilityFocus'
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native'
 import { alcoholCaution, areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
 import { useIdeaGone, useThemeColors, type FocusOffer } from '../../hooks'
 import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, isOfferedIdea, suggestedAreaFor, type FocusChoice, type IdeaFilter, type IdeaOffer } from '../../weeklyReview'
@@ -85,6 +84,7 @@ export const useFocusPicker = ({
   variant,
   countsFrom,
 }: FocusPickerInput): FocusPicker => {
+  const { t } = useTranslation()
   // The score and dismissed areas as they were when the step opened (section 8), but the idea guards follow the
   // offer: if the BMI turns low while the step is open, Body stops being suggested at once (Malik S1, RF-02).
   const [opened] = useState(() => ({ result, dismissed, fallbackPillar, hasActiveQuitPlan }))
@@ -107,6 +107,8 @@ export const useFocusPicker = ({
     isShown: chosenIdeaId(choice, current) === alcoholCaution.freeDayIdeaId,
     isOffered: offer.canOfferAlcoholFreeDay,
     canGo: ideaCanGo,
+    // Focus stays; the question is open again (Halimat).
+    onGone: () => AccessibilityInfo.announceForAccessibility(t('home.focus.pick')),
   })
   const areas = useMemo(() => focusAreasFor(result, areaPickerOrder, hasActiveQuitPlan, filter), [result, hasActiveQuitPlan, filter])
   return {
@@ -153,21 +155,12 @@ export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
   const variant = input.variant ?? 'review'
   const showsKeep =
     !isChange(variant) && canCarryFocusForward(input.current, input.hasActiveQuitPlan, input.offer) && !ideas.some((idea) => idea.id === input.current?.action)
-  const freeDayId = alcoholCaution.freeDayIdeaId
-  const titleRef = useRef<TextInstance>(null)
-  const ideasForRef = useRef<TextInstance>(null)
-  useIdeaGone({
-    isShown: ideas.some((idea) => idea.id === freeDayId) || (showsKeep && input.current?.action === freeDayId),
-    isOffered: input.offer.canOfferAlcoholFreeDay,
-    canGo: input.ideaCanGo ?? false,
-    onGone: () => focusOn(ideasForRef, titleRef),
-  })
   const isTicked = (id: string) => picker.choice.kind === 'idea' && picker.choice.idea.id === id
   const total = ideas.length + (showsKeep ? 1 : 0)
 
   return (
     <>
-      <AppText ref={titleRef} variant="title">
+      <AppText variant="title">
         {t(titleKeys[variant])}
       </AppText>
       {isChange(variant) ? (
@@ -177,7 +170,7 @@ export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
       ) : null}
       {picker.area && ideas.length > 0 ? (
         <>
-          <AppText ref={ideasForRef} variant="secondary">
+          <AppText variant="secondary">
             {t('weeklyReview.focus.ideasFor', { area: t(pillarLabelKeys[picker.area]) })}
           </AppText>
           <View style={styles.list} accessibilityRole="radiogroup">

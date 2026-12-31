@@ -14,7 +14,7 @@ import {
 } from '../focusDays'
 import { canCalculateScore } from '../onboardingFlow'
 import { hasLowWeight } from '../setupAnswers'
-import { heldBackOneOffsFor, type IdeaOffer } from '../weeklyReview'
+import { heldBackOneOffsFor, runningFocusRows, type IdeaOffer } from '../weeklyReview'
 import { useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
 import { useMealLogs } from './useMealLogs'
@@ -105,7 +105,7 @@ export const useFocusOffer = (forWeekStart?: string, { isOpen = true }: FocusOff
   const tobaccoStatus = scored ? (scored.tobacco?.status ?? null) : onboardingTobaccoStatus(answers.tobacco)
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
   const recentDays = focusDays?.recentDays
-  const targetWeekStart = forWeekStart ?? (rows ? focusSlotFor(rows, checkInDay).weekStart : checkInDay)
+  const targetWeekStart = forWeekStart ?? (weekly?.status === 'ready' ? focusSlotFor(runningFocusRows(weekly.data, checkInDay), checkInDay).weekStart : checkInDay)
   const heldBackIdeas = useMemo(
     () => (rows && recentDays ? heldBackOneOffsFor(rows, recentDays, targetWeekStart) : []),
     [rows, recentDays, targetWeekStart],

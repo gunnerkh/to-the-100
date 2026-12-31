@@ -5,7 +5,7 @@ import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View }
 import { largeTextFontScale, spacing } from '../../consts'
 import { focusSlotFor, focusTodayFor } from '../../focusDays'
 import { useActionError, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useRecentFocusDaysLoaded, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
-import { dismissedPillarsFor } from '../../weeklyReview'
+import { dismissedPillarsFor, runningFocusRows } from '../../weeklyReview'
 import { AppText } from '../OnboardingParts'
 import { checkFocusToSave, FocusScreen, type FocusPicker } from './FocusStep'
 import { ReviewFrame } from './ReviewFrame'
@@ -39,8 +39,9 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   // Held-back one-offs (8.1) are read before the ideas show, as the review does.
   const recentLoaded = useRecentFocusDaysLoaded()
   const rows = weekly.data.focus
-  const variant = pickerMode === 'choose' ? 'choose' : focusTodayFor(rows, today).kind === 'startsTomorrow' ? 'changeNext' : 'change'
-  const slot = focusSlotFor(rows, today, variant === 'changeNext')
+  const runningRows = runningFocusRows(weekly.data, today)
+  const variant = pickerMode === 'choose' ? 'choose' : focusTodayFor(runningRows, today).kind === 'startsTomorrow' ? 'changeNext' : 'change'
+  const slot = focusSlotFor(runningRows, today, variant === 'changeNext')
   const offer = useFocusOffer(slot.weekStart)
   const isReady = weekly.status === 'ready' && result !== null && recentLoaded && !offer.isLoadingAlcoholLogs
 

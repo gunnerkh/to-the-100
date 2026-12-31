@@ -1,9 +1,9 @@
 import { currentScoringConfig, type PillarId, type PillarResult } from '@tothe100/core-scoring'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type TextInstance, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { focusOn, type FocusRef, type FocusTarget } from '../../accessibilityFocus'
+import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import {
   areaCardFor,
   areaStateFor,
@@ -24,7 +24,7 @@ import { alcoholCaution, focusIdeaById, focusTargetDays, largeTextFontScale, lev
 import { focusSlotFor } from '../../focusDays'
 import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
-import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
+import { currentFocusFor, isOfferedIdea, runningFocusRows } from '../../weeklyReview'
 import { localeFor } from '../../locale'
 import { monthYear } from '../../monthYear'
 import type { PastReadingsStore } from '../../pastReadings'
@@ -83,9 +83,6 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const [toast, setToast] = useState<string | null>(null)
   const titleRef = useRef<ViewInstance>(null)
   const makeFocusRef = useRef<ViewInstance>(null)
-  const nextStepRef = useRef<TextInstance>(null)
-  // Where focus goes when the "change focus" question closes.
-  const afterQuestionRef = useRef<FocusTarget>(null)
   const actionError = useActionError()
   const isChecking = useRef(false)
   const connectLink = useRef<FocusRef | null>(null)
@@ -140,7 +137,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   // What counts with the score off: no result, so the parts come from the config (4.2).
   const whatCountsParts = pillar ? parts : state === 'scoreOff' ? configParts(pillarId, showWho5) : []
 
-  const focusRows = weekly?.status === 'ready' ? weekly.data.focus : []
+  const focusRows = weekly?.status === 'ready' ? runningFocusRows(weekly.data, today) : []
   const focusRow = currentFocusFor(focusRows, today)
   const focusIdea = focusRow ? focusIdeaById(focusRow.action) : undefined
   const focus: CurrentFocus | null = focusRow
@@ -203,8 +200,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     canGo: offer.ideaCanGo,
     onGone: () => {
       actionError.clear()
-      if (pendingIdea) afterQuestionRef.current = nextStepRef.current
-      else focusOn(nextStepRef, titleRef)
+      // The card changes in place and focus stays, so the new step is read (Halimat).
+      if (step?.kind === 'idea') AccessibilityInfo.announceForAccessibility(t('pillar.detail.makeFocusA11y', { action: t(step.idea.labelKey) }))
+      else if (step?.kind === 'nothing') AccessibilityInfo.announceForAccessibility(t('pillar.detail.nothingToChange'))
     },
   })
 
@@ -235,15 +233,10 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     }
   }
 
-  const askToChange = (idea: FocusIdea) => {
-    afterQuestionRef.current = makeFocusRef.current
-    setPendingIdea(idea)
-  }
-
   const makeFocus = async (idea: FocusIdea) => {
     if (isMeantForOldIdea() || isChecking.current) return
     if (!focus) await saveFocus(idea)
-    else if (!offer.ideaCanGo || (await mayStillSave(idea))) askToChange(idea)
+    else if (!offer.ideaCanGo || (await mayStillSave(idea))) setPendingIdea(idea)
   }
 
   const tryAgain = () => {
@@ -344,7 +337,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={openFromStep} onOpenHealth={openHealth} onMakeFocus={(idea) => void makeFocus(idea)} makeFocusRef={makeFocusRef} titleRef={nextStepRef} ideaCanGo={offer.ideaCanGo} errorMessage={isFreeDayShown ? actionError.message : null} /> : null}
+            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={openFromStep} onOpenHealth={openHealth} onMakeFocus={(idea) => void makeFocus(idea)} makeFocusRef={makeFocusRef} errorMessage={isFreeDayShown ? actionError.message : null} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <View style={styles.besideCard}>
@@ -387,7 +380,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
           if (pendingIdea) void saveFocus(pendingIdea)
         }}
         onKeep={() => setPendingIdea(null)}
-        returnFocusRef={afterQuestionRef}
+        returnFocusRef={makeFocusRef}
       />
       {toast ? <Toast text={toast} onHide={() => setToast(null)} testID="home.toast.focusSaved" /> : null}
     </View>

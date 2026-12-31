@@ -19,6 +19,7 @@ import {
   hasSmartScaleFor,
   monthlyDueFor,
   onboardingStrengthWeekStart,
+  runningFocusRows,
   otherDaysFor,
   planReview,
   quarterlyDueFor,
@@ -286,6 +287,20 @@ describe('focus (section 8, H8)', () => {
     const rows = [focusRow('2026-11-16'), focusRow('2026-11-23', { pillar: 'sleep' }), focusRow('2026-11-30')]
     expect(currentFocusFor(rows, sunday)?.weekStart).toBe('2026-11-23')
     expect(currentFocusFor([focusRow('2026-11-19')], sunday)).toBeNull()
+  })
+
+  it('a saved review ends the focus of its week from the next day; a skipped one, or a focus chosen on review day, does not', () => {
+    const running = focusRow('2026-11-23')
+    const next = focusRow('2026-11-30')
+    const saved = [weekRow('2026-11-23', { completedAt: 't' })]
+    expect(runningFocusRows({ focus: [running], weeks: saved }, '2026-11-29')).toEqual([running])
+    expect(runningFocusRows({ focus: [running], weeks: saved }, '2026-11-30')).toEqual([])
+    expect(runningFocusRows({ focus: [running, next], weeks: saved }, '2026-11-30')).toEqual([next])
+    expect(runningFocusRows({ focus: [running], weeks: [weekRow('2026-11-23')] }, '2026-11-30')).toEqual([running])
+    const changedOnReviewDay = focusRow('2026-11-23', { countsFrom: '2026-11-29' })
+    expect(runningFocusRows({ focus: [changedOnReviewDay], weeks: saved }, '2026-11-30')).toEqual([changedOnReviewDay])
+    const newOnReviewDay = focusRow('2026-11-29')
+    expect(runningFocusRows({ focus: [newOnReviewDay], weeks: saved }, '2026-11-30')).toEqual([newOnReviewDay])
   })
 
   it('test 21: nothing ticked keeps this week\'s focus as a copy with progress 0', () => {

@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { en } from '@tothe100/core-i18n'
-import { createFocusRepository, createFoodDayRepository, type SqlDatabase } from '@tothe100/platform-storage'
-import type { ReactNode } from 'react'
+import { createFocusRepository, createFoodDayRepository, createWeeklyAnswersRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { NavigationContext } from 'expo-router/react-navigation'
+import type { ContextType, ReactNode } from 'react'
 import { AccessibilityInfo, Platform } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
-import { AreaDetailScreen, FocusDetailScreen, FocusPickerScreen, WeeklyReviewScreen } from './components'
-import { alcoholCaution, focusLibrary } from './consts'
+import { AreaDetailScreen, FocusDetailScreen, FocusPickerScreen, HomeScreen, WeeklyReviewScreen } from './components'
+import { alcoholCaution, focusLibrary, type FocusIdea } from './consts'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import type { DrinkDaysAnswer } from './sync'
 import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
@@ -83,6 +84,12 @@ const open = async (view: ReactNode, first: DrinkDaysAnswer, { now = wednesday, 
   return { ...harness, drinkDays, sync, ruleOut, saved }
 }
 
+const inFront = (isFocused: boolean, view: ReactNode) => (
+  <NavigationContext.Provider value={{ isFocused: () => isFocused, addListener: () => () => undefined } as unknown as ContextType<typeof NavigationContext>}>
+    {view}
+  </NavigationContext.Provider>
+)
+
 const area = <AreaDetailScreen pillar="alcohol" onOpen={jest.fn()} onBack={jest.fn()} />
 const makeFocus = () => screen.getByTestId('area.detail.nextStep.makeFocus')
 const expectIdea = async (idea: string) => {
@@ -155,18 +162,57 @@ describe('the Alcohol page', () => {
     expect(await saved()).toEqual(['activity.walkAfterLunch'])
   })
 
-  it('the sync rules it out: the next idea takes its place, focus goes to the heading, and a tap in that moment saves nothing', async () => {
+  it('the sync rules it out: the next idea takes its place and is read once, focus stays, and a tap in that moment saves nothing', async () => {
     const { ruleOut, saved } = await open(area, 'known')
     await expectIdea(freeDay)
+    const button = makeFocus()
     await ruleOut()
     await expectIdea(smallerGlass)
-    await waitFor(() => expect(focus.mock.calls).toEqual([['Your next step']]))
+    // The same button with new words: a new one would drop the screen reader's focus.
+    expect(makeFocus()).toBe(button)
+    expect(announce.mock.calls).toEqual([[`Make it my focus: ${smallerGlass}`]])
     await fireEvent.press(makeFocus())
     await act(async () => undefined)
     expect(await saved()).toEqual([])
+    expect(screen.queryByTestId('home.toast.focusSaved')).toBeNull()
+    expect(screen.queryByText(message)).toBeNull()
+    expect(makeFocus()).toBeEnabled()
     wait(1001)
     await fireEvent.press(makeFocus())
     await waitFor(async () => expect(await saved()).toEqual(['alcohol.smallerGlass']))
+    expect(await screen.findByText(en.pillar.detail.focusSavedToast.replace('{action}', smallerGlass))).toBeOnTheScreen()
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+  it('ruled out with no idea left: the line that takes its place is read once', async () => {
+    const library = focusLibrary as FocusIdea[]
+    const all = [...library]
+    library.splice(0, library.length, ...all.filter(({ id, pillar }) => pillar !== 'alcohol' || id === freeDayId))
+    try {
+      const { ruleOut } = await open(area, 'known')
+      await expectIdea(freeDay)
+      await ruleOut()
+      expect(await screen.findByText(en.pillar.detail.nothingToChange)).toBeOnTheScreen()
+      expect(announce.mock.calls).toEqual([[en.pillar.detail.nothingToChange]])
+      expect(focus).not.toHaveBeenCalled()
+    } finally {
+      library.splice(0, library.length, ...all)
+    }
+  })
+
+  it('ruled out while another screen is in front: nothing is read', async () => {
+    const { ruleOut } = await open(inFront(false, area), 'known')
+    await expectIdea(freeDay)
+    await ruleOut()
+    await expectIdea(smallerGlass)
+    expect(announce).not.toHaveBeenCalled()
+  })
+
+  it('ruled out on the screen in front: read', async () => {
+    const { ruleOut } = await open(inFront(true, area), 'known')
+    await expectIdea(freeDay)
+    await ruleOut()
+    await waitFor(() => expect(announce.mock.calls).toEqual([[`Make it my focus: ${smallerGlass}`]]))
   })
 
   it('stored drinks the page has not read yet: nothing is saved, and there is no message', async () => {
@@ -243,7 +289,7 @@ describe('the picker', () => {
     expect(await saved()).toEqual(['alcohol.smallerGlass'])
   })
 
-  it('ticked, and ruled out: nothing is ticked, focus goes to the heading, and "Save" in that moment does nothing', async () => {
+  it('ticked, and ruled out: nothing is ticked, the question is read once, focus stays, and "Save" in that moment does nothing', async () => {
     const { ruleOut, saved } = await open(picker, 'known')
     await openAlcoholIdeas()
     // Also called while the answers load.
@@ -252,7 +298,8 @@ describe('the picker', () => {
     await ruleOut()
     expect(screen.queryByText(freeDay)).toBeNull()
     expect(ticked()).toEqual([])
-    await waitFor(() => expect(focus.mock.calls).toEqual([['Ideas for Alcohol']]))
+    expect(announce.mock.calls).toEqual([[en.home.focus.pick]])
+    expect(focus).not.toHaveBeenCalled()
     await save()
     await act(async () => undefined)
     expect(onClose).not.toHaveBeenCalled()
@@ -261,6 +308,26 @@ describe('the picker', () => {
     await save()
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(false))
     expect(await saved()).toEqual([])
+  })
+
+  it('ruled out with another idea ticked: its row goes, and nothing is read', async () => {
+    const { ruleOut } = await open(picker, 'known')
+    await openAlcoholIdeas()
+    await tick(smallerGlass)
+    await ruleOut()
+    expect(screen.queryByText(freeDay)).toBeNull()
+    expect(ticked()).toHaveLength(1)
+    expect(announce).not.toHaveBeenCalled()
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+  it('ticked and ruled out while another screen is in front: nothing is read', async () => {
+    const { ruleOut } = await open(inFront(false, picker), 'known')
+    await openAlcoholIdeas()
+    await tick(freeDay)
+    await ruleOut()
+    expect(ticked()).toEqual([])
+    expect(announce).not.toHaveBeenCalled()
   })
 })
 
@@ -317,6 +384,28 @@ describe('the weekly review', () => {
     await save()
     await waitFor(() => expect(onClose).toHaveBeenCalledWith('weekSaved'))
     expect(await saved()).toEqual([freeDayId])
+    expect(screen.queryByText(message)).toBeNull()
+  })
+
+  it('after such a week Home asks for a new focus when the new week starts, and the one picked there is a new row', async () => {
+    const reviewed = async (db: SqlDatabase) => {
+      await focusOf(freeDayId, '2026-11-23')(db)
+      await createWeeklyAnswersRepository(db).markCompleted('2026-11-23', '2026-11-29T15:00:00.000Z', { updatedAt: 't', newId: () => 'week-1' })
+    }
+    const { repositories, Providers } = await open(<HomeScreen onOpen={jest.fn()} />, 'known', { now: new Date(2026, 10, 30, 9, 0), lastDay: '2026-11-30', seed: reviewed })
+    expect(await screen.findByText(en.home.focus.pick)).toBeOnTheScreen()
+    expect(screen.getByTestId('home.focus.choose')).toHaveTextContent('Choose a focus')
+    await screen.rerender(<Providers><FocusPickerScreen onClose={onClose} /></Providers>)
+    await openAlcoholIdeas()
+    await tick(smallerGlass)
+    await save()
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(true))
+    expect(await repositories.focus.listFocus('2026-11-01', '2026-12-31')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ weekStart: '2026-11-23', action: freeDayId }),
+        expect.objectContaining({ weekStart: '2026-11-30', action: 'alcohol.smallerGlass' }),
+      ]),
+    )
   })
 
   it('"Keep this week\'s focus" is a choice of the idea: not saved, with the message', async () => {
