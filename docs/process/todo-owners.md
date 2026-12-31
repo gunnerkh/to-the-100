@@ -6,7 +6,7 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-44 TODOs. By owner: Sulaman 25, Halimat 6, Gunduz 4, Hirao 4, Malik 4, founder 2, none 2, Kataoka 1, Seima 1.
+43 TODOs. By owner: Sulaman 24, Halimat 6, Gunduz 4, Hirao 4, Malik 4, founder 2, none 2, Kataoka 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
@@ -28,7 +28,6 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/CheckInCards/SleepCard.tsx:25` | Sulaman | TODO(Sulaman): native time pickers; until then "Change" opens two 15-minute steppers (never a slider). |
 | `apps/mobile/src/components/DeleteAccountScreen/DeleteAccountScreen.tsx:300` | Sulaman | TODO(Sulaman): Apple and Google here too, once those sign-ins exist (platform-auth README). |
 | `apps/mobile/src/components/DeleteAccountScreen/DeleteAccountScreen.tsx:505` | Sulaman | TODO(Sulaman): `familyPayerLine` (`me.deleteAccount.familyLine`) once Family exists (A8). |
-| `apps/mobile/src/components/HealthNumbers/WhenSheet.tsx:23` | Sulaman | native dependency (TODO(Sulaman), 2d); the time is not stored (no column, Q-H1), so the sheet has no time row. |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:17` | Halimat | Decorative only, hidden from screen readers. TODO(Halimat): the area icons from the design board. |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:101` | Sulaman | TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. |
 | `apps/mobile/src/components/HomeScreen/TodayCard.tsx:200` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
