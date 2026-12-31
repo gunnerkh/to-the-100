@@ -1,4 +1,5 @@
-import { useContext, useRef, useState } from 'react'
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -6,6 +7,8 @@ import { spacing } from '../../consts'
 import { CheckInContext, newNotice, useAnnounceOnShow, useOnboarding, useQuitPlan, useReadOnShow, useThemeColors, type Notice, type QuitPlanWriteResult } from '../../hooks'
 import { daysBetween, quitDateLabel, quitDateOptionsFor, type QuitDateOptions } from '../../quitPlan'
 import { localeFor } from '../../locale'
+import { notSavedToast } from '../../notSavedToast'
+import { NotSavedLine, type RefusedSave } from '../NotSaved'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
 import { ChoiceRow } from './ChoiceRow'
@@ -58,11 +61,19 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   const { services } = useOnboarding()
   const [isChange] = useState(() => mode === 'change' && quitPlan.activeQuitDate !== null)
   const [options] = useState(() => quitDateOptionsFor(quitPlan.today))
-  const [selection, setSelection] = useState(() => initialChoice(options, isChange ? quitPlan.activeQuitDate : null))
+  const savedChoice = () => initialChoice(options, isChange ? quitPlan.activeQuitDate : null)
+  const [selection, setSelection] = useState(savedChoice)
   // When "Choose a day first." last showed: each tap with nothing chosen announces it and moves focus there again.
   const [chooseFirstAt, setChooseFirstAt] = useState<number | null>(null)
   const [saveError, setSaveError] = useState<Notice | null>(null)
+  // The agreement stopped counting before the save: never together with `saveError`.
+  const [refused, setRefused] = useState<RefusedSave | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const isOpen = useRef(true)
+  useEffect(() => {
+    isOpen.current = true
+    return () => void (isOpen.current = false)
+  }, [])
   const chooseFirstRef = useRef<ViewInstance | null>(null)
   useAnnounceOnShow(chooseFirstRef, chooseFirstAt === null ? null : t('quitPlan.setup.chooseFirst'), chooseFirstAt)
   useReadOnShow(saveError ? t('quitPlan.setup.saveError') : null, { notice: saveError })
@@ -80,6 +91,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
     setSelection(next)
     setChooseFirstAt(null)
     setSaveError(null)
+    setRefused(null)
     if (next.choice === 'anotherDay' && selection.choice !== 'anotherDay') {
       AccessibilityInfo.announceForAccessibility(t('quitPlan.setup.datesA11y', { count: options.later.length }))
     }
@@ -95,8 +107,16 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
     try {
       const result = await quitPlan.setQuitDate(chosenDate)
       onDone(result)
-    } catch {
-      setSaveError(newNotice())
+    } catch (error) {
+      const refusedAs = healthSaveRefusalOf(error)
+      if (refusedAs && !isOpen.current) {
+        // Back was tapped while it was saved.
+        notSavedToast.show(refusedAs)
+        return
+      }
+      if (refusedAs) setSelection(savedChoice())
+      setRefused(refusedAs && { refusedAs, notice: newNotice() })
+      setSaveError(refusedAs ? null : newNotice())
     } finally {
       setIsSaving(false)
     }
@@ -185,6 +205,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
             <AppText>{t('quitPlan.setup.chooseFirst')}</AppText>
           </View>
         ) : null}
+        {refused ? <NotSavedLine refused={refused} /> : null}
         {saveError ? (
           <View accessibilityLiveRegion="polite" testID="quit.setup.error" style={styles.error}>
             <AppText>{t('quitPlan.setup.saveError')}</AppText>

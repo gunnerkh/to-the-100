@@ -14,7 +14,7 @@ import {
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
-import { storeHealthDecision } from '../healthConsentTestHarness'
+import { storeHealthDecision, storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { noWeeklyReviewSafeguards } from '../noSafeguardsTestHarness'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
 import { createOnboardingStore, withSyncedProfile } from '../onboardingStore'
@@ -412,6 +412,7 @@ describe('the two settles are independent (#273)', () => {
   it('a throw in the tobacco settle still settles the profile and asks for its push; the pass reports the error', async () => {
     const server = profileServer()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(
       { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
       { updatedAt: now().toISOString(), newId },
@@ -429,6 +430,7 @@ describe('the two settles are independent (#273)', () => {
 
   it('a throw in the profile settle still settles the tobacco copy and asks for its push', async () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc } })
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(
       { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
       { updatedAt: now().toISOString(), newId },
@@ -671,6 +673,7 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
   it('consent off: the held tobacco copy sets the same flag, with no count', async () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc }, hasHealthConsent: async () => false })
     await finishOnboarding(onboardingStoreOf(sync), smokerAnswers)
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
 
     expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: true, healthErasePending: false })
@@ -681,6 +684,7 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
     server.control.unanswered = true
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await finishOnboarding(onboardingStoreOf(sync), smokerAnswers)
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
 
     expect(await sync.signOut()).toEqual({ pending: 2, stuck: 0, heldOnPhone: false, healthErasePending: false })
@@ -731,6 +735,7 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
       },
     })
     await finishOnboarding(onboardingStoreOf(sync), smokerAnswers)
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
     expect(await countHeldOnboardingCopies(db)).toBe(2)
     expect(await sync.signOut()).toMatchObject({ heldOnPhone: true })

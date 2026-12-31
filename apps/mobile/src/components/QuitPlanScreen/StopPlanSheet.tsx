@@ -1,11 +1,13 @@
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { radius, spacing } from '../../consts'
 import type { FocusRef } from '../../accessibilityFocus'
-import { useReadOnShow, useThemeColors, type QuitPlanStopAnswer } from '../../hooks'
+import { newNotice, useReadOnShow, useThemeColors, type QuitPlanStopAnswer } from '../../hooks'
 import type { QuitProduct } from '../../quitPlan'
 import { AppModal } from '../AppModal'
+import { NotSavedLine, type RefusedSave } from '../NotSaved'
 import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
 import { ChoiceRow } from './ChoiceRow'
 
@@ -28,6 +30,8 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [saveError, setSaveError] = useState(false)
+  // Only for "Yes, keep my quit date": it saves a new answer, so it needs the agreement. Stopping never does (RF-250).
+  const [refused, setRefused] = useState<RefusedSave | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   // The sheet stays mounted: each opening starts clean, and an answer that comes after it closed changes and says nothing.
   const opening = useRef(0)
@@ -35,6 +39,7 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
   if (visible !== wasVisible) {
     setWasVisible(visible)
     setSaveError(false)
+    setRefused(null)
     setIsSaving(false)
   }
   useEffect(() => {
@@ -47,10 +52,14 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
     const answeredIn = opening.current
     setIsSaving(true)
     setSaveError(false)
+    setRefused(null)
     try {
       await onAnswer(choice)
-    } catch {
-      if (opening.current === answeredIn) setSaveError(true)
+    } catch (error) {
+      if (opening.current !== answeredIn) return
+      const refusedAs = choice === 'keepQuitDate' ? healthSaveRefusalOf(error) : null
+      if (refusedAs) setRefused({ refusedAs, notice: newNotice() })
+      else setSaveError(true)
     } finally {
       if (opening.current === answeredIn) setIsSaving(false)
     }
@@ -90,6 +99,7 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
               <PrimaryButton label={t('quitPlan.stop.confirm')} onPress={() => void answer('stop')} testID="quit.stop.confirm" />
             </>
           )}
+          {refused ? <NotSavedLine refused={refused} /> : null}
           {saveError ? (
             <View accessibilityLiveRegion="polite" testID="quit.stop.error">
               <AppText>{t('quitPlan.setup.saveError')}</AppText>

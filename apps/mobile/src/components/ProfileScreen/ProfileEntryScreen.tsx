@@ -1,6 +1,8 @@
+import type { HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useCallback, useEffect } from 'react'
 import { useLeaveInFront, useOnboarding } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
+import { notSavedToast } from '../../notSavedToast'
 import type { ProfilePage, SaveProfile } from '../../profileFields'
 import { ProfileChoiceEntry } from './ProfileChoiceEntry'
 import { ProfileGate } from './ProfileGate'
@@ -30,8 +32,13 @@ const LoadedEntry = ({ field, save, onOpenQuitPlan, onClose }: ProfileEntryScree
   useEffect(() => {
     if (!isAsked) close()
   }, [close, isAsked])
+  const closeAsRefused = (refusedAs: HealthSaveRefusal) => {
+    // Not inside `leave`: the page may have closed by itself already, when the agreement went off.
+    notSavedToast.show(refusedAs)
+    close()
+  }
   if (!isAsked) return null
-  if (field === 'tobacco') return <ProfileTobaccoEntry onSaved={close} onBack={close} onOpenPlan={() => openOnTop(onOpenQuitPlan)} />
+  if (field === 'tobacco') return <ProfileTobaccoEntry onSaved={close} onRefused={closeAsRefused} onBack={close} onOpenPlan={() => openOnTop(onOpenQuitPlan)} />
   const props = { save, onSaved: close, onBack: close }
   return field === 'birthYear' || field === 'height' ? <ProfileNumberEntry field={field} {...props} /> : <ProfileChoiceEntry field={field} {...props} />
 }

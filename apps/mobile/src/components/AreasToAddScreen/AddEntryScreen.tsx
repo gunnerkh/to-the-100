@@ -1,6 +1,8 @@
+import type { HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useState } from 'react'
 import { useCheckIn, useFocusOffer, useLeaveInFront, useOnboarding, useQuitPlan, useWeeklyReview } from '../../hooks'
 import type { DrinkingQuestion } from '../../onboardingAnswers'
+import { notSavedToast } from '../../notSavedToast'
 import { canCalculateScore } from '../../onboardingFlow'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
 import { AlcoholEntry, type AlcoholEntryPlace } from './AlcoholEntry'
@@ -54,6 +56,12 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }
     return () => cancelAnimationFrame(frame)
   }, [hasConsent, leave, onHome])
 
+  const closeAsRefused = (refusedAs: HealthSaveRefusal) => {
+    // Not inside `leave`: the page may have closed by itself already.
+    notSavedToast.show(refusedAs)
+    leave(onHome)
+  }
+
   // A second quick tap opens nothing: the question would be there twice.
   const openAlcoholQuestion = (opened: DrinkingQuestion): boolean => {
     if (!isInFront()) return false
@@ -79,7 +87,7 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }
     case 'alcohol':
       return hasConsent ? <AlcoholEntry place={place} onOpenQuestion={openAlcoholQuestion} {...entryProps} /> : null
     case 'tobacco':
-      return hasConsent ? <TobaccoEntry {...entryProps} /> : null
+      return hasConsent ? <TobaccoEntry onRefused={closeAsRefused} {...entryProps} /> : null
   }
 }
 

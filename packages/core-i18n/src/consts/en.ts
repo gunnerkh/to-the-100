@@ -46,6 +46,12 @@ export const en = {
     clear: 'Clear',
     // RF-60: a setting that didn't save where "Your choice" doesn't fit (app lock, health-data off)
     saveError: "That wasn't saved. Try again.",
+    // RF-250: a save refused because of the health agreement (Dr. Fatima, 1 Jan 2027). Never "Try again": it can't work here.
+    notSaved: {
+      healthOff: "That wasn't saved, because health information is off.",
+      agreementNeeded: "That wasn't saved. Answer the health agreement first.",
+      updateFirst: "That wasn't saved. Update the app first, then answer the health agreement.",
+    },
     save: 'Save',
     // new: F7 number pad entry (health-numbers 4.3, 4.6); not in the inventory yet (Seima to add)
     next: 'Next',

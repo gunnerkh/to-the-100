@@ -1,3 +1,4 @@
+import { checkLatestHealthAnswer, requireHealthAgreement, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
 import { setupCopyStamp } from './knownRestores'
 import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
@@ -66,6 +67,8 @@ export type TobaccoRowSyncRecord = {
 
 export const tobaccoSyncTable = 'tobacco'
 
+// `save`, `edit` and `saveOnboardingCopy` store health information: without a valid agreement they store nothing and throw
+// `healthConsentRequired` (healthSave.ts).
 export type TobaccoRepository = SyncedTable<TobaccoRowSyncRecord> & {
   /** The live row, or null when there is none yet (or after "Delete my health information"). */
   load: () => Promise<TobaccoRecord | null>
@@ -80,6 +83,13 @@ export type TobaccoRepository = SyncedTable<TobaccoRowSyncRecord> & {
    * nothing is written. True when the row was written and queued, as with `save`.
    */
   edit: (change: (current: TobaccoRecord) => TobaccoInput | null, options: Omit<WriteOptions, 'newId'>) => Promise<boolean>
+  /**
+   * Stops a running plan: the quit date goes, everything else stays (the app's `withoutPlan`). Works without the health
+   * agreement too. False, and nothing is written, when the live row has no running plan (any more).
+   */
+  stopPlan: (options: Omit<WriteOptions, 'newId'>) => Promise<boolean>
+  /** Rejects as a refused save would, when the agreement doesn't count now. Writes nothing. */
+  requireAgreement: () => Promise<void>
   /**
    * The one-time copy of the onboarding answer: stored only when there is no live row, not queued, and marked as an
    * untouched copy until `settleOnboardingCopy`. Returns false (and stores nothing) when a live row exists, or when
@@ -207,13 +217,16 @@ const loadLiveRow = async (db: SqlDatabase): Promise<TobaccoRecord | null> => {
   return row ? toRecord(row) : null
 }
 
-export const createTobaccoRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): TobaccoRepository => ({
+export const createTobaccoRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): TobaccoRepository => ({
   ...createSyncedTable(db, spec),
 
   load: () => loadLiveRow(db),
 
-  save: (input, { updatedAt, newId, deviceId }) =>
-    db.transaction(async (transaction) => {
+  save: (input, { updatedAt, newId, deviceId, unlessHealthErasedSince }) =>
+    saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, async (transaction) => {
       const live = await transaction.getFirst<{ id: string }>('SELECT id FROM tobacco WHERE deleted = 0')
       if (live) {
         await updateLiveRow(transaction, live.id, input, { updatedAt, deviceId }, onRecordChanged)
@@ -227,38 +240,47 @@ export const createTobaccoRepository = (db: SqlDatabase, { onRecordChanged }: Re
 
   edit: (change, options) => {
     let isWritten = false
-    return db
-      .transaction(async (transaction) => {
-        const current = await loadLiveRow(transaction)
-        const next = current && change(current)
-        if (!next) return
-        await updateLiveRow(transaction, current.id, next, options, onRecordChanged)
-        isWritten = true
-      })
-      .then(() => isWritten)
+    return saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince: options.unlessHealthErasedSince }, async (transaction) => {
+      const current = await loadLiveRow(transaction)
+      const next = current && change(current)
+      if (!next) return
+      await updateLiveRow(transaction, current.id, next, options, onRecordChanged)
+      isWritten = true
+    }).then(() => isWritten)
   },
 
-  saveOnboardingCopy: (input, { updatedAt, newId, deviceId }) => {
+  stopPlan: async (options) => {
+    let isStopped = false
+    await db.transaction(async (transaction) => {
+      const current = await loadLiveRow(transaction)
+      if (current?.status !== 'quitting') return
+      await updateLiveRow(transaction, current.id, { ...current, status: 'current', quitDate: null }, options, onRecordChanged)
+      isStopped = true
+    })
+    return isStopped
+  },
+
+  requireAgreement: () => requireHealthAgreement(db, checkHealthAgreement),
+
+  saveOnboardingCopy: (input, { updatedAt, newId, deviceId, unlessHealthErasedSince }) => {
     let saved = false
-    return db
-      .transaction(async (transaction) => {
-        if (await transaction.getFirst('SELECT 1 AS live FROM tobacco WHERE deleted = 0')) return
-        // MF-20: a copy of an onboarding answer that is no longer stored (a health erase cleared it) is never made. The
-        // app may still hold the old answer in memory for a moment after the erase; checked here, in the same
-        // transaction, the stored answer decides. Without an onboarding row (tests of this table alone) nothing changes.
-        const cleared = await transaction.getFirst(
-          "SELECT 1 AS cleared FROM onboarding_state WHERE json_valid(answers) AND json_extract(answers, '$.tobacco.status') IS NULL",
-        )
-        if (cleared) return
-        const id = newId()
-        await insertRow(transaction, id, input, { updatedAt, deviceId })
-        await transaction.run(
-          'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-          [tobaccoCopyPendingKey, id],
-        )
-        saved = true
-      })
-      .then(() => saved)
+    return saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, async (transaction) => {
+      if (await transaction.getFirst('SELECT 1 AS live FROM tobacco WHERE deleted = 0')) return
+      // MF-20: a copy of an onboarding answer that is no longer stored (a health erase cleared it) is never made. The
+      // app may still hold the old answer in memory for a moment after the erase; checked here, in the same
+      // transaction, the stored answer decides. Without an onboarding row (tests of this table alone) nothing changes.
+      const cleared = await transaction.getFirst(
+        "SELECT 1 AS cleared FROM onboarding_state WHERE json_valid(answers) AND json_extract(answers, '$.tobacco.status') IS NULL",
+      )
+      if (cleared) return
+      const id = newId()
+      await insertRow(transaction, id, input, { updatedAt, deviceId })
+      await transaction.run(
+        'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+        [tobaccoCopyPendingKey, id],
+      )
+      saved = true
+    }).then(() => saved)
   },
 
   settleOnboardingCopy: () => {

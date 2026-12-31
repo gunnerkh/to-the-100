@@ -242,7 +242,7 @@ describe('the Home card and the score off', () => {
     const app = await start({ consent: false })
     expect(areas.groups).toBeNull()
     expect(areas.suggestion).toBeNull()
-    expect(await save(() => areas.save.tobacco(neverSmoked))).toBe(false)
+    await expect(save(() => areas.save.tobacco(neverSmoked))).rejects.toMatchObject({ refusedAs: 'healthOff' })
     expect(await app.tobacco.load()).toBeNull()
   })
 })

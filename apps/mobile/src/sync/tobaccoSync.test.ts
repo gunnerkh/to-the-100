@@ -4,6 +4,7 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import { createOnboardingRepository, migrations, runMigrations, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
 import { countUnsyncedChanges, type RpcCaller } from '@tothe100/platform-sync'
+import { storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { emptyTobacco, type TobaccoAnswers } from '../onboardingAnswers'
 import { createQuitPlanStore } from '../quitPlanStore'
 import { tobaccoAnswersFrom, tobaccoEditFor, type TobaccoEdit } from '../tobaccoEdit'
@@ -83,6 +84,7 @@ let db: SqlDatabase
 beforeEach(async () => {
   ids = 0
   db = await openTestDatabase()
+  await storeSyncedHealthYes(db)
 })
 
 // Every sync opened here is stopped after the test, so a pass a test asked for never runs later.
@@ -218,6 +220,7 @@ describe('tobacco sync (architecture 6.3)', () => {
     const server = fakeServer([[serverTobacco()]])
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
     await quitPlanStoreOf(sync).save(smoker)
+    await db.run('DELETE FROM consents')
 
     expect(await sync.syncNow()).toBe('notAllowed')
     // The floors only, which carry nothing of the person.

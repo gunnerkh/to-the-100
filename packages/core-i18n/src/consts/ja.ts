@@ -45,6 +45,12 @@ export const ja: TranslationResource = {
     clear: '消す',
     // RF-60, Seima 17 Dec 2026: NEEDS NATIVE REVIEW (batch 15). Same pattern as the other save errors.
     saveError: '保存できませんでした。もう一度お試しください。',
+    // RF-250, Seima 1 Jan 2027. Meaning approved by Dr. Fatima, 1 Jan 2027. NEEDS NATIVE REVIEW (batch 34).
+    notSaved: {
+      healthOff: '健康情報の利用がオフになっているため、保存できませんでした。',
+      agreementNeeded: '保存できませんでした。先に、健康情報の同意文にお答えください。',
+      updateFirst: '保存できませんでした。先にアプリを更新してから、健康情報の同意文にお答えください。',
+    },
     // NEEDS NATIVE REVIEW (batch 27, step 1).
     save: '保存',
     // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.

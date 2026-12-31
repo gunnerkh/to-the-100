@@ -6,6 +6,8 @@ import { areasNow, newTestId, setUpAreasToAdd, type AreasToAddSetup } from './ar
 import { addDays } from './checkInAnswers'
 import { AddEntryScreen, healthNumbersToast, type EntryQuestion } from './components'
 import { colors } from './consts'
+import { storeHealthDecision } from './healthConsentTestHarness'
+import { notSavedToast } from './notSavedToast'
 import { emptyAnswers, emptyTobacco } from './onboardingAnswers'
 import { openTestDatabase } from './sync/testDatabase'
 import { createMemoryUnits } from './unitTestHarness'
@@ -391,6 +393,20 @@ describe('/add/alcohol (setup question 6; profile 7.4)', () => {
 })
 
 describe('/add/tobacco', () => {
+  it('the health agreement stops counting before the save: Home, with the toast (RF-250)', async () => {
+    const app = await open('tobacco')
+    await press('area.add.answer.never')
+    await press('area.add.smokeAtHome.no')
+    await storeHealthDecision(app.db, { granted: false, recordedAt: '2026-12-02T14:59:00.000Z' })
+    await press('area.add.save')
+    await waitFor(() => expect(app.onHome).toHaveBeenCalledTimes(1))
+    expect(notSavedToast.current()).toBe('healthOff')
+    expect(screen.queryByTestId('area.add.message')).toBeNull()
+    expect(app.onClose).not.toHaveBeenCalled()
+    expect(await app.tobacco.load()).toBeNull()
+    notSavedToast.dismiss()
+  })
+
   const needAnswer = 'Choose an answer for each question first.'
 
   it('the setup question and its follow-ups, without the quit plan offer; saves the answer', async () => {

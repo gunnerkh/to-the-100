@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ComponentProps } from 'react'
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, radius, spacing, toastDurationMs, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -10,25 +10,37 @@ export type ToastProps = {
   testID: string
   // Distance from the bottom edge, to sit above a footer; the default suits Home.
   bottom?: number
+  icon?: ComponentProps<typeof SmallIcon>['name']
+  durationMs?: number
+  // Read only then, after what the screen reader is saying. Without it: at once.
+  readAfterMs?: number
 }
 
 // A small message at the bottom that goes by itself. Read out once; no animation, so nothing to reduce.
-export const Toast = ({ text, onHide, testID, bottom = spacing.section }: ToastProps) => {
+export const Toast = ({ text, onHide, testID, bottom = spacing.section, icon = 'checkmark-circle', durationMs = toastDurationMs, readAfterMs }: ToastProps) => {
   const themeColors = useThemeColors()
 
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(text)
-    const timer = setTimeout(onHide, toastDurationMs)
+    if (readAfterMs === undefined) {
+      AccessibilityInfo.announceForAccessibility(text)
+      return undefined
+    }
+    const timer = setTimeout(() => AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true }), readAfterMs)
     return () => clearTimeout(timer)
-  }, [text, onHide])
+  }, [text, readAfterMs])
+  useEffect(() => {
+    const timer = setTimeout(onHide, durationMs)
+    return () => clearTimeout(timer)
+  }, [text, onHide, durationMs])
 
   return (
     <View
-      accessibilityLiveRegion="polite"
+      // A live region would read it at once on Android, and then a second time.
+      accessibilityLiveRegion={readAfterMs === undefined ? 'polite' : 'none'}
       testID={testID}
       style={[styles.toast, { bottom, backgroundColor: themeColors.surface, borderColor: themeColors.divider }]}
     >
-      <SmallIcon name="checkmark-circle" size={22} color={themeColors.accent} />
+      <SmallIcon name={icon} size={22} color={themeColors.accent} />
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.text, { color: themeColors.text }]}>
         {text}
       </Text>

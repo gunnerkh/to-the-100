@@ -45,6 +45,12 @@ export const az: TranslationResource = {
     clear: 'Silin',
     // RF-60, Seima 17 Dec 2026: NEEDS NATIVE REVIEW (batch 15). `aiConsent.saveError` without "Seçiminiz".
     saveError: 'Yadda saxlanılmadı. Yenidən cəhd edin.',
+    // RF-250, Seima 1 Jan 2027. Meaning approved by Dr. Fatima, 1 Jan 2027. NEEDS NATIVE REVIEW (batch 34).
+    notSaved: {
+      healthOff: 'Yadda saxlanılmadı, çünki sağlamlıq məlumatlarınızdan istifadə söndürülüb.',
+      agreementNeeded: 'Yadda saxlanılmadı. Əvvəlcə sağlamlıq məlumatları üzrə razılıq mətninə cavab verin.',
+      updateFirst: 'Yadda saxlanılmadı. Əvvəlcə tətbiqi yeniləyin, sonra sağlamlıq məlumatları üzrə razılıq mətninə cavab verin.',
+    },
     // NEEDS NATIVE REVIEW (batch 27, step 1).
     save: 'Yadda saxlayın',
     // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.

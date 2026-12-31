@@ -589,6 +589,7 @@ export const openAppSync = (): Promise<AppSync> => {
       deletionReceipts: server ? { store: deletionReceiptStore, crypto: deletionReceiptCrypto, refreshSession: server.refreshSession } : undefined,
       isOnline: isPhoneOnline,
       hasHealthConsent: () => consents.hasHealthConsent(),
+      region: deviceRegion(),
       allowsProductEvents: async () => (await consents.latestConsent(productEventsConsentPurpose))?.granted === true,
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
       newId: randomUUID,
