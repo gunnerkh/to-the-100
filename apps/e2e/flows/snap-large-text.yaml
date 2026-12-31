@@ -1,6 +1,6 @@
 # Snap or say at 200% text in Azerbaijani, the longest strings (snap-confirm 3, 4.2 and 8; test case 12), voice path
 # with the fake AI client. The runner sets the text size for flows tagged `largeText` (docs/qa/e2e.md, section 2).
-# "Salat dostlarla" (ASCII only, so Maestro can type it on Android) gives the three foods and "Dostlarla".
+# "Salat dostlarla" (ASCII only, so Maestro can type it on Android) gives the three foods, and a line that says "Dostlarla" is left out.
 # Expected:
 # - The AI label is first, then "Yoxlanmalı: 1", then the first item ("Çörək", Not sure, first in Food).
 # - Each chip's "Dəyişin" and "Silin" sit on their own row under the text, not beside it.
@@ -59,6 +59,12 @@ env:
     text: 'Yoxlanmalı: 1'
     below:
       id: snap.confirm.aiLabel
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.leftOut
+- assertVisible:
+    id: snap.confirm.leftOut
+    text: 'Hərəkəti və başqaları ilə keçirdiyiniz vaxtı hələ yadda saxlaya bilmirik, ona görə onları əlavə etmədik\.'
 - takeScreenshot: snap-large-03-confirm-top-${LANGUAGE}
 - scrollUntilVisible:
     element:
@@ -86,10 +92,7 @@ env:
 - takeScreenshot: snap-large-04-first-chip-${LANGUAGE}
 - scrollUntilVisible:
     element:
-      id: snap.confirm.item.3
-- assertVisible:
-    id: snap.confirm.item.3.text
-    text: 'Dostlarla'
+      id: snap.confirm.item.2
 - takeScreenshot: snap-large-05-chips-${LANGUAGE}
 
 # The footer: both buttons, stacked.
@@ -153,7 +156,7 @@ env:
     visible:
       id: snap.confirm
     timeout: 3000
-# Food (3 items), then Drinks (the beer), then Time with people.
+# Food (3 items), then Drinks (the beer).
 - scrollUntilVisible:
     element:
       id: snap.confirm.item.3.text

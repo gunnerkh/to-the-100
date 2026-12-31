@@ -47,6 +47,7 @@ const createFakeServices = (lastTypes: Partial<Record<HealthNumberId, HealthNumb
     rememberUnit: async (change) => {
       fake.units.push(change)
     },
+    leaveOutBloodSugar: async () => undefined,
     openDialler: async (phoneNumber) => {
       fake.dialled.push(phoneNumber)
     },

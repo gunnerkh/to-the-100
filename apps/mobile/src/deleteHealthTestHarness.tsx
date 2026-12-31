@@ -2,10 +2,13 @@ import { createI18n } from '@tothe100/core-i18n'
 import type { HealthAdapter } from '@tothe100/platform-health'
 import {
   createExpoSqlDatabase,
+  createSyncStateRepository,
   createWeeklyReviewStateRepository,
   migrations,
   readHealthEraseCount,
+  readScoreChanges,
   runMigrations,
+  setupAnswersCopiedKey,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import { Stack, router } from 'expo-router'
@@ -77,7 +80,7 @@ import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewS
 // detail and the delete screen, over the app's sync (no backend, as in the phone-only APK) and the expo-sqlite adapter,
 // so database calls queue the way they do on the phone. Only the database file (sql.js) and Health are stand-ins.
 // The providers are a hand-made copy of onboardingServices.ts and app/_layout.tsx, kept here once: a change to that
-// wiring (for example a store losing onHealthErased) must be copied here too, or these tests will not see it.
+// wiring must be copied here too, or these tests will not see it. A safeguard lost there fails the type check.
 //
 // Each test file still mocks `expo-secure-store` and `useWindowDimensions` itself (jest.mock is hoisted per file).
 
@@ -239,6 +242,8 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
                   onHealthErased: sync.onHealthErased,
                   healthEraseCount,
                   readHealthEraseCount: () => readHealthEraseCount(db),
+                  readScoreChanges: () => readScoreChanges(db),
+                  isSetupCopied: async () => (await createSyncStateRepository(db).get(setupAnswersCopiedKey)) !== null,
                 },
               ),
             )

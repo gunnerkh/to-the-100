@@ -230,9 +230,9 @@ export const en = {
     },
     voice: {
       title: "Say it",
-      prompt: "Tell us what you ate, drank or did",
-      examples: "For example: “Lentil soup, bread and a salad” · “Two beers with friends” · “Walked for 40 minutes”",
-      fieldLabel: "What you ate, drank or did",
+      prompt: "Tell us what you ate or drank",
+      examples: "For example: “Lentil soup, bread and a salad” · “A banana, nuts and a glass of milk”",
+      fieldLabel: "What you ate or drank",
       hint: "Tap the microphone on your keyboard and speak. Your phone turns it into text.",
       empty: "Say or type something first.",
     },
@@ -361,6 +361,9 @@ export const en = {
       no: "Keep checking",
     },
     saved: "Saved to today.",
+    // Until activity and time with people can be stored (plan step 3c). `nothingToSave`: only water or foods in no group.
+    leftOut: "We can't save activity or time with people yet, so we left that out.",
+    nothingToSave: "We didn't find a food group here, so there was nothing to save. If that's not right, change or add an item.",
     notSaved: "What you just logged wasn't saved. You can log it again.",
     limit: {
       trial: "Plus is free for your first month.",
@@ -869,7 +872,7 @@ export const en = {
       gapExpired: 'Last added {monthYear}. You can add a new one.',
       savedNotMeasured: 'Saved, not measured right now',
       seeFocus: 'See your focus',
-      allPoints: 'You have all {points} points in this area.',
+      allPoints: "You have all {points} points from the parts measured now.",
       nothingToChange: 'Nothing to change here right now.',
       scoreOffTitle: 'Your score is off',
       scoreOffBody: 'Turn it on to see your level, points and next step for this area.',
@@ -891,7 +894,7 @@ export const en = {
       dataRowA11y: '{date}, {value}.',
       pointsTitle: 'Points',
       points: '{points} of {max} points',
-      pointsCounted: "Counted from the parts you've added. Parts not added don't lower this area.",
+      pointsCounted: "Counted from the parts measured now. Parts not measured don't lower this area.",
       partPoints: '{part}: {points} of {max}',
       weight: '{area} is worth up to {weight} of the 100 points in your score.',
       notCounted: "Not counted yet. Areas you haven't added don't lower your score.",
@@ -1090,7 +1093,7 @@ export const en = {
       savedNotCounted: "Your reading is saved. It doesn't count in your score right now.",
       // The link under the readings (2c).
       seeAll: 'See all readings',
-      addFromTest: 'Add your {number} from a recent test. A photo of the lab report works.',
+      addFromTest: "Add your {number} from a recent test.",
     },
   },
   // How your score works (pillar-detail 14; string inventory 252-258 and 7a.9)
@@ -2389,6 +2392,13 @@ export const en = {
       helper: "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here.",
       showOlder: 'Show older',
       loadError: "Couldn't load your readings. Try again.",
+    },
+    // Leaving blood sugar out of the score (health-numbers 5.2; Dr. Fatima, 5 and 12 Dec 2026).
+    sugar: {
+      leaveOut: 'Leave blood sugar out of my score',
+      leaveOutHelper: 'Your score is then worked out without it.',
+      leftOut: 'Left out of your score',
+      addBack: 'Count it again',
     },
     a11y: {
       bp: '{top} over {bottom}',

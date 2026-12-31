@@ -54,6 +54,12 @@ const sentryImports = {
   message: 'Only packages/platform-crash-reports may use Sentry (architecture 11.2).',
 }
 
+/** Test helpers hold fakes and "none" for the safeguards (noSafeguardsTestHarness.ts): never in the app itself. */
+const testHarnessImports = {
+  group: ['**/*TestHarness', '**/*TestHarness.ts', '**/*TestHarness.tsx'],
+  message: 'Only tests and test harnesses may import a test harness.',
+}
+
 const noDefaultExport = [
   { selector: 'ExportDefaultDeclaration', message: 'Use named exports only (see docs/architecture/architecture.md).' },
   {
@@ -74,8 +80,8 @@ const calendarOfTheRegion = [
     message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
   },
   {
-    selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]',
-    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
+    selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar. For a number, use Intl.NumberFormat.',
   },
 ]
 
@@ -108,6 +114,11 @@ export default tseslint.config(
       'no-restricted-syntax': ['error', ...noDefaultExport],
       'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports] }],
     },
+  },
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*TestHarness.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports, testHarnessImports] }] },
   },
   {
     files: ['packages/platform-crash-reports/**/*.ts'],

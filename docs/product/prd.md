@@ -151,7 +151,7 @@ Acceptance criteria:
 - 7-day windows are today plus the 6 days before, in local time (team decision).
 
 ### F4. AI photo and voice logging (P0)
-Users can snap a meal or say what they ate, drank or did. AI turns it into food groups, drinks, activities or social moments; the user confirms in one tap.
+Users can snap a meal or say what they ate, drank or did. AI turns it into food groups, drinks, activities or social moments; the user confirms in one tap. *(31 Dec 2026: activities and social moments can't be stored before step 3c, so until then the app asks only for food and drinks, and says when it leaves the rest out.)*
 
 Acceptance criteria:
 - Food-group **micro-F1 of at least 0.85 for each cuisine** (Azerbaijani, Japanese and common international dishes) on the test set, measured before launch (decision 29). The bar is judged on the point estimate; the 95% interval is reported alongside, with recall per group and exact-set match (team decision). Method: [AI labelling guide](../ai/labelling-guide.md) and `tools/ai-eval`. Vendor accounts for the test are approved (decision 32).

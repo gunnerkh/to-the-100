@@ -52,6 +52,7 @@ const open = async ({ language = 'en', region = 'GB', typed = false }: Options =
     changeReading: async () => true,
     deleteReading: async () => undefined,
     rememberUnit: async () => undefined,
+    leaveOutBloodSugar: async () => undefined,
     openDialler: async () => undefined,
   }
   const harness = setUpCheckIn({ consent: true, language, services: { region, now: () => clock } })
@@ -161,6 +162,18 @@ describe('open over midnight', () => {
     expect(when()).toHaveTextContent('Yesterday · Change')
   })
 
+  it('the first day of the five years, tapped before midnight, stays in the calendar and is what Done takes', async () => {
+    await openCalendar()
+    await press(at('month'))
+    await press('healthNumbers.when.year.y2021')
+    await press('healthNumbers.when.month.m12')
+    await press(at('day27'))
+    await passMidnight()
+    expect(screen.getByTestId(at('day27'))).toBeSelected()
+    await press(at('done'))
+    expect(when()).toHaveTextContent('27 December 2021 · Change')
+  })
+
   it('a typed reading keeps its date, and the calendar opens on it when it is older than yesterday', async () => {
     await open({ typed: true })
     await press('healthNumbers.when.option.yesterday')
@@ -242,6 +255,33 @@ describe('room (21c)', () => {
     expect(within(screen.getByTestId(at('day14'))).getByText('14').props.maxFontSizeMultiplier).toBe(1.5)
     expect(within(screen.getByTestId(at('weekdays'), { includeHiddenElements: true })).getAllByText(/.+/, { includeHiddenElements: true })[0]?.props.maxFontSizeMultiplier).toBe(1.2)
     expect(chosen().props.maxFontSizeMultiplier).toBe(2)
+  })
+
+  it.each([
+    [1.4, undefined],
+    [1.5, 2 * 23 * 1.5],
+    [2, 2 * 23 * 2],
+    [3, 2 * 23 * 2],
+  ])('text at %s: the chosen day in words keeps the room %s', async (fontScale, room) => {
+    mockFontScale = fontScale
+    await openCalendar()
+    expect(StyleSheet.flatten(screen.getByTestId(at('chosenRoom')).props.style)?.minHeight).toBe(room)
+  })
+
+  // 2021 starts on 27 December here, so it has one month.
+  it.each([
+    [1, 12],
+    [1.3, 12],
+    [1.5, 1],
+  ])('text at %s: a year with one month has the room of %s', async (fontScale, places) => {
+    mockFontScale = fontScale
+    await openCalendar()
+    await press(at('month'))
+    await press('healthNumbers.when.year.y2021')
+    expect(screen.getAllByTestId(/^healthNumbers\.when\.month\.m\d+$/)).toHaveLength(1)
+    expect(screen.getAllByTestId('healthNumbers.when.month.place', { includeHiddenElements: true })).toHaveLength(places)
+    // Nothing more to find for a screen reader.
+    expect(within(screen.getByTestId('healthNumbers.when.scroll')).getAllByRole('button')).toHaveLength(2)
   })
 
   it('large text: opens with the chosen day in view, once', async () => {

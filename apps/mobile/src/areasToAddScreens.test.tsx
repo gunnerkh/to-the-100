@@ -18,6 +18,7 @@ import { emptyAnswers, emptyBaseline, emptyTobacco, type OnboardingAnswers } fro
 import { joinCharacters } from './japaneseBreaks'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
+import { purposeAnswer } from './weeklyReview'
 
 // The Home card, the list and the area pages of Areas to add (home-and-pillars A2, A3, A9; pillar-detail 5) on the app's
 // own stores and database. Wednesday 2 December 2026, 15:00.
@@ -235,7 +236,7 @@ describe('the Home card (A2)', () => {
     const app = await renderHome({
       onboarding: { ...threeAreas, alcohol: 'noOrRarely' },
       seed: async (db) => {
-        await createPeriodic(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 8, itemAnswers: [4, 4] }, writeOptions)
+        await createPeriodic(db).saveAnswer(purposeAnswer([4, 4], '2026-11-29'), writeOptions)
         await createReadings(db).insertReading(reading('2026-11-30'), writeOptions)
       },
     })
@@ -578,7 +579,7 @@ describe('weekly answers that could not be read (RF-216)', () => {
   const saveWeekly = async (db: SqlDatabase) => {
     const periodic = createPeriodic(db)
     await periodic.saveAnswer({ answerType: 'weight', answeredOn: '2026-11-29', value: 72, itemAnswers: null }, writeOptions)
-    await periodic.saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 8, itemAnswers: [4, 4] }, writeOptions)
+    await periodic.saveAnswer(purposeAnswer([4, 4], '2026-11-29'), writeOptions)
     await periodic.saveAnswer({ answerType: 'close_people', answeredOn: '2026-11-29', value: 4, itemAnswers: null }, writeOptions)
     await strengthAnswered(db)
   }

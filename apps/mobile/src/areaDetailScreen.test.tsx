@@ -455,20 +455,19 @@ describe('Area detail: score off, Mood, error (tests 16 and 24)', () => {
     const whatCounts = screen.getByTestId('area.detail.whatCounts')
     expect(within(whatCounts).getByText('What counts')).toBeOnTheScreen()
     expect(screen.getByTestId('area.detail.part.duration').props.accessibilityLabel).toBe('Sleep length')
-    expect(screen.getByTestId('area.detail.part.regularity').props.accessibilityLabel).toBe(
-      'Regular times. Going to sleep and waking at about the same times',
-    )
+    // Nothing in the app fills Regular times yet.
+    expect(screen.queryByTestId('area.detail.part.regularity')).toBeNull()
     expect(screen.getByTestId('area.detail.part.rested').props.accessibilityLabel).toBe('Feeling rested. The optional faces on the sleep card')
     expect(screen.queryByText('Not added yet')).toBeNull()
     expect(screen.queryByTestId('area.detail.gapHelper')).toBeNull()
     expect(screen.queryByTestId(/^area\.detail\.addPart\./)).toBeNull()
   })
 
-  it('with the score off: parts that cannot be added stay out of What counts (Fitness functional test)', async () => {
+  it('with the score off: parts that cannot be added stay out of What counts (Fitness: cardio fitness, functional test)', async () => {
     await renderArea('fitness', { consent: false })
     await settle('area.detail.state.scoreOff')
 
-    expect(screen.getByTestId('area.detail.part.cardio')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.part.cardio')).toBeNull()
     expect(screen.getByTestId('area.detail.part.strength')).toBeOnTheScreen()
     expect(screen.queryByTestId('area.detail.part.functional')).toBeNull()
   })

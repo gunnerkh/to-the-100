@@ -232,9 +232,10 @@ export const ja: TranslationResource = {
     },
     voice: {
       title: "声で入力",
-      prompt: "食べたもの、飲んだもの、したことを教えてください",
-      examples: "例：「味噌汁とご飯」・「友人とビール2杯」・「40分歩いた」",
-      fieldLabel: "食べたもの、飲んだもの、したこと",
+      // NEEDS NATIVE REVIEW (batch 33): the next three.
+      prompt: "食べたもの、飲んだものを教えてください",
+      examples: "例：「味噌汁とご飯」・「バナナとナッツ、牛乳1杯」",
+      fieldLabel: "食べたもの、飲んだもの",
       hint: "キーボードのマイクをタップして話してください。話した言葉が文字になります。",
       empty: "まず話すか、入力してください。",
     },
@@ -363,6 +364,9 @@ export const ja: TranslationResource = {
       no: "確認を続ける",
     },
     saved: "今日の記録に保存しました。",
+    // NEEDS NATIVE REVIEW (batch 33): the next two.
+    leftOut: "活動や、人と過ごした時間はまだ保存できないため、含めていません。",
+    nothingToSave: "食品グループに当てはまるものが見つからなかったため、保存するものがありませんでした。違っている場合は、項目を変更するか、追加してください。",
     // Needs native review (batch 25).
     notSaved: "先ほどの記録を保存できませんでした。もう一度記録できます。",
     limit: {
@@ -884,7 +888,8 @@ export const ja: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: '保存済みですが、現在スコアには入っていません',
       seeFocus: '今週の目標を見る',
-      allPoints: 'この項目の{points}点が、すべて入っています。',
+      // NEEDS NATIVE REVIEW (batch 33).
+      allPoints: "現在スコアに入っている要素では、{points}点すべてを取れています。",
       nothingToChange: '今のところ、ここで変えることはありません。',
       scoreOffTitle: 'スコアはオフです',
       scoreOffBody: 'オンにすると、この項目のレベル、点数、次の一歩が表示されます。',
@@ -908,7 +913,8 @@ export const ja: TranslationResource = {
       dataRowA11y: '{date}、{value}。',
       pointsTitle: '点数',
       points: '{max}点中{points}点',
-      pointsCounted: '追加した要素だけで計算しています。追加していない要素があっても、この項目の点数は下がりません。',
+      // NEEDS NATIVE REVIEW (batch 33).
+      pointsCounted: "現在スコアに入っている要素だけで計算しています。入っていない要素があっても、この項目の点数は下がりません。",
       partPoints: '{part}：{max}点中{points}点',
       weight: '{area}は、スコア100点のうち最大{weight}点です。',
       notCounted: 'まだスコアに入っていません。追加していない項目があっても、スコアは下がりません。',
@@ -1112,7 +1118,8 @@ export const ja: TranslationResource = {
       savedNotCounted: '数値は保存されています。現在、スコアには使われていません。',
       // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 29).
       seeAll: 'すべての数値を見る',
-      addFromTest: '最近の検査の{number}を追加してください。検査結果の用紙を撮影しても追加できます。',
+      // NEEDS NATIVE REVIEW (batch 33).
+      addFromTest: "最近の検査の{number}を追加してください。",
     },
   },
   scoreInfo: {
@@ -2463,6 +2470,13 @@ export const ja: TranslationResource = {
       helper: 'それぞれのいちばん新しい数値は、過去12か月以内のもので、医師から言われた範囲内だとご自身で回答している場合に、スコアに使われます。保存した数値は、すべてここに残ります。',
       showOlder: '以前の数値を表示',
       loadError: '数値を読み込めませんでした。もう一度お試しください。',
+    },
+    // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+    sugar: {
+      leaveOut: '血糖値をスコアに使わない',
+      leaveOutHelper: 'スコアは、血糖値を除いて計算されます。',
+      leftOut: 'スコアに使わない設定です',
+      addBack: 'またスコアに使う',
     },
     a11y: {
       bp: '上が{top}、下が{bottom}',
