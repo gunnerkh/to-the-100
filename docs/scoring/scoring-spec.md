@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved by the founder (decision 73, 6 Dec 2026). Every value marked **(provisional)** stays provisional until the clinical advisors sign it (section 13) |
 | Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13; 14 Dec 2026: the daily snapshot's day is the check-in day (`checkInDayFor`, 04:00 boundary), written on each recalculation and final once the day ends, not "local midnight" (8; Hirao's RF-23 decision, Q2); 26 Dec 2026: drinks keep counting for 7 days after "No or rarely" (Dr. Fatima's [step 1 ruling 5.3](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer)) in 5, 6.8, 8 and 12; config `v1` `releasedOn` 26 Dec 2026; 27 Dec 2026: a health reading counts only with "Yes" (RF-193) in 6.5, 11, 12 and 13; config `v1` `releasedOn` 27 Dec 2026 |
-| Last updated | 27 December 2026 (6.5, 11, 12 and 13: a health reading with "No" or "Not sure" is left out of the score, RF-193; provisional, team builds only until a physician signs; the maxima don't change; Hirao). Before: 26 December 2026 (5, 11 and 12: weight and close people from setup count from the day setup finished, for as long as the same review answers; no points or limits changed; Gunduz). Also 26 December 2026 (6.8 and 12: a drink confirmed in Snap or say counts after "No or rarely" too, RF-211; no points or limits changed; Hirao). Before: 26 December 2026 (5, 6.8, 8 and 12: Alcohol after "No or rarely"; a rule change, no points or limits changed; Hirao). Before: 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
+| Last updated | 31 December 2026 (8, 8.1 and 10: all steps of RF-223 are built, their marks are gone; corrected readings and the limits made more exact; cleared sleep times count as a deletion. No points or limits changed; Hirao). Before: 28 December 2026 (6.5, 8, new 8.1, and 10: which past scores change and which stay; past days without a score stay empty. Partly not built yet, marked in 8.1. No points or limits changed; RF-223; Hirao). Before: 27 December 2026 (6.5, 11, 12 and 13: a health reading with "No" or "Not sure" is left out of the score, RF-193; provisional, team builds only until a physician signs; the maxima don't change; Hirao). Before: 26 December 2026 (5, 11 and 12: weight and close people from setup count from the day setup finished, for as long as the same review answers; no points or limits changed; Gunduz). Also 26 December 2026 (6.8 and 12: a drink confirmed in Snap or say counts after "No or rarely" too, RF-211; no points or limits changed; Hirao). Before: 26 December 2026 (5, 6.8, 8 and 12: Alcohol after "No or rarely"; a rule change, no points or limits changed; Hirao). Before: 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
 This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
@@ -196,7 +196,7 @@ For each of blood pressure (4), blood sugar (3, HbA1c or fasting glucose) and ch
 - **Never counted:** deleted readings, a reading with an impossible date (such as 30 February), and a reading dated after the check-in day (possible only at a time-zone edge; it counts from its own day), except the one in the next point. With "Leave blood sugar out of my score" on, blood sugar is unmeasured whatever readings exist.
 - Typed, lab-photo and Health readings, and confirm-band readings saved with "Yes, save it", all count the same way.
 - **Saved between midnight and 04:00** with the new calendar date: for the score only, the reading belongs to the check-in day it was saved in (Dr. Fatima, 27 Dec 2026, [step 1 rulings 5.7](../compliance/step1-rulings-2026-12-26.md#57-hiraos-check-four-answers-26-dec)). The date the person sees stays the calendar date, and the 365 days are counted from it. If two readings then fall on the same day, the one saved later counts, whatever its answer. The phone stores the check-in day in which a reading got its date, so a flight, a later upload or another edit doesn't move it (RF-238, 28 Dec 2026); a reading without that day goes by its times. `readingDayFor` in `core-scoring`.
-- **A past day** counts a reading only if it was measured **and saved** by the end of that check-in day (feature plan 2h, 27 Dec 2026). A reading saved today with last week's date changes no earlier score, and a newer "No" takes points away from the day it is saved, not before. A reading that arrives late from another phone counts from the day it was saved there. Turning "Leave blood sugar out of my score" on or off counts from the day it is changed (section 8, RF-219).
+- **A past day** counts a reading only if it was measured **and saved** by the end of that check-in day (feature plan 2h, 27 Dec 2026). A reading saved today with last week's date changes no earlier score, and a newer "No" takes points away from the day it is saved, not before. A reading that arrives late from another phone counts from the day it was saved there. Turning "Leave blood sugar out of my score" on or off counts from the day it is changed (8.1, RF-219). What a deleted or corrected reading does to past days is in 8.1.
 - `core-scoring` builds the input with `latestHealthNumbers(readings, today, { bloodSugarLeftOut, savedBy })`, where `today` is `checkInDayFor(now)` and `savedBy` is the end of a past day. The app uses it for every score since 2h. Test cases 20-22.
 
 ### 6.6 Sleep (8)
@@ -313,17 +313,93 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
 ## 8. Updates, trends and history
 
 - **Recalculation:** on app open and after each check-in or import. All calculations are local. There is no timed run at midnight or at the 04:00 day boundary; the app is usually closed then.
-- **Daily snapshot:** one row per **check-in day** (04:00 to 03:59, `checkInDayFor`), the same day key as check-ins and focus days, so a late-evening check-in counts on that day. A row holds the score and every measured pillar's fraction. Days with no number ("Building your score") get no row. The details are in the [snapshot plan](../architecture/rf-23-score-snapshots-plan.md), section 3 and Hirao's decisions in section 10.
-  - **Today:** saved after each recalculation, from the same score Home shows. It is final once the check-in day ends.
-  - **Missed days:** on each load the phone fills up to 7 past days that have no row. Each is scored as at that day's end (03:59:59.999 the next morning). Past days wait until the weekly answers have loaded; if the floor can't be read (offline), they are tried again later. They also wait, and are tried again later, until a signed-in phone has finished its first full sync pull (so it never replaces another phone's rows before it has them), and while Health is connected but returned no steps and no sleep (permission or read failed), so no past day is stored without them. That Health wait is not forever: after 3 app loads over at least 2 different days with Health still empty, past days are written anyway, without steps and sleep (someone with truly no steps or sleep still gets missed days, and answered past days are not lost when the app closes). The count is kept on the phone, so a restart does not reset it; it starts again when Health returns data or after "Delete my health information". The other waits still apply (RF-113 12).
-  - **Rewrites:** a past day is rescored when an answer for it is saved, and yesterday is rescored on each load (Health data can arrive late). When weekly review answers change (a review filed late for a finished week, or one pulled from another phone), the days that count them are rescored: from the week's review day (or a periodic answer's day) to yesterday, within the 7 days. Two phones that both rescore yesterday: last write wins.
-  - **A changed answer without a date** (birth year, sex, height, wheelchair, alcohol, tobacco, the quit plan, "Leave blood sugar out of my score") counts from the check-in day it is given, also when it corrects a mistake (Dr. Fatima, RF-219). An earlier day that has a row, yesterday included, keeps the areas that answer decides as they were; when that day is scored again, only its other areas change. On a phone that scores for the first time (new, reinstalled, or just updated) the day comes from when the answer's row was last written, so for that one day an unrelated edit of the profile, or of a unit for the health numbers, can also keep these areas as they were. An alcohol answer, setup weight or close people with no row yet has no such day (accepted). Birth year decides Activity and Body, sex decides Alcohol, height Body, wheelchair use Activity, alcohol Alcohol, tobacco and the quit plan Smoke-free. A day with no row uses the answer as it is now.
-  - **A changed "No or rarely" or "Yes" answer** rewrites no past day. Missed days are scored with the answer as it is now, but from their own 7 days of drinks (6.8), so "No or rarely" never raises a day that had drinks in its window.
-  - **Past days are never written:** more than 7 days back; before the onboarding day; on or before the calendar date of the Health import floor (set by "Delete my health information"; an erase between 00:00 and 03:59 also skips the check-in day that starts that morning); over a row from an older config version (section 10).
-- **Weekly score:** the daily snapshot at the end of the user's weekly review day.
+- **Daily snapshot:** one row per **check-in day** (04:00 to 03:59, `checkInDayFor`), the same day key as check-ins and focus days, so a late-evening check-in counts on that day. A row holds the score and every measured pillar's fraction. Days with no number ("Building your score") get no row, and neither do days on which the app wasn't opened. When a past day's row changes is in 8.1. The storage details are in the [snapshot plan](../architecture/rf-23-score-snapshots-plan.md), section 3 and Hirao's decisions in section 10; where the plan says that missed days are filled in, 8.1 replaces it.
+  - **Today:** saved after each recalculation, from the same score Home shows. It is final once the check-in day ends; after that only the rules in 8.1 change it.
+  - **Today without a number:** when today's score drops below 6 measured areas, today's row is removed, so Progress and the next app start don't show a number that no longer holds. One exception: a row another phone wrote last stays, unless a deletion covers the day (8.1, "Who may remove it"), so Progress can still show it. If the score gets a number again the same day, the row comes back. Nothing is removed while the weekly answers are still loading, or have to be read again after the one-time copy of the setup weight and close people. The row stays if the number is missing only because Health returned no steps or no sleep (8.1, "Health turned off").
+- **Weekly score:** the daily snapshot at the end of the user's weekly review day. If that day has no row, because the app wasn't opened that day or the score had no number, there is no weekly comparison for that week. No other day is used instead.
 - **Trend:** this week's score minus last week's, shown as "X higher than last week" or "X lower than last week · See why". Hidden until 7 days of data exist ("Building your baseline").
 - **Why my score moved:** for each pillar measured both today and in the last weekly score, `100 × weight_p × (fraction_p today − fraction_p at the last weekly score) ÷ Σ weights of the pillars measured today` (one denominator for both weeks), with each fraction rounded to hundredths first ([why your score moved 3.2](../design/why-score-moved.md#32-which-lines-show)), rounded half away from zero per pillar. Show the two largest. Pillars added or paused are listed by name, with no number ("Now counted in your score: {area}." / "Not counted in your score right now: {area}. …"). Built as `scoreMoves` in core-scoring ([why your score moved 3.1-3.4](../design/why-score-moved.md#3-the-area-lines-part-4)).
 - **Time zones:** each record keeps its local date; travelling never creates duplicate or missing days.
+
+### 8.1 Past scores: what changes them and what doesn't
+
+A past score shows what was known on that day. It changes only when something about that day arrives late, or when the person deletes something it was based on. The rules for readings follow Dr. Fatima's [ruling of 27 December 2026, section 9](../compliance/rulings-2026-12-27.md#9-past-scores-after-a-reading-is-deleted-or-corrected).
+
+**What is built (31 December 2026).** These are the rules after the whole score history fix (RF-223), which must be merged before anyone outside the team gets the app. All of them are built.
+
+**Which past days are scored again**
+
+- **Only a day that has a row.** A past day without a row stays empty: the app wasn't opened, or the score had no number. It is never filled in later, also not when a late answer arrives for it.
+- **Yesterday,** on each load, because Health data can arrive late.
+- **A day whose answer is saved later.**
+- **Days that count a changed weekly review or periodic answer** (a review filed late, or one from another phone): from the review day, or the periodic answer's day, to yesterday.
+- **Days after a late reading:** a reading that arrives from another phone counts from its own day or the day it was saved, whichever is later, to yesterday. This also holds when the app was closed before the past days were scored.
+- **Days that counted something now deleted** (see "Deletions always win").
+- **Never:** a day more than 7 days back; before the onboarding day; on or before the calendar date of the Health import floor (set by "Delete my health information"; an erase between 00:00 and 03:59 also skips the check-in day that starts that morning); a day whose row is from an older config version (section 10).
+- **When:** after the weekly answers have loaded, after a signed-in phone has finished its first full sync pull (so it never replaces another phone's rows before it has them), and when the floor can be read. If one of these isn't ready, the app tries again later.
+
+A past day is scored as at its end (03:59:59.999 the next morning).
+
+**What a past day keeps**
+
+When a past day is scored again, these areas stay as its row has them. All other areas are worked out again.
+
+| Reason | Areas that stay |
+|---|---|
+| **An answer without a date was changed after that day** (RF-219) | The areas that answer decides: birth year Activity and Body; sex Alcohol; height Body; wheelchair use Activity; alcohol Alcohol; tobacco and the quit plan Smoke-free; "Leave blood sugar out of my score" Health numbers |
+| **A weight from the health app was only replaced by a newer one** (RF-234) | Body |
+| **Health returned nothing of that type** in the whole period the app reads | No steps at all: Activity. No nights at all, and no confirmed sleep times to measure how long the person slept: Sleep |
+| **No reading was deleted** | Health numbers, if the new score would no longer have it |
+
+- **A changed answer without a date** counts from the check-in day it is given, also when it corrects a mistake (Dr. Fatima, RF-219). So a changed "No or rarely" or "Yes" for alcohol rewrites no past day. On a phone that scores for the first time (new, reinstalled, or just updated) the day comes from when the answer's row was last written, so for that one day an unrelated edit of the profile, or of a unit for the health numbers, can also keep these areas as they were. An alcohol answer, setup weight or close people with no row yet has no such day (accepted).
+- **Late data still counts.** Steps that arrive late, or sleep times confirmed late, change Activity or Sleep as usual. Only "nothing at all" keeps the area.
+
+**Deletions always win**
+
+- Someone who deletes something doesn't want it used. A deletion wins over every reason in the table above, also when both happen together.
+- **A deleted weight or waist:** Body is worked out again without it, on each of the last 7 days that has a row and could count it. This includes a weight deleted in the health app, and one deleted on another phone.
+- **Sleep times the person cleared in the check-in:** Sleep doesn't stay from the row when one of the 7 nights that day counts was cleared, also without any sleep from Health. It is worked out again from the nights that are left, on each of those days that has a row, also when they were cleared on another phone or the whole check-in was deleted. The same holds for keeping today's row.
+- **A deleted reading:** Health numbers is worked out with the readings that are left, from the day the deleted reading was saved to yesterday. The area can go, or an older "Yes" can count in its place. This includes imported readings and readings deleted on another phone.
+- **If the day then has fewer than 6 areas,** its row is removed.
+- To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).
+
+**Corrected readings**
+
+- A new date or another answer marks no past day. The correction counts from the day it is made, and it never takes Health numbers away from a past day, whichever day is scored again and for whatever reason.
+- If another reading was deleted as well, the area still stays when a reading that was saved by the end of that day was changed later to "No" or "Not sure", or now counts from a later day.
+
+**Removing a row**
+
+- A row, today's included, is removed when its day is scored again and has fewer than 6 measured areas. A removed past day stays empty.
+- **Who may remove it:** the phone that wrote the row last. Any other phone may do it only when a deletion covers that day. A phone that doesn't have all the data yet must not remove a good row.
+- On a phone with an account, only after its first full sync pull. Without an account there is nothing to wait for. The removal syncs to the other phones.
+- A row is never removed only because Health returned nothing, unless a deletion covers that day. "Only because" means: with the row's Activity and Sleep added where Health returned nothing of that type, the new score would have 6 areas again.
+
+**Two phones**
+
+- Deletions sync, so each phone scores its own past days again and both end with the same areas.
+- Otherwise the last write wins, for example when both phones score yesterday again.
+- A new phone's first full pull is no reason to score past days again. The rows it pulls are used as they are.
+
+**Health turned off or disconnected**
+
+Past days keep Activity and Sleep, as in the table. If Home has no number today only because of this, the number saved earlier today stays in Progress. Dr. Fatima accepted this on 28 December 2026 with three conditions, each with a test:
+
+1. A deletion that covers that day always wins, also when both happen together.
+2. With health consent off, Progress still hides the number.
+3. The kept number is never shown as the current score on Home.
+
+**Accepted limits**
+
+- A reading corrected from "No" or "Not sure" to "Yes" can still add Health numbers to a past day that is scored again: yesterday at every start, an earlier day only for another reason, and never a day before the reading was saved. It looks the same as a reading that arrived late.
+- If one reading was corrected and another deleted within the 7 days, Health numbers can stay on a past day although the deleted reading gave it. Only the points stay. From the day of the delete the reading never counts.
+- If another phone wrote the row last and nothing was deleted, a number that no longer holds stays until that phone is opened.
+- When something was deleted, any phone may remove the row, also one that has less data than the phone that wrote it (for example no Health, or no drinks logged there). A past day then stays empty. Today's row comes back when the other phone is opened again that day.
+- If a phone removes its own row before it has downloaded a newer score from another phone for that day, the newer score goes too.
+- If Health is off and a weight or reading is deleted on the same day, so that Home has no number, today's row is removed for good. Yesterday's row can stay in the same case, with Activity and Sleep from the row.
+- If the app closes right after a late answer or a late review is saved here, or a weekly or periodic answer arrives from another phone, a past day before yesterday may not be scored again (RF-243).
+- No weekly comparison for a week in which the review day has no row.
+- Scores older than 7 days stay, also after a deletion. "Delete my health information" removes them.
 
 ## 9. Weekly focus
 
@@ -339,7 +415,7 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
 | Health permission denied | Automatic inputs unmeasured; quick inputs still work. On iOS, denied and "no data" look the same, so show one neutral message: "No step data yet" |
 | No step data for 4 or more days in a row | Activity becomes unmeasured; show "No step data. Check your phone or watch settings" |
 | Duplicate sources (phone and watch) | Use platform aggregate totals only |
-| Data entered for a past date | Recalculate that day and rewrite its snapshot, within the last 7 days and the limits in section 8. A row from an older config version is not rewritten (next row) |
+| Data entered for a past date | Recalculate that day and rewrite its snapshot, within the last 7 days and the limits in 8.1. A day without a row stays empty. A row from an older config version is not rewritten (next row) |
 | Config version change | Recalculate current score; keep old snapshots with their version; show "Scoring updated" in Progress |
 | User changes birth year or sex | Recalculate from the next snapshot |
 | Birth year skipped or unknown | Never guess an age. Age-banded rules use the general adult ranges (under 60 for the steps target, the "under 65" BMI bands in 6.9) until a birth year is added, then recalculate. Team decision, Kataoka, 29 Nov 2026 ([onboarding T5](../design/onboarding.md#team-decisions)) |

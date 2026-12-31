@@ -30,6 +30,7 @@ import {
   createWeeklyAnswersRepository,
   createHealthEraseGuard,
   createHealthEraseStore,
+  firstFullPullKey,
   followServerRestore,
   healthRevealingEventNames,
   localHealthTables,
@@ -541,8 +542,6 @@ export type AppSync = {
 }
 
 const unparkedVersionKey = 'unparkedForVersion'
-// The account whose first full pull this database finished (RF-113 2).
-const firstFullPullKey = 'firstFullPullFor'
 const syncedUserKey = syncedUserIdKey
 
 /** The database's bound owner (`syncedUserId`, architecture 5.3.3), or null. The receipt's owner, never the session's. */

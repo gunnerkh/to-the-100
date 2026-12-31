@@ -504,7 +504,7 @@ describe('Why your score moved with the real check-in', () => {
   })
 
   it('no row for the review day: the waiting state, never an error', async () => {
-    // The review day before the health import floor is never backfilled: no row to compare with. An earlier row keeps
+    // The review day before the health import floor is never scored again: no row to compare with. An earlier row keeps
     // the baseline start on the onboarding day (with no rows at all the baseline week starts again, RF-113 item 9).
     await repository.saveScoreSnapshot('2026-11-20', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'seed-first' })
     const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now })

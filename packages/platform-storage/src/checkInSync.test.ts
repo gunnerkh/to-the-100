@@ -3,6 +3,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository, type CheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { runMigrations } from './runMigrations'
+import { clearScoreChanges, readScoreChanges } from './scoreChanges'
 import { createSyncOutboxRepository, type SyncOutboxRepository } from './syncOutboxRepository'
 import type { CheckInSyncRecord, SqlDatabase, SyncPayload } from './types'
 
@@ -576,6 +577,96 @@ describe('a cleared night says so', () => {
     expect(await queued()).toMatchObject(night)
     expect(await queued()).not.toHaveProperty('sleepCleared')
     expect(await marks()).toEqual([null])
+  })
+
+  it('the app sees it on the record, also when another phone removed them; not on a night without times', async () => {
+    const isCleared = async () => (await repository.loadDay(day))?.sleepCleared
+    await repository.putSyncRecords([remote()])
+    await save(none)
+    expect(await repository.loadDay(day)).not.toHaveProperty('sleepCleared')
+    await repository.putSyncRecords([remote({ ...cleared, updatedAt: later(1) })])
+    await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+    expect(await isCleared()).toBe(true)
+    await save(night)
+    expect(await isCleared()).toBeUndefined()
+    await save(none)
+    expect((await repository.listDays(day, day))[0]?.sleepCleared).toBe(true)
+  })
+
+  describe('and is on the list past scores follow (RF-223)', () => {
+    const entry = [`sleepCleared ${day}`]
+    const list = async () => (await readScoreChanges(db)).map((change) => `${change.kind} ${change.day}`)
+    const pull = (fields: Partial<CheckInSyncRecord>, seconds = 1) => repository.putSyncRecords([remote({ ...fields, updatedAt: later(seconds) })])
+
+    it('cleared here, in the transaction of the change', async () => {
+      await save(night)
+      await save({ sleepStart: night.sleepStart, sleepEnd: '2026-11-29T05:00:00.000Z' })
+      await save({ mood: 5 })
+      expect(await list()).toEqual([])
+      await db.transaction(async (transaction) => {
+        await createCheckInRepository({ ...transaction, transaction: (run) => run(transaction) }).saveAnswers(day, none, options())
+        throw new Error('stopped')
+      }).catch(() => undefined)
+      expect(await list()).toEqual([])
+      await save(none)
+      expect(await list()).toEqual(entry)
+    })
+
+    it('cleared here again, or a night that never had times: nothing', async () => {
+      await save({ mood: 4 })
+      await save(none)
+      expect(await list()).toEqual([])
+      await save(night)
+      await save(none)
+      await clearScoreChanges(db, await readScoreChanges(db))
+      await save(none)
+      expect(await list()).toEqual([])
+    })
+
+    it('cleared on the other phone: once, and only when this phone had the times', async () => {
+      await pull(cleared, 1)
+      expect(await list()).toEqual([])
+      await pull(night, 2)
+      await pull({ ...night, sleepEnd: '2026-11-29T05:00:00.000Z' }, 3)
+      // The account only lost the times (a restore), or doesn't say: nobody cleared them.
+      await pull({ mood: 1 }, 4)
+      expect(await list()).toEqual([])
+      await pull(cleared, 5)
+      expect(await list()).toEqual(entry)
+      await clearScoreChanges(db, await readScoreChanges(db))
+      await pull(cleared, 6)
+      expect(await list()).toEqual([])
+    })
+
+    it('empty on the account without the mark: nobody cleared it', async () => {
+      await pull(night, 1)
+      await pull(none, 2)
+      expect(await list()).toEqual([])
+    })
+
+    it.each<[string, () => Promise<void>]>([
+      ['here', () => repository.deleteDay(day, options())],
+      ['on the other phone', () => pull({ deleted: true, ...none })],
+      ['on the other phone, and made again without times', () => repository.putSyncRecords([remote({ id: 'server-2', ...none }), remote({ deleted: true, ...none })])],
+      ['by the server, which no longer has it', () => repository.markDeleted(['server-1'])],
+    ])('the whole check-in deleted %s: only when it had times', async (_name, remove) => {
+      await pull({ ...none })
+      await remove()
+      expect(await list()).toEqual([])
+      await repository.putSyncRecords([remote({ id: 'server-2', deleted: true, ...none }), remote({ ...night, updatedAt: later(2) })])
+      await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+      await remove()
+      expect(await list()).toEqual(entry)
+    })
+
+    it('a record moved onto the server\'s row: its times are carried, so only a clear there counts', async () => {
+      await save(night)
+      const id = (await repository.loadDay(day))!.id
+      await repository.removeRecords([id])
+      expect(await list()).toEqual([])
+      await pull(cleared)
+      expect(await list()).toEqual(entry)
+    })
   })
 
   it('not when it never had times, or when its times can\'t be sent', async () => {

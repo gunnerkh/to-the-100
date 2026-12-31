@@ -162,6 +162,18 @@ describe('open over midnight', () => {
     expect(when()).toHaveTextContent('Yesterday · Change')
   })
 
+  it('the first day of the five years, tapped before midnight, stays in the calendar and is what Done takes', async () => {
+    await openCalendar()
+    await press(at('month'))
+    await press('healthNumbers.when.year.y2021')
+    await press('healthNumbers.when.month.m12')
+    await press(at('day27'))
+    await passMidnight()
+    expect(screen.getByTestId(at('day27'))).toBeSelected()
+    await press(at('done'))
+    expect(when()).toHaveTextContent('27 December 2021 · Change')
+  })
+
   it('a typed reading keeps its date, and the calendar opens on it when it is older than yesterday', async () => {
     await open({ typed: true })
     await press('healthNumbers.when.option.yesterday')

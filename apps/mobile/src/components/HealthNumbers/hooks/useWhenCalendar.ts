@@ -31,7 +31,11 @@ export const useWhenCalendar = ({ isOpen, today, day, savedDay }: WhenCalendarOp
   // After a wrong tap on Today or Yesterday, the older saved date is still one tap away.
   const isRecent = day === null || day >= addDays(today, -1)
   const startDay = isRecent && savedDay !== undefined ? savedDay : (day ?? today)
-  const range: MonthRange = { firstDay: earliest([yearsBefore(today, readingYearsBack), startDay, savedDay ?? today]), lastDay: today }
+  // Over midnight the first day moves on; the saved and the tapped date stay in the calendar.
+  const range: MonthRange = {
+    firstDay: earliest([yearsBefore(today, readingYearsBack), startDay, savedDay ?? today, pickedDay ?? today]),
+    lastDay: today,
+  }
   // A clock set back can leave a date after today, and no such day is drawn.
   const chosenDay = earliest([pickedDay ?? startDay, today])
   const shownMonth = earliest([month ?? monthOf(chosenDay), monthOf(today)])

@@ -1,5 +1,7 @@
-import { checkInDayFor } from '@tothe100/core-scoring'
-import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import { checkInDayFor, readingDayFor } from '@tothe100/core-scoring'
+import { isFirstFullPullDone } from './firstFullPull'
+import { addScoreChangeOfRow } from './scoreChanges'
+import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
 
@@ -164,15 +166,16 @@ export type HealthNumbersRepository = SyncedTable<HealthNumberRowSyncRecord> & {
    * Stores a new reading with a new id and queues the insert in the same transaction. `savedAt` is `updatedAt`, and
    * `dateSetOn` its check-in day in the phone's time zone. Returns it as stored. A structurally wrong reading (a unit of
    * another type, a diastolic not below the systolic) is refused by the table's checks and nothing is queued.
+   * The past scores follow it (scoreChanges.ts): the app can be closed before the day it was saved gets its score.
    */
   insertReading: (input: HealthNumberInput, options: WriteOptions) => Promise<HealthNumberRecord>
   /**
    * Changes a live reading and queues the update in one transaction. `savedAt` stays the first save time, and
    * `dateSetOn` changes only with `measuredOn`. Returns the reading as stored, or null for an unknown or deleted id
-   * (nothing changes or is queued).
+   * (nothing changes or is queued). Past scores don't follow a correction (scoring spec 8.1).
    */
   updateReading: (id: string, input: HealthNumberInput, options: Omit<WriteOptions, 'newId'>) => Promise<HealthNumberRecord | null>
-  /** Tombstones the reading and queues the delete (delete wins; the row keeps no content). Unknown ids are skipped. */
+  /** Tombstones the reading and queues the delete (delete wins; the row keeps no content). Unknown ids are skipped. Past scores follow it. */
   deleteReading: (id: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
 }
 
@@ -181,10 +184,47 @@ const liveReading = async (db: SqlDatabase, id: string) => {
   return row ? toRecord(row) : null
 }
 
+// `saved_at` is never empty on a live row (the table's CHECK).
+type DatedRow = { id: string; measured_on: string; saved_at: string; date_set_on: string | null; updated_at: string }
+
+const datedRows = async (transaction: SqlDatabase): Promise<Map<string, DatedRow>> => {
+  const rows = await transaction.getAll<DatedRow>('SELECT id, measured_on, saved_at, date_set_on, updated_at FROM health_numbers WHERE deleted = 0')
+  return new Map(rows.map((row) => [row.id, row]))
+}
+
+// In this phone's time zone of now, like the end of the day `latestHealthNumbers` compares the save time with (`savedBy`).
+const savedDayOf = (row: DatedRow): string => checkInDayFor(new Date(row.saved_at))
+
+// The score of a past day counts a reading only from the day it was saved. After a flight east that day can be later than the
+// one it was scored on before, so the stored day (`date_set_on`) counts when it is earlier.
+const noteDeleted = (transaction: SqlDatabase, row: DatedRow) => {
+  const savedDay = savedDayOf(row)
+  const day = row.date_set_on !== null && row.date_set_on < savedDay ? row.date_set_on : savedDay
+  return addScoreChangeOfRow(transaction, { kind: 'readingDeleted', day })
+}
+
+const noteArrived = async (transaction: SqlDatabase, row: DatedRow) => {
+  const ownDay = readingDayFor({ measuredOn: row.measured_on, savedAt: row.saved_at, changedAt: row.updated_at, dateSetOn: row.date_set_on })
+  const savedDay = savedDayOf(row)
+  await addScoreChangeOfRow(transaction, { kind: 'readingArrived', day: ownDay > savedDay ? ownDay : savedDay })
+}
+
+// Compares which readings are live, so a correction, this phone's own readings coming back and a tombstone of an unknown
+// reading add nothing.
+const followServerChange: AroundServerChange = async (transaction, apply) => {
+  const before = await datedRows(transaction)
+  await apply()
+  const after = await datedRows(transaction)
+  for (const [id, row] of before) if (!after.has(id)) await noteDeleted(transaction, row)
+  const arrived = [...after.values()].filter(({ id }) => !before.has(id))
+  if (arrived.length === 0 || !(await isFirstFullPullDone(transaction))) return
+  for (const row of arrived) await noteArrived(transaction, row)
+}
+
 // Typed reads and writes for `health_numbers` (the entry screen, the lab confirm cards, the history). Each change is
 // queued in sync_outbox in the same transaction.
 export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): HealthNumbersRepository => ({
-  ...createSyncedTable(db, spec),
+  ...createSyncedTable(db, spec, followServerChange),
 
   listReadings: async (numberType) => {
     const filter = numberType === undefined ? { sql: '', values: [] } : { sql: ' AND number_type = ?', values: [numberType] }
@@ -206,6 +246,7 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
         [id, ...contentValues(input), updatedAt, dateSetOn, updatedAt, deviceId ?? null],
       )
       await queueRow(transaction, spec, id, 'insert', onRecordChanged)
+      await noteArrived(transaction, { id, measured_on: input.measuredOn, saved_at: updatedAt, date_set_on: dateSetOn, updated_at: updatedAt })
     })
     return { ...input, id, savedAt: updatedAt, dateSetOn, updatedAt }
   },
@@ -230,7 +271,10 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
 
   deleteReading: async (id, options) => {
     await db.transaction(async (transaction) => {
+      const deleted = (await datedRows(transaction)).get(id)
+      if (!deleted) return
       await tombstoneRow(transaction, spec, id, options, onRecordChanged)
+      await noteDeleted(transaction, deleted)
     })
   },
 })

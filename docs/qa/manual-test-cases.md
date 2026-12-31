@@ -904,7 +904,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| health-numbers 6, 7 and 13 cases 29 to 36; pillar-detail 10 | From the build with 2c. Consent given. Health numbers: blood pressure 128/82 today with "Yes". Step 7 needs the backend build and two phones | AZ, JA, 200%, TalkBack, VoiceOver, Dark | Partly: `area-readings.yaml` (add, change, delete) |
+| health-numbers 6, 7 and 13 cases 29 to 36; pillar-detail 10 | From the build with 2c; step 8 needs the calendar (2d). Consent given. Health numbers: blood pressure 128/82 today with "Yes". Step 7 needs the backend build and two phones | AZ, JA, 200%, TalkBack, VoiceOver, Dark | Partly: `area-readings.yaml` (add, change, delete) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -915,7 +915,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 5 | "Keep editing", Next, "No", "Save reading" | "Reading saved." The row says 124/82 and "No". The Health numbers page and Home follow: blood pressure no longer counts | |
 | 6 | Tap it, "Delete this reading", "Keep it"; then again and "Delete" | "Keep it" changes nothing. After "Delete": "Reading deleted.", the row is gone, the score follows, and a screen reader is on the title | |
 | 7 | Two phones, the same reading. Open it on B, delete it on A, wait for the sync | B goes back to the list with "This reading was deleted." It doesn't come back on either phone | |
-| 8 | The next days: open a reading from before yesterday and tap its date | Today, Yesterday and "Another day", which is marked and shows the saved date. "Another day" opens the calendar on that date, also after a tap on Today. Choose a day last year through the month name, then Done: the row shows that date | |
+| 8 | The next days: open a reading from before yesterday and tap its date | Today, Yesterday and "Another day", which is marked and shows the saved date. "Another day" opens the calendar on that date, also after a tap on Today. Choose a day last year through the month name, then Done: the page shows that date. Next, an answer, "Save reading": the row in the list shows it too | |
 | 9 | Text at 200%, in Azerbaijani | Nothing is cut off, no word breaks inside, and every button can be reached | |
 
 #### MT-SCORE-01 · "How your score works" · **P1**
