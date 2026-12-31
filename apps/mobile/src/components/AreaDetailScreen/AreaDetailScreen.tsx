@@ -20,7 +20,7 @@ import {
 import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
+import { focusIdeaById, focusTargetDays, isPillarId, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor, isFocusWeekSaved } from '../../focusDays'
 import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
@@ -155,7 +155,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const isForNextWeek = isFocusWeekSaved(focusRows, today)
   const slot = focusSlotFor(focusRows, today, isForNextWeek)
   const replacedRow = slot.current && isFocusShown(slot.current, wheelchair) ? slot.current : null
-  const replacedLabelKey = replacedRow ? (focusIdeaById(replacedRow.action)?.labelKey ?? pillarLabelKeys[replacedRow.pillar as PillarId]) : null
+  // An idea this app version doesn't know is named by its area.
+  const replacedAreaKey = replacedRow && isPillarId(replacedRow.pillar) ? pillarLabelKeys[replacedRow.pillar] : null
+  const replacedLabelKey = replacedRow ? (focusIdeaById(replacedRow.action)?.labelKey ?? replacedAreaKey) : null
 
   const isSaved = pillar ? isSavedNotMeasured(pillar, areaAnswers) : false
   const savedLineKey = pillar ? savedLineFor(pillar, areaAnswers) : null

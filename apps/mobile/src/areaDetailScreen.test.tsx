@@ -439,6 +439,12 @@ describe('Area detail: measured', () => {
       expect(await savedRows()).toEqual([`${thisWeek} food`])
     })
 
+    it('a focus with an idea this app does not know is named by its area in the sheet', async () => {
+      await openFood([{ weekStart: thisWeek, pillar: 'sleep', action: 'sleep.fromANewerApp' }], false)
+      const sheet = within(await screen.findByTestId('area.changeFocus'))
+      expect(sheet.getByText(/\bSleep\b/)).toBeOnTheScreen()
+    })
+
     it('a one-off idea done five focus weeks before next week is offered again', async () => {
       const done = { weekStart: '2026-11-02', day: '2026-11-03', action: 'smokeFree.smokeFreeHome', source: 'tap', markedOn: '2026-11-03' } as const
       const options = { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => 'done-1' }
