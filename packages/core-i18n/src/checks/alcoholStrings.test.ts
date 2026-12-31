@@ -14,8 +14,12 @@ const cellsOf = (row: string): string[] => {
   if (!line) throw new Error(`No row ${row} in step2-alcohol-strings.md`)
   return line.split('|').slice(1, -1).map((cell) => plain(cell.trim()))
 }
-const valueAt = (language: 'en' | 'az' | 'ja', key: string): string =>
-  key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], translations[language]) as string
+const isBranch = (node: unknown): node is Readonly<Record<string, unknown>> => typeof node === 'object' && node !== null
+const valueAt = (language: 'en' | 'az' | 'ja', key: string): string => {
+  const value = key.split('.').reduce<unknown>((node, part) => (isBranch(node) ? node[part] : undefined), translations[language])
+  if (typeof value !== 'string') throw new Error(`No text ${key} in ${language}`)
+  return value
+}
 
 const oneLine = ['checkIn.drinks.helper', 'checkIn.drinks.strongerDrinks']
 const lists = ['checkIn.drinks.oneDrinkExamples', 'checkIn.drinks.containerCounts']

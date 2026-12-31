@@ -87,6 +87,7 @@ The other two ideas ("Choose a smaller glass", "A glass of water between drinks"
 - Save the chosen answer, never "heavy day" or any other conclusion. The app works that out when it needs it.
 - Changing "Yes" to "No or rarely" deletes the three answers in the same save, everywhere. The person has seen the note on that screen first, and logged drinks still bring it up on the Alcohol page.
 - **After a sync:** a phone that was offline can upload its three answers later. So if the alcohol answer isn't "Yes" after a complete sync, the app deletes any of the three answers that are still saved, on the phone and in the account. Only after a complete sync: on a new phone, the "Yes" may not have arrived yet.
+- **Known limit, accepted for team builds only (31 Dec 2026, RF-246):** if one phone says "No or rarely" and then "Yes" again while another is offline with unsent answers, those answers can count again and replace newer ones. They never change the score, and the person can change or clear them in Profile. To be solved before anyone outside the team can use accounts: an answer from before the latest "No or rarely" must never count again.
 - In the export: the question, the chosen answer and the technical details every saved row has, such as the time it was last saved. Never "heavy day" or any other conclusion.
 - When storage is built, [compliance 3.4](compliance.md) gets a row.
 

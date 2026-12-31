@@ -477,6 +477,24 @@ describe('the three alcohol questions', () => {
     expect(liveInAccount(account)).toEqual([['alcohol', 'yes']])
   })
 
+  // The rule for every answer: the last one to reach the account counts (rf210-answers-sync.md, "Known limit").
+  it('answers that first reach the account after a newer "Yes" count and are shown, also when they are from before the "No or rarely"', async () => {
+    const account = fakeAccount()
+    const first = await openPhone(account)
+    await finishSetup(first.db, { alcohol: 'yes' })
+    const second = await openPhone(account)
+    await finishSetup(second.db, {})
+    await syncAll(first, first, second)
+    await save(second, { alcohol_days: '6', alcohol_usual: '2', alcohol_most: '4to5' }, { drinking: three })
+    await sayNo(first)
+    await syncAll(first)
+    await save(first, { alcohol: 'yes' }, { alcohol: 'yes' })
+    await syncAll(first)
+
+    await syncAll(second, first)
+    for (const phone of [first, second]) expect(await drinkingOn(phone)).toEqual(three)
+  })
+
   it('the clean-up runs after the copy: a "Yes" from this phone\'s setup keeps the account\'s answers', async () => {
     const account = fakeAccount({ setup_answers: threeRows })
     const phone = await openPhone(account)
@@ -538,6 +556,22 @@ describe('the three alcohol questions', () => {
     await syncAll(phone, phone)
     expect(await phone.db.getFirst('SELECT 1 AS found FROM sync_state WHERE key = ?', [setupAnswerUnknownKey('alcohol_days')])).not.toBeNull()
     expect(sentTo(account, 'setup_answers').map(({ question }) => question)).toEqual(['alcohol_usual', 'alcohol_most'])
+  })
+
+  it.each([true, false])('"No or rarely" deletes an answer only a newer app knows when this phone has a row of it (%s)', async (hasRow) => {
+    const account = fakeAccount({ setup_answers: [setupRow('alcohol', 'yes'), ...(hasRow ? [setupRow('alcohol_days', '6')] : [])] })
+    const phone = await openPhone(account)
+    await finishSetup(phone.db, {})
+    await syncAll(phone)
+    const newer = { ...setupRow('alcohol_days', 'everyDay'), deleted: false, device_id: 'phone-b', updated_at: '2026-12-26T10:00:59.000000+00:00' }
+    account.tables.setup_answers = [...(account.tables.setup_answers ?? []).filter(({ id }) => id !== newer.id), newer]
+    await syncAll(phone)
+    // The older answer stays on this phone.
+    expect((await liveOnPhone(phone)).alcohol_days).toBe(hasRow ? '6' : undefined)
+
+    await sayNo(phone)
+    await syncAll(phone)
+    expect(liveInAccount(account)).toEqual([...(hasRow ? [] : [['alcohol_days', 'everyDay']]), ['alcohol', 'noOrRarely']])
   })
 })
 

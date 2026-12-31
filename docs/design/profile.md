@@ -226,7 +226,7 @@ This week's focus stays until the week ends, with no message, as for alcohol (ru
 
 **Changed with step 2 (2f):** "Yes" saves and stays, and three rows stand under it with [our three alcohol questions](alcohol-questions.md#3-changing-and-removing).
 
-- "Do you drink alcohol?" with "Why we ask". Yes · No or rarely, the saved one ticked. A tap saves and closes. No follow-up, never why.
+- "Do you drink alcohol?" with "Why we ask". Yes · No or rarely, the saved one ticked. "No or rarely" saves and closes. "Yes" saves and stays, with the three rows. Never why.
 - **To Yes:** the Alcohol card is in the check-in from the next time it opens. The area fills in from the answers; until then it is "—", in "Filling in over time".
 - **To No or rarely:** no Alcohol card from the next time the check-in opens. Drinks already answered stay saved. The alcohol ideas stop at once.
 - **The safety note on this screen, and on `/add/alcohol`** (ruling 5.3): with drinks on 6 or 7 of today and the 6 days before, the signed note (`focusDetail.alcoholCaution`) stands under the two answers, as plain text. It is there when the screen opens, before any tap, and doesn't change with the answer. Same check as the Alcohol page. Screen reader: after the question and before the answers, so it is heard before the tap.

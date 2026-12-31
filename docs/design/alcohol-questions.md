@@ -56,7 +56,7 @@ From top to bottom:
 - The question page has Back and no Skip. It shows the line, the safety note and the drink sizes as in setup, and the saved answer ticked. A tap on an answer saves and closes, as for Sex.
 - **"Clear"** (`common.clear`) under the answers, only when one is saved: it clears at once, closes, and the row shows "—". A cleared answer counts as not answered, so "An alcohol-free day" isn't offered (Dr. Fatima). No window: it is one tap to answer again.
 - **"Yes" chosen now:** saves and stays on the page, and the three rows appear. Before, it closed.
-- **"No or rarely":** saves and closes, as today, and **deletes the three answers** in the same save (Dr. Fatima, section 5). The safety note was already on the page if it applied.
+- **"No or rarely":** saves and closes, as today, and **deletes the three answers** in the same save (Dr. Fatima, section 5). The safety note was already on the page if it applied. Known limit with a second phone that is offline: RF-246 (Dr. Fatima, section 5).
 - **The three answers count only while the alcohol answer is "Yes".** With any other answer, or none, the app ignores them everywhere: no rows, no safety note and no blocked idea because of them. This matters with two phones: one that was offline can still send its three answers after the other phone saved "No or rarely" (Hirao, 27 Dec 2026). **So they don't stay saved either:** if the alcohol answer isn't "Yes" after a complete pull, the app deletes any of the three that are still saved, and the delete goes to the account and the other phones.
 - "Delete my health information" removes them too.
 - The Alcohol row in Profile still says only "Yes" or "No or rarely".
@@ -102,8 +102,8 @@ Decided 27 Dec 2026 (Dr. Fatima): she approved the pictures; the "These answers 
 1. Setup, "Yes": three pages, nothing ticked, the note above the answers on each. Skip on all three: screen 7, three times "—" in Profile.
 2. "No or rarely", or Skip on "Do you drink alcohol?": no questions.
 3. Any answers: the score, its text and the first step are the same as without them, except that "An alcohol-free day" is never offered because of them.
-4. Profile: change, Clear, then "No or rarely". The three answers are gone from the phone, the account and the export. The same when another phone sends its answers later (test 7).
+4. Profile: change, Clear, then "No or rarely". The three answers are gone from the phone, the account and the export. The same when another phone sends its answers later (test 7). Not when "Yes" is chosen again before the other phone sends them (RF-246).
 5. 6 or 7 days, or a heavy day (for each answer about sex): the note on the Alcohol page and in Profile before the first tap. "Not sure" alone: not on those two; on the focus page of "An alcohol-free day" it shows.
 6. EN, AZ and JA at 100%, the next size up, 145% and 200% on 360 x 800: no word cut, broken or outside its button, the note above the first answer. Close the app on page 2 and on page 3: setup reopens there with the "These answers…" line. At 100% on an iPhone 17 every answer of question 1 is visible without scrolling.
-7. Two phones: phone B is offline and has 6 days saved. Phone A saves "No or rarely". B comes online: on both phones no rows and no safety note because of the three answers. After both have synced, the three answers are gone from both phones, the account and the export.
+7. Two phones: phone B is offline and has 6 days saved. Phone A saves "No or rarely". B comes online: on both phones no rows and no safety note because of the three answers. After both have synced, the three answers are gone from both phones, the account and the export. A "Yes" on phone A before B comes online is the known limit RF-246: B's answers count again.
 8. Preview and production builds refuse until the three signatures are there.
