@@ -229,7 +229,7 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       },
     ],
     focus_days: focusDays,
-    health_numbers: Array.from({ length: 6 }, (_, index) => ({
+    health_numbers: [...Array.from({ length: 6 }, (_, index): Row => ({
       id: idFor(14, index),
       ...((index % 2 === 0
         ? { number_type: 'blood_pressure', value: 128, value_secondary: 79, unit: 'mmHg' }
@@ -244,6 +244,17 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       deleted: index === 4 ? 1 : 0,
       device_id: deviceId,
     })),
+      ...(version >= 27
+        ? [
+            {
+              id: idFor(14, 6), number_type: 'blood_pressure', unit: 'mmHg', measured_on: dayAt(6), measured_at: onThisPhone(dayAt(6)), source: 'health',
+              imported_value: 131, imported_value_secondary: 84, saved_at: now, updated_at: now, deleted: 0, device_id: deviceId,
+            },
+            // Deleted in the app: only the time is left.
+            { id: idFor(14, 7), measured_at: onThisPhone(dayAt(5)), updated_at: now, deleted: 1, device_id: deviceId },
+          ]
+        : []),
+    ],
     health_number_settings: [
       deletedRow({
         id: idFor(115, 0),

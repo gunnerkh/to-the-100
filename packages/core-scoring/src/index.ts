@@ -11,7 +11,7 @@ export {
 export type { AlcoholFromCheckInsOptions, CheckInDay, FoodFromCheckInsOptions, RestedInput } from './checkInInputs'
 export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
-export { latestHealthNumbers, latestReadingFor, readingDayFor } from './latestHealthNumbers'
+export { isLaterReading, latestHealthNumbers, latestReadingFor, readingDayFor } from './latestHealthNumbers'
 export type { AnsweredHealthReading, HealthNumberComponent, HealthNumberMarker, LatestHealthNumbersOptions, StoredHealthReading } from './latestHealthNumbers'
 export { countsSteps, stepGoalFor } from './pillars'
 export {

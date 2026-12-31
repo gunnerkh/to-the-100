@@ -1,5 +1,5 @@
 import { currentScoringConfig, type StoredHealthReading } from '@tothe100/core-scoring'
-import type { HealthNumberRecord, HealthNumberSettingsRepository, HealthNumbersRepository, ScoreChange, TargetRangeRowAnswer } from '@tothe100/platform-storage'
+import type { HealthNumberRecord, ImportedReadingRecord, HealthNumberSettingsRepository, HealthNumbersRepository, ScoreChange, TargetRangeRowAnswer } from '@tothe100/platform-storage'
 import type { HealthNumberId } from './areaDetail'
 import { numberForType } from './healthNumberEntry'
 import { daysBetween } from './homeState'
@@ -36,7 +36,7 @@ export type SavedReadingsStore = {
 }
 
 export type SavedReadingsRepositories = {
-  readings: Pick<HealthNumbersRepository, 'listReadings'>
+  readings: Pick<HealthNumbersRepository, 'listReadings' | 'listImportedReadings'>
   settings: Pick<HealthNumberSettingsRepository, 'getSettings'>
 }
 
@@ -48,6 +48,16 @@ export type SavedReadingsStoreOptions = {
 }
 
 const targetAnswers = { yes: 'yes', no: 'no', not_sure: 'notSure' } as const satisfies Record<TargetRangeRowAnswer, StoredHealthReading['inTargetRange']>
+
+const toImportedReading = ({ id, numberType, measuredOn, measuredAt, savedAt, updatedAt, inTargetRange }: ImportedReadingRecord): StoredHealthReading => ({
+  id,
+  marker: numberType,
+  measuredOn,
+  savedAt,
+  measuredAt,
+  changedAt: updatedAt,
+  inTargetRange: inTargetRange === null ? null : targetAnswers[inTargetRange],
+})
 
 const toStoredReading = ({ id, numberType, measuredOn, savedAt, dateSetOn, updatedAt, inTargetRange }: HealthNumberRecord): StoredHealthReading => ({
   id,
@@ -68,14 +78,15 @@ export const createSavedReadingsStore = (
     const healthEraseCount = await readHealthEraseCount?.()
     // Before the rows: a deletion that comes in between is then in the rows and not here, never the other way round.
     const scoreChanges = ((await readScoreChanges?.()) ?? []).filter(({ kind }) => kind === 'readingArrived' || kind === 'readingDeleted')
-    const [rows, { bloodSugarLeftOut }] = await Promise.all([readings.listReadings(), settings.getSettings()])
+    const [typed, imported, { bloodSugarLeftOut }] = await Promise.all([readings.listReadings(), readings.listImportedReadings(), settings.getSettings()])
     const latestOn: SavedReadings['latestOn'] = {}
-    for (const { numberType, measuredOn } of rows) {
+    // The newest, answered or not. D2 decides whether one from the health app without an answer belongs here (Sulaman, Halimat).
+    for (const { numberType, measuredOn } of [...typed, ...imported]) {
       const number = numberForType(numberType)
       const known = latestOn[number]
       if (known === undefined || measuredOn > known) latestOn[number] = measuredOn
     }
-    return { latestOn, bloodSugarLeftOut, readings: rows.map(toStoredReading), scoreChanges, healthEraseCount }
+    return { latestOn, bloodSugarLeftOut, readings: [...typed.map(toStoredReading), ...imported.map(toImportedReading)], scoreChanges, healthEraseCount }
   },
   onExternalChange,
   readHealthEraseCount,
