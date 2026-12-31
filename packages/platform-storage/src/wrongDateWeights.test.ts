@@ -162,13 +162,16 @@ describe('everyone else: one weight, no history', () => {
 
 // Dr. Fatima, 1 Jan 2027: when one of three has to go, it is never the newest one that was saved on its own day.
 describe('three weights', () => {
-  it('two saved too early: the first of them goes on the second one\'s day', async () => {
+  it('two saved too early: the first of them goes the day after the second one\'s day', async () => {
     await phone.early(wrongDay, 80)
     await phone.early('2027-01-07', 82)
     await phone.settle(realDay, [[realDay, 48]])
     await phone.settle('2027-01-06', null)
     expect(await phone.kept()).toEqual(['2027-01-07 82', ...both])
+    // For one day all three: another phone can still be in the day before.
     await phone.settle('2027-01-07', null)
+    expect(await phone.kept()).toEqual(['2027-01-07 82', ...both])
+    await phone.settle('2027-01-08', null)
     expect(await phone.kept()).toEqual(['2027-01-07 82', `${realDay} 48`])
   })
 
@@ -189,6 +192,36 @@ describe('three weights', () => {
     await phone.settle(wrongDay, [[wrongDay, 48]], { updatedAt: '2027-01-04T22:00:00.000Z' })
     await phone.settle(realDay, [[realDay, 49]], { updatedAt: '2027-01-05T01:00:00.000Z' })
     expect(await phone.kept()).toEqual([`${wrongDay} 48`, `${realDay} 49`])
+  })
+})
+
+// The clock was behind at a start, so the real one looks early too (Dr. Fatima, 1 Jan 2027).
+describe('each weight looks early', () => {
+  beforeEach(async () => {
+    await phone.early('2027-01-03', 49)
+    await phone.early(realDay, 48)
+    await phone.early(wrongDay, 80)
+    await phone.settle('2027-01-06', null)
+  })
+
+  it('never more than two stay', async () => expect(await phone.kept()).toEqual(both))
+
+  it('the older one goes as soon as a newer weight arrives', async () => {
+    await phone.settle('2027-01-07', [[wrongDay, 80], [realDay, 48], ['2027-01-07', 49]])
+    expect(await phone.kept()).toEqual(['2027-01-07 49'])
+  })
+
+  it('also when the newer one looks early: the day after its day there are two again, without the oldest', async () => {
+    await phone.early('2027-01-07', 81)
+    await phone.settle('2027-01-08', null)
+    expect(await phone.kept()).toEqual(['2027-01-07 81', both[0]])
+  })
+
+  it('the older one goes after day 90', async () => {
+    await phone.settle(day90, null)
+    expect(await phone.kept()).toEqual(both)
+    await phone.settle(day91, null)
+    expect(await phone.kept()).toEqual([both[0]])
   })
 })
 
@@ -234,6 +267,25 @@ describe('two phones', () => {
     await round()
     for (let count = 0; count < 3; count += 1) expect(await round()).toBe(0)
     expect(await phone.kept()).toEqual(await other.kept())
+  })
+
+  it('a day apart, with two saved too early in both health apps: the real one stays, and nothing changes after the first round', async () => {
+    const list: [string, number][] = [['2027-01-07', 82], [wrongDay, 80], [realDay, 48]]
+    await phone.early('2027-01-07', 82, savedAt, 'second')
+    await other.weights.putSyncRecords([...(await phone.weights.getSyncRecords(['second'])).values()])
+    const round = async (ahead: string, behind: string) => {
+      await phone.settle(ahead, list)
+      const first = await exchange()
+      await other.settle(behind, list)
+      return first + (await exchange())
+    }
+    for (const [ahead, behind] of [['2027-01-07', '2027-01-06'], ['2027-01-08', '2027-01-07'], ['2027-01-09', '2027-01-08']] as const) {
+      await round(ahead, behind)
+      for (let count = 0; count < 2; count += 1) expect(await round(ahead, behind)).toBe(0)
+      expect((await phone.kept()).at(-1)).toBe(`${realDay} 48`)
+      expect(await other.kept()).toEqual(await phone.kept())
+    }
+    expect(await phone.kept()).toEqual(['2027-01-07 82', `${realDay} 48`])
   })
 
   it('the other one has the old app: it can clear the real weight once, and then nothing changes', async () => {

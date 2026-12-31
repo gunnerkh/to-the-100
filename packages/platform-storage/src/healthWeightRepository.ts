@@ -319,7 +319,9 @@ export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepos
       // (the clock was behind at a start, futureStamps.ts) it can't be told, so the newest of them stays.
       const isRealNeeded = kept !== undefined && (await keepsWeightBefore(transaction, kept, today))
       const real = isRealNeeded ? (older.find(({ day, updatedAt }) => !isSavedEarly(day, updatedAt)) ?? older[0]) : undefined
-      const replaced = (kept?.day === today && isOtherPhones ? older.slice(1) : older).filter((row) => row !== real)
+      // On its day the one before it stays too, whoever saved it: of two early ones in both health apps, the first would come
+      // back from a phone that is a day behind with a new time, look real and push the real one out.
+      const replaced = (kept?.day === today && (isOtherPhones || isRealNeeded) ? older.slice(1) : older).filter((row) => row !== real)
       for (const { id } of isOlderNeeded ? [] : replaced) {
         await updateRow(transaction, id, null, options)
         isChanged = true

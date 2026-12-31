@@ -18,8 +18,10 @@ export type HealthWeightService = {
    *
    * `arePastDaysSaved`: true only when the past days' scores were just written; until then an older weight stays, or those
    * days would lose Body.
+   * `mayRead`: false when the health app was never connected on this phone. It is then not asked at all, not even for
+   * permission; the clean-up still runs, because this can be the person's only phone (RF-279).
    */
-  readLatest: (options: { arePastDaysSaved: boolean }) => Promise<HealthWeightSettled>
+  readLatest: (options: { arePastDaysSaved: boolean; mayRead: boolean }) => Promise<HealthWeightSettled>
   /** Profile's Delete: here only, not in the health app. No weight from the health app is copied for that day again. */
   deleteWeight: (day: string) => Promise<boolean>
 }
@@ -85,12 +87,12 @@ export const createHealthWeightService = ({
   }
 
   return {
-    readLatest: async ({ arePastDaysSaved }) => {
+    readLatest: async ({ arePastDaysSaved, mayRead }) => {
       if (!(await hasHealthConsent())) return nothingSettled
       const unlessHealthErasedSince = await readHealthEraseCount()
       const at = now()
-      // Null: not allowed yet, or the health app failed. The newest saved weight then stays as it is.
-      const reading = await read(at).catch(() => null)
+      // Null: never connected, not allowed yet, or the health app failed. The newest saved weight then stays as it is.
+      const reading = mayRead ? await read(at).catch(() => null) : null
       if (!(await hasHealthConsent())) return nothingSettled
       const settled = await repository.settleReading(reading, {
         today: checkInDayFor(at),

@@ -503,7 +503,7 @@ describe('a weight from the health app', () => {
   const saved = (app: Awaited<ReturnType<typeof start>>) => app.db.getAll('SELECT day, weight_kg AS kg FROM health_daily WHERE weight_kg IS NOT NULL ORDER BY day DESC')
   const readAgain = async (app: Awaited<ReturnType<typeof start>>, weights: [string, number][], arePastDaysSaved = false) => {
     app.healthApp.weights = weights.map(([day, kg]) => ({ day, kg }))
-    await act(async () => void (await app.healthWeight.readLatest({ arePastDaysSaved })))
+    await act(async () => void (await app.healthWeight.readLatest({ arePastDaysSaved, mayRead: true })))
     await settle()
   }
 

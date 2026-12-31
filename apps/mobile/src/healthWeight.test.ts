@@ -46,7 +46,7 @@ const setUp = (platform: 'ios' | 'android' = 'ios') => {
     onChanged,
   })
   const { readLatest } = service
-  const read = async () => (await readLatest({ arePastDaysSaved: true })).isChanged
+  const read = async () => (await readLatest({ arePastDaysSaved: true, mayRead: true })).isChanged
   return { phone, service, readLatest, readFloor, hasHealthConsent, canReadWeights, readWeights, requestPermissions, onChanged, read }
 }
 
@@ -163,7 +163,7 @@ describe('readLatest', () => {
     phone.weights = []
     expect(await read()).toBe(false)
     phone.weights = [weightOn('2026-12-05', 73)]
-    expect(await readLatest({ arePastDaysSaved: true })).toEqual({ isChanged: true, goneDays: ['2026-12-20'] })
+    expect(await readLatest({ arePastDaysSaved: true, mayRead: true })).toEqual({ isChanged: true, goneDays: ['2026-12-20'] })
     expect(await saved()).toEqual([{ day: '2026-12-05', kg: 73 }])
   })
 
@@ -213,9 +213,18 @@ describe('a weight with a wrong date', () => {
     expect(await read()).toBe(false)
     expect(await days()).toEqual(['2026-09-28', '2026-09-20'])
     await db.run("UPDATE health_daily SET day = '2026-09-27' WHERE day = '2026-09-28'")
-    expect(await readLatest({ arePastDaysSaved: true })).toEqual({ isChanged: true, goneDays: [] })
+    expect(await readLatest({ arePastDaysSaved: true, mayRead: true })).toEqual({ isChanged: true, goneDays: [] })
     expect(await days()).toEqual(['2026-09-27'])
     expect(onChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it('the health app was never connected: it is not asked, not even for permission, and the older one still goes', async () => {
+    const { phone, readLatest, readFloor, canReadWeights, readWeights } = setUp('android')
+    phone.weights = [weightOn(today, 70)]
+    await seed('2026-09-27')
+    expect(await readLatest({ arePastDaysSaved: true, mayRead: false })).toEqual({ isChanged: true, goneDays: [] })
+    expect(await days()).toEqual(['2026-09-27'])
+    for (const ask of [readFloor, canReadWeights, readWeights]) expect(ask).not.toHaveBeenCalled()
   })
 
   it('nothing is cleared with health information off', async () => {
@@ -269,11 +278,11 @@ describe('what it is used for', () => {
   it('missed past days keep Body: the older weight goes only after they were saved', async () => {
     const { phone, readLatest } = setUp()
     phone.weights = [weightOn('2026-12-10', 65)]
-    await readLatest({ arePastDaysSaved: true })
+    await readLatest({ arePastDaysSaved: true, mayRead: true })
     phone.weights = [weightOn('2026-12-10', 65), weightOn('2026-12-27', 64)]
-    await readLatest({ arePastDaysSaved: false })
+    await readLatest({ arePastDaysSaved: false, mayRead: true })
     expect(bodyOn('2026-12-24', await saved())).toBe(true)
-    await readLatest({ arePastDaysSaved: true })
+    await readLatest({ arePastDaysSaved: true, mayRead: true })
     expect(bodyOn('2026-12-24', await saved())).toBe(false)
     expect(bodyOn(today, await saved())).toBe(true)
   })
@@ -288,7 +297,7 @@ describe('what it is used for', () => {
     const isLow = async () => hasLowWeight({ ...person, profile: { ...person.profile, weightKg: 80 } }, { periodic: [], healthWeights: await saved(), setupDay: '2026-12-01', now })
     expect(await isLow()).toBe(false)
     phone.weights = [weightOn(today, 48)]
-    await readLatest({ arePastDaysSaved: true })
+    await readLatest({ arePastDaysSaved: true, mayRead: true })
     expect(await isLow()).toBe(true)
     expect(bodyOn(today, await saved())).toBe(true)
   })
