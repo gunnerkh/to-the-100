@@ -139,7 +139,7 @@ All states use the layout in 4; only the slots named change.
 | S12 | **Load error** | Local read failed | "Couldn't load your focus. Try again." (`focusDetail.loadError`) with secondary "Try again" (`common.tryAgain`) | — | — | — | — |
 | S13 | **Save error** | A Done or Undo write failed | Slot H line, announced, focus on it; the button or link stays as it was, so a second tap retries | — | — | — | — |
 
-**S7, review day after "Save my week" (design call; Kataoka may override, K-c).** Home already shows the new focus with "Starts tomorrow", so focus detail shows the same thing: the new focus, no Done buttons. Today still belongs to the old focus's range; it can still count automatically from steps for the old focus (Q-H5), but there is no hand mark for it after the week is saved. The weekly review has already shown that week's result; a mark after it would change a number the user has just seen as final. Before "Save my week", review day is a normal day (S1-S6).
+**S7, review day after "Save my week" (design call; Kataoka may override, K-c).** Home already shows the new focus with "Starts tomorrow", so focus detail shows the same thing: the new focus, no Done buttons. Today still belongs to the old focus's range; it can still count automatically from steps for the old focus (Q-H5), but there is no hand mark for it after the week is saved. The weekly review has already shown that week's result; a mark after it would change a number the user has just seen as final. Before "Save my week", review day is a normal day (S1-S6). The same lock holds when next week's focus is saved but not shown, because it is a walking idea and the wheelchair answer changed (10.3): this week's focus stays on the screen with its counted days, without Done or Undo, and "Change focus" changes next week's.
 
 **S9, health information off.** Home hides the focus card and area detail has no next step with consent off, so focus detail is not reachable. If it is open when consent goes off (Me → Privacy and data, decision 51), or opened by deep link, it closes to Home at once with no message (same pattern as the focus picker's `onClose` on `noConsent`). Nothing is counted while off (no Health reads, no taps possible). Counted days are kept, unused. When consent is turned back on, the focus card returns with its counted days (and see Q-H6 for step days imported later).
 
@@ -167,7 +167,7 @@ All states use the layout in 4; only the slots named change.
 - **No confirm sheet.** The helper line says what the sheet in area detail 13 says, so the change is one tap shorter. (Area detail keeps its sheet: there the tap on "Make it my focus" is the first and only tap.)
 - **Old focus's days** stay counted in its own row's history (area detail K2); they are not shown on the new focus.
 - **Changing to the same day twice:** two changes on one day replace that day's row (same `week_start`); the first change's taps from today go with it. Rare; no message.
-- **Standalone picker title (fix for Sulaman, not new copy):** opened from Home's "Choose a focus", the picker today shows "Next week's focus" (`weeklyReview.focus.title`) although that focus starts today. Use "This week's focus" (`home.focus.titleNone`) in that mode.
+- **Standalone picker title (fix for Sulaman, not new copy):** opened from Home's "Choose a focus", the picker today shows "Next week's focus" (`weeklyReview.focus.title`) although that focus starts today. Use "This week's focus" (`home.focus.titleNone`) in that mode. With this week already saved and next week's focus not shown (S7 above), the picked focus is for next week and replaces that row, so the title is then "Next week's focus".
 
 ## 8. Large text, languages, accessibility
 
@@ -215,7 +215,7 @@ All strings are in `en.ts` (signed 4 Dec, [rulings 5.2-5.4](../compliance/self-h
 | `weeklyReview.focus.changeTitle` | Change this week's focus | Picker, change mode |
 | `weeklyReview.focus.changeTitleNext` | Change next week's focus | Picker, change mode in S7 |
 | `weeklyReview.focus.changeHelper` | Your new focus starts today. Days already counted stay counted. | Same message as `pillar.changeFocus.body` without the action name |
-| `weeklyReview.focus.changeHelperTomorrow` | Your new focus starts tomorrow. | Same as `pillar.changeFocus.bodyTomorrow` |
+| `weeklyReview.focus.changeHelperTomorrow` | Your new focus starts tomorrow. | Also on the area page's sheet ([pillar detail 13](pillar-detail.md)) |
 | `focusIdea.activity.steps` | 7,000 steps or more in a day | Section 10.2 row 2 (WR12). Automatic, target 5. Signed (rulings 5.3). Plain string, number written per language (10.4) |
 | `focusIdea.alcohol.oneMoreFreeDay` | An alcohol-free day | Changed from "One more alcohol-free day this week" (10.2 row 9), target 2. Signed (rulings 5.4), with a guard (changed 23 Dec 2026, RF-146): offered only as 10.2 row 9 says; if already chosen and it would not be offered now, C2 shows |
 
@@ -243,7 +243,7 @@ Only the rows marked changed or new differ from today's draft in code. Order ins
 | # | Id | English | Target now | Target new | Check | What changes and why |
 |---|---|---|---|---|---|---|
 | 1 | `activity.walkAfterDinner` | A 10-minute walk after dinner | 5 | 5 | tap | Unchanged. Names a time of day; a day's step total can't show it |
-| 2 | `activity.steps` **new** | 7,000 steps or more in a day | — | **5** | automatic, steps ≥ 7000 | **New.** The one automatic idea, so S4 and the steps line are real in v1. 7,000 sits under the full-points value (8,000 for 60+, scoring 6.1) on purpose: a step towards it. Second in Activity, so most people see it among the three. `usesSteps: true` |
+| 2 | `activity.steps` **new** | 7,000 steps or more in a day | — | **5** | automatic, steps ≥ 7000 | **New.** The one automatic idea, so S4 and the steps line are real in v1. 7,000 sits under the full-points value (8,000 for 60+, scoring 6.1) on purpose: a step towards it. Second in Activity, so most people see it among the three. `onlyWithoutWheelchair: true` |
 | 3 | `activity.walkAfterLunch` | Walk 20 minutes after lunch | 5 | 5 | tap | Unchanged |
 | 4 | `activity.moveEveryHour` | Get up and move for a few minutes every hour | 5 | 5 | tap | Unchanged |
 | 5 | food, fitness, sleep, body, mood ideas (15) | as in `en.ts` | 2-5 | same | tap | Unchanged |
@@ -266,7 +266,7 @@ Only the rows marked changed or new differ from today's draft in code. Order ins
 ### 10.3 Who is offered the step idea
 
 `activity.steps` is offered (picker, "Keep", area detail next step) only when **all** of these are true:
-- Not a wheelchair user (`usesSteps: true`, as the walk ideas).
+- Only after "No" to the wheelchair question (`onlyWithoutWheelchair: true`, as the walk ideas; [weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)).
 - Health information is on (decision 51).
 - **The phone has a step total from Health for at least one of the last 7 check-in days.** Kataoka's story says "never while health information is off"; this widens it a little on purpose: with health information on but step permission denied, Health Connect missing or no data, the idea could only count by tap, and "7,000 steps" with no step count to look at is guesswork. A new filter input for `ideasFor` (e.g. `hasRecentSteps`), Sulaman.
 

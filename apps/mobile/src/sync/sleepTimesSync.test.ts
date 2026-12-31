@@ -10,6 +10,7 @@ import { emptyAnswers, emptyBaseline, emptyProfile } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { toPeriodicAnswerInput } from '../weeklyReviewScore'
 import { createAppSync, onAnyTableChanged, setupAnswersSyncTables, type AppSyncDependencies } from './appSync'
+import { saveAfter } from './saveAfterTestHelper'
 import { openTestDatabase } from './testDatabase'
 
 // RF-210 part S: confirmed sleep times between two phones of one account (docs/architecture/rf210-answers-sync.md
@@ -304,28 +305,6 @@ describe('an answer saved during the push of sleep times', () => {
     expect(account.onServer()).toMatchObject({ mood: 3, rested: 4, ...inAccount(otherNight) })
   })
 })
-
-/** Starts `save` right after the phone runs a statement that `matches`, as a tap at that moment would. Once. */
-const saveAfter = ({ db }: Phone, matches: (sql: string, params: SqlParams) => boolean, save: () => Promise<void>) => {
-  const { run, getAll } = db
-  let saving: Promise<void> | undefined
-  const check = (sql: string, params: SqlParams = []) => {
-    if (!saving && matches(sql, params)) saving = save()
-  }
-  db.run = async (sql, params) => {
-    await run(sql, params)
-    check(sql, params)
-  }
-  db.getAll = async <Result,>(sql: string, params?: SqlParams) => {
-    const rows = await getAll<Result>(sql, params)
-    check(sql, params)
-    return rows
-  }
-  return async () => {
-    expect(saving).toBeDefined()
-    await saving
-  }
-}
 
 // The server's answer is handled in several steps on the phone. A tap between two of them must not be lost.
 describe('an answer saved while the phone handles what the server sent', () => {

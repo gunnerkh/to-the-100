@@ -88,6 +88,7 @@ export type {
 export { exportMyData, serverExportSection } from './exportData'
 export type { ServerDataExport, ServerExportSection } from './exportData'
 export { createSyncClient } from './syncClient'
+export { onlyForMemoryStore } from './onlyForMemoryStore'
 export { focusActionMaxLength, focusDaySources, focusDaysSyncTable, toFocusDaySyncRecord } from './focusDays'
 export type { FocusDaySource, FocusDaySyncRecord } from './focusDays'
 export { setupAnswerChoices, setupAnswersSyncTable, toSetupAnswerSyncRecord } from './setupAnswers'

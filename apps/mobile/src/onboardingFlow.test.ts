@@ -14,11 +14,14 @@ import {
   setDrinking,
   setTobaccoStatus,
   showsStepText,
+  skipProfile,
   skipStep,
+  stepAfterLateConsent,
   stepPaths,
   tobaccoFollowUps,
   toggleChange,
   withoutHealthAnswers,
+  withProfileAskedAgain,
 } from './onboardingFlow'
 
 const answers = (change: Partial<OnboardingAnswers> = {}): OnboardingAnswers => ({ ...emptyAnswers, ...change })
@@ -103,6 +106,25 @@ describe('without the health-data consent (Kataoka, 29 Nov)', () => {
     })
 
     expect(withoutHealthAnswers(answered)).toEqual({ ...answered, tobacco: emptyTobacco, alcohol: null, baseline: emptyBaseline, checkIn: { mood: null, drinksToday: null } })
+  })
+
+  it('a later "yes" in setup opens Profile again, and Skip there keeps what was answered (RF-248)', () => {
+    expect([stepAfterLateConsent('granted'), stepAfterLateConsent('declined'), stepAfterLateConsent(null)]).toEqual(['profile', 'firstScore', 'firstScore'])
+    expect(withProfileAskedAgain(emptyAnswers)).toBe(emptyAnswers)
+    const opened = { ...emptyAnswers.profile, birthYear: 1965, hideWeight: true }
+    const again = withProfileAskedAgain(answers({ profile: opened }))
+    const changed = { ...again, profile: { ...opened, birthYear: 1970, sex: 'male' as const, weightKg: 70, wheelchair: true } }
+    expect(skipProfile(changed, true, opened).profile).toEqual(opened)
+    expect(skipProfile({ ...changed, isProfileAskedAgain: false }, true, opened).profile).toEqual(emptyAnswers.profile)
+    // Without an agreement the fields that aren't on the page are left alone.
+    expect(skipProfile(changed, false, opened).profile).toEqual({ ...emptyAnswers.profile, weightKg: 70, wheelchair: true, hideWeight: true })
+  })
+
+  it('"Hide my weight numbers" alone counts as an answer there: Skip never turns it off (RF-248)', () => {
+    const opened = { ...emptyAnswers.profile, hideWeight: true }
+    const again = withProfileAskedAgain(answers({ profile: opened }))
+    expect(again.isProfileAskedAgain).toBe(true)
+    expect(skipProfile(again, true, opened).profile).toEqual(opened)
   })
 
   it('writes "Step N of 9" only on the first two screens', () => {

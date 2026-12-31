@@ -1,7 +1,7 @@
 import { getRandomBytes } from 'expo-crypto'
 import { defaultDatabaseDirectory, deleteDatabaseAsync, openDatabaseAsync } from 'expo-sqlite'
 import { migrations } from './consts/migrations'
-import { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from './databaseKey'
+import { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey, readUsableDatabaseKey } from './databaseKey'
 import { createExpoSqlDatabase } from './expoSqlDatabase'
 import { runMigrations } from './runMigrations'
 import { expoSecureKeyStore } from './secureStore'
@@ -35,6 +35,11 @@ const assertSqlCipher = async (db: SqlDatabase): Promise<void> => {
   }
 }
 
+// expo-sqlite gives every SQLite error the same code; the number is only in the text of a failed query, on both systems.
+const damageNumbers: readonly string[] = ['11', '26']
+const saysDamaged = (error: unknown): boolean =>
+  error instanceof Error && damageNumbers.includes(/Error code (\d+)\b/.exec(error.message)?.[1] ?? '')
+
 type OpenStep = 'setKey' | 'checkCipher' | 'readSchema' | 'configure'
 
 // Names the step that failed, so a development log says where the open stopped. The cause keeps the native error.
@@ -43,13 +48,23 @@ const openStep = async <T>(step: OpenStep, task: () => Promise<T>): Promise<T> =
     return await task()
   } catch (error) {
     if (error instanceof StorageError) throw error
+    // Only here, and never by the words alone: this code leads to the offer to delete (MOB-006).
+    if (step === 'readSchema' && saysDamaged(error)) throw new StorageError('databaseDamaged', 'The database can not be read', { cause: error })
     throw new StorageError('openFailed', `Opening the database failed at step "${step}"`, { cause: error })
   }
 }
 
+const unlock = async (db: SqlDatabase, key: string): Promise<void> => {
+  // The key must be the first statement on a new connection.
+  await openStep('setKey', () => db.execute(buildKeyPragma(key)))
+  await openStep('checkCipher', () => assertSqlCipher(db))
+  // Reading the schema fails here if the key does not match the file.
+  await openStep('readSchema', () => db.getFirst('SELECT count(*) AS tables FROM sqlite_master'))
+}
+
 // Opens the app database with SQLCipher, verifies the key, and runs pending migrations.
 // Fails closed: if encryption is not available the database is closed and an error is thrown. A database without its key
-// is `keyMissing`, and nothing is changed.
+// is `keyMissing`, one that can't be read is `databaseDamaged`, and in both nothing is changed.
 export const openEncryptedDatabase = async (options: OpenEncryptedDatabaseOptions): Promise<OpenedDatabase> => {
   const name = options.name ?? defaultDatabaseName
   const key = await getOrCreateDatabaseKey(options.keyStore ?? expoSecureKeyStore, getRandomBytes, () => options.databaseExists(name))
@@ -57,11 +72,7 @@ export const openEncryptedDatabase = async (options: OpenEncryptedDatabaseOption
   const db = createExpoSqlDatabase(connection)
 
   try {
-    // The key must be the first statement on a new connection.
-    await openStep('setKey', () => db.execute(buildKeyPragma(key)))
-    await openStep('checkCipher', () => assertSqlCipher(db))
-    // Reading the schema fails here if the key does not match the file.
-    await openStep('readSchema', () => db.getFirst('SELECT count(*) AS tables FROM sqlite_master'))
+    await unlock(db, key)
     await openStep('configure', () => db.execute('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;'))
     const migration = await runMigrations(db, migrations)
     return { db, migration }
@@ -86,6 +97,33 @@ const closeAll = async (closes: (() => Promise<void>)[]): Promise<void> => {
   for (let close = closes[0]; close; close = closes[0]) {
     await close()
     closes.shift()
+  }
+}
+
+export type IsDatabaseUnopenableOptions = { name?: string; keyStore?: SecureKeyStore }
+
+/**
+ * Asked just before the person's confirmed "Delete and start again" (RF-191, MOB-006): whether the database really can't be
+ * opened. True only when its key is gone or has the wrong format, or when the file can't be read as `databaseDamaged`.
+ * Rejects when that can't be told. Makes no key and runs no migration. Always a new connection: SQLCipher can fail once on
+ * a sound file, and the old connection then gives the same answer to everything.
+ */
+export const isDatabaseUnopenable = async (options: IsDatabaseUnopenableOptions = {}): Promise<boolean> => {
+  const name = options.name ?? defaultDatabaseName
+  const key = await readUsableDatabaseKey(options.keyStore ?? expoSecureKeyStore)
+  if (key === null) return true
+  const db = createExpoSqlDatabase(await openDatabaseAsync(name, { useNewConnection: true }))
+  const closes = unclosed.get(name) ?? []
+  unclosed.set(name, closes)
+  closes.push(() => db.close())
+  try {
+    await unlock(db, key)
+    return false
+  } catch (error) {
+    if (error instanceof StorageError && error.code === 'databaseDamaged') return true
+    throw error
+  } finally {
+    await closeAll(closes)
   }
 }
 

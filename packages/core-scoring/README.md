@@ -56,7 +56,7 @@ pillarProgress('sleep', input) // the same count, straight from the input
 
 | Pillar | Counted | Unit | Need (v1) |
 |---|---|---|---|
-| Activity | days with steps (pushes for wheelchair users) in the last 7 | days | 4 |
+| Activity | days with steps in the last 7 (only after "No" to the wheelchair question) | days | 4 |
 | Food | logged days in the last 7 | days | 3 |
 | Alcohol | answered days in the last 7 | days | 4 |
 | Sleep | nights in the last 7 | nights | 4 |

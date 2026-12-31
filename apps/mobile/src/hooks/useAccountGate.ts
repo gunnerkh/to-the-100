@@ -34,6 +34,11 @@ export const ScreenHoldsContext = createContext<ScreenHolds>(noHolds)
 
 export const useScreenHolds = (): ScreenHolds => useContext(ScreenHoldsContext)
 
+/** Whether the account gate's or app lock's cover is over the app's screens. Then they say nothing, or two screens would speak. */
+export const ScreensCoveredContext = createContext(false)
+
+export const useAreScreensCovered = (): boolean => useContext(ScreensCoveredContext)
+
 type Hold = { path: string; release: () => void }
 
 /**

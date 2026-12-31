@@ -4,7 +4,11 @@
 jest.mock('@kingstinct/react-native-healthkit', () => ({}))
 jest.mock('react-native-health-connect', () => ({}))
 // expo-network has no JavaScript fallback in Jest: online, unless a test mocks it itself (snap.test.tsx does).
-jest.mock('expo-network', () => ({ useNetworkState: () => ({ isConnected: true, isInternetReachable: true }) }))
+jest.mock('expo-network', () => ({
+  useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
+  getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true }),
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+}))
 // Camera, gallery and resizing are native. Tests pass a fake SnapCapture, so these only stop the modules loading.
 jest.mock('expo-image-picker', () => ({}))
 jest.mock('expo-image-manipulator', () => ({}))

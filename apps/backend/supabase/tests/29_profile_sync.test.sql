@@ -4,9 +4,10 @@
 -- B); B, still on the old epoch, cannot push its old wheelchair answer back but its other edits are kept; with the new
 -- epoch it can answer again. Last, with no live profile, a new profile pushed with the old epoch is stored with
 -- wheelchair unanswered. The phone half is Sulaman's (apps/mobile sync).
+-- Q = 6666...: a profile sent as changed fields only (RF-252; the same for the health number settings: 52).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(21);
 
 insert into auth.users (id, email) values ('55555555-5555-5555-5555-555555555555', 'p@example.test');
 
@@ -131,6 +132,43 @@ select is(
   '(t,167.0,desk)', 'an insert with the old epoch stores wheelchair as unanswered and keeps the other answers');
 
 select has_trigger('public', 'profile', 'keep_erased_wheelchair', 'the old-epoch guard is on the profile table');
+
+-- Changed fields only (RF-252): a first profile has the default for what it doesn't name, a later push keeps it --------
+
+insert into auth.users (id, email) values ('66666666-6666-6666-6666-666666666666', 'q@example.test');
+insert into public.user_settings (user_id, consent_market) values ('66666666-6666-6666-6666-666666666666', 'eu');
+insert into public.consents (user_id, purpose, item, consent_version, language, granted, decided_at) values
+  ('66666666-6666-6666-6666-666666666666', 'health_processing', null, '1.0-eu', 'en', true, now() - interval '1 day');
+select set_config('request.jwt.claims',
+  '{"sub":"66666666-6666-6666-6666-666666666666","role":"authenticated"}', true);
+set local role authenticated;
+
+insert into pushes values ('q_first', public.sync_push('profile', $$[{"op": "insert", "record": {
+  "id": "f2520000-0000-0000-0000-0000000000a1", "birth_year": 1970, "deleted": false, "device_id": "phone-a"}}]$$, 0));
+select is((select jsonb_array_length(result -> 'accepted') from pushes where name = 'q_first'), 1,
+  'a first profile with only a birth year is accepted');
+reset role;
+select is(
+  (select (birth_year, height_cm, wheelchair, hide_weight)::text from public.profile
+   where user_id = '66666666-6666-6666-6666-666666666666' and not deleted),
+  '(1970,,,f)', 'the wheelchair question is unanswered, and "Hide my weight" is off');
+select set_config('request.jwt.claims',
+  '{"sub":"66666666-6666-6666-6666-666666666666","role":"authenticated"}', true);
+set local role authenticated;
+
+insert into pushes values ('q_answers', public.sync_push('profile', $$[{"op": "update", "record": {
+  "id": "f2520000-0000-0000-0000-0000000000a1", "wheelchair": true, "hide_weight": true, "deleted": false,
+  "device_id": "phone-a"}}]$$, 0));
+insert into pushes values ('q_second_phone', public.sync_push('profile', $$[{"op": "insert", "record": {
+  "id": "f2520000-0000-0000-0000-0000000000b1", "height_cm": 171, "deleted": false, "device_id": "phone-b"}}]$$, 0));
+select is((select result -> 'rekeyed' -> 0 ->> 'from_id' from pushes where name = 'q_second_phone'),
+  'f2520000-0000-0000-0000-0000000000b1', 'a second phone''s first profile, with only a height, lands on the stored one');
+reset role;
+select is(
+  (select (id, birth_year, height_cm, wheelchair, hide_weight)::text from public.profile
+   where user_id = '66666666-6666-6666-6666-666666666666' and not deleted),
+  '(f2520000-0000-0000-0000-0000000000a1,1970,171.0,t,t)',
+  'it keeps the birth year, the wheelchair answer and "Hide my weight" on');
 
 select * from finish();
 rollback;

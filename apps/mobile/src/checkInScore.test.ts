@@ -2,7 +2,7 @@ import { checkInDayFor } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import { checkInRecord } from './checkInTestHarness'
 import { addDays, quitDateForToday } from './checkInAnswers'
-import { calculateCheckInScore, hasSleepForLastNight, nightlyHours, toCheckInDay } from './checkInScore'
+import { calculateCheckInScore, checkInScoringInputFor, hasSleepForLastNight, nightlyHours, toCheckInDay } from './checkInScore'
 import { emptyAnswers, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 
 const today = '2026-11-30'
@@ -51,6 +51,17 @@ describe('calculateCheckInScore', () => {
     const records = [-3, -2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), { drinks: 0 }))
     expect(pillar(calculateCheckInScore(drinker, records, context), 'alcohol')?.measured).toBe(true)
     expect(pillar(calculateCheckInScore(drinker, records.slice(1), context), 'alcohol')?.measured).toBe(false)
+  })
+
+  it("uses the mood and drinks of setup only while it is still the day setup finished, never for a past day", () => {
+    const answers: OnboardingAnswers = { ...drinker, checkIn: { mood: 4, drinksToday: 1 } }
+    const used = (changes: Partial<typeof context & { readingsSavedBy: Date }>) => {
+      const { mood, alcohol } = checkInScoringInputFor(answers, [], { ...context, ...changes })
+      return { hasMood: mood !== undefined, daysWithDrinksAnswer: alcohol?.daysAnswered }
+    }
+    expect(used({ setupDay: today })).toEqual({ hasMood: true, daysWithDrinksAnswer: 1 })
+    expect(used({ setupDay: addDays(today, -1) })).toEqual({ hasMood: false, daysWithDrinksAnswer: 0 })
+    expect(used({ setupDay: today, readingsSavedBy: context.now })).toEqual({ hasMood: false, daysWithDrinksAnswer: 0 })
   })
 
   it('"No or rarely" after a week of drinks: the drinks count until 7 days have passed (scoring spec 6.8)', () => {

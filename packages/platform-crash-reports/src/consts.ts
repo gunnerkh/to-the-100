@@ -15,6 +15,7 @@ export const builtInErrorNames: readonly string[] = [
  * `healthConsentRequired`, `aiWithdrawalRequired` and `healthErased` are left out. `restoreFollowed` only says that a pass runs again. A code that isn't here is dropped.
  */
 export const reportedStorageCodes: readonly string[] = [
+  'databaseDamaged',
   'databaseNewerThanApp',
   'encryptionUnavailable',
   'invalidMigrations',
@@ -22,6 +23,7 @@ export const reportedStorageCodes: readonly string[] = [
   'keyMissing',
   'migrationFailed',
   'openFailed',
+  'randomSourceFailed',
   'secureStoreUnavailable',
 ]
 

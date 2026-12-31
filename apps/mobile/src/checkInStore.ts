@@ -19,7 +19,8 @@ export type CheckInStore = {
   hasFoodBefore?: (day: string) => Promise<boolean>
   // One tap: writes only these answers for `day`. Rejects when the write fails. `guard`: the erase count of the
   // answers it was made on; rejects with `healthErased` after an erase since that count (RF-134, RF-165).
-  saveAnswers: (day: string, answers: Partial<CheckInAnswers>, guard?: HealthEraseGuard) => Promise<void>
+  // `onlyIfNoRecord`: writes nothing when the day has a check-in by then.
+  saveAnswers: (day: string, answers: Partial<CheckInAnswers>, guard?: HealthEraseGuard & { onlyIfNoRecord?: boolean }) => Promise<void>
   setDoneAt: (day: string, doneAt: string | null, guard?: HealthEraseGuard) => Promise<void>
   // Sync wrote check-ins from another phone. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void

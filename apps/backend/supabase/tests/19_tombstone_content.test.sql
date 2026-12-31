@@ -22,6 +22,7 @@ grant select, insert on pushes to authenticated;
 -- Columns kept on a tombstone that are neither sync nor natural key columns, each with its reason.
 create temporary table kept_columns (table_name text, column_name text, reason text) on commit drop;
 insert into kept_columns values
+  ('health_numbers', 'measured_at', 'the "deleted here" mark: only when a reading from the health app was measured (5.3.7)'),
   ('profile', 'birth_year', 'never tombstoned by the app (5.3.5)'),
   ('profile', 'sex', 'never tombstoned by the app (5.3.5)'),
   ('profile', 'height_cm', 'never tombstoned by the app (5.3.5)'),

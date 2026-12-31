@@ -1,5 +1,5 @@
 import { currentScoringConfig, type ScoringConfig } from './consts/scoringConfig'
-import { isPresent, nonNegative } from './pillars'
+import { countsSteps, isPresent, nonNegative } from './pillars'
 import type { PillarId, PillarProgress, PillarResult, ProgressUnit, ScoringInput } from './types'
 
 /**
@@ -11,10 +11,11 @@ const progressOf = (count: number | undefined, hasValue: boolean, need: number, 
   return { have: usable ? nonNegative(count) : 0, need, unit }
 }
 
-const activityProgress = (input: ScoringInput, config: ScoringConfig): PillarProgress => {
+/** More days of steps never measure Activity while steps don't count for this person. */
+const activityProgress = (input: ScoringInput, config: ScoringConfig): PillarProgress | null => {
+  if (!countsSteps(input.wheelchair)) return null
   const activity = input.activity
-  const movement = input.wheelchair ? activity?.avgDailyPushes : activity?.avgDailySteps
-  return progressOf(activity?.stepDays, isPresent(movement), config.minimumData.stepDays, 'days')
+  return progressOf(activity?.stepDays, isPresent(activity?.avgDailySteps), config.minimumData.stepDays, 'days')
 }
 
 const foodProgress = (input: ScoringInput, config: ScoringConfig): PillarProgress => {
@@ -63,7 +64,7 @@ const familyFriendsProgress = (input: ScoringInput, config: ScoringConfig): Pill
 /**
  * Progress toward the minimum data of a pillar's required part (scoring spec 5, pillar detail 4.3),
  * from the same pre-aggregated input and `minimumData` config the score uses.
- * Returns null when one answer measures the pillar for this user, so it is never Building.
+ * Returns null when one answer measures the pillar for this user, or no count can: it is then never Building.
  */
 export const pillarProgress = (
   pillarId: PillarId,

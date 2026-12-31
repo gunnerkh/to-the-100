@@ -40,11 +40,13 @@ end
 {
   echo "begin;"
   # On the way: 20270108200000 refuses while a check-in has sleep times, 20270113100000 while there are deleted weights,
-  # 20270115100000 while a reading has a stored day, 20270117100000 while there are alcohol answers.
+  # 20270115100000 while a reading has a stored day, 20270117100000 while there are alcohol answers,
+  # 20270118100000 while there are readings from the health app.
   echo "set local tothe100.accept_sleep_time_loss = 'yes';"
   echo "set local tothe100.accept_weight_mark_loss = 'yes';"
   echo "set local tothe100.accept_reading_day_loss = 'yes';"
   echo "set local tothe100.accept_alcohol_answer_loss = 'yes';"
+  echo "set local tothe100.accept_health_reading_loss = 'yes';"
   cat <<'SQL'
 insert into auth.users (id, email)
 select ('ffffffff-0000-4000-8000-00000000e0' || n)::uuid, 'buddy-rollback-' || n || '@example.test'
