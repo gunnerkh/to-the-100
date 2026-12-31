@@ -18,6 +18,7 @@ import { consentMarketFor } from './consts'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import type { OnboardingServices } from './hooks'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
+import { noMealLogSafeguards, noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, storeMemoryHealthDecision } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
@@ -102,6 +103,7 @@ export const setUpWeeklyReview = async ({
   }
   const pullFromOtherPhone = () => listeners.forEach((listener) => listener())
   const store = createWeeklyReviewStore(repositories, {
+    ...noWeeklyReviewSafeguards,
     now: () => now,
     newId: () => `w-${(ids += 1)}`,
     onExternalChange,
@@ -111,7 +113,7 @@ export const setUpWeeklyReview = async ({
   const focusDaysRepository = createFocusDaysRepository(db)
   const focusDays = focusDaysStore ?? createFocusDaysStore(focusDaysRepository, { now: () => now, newId: () => `d-${(ids += 1)}`, onExternalChange })
   const foodDays = createFoodDayRepository(db)
-  const mealLogStore = createMealLogStore(foodDays, { now: () => now, newId: () => `m-${(ids += 1)}`, onExternalChange })
+  const mealLogStore = createMealLogStore(foodDays, { ...noMealLogSafeguards, now: () => now, newId: () => `m-${(ids += 1)}`, onExternalChange })
   const openMealLogStore = openMealLogs ?? (async () => mealLogStore)
   const openFocusDays = async () => {
     if (focusDaysOpenFails) throw new Error('focus days store failed to open')

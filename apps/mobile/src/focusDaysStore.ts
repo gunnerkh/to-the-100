@@ -27,7 +27,7 @@ export type FocusDaysStoreDependencies = {
   onSaved?: () => void
   /** A product event after a successful write (RF-22): one `focus_day_counted` per counted day. */
   onEvent?: (name: ProductEventName) => void
-  onExternalChange?: FocusDaysStore['onExternalChange']
+  onExternalChange: FocusDaysStore['onExternalChange']
 }
 
 export const createFocusDaysStore = (
