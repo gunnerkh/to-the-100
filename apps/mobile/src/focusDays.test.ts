@@ -16,6 +16,7 @@ import {
   stepMeasuresFor,
 } from './focusDays'
 import { createFocusDaysStore, createMemoryFocusDaysStore } from './focusDaysStore'
+import { noFocusDaysSafeguards } from './noSafeguardsTestHarness'
 import { canCarryFocusForward, focusToSave, ideasFor, type IdeaOffer } from './weeklyReview'
 
 const offer: IdeaOffer = { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, drinksAlcohol: true, canOfferAlcoholFreeDay: true, lowBmi: false, tobaccoStatus: null, heldBackIdeas: [] }
@@ -241,7 +242,7 @@ describe('focus days store', () => {
     }
     const onSaved = jest.fn()
     const newId = () => 'id'
-    const store = createFocusDaysStore(repository as never, { now: () => new Date('2026-12-04T10:00:00Z'), newId, deviceId: 'phone', onSaved })
+    const store = createFocusDaysStore(repository as never, { ...noFocusDaysSafeguards, now: () => new Date('2026-12-04T10:00:00Z'), newId, deviceId: 'phone', onSaved })
     const day = { weekStart: '2026-11-30', day: '2026-12-04', action: 'sleep.sameBedtime', source: 'tap' as const, markedOn: '2026-12-04' }
     await store.insertFocusDays([day])
     expect(repository.insertFocusDays).toHaveBeenCalledWith([day], { updatedAt: '2026-12-04T10:00:00.000Z', newId, deviceId: 'phone' })

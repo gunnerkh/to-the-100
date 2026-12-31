@@ -17,8 +17,8 @@ export type MealLogStoreDependencies = {
   // This install's sync device id.
   deviceId?: string | null
   onSaved?: () => void
-  onExternalChange?: MealLogStore['onExternalChange']
-  readHealthEraseCount?: MealLogStore['readHealthEraseCount']
+  onExternalChange: MealLogStore['onExternalChange']
+  readHealthEraseCount: MealLogStore['readHealthEraseCount']
 }
 
 export const createMealLogStore = (repository: FoodDayRepository, { now, newId, deviceId, onSaved, onExternalChange, readHealthEraseCount }: MealLogStoreDependencies): MealLogStore => ({

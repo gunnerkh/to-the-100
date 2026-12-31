@@ -22,6 +22,7 @@ import { fetch as nodeFetch } from 'undici'
 import { createCheckInStore, type CheckInStore } from '../checkInStore'
 import { healthConsentPurpose, healthConsentVersionFor } from '../consts'
 import { openOnboardingRepository } from '../healthConsent'
+import { noCheckInSafeguards } from '../noSafeguardsTestHarness'
 import { defaultRhythm, emptyAnswers, emptyBaseline, emptyDrinking, emptyProfile, type OnboardingAnswers, type ReviewDay } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { createReviewDaysStore } from '../reviewDaysStore'
@@ -199,7 +200,7 @@ export const openPhone = async (
     await step(`${name}: the pass after sign-in`, sync.scheduler.settled())
   }
   sync.stop()
-  const checkIns = createCheckInStore(sync.checkIns, { now, newId: randomUUID, deviceId: sync.deviceId })
+  const checkIns = createCheckInStore(sync.checkIns, { ...noCheckInSafeguards, now, newId: randomUUID, deviceId: sync.deviceId })
   const phone: Phone = { name, client, db, sync, checkIns, auth, clock: phoneClock, now }
   openedPhones.push(phone)
   if (beforeFirstSync) await step(`${name}: before the first pass`, beforeFirstSync(sync, db))

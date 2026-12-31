@@ -86,14 +86,14 @@ export type WeeklyReviewStoreDependencies = {
   // A product event after a successful write (RF-22): `weekly_review_completed` when the review is marked done.
   onEvent?: (name: ProductEventName) => void
   onExternalChange?: WeeklyReviewStore['onExternalChange']
-  onHealthErased?: WeeklyReviewStore['onHealthErased']
+  onHealthErased: WeeklyReviewStore['onHealthErased']
   // `readHealthEraseCount` on the store's database, read before the store is returned (RF-101).
-  healthEraseCount?: number
-  readHealthEraseCount?: WeeklyReviewStore['readHealthEraseCount']
-  // `readScoreChanges` on the store's database. Left out: none (tests).
-  readScoreChanges?: () => Promise<readonly ScoreChange[]>
-  // Whether the one-time copy of the setup answers is done. Left out: not known (tests).
-  isSetupCopied?: () => Promise<boolean>
+  healthEraseCount: number | undefined
+  readHealthEraseCount: WeeklyReviewStore['readHealthEraseCount']
+  // `readScoreChanges` on the store's database. `undefined`: none (tests).
+  readScoreChanges: (() => Promise<readonly ScoreChange[]>) | undefined
+  // Whether the one-time copy of the setup answers is done. `undefined`: not known (tests).
+  isSetupCopied: (() => Promise<boolean>) | undefined
 }
 
 const stateKey = 'review'

@@ -25,7 +25,7 @@ export type QuitPlanStoreDependencies = {
   deviceId?: string
   // After a successful save: asks sync for a pass.
   onSaved?: () => void
-  onExternalChange?: QuitPlanStore['onExternalChange']
+  onExternalChange: QuitPlanStore['onExternalChange']
 }
 
 export const createQuitPlanStore = (
