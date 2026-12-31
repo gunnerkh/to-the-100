@@ -18,15 +18,14 @@ import {
   areasPastDayKeeps,
   checkInDayEnd,
   createScoreSnapshotStore,
-  daysAfterNewReadings,
   daysAfterWeeklyChanges,
   daysToFollow,
+  followDeletions,
   pastDaysFloorFor,
   pastDaysToRewrite,
   scoreForDay,
   toScoreSnapshotInput,
   weeklyAnswerSaves,
-  withDeletedMeasures,
   writePastScoreSnapshots,
   type DayScoringSources,
 } from './scoreSnapshots'
@@ -231,28 +230,6 @@ describe('health readings on a past day (2h)', () => {
   })
 })
 
-describe('daysAfterNewReadings', () => {
-  const at = (day: number) => new Date(2026, 11, day, 12, 0).toISOString()
-  const reading = (id: string, measuredOn: string, savedAt: string): StoredHealthReading => ({ id, marker: 'blood_pressure', measuredOn, savedAt, inTargetRange: 'yes' })
-
-  it('the days from the later of measured and saved to yesterday, at most 7 back; none for one saved today', () => {
-    expect(daysAfterNewReadings([], [reading('a', '2026-12-01', at(12))], '2026-12-12')).toEqual([])
-    expect(daysAfterNewReadings([], [reading('a', '2026-12-01', at(10))], '2026-12-12')).toEqual(['2026-12-10', '2026-12-11'])
-    expect(daysAfterNewReadings([], [reading('a', '2026-11-01', at(1))], '2026-12-12')).toHaveLength(7)
-  })
-
-  it('one saved after midnight with the new date: from the check-in day it was saved in', () => {
-    const night = reading('a', '2026-12-10', new Date(2026, 11, 10, 1, 0).toISOString())
-    expect(daysAfterNewReadings([], [night], '2026-12-12')).toEqual(['2026-12-09', '2026-12-10', '2026-12-11'])
-  })
-
-  it('a known, corrected or deleted reading marks no day', () => {
-    const known = reading('a', '2026-12-10', at(10))
-    expect(daysAfterNewReadings([known], [{ ...known, inTargetRange: 'no' }], '2026-12-12')).toEqual([])
-    expect(daysAfterNewReadings([known], [], '2026-12-12')).toEqual([])
-  })
-})
-
 describe('checkInDayEnd', () => {
   it('is one millisecond before the next 04:00, so it still belongs to the day', () => {
     const end = checkInDayEnd(today)
@@ -345,8 +322,11 @@ describe('the areas a past day keeps (RF-219, RF-234)', () => {
   const noSetupWeight = { ...sources, answers: { ...answers, profile: { ...answers.profile, weightKg: null } } }
   const keptFor = (on: string, from: DayScoringSources, changes: Parameters<typeof areasPastDayKeeps>[2] = {}) =>
     Object.fromEntries(areasPastDayKeeps(on, from, changes, scoreForDay(on, from)))
+  // Health numbers is measured on every day here, so it gives no reason of its own.
+  const yes: StoredHealthReading = { id: 'a', marker: 'blood_pressure', measuredOn: '2026-11-20', savedAt: new Date(2026, 10, 20, 12, 0).toISOString(), inTargetRange: 'yes' }
+  const measured = { readings: { readings: [yes], bloodSugarLeftOut: false } }
   const kept = (data: Partial<WeeklyScoringData>, { changes = {}, from = noSetupWeight, on = day }: { changes?: Parameters<typeof areasPastDayKeeps>[2]; from?: DayScoringSources; on?: string } = {}) =>
-    keptFor(on, { ...from, weekly: { weeks: [], periodic: [], ...data } }, changes)
+    keptFor(on, { ...from, ...measured, weekly: { weeks: [], periodic: [], ...data } }, changes)
   const replacedOn12 = { healthWeights: [{ day: today, kg: 70 }], replacedHealthWeightDays: ['2026-12-12'] }
 
   it.each<[string, Partial<WeeklyScoringData>, object]>([
@@ -379,7 +359,7 @@ describe('the areas a past day keeps (RF-219, RF-234)', () => {
   })
 
   it('without the weekly data only the changed answers count', () => {
-    expect(keptFor(day, { ...sources, weekly: null }, { alcohol: today })).toEqual({ alcohol: ['answerChanged'] })
+    expect(keptFor(day, { ...sources, ...measured, weekly: null }, { alcohol: today })).toEqual({ alcohol: ['answerChanged'] })
   })
 
   it.each<[string, HealthCoverageReport | null, object]>([
@@ -388,7 +368,38 @@ describe('the areas a past day keeps (RF-219, RF-234)', () => {
     ['no nights at all', { ...health, nights: [] }, { sleep: ['healthTypeEmpty'] }],
     ['both came', health, {}],
   ])('%s: the area measured with it stays (RF-223)', (_name, report, expected) => {
-    expect(keptFor(day, { ...sources, weekly: null, health: report })).toEqual(expected)
+    expect(keptFor(day, { ...sources, ...measured, weekly: null, health: report })).toEqual(expected)
+  })
+
+  describe('Health numbers', () => {
+    const at = (onDay: number, hour = 12) => new Date(2026, 11, onDay, hour, 0).toISOString()
+    const keptWith = (reading: Partial<StoredHealthReading>, justDeletedDays?: string[], changes = {}) =>
+      keptFor(day, { ...sources, weekly: null, readings: { readings: [{ ...yes, ...reading }], bloodSugarLeftOut: false, justDeletedDays } }, changes)
+    const no = { inTargetRange: 'no', changedAt: at(16) } as const
+
+    it('stays when nothing was deleted, or only something saved after the day', () => {
+      expect(keptWith(no)).toEqual({ healthNumbers: ['noReadingDeleted'] })
+      expect(keptWith(no, [today])).toEqual({ healthNumbers: ['noReadingDeleted'] })
+      expect(keptWith({})).toEqual({})
+    })
+
+    it.each<[string, Partial<StoredHealthReading>, object]>([
+      ['nothing else explains it', { savedAt: at(16), changedAt: at(16) }, {}],
+      ['another was changed to "No" after the day', no, { healthNumbers: ['readingCorrected'] }],
+      ['another was changed to "Not sure" after the day', { ...no, inTargetRange: 'notSure' }, { healthNumbers: ['readingCorrected'] }],
+      ['another got a later day', { measuredOn: today, changedAt: at(16) }, { healthNumbers: ['readingCorrected'] }],
+      ['the end of the day is 03:59', { ...no, changedAt: at(16, 3) }, {}],
+      ['the other was a "No" before', { ...no, changedAt: at(14) }, {}],
+      ['the other was saved after the day', { ...no, savedAt: at(16) }, {}],
+    ])('one was deleted: %s', (_name, reading, expected) => {
+      expect(keptWith(reading, ['2026-12-12'])).toEqual(expected)
+    })
+
+    it('a deletion wins over "Leave blood sugar out of my score"', () => {
+      const changes = { bloodSugarLeftOut: today }
+      expect(keptWith({}, [], changes)).toEqual({ healthNumbers: ['answerChanged'] })
+      expect(keptWith({}, ['2026-12-12'], changes)).toEqual({})
+    })
   })
 })
 
@@ -397,15 +408,22 @@ describe('the changes past days still follow (RF-223)', () => {
   const unreadable = change('weightDeleted', unreadableChangesDay)
   const data: WeeklyScoringData = { weeks: [], periodic: [] }
 
-  it('a deleted weight, waist or night on its day; a reading is none of them', () => {
-    const changes = [change('weightDeleted', '2026-12-14'), change('waistDeleted', '2026-12-11'), change('readingDeleted', '2026-12-13'), change('sleepCleared', '2026-12-10')]
-    expect(withDeletedMeasures(data, changes, '2026-12-15', true)?.justDeleted).toEqual({ weightDays: ['2026-12-14'], waistDays: ['2026-12-11'], nights: ['2026-12-10'] })
-    expect(withDeletedMeasures(null, changes, '2026-12-15', true)).toBeNull()
+  const readings = { readings: [], bloodSugarLeftOut: false }
+  const deletedIn = (changes: ScoreChange[], isOwnRow: boolean) => {
+    const followed = followDeletions({ weekly: data, readings }, changes, '2026-12-15', isOwnRow)
+    return { ...followed.weekly?.justDeleted, readingDays: followed.readings?.justDeletedDays }
+  }
+
+  it('a deleted weight, waist, night or reading on its day; a late reading is none of them', () => {
+    const changes = [change('weightDeleted', '2026-12-14'), change('waistDeleted', '2026-12-11'), change('readingDeleted', '2026-12-13'), change('sleepCleared', '2026-12-10'), change('readingArrived', '2026-12-12')]
+    expect(deletedIn(changes, true)).toEqual({ weightDays: ['2026-12-14'], waistDays: ['2026-12-11'], nights: ['2026-12-10'], readingDays: ['2026-12-13'] })
+    expect(followDeletions({ weekly: null, readings: null }, changes, '2026-12-15', true)).toEqual({ weekly: null, readings: null })
   })
 
-  it("a list that can't be read: the day's own weight counts as deleted on this phone's row only", () => {
-    expect(withDeletedMeasures(data, [unreadable], '2026-12-15', true)?.justDeleted).toEqual({ weightDays: ['2026-12-15'], waistDays: [], nights: [] })
-    expect(withDeletedMeasures(data, [unreadable], '2026-12-15', false)?.justDeleted).toEqual({ weightDays: [], waistDays: [], nights: [] })
+  it("a list that can't be read: the day's own weight and reading count as deleted on this phone's row only", () => {
+    const both = [unreadable, change('readingDeleted', unreadableChangesDay)]
+    expect(deletedIn(both, true)).toEqual({ weightDays: ['2026-12-15'], waistDays: [], nights: [], readingDays: ['2026-12-15'] })
+    expect(deletedIn(both, false)).toEqual({ weightDays: [], waistDays: [], nights: [], readingDays: [] })
   })
 
   it("marks the days with a row from the change to yesterday, at most 7 back; of an unreadable list only this phone's", async () => {
@@ -422,6 +440,9 @@ describe('the changes past days still follow (RF-223)', () => {
     // A night counts for 7 days: from 4 December to the 10th.
     expect(await daysToFollow(store, [change('sleepCleared', '2026-12-04')], today)).toEqual(['2026-12-10'])
     expect(await daysToFollow(store, [change('sleepCleared', unreadableChangesDay)], today)).toEqual(['2026-12-10', '2026-12-15'])
+    // One saved today or dated later, and the oldest day a reading can mark.
+    expect(await daysToFollow(store, [change('readingArrived', today), change('readingArrived', '2026-12-18')], today)).toEqual([])
+    expect(await daysToFollow(store, [change('readingArrived', '2026-11-01')], today)).toEqual(['2026-12-10', '2026-12-14', '2026-12-15'])
     expect(await daysToFollow(store, [unreadable], today)).toEqual(['2026-12-10', '2026-12-15'])
     expect(await daysToFollow(store, [], today)).toEqual([])
   })

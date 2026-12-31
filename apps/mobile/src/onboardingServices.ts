@@ -781,7 +781,7 @@ export const openAppSavedReadingsStore = async (): Promise<SavedReadingsStore> =
   const db = await openPersonalDatabase()
   return createSavedReadingsStore(
     { readings: sync.healthNumbers, settings: sync.healthNumberSettings },
-    { readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) },
+    { readScoreChanges: () => readScoreChanges(db), readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) },
   )
 }
 
