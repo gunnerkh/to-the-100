@@ -27,6 +27,9 @@ type ServerRow = Record<string, unknown> & { id: string }
 // One live row for each day (the server's natural key).
 const dayTables = ['checkins', 'food_days']
 
+// What the server gives a new profile for the fields the phone leaves out.
+const profileDefaults = { birth_year: null, sex: null, height_cm: null, wheelchair: null, typical_day: null, region: null, language: null, hide_weight: false }
+
 const notHealth = ['user_settings', 'consents', 'events', 'profile']
 
 /** `erasedAt`: when the account last ran "Delete my health information"; null: never. */
@@ -72,7 +75,9 @@ export const createAccountServer = ({ erasedAt = null as string | null } = {}) =
       const rekeyed: { from_id: string; record: ServerRow }[] = []
       for (const record of pushed) {
         const sameDay = dayTables.includes(table) ? tables.get(table)?.find((row) => row.day === record.day && row.id !== record.id && !row.deleted) : undefined
-        const stored = sameDay ? { ...record, id: sameDay.id } : record
+        // A profile goes up with only some of its fields (RF-252): the row keeps the others.
+        const kept = table === 'profile' ? { ...profileDefaults, ...tables.get(table)?.find((row) => row.id === record.id) } : {}
+        const stored = { ...kept, ...record, ...(sameDay ? { id: sameDay.id } : {}) }
         write(table, [stored])
         if (sameDay) rekeyed.push({ from_id: record.id, record: stored })
         else accepted.push(stored)
