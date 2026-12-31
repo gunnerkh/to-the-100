@@ -1,7 +1,8 @@
 // First: expo-router's testing library replaces expo-linking with a stub without events, unless it is loaded already.
 import 'expo-linking'
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
-import { Text } from 'react-native'
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
+import { router } from 'expo-router'
+import { AccessibilityInfo, Text } from 'react-native'
 import type { Database as MockSqlFile } from 'sql.js'
 import type * as MockTimers from 'timers'
 import { appNames } from '@tothe100/core-i18n'
@@ -9,6 +10,7 @@ import { createOnboardingRepository, openEncryptedDatabase } from '@tothe100/pla
 import RootLayout from './app/_layout'
 import TabLayout from './app/(tabs)/_layout'
 import NeedHelpRoute from './app/need-help'
+import NotificationsRoute from './app/notifications'
 import OnboardingLayout from './app/onboarding/_layout'
 import WelcomeRoute from './app/onboarding/welcome'
 import { closeScreensMs, startOverTapDelayMs } from './consts'
@@ -21,7 +23,7 @@ import { personalRoutes } from './routeGate'
 // start is covered, and the providers under the cover have failed to open. Everything but the native edges is real.
 
 const mockSecureItems = new Map<string, string>()
-const mockPhone = { isDeleteBroken: false, isMarkerUnreadable: false }
+const mockPhone: { isDeleteBroken: boolean; isMarkerUnreadable: boolean; schemaError: string | null } = { isDeleteBroken: false, isMarkerUnreadable: false, schemaError: null }
 const databaseKey = 'tothe100.database-key.v1'
 
 jest.mock('expo-secure-store', () => ({
@@ -63,6 +65,7 @@ jest.mock('expo-sqlite', () => {
       const select = async (sql: string, params: readonly unknown[] = []) => {
         await later()
         if (sql.includes('cipher_version')) return [{ cipher_version: 'test' }]
+        if (sql.includes('AS tables FROM sqlite_master') && mockPhone.schemaError) throw new Error(mockPhone.schemaError)
         const statement = database.prepare(sql, params as never)
         const rows: unknown[] = []
         while (statement.step()) rows.push(statement.getAsObject())
@@ -86,6 +89,7 @@ jest.mock('expo-sqlite', () => {
     deleteDatabaseAsync: async (name: string) => {
       if (mockPhone.isDeleteBroken) throw new Error('The file can not be deleted')
       mockFiles.delete(name)
+      mockPhone.schemaError = null
     },
   }
 })
@@ -159,6 +163,7 @@ beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2026, 11, 22, 14, 0) })
   mockPhone.isDeleteBroken = false
   mockPhone.isMarkerUnreadable = false
+  mockPhone.schemaError = null
   mockSchedule.mockClear()
   // As a start: nothing is open yet.
   resetAppServices()
@@ -231,4 +236,80 @@ it('the database’s key is gone: nothing is deleted until the second step, and 
   expect(screen.queryByTestId('me.keyMissing.confirm')).toBeNull()
   expect(mockFiles.get('tothe100.db')).not.toBe(saved)
   expect(mockSecureItems.has(databaseKey)).toBe(true)
+})
+
+// MOB-006
+describe('the database is damaged', () => {
+  const damaged = 'Error code 26: file is not a database'
+  const confirm = async () => {
+    await press('me.keyMissing.startOver')
+    await act(async () => void (await jest.advanceTimersByTimeAsync(startOverTapDelayMs)))
+    await press('me.keyMissing.confirm.delete')
+    await settleAfterRestart()
+  }
+
+  it('nothing is deleted until the second step, then the app starts again on Welcome; the screen under it says nothing', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+    announce.mockClear()
+    mockPhone.schemaError = damaged
+    await renderRouter(routes, { initialUrl: '/' })
+    await settle()
+    expect(screen.getByTestId('me.keyMissing.body')).toHaveTextContent(/^The app can't read it\./)
+    expectCovered()
+    expect(announce.mock.calls).toEqual([["What is saved on this phone can't be opened"]])
+    const saved = mockFiles.get('tothe100.db')
+    await press('me.keyMissing.tryAgain')
+    await settle()
+    expect(mockFiles.get('tothe100.db')).toBe(saved)
+    await confirm()
+    expect(screen).toHavePathname('/onboarding/welcome')
+    expect(mockFiles.get('tothe100.db')).not.toBe(saved)
+  })
+
+  it('it can be read when the person confirms: nothing is deleted and Home opens', async () => {
+    mockPhone.schemaError = damaged
+    await renderRouter(routes, { initialUrl: '/' })
+    await settle()
+    const saved = mockFiles.get('tothe100.db')
+    mockPhone.schemaError = null
+    await confirm()
+    expect(screen.getByText('personal')).toBeOnTheScreen()
+    expect(mockFiles.get('tothe100.db')).toBe(saved)
+  })
+
+  it('any other error keeps the general screen: it scrolls, its title is a header and is said first', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+    announce.mockClear()
+    mockPhone.schemaError = 'Error code 10: disk I/O error'
+    await renderRouter(routes, { initialUrl: '/' })
+    await settle()
+    const title = "What is saved on this phone can't be opened right now"
+    const scroll = within(screen.getByTestId('onboarding.storageError.scroll'))
+    expect(scroll.getByRole('header')).toHaveTextContent(title)
+    expect(scroll.getByText(/^Try again, or close the app and open it again\. .* isn't saved anywhere else\.$/)).toBeOnTheScreen()
+    expect(scroll.getByTestId('onboarding.storageError.tryAgain')).toBeOnTheScreen()
+    expect(announce.mock.calls).toEqual([[title]])
+    expect(screen.queryByText(/start again/i)).toBeNull()
+
+    mockPhone.schemaError = null
+    await press('onboarding.storageError.tryAgain')
+    await settle()
+    expect(screen.getByText('personal')).toBeOnTheScreen()
+  })
+
+  it('the general screen under another one that shows it too: said once after Try again', async () => {
+    const title = "What is saved on this phone can't be opened right now"
+    mockPhone.schemaError = 'Error code 10: disk I/O error'
+    await renderRouter({ ...routes, notifications: NotificationsRoute }, { initialUrl: '/' })
+    await settle()
+    await act(async () => router.push('/notifications'))
+    await settle()
+    expect(screen.getAllByTestId('onboarding.storageError', { includeHiddenElements: true })).toHaveLength(2)
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+    announce.mockClear()
+    // The one under it is hidden.
+    await press('onboarding.storageError.tryAgain')
+    await settle()
+    expect(announce.mock.calls).toEqual([[title]])
+  })
 })

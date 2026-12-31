@@ -99,7 +99,7 @@ kg, lb, cm and in on screen: reuse `weeklyReview.weight.unitKg`, `.unitLb`, `wee
 | # | Key | English | AZ | JA | Where | Notes |
 |---|---|---|---|---|---|---|
 | 48 | `profile.title` | Profile | Şəxsi məlumatlar | プロフィール | Me row, screen title | **Not "Profil" in AZ:** that is the name of the Me tab (G38), and texts already say "Profil bölməsində" for Me |
-| 49 | `profile.wheelchair.row` | Wheelchair | Əlil arabası | 車いす | Row | Same words as the question it opens |
+| 49 | `profile.wheelchair.row` | Wheelchair | Təkərli kreslo | 車いす | Row | Same words as the question it opens. AZ changed 31 Dec 2026 ([batch 37](native-review-batch-37.md)) |
 | 50 | `profile.needValue` | Enter a number first. | Əvvəlcə rəqəmi yazın. | 先に数値を入力してください。 | Number fields, Save when empty | |
 | 51 | `profile.rowEmptyA11y` | {label}, not added yet | {label}, hələ əlavə olunmayıb | {label}、まだ追加していません | Screen reader, "—" | |
 | 52 | `profile.hideWeightHelper`\* | Your weight and waist still count in your score. The numbers just aren't shown. | Çəkiniz və bel ölçünüz yenə də balınızda nəzərə alınır. Sadəcə rəqəmlər göstərilmir. | 体重と腹囲は、これまでどおりスコアに使われます。数値が表示されないだけです。 | Under "Hide my weight numbers" | |

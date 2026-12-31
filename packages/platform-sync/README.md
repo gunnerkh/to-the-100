@@ -13,7 +13,8 @@ The sync layer between the phone and the backend (architecture 5.3 and 5.3.1): r
 | `mergePushedRecords(accepted, pendingIds)` | Decides what to store from a push response (same return shape). |
 | `Outbox` | Contract for the queue of local changes waiting to be pushed. |
 | `createMemoryOutbox()` | In-memory reference implementation, for tests. |
-| `createSyncClient({ transport, outbox, store })` | Pushes the outbox, then pulls each table, with retries and back-off. |
+| `createSyncClient({ transport, outbox, store, inTransaction })` | Pushes the outbox, then pulls each table, with retries and back-off. `inTransaction` runs what is read and written around one server answer as one transaction of the phone's database. |
+| `onlyForMemoryStore({ outbox, store })` | The `inTransaction` for a store in memory. Never for the phone's database: an answer saved between two steps would be lost. |
 | `createSupabaseTransport(rpc)`, `isRetryableSyncError`, `SyncTransportError` | The transport for the `sync_push` and `sync_pull` RPCs (section below). |
 | `SyncTransport`, `SyncStore` | What the app supplies: the network calls, and the local copies plus pull cursors and full-pull state. |
 | `toFocusDaySyncRecord`, `focusDaysSyncTable` | The `focus_days` wire record (architecture 5.3.6): one row per counted focus day, no natural key. Drops a pulled live row the phone table would refuse (unknown source, day outside its week, wrong `markedOn`); a tombstone comes back empty. |

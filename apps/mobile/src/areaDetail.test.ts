@@ -126,7 +126,7 @@ describe('parts the app has no source for', () => {
     const week = { socialDays: 4, callShare: 0, strengthDays: 2, strengthLoggedDays: null, strengthAutomatic: false, sittingHours: 5, tvHours: 2 }
     const periodic = { who5: 80, purpose: 4, closePeople: 3, groups: 1, waist: 85, weight: 75 }
     const reading = { measuredOn: today, savedAt: `${today}T08:00:00.000Z`, inTargetRange: 'yes' as const }
-    const onboarding: OnboardingAnswers = { ...emptyAnswers, alcohol: 'yes', tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false } }
+    const onboarding: OnboardingAnswers = { ...emptyAnswers, profile: { ...emptyAnswers.profile, wheelchair: false }, alcohol: 'yes', tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false } }
     const now = new Date(2026, 10, 30, 15, 0)
     const days = daysBack.map((date) => ({ date, steps: 8000 }))
     const nights = daysBack.map((date) => ({ date, sessionCount: 1, asleepMinutes: 450, inBedMinutes: 480, sourceIds: [] }))
@@ -239,7 +239,13 @@ describe('nextStepFor (section 5)', () => {
     const full = pillarResult({ earned: 15, available: 15, components: [part('steps', 8, 8), part('activeMinutes', 5, 5), part('sitting', 1, 1), part('tv', 1, 1)] })
     expect(nextStepFor(context({ pillar: full }))).toEqual({ kind: 'allPoints', points: 15 })
     expect(nextStepFor(context({}))).toMatchObject({ kind: 'idea', idea: { id: 'activity.walkAfterDinner' } })
-    expect(nextStepFor(context({ wheelchair: true }))).toMatchObject({ kind: 'idea', idea: { id: 'activity.moveEveryHour' } })
+  })
+
+  it.each([true, null])('Activity without "No" to the wheelchair question is "not measured", with no next step (answer %s)', (wheelchair) => {
+    const activity = pillarResult({ measured: false, level: 'notMeasured', progress: null, components: [part('steps', 8, null)] })
+    expect(areaStateFor({ status: 'ready', pillar: activity }, activity.components)).toBe('notMeasured')
+    expect(nextStepFor(context({ pillar: activity, state: 'notMeasured', wheelchair }))).toBeNull()
+    expect(nextStepFor(context({ wheelchair }))).toEqual({ kind: 'nothing' })
   })
 
   it('Dr. Fatima 5.4: while the alcohol-free day may not be offered, the Alcohol next step is the smaller glass', () => {
