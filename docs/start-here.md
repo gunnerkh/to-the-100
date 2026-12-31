@@ -84,6 +84,7 @@ The change that added `setup_answers` and `review_days` is a good example: #574 
    - the table, with `id`, `user_id`, `updated_at`, `deleted` and `device_id`;
    - `select private.secure_user_table('<table>')`. It sets the access rules, and puts the table in the export and in account deletion;
    - the triggers `tombstone_wins` and `tombstone_clear`, and a unique index if there can be only one live row per day or week;
+   - nothing for the health agreement: every new table syncs only with it. An exception needs a review;
    - for health data: `erase_with_health = true` in `private.user_data_tables`;
    - new versions of `sync_table_mode`, `sync_natural_key` and `private.tombstone_content_columns`, copied from the newest migration that has each one.
 2. Tests in `tests/`: a new file for the table, and a line for it in `02_owner_isolation`, `14_health_erase_and_account_deletion`, `19_tombstone_content` and `34_sync_round_two`.
@@ -96,7 +97,7 @@ The change that added `setup_answers` and `review_days` is a good example: #574 
 **Phone, `packages/platform-storage`**
 
 5. A migration in `src/consts/migrations.ts`, a repository with a test, and its export in `src/index.ts`.
-6. The table in `localTableClasses` (`src/healthErase.ts`) and in `src/consts/tombstoneContent.ts`.
+6. The table in `localTableClasses` (`src/healthErase.ts`), in `src/consts/tombstoneContent.ts` and in `editTables` (`src/serverRestore.ts`), so its rows are sent again after a server restore.
 7. The table in `src/runMigrations.test.ts` and in `testing/sqlcipher/inventedRows.ts` and `nothingLost.ts`.
 
 **App, `apps/mobile/src`**

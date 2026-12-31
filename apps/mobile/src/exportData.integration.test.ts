@@ -59,7 +59,7 @@ const rowsFor = (n: 1 | 2): Record<SeededTable, Row[]> => {
       row({ number_type: 'blood_pressure', value: 120 + n, value_secondary: 80 + n, unit: 'mmHg', measured_on: day, in_target_range: 'yes', source: 'manual' }),
     ],
     weekly_answers: [row({ week_start: weekStart, social_days: 2 + n, strength_days: 2, sitting_hours: 6.5 })],
-    periodic_answers: [row({ answer_type: 'who5', answered_on: day, value: 60 + n })],
+    periodic_answers: [row({ answer_type: 'who5', answered_on: day, value: 10 + n })],
     tobacco: [row({ status: 'former', answered_on: '2026-11-20', stopped_ago: '1to5' })],
     focus: [row({ week_start: weekStart, pillar: 'activity', action: 'walk_after_lunch' })],
     focus_days: [row({ week_start: weekStart, day, action: 'walk_after_lunch', source: 'tap', marked_on: day })],
@@ -177,7 +177,7 @@ describeIfStack('Export my data, two accounts on the local stack', () => {
     const { account, other, session } = pair(own)
     const file = await exportOf(session)
 
-    // Every table in the file, also those that do not sync.
+    // Every table in the file. Those that do not sync are empty here, so only the synced ones are really tested.
     for (const [table, rows] of Object.entries(file.tables)) {
       expect({ table, owners: rows.map((row) => row.user_id) }).toEqual({ table, owners: rows.map(() => account.userId) })
     }
