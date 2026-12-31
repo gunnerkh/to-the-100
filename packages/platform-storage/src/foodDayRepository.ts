@@ -1,4 +1,5 @@
 import { carryKey } from './carriedColumns'
+import { readOtherPhoneSeen } from './otherPhone'
 import { enqueueSyncChange } from './syncOutboxRepository'
 import type { FoodDayLog, FoodDayRecord, FoodDaySyncRecord, SqlDatabase, SyncOperation } from './types'
 
@@ -46,7 +47,8 @@ export type FoodDayRepository = {
   // that already has another live record locally: skipped if that one has unpushed changes, otherwise the local
   // one becomes a tombstone and its grams and log count move to the incoming record (they are this phone's logs).
   // Marks the day as logged on another phone (RF-157): a record that is new here or comes back, or that names another
-  // phone than the row here. The mark stays until the row is deleted.
+  // phone than the row here. Once another phone uses the account, every record from the server (RF-267): when both phones
+  // logged the day, it can carry this phone's name. The mark stays until the row is deleted.
   putSyncRecords: (records: readonly FoodDaySyncRecord[]) => Promise<void>
   // Tombstones without queueing anything (the server no longer has these records).
   markDeleted: (ids: readonly string[]) => Promise<void>
@@ -161,7 +163,7 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
   }
   const loadDay = async (day: string) => (await listDays(day, day))[0] ?? null
 
-  const putOne = async (transaction: SqlDatabase, record: FoodDaySyncRecord) => {
+  const putOne = async (transaction: SqlDatabase, record: FoodDaySyncRecord, isOtherPhoneSeen: boolean) => {
     const existing = await rowById(transaction, record.id)
     // A revived tombstone has no logs on this phone (the tombstone trigger emptied them), like a new row (RF-114).
     const revives = existing?.deleted === 1 && !record.deleted
@@ -182,7 +184,7 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
     if (takesLocal && !carried) carried = await takeCarried(transaction, record.day)
     // Also when this phone's own logs move onto the record and it names this phone: when both phones logged the day, the
     // server writes this phone's name onto the other phone's row.
-    const isFromOtherPhone = takesLocal || record.deviceId === null || record.deviceId !== existing.device_id
+    const isFromOtherPhone = isOtherPhoneSeen || takesLocal || record.deviceId === null || record.deviceId !== existing.device_id
     await upsertSyncRecord(transaction, record, { carried, isFromOtherPhone })
     if (revives && carried) {
       await transaction.run('UPDATE food_days SET alcohol_grams = ?, log_count = ? WHERE id = ? AND log_count = 0', [
@@ -265,7 +267,8 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
       db.transaction(async (transaction) => {
         // Tombstones first, so a day deleted and created again on another phone frees its slot.
         const ordered = [...records.filter((record) => record.deleted), ...records.filter((record) => !record.deleted)]
-        for (const record of ordered) await putOne(transaction, record)
+        const isOtherPhoneSeen = await readOtherPhoneSeen(transaction)
+        for (const record of ordered) await putOne(transaction, record, isOtherPhoneSeen)
       }),
 
     markDeleted: async (ids) => {

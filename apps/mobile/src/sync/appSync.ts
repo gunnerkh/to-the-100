@@ -113,6 +113,7 @@ import {
 } from '@tothe100/platform-sync'
 import { isHealthConsentOnIn } from '../healthConsent'
 import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
+import { createDrinkDays, type DrinkDays } from './drinkDays'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
 import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
@@ -536,6 +537,8 @@ export type AppSync = {
   hasFinishedFirstPull: () => Promise<boolean>
   /** Called when `hasFinishedFirstPull` turns true for the synced account. Returns an unsubscribe. */
   onFirstPullFinished: (listener: () => void) => () => void
+  /** Whether this phone can know the last days' drinks (RF-267), for the idea "An alcohol-free day". */
+  drinkDays: DrinkDays
   /**
    * Queues a product event (RF-22) and asks for a pass, only when (Dr. Fatima, RF-22 review): the database belongs to
    * an account (nothing is queued before sign-in; `first_score_seen` on onboarding screen 8 then leaves only a local
@@ -786,6 +789,15 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
     return { guard, inTransaction, ...storageOn(guard.db, reload) }
   }
+  const drinkDays = createDrinkDays({
+    db,
+    deviceId,
+    checkInDay: () => checkInDayFor(now()),
+    // The signed-in account first, as in `hasFinishedFirstPull`, but without a network call.
+    account: async () => (backend ? ((await backend.auth.storedUserId()) ?? (await state.get(syncedUserKey))) : null),
+    firstFullPullOf: () => state.get(firstFullPullKey),
+    waitingIds: (table) => outboxRepository.pendingIds(table),
+  })
   const fullPass = createPassStorage()
   const consentsPass = createPassStorage()
   const sendOnlyPass = createPassStorage({ runsWhileErasePending: true })
@@ -903,14 +915,17 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const client = rpc
     ? createSyncClient({
-        transport: createSupabaseTransport(rpc, { healthEpoch: fullPass.guard.healthEpoch, restoreId: fullPass.guard.restoreId }),
+        transport: drinkDays.watch(createSupabaseTransport(rpc, { healthEpoch: fullPass.guard.healthEpoch, restoreId: fullPass.guard.restoreId })),
         outbox: fullPass.outbox,
         store: fullPass.store,
         inTransaction: fullPass.inTransaction,
         pullTables,
         retry: { isRetryable: isRetryableSyncError },
         isStopped,
-        beforeRun: fullPass.guard.begin,
+        beforeRun: () => {
+          drinkDays.runStarted()
+          return fullPass.guard.begin()
+        },
         hasHealthConsent,
         followServerRestore: followRestore,
       })
@@ -918,7 +933,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const createConsentsClient = (caller: RpcCaller, storage: ReturnType<typeof createPassStorage>, tables: readonly SyncTable[]) =>
     createSyncClient({
-      transport: createSupabaseTransport(caller, { healthEpoch: storage.guard.healthEpoch, restoreId: storage.guard.restoreId }),
+      transport: drinkDays.watch(createSupabaseTransport(caller, { healthEpoch: storage.guard.healthEpoch, restoreId: storage.guard.restoreId })),
       outbox: consentsOnlyOutbox(storage.outbox),
       store: storage.store,
       inTransaction: storage.inTransaction,
@@ -1241,11 +1256,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   const finishFullPass = async (heldBack: readonly SyncTable[]): Promise<void> => {
+    await drinkDays.runCompleted()
     // RF-113 2: a pull that held rows back has not seen the whole account yet (RF-111).
     const owner = await state.get(syncedUserKey)
     if (owner !== null && (await state.get(firstFullPullKey)) !== owner) {
       if (heldBack.length === 0) {
         await fullPass.state.set(firstFullPullKey, owner)
+        drinkDays.changed()
         firstPullListeners.forEach((listener) => {
           try {
             listener()
@@ -1331,6 +1348,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const scheduler = createSyncScheduler({ ...dependencies.scheduler, run, canSync: canSyncOrReadPosition, onResult: recordParked })
   const stopAuth = backend?.auth.onChange(({ userId }) => {
+    // An account to download from: before, everything was on this phone.
+    drinkDays.changed()
     if (userId) scheduler.request('signedIn')
   })
 
@@ -1460,7 +1479,10 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const appSync: AppSync = {
     request: (trigger) => {
-      if (trigger === 'foreground') floorsReadFor = null
+      if (trigger === 'foreground') {
+        floorsReadFor = null
+        drinkDays.opened()
+      }
       // The database may be closed by a wipe: nothing to send then.
       if (trigger === 'background') void requestBeforeBackground().catch(() => undefined)
       else scheduler.request(trigger)
@@ -1599,6 +1621,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         firstPullListeners.delete(listener)
       }
     },
+    drinkDays: { read: drinkDays.read, onChanged: drinkDays.onChanged },
     recordEvent,
     onHealthErased: (listener) => {
       healthErasedListeners.add(listener)

@@ -9,7 +9,8 @@ import { clockTimeLabel, dayStartTimeLabel } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
 import { radius, spacing } from '../../consts'
 import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
-import { useOnboarding, useThemeColors } from '../../hooks'
+import { useOnboarding, useThemeColors, type ActionError } from '../../hooks'
+import { ActionErrorMessage } from '../ActionErrorMessage'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
 import type { AreaLink, OpenAreaLink, OpenHealthScreen } from './types'
 
@@ -69,10 +70,11 @@ export type NextStepCardProps = {
   onMakeFocus: (idea: FocusIdea) => void
   // "Make it my focus": focus comes back here from the sheet it can open.
   makeFocusRef?: Ref<ViewInstance>
+  errorMessage?: ActionError['message']
 }
 
 // Slot D (section 5): the first card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth, onMakeFocus, makeFocusRef }: NextStepCardProps) => {
+export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth, onMakeFocus, makeFocusRef, errorMessage = null }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { healthLink, services } = useOnboarding()
@@ -200,6 +202,7 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth,
                 testID="area.detail.nextStep.makeFocus"
               />
             </View>
+            <ActionErrorMessage message={errorMessage} testID="area.detail.nextStep.error" />
           </>
         )
       }
@@ -217,7 +220,9 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth,
 
   return (
     <View testID="area.detail.nextStep" style={[styles.card, { backgroundColor: themeColors.card }]}>
-      <AppText variant="question">{t(titleKeyFor(step.kind))}</AppText>
+      <AppText variant="question">
+        {t(titleKeyFor(step.kind))}
+      </AppText>
       {body}
     </View>
   )
