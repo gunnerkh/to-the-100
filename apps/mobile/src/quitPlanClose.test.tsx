@@ -31,6 +31,13 @@ const stack = () => screens().map(({ name, params }) => params?.pillar ?? name)
 // The harness clock is Monday 30 November 2026, or `now`. Day 1 by default, so stopping asks no question.
 const start = async (initialUrl = '/', { quitDate = '2026-11-30', now }: { quitDate?: string; now?: () => Date } = {}) => {
   const app = setUpCheckIn({ tobacco: { status: 'quitting', quitDate, products: ['cigarettes'], smokingAtHome: false, answeredOn: '2026-11-20', stoppedAgo: null }, services: now ? { now } : {} })
+  let readAgain = () => undefined as void
+  const store = app.quitPlanStore
+  if (!store) throw new Error('No quit plan store')
+  store.onExternalChange = (listener) => {
+    readAgain = listener
+    return () => undefined
+  }
   const Layout = () => {
     root = useNavigationContainerRef()
     return (
@@ -41,6 +48,13 @@ const start = async (initialUrl = '/', { quitDate = '2026-11-30', now }: { quitD
   }
   await renderRouter({ _layout: Layout, index: () => <Text>Home</Text>, 'area/[pillar]/index': AreaRoute, 'quit-plan/index': QuitPlanRoute, 'quit-plan/date': QuitDateRoute }, { initialUrl })
   await settle()
+  // Another phone removed the plan, and sync brought it here.
+  const stopElsewhere = async () => {
+    if (store.row) store.row = { ...store.row, status: 'current', quitDate: null }
+    await act(async () => readAgain())
+    await settle()
+  }
+  return { stopElsewhere }
 }
 
 const stopPlan = async () => {
@@ -85,6 +99,35 @@ it('opened by a link with nothing under it: Smoke-free takes its place', async (
   await start('/quit-plan')
   await stopPlan()
   expect(stack()).toEqual(['smokeFree'])
+})
+
+// The page used to keep its loading sign for ever.
+describe('another phone removes the plan while its page is open', () => {
+  it('the page closes to Smoke-free, without a message', async () => {
+    const { stopElsewhere } = await start()
+    await open('/quit-plan')
+    await stopElsewhere()
+    expect(stack()).toEqual(['index', 'smokeFree'])
+    expect(screen.queryByTestId('quit.toast')).toBeNull()
+  })
+
+  it('with the stop window open: the same', async () => {
+    const { stopElsewhere } = await start()
+    await open('/quit-plan')
+    await press('quit.screen.stop')
+    await stopElsewhere()
+    expect(stack()).toEqual(['index', 'smokeFree'])
+  })
+
+  it('with the date page on top: that one stays, and Back leads to Smoke-free', async () => {
+    const { stopElsewhere } = await start()
+    await open('/quit-plan')
+    await press('quit.screen.changeDate')
+    await stopElsewhere()
+    expect(stack()).toEqual(['index', 'quit-plan/index', 'quit-plan/date'])
+    await press('quit.setup.back')
+    expect(stack()).toEqual(['index', 'smokeFree'])
+  })
 })
 
 // 6.3: the plan ended at its first anniversary while the date screen was open over it.

@@ -4,7 +4,7 @@ import type { ReactElement } from 'react'
 import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
-import { AreaDetailScreen, QuitDateScreen, QuitPlanScreen } from './components'
+import { AreaDetailScreen, NotSavedToastHost, QuitDateScreen, QuitPlanScreen } from './components'
 import { notSavedToast } from './notSavedToast'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import type * as WindowTestHarness from './windowTestHarness'
@@ -189,6 +189,52 @@ describe('Change your quit date (6.1; test 10)', () => {
       'Your Smoke-free points go back to where they started until the day after your new quit date.',
     )
   })
+})
+
+// Malik, PR 627.
+it.each(['date', 'stop'])('two taps in the same moment close the page once (%s)', async (which) => {
+  const isDate = which === 'date'
+  const page = isDate ? await renderSetup({ tobacco: planRow('2026-11-19') }, 'change') : await renderPlan({ tobacco: planRow('2026-11-19') })
+  await fireEvent.press(screen.getByTestId(isDate ? 'quit.setup.option.tomorrow' : 'quit.screen.stop'))
+  const { onClick } = screen.getByTestId(isDate ? 'quit.setup.confirm' : 'quit.stop.answer.no').props as { onClick: (event: object) => void }
+  await act(async () => [1, 2].forEach(() => onClick({ nativeEvent: {}, stopPropagation: () => undefined, persist: () => undefined })))
+  const closed = 'onDone' in page ? page.onDone : page.onClosed
+  await waitFor(() => expect(closed).toHaveBeenCalled())
+  await act(async () => undefined)
+  expect(closed).toHaveBeenCalledTimes(1)
+})
+
+it('a tap on "Save new date" while the page is closing after a save does nothing', async () => {
+  const { onDone } = await renderSetup({ tobacco: planRow('2026-11-19') }, 'change')
+  await fireEvent.press(screen.getByTestId('quit.setup.option.tomorrow'))
+  await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+  await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+  await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+  await act(async () => undefined)
+  expect(onDone).toHaveBeenCalledTimes(1)
+})
+
+it('"Quit plan stopped." and "That wasn\'t saved" never cover each other: the newer one shows', async () => {
+  const onClosed = jest.fn()
+  await renderWith(
+    <>
+      <QuitPlanScreen onBack={jest.fn()} onChangeDate={jest.fn()} onClosed={onClosed} />
+      <NotSavedToastHost />
+    </>,
+    { tobacco: planRow('2026-11-19') },
+  )
+  await screen.findByTestId('quit.screen.hero')
+  await act(async () => notSavedToast.show('healthOff'))
+  expect(screen.getByTestId('notSaved.toast')).toBeOnTheScreen()
+  await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+  await fireEvent.press(screen.getByTestId('quit.stop.answer.no'))
+  expect(await screen.findByTestId('quit.toast')).toHaveTextContent(/Quit plan stopped\./)
+  expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+
+  await act(async () => notSavedToast.show('healthOff'))
+  expect(screen.getByTestId('notSaved.toast')).toBeOnTheScreen()
+  expect(screen.queryByTestId('quit.toast')).toBeNull()
+  await act(async () => notSavedToast.dismiss())
 })
 
 // The agreement stops counting between the tap and the save (RF-250, design README 7.1). These pages stay open.

@@ -81,8 +81,13 @@ export type TobaccoRepository = SyncedTable<TobaccoRowSyncRecord> & {
    * A change in Me: `change` gets the live row as it is inside the write's own transaction, so a row pulled from another
    * phone while a screen was open is never replaced by what that screen showed. Null from `change`, or no live row:
    * nothing is written. True when the row was written and queued, as with `save`.
+   * `phoneAnswer`: asked after `change`, this phone's own copy of the answer as JSON (`$.tobacco` of the setup answers; only it
+   * has the number a day), stored in the same transaction. Null: it stays as it is.
    */
-  edit: (change: (current: TobaccoRecord) => TobaccoInput | null, options: Omit<WriteOptions, 'newId'>) => Promise<boolean>
+  edit: (
+    change: (current: TobaccoRecord) => TobaccoInput | null,
+    options: Omit<WriteOptions, 'newId'> & { phoneAnswer?: () => string | null },
+  ) => Promise<boolean>
   /**
    * Stops a running plan: the quit date goes, everything else stays (the app's `withoutPlan`). Works without the health
    * agreement too. False, and nothing is written, when the live row has no running plan (any more).
@@ -242,7 +247,10 @@ export const createTobaccoRepository = (
     let isWritten = false
     return saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince: options.unlessHealthErasedSince }, async (transaction) => {
       const current = await loadLiveRow(transaction)
-      const next = current && change(current)
+      if (!current) return
+      const next = change(current)
+      const phoneAnswer = options.phoneAnswer?.() ?? null
+      if (phoneAnswer !== null) await transaction.run("UPDATE onboarding_state SET answers = json_set(answers, '$.tobacco', json(?)) WHERE json_valid(answers)", [phoneAnswer])
       if (!next) return
       await updateLiveRow(transaction, current.id, next, options, onRecordChanged)
       isWritten = true

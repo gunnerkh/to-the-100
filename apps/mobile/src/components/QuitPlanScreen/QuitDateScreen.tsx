@@ -68,7 +68,8 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   const [saveError, setSaveError] = useState<Notice | null>(null)
   // The agreement stopped counting before the save: never together with `saveError`.
   const [refused, setRefused] = useState<RefusedSave | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
+  // A ref: two taps in the same moment both see the old state. After a save it stays set, because the page closes then.
+  const isSaving = useRef(false)
   const isOpen = useRef(true)
   useEffect(() => {
     isOpen.current = true
@@ -98,16 +99,17 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   }
 
   const confirm = async () => {
-    if (isSaving) return
+    if (isSaving.current) return
     if (!chosenDate) {
       setChooseFirstAt((count) => (count ?? 0) + 1)
       return
     }
-    setIsSaving(true)
+    isSaving.current = true
     try {
       const result = await quitPlan.setQuitDate(chosenDate)
       onDone(result)
     } catch (error) {
+      isSaving.current = false
       const refusedAs = healthSaveRefusalOf(error)
       if (refusedAs && !isOpen.current) {
         // Back was tapped while it was saved.
@@ -117,8 +119,6 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
       if (refusedAs) setSelection(savedChoice())
       setRefused(refusedAs && { refusedAs, notice: newNotice() })
       setSaveError(refusedAs ? null : newNotice())
-    } finally {
-      setIsSaving(false)
     }
   }
 

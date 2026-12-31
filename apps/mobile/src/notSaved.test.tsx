@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react-native'
 import { az, createI18n, en, ja } from '@tothe100/core-i18n'
 import { I18nextProvider } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
-import { healthNumbersToast, NotSavedToastHost } from './components'
+import { HealthNumbersToastHost, healthNumbersToast, NotSavedToastHost } from './components'
 import { notSavedToastDurationMs, notSavedToastReadDelayMs, toastDurationMs } from './consts'
 import { notSavedToast } from './notSavedToast'
 
@@ -21,6 +21,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => {
     notSavedToast.dismiss()
+    healthNumbersToast.dismiss()
     healthNumbersToast.setBottom(null)
   })
   jest.useRealTimers()
@@ -32,6 +33,7 @@ const show = (reason: Parameters<typeof notSavedToast.show>[0]) => act(async () 
 const renderHost = async (language: 'en' | 'az' | 'ja' = 'en') => {
   await render(
     <I18nextProvider i18n={createI18n({ language })}>
+      <HealthNumbersToastHost />
       <NotSavedToastHost />
     </I18nextProvider>,
   )
@@ -78,6 +80,15 @@ it('the same reason again is read again, with its full time', async () => {
   await wait(9000)
   expect(screen.getByTestId('notSaved.toast')).toBeOnTheScreen()
   expect(read).toHaveBeenCalledTimes(2)
+})
+
+it('the newer of this one and "Reading saved." shows, never both', async () => {
+  await renderHost()
+  await act(async () => healthNumbersToast.show('healthNumbers.entry.saved'))
+  await show('healthOff')
+  expect([screen.queryByTestId('home.toast.healthNumbers'), screen.queryByTestId('notSaved.toast') !== null]).toEqual([null, true])
+  await act(async () => healthNumbersToast.show('healthNumbers.entry.saved'))
+  expect([screen.queryByTestId('home.toast.healthNumbers') !== null, screen.queryByTestId('notSaved.toast')]).toEqual([true, null])
 })
 
 it('stands above a button at the bottom, as "Reading saved." does', async () => {

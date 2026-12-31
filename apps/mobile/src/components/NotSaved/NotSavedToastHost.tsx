@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { notSavedToastDurationMs, notSavedToastReadDelayMs } from '../../consts'
+import { useOptionalQuitPlan } from '../../hooks'
 import { notSavedKeys } from '../../notSaved'
 import { notSavedToast } from '../../notSavedToast'
 import { healthNumbersToast } from '../HealthNumbers/healthNumbersToast'
@@ -13,6 +14,13 @@ export const NotSavedToastHost = () => {
   const count = useSyncExternalStore(notSavedToast.subscribe, notSavedToast.count)
   // Where a page with a button at the bottom puts "Reading saved." too.
   const bottom = useSyncExternalStore(healthNumbersToast.subscribe, healthNumbersToast.bottom)
+  // One toast at a time: they stand in the same place. The other hosts take this one away for theirs.
+  const dismissQuitToast = useOptionalQuitPlan()?.dismissToast
+  useEffect(() => {
+    if (!refusedAs) return
+    healthNumbersToast.dismiss()
+    dismissQuitToast?.()
+  }, [count, dismissQuitToast, refusedAs])
   if (!refusedAs) return null
   return (
     <Toast

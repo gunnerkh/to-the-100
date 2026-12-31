@@ -1,4 +1,5 @@
 import type { CheckInRecord, TobaccoInput, TobaccoRecord, TobaccoRepository } from '@tothe100/platform-storage'
+import type { TobaccoAnswers } from './onboardingAnswers'
 
 // The quit plan's reads and writes: the local `tobacco` row (architecture 6.3) and the check-ins the plan counts
 // (smoke-free days, the anniversary window), in the encrypted database on the phone. The row syncs under the
@@ -10,7 +11,8 @@ export type QuitPlanStore = {
   // A real write of the one live row (synced at once, last write wins).
   save: (row: TobaccoInput) => Promise<void>
   // A change in Me, worked out from the row as it is at the write (`edit` in tobaccoRepository). Null writes nothing.
-  edit: (change: (current: TobaccoRecord) => TobaccoInput | null) => Promise<void>
+  // `phoneAnswer`: asked after `change`, this phone's own copy of the answer, stored in the same transaction. Null leaves it.
+  edit: (change: (current: TobaccoRecord) => TobaccoInput | null, phoneAnswer?: () => TobaccoAnswers | null) => Promise<void>
   // Removes the quit date of a running plan, from the row as it is now. Works without the health agreement. False: no plan is
   // running.
   stopPlan: () => Promise<boolean>
@@ -45,8 +47,12 @@ export const createQuitPlanStore = (
     await repository.save(row, { updatedAt: now().toISOString(), newId, deviceId })
     onSaved?.()
   },
-  edit: async (change) => {
-    if (await repository.edit(change, { updatedAt: now().toISOString(), deviceId })) onSaved?.()
+  edit: async (change, phoneAnswer) => {
+    const phoneAnswerJson = () => {
+      const answer = phoneAnswer?.() ?? null
+      return answer && JSON.stringify(answer)
+    }
+    if (await repository.edit(change, { updatedAt: now().toISOString(), deviceId, phoneAnswer: phoneAnswerJson })) onSaved?.()
   },
   stopPlan: async () => {
     const isStopped = await repository.stopPlan({ updatedAt: now().toISOString(), deviceId })

@@ -33,7 +33,8 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
   const [saveError, setSaveError] = useState(false)
   // Only for "Yes, keep my quit date": it saves a new answer, so it needs the agreement. Stopping never does (RF-250).
   const [refused, setRefused] = useState<RefusedSave | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
+  // A ref: two taps in the same moment both see the old state. After a save it stays set until the next opening.
+  const isSaving = useRef(false)
   // The sheet stays mounted: each opening starts clean, and an answer that comes after it closed changes and says nothing.
   const opening = useRef(0)
   const [wasVisible, setWasVisible] = useState(visible)
@@ -41,17 +42,17 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
     setWasVisible(visible)
     setSaveError(false)
     setRefused(null)
-    setIsSaving(false)
   }
   useEffect(() => {
     opening.current += 1
+    isSaving.current = false
   }, [visible])
   useReadOnShow(saveError ? t('quitPlan.setup.saveError') : null)
 
   const answer = async (choice: QuitPlanStopAnswer) => {
-    if (isSaving) return
+    if (isSaving.current) return
     const answeredIn = opening.current
-    setIsSaving(true)
+    isSaving.current = true
     setSaveError(false)
     setRefused(null)
     try {
@@ -63,10 +64,9 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
         if (refusedAs) notSavedToast.show(refusedAs)
         return
       }
+      isSaving.current = false
       if (refusedAs) setRefused({ refusedAs, notice: newNotice() })
       else setSaveError(true)
-    } finally {
-      if (opening.current === answeredIn) setIsSaving(false)
     }
   }
 

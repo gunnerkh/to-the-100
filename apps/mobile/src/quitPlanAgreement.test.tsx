@@ -1,9 +1,12 @@
-import { act, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { healthSaveRefusalOf, type TobaccoInput } from '@tothe100/platform-storage'
+import type { ReactElement } from 'react'
 import { setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
+import { QuitDateScreen, QuitPlanScreen } from './components'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { settle } from './healthPhoneTestHarness'
-import { useQuitPlan, type QuitPlanContextValue } from './hooks'
+import { useOnboarding, useQuitPlan, type QuitPlanContextValue } from './hooks'
+import { notSavedToast } from './notSavedToast'
 import { emptyTobacco } from './onboardingAnswers'
 import { tobaccoAnswersFrom } from './tobaccoEdit'
 
@@ -18,19 +21,21 @@ const running: TobaccoInput = { ...smoker, status: 'quitting', quitDate: '2026-1
 // More than a year ago, with no slips: the plan ends by itself as "former".
 const overdue: TobaccoInput = { ...smoker, status: 'quitting', quitDate: '2025-12-01' }
 
-const start = async (row: TobaccoInput | null, { sayNoFirst = false, ...setup }: AreasToAddSetup & { sayNoFirst?: boolean } = {}) => {
+const start = async (row: TobaccoInput | null, { sayNoFirst = false, page = null, ...setup }: AreasToAddSetup & { sayNoFirst?: boolean; page?: ReactElement | null } = {}) => {
   const app = await setUpAreasToAdd({ now, ...setup })
   if (row) await app.tobacco.save(row, { updatedAt: now.toISOString(), newId: () => 'tobacco-1' })
   const sayNo = () => storeHealthDecision(app.db, { granted: false, recordedAt: '2026-12-09T10:00:00.000Z' })
   if (sayNoFirst) await sayNo()
-  const seen = { plan: null as unknown as QuitPlanContextValue }
+  const seen = {} as { plan: QuitPlanContextValue; onboarding: ReturnType<typeof useOnboarding> }
   const Probe = () => {
     seen.plan = useQuitPlan()
+    seen.onboarding = useOnboarding()
     return null
   }
   await render(
     <app.Providers>
       <Probe />
+      {page}
     </app.Providers>,
   )
   await settle()
@@ -194,10 +199,119 @@ it('stopped while the answer is "no", then a restart and a "yes": it stays stopp
   expect(await again.tobacco.load()).toMatchObject({ status: 'current', quitDate: null })
 })
 
-it('another phone has stopped the plan, and its "no" is here too: a new date starts no plan again', async () => {
-  const app = await start(running)
-  await app.tobacco.save({ ...running, status: 'current', quitDate: null }, { updatedAt: now.toISOString(), newId: () => 'x' })
+const stopOnAnotherPhone = (app: Awaited<ReturnType<typeof start>>) =>
+  app.tobacco.save({ ...running, status: 'current', quitDate: null }, { updatedAt: now.toISOString(), newId: () => 'x' })
+
+describe.each<[string, (plan: QuitPlanContextValue) => Promise<unknown>]>([
+  ['a new date', (plan) => plan.setQuitDate('2026-12-11')],
+  ['"Yes, keep my quit date"', (plan) => plan.stop('keepQuitDate')],
+])('another phone has stopped the plan: %s starts no plan again', (_name, save) => {
+  it.each([
+    ['with its "no" here too, the reason is given', true, { refusedAs: 'healthOff' }],
+    ['without a "no", the plan ended', false, 'planEnded'],
+  ])('%s', async (_state, saysNo, outcome) => {
+    const app = await start(running)
+    await stopOnAnotherPhone(app)
+    if (saysNo) await app.sayNo()
+    expect(await app.attempt(save)).toEqual(outcome)
+    expect(await app.tobacco.load()).toMatchObject({ status: 'current', quitDate: null })
+  })
+})
+
+// The refusal reaches the page while it is still open, also when the plan it shows is gone.
+describe('on the pages, with the plan stopped and a "no" on another phone', () => {
+  const healthOff = /That wasn't saved, because health information is off\./
+  afterEach(() => notSavedToast.dismiss())
+  const show = async (page: ReactElement) => {
+    const app = await start(running, { page })
+    await stopOnAnotherPhone(app)
+    await app.sayNo()
+  }
+
+  it('the date page stays, with the line in place', async () => {
+    const onDone = jest.fn()
+    await show(<QuitDateScreen mode="change" onBack={jest.fn()} onDone={onDone} />)
+    await fireEvent.press(screen.getByTestId('quit.setup.option.tomorrow'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    await settle()
+    expect(screen.getByText(healthOff)).toBeOnTheScreen()
+    expect([onDone.mock.calls, notSavedToast.current()]).toEqual([[], null])
+  })
+
+  it('"Yes, keep my quit date": the window stays, with the line in place', async () => {
+    await show(<QuitPlanScreen onBack={jest.fn()} onChangeDate={jest.fn()} onClosed={jest.fn()} />)
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.answer.yes'))
+    await settle()
+    expect(screen.getByTestId('quit.stop')).toBeOnTheScreen()
+    expect(screen.getByText(healthOff)).toBeOnTheScreen()
+    expect(notSavedToast.current()).toBeNull()
+  })
+})
+
+// Malik's cases, 1 January 2027.
+it.each(['database only', 'the app knows'])('all health information deleted on another phone while the date page is open: the reason is given (%s)', async (how) => {
+  const app = await start(smoker)
+  await app.db.run('DELETE FROM tobacco')
   await app.sayNo()
-  expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toBe('planEnded')
-  expect(await app.tobacco.load()).toMatchObject({ status: 'current', quitDate: null })
+  if (how === 'the app knows') {
+    await act(async () => void (await app.seen.onboarding.recordHealthConsent(false, 'en')))
+    await settle()
+  }
+  expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toEqual({ refusedAs: 'healthOff' })
+  expect(await app.tobacco.load()).toBeNull()
+})
+
+it.each<[string, (plan: QuitPlanContextValue) => Promise<unknown>]>([
+  ['another quit date', (plan) => plan.setQuitDate('2026-12-11')],
+  ['"Yes, keep my quit date"', (plan) => plan.stop('keepQuitDate')],
+])('the same with a running plan: %s gives the reason, not "the plan ended"', async (_name, save) => {
+  const app = await start(running)
+  await app.db.run('DELETE FROM tobacco')
+  await app.sayNo()
+  expect(await app.attempt(save)).toEqual({ refusedAs: 'healthOff' })
+})
+
+it('another phone answered "never" and then "no": a plan that cannot start gives the reason', async () => {
+  const app = await start(smoker)
+  await app.tobacco.save({ ...smoker, status: 'never', products: [] }, { updatedAt: now.toISOString(), newId: () => 'x' })
+  await app.sayNo()
+  expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toEqual({ refusedAs: 'healthOff' })
+})
+
+const productAndNumber = () => {
+  const { row, shown } = edit(smoker)
+  return { row, shown, answers: { ...shown, products: ['cigarettes' as const, 'vape' as const], perDay: 7 } }
+}
+
+it('product and number a day are saved together: a "no" right after it changes neither', async () => {
+  const app = await start(smoker)
+  const save = app.tobacco.edit
+  jest.spyOn(app.tobacco, 'edit').mockImplementation(async (...values) => {
+    const isWritten = await save(...values)
+    await app.sayNo()
+    return isWritten
+  })
+  expect(await app.attempt((plan) => plan.editAnswer(productAndNumber()))).toBe(true)
+  expect(await app.tobacco.load()).toMatchObject({ products: ['cigarettes', 'vape'] })
+  expect((await app.storedAnswers()).tobacco).toMatchObject({ products: ['cigarettes', 'vape'], perDay: 7 })
+  expect(app.seen.onboarding.answers.tobacco).toMatchObject({ products: ['cigarettes', 'vape'], perDay: 7 })
+})
+
+it('product and number a day are refused together', async () => {
+  const app = await start(smoker)
+  const before = [await app.tobacco.load(), await app.storedAnswers()]
+  await app.sayNo()
+  expect(await app.attempt((plan) => plan.editAnswer(productAndNumber()))).toEqual({ refusedAs: 'healthOff' })
+  expect([await app.tobacco.load(), await app.storedAnswers()]).toEqual(before)
+})
+
+it('only the number a day changed: the row stays, nothing is queued', async () => {
+  const app = await start(smoker)
+  await app.db.run('DELETE FROM sync_outbox')
+  const before = await app.tobacco.load()
+  const { row, shown } = edit(smoker)
+  expect(await app.attempt((plan) => plan.editAnswer({ row, shown, answers: { ...shown, perDay: 9 } }))).toBe(true)
+  expect((await app.storedAnswers()).tobacco.perDay).toBe(9)
+  expect([await app.tobacco.load(), await app.queued()]).toEqual([before, []])
 })

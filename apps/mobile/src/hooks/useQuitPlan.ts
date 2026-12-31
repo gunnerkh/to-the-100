@@ -90,18 +90,11 @@ export const useOptionalQuitPlan = (): QuitPlanContextValue | null => useContext
 
 type Snapshot = { row: TobaccoRecord | null; today: string }
 
-// `refusal`: the error of a save the app makes by itself, when the health agreement refused it. It waits for a "yes".
-type Read = { snapshot: Snapshot; refusal: unknown }
-
-// Null when it was saved. Any other error is thrown.
-const refusalOf = (save: Promise<void>): Promise<unknown> =>
-  save.then(
-    () => null,
-    (error: unknown) => {
-      if (healthSaveRefusalOf(error) === null) throw error
-      return error
-    },
-  )
+// A save the app makes by itself: when the health agreement refuses it, it waits for a "yes".
+const saveOrWait = (save: Promise<void>): Promise<void> =>
+  save.catch((error: unknown) => {
+    if (healthSaveRefusalOf(error) === null) throw error
+  })
 
 // Reads the tobacco row once onboarding is finished: copies the onboarding answer into it the first time
 // (architecture 6.3 section 1), then works out the anniversary end on read, before anything is scored (6.3, decision
@@ -127,9 +120,8 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
   healthConsentRef.current = healthConsent
 
   const read = useCallback(
-    async (store: QuitPlanStore): Promise<Read> => {
+    async (store: QuitPlanStore): Promise<Snapshot> => {
       const today = checkInDayFor(services.now())
-      let refusal: unknown = null
       let row = await store.load()
       // The one-time copy needs the health-data consent (the row is health data and syncs under it); without it the
       // score keeps the onboarding answer. The copy is never sent before a pull has shown the server has no row.
@@ -137,7 +129,7 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
         const answeredOn = answeredAfterSetupOn.current ?? (completedAt ? checkInDayFor(new Date(completedAt)) : today)
         const copy = tobaccoRowFromOnboarding(tobaccoRef.current, answeredOn)
         if (copy) {
-          refusal = await refusalOf(store.saveOnboardingCopy(copy))
+          await saveOrWait(store.saveOnboardingCopy(copy))
           row = await store.load()
         }
       }
@@ -148,12 +140,12 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
           const ended = endedQuitPlanRow(row, today, await store.loadCheckIns(first, today))
           if (ended) {
             // Refused: the plan goes on, and ends at the first read after a "yes".
-            refusal = await refusalOf(store.save(ended))
+            await saveOrWait(store.save(ended))
             row = await store.load()
           }
         }
       }
-      return { snapshot: { row, today }, refusal }
+      return { row, today }
     },
     [completedAt, services],
   )
@@ -169,7 +161,7 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
         // Heard once the store is open, whether this read succeeds or not: after a failed read a later sync pull reads
         // again (RF-123).
         unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
-        const { snapshot: next } = await read(store)
+        const next = await read(store)
         if (!isActive) return
         storeRef.current = store
         setSnapshot(next)
@@ -208,25 +200,27 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
 
   // Before any change: read again, so a plan that reached its anniversary since the screen opened ends first and
   // nothing else is saved (6.3, "Plan screen open across 04:00").
-  const freshStore = useCallback(async (): Promise<{ store: QuitPlanStore; current: Snapshot; ended: boolean; refusal: unknown }> => {
+  // `needsAgreement`: asked before the page hears of the read, so a refusal finds it open and can be shown there, also when
+  // another phone deleted the answer or stopped the plan. The save asks again.
+  const freshStore = useCallback(async ({ needsAgreement = false } = {}): Promise<{ store: QuitPlanStore; current: Snapshot; ended: boolean }> => {
     const store = storeRef.current
     if (!store) throw new Error('Quit plan store is not open')
     const wasActive = activeQuitDateFor(snapshot.row) !== null
-    const { snapshot: current, refusal } = await read(store)
+    const current = await read(store)
+    if (needsAgreement) await store.requireAgreement()
     setSnapshot(current)
-    return { store, current, ended: wasActive && activeQuitDateFor(current.row) === null, refusal }
+    return { store, current, ended: wasActive && activeQuitDateFor(current.row) === null }
   }, [read, snapshot.row])
 
   const setQuitDate = useCallback(
     async (quitDate: string): Promise<QuitPlanWriteResult> => {
-      const { store, current, ended, refusal } = await freshStore()
+      const { store, current, ended } = await freshStore({ needsAgreement: true })
       if (ended) return 'planEnded'
       const { row, today } = current
-      if (!row) throw refusal ?? new Error('No tobacco answer to start a plan from')
+      if (!row) throw new Error('No tobacco answer to start a plan from')
       const activeDate = activeQuitDateFor(row)
       const saved = quitDateToSave(quitDate, today)
       if (activeDate === saved) return 'unchanged'
-      // The agreement is checked in the save, which says why it refuses.
       if (activeDate === null && !canStartQuitPlan(row, true)) throw new Error('A quit plan cannot start here')
       await store.save(withQuitDate(row, saved))
       setSnapshot({ row: await store.load(), today })
@@ -238,7 +232,7 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
 
   const stop = useCallback(
     async (answer: QuitPlanStopAnswer): Promise<QuitPlanWriteResult> => {
-      const { store, current, ended } = await freshStore()
+      const { store, current, ended } = await freshStore({ needsAgreement: answer === 'keepQuitDate' })
       if (ended) return 'planEnded'
       const { row, today } = current
       if (!row || activeQuitDateFor(row) === null) return 'unchanged'
@@ -269,7 +263,7 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
         }
         tobaccoRef.current = tobacco
         // The answer is stored. Without its copy the score uses the answer itself, and the next read makes the copy.
-        await read(store).then(({ snapshot: next }) => setSnapshot(next), (error: unknown) => logStorageFailure('quitPlan', error))
+        await read(store).then(setSnapshot, (error: unknown) => logStorageFailure('quitPlan', error))
         return true
       } catch (error) {
         if (healthSaveRefusalOf(error) !== null) throw error
@@ -286,18 +280,21 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
         const { store, current } = await freshStore()
         // No row any more (a health erase): nothing is written.
         let result: TobaccoEditResult = { outcome: 'changedElsewhere' }
-        await store.edit((row) => {
-          result = tobaccoEditFor(edit, row, current.today)
-          return result.outcome === 'write' ? result.row : null
-        })
+        const { answers: tobacco, shown } = edit
+        const isPhoneAnswerChanged = JSON.stringify(tobacco) !== JSON.stringify(shown)
+        // The row and this phone's own copy, which alone has the number a day: both or neither.
+        await store.edit(
+          (row) => {
+            result = tobaccoEditFor(edit, row, current.today)
+            return result.outcome === 'write' ? result.row : null
+          },
+          () => (isPhoneAnswerChanged && result.outcome !== 'changedElsewhere' ? tobacco : null),
+        )
         setSnapshot({ row: await store.load(), today: current.today })
         if ((result as TobaccoEditResult).outcome === 'changedElsewhere') return false
-        const { answers: tobacco, shown } = edit
-        if (JSON.stringify(tobacco) === JSON.stringify(shown)) return true
-        // This phone's own copy. Only the number a day is nowhere else, so only then a failure is one.
-        if ((await saveAnswer((answers) => ({ ...answers, tobacco }))) || tobacco.perDay === shown.perDay) return true
-        await store.requireAgreement()
-        return false
+        // Stored already: this brings the copy in memory along. When it fails, the stored answers are read again.
+        if (isPhoneAnswerChanged) await saveAnswer((answers) => ({ ...answers, tobacco }))
+        return true
       } catch (error) {
         if (healthSaveRefusalOf(error) !== null) throw error
         logStorageFailure('quitPlan', error)
