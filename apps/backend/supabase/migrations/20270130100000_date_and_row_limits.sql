@@ -11,7 +11,7 @@
 -- 2. A person has at most 50,000 rows in one table, deleted ones included. sync_push counts once per call and stops at the
 --    limit, so a call that starts below it is stored whole (at most 500 changes). Only a new row is refused, as 'invalid'. An edit,
 --    a delete, a row sent twice and a second row for a day that is there still work. Not for consents: a "no" is never refused.
--- A refused row stays on the phone (parked), and the others of the call go on. Every app version knows 'invalid'.
+-- A refused row stays on the phone (parked; an event is dropped), and the others of the call go on. Every app version knows 'invalid'.
 --
 -- sync_push is changed where it stands, as in 20270119100000, so nothing another migration added is lost. Owner, grants,
 -- comment and settings stay. No table, column or stored row changes: the export and both deletes stay as they are.
@@ -59,13 +59,14 @@ comment on function private.max_rows_per_table() is
 revoke all on function private.max_rows_per_table() from public, anon, authenticated;
 grant execute on function private.max_rows_per_table() to sync_writer;
 
--- sync_push belongs to sync_writer. postgres is a member that doesn't inherit, so it counts as the owner only in between.
-grant sync_writer to postgres with inherit true;
+-- sync_push belongs to sync_writer. postgres is a member that doesn't inherit, so it counts as the owner only inside
+-- this block. An error undoes the grant too.
 do $do$
 declare
   v_change record;
   v_definition text := pg_catalog.pg_get_functiondef('public.sync_push(text, jsonb, integer, uuid)'::regprocedure);
 begin
+  grant sync_writer to postgres with inherit true;
   for v_change in
     select * from (values
       -- The variable.
@@ -99,6 +100,6 @@ $b$)
     v_definition := replace(v_definition, v_change.after_text, v_change.after_text || v_change.added);
   end loop;
   execute v_definition;
+  grant sync_writer to postgres with inherit false, set true;
 end;
 $do$;
-grant sync_writer to postgres with inherit false, set true;

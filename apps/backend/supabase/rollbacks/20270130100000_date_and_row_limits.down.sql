@@ -4,13 +4,13 @@
 -- looked at them.
 -- Tested by scripts/test-limits-rollback.sh.
 
--- As in the migration: postgres counts as the owner only in between.
-grant sync_writer to postgres with inherit true;
+-- As in the migration: postgres counts as the owner only inside this block.
 do $do$
 declare
   v_added text;
   v_definition text := pg_catalog.pg_get_functiondef('public.sync_push(text, jsonb, integer, uuid)'::regprocedure);
 begin
+  grant sync_writer to postgres with inherit true;
   foreach v_added in array array[
     $b$  v_is_full boolean := false;
 $b$,
@@ -34,9 +34,9 @@ $b$]
     v_definition := replace(v_definition, v_added, '');
   end loop;
   execute v_definition;
+  grant sync_writer to postgres with inherit false, set true;
 end;
 $do$;
-grant sync_writer to postgres with inherit false, set true;
 drop function private.max_rows_per_table();
 
 alter table public.checkins drop constraint checkins_day_range_check;
