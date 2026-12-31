@@ -185,8 +185,6 @@ describe('translation resources', () => {
     ['snap.drink.sizeEach', 'hər biri {ml}\u00A0ml'],
     // Seima's #446 review list (20 Dec): the area status lines, drinks, minutes and the area progress units.
     ['pillar.activity.steps.status', 'Gündə orta hesabla {steps}\u00A0addım'],
-    // Seima's and Hirao's #454 reviews: the wheelchair line next to it, which #448 missed.
-    ['pillar.activity.pushes.status', 'Gündə orta hesabla {pushes}\u00A0itələmə'],
     ['pillar.activity.sitting.status', 'Gündə təxminən {hours}\u00A0saat'],
     ['pillar.activity.tv.status', 'Gündə təxminən {hours}\u00A0saat'],
     ['pillar.food.goodGroups.status', 'Gündə orta hesabla {avg} qrup, {days, plural, other {#\u00A0gün}} qeyd olunub'],

@@ -42,7 +42,7 @@ const liveNow = new Date(2026, 11, 16, 15, 0)
 const answers: OnboardingAnswers = {
   ...emptyAnswers,
   alcohol: 'yes',
-  profile: { ...emptyProfile, birthYear: 1966, sex: 'female', heightCm: 165, weightKg: 68 },
+  profile: { ...emptyProfile, birthYear: 1966, sex: 'female', heightCm: 165, weightKg: 68, wheelchair: false },
   tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], smokeAtHome: false },
 }
 

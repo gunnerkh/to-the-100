@@ -44,7 +44,7 @@ export const ConsentStep = () => {
   const { goNextWith, goTo } = useOnboardingNavigation('consent')
   const router = useRouter()
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>()
-  // Opened again from screen 8 without consent (T8): a "yes" goes on to screens 5-7, a "no" back to screen 8.
+  // Opened again from screen 8 without consent (T8): a "yes" goes on to Profile, a "no" back to screen 8.
   const isLateConsent = returnTo === lateConsentParam.returnTo
   const goOn = (decision: HealthConsentState | null) => {
     if (!isLateConsent) {

@@ -31,11 +31,12 @@ export const useOnboardingNavigation = (step: OnboardingStep) => {
 
   const goNext = useCallback(() => goNextWith(healthConsent), [goNextWith, healthConsent])
 
-  // Back keeps every answer. After a restart there is no history, so it opens the previous screen instead.
+  // Back keeps every answer. It opens the previous step, also when pages that are no longer asked lie between (RF-248).
+  // After a restart there is no history.
   const goBack = useCallback(() => {
     if (!previous) return
     goToStep(previous)
-    if (router.canGoBack()) router.back()
+    if (router.canGoBack()) router.dismissTo(stepPaths[previous])
     else router.replace(stepPaths[previous])
   }, [goToStep, previous, router])
 

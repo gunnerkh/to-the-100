@@ -7,6 +7,8 @@ import { CoverRetryView, type CoverRetryViewProps } from './CoverRetryView'
 export type KeyMissingStep = 'shown' | 'confirm' | 'cancelled'
 
 export type KeyMissingViewProps = Pick<CoverRetryViewProps, 'isRetrying' | 'onTryAgain' | 'onNeedHelp' | 'isBackFromNeedHelp'> & {
+  /** Why it can't be opened: only the first step's text differs. */
+  reason: 'keyMissing' | 'damaged'
   /** Only after the second step: this deletes what the app has saved on the phone. */
   onStartOver: () => void
   /** Kept by the caller, because Android Back goes from `confirm` to `cancelled`. */
@@ -16,9 +18,9 @@ export type KeyMissingViewProps = Pick<CoverRetryViewProps, 'isRetrying' | 'onTr
   hasAccounts: boolean
 }
 
-// The database is on the phone but its key is gone (RF-191), for example after a restore from a backup. "Try again" can't
-// help then, so the person may start again. Both steps are inside the cover: a dialog could open behind it.
-export const KeyMissingView = ({ onStartOver, step, onStep, hasAccounts, isBackFromNeedHelp = false, ...props }: KeyMissingViewProps) => {
+// The database is on the phone but its key is gone (RF-191), for example after a restore from a backup, or its file can't be
+// read (MOB-006). "Try again" is unlikely to help then, so the person may start again. Both steps are inside the cover: a dialog could open behind it.
+export const KeyMissingView = ({ reason, onStartOver, step, onStep, hasAccounts, isBackFromNeedHelp = false, ...props }: KeyMissingViewProps) => {
   const { t } = useTranslation()
   const takesTaps = useDelayedFlag(step === 'confirm', startOverTapDelayMs)
   if (step === 'confirm') {
@@ -56,7 +58,7 @@ export const KeyMissingView = ({ onStartOver, step, onStep, hasAccounts, isBackF
       key="shown"
       isBackFromNeedHelp={isBackFromNeedHelp && step === 'shown'}
       title={t('account.keyMissing.title')}
-      body={t('account.keyMissing.body')}
+      body={t(reason === 'damaged' ? 'account.damaged.body' : 'account.keyMissing.body')}
       main={{ label: t('account.keyMissing.startOver'), onPress: () => onStep('confirm'), testID: 'me.keyMissing.startOver' }}
       testID="me.keyMissing"
     />

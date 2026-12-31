@@ -8,8 +8,8 @@ import {
   readHealthImportFloor,
 } from './accountData'
 import { createMemoryOutbox } from './memoryOutbox'
+import { createMemorySyncClient } from './memorySyncClientTestHelper'
 import { createSupabaseTransport, isRetryableSyncError, type RpcCaller, type RpcFunction, SyncTransportError } from './supabaseTransport'
-import { createSyncClient } from './syncClient'
 import type { FullPullState, SyncCursor, SyncRecord, SyncStore, SyncTable } from './types'
 
 // F14 (Malik's F15 test plan): two phones on one account and "Delete my health information". Phone A erases; phone B's
@@ -251,7 +251,7 @@ const openPhone = (backend: Backend, name: string, clock: { now: Date }) => {
     }),
     now: () => clock.now,
   }
-  const client = createSyncClient({
+  const client = createMemorySyncClient({
     transport: createSupabaseTransport(rpc, { healthEpoch: async () => eraseState.healthEpoch }),
     outbox,
     store,
