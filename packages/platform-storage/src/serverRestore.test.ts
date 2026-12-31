@@ -593,6 +593,13 @@ it('a profile change that waits goes with the whole row: the server may have los
   expect(await queue()).toMatchObject([{ id: 'p1', operation: 'insert', originalStamp: null, record: { ...row, heightCm: 171 } }])
 })
 
+it('a profile that went up as a setup copy goes again as a whole row after a restore (RF-217)', async () => {
+  const row = { id: 'p1', deleted: false, deviceId: null, birthYear: 1960, sex: null, heightCm: 170, wheelchair: null, typicalDay: null, region: null, language: null, hideWeight: false } as const
+  await createProfileRepository(db).putSyncRecords([{ ...row, updatedAt: after }])
+  await followServerRestore(db, restore)
+  expect(await queue()).toMatchObject([{ id: 'p1', operation: 'insert', originalStamp: after, record: row }])
+})
+
 describe('with a full queue to send again', () => {
   beforeEach(async () => {
     await pulled(checkIn('a', '2026-12-18', after, night), checkIn('b', '2026-12-19', after, { sleepCleared: true }))

@@ -155,11 +155,21 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
       {
         id: copyId,
         operation: 'insert',
-        record: expect.objectContaining({ id: copyId, birthYear: 1968, sex: 'female', heightCm: 164.5, wheelchair: true, hideWeight: false }),
+        record: expect.objectContaining({ id: copyId, birthYear: 1968, sex: 'female', heightCm: 164.5, wheelchair: true }),
       },
     ])
     expect(await heldCopy()).toBeNull()
     expect(await profile.settleOnboardingCopy()).toBe('none')
+  })
+
+  it('the copy goes up without what was left empty, but with an answer the person took away again (RF-217)', async () => {
+    await saveSetupProfile(createOnboardingRepository(db), { ...onboardingAnswers, sex: null, wheelchair: null }, 't1')
+    const profile = createProfileRepository(db)
+    await profile.save({ heightCm: null, hideWeight: false }, options())
+    expect(await profile.settleOnboardingCopy()).toBe('queued')
+    const [entry] = await outbox()
+    expect(entry?.record).toMatchObject({ birthYear: 1968, heightCm: null, hideWeight: false })
+    for (const field of ['sex', 'wheelchair', 'typicalDay']) expect(entry?.record).not.toHaveProperty(field)
   })
 
   it('a server row came with the pull: the account profile wins and the copy is dropped', async () => {
@@ -423,7 +433,8 @@ describe('profile sync (RF-89): Delete my health information', () => {
 
     expect(await heldCopy()).toBe(copyId)
     expect(await createProfileRepository(db).settleOnboardingCopy()).toBe('queued')
-    expect(await outbox()).toEqual([{ id: copyId, operation: 'insert', record: expect.objectContaining({ wheelchair: null, birthYear: 1968 }) }])
+    expect(await outbox()).toEqual([{ id: copyId, operation: 'insert', record: expect.objectContaining({ birthYear: 1968 }) }])
+    expect((await outbox())[0]?.record).not.toHaveProperty('wheelchair')
   })
 })
 

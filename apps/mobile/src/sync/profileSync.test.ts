@@ -162,8 +162,8 @@ const open = async (overrides: Partial<AppSyncDependencies> = {}) => {
 type OpenedSync = Awaited<ReturnType<typeof open>>
 
 // The onboarding store as the app builds it (onboardingServices.ts `openAppOnboardingStore`).
-const onboardingStoreOf = (sync: OpenedSync) =>
-  createOnboardingStore(createOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+const onboardingStoreOf = (sync: OpenedSync, database = db) =>
+  createOnboardingStore(createOnboardingRepository(database, { onRecordChanged: sync.onRecordChanged }), {
     now,
     newId,
     region: 'GB',
@@ -350,9 +350,10 @@ describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', (
     expect(server.profilePushes).toEqual([
       {
         op: 'insert',
-        record: expect.objectContaining({ id: copyId, birth_year: 1990, sex: 'male', height_cm: 180, wheelchair: null, region: 'GB', language: 'en', hide_weight: false }),
+        record: expect.objectContaining({ id: copyId, birth_year: 1990, sex: 'male', height_cm: 180, region: 'GB', language: 'en' }),
       },
     ])
+    expect(server.row()).toMatchObject({ wheelchair: null, typical_day: null, hide_weight: false })
     expect(await sync.outbox.size()).toBe(0)
   })
 
@@ -576,6 +577,29 @@ describe('two phones change different profile fields (RF-252, RF-217)', () => {
     await a.syncNow()
     await syncBoth(b, a)
     await expectBoth([a, b], { birthYear: 1958, hideWeight: true, heightCm: 170 })
+    expect(await b.profile.listIds()).toEqual(await a.profile.listIds())
+  })
+
+  it('both finish setup before either profile is on the server: what B left empty clears nothing of A', async () => {
+    const server = profileServer()
+    const inSetup = async (profile: Partial<OnboardingAnswers['profile']>) => {
+      const database = await openTestDatabase()
+      await storeHealthDecision(database, { recordedAt: '2026-12-02T10:00:00.000Z' })
+      const phone = await open({ db: database, backend: { auth: fakeAuth(), rpc: server.rpc } })
+      const answers = { ...emptyAnswers, profile: { ...emptyAnswers.profile, ...profile } }
+      await onboardingStoreOf(phone, database).save({ answers, currentStep: 'save', completed: true }, { setupProfile: { keepsHealthAnswers: true } })
+      return phone
+    }
+    const a = await inSetup({ birthYear: 1958, sex: 'female', wheelchair: true, hideWeight: true })
+    const b = await inSetup({ birthYear: 1959, heightCm: 170 })
+    // Each looks for a profile, finds none and queues its own.
+    await a.syncNow()
+    await b.syncNow()
+    expect(server.profilePushes).toEqual([])
+
+    await syncBoth(a, b)
+    expect(server.profilePushes.map(({ op }) => op)).toEqual(['insert', 'insert'])
+    await expectBoth([a, b], { birthYear: 1959, sex: 'female', heightCm: 170, wheelchair: true, hideWeight: true })
     expect(await b.profile.listIds()).toEqual(await a.profile.listIds())
   })
 

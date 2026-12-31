@@ -3,7 +3,7 @@ import { latestHealthDecisionIsGrant, type IsHealthConsentOn } from './consents'
 import { isUuid, randomUuidSql } from './consts/uuid'
 import { setupCopyStamp } from './knownRestores'
 import { StorageError } from './StorageError'
-import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import { createSyncedTable, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { ProfileInput, ProfileRow, RecordChangeHook, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
 
@@ -22,7 +22,8 @@ import type { RepositoryHooks } from './weeklyAnswersRepository'
  *   (Hirao's ruling on #272). So a reinstalled phone never sends its whole copy over the account's profile.
  * - `settleOnboardingCopy` runs after a complete pull of `profile` that held nothing back (RF-111: no `has_more`,
  *   no `held_back`):
- *   - no server row: the copy (edits included) is queued as an insert (`queued`);
+ *   - no server row: what the copy answers (edits included) is queued as an insert (`queued`), without the empty answers:
+ *     another phone in setup can still reach the server first, and then they would clear its answers (RF-217);
  *   - a server row and edits: only the edited values are applied to the server row, queued as an update under its id,
  *     and the copy is dropped (`merged`; the app should push soon);
  *   - a server row and no edits: the copy is dropped (`dropped`).
@@ -85,7 +86,7 @@ export type ProfileRepository = Omit<SyncedTable<ProfileRowSyncRecord>, 'getSync
   save: (changes: Partial<ProfileFields>, options: WriteOptions & { needsHealthConsent?: boolean }) => Promise<void>
   /**
    * After a complete pull of `profile` that held nothing back (RF-111; the app checks): `queued` (no server row, the
-   * copy goes up as an insert), `merged` (a server row; the edits made on the copy are applied to it and queued as an
+   * copy's answers go up as an insert), `merged` (a server row; the edits made on the copy are applied to it and queued as an
    * update: push soon), `dropped` (a server row and no edits; the copy and its outbox entry are gone) or `none` (no held
    * copy).
    */
@@ -180,6 +181,9 @@ const readCopyEdits = async (db: SqlDatabase): Promise<Partial<ProfileFields>> =
 }
 
 const givenFields = (changes: Partial<ProfileFields>) => fieldNames.filter((field) => changes[field] !== undefined)
+
+// "Hide my weight numbers" left off counts as not answered: setup can't tell it from never asked.
+const answeredFields = (fields: ProfileFields) => fieldNames.filter((field) => fields[field] !== unanswered[field])
 
 const recordCopyEdits = async (db: SqlDatabase, changes: Partial<ProfileFields>) => {
   const given = Object.fromEntries(givenFields(changes).map((field) => [field, changes[field]]))
@@ -318,7 +322,9 @@ export const createProfileRepository = (
           if (liveId === copyId) {
             // With edits it isn't only a copy any more: it counts as new.
             const stamp = Object.keys(edits).length > 0 ? null : setupCopyStamp
-            await queueRow(transaction, spec, copyId, 'insert', onRecordChanged, stamp)
+            const copy = await transaction.getFirst<ProfileRow>(`SELECT ${selectColumns} FROM profile WHERE id = ?`, [copyId])
+            const answered = copy ? answeredFields(toFields(copy)) : []
+            await queueChangedFields(transaction, spec, copyId, [...answered, ...givenFields(edits)], 'insert', onRecordChanged, stamp)
             outcome = 'queued'
             return
           }

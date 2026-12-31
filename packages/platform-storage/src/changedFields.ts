@@ -36,12 +36,13 @@ export const queueChangedFields = async <TRow extends { id: string; deleted: 0 |
   changed: readonly (keyof TRecord & string)[],
   operation: SyncOperation,
   onRecordChanged?: RecordChangeHook,
+  originalStamp: string | null = null,
 ): Promise<void> => {
   const row = await transaction.getFirst<TRow>(`SELECT ${selectColumns} FROM ${table} WHERE id = ?`, [id])
   if (!row) return
   const waiting = await waitingFields(transaction, table, id)
   const record = withFields(toSyncRecord(row), new Set<string>([...changed, ...(waiting ?? [])]))
-  await enqueueSyncChange(transaction, table, record, operation)
+  await enqueueSyncChange(transaction, table, record, operation, originalStamp)
   await onRecordChanged?.(transaction, { table, record, operation })
 }
 
