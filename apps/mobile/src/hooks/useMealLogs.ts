@@ -5,7 +5,7 @@ import { alcoholCaution } from '../consts'
 import type { MealLogStore } from '../mealLogStore'
 import type { LoggedAlcohol } from '../focusDays'
 import { canCalculateScore } from '../onboardingFlow'
-import { checkInPatchFor, confirmedLogOf, fillsDrinksAnswer, type SnapItem, type SnapSource } from '../snapItems'
+import { checkInPatchFor, confirmedLogOf, fillsDrinksAnswer, hasSomethingToSave, type SnapItem, type SnapSource } from '../snapItems'
 import { snapLanguageOf } from '../snapDrinks'
 import { useCheckIn } from './useCheckIn'
 import { useExternalReload } from './useExternalReload'
@@ -24,8 +24,9 @@ export type MealLogContextValue = {
   // known, because the logs are loading, can't be read, or don't reach that day.
   hasLoggedAlcohol: (day: string) => LoggedAlcohol
   // "Looks right": stores the AI result in `food_days` and writes the day's check-in answers (food groups, and
-  // drinks only now that the user confirmed). Rejects when the write fails, so the screen can stay open and say so.
-  confirm: (day: string, items: readonly SnapItem[], source: SnapSource, language: string) => Promise<void>
+  // drinks only now that the user confirmed). False when nothing was written, because the items hold nothing to store.
+  // Rejects when the write fails, so the screen can stay open and say so.
+  confirm: (day: string, items: readonly SnapItem[], source: SnapSource, language: string) => Promise<boolean>
   retry: () => void
 }
 
@@ -125,28 +126,25 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
       const loaded = logsRef.current
       if (!store || !loaded) throw new Error('Meal log store is not open')
       const log = confirmedLogOf(items, source, snapLanguageOf(language))
-      const hasFoodOrDrink = log.goodGroups.length > 0 || log.limitGroups.length > 0 || log.hasAlcohol
-      // TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet
-      // (`activities`, social moments); they are shown and confirmed but not stored.
-      if (hasFoodOrDrink) {
-        // A delete between this meal and its check-in answers removes the meal, so the answers are left out too (RF-165).
-        const dropIfErasedSince = await store.readHealthEraseCount?.()
-        const write = store.addLog(day, {
-          goodGroups: log.goodGroups,
-          limitGroups: log.limitGroups,
-          alcoholGrams: log.alcoholGrams,
-          source: log.source,
-        })
-        localWrites.current = write
-        const saved = await write
-        // Read again: a reload may have come in during the write.
-        const current = logsRef.current ?? loaded
-        setAll({ ...current, records: [...current.records.filter((record) => record.day !== day), saved] })
-        // From the stored day, not from memory: after a delete the earlier meals are gone.
-        const previousGrams = Math.max(0, saved.alcoholGrams - log.alcoholGrams)
-        const writesDrinks = isHealthOn && fillsDrinksAnswer(alcoholAnswer, log.alcoholGrams)
-        answer(day, (answers) => checkInPatchFor(answers, { log, previousGrams, writesDrinks }), { dropIfErasedSince })
-      }
+      if (!hasSomethingToSave(log)) return false
+      // A delete between this meal and its check-in answers removes the meal, so the answers are left out too (RF-165).
+      const dropIfErasedSince = await store.readHealthEraseCount?.()
+      const write = store.addLog(day, {
+        goodGroups: log.goodGroups,
+        limitGroups: log.limitGroups,
+        alcoholGrams: log.alcoholGrams,
+        source: log.source,
+      })
+      localWrites.current = write
+      const saved = await write
+      // Read again: a reload may have come in during the write.
+      const current = logsRef.current ?? loaded
+      setAll({ ...current, records: [...current.records.filter((record) => record.day !== day), saved] })
+      // From the stored day, not from memory: after a delete the earlier meals are gone.
+      const previousGrams = Math.max(0, saved.alcoholGrams - log.alcoholGrams)
+      const writesDrinks = isHealthOn && fillsDrinksAnswer(alcoholAnswer, log.alcoholGrams)
+      answer(day, (answers) => checkInPatchFor(answers, { log, previousGrams, writesDrinks }), { dropIfErasedSince })
+      return true
     },
     [alcoholAnswer, answer, isHealthOn, setAll],
   )

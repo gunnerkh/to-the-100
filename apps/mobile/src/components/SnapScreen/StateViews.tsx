@@ -124,6 +124,7 @@ export const ReadingView = ({ source, photo, transcript, isSlow, onCancel }: Rea
 }
 
 export type FailedViewProps = {
+  source: SnapSource
   reason: SnapFailure
   plan: AiPlan | null
   onTryAgain: () => void
@@ -134,15 +135,18 @@ export type FailedViewProps = {
 
 // "Couldn't read" states (snap-confirm 7.1, 7.2), inside the sheet with the AI label still on top. No error icon, no
 // red. Free users also see that this doesn't count, never how many are left.
-export const FailedView = ({ reason, plan, onTryAgain, onChooseFoods, onTypeIt, onClose }: FailedViewProps) => {
+export const FailedView = ({ source, reason, plan, onTryAgain, onChooseFoods, onTypeIt, onClose }: FailedViewProps) => {
   const { t } = useTranslation()
   const message = {
     couldNotRead: t('ai.read.couldNotRead'),
     voiceNotUnderstood: t('snap.error.voice'),
     notFound: t('ai.read.nothingFound'),
+    leftOut: t(source === 'photo' ? 'ai.read.nothingFound' : 'snap.leftOut'),
     dropped: t('snap.error.dropped'),
   }[reason]
-  const primaryLabel = reason === 'notFound' ? t('snap.retake') : t('common.tryAgain')
+  const isPhotoWithoutFood = reason === 'notFound' || (reason === 'leftOut' && source === 'photo')
+  const canType = reason === 'voiceNotUnderstood' || (reason === 'leftOut' && source === 'voice')
+  const primaryLabel = isPhotoWithoutFood ? t('snap.retake') : t('common.tryAgain')
   return (
     <SnapFrame
       title={t('snap.screen.title')}
@@ -151,7 +155,7 @@ export const FailedView = ({ reason, plan, onTryAgain, onChooseFoods, onTypeIt, 
       footer={
         <>
           <PrimaryButton label={primaryLabel} onPress={onTryAgain} testID="snap.failed.tryAgain" />
-          {reason === 'voiceNotUnderstood' ? (
+          {canType ? (
             <SecondaryButton label={t('snap.error.typeIt')} onPress={onTypeIt} testID="snap.failed.typeIt" />
           ) : (
             <SecondaryButton label={t('snap.chooseFoods')} onPress={onChooseFoods} testID="snap.failed.chooseFoods" />
@@ -163,7 +167,8 @@ export const FailedView = ({ reason, plan, onTryAgain, onChooseFoods, onTypeIt, 
       <View accessibilityLiveRegion="polite">
         <AppText testID={`snap.failed.state.${reason}`}>{message}</AppText>
       </View>
-      {plan === 'free' ? (
+      {/* A 'leftOut' read counted: the server gave a result. */}
+      {plan === 'free' && reason !== 'leftOut' ? (
         <AppText variant="secondary" testID="snap.failed.notCounted">
           {t('snap.error.notCounted')}
         </AppText>

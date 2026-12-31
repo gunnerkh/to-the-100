@@ -127,13 +127,6 @@ describe('createHealthNumberEntryServices', () => {
     expect([night.calls.saved, leftOut.calls.saved, leftOut.calls.events]).toEqual([1, 1, []])
   })
 
-  it('left out already, on another phone: its first day stays, and the screen reads again', async () => {
-    const { services, calls } = setUp([], { stored: { ...defaultHealthNumberSettings, bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-11-02' } })
-    await services.leaveOutBloodSugar(true)
-    expect(calls.settings).toEqual([])
-    expect(calls.saved).toBe(1)
-  })
-
   it('the last type per number is the newest reading of that number', async () => {
     const { services } = setUp([
       record({ id: 'a', numberType: 'fasting_glucose', unit: 'mmol/L', valueSecondary: null }),

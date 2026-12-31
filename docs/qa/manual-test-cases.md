@@ -765,7 +765,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 1 | Open Food | A level word ("Getting started", "Good" or "Great", `term.level.*`) or "Building · N of M days" (`levelBuilding`); never points on Home | |
 | 2 | Scroll to "What counts" (`whatCounts`) | "Good food groups" and "Limit foods" with their help lines | |
 | 3 | Scroll to "Your data" (`yourData`) | "Food, last 7 days" with one row per day; days with no answer read "nothing recorded" with TalkBack (`nothingA11y`) | |
-| 4 | Scroll to "Points" (`pointsTitle`) | "N of M points" and "Counted from the parts you've added. Parts not added don't lower this area." (`pointsCounted`) | |
+| 4 | Scroll to "Points" (`pointsTitle`) | "N of M points" and "Counted from the parts measured now. Parts not measured don't lower this area." (`pointsCounted`) | |
 | 5 | Open "Why this matters" (`whyMatters`) | "Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions." (`pillar.food.why`) | |
 
 #### MT-AREA-03 · Hide my weight numbers · **P1**
@@ -922,18 +922,18 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| health-numbers 5.2, 6 and 13 cases 27 to 28; HN8 | From the build with 2d part B. Consent given, a number on Home. Blood pressure 128/82 and HbA1c 39 mmol/mol, both "Yes". Step 8 needs the backend build and two phones | AZ, JA, 200% on 360 x 800, TalkBack, VoiceOver, Dark | No |
+| health-numbers 5.2, 6 and 13 cases 27 to 28; HN8 | From the build with 2d part B. Consent given, a number on Home. Blood pressure 128/82 and HbA1c 39 mmol/mol, both "Yes", and no other reading: no cholesterol. Step 7 needs a finished review day with a score in Progress: write that score down before step 1. Step 8 needs the backend build and two phones | AZ, JA, 200% on 360 x 800, TalkBack, VoiceOver, Dark | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open Health numbers. Tap "Leave blood sugar out of my score" | At once, no question: the row shows only "Blood sugar", "Left out of your score" and "Count it again". Blood pressure still counts. Home follows; the score can go up, down or stay | |
 | 2 | "See all readings" | "Left out of your score" once, under the Blood sugar heading. The reading is unchanged | |
-| 3 | "Add" a blood sugar reading | The switch at the end is on. Save: blood sugar is still left out | |
+| 3 | "Add" a blood sugar reading and answer "Yes" | The switch at the end is on. Save: blood sugar is still left out | |
 | 4 | Blood sugar entry: type a value, turn the switch off and on | It changes at once, and the typed value stays. The switch isn't on blood pressure, cholesterol, the page where you choose a number, or "Change reading" | |
 | 5 | "Count it again" | Value, date and answer are back, and it counts again | |
 | 6 | Delete the blood pressure reading, then leave blood sugar out | No points and no 0. Under the title: "Saved, not measured right now". The next step suggests blood pressure. Home counts one area less | |
-| 7 | Leave it out, open the app the next day, look at Progress | Yesterday's and older scores haven't changed | |
-| 8 | Two phones: leave it out on A, wait for the sync, open Health numbers on B; then count it again on B | Each phone follows the other | |
+| 7 | Leave it out. Open Progress, and again the next day: compare the score of that review day | It is the score you wrote down. Progress shows only finished review days; checking any other day needs a look into storage | |
+| 8 | Two phones: tap "Count it again" on A and wait until B shows it too. Then leave it out on A, wait for the sync, open Health numbers on B; then count it again on B | Each phone follows the other | |
 | 9 | Screen reader: each link, then the switch | After leaving out, "Left out of your score" is heard and focus is on "Count it again". After counting again, focus is on "Leave blood sugar out of my score". The switch says its name and on or off | |
 | 10 | 200% in AZ and JA: area page, entry page, all readings | Nothing cut, no word breaks inside, links and switch reachable | |
 

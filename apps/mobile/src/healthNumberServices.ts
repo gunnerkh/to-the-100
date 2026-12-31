@@ -74,13 +74,9 @@ export const createHealthNumberEntryServices = ({
     onSaved?.()
   },
   leaveOutBloodSugar: async (isLeftOut) => {
-    // Already so (a screen that hadn't heard of another phone's choice): its day stays.
-    const { bloodSugarLeftOut } = await settings.getSettings()
-    if (bloodSugarLeftOut !== isLeftOut) {
-      const at = now()
-      // It counts from today's check-in day (scoring spec 6.5).
-      await settings.saveSettings(isLeftOut ? { bloodSugarLeftOut: true, bloodSugarLeftOutOn: checkInDayFor(at) } : { bloodSugarLeftOut: false }, { updatedAt: at.toISOString(), newId, deviceId })
-    }
+    const at = now()
+    // It counts from today's check-in day (scoring spec 6.5). Already so, on another phone: the store keeps that day.
+    await settings.saveSettings(isLeftOut ? { bloodSugarLeftOut: true, bloodSugarLeftOutOn: checkInDayFor(at) } : { bloodSugarLeftOut: false }, { updatedAt: at.toISOString(), newId, deviceId })
     onSaved?.()
   },
   openDialler: async (phoneNumber) => {

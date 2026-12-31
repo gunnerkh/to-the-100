@@ -36,9 +36,14 @@ const newestFirst = (a: PastReading, b: PastReading): number => {
 const bloodPressuresOf = ({ records, imported }: Pick<PastReadings, 'records' | 'imported'>): PastReading[] =>
   [...records.filter(({ numberType }) => numberType === 'blood_pressure'), ...imported].sort(newestFirst)
 
+export type PastReadingsStoreOptions = {
+  onExternalChange: PastReadingsStore['onExternalChange']
+  readHealthEraseCount: PastReadingsStore['readHealthEraseCount']
+}
+
 export const createPastReadingsStore = (
   readings: Pick<HealthNumbersRepository, 'listReadings' | 'listImportedReadings' | 'whatBecameOf'>,
-  { onExternalChange, readHealthEraseCount }: Omit<PastReadingsStore, 'load' | 'fateOf'> = {},
+  { onExternalChange, readHealthEraseCount }: PastReadingsStoreOptions,
 ): PastReadingsStore => {
   const list = async () => {
     const [records, imported] = await Promise.all([readings.listReadings(), readings.listImportedReadings()])

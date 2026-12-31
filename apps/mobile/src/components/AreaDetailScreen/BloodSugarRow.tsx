@@ -35,7 +35,10 @@ export const BloodSugarRow = ({ onLeaveOut, children }: BloodSugarRowProps) => {
     const timer = setTimeout(() => {
       isJustChanged.current = false
     }, secondTapMs)
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      isJustChanged.current = false
+    }
   }, [isLeftOut])
   const press = (leaveOut: boolean) => {
     if (!isJustChanged.current) void choose(leaveOut)

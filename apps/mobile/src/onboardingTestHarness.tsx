@@ -29,6 +29,7 @@ import { OnboardingProvider } from './components'
 import { healthConsentPurpose, healthConsentVersionFor } from './consts'
 import { healthConsentStatusOf } from './healthConsent'
 import type { OnboardingServices } from './hooks'
+import { noServiceSafeguards } from './noSafeguardsTestHarness'
 import { createMemoryUnits } from './unitTestHarness'
 import { createOnboardingStore, type OnboardingStoreDependencies } from './onboardingStore'
 
@@ -133,6 +134,7 @@ export const fixedNow = new Date(2026, 10, 29, 10, 0, 0)
 const withHealthAdapter = (healthAdapter: HealthAdapter) => ({ healthAdapter, healthReader: () => healthAdapter })
 
 export const createFakeServices = (overrides: Partial<OnboardingServices> = {}): OnboardingServices => ({
+  ...noServiceSafeguards,
   ...withHealthAdapter(overrides.healthAdapter ?? createFakeHealthAdapter()),
   timeZone: 'Europe/London',
   region: 'GB',

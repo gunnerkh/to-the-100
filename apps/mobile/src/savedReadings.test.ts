@@ -1,4 +1,5 @@
 import { defaultHealthNumberSettings, type HealthNumberRecord, type ImportedReadingRecord, type ScoreChange } from '@tothe100/platform-storage'
+import { noSavedReadingsSafeguards } from './noSafeguardsTestHarness'
 import { createSavedReadingsStore } from './savedReadings'
 
 const record: HealthNumberRecord = {
@@ -19,7 +20,7 @@ it('the score gets the save time, the time of the last change and the day of the
   const store = createSavedReadingsStore({
     readings: { listReadings: async () => [record], listImportedReadings: async () => [] },
     settings: { getSettings: async () => defaultHealthNumberSettings },
-  })
+  }, noSavedReadingsSafeguards)
   expect((await store.load()).readings).toEqual([
     { id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-28', savedAt: record.savedAt, changedAt: record.updatedAt, dateSetOn: '2026-12-27', inTargetRange: 'notSure' },
   ])
@@ -40,7 +41,7 @@ it('one from the health app: with the time it was measured, and null while there
   const store = createSavedReadingsStore({
     readings: { listReadings: async () => [], listImportedReadings: async () => [imported, { ...imported, id: 'c', inTargetRange: 'not_sure' }] },
     settings: { getSettings: async () => defaultHealthNumberSettings },
-  })
+  }, noSavedReadingsSafeguards)
   const common = { marker: 'blood_pressure', measuredOn: '2026-12-29', savedAt: imported.savedAt, measuredAt: imported.measuredAt, changedAt: imported.updatedAt }
   expect((await store.load()).readings).toEqual([{ id: 'b', ...common, inTargetRange: null }, { id: 'c', ...common, inTargetRange: 'notSure' }])
 })
@@ -54,6 +55,7 @@ it('the changes past scores follow are read before the readings, and only those 
       settings: { getSettings: async () => (reads.push('settings'), defaultHealthNumberSettings) },
     },
     {
+      ...noSavedReadingsSafeguards,
       readScoreChanges: async () => {
         await Promise.resolve()
         reads.push('changes')

@@ -99,7 +99,7 @@ apps/e2e/
       snap-open.yaml             Home "Snap or say a meal" to the Snap or say screen
       snap-say.yaml              On "Say it": types TRANSCRIPT (ASCII only), Continue, waits for confirm, failed or limit
       snap-pick-gallery-photo.yaml  Take a photo, camera-off view, Choose from gallery, picks a photo in the system picker
-      snap-counted-read.yaml     One counted voice read ("Walked for 40 minutes"), closed; checks no count is shown
+      snap-counted-read.yaml     One counted voice read ("Lentil soup"), closed; checks no count is shown
       weeklyreview-seed.yaml     fresh install, then the review-day seed (tothe100://debug/seed-home?scenario=reviewDay)
       weeklyreview-open.yaml     Home review card to the review screen it opens on
       weeklyreview-to-other-days.yaml  Step 1, typical day, Skip on each question, to "Fill in other days"
@@ -514,9 +514,9 @@ Ten flows (tag `snap`), written against Sulaman's screens from PR #58 and the fa
 |---|---|
 | Any photo | Your meal: Food `item.0` Bread (Not sure, not in a food group), `item.1` Lentil soup (Beans or soy · Vegetables), `item.2` Salad with olive oil (Vegetables · Healthy oils); Drinks `item.3` Cola (Sugary drinks). Sauce (0.2) is below the drop threshold and never shown |
 | "Lentil soup, bread and a salad" | What you told us: the same three foods, Bread first |
-| "Two beers with friends" | `item.0` Beer × 2, Not sure (size not said), "330 ml each · about 2.6 drinks"; `item.1` With friends |
-| "Walked for 40 minutes" | `item.0` Walk, 40 minutes |
-| "Salat dostlarla" (AZ) | Çörək (Not sure), Mərci şorbası, Zeytun yağlı salat; Dostlarla |
+| "Two beers with friends" | `item.0` Beer × 2, Not sure (size not said), "330 ml each · about 2.6 drinks"; With friends is left out (`snap.confirm.leftOut`) |
+| "Walked for 40 minutes" | No list: `snap.failed.state.leftOut` (counted). Until step 3c |
+| "Salat dostlarla" (AZ) | Çörək (Not sure), Mərci şorbası, Zeytun yağlı salat; Dostlarla is left out |
 | Words with nothing it knows ("Hello there") | Not found, shown as "Didn't catch that" (not counted) |
 
 "Two beers" is **about 2.6 drinks in English**, not "about 2": the English default is a 330 ml can (snap-confirm 5.2 and test case 8). In Azerbaijani the default is 0,5 l, so "iki pivə" would be "hər biri 500 ml · təxminən 4 içki". Changing the English size to 500 ml gives "about 4" (39.5 g), which `snap-voice-drinks.yaml` checks in the editor, on the chip, and as "From your logs: about 4 drinks" with "3 or more" on the check-in.
