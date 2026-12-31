@@ -124,8 +124,8 @@ export const list = async () => (await readScoreChanges(db)).map(({ kind, day })
 
 export const typedWeight = (day: string) => (database: SqlDatabase) =>
   createPeriodicAnswersRepository(database).saveAnswer({ answerType: 'weight', answeredOn: day, value: 74, itemAnswers: null }, options)
-export const purposeOn = (day: string) => (database: SqlDatabase) =>
-  createPeriodicAnswersRepository(database).saveAnswer({ answerType: 'purpose', answeredOn: day, value: 8, itemAnswers: [4, 4] }, options)
+export const purposeOn = (day: string, items: readonly [number, number] = [4, 4]) => (database: SqlDatabase) =>
+  createPeriodicAnswersRepository(database).saveAnswer({ answerType: 'purpose', answeredOn: day, value: (items[0] + items[1]) / 2, itemAnswers: [...items] }, options)
 // Storage puts it on the list in the same transaction.
 export const deleteWeight = async (day: string) => {
   const weight = (await createPeriodicAnswersRepository(db).listAnswersOf(['weight'])).find(({ answeredOn }) => answeredOn === day)!

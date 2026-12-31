@@ -69,7 +69,7 @@ const ended = async (pull: Pull) => {
   await settle()
 }
 const answerPurpose = async (day: string) => {
-  await act(async () => void (await weekly!.savePeriodic({ answerType: 'purpose', answeredOn: day, value: 8, itemAnswers: [4, 4] })))
+  await act(async () => void (await weekly!.savePeriodic({ answerType: 'purpose', answeredOn: day, value: 4, itemAnswers: [4, 4] })))
   await settle()
 }
 const mounted = (pull: Pull, prepare?: (app: App) => void) => start({ stores: pull.stores, screens: <WeeklyProbe />, prepare })
@@ -122,7 +122,7 @@ describe('the first full download marks no past day', () => {
     const before = await rowOf(yesterday)
     const pull = firstPull()
     const app = await mounted(pull)
-    await purposeOn(answered)(db)
+    await purposeOn(answered, [3, 3])(db)
     const { release, held } = hold(app.weekly.load)
     app.weekly.load = held
     await act(async () => app.weeklyChanges.notify())
@@ -132,7 +132,9 @@ describe('the first full download marks no past day', () => {
     release()
     await settle()
     expect(await rowOf(yesterday)).not.toEqual(before)
-    expect(await areasOf(yesterday)).toContain('purpose')
+    // The answer the download brought, not the full Purpose of the row from before.
+    expect(before.pillarFractions.purpose).toBe(1)
+    expect((await rowOf(yesterday)).pillarFractions.purpose).toBeCloseTo(2 / 3)
   })
 
   it('yesterday also waits when reading them again fails once, and is then scored with them', async () => {
@@ -140,7 +142,7 @@ describe('the first full download marks no past day', () => {
     const before = await rowOf(yesterday)
     const pull = firstPull()
     const app = await mounted(pull)
-    await purposeOn(answered)(db)
+    await purposeOn(answered, [3, 3])(db)
     const load = app.weekly.load
     let failures = 0
     app.weekly.load = async (...args) => {
@@ -154,7 +156,9 @@ describe('the first full download marks no past day', () => {
     // Tried again after a second.
     await settle(80)
     expect(await rowOf(yesterday)).not.toEqual(before)
-    expect(await areasOf(yesterday)).toContain('purpose')
+    // The answer the download brought, not the full Purpose of the row from before.
+    expect(before.pillarFractions.purpose).toBe(1)
+    expect((await rowOf(yesterday)).pillarFractions.purpose).toBeCloseTo(2 / 3)
   })
 
   it('the app closes in between: before the end, and after the end but before the answers are read again', async () => {
