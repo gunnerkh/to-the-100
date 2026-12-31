@@ -17,6 +17,8 @@ export type StoredHealthReading = {
   savedAt: string
   /** ISO 8601 time of the last write, for a reading given a new date. Only `readingDayFor` uses it. */
   changedAt?: string
+  /** YYYY-MM-DD, the check-in day in which it got its `measuredOn` (RF-238). Empty for a reading from before that was stored. */
+  dateSetOn?: string | null
   /** The answer saved with this reading. */
   inTargetRange: TargetRangeAnswer
   /** Tombstoned rows never count. */
@@ -72,9 +74,12 @@ const savedAtTime = (savedAt: string): number => {
 /**
  * The day a reading belongs to for the score: `measuredOn`, except for one saved between midnight and 04:00 with the new
  * calendar date. That one belongs to the check-in day it was saved in (Dr. Fatima, 27 Dec 2026, step 1 rulings 5.7). So
- * does an older one given that date then. The save time goes first: an upload can move `changedAt`.
+ * does an older one given that date then. `dateSetOn` says which day that was. Without it the times do, read in the
+ * phone's time zone of now; the save time goes first, because an upload can move `changedAt`.
  */
-export const readingDayFor = ({ measuredOn, savedAt, changedAt }: Pick<StoredHealthReading, 'measuredOn' | 'savedAt' | 'changedAt'>): string => {
+export const readingDayFor = ({ measuredOn, savedAt, changedAt, dateSetOn }: Pick<StoredHealthReading, 'measuredOn' | 'savedAt' | 'changedAt' | 'dateSetOn'>): string => {
+  // A date after the check-in day it was set on is the new calendar date, set before 04:00.
+  if (dateSetOn && dayNumberOf(dateSetOn) !== null) return measuredOn > dateSetOn ? dateSetOn : measuredOn
   const datedAt = [savedAt, changedAt ?? '']
     .map(savedAtTime)
     .filter(Number.isFinite)

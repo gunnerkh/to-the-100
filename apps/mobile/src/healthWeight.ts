@@ -28,7 +28,7 @@ export type HealthWeightDependencies = {
   /** The phone's health app. Read only behind the floor and the agreement, which are added here. */
   adapter: HealthAdapter
   /** Around the adapter with its floor: the account gate in the app. */
-  gate?: (adapter: HealthAdapter) => HealthAdapter
+  gate: (adapter: HealthAdapter) => HealthAdapter
   readFloor: () => Promise<HealthImportFloor>
   /** A valid health agreement, as for sync. */
   hasHealthConsent: () => Promise<boolean>
@@ -48,7 +48,7 @@ const dayCountFor = ({ platform }: HealthAdapter): number => (platform === 'andr
 
 export const createHealthWeightService = ({
   adapter: phoneAdapter,
-  gate = (adapter) => adapter,
+  gate,
   readFloor: readImportFloor,
   hasHealthConsent,
   readHealthEraseCount,

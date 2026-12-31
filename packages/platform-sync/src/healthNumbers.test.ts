@@ -25,6 +25,7 @@ const pulledReading = {
   in_target_range: 'not_sure',
   source: 'manual',
   saved_at: '2026-12-05T09:00:00+00:00',
+  date_set_on: '2026-12-04',
 }
 
 const pulledSettings = {
@@ -63,7 +64,12 @@ describe('toHealthNumberSyncRecord', () => {
       inTargetRange: 'not_sure',
       source: 'manual',
       savedAt: '2026-12-05T09:00:00.000Z',
+      dateSetOn: '2026-12-04',
     })
+  })
+
+  it.each([[null], [undefined], ['2026-13-01'], [20261204]])('keeps a reading whose date-set day is %s, without the day (RF-238)', (dateSetOn) => {
+    expect(toHealthNumberSyncRecord(reading({ dateSetOn }))).toMatchObject({ value: 128, dateSetOn: null })
   })
 
   it('normalises the save time: +00:00 comes out as Z', () => {
@@ -126,6 +132,7 @@ describe('toHealthNumberSyncRecord', () => {
       inTargetRange: null,
       source: null,
       savedAt: null,
+      dateSetOn: null,
     })
   })
 })

@@ -139,6 +139,43 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       expect(await serverTimes(accountId)).toEqual([noTimes])
     }))
 
+  it('RF-238: a reading given a new date at 01:00 counts on the same day on both phones, whatever comes later; another date from an older app clears the day', () =>
+    withAccount('reading-day', async (address, accountId) => {
+      const phoneA = await openPhone('A', address)
+      const phoneB = await openPhone('B', address)
+      const pressure: HealthNumberInput = { numberType: 'blood_pressure', value: 128, valueSecondary: 82, unit: 'mmHg', measuredOn: '2026-12-01', inTargetRange: 'yes', source: 'manual' }
+      const local = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString()
+      const stored = async ({ sync }: Phone) => (await sync.healthNumbers.listReadings()).map(({ value, measuredOn, dateSetOn }) => ({ value, measuredOn, dateSetOn }))
+      const reaches = async (phone: Phone, reading: Awaited<ReturnType<typeof stored>>[number]) => {
+        await syncUntil(phone, async () => JSON.stringify(await stored(phone)) === JSON.stringify([reading]))
+      }
+      const { id } = await phoneA.sync.healthNumbers.insertReading(pressure, { updatedAt: local(1, 9), newId: randomUUID })
+      await syncOk(phoneA)
+      await reaches(phoneB, { value: 128, measuredOn: '2026-12-01', dateSetOn: '2026-12-01' })
+
+      // Still check-in day 6 December.
+      const night = { ...pressure, measuredOn: '2026-12-07' }
+      await phoneA.sync.healthNumbers.updateReading(id, night, { updatedAt: local(7, 1) })
+      await syncOk(phoneA)
+      await reaches(phoneB, { value: 128, measuredOn: '2026-12-07', dateSetOn: '2026-12-06' })
+      await phoneB.sync.healthNumbers.updateReading(id, { ...night, value: 131 }, { updatedAt: local(7, 14) })
+      await syncOk(phoneB)
+      await reaches(phoneA, { value: 131, measuredOn: '2026-12-07', dateSetOn: '2026-12-06' })
+
+      // An app from before the column: its record doesn't name the day.
+      const pushAsOlderApp = async (value: number, measuredOn: string) => {
+        const record = { id, number_type: 'blood_pressure', value, value_secondary: 82, unit: 'mmHg', measured_on: measuredOn, in_target_range: 'yes', source: 'manual', saved_at: local(1, 9), deleted: false }
+        const { data, error } = await step('push as an older app', phoneB.client.rpc('sync_push', { p_table: 'health_numbers', p_records: [{ op: 'update', record }] }))
+        expect({ error, accepted: (data as { accepted: unknown[] } | null)?.accepted.length }).toEqual({ error: null, accepted: 1 })
+      }
+      await pushAsOlderApp(133, '2026-12-07')
+      await reaches(phoneA, { value: 133, measuredOn: '2026-12-07', dateSetOn: '2026-12-06' })
+      await pushAsOlderApp(133, '2026-12-08')
+      for (const phone of [phoneA, phoneB]) await reaches(phone, { value: 133, measuredOn: '2026-12-08', dateSetOn: null })
+      const { data } = await step('read the day on the server', admin().from('health_numbers').select('date_set_on').eq('user_id', accountId))
+      expect(data).toEqual([{ date_set_on: null }])
+    }))
+
   it('RF-210: sleep times from before the update are copied to the account; a health delete on phone A keeps B\'s waiting ones out', () =>
     withAccount('sleep-before', async (address, accountId) => {
       const phoneA = await openPhone('A', address)

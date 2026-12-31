@@ -82,7 +82,9 @@ select is(
   jsonb_build_object(
     'id', 'e2300000-0000-0000-0000-000000000001', 'number_type', 'blood_pressure', 'value', 128,
     'value_secondary', 82, 'unit', 'mmHg', 'measured_on', (select measured_on from fixture),
-    'in_target_range', 'not_sure', 'source', 'manual', 'deleted', false, 'device_id', 'phone-a'),
+    'in_target_range', 'not_sure', 'source', 'manual', 'deleted', false, 'device_id', 'phone-a',
+    -- The day it got its date (RF-238): none, as from an app that doesn't send it.
+    'date_set_on', null),
   'phone B pulls the reading as entered, in its unit, with no user_id');
 select is(
   (public.sync_pull('health_numbers', null, 100, 0) -> 'records' -> 0 ->> 'saved_at')::timestamptz,

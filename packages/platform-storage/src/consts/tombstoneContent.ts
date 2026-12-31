@@ -173,11 +173,19 @@ const sleepClearedContent: ContentColumns = {
   },
 }
 
-// Migration 23, frozen: the local copy of the server's health_daily, the weight columns only. `day` is the natural key and stays.
+// Migration 24, frozen: the local copy of the server's health_daily, the weight columns only. `day` is the natural key and stays.
 const healthDailyContent: ContentColumns = {
   health_daily: {
     weight_kg: 'NULL',
     weight_deleted: '0',
+  },
+}
+
+// RF-238, frozen: health_numbers gains `date_set_on` (its triggers are re-created).
+const readingDateSetContent: ContentColumns = {
+  health_numbers: {
+    ...healthNumbersContent.health_numbers,
+    date_set_on: 'NULL',
   },
 }
 
@@ -195,6 +203,7 @@ export const tombstoneContent: ContentColumns = {
   ...sleepTimesContent,
   ...sleepClearedContent,
   ...healthDailyContent,
+  ...readingDateSetContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -546,7 +555,7 @@ export const sleepClearedStatements = (): string[] => [
   ...tombstoneContentStatements(sleepClearedContent),
 ]
 
-// Migration 23: the weight from Apple Health or Health Connect (architecture 5.3.4, H4). A live row without a weight is a
+// Migration 24: the weight from Apple Health or Health Connect (architecture 5.3.4, H4). A live row without a weight is a
 // day whose weight was replaced by a newer one, or deleted.
 export const healthDailyStatements = (): string[] => [
   `CREATE TABLE health_daily (
@@ -561,4 +570,19 @@ export const healthDailyStatements = (): string[] => [
    ) STRICT`,
   'CREATE UNIQUE INDEX health_daily_day_live ON health_daily (day) WHERE deleted = 0',
   ...tombstoneContentStatements(healthDailyContent),
+]
+
+// RF-238: the check-in day in which a reading got its date. Clearing the download position brings the readings once more,
+// with the days other phones stored while this one still had an older app. `fullPull` marks that download as complete, so a
+// reading the server no longer has goes (syncClient `reconcile`): without a position the server can't say it expired. A
+// phone that has never synced has none and gets no mark.
+export const readingDateSetStatements = (): string[] => [
+  `ALTER TABLE health_numbers ADD COLUMN date_set_on TEXT ${dayCheck('date_set_on')}`,
+  'DROP TRIGGER health_numbers_tombstone_clear_update',
+  'DROP TRIGGER health_numbers_tombstone_clear_insert',
+  ...tombstoneContentStatements(readingDateSetContent),
+  `INSERT INTO sync_state (key, value)
+   SELECT 'fullPull.health_numbers', '[]' FROM sync_state WHERE key = 'cursor.health_numbers'
+   ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+  "DELETE FROM sync_state WHERE key = 'cursor.health_numbers'",
 ]

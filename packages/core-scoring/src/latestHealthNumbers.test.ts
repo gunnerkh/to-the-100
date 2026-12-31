@@ -228,6 +228,32 @@ describe('latestHealthNumbers', () => {
         expect(readingDayFor({ ...night, changedAt: at(14) })).toBe('2026-12-06')
       })
 
+      describe('with the check-in day its date was set on (RF-238)', () => {
+        const changedAtNight = { ...saved, dateSetOn: '2026-12-06' }
+
+        it('changed at 01:00: an upload or another edit at 14:00 moves nothing', () => {
+          expect(readingDayFor({ ...changedAtNight, changedAt: at(1) })).toBe('2026-12-06')
+          expect(readingDayFor({ ...changedAtNight, changedAt: at(14) })).toBe('2026-12-06')
+          expect(chosen([{ ...changedAtNight, changedAt: at(14) }])).toEqual({ measuredDaysAgo: -1, inTargetRange: 'yes' })
+        })
+
+        // The same moments, read on a phone whose clock is now hours behind or ahead.
+        it('after a flight it counts on the day it counted on before', () => {
+          expect(readingDayFor({ ...night, savedAt: at(1), dateSetOn: '2026-12-07' })).toBe('2026-12-07')
+          expect(readingDayFor({ ...night, savedAt: new Date(2026, 11, 6, 17).toISOString(), dateSetOn: '2026-12-06' })).toBe('2026-12-06')
+          expect(readingDayFor({ ...night, savedAt: at(9), dateSetOn: '2026-12-06' })).toBe('2026-12-06')
+        })
+
+        it('an earlier date stays its own day', () => {
+          expect(readingDayFor({ ...changedAtNight, measuredOn: '2026-12-01' })).toBe('2026-12-01')
+        })
+
+        it.each([[null], [undefined], ['2026-02-30'], ['soon']])('%s: the rule for older readings', (dateSetOn) => {
+          expect(readingDayFor({ ...night, dateSetOn })).toBe('2026-12-06')
+          expect(readingDayFor({ ...saved, changedAt: at(14), dateSetOn })).toBe('2026-12-07')
+        })
+      })
+
       it('the change time decides neither the order nor what a past day counts', () => {
         const first = reading({ id: 'a', marker: 'blood_pressure', savedAt: '2026-12-01T08:00:00Z', changedAt: '2026-12-05T08:00:00Z', inTargetRange: 'no' })
         const second = reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-01T09:00:00Z' })

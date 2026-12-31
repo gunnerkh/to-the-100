@@ -38,13 +38,14 @@ export type SavedReadingsStoreOptions = Pick<SavedReadingsStore, 'onExternalChan
 
 const targetAnswers = { yes: 'yes', no: 'no', not_sure: 'notSure' } as const satisfies Record<TargetRangeRowAnswer, StoredHealthReading['inTargetRange']>
 
-const toStoredReading = ({ id, numberType, measuredOn, savedAt, updatedAt, inTargetRange }: HealthNumberRecord): StoredHealthReading => ({
+const toStoredReading = ({ id, numberType, measuredOn, savedAt, dateSetOn, updatedAt, inTargetRange }: HealthNumberRecord): StoredHealthReading => ({
   id,
   marker: numberType,
   measuredOn,
   // Only a row from an older server has no save time. The last write is never earlier.
   savedAt: savedAt ?? updatedAt,
   changedAt: updatedAt,
+  dateSetOn,
   inTargetRange: targetAnswers[inTargetRange],
 })
 
