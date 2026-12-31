@@ -198,11 +198,12 @@ const areasWithoutHealth = (day: string, { health, records, weekly }: Pick<DaySc
 }
 
 // Whether a reading that was saved by the end of `day` got another answer or a later day since: the row's Health numbers may
-// come from what it was before.
+// come from what it was before. One without an answer never gave points, whatever was written to it since.
 const hasReadingCorrectedAfter = (day: string, readings: readonly StoredHealthReading[]): boolean => {
   const end = checkInDayEnd(day).getTime()
   return readings.some(
     (reading) =>
+      reading.inTargetRange !== null &&
       Date.parse(reading.savedAt) <= end &&
       Date.parse(reading.changedAt ?? reading.savedAt) > end &&
       (reading.inTargetRange !== 'yes' || readingDayFor(reading) > day),
