@@ -20,6 +20,7 @@ import { storeHealthDecision } from './healthConsentTestHarness'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { useCheckIn, useMealLogs, type OnboardingServices } from './hooks'
 import { createMealLogStore } from './mealLogStore'
+import { noCheckInSafeguards, noMealLogSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers, emptyBaseline, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { createFakeHealthAdapter, createFakeServices } from './onboardingTestHarness'
 import { createOnboardingStore } from './onboardingStore'
@@ -160,8 +161,8 @@ const renderSession = async () => {
           }
           services={services}
         >
-          <CheckInProvider openStore={async () => createCheckInStore(checkInRepository, { now: () => now, newId })}>
-            <MealLogProvider openStore={async () => createMealLogStore(foodDays, { now: () => now, newId })}>{children}</MealLogProvider>
+          <CheckInProvider openStore={async () => createCheckInStore(checkInRepository, { ...noCheckInSafeguards, now: () => now, newId })}>
+            <MealLogProvider openStore={async () => createMealLogStore(foodDays, { ...noMealLogSafeguards, now: () => now, newId })}>{children}</MealLogProvider>
           </CheckInProvider>
         </OnboardingProvider>
       </I18nextProvider>

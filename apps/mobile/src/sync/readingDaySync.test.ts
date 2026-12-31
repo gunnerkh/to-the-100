@@ -5,6 +5,7 @@ import { readingDayFor } from '@tothe100/core-scoring'
 import type { AuthService } from '@tothe100/platform-auth'
 import { migrations, runMigrations, type HealthNumberInput } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { noSavedReadingsSafeguards } from '../noSafeguardsTestHarness'
 import { createSavedReadingsStore } from '../savedReadings'
 import { createAppSync } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -95,7 +96,7 @@ const openPhone = async (rpc: RpcCaller, db = openTestDatabase()) => {
     sync,
     /** The days the readings count on, as the score reads them. */
     days: async () => {
-      const { readings } = await createSavedReadingsStore({ readings: sync.healthNumbers, settings: sync.healthNumberSettings }).load()
+      const { readings } = await createSavedReadingsStore({ readings: sync.healthNumbers, settings: sync.healthNumberSettings }, noSavedReadingsSafeguards).load()
       return readings.map(readingDayFor)
     },
   }

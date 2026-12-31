@@ -43,7 +43,8 @@ export const MonthPicker = ({ year, range, text, onBack, onChooseYear, onChooseM
         </View>
         <View style={styles.group}>
           <AppText variant="question">{t('healthNumbers.when.month')}</AppText>
-          <ChoiceColumns choices={months} columns={monthColumns} />
+          {/* The room of all twelve: with fewer, the years jumped in the window that stands at the bottom. From 150% that is too tall. */}
+          <ChoiceColumns choices={months} columns={monthColumns} roomFor={isLarge ? undefined : monthsInYear} placeTestID="healthNumbers.when.month.place" />
         </View>
       </View>
     </WhenScroll>
@@ -51,21 +52,39 @@ export const MonthPicker = ({ year, range, text, onBack, onChooseYear, onChooseM
 }
 
 const threeMonthsMaxFontScale = 1.15
+const monthsInYear = 12
 
-const ChoiceColumns = ({ choices, columns }: { choices: readonly Choice[]; columns: number }) => (
+type ChoiceColumnsProps = {
+  choices: readonly Choice[]
+  columns: number
+  // Keeps the rows of this many choices, also when there are fewer.
+  roomFor?: number
+  placeTestID?: string
+}
+
+const ChoiceColumns = ({ choices, columns, roomFor = 0, placeTestID }: ChoiceColumnsProps) => (
   <View style={styles.rows}>
-    {Array.from({ length: Math.ceil(choices.length / columns) }, (_row, row) => (
+    {Array.from({ length: Math.ceil(Math.max(choices.length, roomFor) / columns) }, (_row, row) => (
       <View key={row} style={styles.row}>
         {Array.from({ length: columns }, (_place, place) => {
           const choice = choices[row * columns + place]
           return (
-            <View key={place} style={styles.place}>
-              {choice ? <ChoiceButton {...choice} /> : null}
+            <View key={place} style={styles.place} testID={placeTestID}>
+              {choice ? <ChoiceButton {...choice} /> : <ChoiceRoom />}
             </View>
           )
         })}
       </View>
     ))}
+  </View>
+)
+
+// As high as a button with one line, with nothing to see, press or read.
+const ChoiceRoom = () => (
+  <View style={[styles.choice, selectionFrame(false, choicePadding), styles.unseen]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={styles.label}>
+      {' '}
+    </Text>
   </View>
 )
 
@@ -80,7 +99,7 @@ const ChoiceButton = ({ label, isSelected, onPress, testID }: Choice) => {
       testID={testID}
       style={({ pressed }) => [
         styles.choice,
-        selectionFrame(isSelected === true, { horizontal: 4, vertical: spacing.item }),
+        selectionFrame(isSelected === true, choicePadding),
         {
           borderColor: isSelected ? themeColors.accent : themeColors.border,
           backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.card,
@@ -95,7 +114,12 @@ const ChoiceButton = ({ label, isSelected, onPress, testID }: Choice) => {
   )
 }
 
+const choicePadding = { horizontal: 4, vertical: spacing.item }
+
 const styles = StyleSheet.create({
+  unseen: {
+    opacity: 0,
+  },
   page: {
     gap: spacing.section,
     marginHorizontal: 4,

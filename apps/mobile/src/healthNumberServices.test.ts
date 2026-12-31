@@ -17,7 +17,7 @@ const reading: HealthNumberInput = {
 
 const record = (input: Partial<HealthNumberRecord>): HealthNumberRecord => ({ ...reading, id: 'r', savedAt: 't', dateSetOn: null, updatedAt: 't', ...input })
 
-const setUp = (rows: HealthNumberRecord[] = []) => {
+const setUp = (rows: HealthNumberRecord[] = [], { stored = defaultHealthNumberSettings, at = '2026-11-30T14:00:00.000Z' } = {}) => {
   const calls = { inserts: [] as unknown[], updates: [] as unknown[], deletes: [] as unknown[], settings: [] as unknown[], events: [] as string[], saved: 0, urls: [] as string[] }
   const dependencies: HealthNumberEntryDependencies = {
     readings: {
@@ -35,13 +35,13 @@ const setUp = (rows: HealthNumberRecord[] = []) => {
       },
     },
     settings: {
-      getSettings: async () => defaultHealthNumberSettings,
+      getSettings: async () => stored,
       saveSettings: async (change) => {
         calls.settings.push(change)
         return defaultHealthNumberSettings
       },
     },
-    now: () => new Date('2026-11-30T14:00:00.000Z'),
+    now: () => new Date(at),
     newId: () => 'new',
     deviceId: 'device',
     onSaved: () => {
@@ -95,6 +95,24 @@ describe('createHealthNumberEntryServices', () => {
     })
     await expect(failing.saveReading(reading)).rejects.toThrow('disk')
     expect(events).toEqual([])
+  })
+
+  it('blood sugar left out has the check-in day it is chosen on; counted again has none', async () => {
+    // 01:30 at night: still the check-in day before.
+    const night = setUp([], { at: new Date(2026, 11, 1, 1, 30).toISOString() })
+    await night.services.leaveOutBloodSugar(true)
+    expect(night.calls.settings).toEqual([{ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-11-30' }])
+    const leftOut = setUp([], { stored: { ...defaultHealthNumberSettings, bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-11-02' } })
+    await leftOut.services.leaveOutBloodSugar(false)
+    expect(leftOut.calls.settings).toEqual([{ bloodSugarLeftOut: false }])
+    expect([night.calls.saved, leftOut.calls.saved, leftOut.calls.events]).toEqual([1, 1, []])
+  })
+
+  it('left out already, on another phone: its first day stays, and the screen reads again', async () => {
+    const { services, calls } = setUp([], { stored: { ...defaultHealthNumberSettings, bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-11-02' } })
+    await services.leaveOutBloodSugar(true)
+    expect(calls.settings).toEqual([])
+    expect(calls.saved).toBe(1)
   })
 
   it('the last type per number is the newest reading of that number', async () => {

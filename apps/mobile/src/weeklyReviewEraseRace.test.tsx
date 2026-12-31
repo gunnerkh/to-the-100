@@ -12,6 +12,7 @@ import { renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import { WeeklyReviewProvider } from './components'
 import { useWeeklyReview } from './hooks'
+import { noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers, serializeAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, storeMemoryHealthDecision } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
@@ -80,7 +81,7 @@ const setUp = async ({ beforeOpen, open }: Race) => {
           focus: createFocusRepository(db),
           state: createWeeklyReviewStateRepository(db),
         },
-        { now: () => now, newId: () => `w-${(ids += 1)}`, onHealthErased, healthEraseCount: await readHealthEraseCount(db) },
+        { ...noWeeklyReviewSafeguards, now: () => now, newId: () => `w-${(ids += 1)}`, onHealthErased, healthEraseCount: await readHealthEraseCount(db) },
       ),
       erase,
     )

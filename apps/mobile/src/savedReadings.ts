@@ -40,9 +40,11 @@ export type SavedReadingsRepositories = {
   settings: Pick<HealthNumberSettingsRepository, 'getSettings'>
 }
 
-export type SavedReadingsStoreOptions = Pick<SavedReadingsStore, 'onExternalChange' | 'readHealthEraseCount'> & {
-  // platform-storage's `readScoreChanges` on the store's database. Left out: none (tests).
-  readScoreChanges?: () => Promise<readonly ScoreChange[]>
+export type SavedReadingsStoreOptions = {
+  onExternalChange: SavedReadingsStore['onExternalChange']
+  readHealthEraseCount: SavedReadingsStore['readHealthEraseCount']
+  // platform-storage's `readScoreChanges` on the store's database. `undefined`: none (tests).
+  readScoreChanges: (() => Promise<readonly ScoreChange[]>) | undefined
 }
 
 const targetAnswers = { yes: 'yes', no: 'no', not_sure: 'notSure' } as const satisfies Record<TargetRangeRowAnswer, StoredHealthReading['inTargetRange']>
@@ -60,7 +62,7 @@ const toStoredReading = ({ id, numberType, measuredOn, savedAt, dateSetOn, updat
 
 export const createSavedReadingsStore = (
   { readings, settings }: SavedReadingsRepositories,
-  { onExternalChange, readHealthEraseCount, readScoreChanges }: SavedReadingsStoreOptions = {},
+  { onExternalChange, readHealthEraseCount, readScoreChanges }: SavedReadingsStoreOptions,
 ): SavedReadingsStore => ({
   load: async () => {
     const healthEraseCount = await readHealthEraseCount?.()
@@ -88,3 +90,10 @@ export const isReadingCurrent = (measuredOn: string, today: string): boolean =>
  */
 export const hasSavedReadingFor = ({ latestOn, bloodSugarLeftOut }: SavedReadings, today: string): boolean =>
   Object.entries(latestOn).some(([number, measuredOn]) => !(number === 'bloodSugar' && bloodSugarLeftOut) && isReadingCurrent(measuredOn, today))
+
+/**
+ * A blood sugar reading from the last 12 months, left out of the score, with any answer about the doctor's target. It
+ * doesn't take the area off Areas to add, so `hasSavedReadingFor` leaves it out.
+ */
+export const hasLeftOutReadingFor = ({ latestOn, bloodSugarLeftOut }: SavedReadings, today: string): boolean =>
+  bloodSugarLeftOut && latestOn.bloodSugar !== undefined && isReadingCurrent(latestOn.bloodSugar, today)
