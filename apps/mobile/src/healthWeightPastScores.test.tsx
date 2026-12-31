@@ -265,7 +265,8 @@ describe('what a saved past score keeps', () => {
     expect(await bodyOn(yesterday)).toEqual(expect.any(Number))
     phone.weights = [weightOn(today, 70)]
     await start()
-    expect((await weights.load()).replacedDays).toEqual([yesterday])
+    // Gone, not replaced: its row is a tombstone (RF-236).
+    expect((await weights.load()).replacedDays).toEqual([])
     expect(await bodyOn(yesterday)).toBeUndefined()
     expect(await bodyOn(today)).toEqual(expect.any(Number))
   })
