@@ -319,18 +319,20 @@ describe('changing a reading', () => {
     expect(labelOf(row(1))).toContain(`${target}: No`)
   })
 
-  it('an older saved date stays a choice after another is tapped, and is saved unchanged (33a)', async () => {
+  it('an older date: "Another day" is marked with it, and after a wrong tap the calendar still opens on it (21b, 33a)', async () => {
     const app = await start({ readings: [pressure('2026-11-10', 128)] })
     await press(row(1))
     expect(screen.getByTestId('healthNumbers.add.when')).toHaveTextContent('10 November 2026 · Change')
     await press('healthNumbers.add.when')
-    expect(screen.getByTestId('healthNumbers.when.option.savedDate')).toBeSelected()
+    expect(screen.getByTestId('healthNumbers.when.option.otherDay')).toBeSelected()
+    expect(within(screen.getByTestId('healthNumbers.when.option.otherDay')).getByText('10 November 2026')).toBeTruthy()
     await press('healthNumbers.when.option.today')
     await press('healthNumbers.when.done')
     expect(screen.getByTestId('healthNumbers.add.when')).toHaveTextContent('Today · Change')
     await press('healthNumbers.add.when')
-    await press('healthNumbers.when.option.savedDate')
-    await press('healthNumbers.when.done')
+    await press('healthNumbers.when.option.otherDay')
+    expect(screen.getByTestId('healthNumbers.when.calendar.day10')).toBeSelected()
+    await press('healthNumbers.when.calendar.done')
     await press('healthNumbers.add.next')
     // By its own text: `getByText` takes a no-break space for a plain one.
     expect(screen.getByText('128/82 mmHg · 10 November 2026').props.children).toBe('128/82\u00A0mmHg · 10 November 2026')
@@ -338,15 +340,43 @@ describe('changing a reading', () => {
     expect((await app.readings.listReadings())[0]?.measuredOn).toBe('2026-11-10')
   })
 
-  it('a reading from yesterday has only Today and Yesterday', async () => {
+  it('another date from the calendar is saved, and the calendar opens on it the next time', async () => {
+    const app = await start({ readings: [pressure('2026-11-10', 128)] })
+    await press(row(1))
+    await press('healthNumbers.add.when')
+    await press('healthNumbers.when.option.otherDay')
+    await press('healthNumbers.when.calendar.previous')
+    await press('healthNumbers.when.calendar.day3')
+    await press('healthNumbers.when.calendar.done')
+    await press('healthNumbers.add.when')
+    await press('healthNumbers.when.option.otherDay')
+    expect(screen.getByTestId('healthNumbers.when.calendar.day3')).toBeSelected()
+    await press('healthNumbers.when.calendar.back')
+    await press('healthNumbers.when.done')
+    await press('healthNumbers.add.next')
+    await press('healthNumbers.add.save')
+    expect((await app.readings.listReadings())[0]?.measuredOn).toBe('2026-10-03')
+  })
+
+  it('a saved date from before the five years can still be chosen, and nothing before it', async () => {
+    await start({ readings: [pressure('2020-05-14', 128)] })
+    await press(row(1))
+    await press('healthNumbers.add.when')
+    await press('healthNumbers.when.option.otherDay')
+    expect(screen.getByTestId('healthNumbers.when.calendar.day14')).toBeSelected()
+    expect(screen.queryByTestId('healthNumbers.when.calendar.day13')).toBeNull()
+    expect(screen.queryByTestId('healthNumbers.when.calendar.previous')).toBeNull()
+  })
+
+  it('a reading from yesterday: "Yesterday" is marked, and "Another day" has no date', async () => {
     await start({ readings: [pressure('2026-12-01', 128)] })
     await press(row(1))
     await press('healthNumbers.add.when')
     expect(screen.getByTestId('healthNumbers.when.option.yesterday')).toBeSelected()
-    expect(screen.queryByTestId('healthNumbers.when.option.savedDate')).toBeNull()
+    expect(within(screen.getByTestId('healthNumbers.when.option.otherDay')).queryByText(/2026/)).toBeNull()
   })
 
-  it('open over midnight: the saved date stays the same day, and is still a choice after another is tapped', async () => {
+  it('open over midnight: the saved date stays the same day, and the calendar opens on it', async () => {
     let clock = new Date(2026, 11, 2, 23, 50)
     const app = await start({ readings: [pressure('2026-12-01', 128)], now: () => clock })
     await press(row(1))
@@ -355,7 +385,10 @@ describe('changing a reading', () => {
     await act(async () => void (await jest.advanceTimersByTimeAsync(11 * 60 * 1000)))
     expect(screen.getByTestId('healthNumbers.add.when')).toHaveTextContent('1 December 2026 · Change')
     await press('healthNumbers.add.when')
-    expect(screen.getByTestId('healthNumbers.when.option.savedDate')).toBeSelected()
+    expect(screen.getByTestId('healthNumbers.when.option.otherDay')).toBeSelected()
+    await press('healthNumbers.when.option.otherDay')
+    expect(screen.getByTestId('healthNumbers.when.calendar.chosen')).toHaveTextContent(/1 December 2026/)
+    await press('healthNumbers.when.calendar.back')
     await press('healthNumbers.when.option.today')
     await press('healthNumbers.when.done')
     await press('healthNumbers.add.next')

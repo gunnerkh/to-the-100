@@ -101,6 +101,15 @@ const signedReadingStrings = {
   'healthNumbers.deletedToast': 'Reading deleted.',
 }
 
+const signedCalendarStrings = {
+  'healthNumbers.when.otherDay': 'Another day',
+  'healthNumbers.when.year': 'Year',
+  'healthNumbers.when.month': 'Month',
+  'healthNumbers.when.previousMonthA11y': 'Previous month',
+  'healthNumbers.when.nextMonthA11y': 'Next month',
+  'healthNumbers.when.chooseMonthA11y': '{month}. Choose month and year',
+}
+
 const signedNotificationSettings = {
   'settings.notifications.showDetails': 'Show details in notifications',
   'settings.notifications.detailsHelper':
@@ -134,6 +143,12 @@ describe('signed English for the number pad entry (W-02, part 1 keys)', () => {
 
 describe('signed English for all readings, change and delete (2c)', () => {
   it.each(Object.entries(signedReadingStrings))('%s', (key, english) => {
+    expect(messages.en.get(key)).toBe(english)
+  })
+})
+
+describe('signed English for the calendar (2d)', () => {
+  it.each(Object.entries(signedCalendarStrings))('%s', (key, english) => {
     expect(messages.en.get(key)).toBe(english)
   })
 })

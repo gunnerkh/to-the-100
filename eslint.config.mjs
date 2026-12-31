@@ -62,6 +62,23 @@ const noDefaultExport = [
   },
 ]
 
+/** A phone's region can bring its own calendar (Thailand: 2569 for 2026). A fixed locale in quotes is for reading a clock, not for people. */
+const calendarOfTheRegion = [
+  {
+    selector: "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat'][arguments.0.type!='Literal']",
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
+  },
+  {
+    // Without arguments it only reads the time zone.
+    selector: "CallExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat'][arguments.length>0][arguments.0.type!='Literal']",
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
+  },
+  {
+    selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
+  },
+]
+
 export default tseslint.config(
   {
     ignores: [
@@ -136,9 +153,18 @@ export default tseslint.config(
     },
   },
   {
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['apps/mobile/src/locale.ts', '**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...noDefaultExport, ...calendarOfTheRegion] },
+  },
+  {
     // Expo Router requires a default export per route file; tool config files require one too.
     files: ['apps/mobile/src/app/**/*.tsx', '**/*.config.{js,mjs,cjs,ts}', 'eslint.config.mjs'],
     rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
+    files: ['apps/mobile/src/app/**/*.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...calendarOfTheRegion] },
   },
   {
     files: ['**/*.{js,cjs}'],
