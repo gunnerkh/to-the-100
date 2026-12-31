@@ -19,6 +19,7 @@ import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { ProgressScreen } from './components'
 import { deletingLineDelayMs, healthConsentPurpose, minTapTarget, pastWeeksWaitMs } from './consts'
 import { emptySnapshot, useOnboarding, WeeklyReviewContext, type WeeklyReviewContextValue } from './hooks'
+import { noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { pastWeeksFor, weekDatesLabel } from './pastWeeks'
 import { createScoreSnapshotStore, type ScoreSnapshotStore } from './scoreSnapshots'
@@ -590,7 +591,7 @@ describe('pastWeeksFor', () => {
     )
     const store = createWeeklyReviewStore(
       { weeklyAnswers: createWeeklyAnswersRepository(db), periodicAnswers: createPeriodicAnswersRepository(db), healthWeights: createHealthWeightRepository(db), focus, state: createWeeklyReviewStateRepository(db) },
-      { now: () => now, newId: () => 'x' },
+      { ...noWeeklyReviewSafeguards, now: () => now, newId: () => 'x' },
     )
 
     const loaded = await store.load(day)

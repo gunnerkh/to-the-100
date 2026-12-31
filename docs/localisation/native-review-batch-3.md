@@ -21,6 +21,8 @@ The Azerbaijani and Japanese drafts are Sulaman's and Gunduz's; the review and p
 
 ## 0. Re-check against the files, 14 Dec 2026 (Seima): not ready to send yet
 
+**Rows 20, 21 and 22 are replaced by [batch 33](native-review-batch-33.md) rows 3, 5 and 4, don't send them** (31 Dec 2026: new English, AZ and JA, without activity, other people or alcohol). Don't use their "Proposed fix" either: it has the old text.
+
 I compared all 226 rows with `en.ts`, `az.ts`, `ja.ts` on `main` (after #171) and with the glossary (v1.10). **The English of 222 rows is unchanged** (two only switched to curly quotes, below), and most "Proposed fix" values are now the app text. Five things stop the batch going as it is:
 
 1. **Row 36 `snap.audioDeleted` no longer exists.** No audio is kept or sent any more (RF-05, batch 11). Drop the row.

@@ -20,6 +20,7 @@ import { storeHealthDecision } from './healthConsentTestHarness'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { useCheckIn, useMealLogs, type OnboardingServices } from './hooks'
 import { createMealLogStore } from './mealLogStore'
+import { noCheckInSafeguards, noMealLogSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers, emptyBaseline, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { createFakeHealthAdapter, createFakeServices } from './onboardingTestHarness'
 import { createOnboardingStore } from './onboardingStore'
@@ -99,7 +100,7 @@ const seedDatabase = async (db: SqlDatabase) => {
 }
 
 // What the check-in and meal logs see, for the assertions, plus a way to confirm a log as Snap or say does.
-let confirmLog: ((items: readonly SnapItem[]) => Promise<void>) | null = null
+let confirmLog: ((items: readonly SnapItem[]) => Promise<boolean>) | null = null
 const Probe = () => {
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
@@ -160,8 +161,8 @@ const renderSession = async () => {
           }
           services={services}
         >
-          <CheckInProvider openStore={async () => createCheckInStore(checkInRepository, { now: () => now, newId })}>
-            <MealLogProvider openStore={async () => createMealLogStore(foodDays, { now: () => now, newId })}>{children}</MealLogProvider>
+          <CheckInProvider openStore={async () => createCheckInStore(checkInRepository, { ...noCheckInSafeguards, now: () => now, newId })}>
+            <MealLogProvider openStore={async () => createMealLogStore(foodDays, { ...noMealLogSafeguards, now: () => now, newId })}>{children}</MealLogProvider>
           </CheckInProvider>
         </OnboardingProvider>
       </I18nextProvider>

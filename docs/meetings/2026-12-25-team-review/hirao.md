@@ -35,7 +35,7 @@ Risks, largest first:
 
 **Founder only (about 30 minutes):** say yes to real phones; use an iPhone with iOS 16.4 or later; connect it and tap Trust; Xcode, Settings, Accounts, sign in; turn on Developer Mode (Privacy & Security) and restart; trust the developer certificate if asked (VPN & Device Management).
 
-**Team (about half a day, my estimate):** fresh checkout of main, `expo prebuild --platform ios --clean`, choose the founder's Personal Team, build **Release** so it runs without the Mac. If Apple says `com.tothe100.app` is taken, set another `APP_BUNDLE_ID` for that build; no code change. Never use the future company ID. Weekly: reinstall **over** the old app; deleting it deletes its data.
+**Team (about half a day, my estimate):** fresh checkout of main, `expo prebuild --platform ios --clean`, choose the founder's Personal Team, build **Release** so it runs without the Mac. If Apple says `com.tothe100.app` is taken, set another `APP_BUNDLE_ID` for that build; no code change. Never use the future company ID. *(Corrected 31 Dec 2026: that other ID must have `tothe100` in it, for example `com.<name>.tothe100`; a local build now refuses an ID that could go to a store. Keep the ID the phone already has, or its data stays in the old app.)* Weekly: reinstall **over** the old app; deleting it deletes its data.
 
 ### Android
 

@@ -46,15 +46,15 @@ export type OnboardingServices = {
   healthAdapter: HealthAdapter
   // The latest weight from the health app (healthWeight.ts): the check-in asks for it. Left out: none is read (tests).
   readLatestWeight?: HealthWeightService['readLatest']
-  // Profile's Delete on a weight from the health app. Left out: it can't be deleted (tests).
-  deleteHealthWeight?: HealthWeightService['deleteWeight']
+  // Profile's Delete on a weight from the health app. `undefined`: it can't be deleted (tests).
+  deleteHealthWeight: HealthWeightService['deleteWeight'] | undefined
   // The same reads for Connected data: they reject where `healthAdapter` answers "no data" for what is held back, and
   // don't start once `isWanted` says no (`createFlooredHealthAdapter`).
   healthReader: (isWanted: () => boolean) => HealthAdapter
   // From when Health may be read after "Delete my health information", and whether it may be read at all now (decision
-  // 53): `healthAdapter` answers "no data" for what it holds back, and Connected data must not say that. Left out: no limit
+  // 53): `healthAdapter` answers "no data" for what it holds back, and Connected data must not say that. `undefined`: no limit
   // (tests).
-  healthImportFloor?: () => Promise<HealthImportFloor>
+  healthImportFloor: (() => Promise<HealthImportFloor>) | undefined
   timeZone: string
   region: string | null
   now: () => Date
@@ -74,18 +74,18 @@ export type OnboardingServices = {
   hasBackend?: boolean
   // Whether a session is stored (any provider). Always false without a backend.
   isSignedIn: () => Promise<boolean>
-  // Two answers about health information of which nobody can tell the order (RF-226): Home says so once. Left out: never (tests).
-  healthAnswersDiffer?: HealthAnswersDiffer
-  // The health agreement in setup is on the screen: asks for a sync pass, as `AiConsentGate.healthText` does (RF-226). Left
-  // out: nothing (tests).
-  onHealthTextShown?: () => void
-  // Called when that may have changed (RF-126). Returns an unsubscribe. Left out: never (tests).
-  onAccountChange?: (listener: () => void) => () => void
+  // Two answers about health information of which nobody can tell the order (RF-226): Home says so once. `undefined`: never (tests).
+  healthAnswersDiffer: HealthAnswersDiffer | undefined
+  // The health agreement in setup is on the screen: asks for a sync pass, as `AiConsentGate.healthText` does (RF-226).
+  // `undefined`: nothing (tests).
+  onHealthTextShown: (() => void) | undefined
+  // Called when that may have changed (RF-126). Returns an unsubscribe. `undefined`: never (tests).
+  onAccountChange: ((listener: () => void) => () => void) | undefined
   // True once after the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`
   // (other-screens 3). Reading it clears it. Left out: never shown.
   takeDeletedNotice?: () => Promise<boolean>
-  // The automatic Need help sheet for the "Something else" text (need-help.md 4.1). Left out: no sheet (tests only).
-  needHelp?: NeedHelpServices
+  // The automatic Need help sheet for the "Something else" text (need-help.md 4.1). `undefined`: no sheet (tests only).
+  needHelp: NeedHelpServices | undefined
   // The app's language, for the button on onboarding screen 1. Left out: no button (tests only).
   language?: Pick<LanguageSetting, 'language' | 'choose'>
   // kg or lb, cm or ft and in. Left out: the region's units, and no choice under the number fields (tests only).
@@ -94,13 +94,13 @@ export type OnboardingServices = {
   // notice (other-screens, "Sign out and the account mismatch screen"). Reading it clears it. Left out: never shown.
   takeWelcomeNotice?: () => Promise<'signedOut' | 'mismatchDone' | null>
   // Tries to delete left-over meal photo files; false: one is still on the phone, and onboarding screen 1 says so (RF-158).
-  // Left out: none (tests).
-  clearPhotoFiles?: () => boolean
+  // `undefined`: none (tests).
+  clearPhotoFiles: (() => boolean) | undefined
   // The same for the app's copy of an export file (RF-183).
-  clearExportFolder?: () => Promise<boolean>
+  clearExportFolder: (() => Promise<boolean>) | undefined
   // Whether a health deletion may still have to be sent from this phone: the lines about those files are then shorter
-  // (RF-183). Asked only when one is left. Left out: no (tests).
-  mayEraseWait?: () => Promise<boolean>
+  // (RF-183). Asked only when one is left. `undefined`: no (tests).
+  mayEraseWait: (() => Promise<boolean>) | undefined
   // A product event (RF-22): the first score reveal sends `first_score_seen`, at most once per install, only with the
   // product-improvement consent. Left out: nothing is recorded (tests).
   recordProductEvent?: (name: ProductEventName) => void

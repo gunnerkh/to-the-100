@@ -277,7 +277,7 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
       t('snap.transcript', { text: 'Two beers with friends' }),
       t('snap.checkLine', { count: 1 }),
       chip(t, t('snap.drink.times', { kind: t('snap.drinkKind.beer'), count: 2 }), true, beers(t, 2, 330, 2.6)),
-      t('snap.people.friends'),
+      t('snap.leftOut'),
       t('snap.edit.drinkTitle'),
       t('snap.edit.total', { count: 4 }),
       chip(t, t('snap.drink.times', { kind: t('snap.drinkKind.beer'), count: 2 }), false, beers(t, 2, 500, 4)),
@@ -288,7 +288,7 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
     language: 'en',
     texts: (t) => [
       t('snap.error.notCounted'),
-      chip(t, t('snap.activityKind.walk'), false, t('snap.item.minutes', { count: 40 })),
+      chip(t, 'Bread', true, t('snap.item.noGroup')),
       // The numbers come from aiLogLimits in apps/mobile/src/consts/snap.ts (decisions 36 and 37).
       t('ai.limit.freeReached', { count: 3 }),
       t('snap.chooseFoods'),
@@ -324,7 +324,7 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
       t('snap.aiLabel'),
       t('snap.checkLine', { count: 1 }),
       chip(t, 'Çörək', true, t('snap.item.noGroup')),
-      t('snap.people.friends'),
+      t('snap.leftOut'),
       chip(t, t('snap.drink.times', { kind: t('snap.drinkKind.beer'), count: 1 }), false, beers(t, 1, 500, 2)),
       t('snap.discard.title'),
     ],

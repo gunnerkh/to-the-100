@@ -92,7 +92,7 @@ Onboarding: "Continue with email" (save screen and "I already have an account") 
 
 ## What is placeholder
 
-- **Bundle ID.** Store builds take one neutral, company-based ID from `APP_BUNDLE_ID` in `eas.json` (decision 43); it is still the placeholder `TODO_FOUNDER_COMPANY_REVERSE_DOMAIN`, so every EAS build stops until the founder gives the company domain. Local builds and the Maestro flows use `com.tothe100.app`, which is never registered. See `release/appIdentity.ts` and [the first-build runbook](../../docs/process/first-testflight.md).
+- **Bundle ID.** Store builds take one neutral, company-based ID from `APP_BUNDLE_ID` in `eas.json` (decision 43); it is still the placeholder `TODO_FOUNDER_COMPANY_REVERSE_DOMAIN`, so every EAS build stops until the founder gives the company domain. Local builds and the Maestro flows use `com.tothe100.app`, which is never registered; a local build with a company ID and no `APP_VARIANT` stops. See `release/appIdentity.ts` and [the first-build runbook](../../docs/process/first-testflight.md).
 - Tab screens show only a title. Theme colours and sizes in `src/consts/theme.ts` are stand-ins until `platform-ui` exists.
 - Tab icons are Ionicons outlines; Halimat to confirm.
 - App icon and splash screen are Expo defaults.
