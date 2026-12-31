@@ -1,5 +1,5 @@
 import { currentScoringConfig, type PillarId, type PillarResult } from '@tothe100/core-scoring'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -21,7 +21,7 @@ import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { alcoholCaution, focusIdeaById, focusTargetDays, isPillarId, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
-import { focusSlotFor, isPickForNextWeek } from '../../focusDays'
+import { focusSlotFor, isPickForNextWeek, isSameFocusSlot } from '../../focusDays'
 import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isFocusShown, isOfferedIdea, runningFocusRows } from '../../weeklyReview'
@@ -219,7 +219,11 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   })
 
   // The same rule for saving the idea as for showing it (Dr. Fatima). Always read: another phone can be found a moment
-  // before this page hears it.
+  // before this page hears it. Another phone's review can move the focus to next week meanwhile: then this tap is dropped.
+  const latestSlot = useRef(slot)
+  useLayoutEffect(() => {
+    latestSlot.current = slot
+  })
   const mayStillSave = async (idea: FocusIdea): Promise<boolean> => {
     isChecking.current = true
     actionError.tryAgain()
@@ -228,7 +232,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     })
     if (check === 'notYet') actionError.show()
     else actionError.clear()
-    return check === 'yes'
+    return check === 'yes' && isSameFocusSlot(slot, latestSlot.current)
   }
 
   const saveFocus = async (idea: FocusIdea) => {

@@ -1,10 +1,11 @@
 import type { PillarId, ScoreResult } from '@tothe100/core-scoring'
 import type { FocusInput, FocusRecord } from '@tothe100/platform-storage'
-import { useEffect, useMemo, useState, type MutableRefObject, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, type MutableRefObject, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native'
 import { alcoholCaution, areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
 import { useIdeaGone, useThemeColors, type FocusOffer } from '../../hooks'
+import { isSameFocusSlot } from '../../focusDays'
 import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, isOfferedIdea, suggestedAreaFor, type FocusChoice, type IdeaFilter, type IdeaOffer } from '../../weeklyReview'
 import { AnswerButton, AppText, TextLink } from '../OnboardingParts'
 
@@ -139,14 +140,17 @@ export type FocusToSave = { focus: FocusInput | null } | 'notYet' | 'no' | 'chan
 /**
  * What "Save" may write now: the same rule as for showing the idea (Dr. Fatima, RF-267). Without a choice, this week's
  * focus is only carried on, so the week is saved without an idea that isn't known to be right. Always read: another phone can
- * be found a moment before the screen hears it. `changed`: something else was ticked meanwhile, so nothing is saved.
+ * be found a moment before the screen hears it. `changed`: something else was ticked meanwhile, the step was closed, or another
+ * phone's review moved the focus to another week, so nothing is saved.
  */
 export const checkFocusToSave = async (handle: RefObject<FocusPicker | null>, checkIdea: FocusOffer['checkIdea']): Promise<FocusToSave> => {
   const picker = handle.current
   const focus = picker?.toSave() ?? null
   if (!picker || !focus) return { focus }
   const check = await checkIdea(focus.action)
-  if (!handle.current || !isSameChoice(picker.choice, handle.current.choice)) return 'changed'
+  const now = handle.current
+  const focusNow = now?.toSave()
+  if (!now || !focusNow || !isSameChoice(picker.choice, now.choice) || !isSameFocusSlot(focus, focusNow)) return 'changed'
   if (check === 'yes') return { focus }
   return picker.choice.kind === 'none' ? { focus: null } : check
 }
@@ -219,7 +223,15 @@ export type FocusScreenProps = {
 // Mounted when the focus step opens, so the suggestion uses the score after this review's answers (section 8).
 export const FocusScreen = ({ input, handle, onModeChange, onChoiceChange }: FocusScreenProps) => {
   const picker = useFocusPicker(input)
-  handle.current = picker
+  useLayoutEffect(() => {
+    handle.current = picker
+  })
+  useLayoutEffect(
+    () => () => {
+      handle.current = null
+    },
+    [handle],
+  )
   useEffect(() => onModeChange(picker.mode), [picker.mode, onModeChange])
   useEffect(() => onChoiceChange?.(), [picker.choice, onChoiceChange])
   return picker.mode === 'areas' ? <AreaPicker picker={picker} result={input.result} /> : <FocusIdeas picker={picker} input={input} />

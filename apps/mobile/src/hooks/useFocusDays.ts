@@ -92,6 +92,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   // tapped in, so a second quick tap sees the first tap's row.
   const daysRef = useRef<readonly FocusDay[]>([])
   const [attempt, setAttempt] = useState(0)
+  const [retries, setRetries] = useState(0)
   const [toast, setToast] = useState<FocusSavedToast | null>(null)
   // The counted days of the latest focus rows; see `recentDays` below.
   const [history, setHistory] = useState<readonly FocusDay[]>([])
@@ -137,7 +138,6 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
       return undefined
     }
     let isActive = true
-    let unsubscribe: (() => void) | undefined
     const load = async () => {
       try {
         const store = await openStore()
@@ -156,7 +156,6 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         storeRef.current = store
         storeDays(loaded)
         setStatus('ready')
-        unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
       } catch (error) {
         logStorageFailure('focusDays', error)
         if (isActive) setStatus('error')
@@ -165,10 +164,27 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     void load()
     return () => {
       isActive = false
-      unsubscribe?.()
     }
     // `week` and `check` are covered by `weekKey` and the counting idea.
   }, [isReadyToLoad, openStore, weekKey, check, health, healthEraseCount, clock, attempt, storeDays])
+
+  // Rows from another phone: read again, also when no focus counts now, for the history below.
+  useEffect(() => {
+    if (!isReadyToLoad) return undefined
+    let isActive = true
+    let unsubscribe: (() => void) | undefined
+    openStore().then(
+      (store) => {
+        if (isActive) unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
+      },
+      // The load above logs it. "Try again" comes here too.
+      () => undefined,
+    )
+    return () => {
+      isActive = false
+      unsubscribe?.()
+    }
+  }, [isReadyToLoad, openStore, retries])
 
   // One write at a time, in tap order: a second tap waits for the first and reads `daysRef`, so the rule sees the
   // stored rows.
@@ -257,6 +273,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   const retry = () => {
     if (hasNoFocusRows) retryWeekly?.()
     setAttempt((value) => value + 1)
+    setRetries((value) => value + 1)
   }
 
   return {

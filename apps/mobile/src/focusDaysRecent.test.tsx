@@ -67,37 +67,66 @@ describe('FocusDaysProvider recentDays (8.1)', () => {
     expect(value().recentDays.map((day) => day.day)).toEqual(['2026-11-24', '2026-12-02'])
   })
 
-  it.each([['marked', false], ['marked and undone', true]])('the review ends the focus, and the app stays open until the next day: a day %s is still right', async (_name, isUndone) => {
-    const listeners: ((state: AppStateStatus) => void)[] = []
-    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-      listeners.push(listener)
-      return { remove: () => undefined }
-    })
-    const sunday = new Date(2026, 11, 6, 15, 0)
-    let time = sunday
-    const probe: { focusDays?: FocusDaysContextValue; weekly?: ReturnType<typeof useOptionalWeeklyReview> } = {}
-    const Probe = () => {
-      probe.focusDays = useFocusDays()
-      probe.weekly = useOptionalWeeklyReview()
-      return null
+  describe('the review ends the focus, and the app stays open until the next day', () => {
+    const openOnSunday = async (store: FocusDaysStore) => {
+      const appListeners: ((state: AppStateStatus) => void)[] = []
+      jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+        appListeners.push(listener)
+        return { remove: () => undefined }
+      })
+      const sunday = new Date(2026, 11, 6, 15, 0)
+      let time = sunday
+      const probe: { focusDays?: FocusDaysContextValue; weekly?: ReturnType<typeof useOptionalWeeklyReview> } = {}
+      const Probe = () => {
+        probe.focusDays = useFocusDays()
+        probe.weekly = useOptionalWeeklyReview()
+        return null
+      }
+      const seed = (db: SqlDatabase) =>
+        createFocusRepository(db)
+          .saveFocus({ weekStart: thisWeek, pillar: 'familyFriends', action: tryNew, progressDays: 0, dismissedPillars: [] }, { updatedAt: 't', newId: () => 'focus' })
+          .then(() => undefined)
+      const harness = await setUpWeeklyReview({ now: sunday, onboarding, seed, focusDaysStore: store, services: { now: () => time } })
+      await render(
+        <harness.Providers>
+          <Probe />
+        </harness.Providers>,
+      )
+      await waitFor(() => expect(probe.focusDays).toMatchObject({ status: 'ready', recentLoaded: true }))
+      const reviewAndNextDay = async () => {
+        await act(async () => void (await probe.weekly?.saveWeek(thisWeek, null, probe.weekly.eraseCountNow())))
+        time = new Date(2026, 11, 7, 9, 0)
+        await act(async () => appListeners.forEach((listener) => listener('active')))
+        // The focus has ended.
+        await waitFor(() => expect(probe.focusDays?.days).toEqual([]))
+      }
+      return { probe, reviewAndNextDay, recent: () => probe.focusDays?.recentDays.map((day) => day.day) }
     }
-    const seed = (db: SqlDatabase) =>
-      createFocusRepository(db).saveFocus({ weekStart: thisWeek, pillar: 'familyFriends', action: tryNew, progressDays: 0, dismissedPillars: [] }, { updatedAt: 't', newId: () => 'focus' }).then(() => undefined)
-    const harness = await setUpWeeklyReview({ now: sunday, onboarding, seed, focusDaysStore: createMemoryFocusDaysStore([]), services: { now: () => time } })
-    await render(
-      <harness.Providers>
-        <Probe />
-      </harness.Providers>,
-    )
-    await waitFor(() => expect(probe.focusDays).toMatchObject({ status: 'ready', recentLoaded: true }))
-    await act(async () => void (await probe.focusDays?.mark('2026-12-06')))
-    if (isUndone) await act(async () => void (await probe.focusDays?.undo('2026-12-06')))
-    await act(async () => void (await probe.weekly?.saveWeek(thisWeek, null, probe.weekly.eraseCountNow())))
-    time = new Date(2026, 11, 7, 9, 0)
-    await act(async () => listeners.forEach((listener) => listener('active')))
-    // The focus has ended.
-    await waitFor(() => expect(probe.focusDays?.days).toEqual([]))
-    expect(probe.focusDays?.recentDays.map((day) => day.day)).toEqual(isUndone ? [] : ['2026-12-06'])
+
+    it.each([['marked', false], ['marked and undone', true]])('a day %s is still right', async (_name, isUndone) => {
+      const { probe, reviewAndNextDay, recent } = await openOnSunday(createMemoryFocusDaysStore([]))
+      await act(async () => void (await probe.focusDays?.mark('2026-12-06')))
+      if (isUndone) await act(async () => void (await probe.focusDays?.undo('2026-12-06')))
+      await reviewAndNextDay()
+      expect(recent()).toEqual(isUndone ? [] : ['2026-12-06'])
+    })
+
+    it('a day counted on another phone that comes in after that is there too', async () => {
+      const base = createMemoryFocusDaysStore([])
+      const listeners = new Set<() => void>()
+      const { reviewAndNextDay, recent } = await openOnSunday({
+        ...base,
+        onExternalChange: (listener) => {
+          listeners.add(listener)
+          return () => void listeners.delete(listener)
+        },
+      })
+      await reviewAndNextDay()
+      base.rows.push({ id: 'd-other', weekStart: thisWeek, day: '2026-12-06', action: tryNew, source: 'tap', markedOn: '2026-12-06' })
+      await act(async () => listeners.forEach((listener) => listener()))
+      await waitFor(() => expect(recent()).toEqual(['2026-12-06']))
+      expect(listeners.size).toBe(1)
+    })
   })
 
   it('a failed read of the older weeks: recentDays is empty, loaded, and "Done today" and Undo still work', async () => {
