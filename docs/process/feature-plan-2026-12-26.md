@@ -151,6 +151,7 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 | E | Switch on: permission, policy lines, release check | Sulaman, Dr. Fatima | The physician's and counsel's signatures |
 
 - **Off for everyone until E:** the app doesn't ask the phone for blood pressure, so no reading can come in. B stays in team builds until the physician has signed it.
+- **The new line above the list** comes with D2 and shows when blood pressure is switched on or the list has a reading from a health app. A test in E refuses the switch without the line in all three languages ([ruling 6, point 5](../compliance/rulings-2026-12-27.md)).
 - **D1 must also test** (after #606): an unanswered reading that arrives, is replaced or is deleted marks no past day; one answered on another phone counts from the day of the answer.
 
 **2b, the storage rule (RF-39, HC4), accepted by Dr. Fatima on 27 December.** Blood pressure numbers from the health app stay on the phone that read them. The account gets only the time, the person's answer about the doctor's target, and the source; the server refuses the numbers. The full rule is in [architecture 5.3.7](../architecture/architecture.md), her conditions in [the rulings, sections 6 and 8](../compliance/rulings-2026-12-27.md).
