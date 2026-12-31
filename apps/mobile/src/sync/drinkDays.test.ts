@@ -3,6 +3,7 @@ import { storeHealthDecision } from '../healthConsentTestHarness'
 import { newId, now, openPhone, reopenPhone, type Phone } from '../deleteHealthTestHarness'
 import { createAccountServer, createSwitchableAuth } from '../healthEraseTakeOverTestHarness'
 import { createDrinkDays } from './drinkDays'
+import { readOtherPhoneSeen } from '@tothe100/platform-storage'
 import type { RpcCaller, SyncTransport } from '@tothe100/platform-sync'
 
 // RF-267 (Dr. Fatima, 31 Dec 2026): whether this phone can know the last days' drinks. Two phones of one account, each with
@@ -166,7 +167,7 @@ it.each([
 ] as const)('a complete pass that downloaded %s', async (_name, tables, expected) => {
   const { phoneB } = await twoPhones()
   const page = { records: [], nextCursor: null, hasMore: false }
-  const drinkDays = await createDrinkDays({
+  const drinkDays = createDrinkDays({
     db: phoneB.db,
     deviceId: phoneB.sync.deviceId,
     checkInDay: () => today,
@@ -200,6 +201,22 @@ describe('finding out about the other phone', () => {
     await phoneB.db.run("DELETE FROM sync_state WHERE key = 'otherPhoneSeen'")
     const opened = await reopenPhone(phoneB, backend())
     expect(await stateOf(opened)).toBe('notYet')
+  })
+
+  it('from rows downloaded before this version, also when a sync brings rows before anyone asks', async () => {
+    const { phoneB } = await twoPhones()
+    await phoneB.db.run("DELETE FROM sync_state WHERE key = 'otherPhoneSeen'")
+    const drinkDays = createDrinkDays({
+      db: phoneB.db,
+      deviceId: phoneB.sync.deviceId,
+      checkInDay: () => today,
+      account: async () => 'user-1',
+      firstFullPullOf: async () => 'user-1',
+      waitingIds: async () => new Set(),
+    })
+    const page = { records: [{ deviceId: phoneB.sync.deviceId }], nextCursor: null, hasMore: false }
+    await drinkDays.watch({ pull: async () => page } as unknown as SyncTransport).pull('food_days', null, 100)
+    expect(await readOtherPhoneSeen(phoneB.db)).toBe(true)
   })
 
   it('a reinstalled app takes its older self for another phone', async () => {

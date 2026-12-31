@@ -789,7 +789,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
     return { guard, inTransaction, ...storageOn(guard.db, reload) }
   }
-  const drinkDays = await createDrinkDays({
+  const drinkDays = createDrinkDays({
     db,
     deviceId,
     checkInDay: () => checkInDayFor(now()),

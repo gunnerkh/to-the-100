@@ -44,15 +44,29 @@ const drinkTables = ['checkins', 'food_days'] as const satisfies readonly SyncTa
 
 type Opening = { count: number; day: string }
 
-export const createDrinkDays = async ({ db, deviceId, checkInDay, account, firstFullPullOf, waitingIds }: DrinkDaysOptions): Promise<DrinkDaysTracker> => {
+export const createDrinkDays = ({ db, deviceId, checkInDay, account, firstFullPullOf, waitingIds }: DrinkDaysOptions): DrinkDaysTracker => {
   const listeners = new Set<() => void>()
   // The app's start is the first opening.
   let openings = 1
   let run: (Opening & { pulled: Set<SyncTable> }) | null = null
   let synced: Opening | null = null
-  // A phone that downloaded its rows before this version watched for the name.
-  if (!(await readOtherPhoneSeen(db)) && (await hasRowFromOtherPhone(db, deviceId))) await markOtherPhoneSeen(db)
-  let hasOtherPhone = await readOtherPhoneSeen(db)
+  let hasOtherPhone = false
+  let firstLook: Promise<void> | null = null
+
+  const look = async () => {
+    // A phone that downloaded its rows before this version watched for the name.
+    if (!(await readOtherPhoneSeen(db)) && !(await hasRowFromOtherPhone(db, deviceId))) return
+    await markOtherPhoneSeen(db)
+    hasOtherPhone = true
+  }
+  // Once, when it is first needed and not while the app opens: it goes through every table. Tried again after an error.
+  const lookOnce = () => {
+    firstLook ??= look().catch((error: unknown) => {
+      firstLook = null
+      throw error
+    })
+    return firstLook
+  }
 
   const changed = () =>
     listeners.forEach((listener) => {
@@ -64,6 +78,9 @@ export const createDrinkDays = async ({ db, deviceId, checkInDay, account, first
     })
 
   const noteWriters = async (records: readonly SyncRecord[]) => {
+    if (records.length === 0) return
+    // Before these rows are stored: the food days read the mark.
+    await lookOnce()
     if (hasOtherPhone || !records.some((record) => record.deviceId !== null && record.deviceId !== deviceId)) return
     await markOtherPhoneSeen(db)
     hasOtherPhone = true
@@ -75,6 +92,7 @@ export const createDrinkDays = async ({ db, deviceId, checkInDay, account, first
       const owner = await account()
       if (owner === null) return 'onePhone'
       if ((await firstFullPullOf()) !== owner) return 'notYet'
+      await lookOnce()
       if (!hasOtherPhone) return 'onePhone'
       return synced?.count === openings && synced.day === checkInDay() ? 'known' : 'notYet'
     },
@@ -86,6 +104,7 @@ export const createDrinkDays = async ({ db, deviceId, checkInDay, account, first
     },
     opened: () => {
       openings += 1
+      // Nobody has read an answer before the first look.
       if (hasOtherPhone) changed()
     },
     watch: (transport) => ({
