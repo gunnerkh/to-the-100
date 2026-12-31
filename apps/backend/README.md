@@ -189,6 +189,8 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 | `mood_tags` | string array | up to 10 ids from "What's affecting it?" (`work`, `sleep`, `family`, `health`, `money`, `other`) | not opened |
 | `rested` | integer | 1-5, the morning rested faces | not answered |
 | `drinks` | integer | 0-50 standard drinks (10 g). "3 or more" sends the stepper's real count | not answered, or not a drinker |
+| `drinks_seen` | integer | only on push, together with `drinks`: the number this phone was showing before the change (RF-267). `-1` = none; `-2` = a row sent again after a restore. No app sends it yet (PR 3) | always, in every answer; not in the export |
+| `drinks_by` | string | `device_id` of the phone that gave `drinks`. **Set by the server**; ignored on push | no number, or from an unknown phone; not in the export |
 | `smoke_free` | boolean | `true` smoke-free, `false` "I slipped" | not answered, or not in quit mode |
 | `good_groups` | string array | `vegetables`, `fruit`, `wholeGrains`, `beansLentilsSoy`, `nutsSeeds`, `fishSeafood`, `healthyOils`; `[]` = "None of these" | not answered |
 | `limit_answer` | boolean | "Any of these today?" `true` Yes, `false` No | not answered |
@@ -208,6 +210,9 @@ Rules:
 - **Push whole records** (every field, `null` included), so clearing an answer reaches the server. The exception is
   the two sleep times: send them only when this phone changed them, both `null` when cleared. Left out, the server keeps
   what it has, so an older app or an unrelated answer never removes them (RF-210 part S).
+- **Drinks from two phones** (RF-267, pgTAP 54): a number above 0 from another phone is lowered or cleared only when
+  `drinks_seen` is that number, or `-2`. Otherwise the higher number stays, and the answer to the push has it. Leaving
+  `drinks_seen` out means "not seen". A phone can always change its own number.
 - **Never send `user_id`**; pulled records never contain it. `updated_at` is the server's clock.
 - Group ids are those in `tools/ai-eval/src/taxonomy.ts` (scoring spec 6.2). Arrays have no
   duplicates and no `null` elements.
@@ -259,9 +264,16 @@ log, and the Alcohol answer itself syncs in `checkins.drinks` once the user conf
 them would need a sum across phones that a last-write-wins record cannot give. A pulled record
 keeps the local values; a pulled record that replaces a local one for the same day takes them
 over. The phone also marks a day on which another phone logged (`logged_on_other_phone`, RF-157); that
-mark never leaves it either. Known limit: two phones that both log meals on the same day before syncing keep the groups
-of the last phone to push (whole-record last write wins); the check-in answer, which scoring
-prefers, is unaffected.
+mark never leaves it either.
+
+**Two phones, one day** (RF-267; migration `20270119100000_several_phones.sql`, test `54_several_phones.test.sql`):
+
+- `several_phones` (boolean, never null): more than one phone logged this day. The server sets it when an update of a live
+  day names another `device_id` than the stored row, and never takes it back while the day lives. What a phone sends in it is
+  ignored. It is in every answer, every download and the export. A deleted day loses it.
+- `good_groups` and `limit_groups` of two versions of a live day are joined, each group once. A new day after a delete starts
+  empty. The check-in's food answers, which scoring prefers, are not joined.
+- Live days from before the migration start as `true`, without a new `updated_at`.
 
 ## Weekly review over sync
 
@@ -997,6 +1009,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    download. `scripts/test-alcohol-rollback.sh` checks that `20270117100000` refuses while there are answers to the three
    alcohol questions. `scripts/test-health-readings-rollback.sh` checks that `20270118100000` refuses while there is a
    reading from the health app or a "deleted here" mark, and keeps the typed readings.
+   `scripts/test-several-phones-rollback.sh` pushes before and after the rollback of `20270119100000`, and checks what
+   that migration does with stored rows.
 
 ## Adding a migration or a test
 
@@ -1149,7 +1163,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f supabase/rollbacks/<version>_<name
 
 Each script also removes its row from `supabase_migrations.schema_migrations`. `20270108200000` refuses while
 there are confirmed sleep times, and `20270113100000` while there are deleted weights (see the files; once any phone has
-phone migration 24, don't run `20270113100000` at all, also when its check passes). Scripts that drop
+phone migration 24, don't run `20270113100000` at all, also when its check passes). `20270119100000` doesn't refuse, but
+run it only before accounts open, or with "An alcohol-free day" switched off (see the file). Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
 pushed again by the phones, but consent history cannot, so dump `consents` first on any
 environment with real users.

@@ -7,6 +7,7 @@ import { createHealthNumberSettingsRepository, healthNumberSettingsSyncTable, qu
 import { createHealthNumbersRepository, healthNumbersSyncTable } from './healthNumbersRepository'
 import { createHealthWeightRepository, healthDailySyncTable } from './healthWeightRepository'
 import { readKnownRestores, serverRestoresKey } from './knownRestores'
+import { markLiveFoodDays, readOtherPhoneSeen } from './otherPhone'
 import { createPeriodicAnswersRepository, periodicAnswersSyncTable } from './periodicAnswersRepository'
 import { createProfileRepository, profileCopyPendingKey, profileSyncTable, queueWholeProfileAgain } from './profileRepository'
 import { createReviewDaysRepository, reviewDaysSyncTable } from './reviewDaysRepository'
@@ -66,6 +67,12 @@ const maxIdsPerRead = 500
 // trigger `keep_weight_deleted`), but with a stamp it could lose to an offline change of another phone that came first.
 const isDeletedWeight = (table: string, record: SyncPayload): boolean => table === healthDailySyncTable && record.weightDeleted === true
 
+// The same for "the person deleted this blood pressure here", the time a tombstone keeps (trigger `keep_health_number_tombstone`).
+const isDeletedReading = (table: string, record: SyncPayload): boolean =>
+  table === healthNumbersSyncTable && record.deleted && typeof record.measuredAt === 'string'
+
+const isFinal = (table: string, record: SyncPayload): boolean => isDeletedWeight(table, record) || isDeletedReading(table, record)
+
 type ResentRow = { table: string; id: string; isDeleted: boolean; originalStamp: string }
 
 const rowsToSendAgain = async (db: SqlDatabase, table: string, since: number): Promise<ResentRow[]> => {
@@ -100,7 +107,7 @@ const queueRows = async (db: SqlDatabase, rows: readonly ResentRow[]) => {
     const records = await readRecords(db, table, ofTable.map(({ id }) => id))
     for (const { id, originalStamp } of ofTable) {
       const record = records.get(id)
-      if (record) await enqueueSyncChange(db, table, record, 'insert', isDeletedWeight(table, record) ? null : originalStamp)
+      if (record) await enqueueSyncChange(db, table, record, 'insert', isFinal(table, record) ? null : originalStamp)
     }
   }
 }
@@ -160,6 +167,8 @@ export const followServerRestore = async (db: SqlDatabase, { current, restores }
 
     await queueEverythingSince(transaction, since)
     await moveCursorsBack(transaction, since)
+    // The backup can be from before another phone logged one of these days, and then the server's "no" means nothing (RF-267).
+    if (await readOtherPhoneSeen(transaction)) await markLiveFoodDays(transaction)
     const ids = [...known, ...missed.map(({ id }) => id).filter((id) => id !== current), current]
     await transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [
       serverRestoresKey,

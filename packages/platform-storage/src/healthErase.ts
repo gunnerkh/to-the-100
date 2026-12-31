@@ -1,3 +1,4 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import { lastAppOpenDayKey } from './appOpenMark'
 import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
@@ -6,6 +7,7 @@ import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { dropOrphanedSavedHere, healthWeightSavedHereKey } from './healthWeightKey'
 import { otherPhoneSeenKey } from './otherPhoneKey'
+import { addScoreChangeOfRow } from './scoreChanges'
 import { scoringAnswersKey } from './scoringAnswersKey'
 import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupHealthDecisionKey } from './setupAnswersKeys'
 import { StorageError } from './StorageError'
@@ -287,7 +289,7 @@ export const isHealthErasedSince = async (transaction: SqlDatabase, healthEraseC
 export const healthErasedError = () => new StorageError('healthErased', 'The health data was erased since it was read; nothing was written.')
 
 // Rows of a health table and their queued changes, together. Not tombstones: these rows never left the phone.
-const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 'score_snapshots' | 'health_daily', where: string, params: readonly string[]) => {
+const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 'score_snapshots' | 'health_daily' | 'health_numbers', where: string, params: readonly string[]) => {
   await transaction.run(`DELETE FROM sync_outbox WHERE table_name = '${table}' AND record_id IN (SELECT id FROM ${table} WHERE ${where})`, [...params])
   await transaction.run(`DELETE FROM ${table} WHERE ${where}`, [...params])
 }
@@ -296,7 +298,8 @@ const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 
  * The account's health erase on a database that never belonged to it before (RF-134; Dr. Fatima, 22 Dec 2026), in one
  * transaction: stores the server's epoch and erase time and clears the mark. What the person entered stays, whatever its
  * date. What was worked out from Health data the import floor no longer allows goes: automatic focus days up to the
- * erase day, weights from the health app up to that day, and daily scores up to 29 days after it (a row doesn't say whether it used Health). The erase count goes up,
+ * erase day, weights from the health app up to that day, blood pressure from there measured before the erase (answered too,
+ * and the marks of deleted ones), and daily scores up to 29 days after it (a row doesn't say whether it used Health). The erase count goes up,
  * so a score being worked out now is not stored either.
  *
  * Does nothing without the mark, and while an erase of this phone waits: that one is sent first. True when the account
@@ -315,6 +318,14 @@ export const takeOverHealthErase = async (db: SqlDatabase, state: { healthEpoch:
     await removeUnsentRows(transaction, 'focus_days', "source = 'automatic' AND day <= ?", [localDayOf(state.erasedAt)])
     await removeUnsentRows(transaction, 'health_daily', 'day <= ?', [localDayOf(state.erasedAt)])
     await dropOrphanedSavedHere(transaction)
+    // Both sides are `toISOString` times. Only a reading from the health app, or its tombstone, has `measured_at`.
+    const erasedAt = new Date(state.erasedAt).toISOString()
+    const answered = await transaction.getAll<{ saved_at: string }>(
+      'SELECT saved_at FROM health_numbers WHERE deleted = 0 AND in_target_range IS NOT NULL AND measured_at < ?',
+      [erasedAt],
+    )
+    for (const { saved_at: savedAt } of answered) await addScoreChangeOfRow(transaction, { kind: 'readingDeleted', day: checkInDayFor(new Date(savedAt)) })
+    await removeUnsentRows(transaction, 'health_numbers', 'measured_at < ?', [erasedAt])
     await removeUnsentRows(transaction, 'score_snapshots', 'day <= ?', [localDayOf(state.erasedAt, scoreDaysAfterErase)])
     await writeState(transaction, healthEraseStateKeys.vacuumPending, state.erasedAt)
     await writeState(transaction, healthEraseStateKeys.eraseCount, String((await readHealthEraseCount(transaction)) + 1))

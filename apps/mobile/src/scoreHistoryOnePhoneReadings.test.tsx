@@ -61,6 +61,7 @@ const fromPhoneB = (id: string, savedOn: string, change: Partial<HealthNumberRow
   deleted: false,
   deviceId: 'phone-b',
   savedAt: at(savedOn).toISOString(),
+  measuredAt: null,
   dateSetOn: savedOn,
   ...change,
 })

@@ -265,8 +265,24 @@ describe('a day logged on another phone (RF-157)', () => {
     expect(await isMarked()).toBe(true)
   })
 
-  it('the mark is not in the record for the server', async () => {
-    await repository.putSyncRecords([remote()])
+  it('the server says that several phones logged the day: marked, also with this phone\'s name on it, and a later "no" does not undo it', async () => {
+    await repository.addLog(day, lunch, options())
+    await acknowledgeAll()
+    await repository.putSyncRecords([remote({ id: 'f-1', deviceId: 'phone-a', severalPhones: false })])
+    expect(await isMarked()).toBe(false)
+    await repository.putSyncRecords([remote({ id: 'f-1', deviceId: 'phone-a', severalPhones: true })])
+    expect(await isMarked()).toBe(true)
+    await repository.putSyncRecords([remote({ id: 'f-1', deviceId: 'phone-a', severalPhones: false })])
+    expect(await isMarked()).toBe(true)
+  })
+
+  it('a day only the other phone logged is marked, although the server says "no": its grams are not here', async () => {
+    await repository.putSyncRecords([remote({ severalPhones: false })])
+    expect(await isMarked()).toBe(true)
+  })
+
+  it('neither the mark nor the server\'s answer is in the record for the server', async () => {
+    await repository.putSyncRecords([remote({ severalPhones: true })])
     expect((await repository.getSyncRecords(['server-1'])).get('server-1')).toEqual(remote())
   })
 
@@ -277,7 +293,7 @@ describe('a day logged on another phone (RF-157)', () => {
       `INSERT INTO food_days (id, day, source, alcohol_grams, log_count, updated_at, deleted) VALUES
          ('live', '2026-11-30', 'photo', 13, 1, 't', 0), ('gone', '2026-11-29', NULL, 0, 0, 't', 1)`,
     )
-    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 18, applied: ['food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on', 'setup_answers_alcohol_questions'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 18, applied: ['food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on', 'setup_answers_alcohol_questions', 'health_numbers_from_health'] })
     expect(await old.getAll('SELECT id, alcohol_grams, log_count, logged_on_other_phone, updated_at FROM food_days ORDER BY id')).toEqual([
       { id: 'gone', alcohol_grams: 0, log_count: 0, logged_on_other_phone: 0, updated_at: 't' },
       { id: 'live', alcohol_grams: 13, log_count: 1, logged_on_other_phone: 1, updated_at: 't' },
