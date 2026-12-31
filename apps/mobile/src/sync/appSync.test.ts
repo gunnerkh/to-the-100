@@ -40,6 +40,7 @@ import {
 import { createAiConsentGate } from '../aiConsent'
 import { openOnboardingRepository } from '../healthConsent'
 import { storeHealthDecision } from '../healthConsentTestHarness'
+import { noMealLogSafeguards, noWeeklyReviewSafeguards } from '../noSafeguardsTestHarness'
 import { carriedHealthEraseKey } from './carriedHealthErase'
 import { wipePendingKey } from './localDataWipe'
 import { toCheckInSyncRecord, toConsentSyncRecord, toUserSettingsSyncRecord } from './syncAdapters'
@@ -1172,7 +1173,7 @@ describe('screens reload after a pull', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createWeeklyReviewStore(
       { weeklyAnswers: sync.weeklyAnswers, periodicAnswers: sync.periodicAnswers, healthWeights: sync.healthWeights, focus: sync.focus, state: createWeeklyReviewStateRepository(db) },
-      { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables) },
+      { ...noWeeklyReviewSafeguards, now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables) },
     )
     const listener = jest.fn()
     store.onExternalChange?.(listener)
@@ -1193,7 +1194,7 @@ describe('screens reload after a pull', () => {
       pulls: [noSettingsPage, empty, noProfilePage, page(foodRow, 'f1'), ...Array.from({ length: 12 }, () => empty), noSettingsPage, empty, noProfilePage, page(laterRow, 'f2'), empty],
     })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
-    const store = createMealLogStore(sync.foodDays, { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })
+    const store = createMealLogStore(sync.foodDays, { ...noMealLogSafeguards, now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })
     const listener = jest.fn()
     const unsubscribe = store.onExternalChange?.(listener)
 

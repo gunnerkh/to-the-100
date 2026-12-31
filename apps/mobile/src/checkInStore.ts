@@ -40,11 +40,12 @@ export type CheckInStoreDependencies = {
   onSaved?: () => void
   // A product event after a successful write (RF-22): `checkin_completed` when the day is marked done.
   onEvent?: (name: ProductEventName) => void
-  onExternalChange?: CheckInStore['onExternalChange']
-  onHealthErased?: CheckInStore['onHealthErased']
-  healthEraseCount?: number
-  readHealthEraseCount?: CheckInStore['readHealthEraseCount']
-  scoreSnapshots?: ScoreSnapshotStore
+  // A pull from another phone: without it a drink or mood deleted there still counts here. `undefined`: none (tests).
+  onExternalChange: CheckInStore['onExternalChange']
+  onHealthErased: CheckInStore['onHealthErased']
+  healthEraseCount: number | undefined
+  readHealthEraseCount: CheckInStore['readHealthEraseCount']
+  scoreSnapshots: ScoreSnapshotStore | undefined
 }
 
 export const createCheckInStore = (
