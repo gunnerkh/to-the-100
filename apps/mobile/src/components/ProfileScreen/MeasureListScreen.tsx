@@ -1,10 +1,10 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn, type FocusTarget } from '../../accessibilityFocus'
-import { largeTextFontScale, spacing } from '../../consts'
+import { spacing } from '../../consts'
 import { useEntrySave, useLeaveInFront, useMeasureList, useOnboarding, useUnits } from '../../hooks'
 import { localeFor } from '../../locale'
 import { measureWeekday, type ListedMeasure, type MeasureEntry } from '../../measureList'
@@ -12,9 +12,10 @@ import { measureText, measureUnitFor, typedFrom } from '../../measureUnits'
 import { canCalculateScore } from '../../onboardingFlow'
 import { EntryFrame } from '../AreasToAddScreen'
 import { healthNumbersToast } from '../HealthNumbers'
-import { AppText, DividedCard, doesFooterScroll, PrimaryButton, TextLink } from '../OnboardingParts'
+import { AppText, DividedCard, doesFooterScroll, PrimaryButton } from '../OnboardingParts'
 import { measureListKeys } from './consts'
 import { MeasureDeleteDialog } from './MeasureDeleteDialog'
+import { MeasureRow } from './MeasureRow'
 import { ProfileGate } from './ProfileGate'
 
 export type MeasureListScreenProps = {
@@ -23,8 +24,8 @@ export type MeasureListScreenProps = {
   onClose: () => void
 }
 
-// Me → Profile → Weight or Waist (profile.md 6): every number the person typed, newest first. No change since last time, no
-// arrow, no chart and no colour (ruling 3.5).
+// Me → Profile → Weight or Waist (profile.md 6): every number the person typed, and the weights from the health app,
+// newest first. No change since last time, no arrow, no chart and no colour (ruling 3.5).
 export const MeasureListScreen = (props: MeasureListScreenProps) => (
   <ProfileGate hasMeasures>
     <LoadedList {...props} />
@@ -37,7 +38,6 @@ const LoadedList = ({ kind, onAdd, onClose }: MeasureListScreenProps) => {
   const { entries, today, remove } = useMeasureList(kind)
   const unit = measureUnitFor(kind, useUnits())
   const { fontScale } = useWindowDimensions()
-  const isLarge = fontScale >= largeTextFontScale
   const insets = useSafeAreaInsets()
   const [footerHeight, setFooterHeight] = useState(0)
   const { run, message, show, clear } = useEntrySave()
@@ -92,6 +92,16 @@ const LoadedList = ({ kind, onAdd, onClose }: MeasureListScreenProps) => {
     setAsking(true)
   }
 
+  const keep = () => {
+    // The older weight from the health app can go by itself while its window is open (profile 6.1): then the title gets the
+    // focus.
+    if (asked && !links.current.get(asked.key)) {
+      returnFocusRef.current = titleRef.current
+      focusOn(titleRef)
+    }
+    setAsking(false)
+  }
+
   const confirm = (entry: MeasureEntry) => {
     clear()
     run(async () => {
@@ -121,20 +131,16 @@ const LoadedList = ({ kind, onAdd, onClose }: MeasureListScreenProps) => {
           ) : (
             <DividedCard>
               {entries.map((entry, index) => (
-                <View key={entry.key} style={[styles.row, isLarge && styles.stacked]} testID={`${keys.screen}.row${index}`}>
-                  <View style={isLarge ? null : styles.texts}>
-                    {hideWeight ? null : <AppText variant="strong">{numberOf(entry)}</AppText>}
-                    <AppText variant={hideWeight ? 'body' : 'secondary'}>{dateOf(entry)}</AppText>
-                  </View>
-                  <TextLink
-                    ref={(view) => void links.current.set(entry.key, view)}
-                    label={t('profile.weights.delete')}
-                    accessibilityLabel={deleteLabel(entry)}
-                    onPress={() => ask(entry)}
-                    isFlush={isLarge}
-                    testID={`${keys.screen}.row${index}.delete`}
-                  />
-                </View>
+                <MeasureRow
+                  key={entry.key}
+                  number={hideWeight ? null : numberOf(entry)}
+                  date={dateOf(entry)}
+                  note={entry.isFromHealthApp ? t('profile.weights.fromHealthApp') : null}
+                  deleteA11yLabel={deleteLabel(entry)}
+                  onDelete={() => ask(entry)}
+                  deleteRef={(view) => void links.current.set(entry.key, view)}
+                  testID={`${keys.screen}.row${index}`}
+                />
               ))}
             </DividedCard>
           )}
@@ -144,29 +150,12 @@ const LoadedList = ({ kind, onAdd, onClose }: MeasureListScreenProps) => {
         visible={isShown && isAsking}
         keys={keys}
         detail={asked === null ? '' : hideWeight ? dateOf(asked) : `${numberOf(asked)} · ${dateOf(asked)}`}
+        body={t(asked?.isFromHealthApp ? 'profile.weights.deleteBodyHealthApp' : 'profile.weights.deleteBody')}
         message={message}
-        onKeep={() => setAsking(false)}
+        onKeep={keep}
         onDelete={() => asked && confirm(asked)}
         returnFocusRef={returnFocusRef}
       />
     </>
   )
 }
-
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.cardGap,
-    paddingVertical: spacing.item,
-  },
-  stacked: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 0,
-  },
-  texts: {
-    flex: 1,
-  },
-})

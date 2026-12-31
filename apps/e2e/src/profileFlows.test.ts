@@ -29,9 +29,11 @@ describe('Profile flows', () => {
   const row = (label: string, value: string) => `${label}, ${value}`
   const { t } = createI18n({ language: 'en' })
 
-  it('run by default and need no seed', () => {
-    expect(profileFlows.map((flow) => flow.name).sort()).toEqual(['profile-and-units.yaml', 'profile-tobacco.yaml', 'profile-weights-alcohol.yaml'])
-    expect(profileFlows.every((flow) => isRunnableByDefault(flow) && !needsSeedLink(flow))).toBe(true)
+  it('none is pending, and only the one for weights from the health app needs a seed', () => {
+    const withoutSeed = ['profile-and-units.yaml', 'profile-tobacco.yaml', 'profile-weights-alcohol.yaml']
+    expect(profileFlows.map((flow) => flow.name).sort()).toEqual([...withoutSeed, 'profile-weights-health-app.yaml'])
+    expect(profileFlows.every((flow) => isRunnableByDefault(flow))).toBe(true)
+    expect(profileFlows.filter((flow) => !needsSeedLink(flow)).map((flow) => flow.name).sort()).toEqual(withoutSeed)
   })
 
   it('selects only test IDs the app sets', () => {
@@ -77,6 +79,21 @@ describe('Profile flows', () => {
       `${kg} · Saturday 26 December`,
     ]
     expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
+  })
+
+  it('profile-weights-health-app.yaml expects the strings from core-i18n, and in the window only the health app text', () => {
+    const text = textOf('profile-weights-health-app.yaml')
+    const label = t('onboarding.profile.weight')
+    const [newest, older] = ['74.6', '75.2'].map((value) => t('onboarding.profile.weightValue', { value }))
+    const expected = [
+      ...[newest, older, '27 December', '31 December 2025'].map((value) => row(label, value ?? '')),
+      `${newest} · Sunday 27 December`,
+      t('profile.weights.fromHealthApp'),
+      t('profile.weights.deleteTitle'),
+      t('profile.weights.deleteBodyHealthApp'),
+    ]
+    expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
+    expect(flowMatchesText(text, t('profile.weights.deleteBody'))).toBe(false)
   })
 
   it('profile-tobacco.yaml expects the strings from core-i18n, and shows the page without and with a running plan', () => {

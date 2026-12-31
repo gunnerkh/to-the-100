@@ -467,7 +467,8 @@ export const partGapFor = (pillar: PillarId, part: string, { card, answers, isWe
 // Section 8, line 5: where the area's data comes from.
 export type SourceId = 'health' | 'checkIns' | 'weeklyReview' | 'answers' | 'readings'
 
-export const sourcesFor = (pillar: PillarId): readonly SourceId[] => {
+/** None for Body while the weight that counts is from the health app: it isn't an answer, and which app it was isn't known. */
+export const sourcesFor = (pillar: PillarId, { isWeightFromHealthApp }: { isWeightFromHealthApp: boolean }): readonly SourceId[] => {
   switch (pillar) {
     case 'activity':
       return ['health', 'weeklyReview']
@@ -484,6 +485,7 @@ export const sourcesFor = (pillar: PillarId): readonly SourceId[] => {
     case 'healthNumbers':
       return ['readings']
     case 'body':
+      return isWeightFromHealthApp ? [] : ['answers']
     case 'smokeFree':
     case 'purpose':
       return ['answers']

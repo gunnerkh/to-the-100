@@ -12,6 +12,7 @@ import {
   createHealthNumbersRepository,
   createPeriodicAnswersRepository,
   createProfileRepository,
+  createHealthWeightRepository,
   createReviewDaysRepository,
   createScoreSnapshotRepository,
   createSetupAnswersRepository,
@@ -57,6 +58,7 @@ import {
   type ProfileRepository,
   type RecordChangeHook,
   type ScoreSnapshotRepository,
+  type HealthWeightRepository,
   type ReviewDaysRepository,
   type SetupAnswersRepository,
   type SqlDatabase,
@@ -116,6 +118,7 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
  * Tables with a local copy, pulled in every build, in the order a pass pulls them. `weekly_review_state` is local only.
  * `user_settings` (the consent market) and then `consents` come first (platform-sync's `firstTables`, architecture
  * 13.4 "Sync order as built"), so a second phone knows the market and the user's decisions before anything else.
+ * `score_snapshots` comes before `health_daily`: a replaced weight is emptied only once the scores that used it are saved.
  * `food_days` comes before `checkins`, so a pull that stops never leaves a drinks answer without the day's meals (RF-157).
  */
 export const appPullTables: readonly SyncTable[] = [
@@ -132,6 +135,7 @@ export const appPullTables: readonly SyncTable[] = [
   'focus',
   'focus_days',
   'score_snapshots',
+  'health_daily',
   'setup_answers',
   'review_days',
 ]
@@ -212,7 +216,7 @@ const eventRecord = (
 }
 
 /** What the weekly review and Home's focus card show: a pull of any of these reloads them. */
-export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', 'periodic_answers', 'focus', 'focus_days']
+export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', 'periodic_answers', 'focus', 'focus_days', 'health_daily']
 
 const syncTableNames: ReadonlySet<string> = new Set(syncTables)
 
@@ -433,6 +437,8 @@ export type AppSync = {
    * it yet: the writer is RF-23 PR C.
    */
   scoreSnapshots: ScoreSnapshotRepository
+  /** The latest weight from the health app (architecture 5.3.4, H4). Screens go through `createHealthWeightService`. */
+  healthWeights: HealthWeightRepository
   /** The alcohol answer and the main focus (RF-210). Screens read and change them through the onboarding store. */
   setupAnswers: SetupAnswersRepository
   /** The weekly review day (RF-210). Screens read and change it through `createReviewDaysStore`. */
@@ -671,6 +677,7 @@ const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChange
   scoreSnapshots: createScoreSnapshotRepository(db),
   setupAnswers: createSetupAnswersRepository(db),
   reviewDays: createReviewDaysRepository(db),
+  healthWeights: createHealthWeightRepository(db),
 })
 
 /**
@@ -757,6 +764,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         scoreSnapshots: records.scoreSnapshots,
         setupAnswers: records.setupAnswers,
         reviewDays: records.reviewDays,
+        healthWeights: records.healthWeights,
       })
       return {
         records,

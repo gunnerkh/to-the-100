@@ -1,5 +1,5 @@
 import { checkInDayFor, combinePillars, levelFor, currentScoringConfig, type PillarFractionMap, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
-import type { CheckInAnswers } from '@tothe100/platform-storage'
+import type { CheckInAnswers, HealthWeight } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
@@ -58,6 +58,9 @@ export type SeedScenario = {
   // weekly review trend scenarios), today is the review day (the moved clock) and the row is for the review day a
   // week back; both `onboardingDaysAgo` are then the same.
   trend?: { row: SeedTrendRow; onboardingDaysAgo: number }
+  // Weights as if this phone had copied them from the health app (2i). No build may read weights yet, so only the seed can
+  // bring them. Every other scenario writes none.
+  healthWeights?: { daysAgo: number; kg: number }[]
 }
 
 /**
@@ -158,7 +161,7 @@ export const seedScenarios = {
   },
   // MT-WR-08: a review past the first one with the monthly weight question due (weekly review 6, WR5). Onboarding
   // finished 35 days before the review day: the first review is weeks behind, the onboarding weight (75 kg) is older
-  // than 28 days (weightDueAfterDays) and the 13-week quarterly block is not due yet. No smart scale is read, so the
+  // than 28 days (weightDueAfterDays) and the 13-week quarterly block is not due yet. The seed has no weight from the health app, so the
   // question is asked; WHO-5 stays off in every language until the licence. Five check-in days in the review week
   // (sleep and food), so "Fill in other days" doesn't come first. Run on a fresh install: a weight typed in an earlier
   // review on this phone would make it not due.
@@ -230,6 +233,18 @@ export const seedScenarios = {
     ...reviewTrendDays,
     trend: { row: { kind: 'areaAdded', pillar: 'mood' }, onboardingDaysAgo: trendOnboardingDaysAgo },
   },
+  // Me → Profile → Weight with two weights from the health app next to each other (docs/design/profile.md 6; Dr. Fatima,
+  // 27 Dec 2026, section 5, condition 2). No weight from setup, or a third row would say "From setup". Fresh
+  // install with Health never connected: once it is connected, the app's own reading keeps only the newest weight.
+  healthWeights: {
+    onboarding: { ...fourAreasDrinker, profile: { ...fourAreasProfile, weightKg: null } },
+    healthConsent: true,
+    days: [],
+    healthWeights: [
+      { daysAgo: 1, kg: 74.6 },
+      { daysAgo: 4, kg: 75.2 },
+    ],
+  },
 } satisfies Record<string, SeedScenario>
 
 export type SeedScenarioName = keyof typeof seedScenarios
@@ -256,6 +271,12 @@ export const seedRecordsFor = (name: SeedScenarioName, today: string, now: Date)
     const day = addDays(today, -daysAgo)
     return { day, answers: { ...(sleep ? sleepNightFor(day) : {}), ...answers }, doneAt: done ? now.toISOString() : null }
   })
+
+/** The health app weights a scenario writes, oldest first: the app takes a newer one only next to an older one. */
+export const seedHealthWeightsFor = (name: SeedScenarioName, today: string): HealthWeight[] =>
+  (seedScenarioOf(name).healthWeights ?? [])
+    .map(({ daysAgo, kg }) => ({ day: addDays(today, -daysAgo), kg }))
+    .sort((a, b) => a.day.localeCompare(b.day))
 
 const weekdayOf = (day: ReviewDay): number => reviewDayOptions.find((option) => option.value === day)?.weekday ?? 0
 

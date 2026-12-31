@@ -16,7 +16,8 @@ export type PointsSectionProps = {
   isSavedNotMeasured: boolean
   area: string
   parts: readonly ComponentResult[]
-  sources: string
+  // Null: the line is left out (`sourcesFor`).
+  sources: string | null
   hidePoints: boolean
   wheelchair: boolean
   // An active quit plan (quit-plan 4.1), and the tobacco product for a vaper with no plan.
@@ -98,7 +99,7 @@ export const PointsSection = ({
             (quit-plan 4.1). One test ID on whichever line shows, so the checks don't depend on the language (section 11). */}
         {quitLineKey ? <Line text={t(quitLineKey, { time })} testID="area.detail.pointsFromQuit" /> : null}
         {!isSavedNotMeasured && (state === 'notAdded' || state === 'building') ? <Line text={t('pillar.detail.notCounted')} /> : null}
-        {isMeasured ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
+        {isMeasured && sources !== null ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
         {/* TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. */}
         <TextLink isFlush label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar: pillar.id })} testID="area.detail.whyMatters" />
         <TextLink isFlush label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />

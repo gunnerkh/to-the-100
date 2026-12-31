@@ -92,6 +92,8 @@ export { focusActionMaxLength, focusDaySources, focusDaysSyncTable, toFocusDaySy
 export type { FocusDaySource, FocusDaySyncRecord } from './focusDays'
 export { setupAnswerChoices, setupAnswersSyncTable, toSetupAnswerSyncRecord } from './setupAnswers'
 export type { SetupAnswerSyncRecord, SetupQuestion } from './setupAnswers'
+export { healthDailySyncTable, toHealthDailySyncRecord } from './healthDaily'
+export type { HealthDailySyncRecord } from './healthDaily'
 export { reviewDayChoices, reviewDaysSyncTable, toReviewDaySyncRecord } from './reviewDays'
 export type { ReviewDayChoice, ReviewDaySyncRecord } from './reviewDays'
 export {

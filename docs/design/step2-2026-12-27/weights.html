@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step 2, 2i: weights from the health app in Profile</title>
+<!-- #light: pictures 1 to 5. #dark: the same in dark. #large: 6 and 7, text at 200%, light. No hash: all.
+     2150 px wide. Spec and words: ../profile.md sections 6 and 6.1. Japanese: Seima's texts, still to be checked by a native reader. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2150px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",Arial,sans-serif;padding:40px 0 48px}
+.light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--card:#FFFFFF;--div:#F0E4CF}
+.dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--card:#3B2D21;--div:#59442F}
+.set{--s:1;width:2078px;margin:0 auto;display:grid;grid-template-columns:repeat(5,390px);justify-content:space-between}
+.set.big{--s:2;justify-content:start;column-gap:32px;align-items:start}
+.set + .set{margin-top:44px}
+.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;min-height:52px;display:flex;align-items:flex-end}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text);font-size:calc(17px*var(--s));line-height:calc(23px*var(--s))}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{padding:0 16px}
+.back{min-height:48px;display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600}
+.back svg{width:24px;height:24px}
+h1{font-size:calc(29px*var(--s));line-height:calc(36px*var(--s));font-weight:600;letter-spacing:-.2px;margin:8px 0 16px}
+h2{font-size:calc(21px*var(--s));line-height:calc(27px*var(--s));font-weight:600}
+.small{font-size:calc(15px*var(--s));line-height:calc(20px*var(--s));color:var(--sec)}
+.strong{font-weight:600}
+.card{background:var(--card);border-radius:28px;padding:0 16px}
+.item{padding:8px 0}
+.item + .item{border-top:1px solid var(--div)}
+.line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.src{padding:4px 0}
+.big .line{display:block}
+.link{min-height:48px;display:flex;align-items:center;flex-shrink:0;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.btn{width:100%;min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px;flex-shrink:0}
+.pri{background:var(--accent);color:var(--on)}
+.out{border:2px solid var(--accent);color:var(--accent);background:var(--card)}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 50px;background:var(--bg);border-top:1px solid var(--div)}
+.toast{position:absolute;left:16px;right:16px;bottom:135px;background:var(--text);color:var(--bg);border-radius:16px;padding:12px 16px}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;padding:0 16px}
+.dialog{width:100%;background:var(--bg);border:1px solid var(--div);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:8px}
+/* 200%: the whole page or window is shown at its full length. On the phone it scrolls. */
+.big .phone{height:auto;min-height:844px;padding-bottom:50px}
+.big .shade{position:static;background:none;padding:16px}
+.big .add{margin-top:24px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </defs>
+</svg>
+<div class="set light" id="light"></div>
+<div class="set light big" id="large"></div>
+<script>
+var EN = {
+  lang: 'en', back: 'Back', title: 'Weight', del: 'Delete', add: 'Add weight', keep: 'Keep it', ask: 'Delete this weight?', none: 'Not added yet', done: 'Weight deleted.',
+  days: ['Sunday 27 December', 'Thursday 24 December', 'Sunday 15 November'],
+  from: 'This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too.',
+  body: "This deletes the weight in this app, on all your phones. It isn't deleted from the health app it came from. The app won't copy a weight from that day again, but you can type one. Your score will be worked out again without the deleted weight."
+}
+var JA = {
+  lang: 'ja', back: '戻る', title: '体重', del: '削除する', add: '体重を追加',
+  days: ['12月27日日曜日', '12月24日木曜日', '11月15日日曜日'],
+  from: 'この体重は、別の健康管理アプリから取り込んだものです。そちらで削除しても、ここには残ることがあります。ここでも削除できます。'
+}
+var KG = ['72.4 kg', '72.8 kg', '73 kg']
+// Rows 0 and 1 are from the health app, row 2 was typed. In large text "Delete" comes after the text (profile.md 6.1).
+var row = function (t, i, hidden, big) {
+  var texts = hidden ? '<div>' + t.days[i] + '</div>' : '<div><div class="strong">' + KG[i] + '</div><div class="small">' + t.days[i] + '</div></div>'
+  var src = i < 2 ? '<div class="small src">' + t.from + '</div>' : ''
+  var del = '<span class="link">' + t.del + '</span>'
+  return '<div class="item">' + (big ? texts + src + del : '<div class="line">' + texts + del + '</div>' + src) + '</div>'
+}
+var list = function (t, rows, hidden, big) {
+  return '<h1>' + t.title + '</h1><div class="card">' + rows.map(function (i) { return row(t, i, hidden, big) }).join('') + '</div>'
+}
+var foot = function (t) { return '<div class="foot"><div class="btn pri">' + t.add + '</div></div>' }
+var dialog = '<div class="shade"><div class="dialog"><h2>' + EN.ask + '</h2><div class="strong">72.4 kg · ' + EN.days[0] + '</div><div style="margin-bottom:8px">' + EN.body + '</div><div class="btn pri">' + EN.keep + '</div><div class="btn out">' + EN.del + '</div></div></div>'
+var phone = function (label, t, page, rest) {
+  return '<div><div class="label">' + label + '</div><div class="phone" lang="' + t.lang + '"><div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>' + (page ? '<div class="page"><div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>' + t.back + '</div>' + page + '</div>' : '') + rest + '</div></div>'
+}
+var light = document.getElementById('light')
+var large = document.getElementById('large')
+light.innerHTML = [
+  phone('1. Two weights from a health app, one typed', EN, list(EN, [0, 1, 2]), foot(EN)),
+  phone('2. Deleting the newest one', EN, list(EN, [0, 1, 2]), foot(EN) + dialog),
+  phone('3. "Hide my weight numbers" is on', EN, list(EN, [0, 1, 2], true), foot(EN)),
+  phone('4. After the last weight is deleted', EN, '<h1>' + EN.title + '</h1><div>' + EN.none + '</div>', foot(EN) + '<div class="toast">' + EN.done + '</div>'),
+  phone('5. Japanese', JA, list(JA, [0, 1, 2]), foot(JA))
+].join('')
+large.innerHTML = [
+  phone('6. Text at 200%: the list, full length', EN, list(EN, [0, 2], false, true) + '<div class="btn pri add">' + EN.add + '</div>', ''),
+  phone('7. Text at 200%: the window, full length (it scrolls)', EN, '', dialog)
+].join('')
+// The dark row is a copy of the light one: only the colours change.
+var dark = light.cloneNode(true)
+dark.id = 'dark'
+dark.className = 'set dark'
+light.after(dark)
+var only = location.hash.slice(1)
+if (only) [light, dark, large].forEach(function (set) { if (set.id !== only) set.remove() })
+</script>
+</body>
+</html>

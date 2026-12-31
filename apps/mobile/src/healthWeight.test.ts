@@ -1,0 +1,246 @@
+import { calculateScore } from '@tothe100/core-scoring'
+import type { DailyWeight, HealthAdapter, LocalDayRange } from '@tothe100/platform-health'
+import { createHealthWeightRepository, eraseHealthData, readHealthEraseCount, type HealthWeightRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import type { HealthImportFloor } from '@tothe100/platform-sync'
+import { checkInScoringInputFor } from './checkInScore'
+import { createHealthWeightService } from './healthWeight'
+import { emptyAnswers } from './onboardingAnswers'
+import { createFakeHealthAdapter } from './onboardingTestHarness'
+import { hasLowWeight } from './setupAnswers'
+import { openTestDatabase } from './sync/testDatabase'
+import { weeklyScoringSources } from './weeklyReviewScore'
+
+// The weight from the health app, from the reading to the score (architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5).
+
+const now = new Date(2026, 11, 27, 10)
+const today = '2026-12-27'
+const allowed: HealthImportFloor = { canReadHealth: true, healthImportSince: null }
+const closed: HealthImportFloor = { canReadHealth: false, reason: 'offline' }
+
+const weightOn = (date: string, kilograms: number): DailyWeight => ({ date, measuredAt: new Date(`${date}T08:00:00`), kilograms, sourceId: 'scale' })
+
+let db: SqlDatabase
+let repository: HealthWeightRepository
+const saved = async () => (await repository.load()).weights
+
+const setUp = (platform: 'ios' | 'android' = 'ios') => {
+  const phone = { weights: [] as DailyWeight[], isAllowed: (platform === 'ios' ? null : true) as boolean | null, floor: allowed as HealthImportFloor, consent: true }
+  const readWeights = jest.fn(async ({ dateKeys }: LocalDayRange) => phone.weights.filter(({ date }) => dateKeys.includes(date)))
+  const canReadWeights = jest.fn(async () => phone.isAllowed)
+  const adapter: HealthAdapter = { ...createFakeHealthAdapter(platform), canReadWeights, readWeights }
+  const { requestPermissions } = adapter
+  const readFloor = jest.fn(async () => phone.floor)
+  const hasHealthConsent = jest.fn(async () => phone.consent)
+  const onChanged = jest.fn()
+  let ids = 0
+  const service = createHealthWeightService({
+    adapter,
+    readFloor,
+    hasHealthConsent,
+    readHealthEraseCount: () => readHealthEraseCount(db),
+    repository,
+    now: () => now,
+    newId: () => `w-${(ids += 1)}`,
+    deviceId: 'phone-a',
+    onChanged,
+  })
+  const { readLatest } = service
+  const read = async () => (await readLatest({ arePastDaysSaved: true })).isChanged
+  return { phone, service, readLatest, readFloor, hasHealthConsent, canReadWeights, readWeights, requestPermissions, onChanged, read }
+}
+
+beforeEach(async () => {
+  db = await openTestDatabase()
+  repository = createHealthWeightRepository(db)
+})
+
+describe('readLatest', () => {
+  it('saves the newest weight, tells the app, and never asks for a permission', async () => {
+    const { phone, read, onChanged, requestPermissions } = setUp()
+    phone.weights = [weightOn('2026-12-01', 72), weightOn('2026-12-20', 71.44)]
+    expect(await read()).toBe(true)
+    expect(await saved()).toEqual([{ day: '2026-12-20', kg: 71.4 }])
+    expect(await read()).toBe(false)
+    expect(onChanged).toHaveBeenCalledTimes(1)
+    expect(requestPermissions).not.toHaveBeenCalled()
+  })
+
+  it('reads nothing with health information off, and saves nothing when it was turned off meanwhile', async () => {
+    const { phone, read, readWeights } = setUp()
+    phone.weights = [weightOn('2026-12-20', 71)]
+    phone.consent = false
+    expect(await read()).toBe(false)
+    expect(readWeights).not.toHaveBeenCalled()
+    phone.consent = true
+    readWeights.mockImplementationOnce(async () => {
+      phone.consent = false
+      return phone.weights
+    })
+    expect(await read()).toBe(false)
+    expect(await saved()).toEqual([])
+  })
+
+  it('turned off while the permission is checked: the health app is not asked for a weight', async () => {
+    const { phone, read, canReadWeights, readWeights } = setUp()
+    phone.weights = [weightOn('2026-12-20', 71)]
+    let answer = (_isAllowed: null) => undefined as void
+    canReadWeights.mockImplementationOnce(() => new Promise((resolve) => void (answer = resolve)))
+    const reading = read()
+    while (canReadWeights.mock.calls.length === 0) await new Promise((resolve) => setTimeout(resolve, 0))
+    phone.consent = false
+    answer(null)
+    expect(await reading).toBe(false)
+    expect(readWeights).not.toHaveBeenCalled()
+  })
+
+  it('turned off while the import floor is read, right before the weights: the health app is not asked either', async () => {
+    const { phone, read, readFloor, canReadWeights, readWeights } = setUp()
+    phone.weights = [weightOn('2026-12-20', 71)]
+    canReadWeights.mockImplementationOnce(async () => {
+      readFloor.mockImplementationOnce(async () => {
+        phone.consent = false
+        return phone.floor
+      })
+      return null
+    })
+    expect(await read()).toBe(false)
+    expect(readWeights).not.toHaveBeenCalled()
+  })
+
+  it.each(['the agreement', 'the import floor'] as const)('Android: %s can\'t be read right before the weights: that is no empty health app, so the saved weight stays', async (failing) => {
+    const { phone, read, readFloor, hasHealthConsent, canReadWeights, readWeights } = setUp('android')
+    phone.weights = [weightOn('2026-12-20', 71)]
+    await read()
+    readWeights.mockClear()
+    canReadWeights.mockImplementationOnce(async () => {
+      const check = failing === 'the agreement' ? hasHealthConsent : readFloor
+      check.mockRejectedValueOnce(new Error('db'))
+      return true
+    })
+    expect(await read()).toBe(false)
+    expect(readWeights).not.toHaveBeenCalled()
+    expect(await saved()).toEqual([{ day: '2026-12-20', kg: 71 }])
+  })
+
+  it.each(['ios', 'android'] as const)('%s: a closed floor answers with an empty list, and that deletes nothing', async (platform) => {
+    const { phone, read, readWeights } = setUp(platform)
+    phone.weights = [weightOn('2026-12-10', 72), weightOn('2026-12-20', 71)]
+    await read()
+    phone.floor = closed
+    expect(await read()).toBe(false)
+    // It closes during the reading.
+    phone.floor = allowed
+    readWeights.mockImplementationOnce(async () => {
+      phone.floor = closed
+      return []
+    })
+    expect(await read()).toBe(false)
+    expect(await saved()).toEqual([{ day: '2026-12-20', kg: 71 }])
+  })
+
+  it('Android: without the permission nothing is read; a failed reading changes nothing; allowed and empty means deleted', async () => {
+    const { phone, read, readWeights } = setUp('android')
+    phone.weights = [weightOn('2026-12-20', 71)]
+    await read()
+    phone.weights = []
+    phone.isAllowed = false
+    readWeights.mockClear()
+    expect(await read()).toBe(false)
+    expect(readWeights).not.toHaveBeenCalled()
+    phone.isAllowed = true
+    readWeights.mockRejectedValueOnce(new Error('SecurityException'))
+    expect(await read()).toBe(false)
+    expect(await saved()).toHaveLength(1)
+    expect(await read()).toBe(true)
+    expect(await saved()).toEqual([])
+  })
+
+  it('iPhone: an only weight deleted in Apple Health stays; with another one left it goes', async () => {
+    const { phone, read, readLatest } = setUp()
+    phone.weights = [weightOn('2026-12-20', 71)]
+    await read()
+    phone.weights = []
+    expect(await read()).toBe(false)
+    phone.weights = [weightOn('2026-12-05', 73)]
+    expect(await readLatest({ arePastDaysSaved: true })).toEqual({ isChanged: true, goneDays: ['2026-12-20'] })
+    expect(await saved()).toEqual([{ day: '2026-12-05', kg: 73 }])
+  })
+
+  it('reads as far back as a weight counts on iPhone, and 30 days on Android: an older saved one stays', async () => {
+    const ios = setUp()
+    await ios.read()
+    expect(ios.readWeights.mock.calls[0]![0].dateKeys[0]).toBe('2026-09-28')
+    const { phone, read, readWeights } = setUp('android')
+    await repository.settleReading({ weights: [{ day: '2026-11-27', kg: 70 }], fromDay: '2026-11-20', toDay: today, isAllowed: true }, { today, arePastDaysSaved: true, updatedAt: 't', newId: () => 'old' })
+    phone.weights = []
+    expect(await read()).toBe(false)
+    expect(readWeights.mock.calls[0]![0].dateKeys).toHaveLength(30)
+    expect(await saved()).toEqual([{ day: '2026-11-27', kg: 70 }])
+  })
+
+  it('after "Delete my health information" no weight from before it comes back', async () => {
+    const { phone, read } = setUp('android')
+    phone.weights = [weightOn('2026-12-20', 71), weightOn('2026-12-26', 70)]
+    await read()
+    const at = new Date(2026, 11, 26, 12).toISOString()
+    await eraseHealthData(db, { at, serverErasePending: false })
+    phone.floor = { canReadHealth: true, healthImportSince: at }
+    expect(await read()).toBe(false)
+    expect(await saved()).toEqual([])
+  })
+})
+
+describe('deleteWeight', () => {
+  it('the same day never comes back, and the app is told', async () => {
+    const { phone, service, read, onChanged } = setUp()
+    phone.weights = [weightOn('2026-12-20', 71)]
+    await read()
+    expect(await service.deleteWeight('2026-12-20')).toBe(true)
+    expect(await service.deleteWeight('2026-12-20')).toBe(false)
+    phone.weights = [weightOn('2026-12-20', 69)]
+    expect(await read()).toBe(false)
+    expect(onChanged).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('what it is used for', () => {
+  const person = { ...emptyAnswers, profile: { ...emptyAnswers.profile, birthYear: 1970, heightCm: 170 } }
+  const typed = (answeredOn: string, value: number) => ({ id: 'p', answerType: 'weight' as const, answeredOn, value, itemAnswers: null, updatedAt: 't' })
+  const bodyOn = (day: string, healthWeights: { day: string; kg: number }[], periodic: ReturnType<typeof typed>[] = []) => {
+    const weekly = weeklyScoringSources({ weeks: [], periodic, healthWeights }, day, 170)
+    const input = checkInScoringInputFor(person, [], { now, country: '', dateKeys: [day], setupDay: null, health: null, weekly })
+    return calculateScore(input).pillars.find(({ id }) => id === 'body')?.measured
+  }
+
+  it('gives Body for 90 days, and on a past day only from its own day on', () => {
+    const weights = [{ day: '2026-09-28', kg: 65 }]
+    expect(bodyOn('2026-12-27', weights)).toBe(true)
+    expect(bodyOn('2026-12-28', weights)).toBe(false)
+    expect(bodyOn('2026-09-27', weights)).toBe(false)
+  })
+
+  it('missed past days keep Body: the older weight goes only after they were saved', async () => {
+    const { phone, readLatest } = setUp()
+    phone.weights = [weightOn('2026-12-10', 65)]
+    await readLatest({ arePastDaysSaved: true })
+    phone.weights = [weightOn('2026-12-10', 65), weightOn('2026-12-27', 64)]
+    await readLatest({ arePastDaysSaved: false })
+    expect(bodyOn('2026-12-24', await saved())).toBe(true)
+    await readLatest({ arePastDaysSaved: true })
+    expect(bodyOn('2026-12-24', await saved())).toBe(false)
+    expect(bodyOn(today, await saved())).toBe(true)
+  })
+
+  it('the low-weight protection reads it, however old; the newest day wins, and typed wins on the same day', () => {
+    const isLow = (healthWeights: { day: string; kg: number }[], periodic: ReturnType<typeof typed>[] = [], setupDay: string | null = null, setupKg: number | null = null) =>
+      hasLowWeight({ ...person, profile: { ...person.profile, weightKg: setupKg } }, { periodic, healthWeights, setupDay, now })
+    const low = { day: '2025-01-10', kg: 48 }
+    expect(isLow([low])).toBe(true)
+    expect(isLow([low], [typed('2025-01-09', 68)])).toBe(true)
+    expect(isLow([low], [typed('2025-01-10', 68)])).toBe(false)
+    expect(isLow([low], [], '2025-01-10', 68)).toBe(false)
+    expect(isLow([low], [], '2025-01-09', 68)).toBe(true)
+    expect(isLow([low], [], null, 68)).toBe(true)
+    expect(isLow([{ day: '2025-01-10', kg: 68 }], [typed('2025-01-10', 48)], '2025-01-10', 68)).toBe(true)
+  })
+})

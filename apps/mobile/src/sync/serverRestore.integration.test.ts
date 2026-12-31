@@ -143,7 +143,7 @@ const agree = (phone: Phone, purpose: string, version: string) =>
 
 const editTables = resentTables.filter((table) => table !== 'consents')
 // Synced on the server, but no phone has them yet (architecture 5.1), so phones can't send them again.
-const tablesNoPhoneHas = ['activities', 'extras', 'health_daily']
+const tablesNoPhoneHas = ['activities', 'extras']
 /** Every row of a person in every synced table that can be edited, with the server's time. */
 const everyServerRowAndTime = async (userId: string): Promise<Record<string, Record<string, unknown>>> => {
   const rows: Record<string, Record<string, unknown>> = {}
@@ -673,6 +673,49 @@ describeIfRehearsal('the restore rehearsal: the server goes back to a backup, an
     expect(await nights(userId, b, e)).toEqual(everywhere(times))
     expect(await timesOn(c)).toEqual(times)
   })
+
+  // The weight from the health app -----------------------------------------------------------------------------------------------
+
+  // B is offline when it saves a corrected number, so it doesn't know that A deleted the day. Without the rule that a deleted
+  // day goes without its original stamp, the number is back in the left-out run with B first.
+  for (const isAFirst of [true, false]) {
+    rehearse(`a weight A deleted stays deleted when B has a corrected one waiting, a replaced one stays replaced and a typed one stays, ${isAFirst ? 'A' : 'B'} back first`, async function* () {
+      const [replaced, removed, today] = ['2026-12-10', '2026-12-11', '2026-12-12'] as const
+      const { email, userId } = await newAccount('weight')
+      const a = await openPhone('A', email)
+      const b = await openPhone('B', email)
+      const readOnB = (weights: { day: string; kg: number }[]) =>
+        b.sync.healthWeights.settleReading({ weights, fromDay: '2026-12-01', toDay: today, isAllowed: true }, { ...writeOptions(b), today, arePastDaysSaved: true })
+      const weightsOnServer = async () => {
+        const { data, error } = await step('read the server weights', admin().from('health_daily').select('day, weight_kg, weight_deleted').eq('user_id', userId).eq('deleted', false).order('day'))
+        if (error) throw new Error('Could not read the server weights')
+        return data.map((row) => ({ day: String(row.day), kg: row.weight_kg === null ? null : Number(row.weight_kg), isRemoved: row.weight_deleted === true }))
+      }
+      await readOnB([{ day: replaced, kg: 71.4 }])
+      await syncOk(b)
+      yield 'backup'
+
+      await readOnB([{ day: replaced, kg: 71.4 }, { day: removed, kg: 70.9 }])
+      await syncOk(b)
+      await syncUntil(a, async () => (await a.sync.healthWeights.load()).weights[0]?.day === removed)
+      expect(await a.sync.healthWeights.deleteWeight(removed, writeOptions(a))).toBe(true)
+      await a.sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: removed, value: 72.4, itemAnswers: null }, writeOptions(a))
+      await syncOk(a)
+      expect((await readOnB([{ day: replaced, kg: 71.4 }, { day: removed, kg: 71.9 }])).isChanged).toBe(true)
+      const before = [{ day: replaced, kg: null, isRemoved: false }, { day: removed, kg: null, isRemoved: true }]
+      expect(await weightsOnServer()).toEqual(before)
+      yield 'restore'
+
+      expect(await weightsOnServer()).toEqual(byRun<unknown>({ complete: before, leftOut: [{ day: replaced, kg: 71.4, isRemoved: false }] }))
+      await syncRounds(isAFirst ? [a, b] : [b, a])
+      expect(await weightsOnServer()).toEqual(before)
+      expect((await serverPeriodicAnswers(userId)).map((row) => ({ ...row, value: Number(row.value) }))).toEqual([{ answer_type: 'weight', answered_on: removed, value: 72.4 }])
+      for (const phone of [a, b]) {
+        expect(await phone.sync.healthWeights.load()).toEqual({ weights: [], replacedDays: [replaced], deletedDays: [removed] })
+        expect(await phone.sync.periodicAnswers.listAnswers(replaced)).toMatchObject([{ answerType: 'weight', answeredOn: removed, value: 72.4 }])
+      }
+    })
+  }
 
   // Held-back rows ---------------------------------------------------------------------------------------------------------------
 

@@ -13,6 +13,7 @@ import {
   currentFocusFor,
   editScreensFor,
   firstReviewDayFor,
+  hasSmartScaleFor,
   isQuietWeek,
   monthlyDueFor,
   monthOf,
@@ -40,6 +41,8 @@ export type ReviewSessionInput = {
   answersFor: (day: string) => CheckInAnswers | null
   mealLogFor: (day: string) => FoodDayRecord | null
   health: HealthCoverageReport | null
+  // A valid health agreement, with health information on.
+  isHealthOn: boolean
   result: ScoreResult | null
   // What Home's trend compares with (rows 7 and 8): the last weekly score, or null when there is none (row 4b).
   lastWeeklyScore: LastWeeklyScore | null
@@ -98,8 +101,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     periodic: data.periodic,
     state: data.state,
     onboardingWeightDay: answers.profile.weightKg ? onboardingDay : null,
-    // TODO(Sulaman): Health weight (smart scale) once platform-health reads it; until then everyone is asked.
-    hasSmartScale: false,
+    hasSmartScale: hasSmartScaleFor(data.healthWeights, week.reviewDay, input.isHealthOn),
   })
   const quarterly = quarterlyDueFor({
     reviewDay: week.reviewDay,

@@ -390,6 +390,7 @@ Status lines quote the user's answer and add nothing. "0" stays "Your answer: 0"
 | `waistToHeight` (3) | Waist | "Measured around your middle, level with your belly button" | "{waist} · added {date}" · hidden: "Added {date}" | "Add" (waist) |
 
 - **Never shown (F3 confirmed by Dr. Fatima, 1 Dec 2026):** BMI, the waist-to-height ratio, a band, "healthy weight", "overweight", "underweight", a target weight. With "Hide weight numbers" on, no weight or waist number appears anywhere on these screens.
+- **A weight from the health app** (28 Dec 2026): the line "From your answers" is left out while that weight is the one that counts, and a status line never says "added" for it. [Profile 6.1](profile.md#61-a-weight-from-the-health-app-order-other-places-large-text-2i-28-dec-2026).
 - Pregnancy note: not in v1 scope (scoring spec 10, "to design"); not on this screen.
 
 ### 9.9 Mood (`mood`, 6)

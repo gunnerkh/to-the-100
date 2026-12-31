@@ -1,5 +1,5 @@
 import { isPeriodicAnswerCurrent } from '@tothe100/core-scoring'
-import type { PeriodicAnswerRecord } from '@tothe100/platform-storage'
+import type { HealthWeight, PeriodicAnswerRecord } from '@tothe100/platform-storage'
 import { dateOf } from './checkInAnswers'
 import { daysBetween } from './homeState'
 import { safeLocale } from './locale'
@@ -20,19 +20,23 @@ export type MeasureEntry = {
   record: PeriodicAnswerRecord | null
   // The same weight is still held in the setup answers on this phone: a delete takes it from there too.
   isHeldFromSetup: boolean
+  // Copied from Apple Health or Health Connect: `record` is null, and it is deleted by its day.
+  isFromHealthApp: boolean
 }
 
 export type MeasureSources = {
   periodic: readonly PeriodicAnswerRecord[]
   setupWeightKg: number | null
   setupDay: string | null
+  healthWeights: readonly HealthWeight[]
 }
 
 /**
- * Newest first. The setup answers and the rows are read one after the other, so right after the one-time copy the weight
- * from setup can be in both: it is listed once, with its date.
+ * Newest first; on one day the typed ones and then the one from the health app, because the typed one counts (H4). The
+ * setup answers and the rows are read one after the other, so right after the one-time copy the weight from setup can be in
+ * both: it is listed once, with its date.
  */
-export const measureListFor = (kind: ListedMeasure, { periodic, setupWeightKg, setupDay }: MeasureSources): MeasureEntry[] => {
+export const measureListFor = (kind: ListedMeasure, { periodic, setupWeightKg, setupDay, healthWeights }: MeasureSources): MeasureEntry[] => {
   const held = kind === 'weight' ? setupWeightKg : null
   const isCopyOfHeld = ({ answeredOn, value }: PeriodicAnswerRecord) => held !== null && answeredOn === setupDay && value === held
   const rows = periodic
@@ -43,12 +47,16 @@ export const measureListFor = (kind: ListedMeasure, { periodic, setupWeightKg, s
       day: record.answeredOn,
       record,
       isHeldFromSetup: isCopyOfHeld(record),
+      isFromHealthApp: false,
     }))
-    .sort((a, b) => (b.day ?? '').localeCompare(a.day ?? ''))
-  if (held === null || rows.some(({ isHeldFromSetup }) => isHeldFromSetup)) return rows
-  const setup: MeasureEntry = { key: 'setup', value: held, day: null, record: null, isHeldFromSetup: true }
-  const firstOlder = setupDay === null ? -1 : rows.findIndex(({ day }) => day !== null && day < setupDay)
-  return firstOlder === -1 ? [...rows, setup] : [...rows.slice(0, firstOlder), setup, ...rows.slice(firstOlder)]
+  const isHeldOnly = held !== null && !rows.some(({ isHeldFromSetup }) => isHeldFromSetup)
+  const setup: MeasureEntry[] = isHeldOnly ? [{ key: 'setup', value: held, day: null, record: null, isHeldFromSetup: true, isFromHealthApp: false }] : []
+  const fromHealthApp = (kind === 'weight' ? healthWeights : []).map(
+    ({ day, kg }): MeasureEntry => ({ key: `healthApp.${day}`, value: kg, day, record: null, isHeldFromSetup: false, isFromHealthApp: true }),
+  )
+  // The sort keeps this order within a day. Without a setup day the weight from setup is the last.
+  const dayOf = ({ day }: MeasureEntry) => day ?? setupDay ?? ''
+  return [...rows, ...setup, ...fromHealthApp].sort((a, b) => dayOf(b).localeCompare(dayOf(a)))
 }
 
 /** The latest one that still counts in the score on `today`, or null. */

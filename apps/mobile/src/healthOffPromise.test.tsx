@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { createI18n } from '@tothe100/core-i18n'
 import {
   createFocusRepository,
+  createHealthWeightRepository,
   createPeriodicAnswersRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
@@ -106,6 +107,7 @@ const setUpPhone = async (): Promise<Phone> => {
     {
       weeklyAnswers: createWeeklyAnswersRepository(db),
       periodicAnswers: createPeriodicAnswersRepository(db),
+      healthWeights: createHealthWeightRepository(db),
       focus: createFocusRepository(db),
       state: createWeeklyReviewStateRepository(db),
     },

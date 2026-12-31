@@ -210,6 +210,13 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     return toWorkouts(startedFrom(records.map(toRecordedWorkout), since), range)
   }
 
+  const canReadWeights = async () => {
+    if (toSdkStatus(await getSdkStatus()) !== 'available') return false
+    await ensureInitialized()
+    const granted: readonly { accessType: string; recordType: string }[] = await getGrantedPermissions()
+    return granted.some(({ accessType, recordType }) => accessType === 'read' && recordType === healthConnectRecordTypes.weight)
+  }
+
   const readWeights = async (range: LocalDayRange) => {
     const records = await readAllRecords(healthConnectRecordTypes.weight, range.start, range.end)
     const recordings = records.map((record) => ({
@@ -246,6 +253,7 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     readSleepSegments,
     readDataSources,
     readWorkouts,
+    canReadWeights,
     readWeights,
     readProfileDetails,
     openSettings: async () => openHealthConnectSettings(),
