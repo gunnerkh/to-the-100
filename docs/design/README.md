@@ -143,15 +143,15 @@ The person taps to save health information, and the agreement stops counting bef
 | State | Text | Key |
 |---|---|---|
 | "No" | That wasn't saved, because health information is off. | `common.notSaved.healthOff` |
-| Must be asked again, or never answered | That wasn't saved. Please answer the health agreement first. | `common.notSaved.agreementNeeded` |
-| Update the app first | That wasn't saved. Please update the app first, then answer the health agreement. | `common.notSaved.updateFirst` |
+| Must be asked again, or never answered | That wasn't saved. Answer the health agreement first. | `common.notSaved.agreementNeeded` |
+| Update the app first | That wasn't saved. Update the app first, then answer the health agreement. | `common.notSaved.updateFirst` |
 
 **Where they show:** the page closes or changes as it already does for that state. Then:
 
 | After the tap | Message | Examples |
 |---|---|---|
 | **The page closes, or the row or card that was tapped goes away** | The toast, on the page the person then sees | Reading, weight, waist, one answer from Profile or Areas to add, weekly review; "Leave blood sugar out of my score" and "Count it again" on the area page |
-| **The page stays, with what was tapped still on it** | The line in place, where that page shows that a save failed ("Try again."). It takes that line's place; never both | Check-in: above "Done". Quit plan, if its page stays: a changed date, "Yes, keep my quit date" |
+| **The page stays, with what was tapped still on it** | The line in place, where that page shows that a save failed ("Try again."). It takes that line's place; never both | Check-in: above "Done", only for what is refused there (alcohol, smoke-free, the weekly question); mood, food and sleep are saved on this phone only, without a message. Quit plan, if its page stays: a changed date, "Yes, keep my quit date" |
 
 - **One message, one place.** A page that closes in this state shows only the toast, never the line first.
 - **What was tapped goes back at once** to what is saved: a switch turns back, a choice is unticked, a link stays as it was. It never looks saved. No "Reading saved." or "Changes saved.".

@@ -15,14 +15,14 @@ All three are health wording (HW). No placeholders.
 | # | When | English | AZ | Back-translation | JA | Back-translation |
 |---|---|---|---|---|---|---|
 | 1 | The answer to the agreement is "no" | That wasn't saved, because health information is off. | Yadda saxlanılmadı, çünki sağlamlıq məlumatlarınızdan istifadə söndürülüb. | It wasn't saved, because the use of your health information is turned off. | 健康情報の利用がオフになっているため、保存できませんでした。 | Because the use of health information is off, it couldn't be saved. |
-| 2 | Must be asked again, or never answered | That wasn't saved. Please answer the health agreement first. | Yadda saxlanılmadı. Əvvəlcə sağlamlıq məlumatları üzrə razılıq mətninə cavab verin. | It wasn't saved. First answer the consent text about health information. | 保存できませんでした。先に、健康情報の同意文にお答えください。 | It couldn't be saved. First, please answer the health information consent text. |
-| 3 | The app must be updated first | That wasn't saved. Please update the app first, then answer the health agreement. | Yadda saxlanılmadı. Əvvəlcə tətbiqi yeniləyin, sonra sağlamlıq məlumatları üzrə razılıq mətninə cavab verin. | It wasn't saved. First update the app, then answer the consent text about health information. | 保存できませんでした。先にアプリを更新してから、健康情報の同意文にお答えください。 | It couldn't be saved. Please update the app first, then answer the health information consent text. |
+| 2 | Must be asked again, or never answered | That wasn't saved. Answer the health agreement first. | Yadda saxlanılmadı. Əvvəlcə sağlamlıq məlumatları üzrə razılıq mətninə cavab verin. | It wasn't saved. First answer the consent text about health information. | 保存できませんでした。先に、健康情報の同意文にお答えください。 | It couldn't be saved. First, please answer the health information consent text. |
+| 3 | The app must be updated first | That wasn't saved. Update the app first, then answer the health agreement. | Yadda saxlanılmadı. Əvvəlcə tətbiqi yeniləyin, sonra sağlamlıq məlumatları üzrə razılıq mətninə cavab verin. | It wasn't saved. First update the app, then answer the consent text about health information. | 保存できませんでした。先にアプリを更新してから、健康情報の同意文にお答えください。 | It couldn't be saved. Please update the app first, then answer the health information consent text. |
 
 ## 2. Notes
 
 - **Same words as the app:** the opening is that of `common.saveError`, without "try again". Row 1 follows the sharing text for when health information is off. Row 3 follows `me.privacy.healthPausedUpdate`.
 - **"Answer", not "agree":** rows 2 and 3 leave the choice open. "No" is an answer too.
-- **"Please":** Azerbaijani leaves it out. The polite form "cavab verin" does the same, as in the rest of the app.
+- **"Please":** out of the English of rows 2 and 3 since 1 January 2027 (Dr. Fatima), as in the rest of the app. AZ and JA stay as approved: Azerbaijani never had it, and 「お答えください」 is the normal polite form in Japanese.
 - **JA 「保存できませんでした」** is literally "couldn't be saved". It is the app's usual phrase for "wasn't saved".
 - **Dr. Fatima's check, 1 January 2027: no changes.** 「保存できませんでした」 is right: it says clearly that nothing was saved, and the same or the next sentence says why or what to do. "Answer" is right in rows 2 and 3: "agree" would push people towards "yes".
 
