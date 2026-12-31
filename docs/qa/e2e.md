@@ -333,7 +333,7 @@ The same development build with `EXPO_PUBLIC_E2E_SEED=1` is needed (below). Try 
 lower", on line 2, never split; AZ "Ailə və dostlar · " then "4 bal az") and `trendWaiting` (first, or after deleting
 the app and finishing onboarding again: the seed never removes data, so after another trend seed the review day still
 has a row and `trendWaiting` stops with its error rather than show "6 lower than last week"; and on a phone-only install
-with no Health data, since Health or a server pull arriving later could give the review day a number): the waiting line is the longest status line (AZ on a Saturday or Sunday run: "İlk müqayisə bazar
+with no Health data; a server pull arriving later could still bring a row for the review day): the waiting line is the longest status line (AZ on a Saturday or Sunday run: "İlk müqayisə bazar
 ertəsi, icmaldan sonra") and the down state adds "See why" ("Səbəbinə baxın") under the card. Record the result in the PR (PR checklist, "Large text").
 
 The code is `apps/mobile/src/debugSeed.ts` and `src/app/debug/seed-home.tsx`. Onboarding must be finished first

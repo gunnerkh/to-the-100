@@ -153,6 +153,7 @@ describe('the first full download marks no past day', () => {
     expect(await rowOf(yesterday)).toEqual(before)
     // Tried again after a second.
     await settle(80)
+    expect(await rowOf(yesterday)).not.toEqual(before)
     expect(await areasOf(yesterday)).toContain('purpose')
   })
 
