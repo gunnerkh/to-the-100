@@ -1,5 +1,5 @@
 import { healthErasedError, isHealthErasedSince } from './healthErase'
-import { queueProfileWrite } from './profileRepository'
+import { writeProfile } from './profileRepository'
 import type { SqlDatabase } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
 
@@ -41,8 +41,7 @@ export const createWeeklyReviewStateRepository = (db: SqlDatabase, { onRecordCha
       db.transaction(async (transaction) => {
         const profile = await transaction.getFirst<{ id: string }>('SELECT id FROM profile WHERE deleted = 0 LIMIT 1')
         if (profile) {
-          await transaction.run('UPDATE profile SET typical_day = ?, updated_at = ? WHERE id = ?', [typicalDay, updatedAt, profile.id])
-          await queueProfileWrite(transaction, profile.id, { typicalDay }, onRecordChanged)
+          await writeProfile(transaction, profile.id, { typicalDay }, { updatedAt, onRecordChanged })
           return
         }
         await transaction.run(
