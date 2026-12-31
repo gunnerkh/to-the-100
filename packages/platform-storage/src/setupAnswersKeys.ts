@@ -9,7 +9,7 @@ export type SetupQuestionId = (typeof setupQuestions)[number]
 
 export type DrinkingSetupQuestionId = (typeof drinkingSetupQuestions)[number]
 
-/** The answers the `setup_answers` table takes (migrations 20 and 24), the same as platform-sync's `setupAnswerChoices`. */
+/** The answers the `setup_answers` table takes (migrations 20 and 26), the same as platform-sync's `setupAnswerChoices`. */
 export const setupAnswerValues: Readonly<Record<SetupQuestionId, readonly string[]>> = {
   alcohol: ['noOrRarely', 'yes'],
   main_focus: ['energy', 'sleep', 'stress', 'fitness', 'eating', 'quitSmoking', 'drinkLess', 'notSure'],

@@ -227,6 +227,16 @@ describe('the three alcohol questions', () => {
     })
   })
 
+  // Another phone's late answers can be saved here under "No or rarely", where no page shows them.
+  it.each<[boolean, SetupChoiceChanges]>([
+    [true, { alcohol: 'yes', ...allDeleted }],
+    [false, { alcohol: 'yes' }],
+  ])('"Yes" after a saved "No or rarely" deletes what is left of the three, only once setup is done (%s)', async (completed, expected) => {
+    const app = await setUp({ answers: { alcohol: 'noOrRarely' }, rows: { alcohol: 'noOrRarely', ...threeRows }, completed })
+    await app.tap(sayYes)
+    expect(app.sent).toEqual([expected])
+  })
+
   describe('Skip in setup never deletes the account answer', () => {
     it.each(['alcohol', 'alcoholDays', 'alcoholUsual', 'alcoholMost'] as const)('on %s', async (step) => {
       const app = await setUp({ ...drinker, completed: false })

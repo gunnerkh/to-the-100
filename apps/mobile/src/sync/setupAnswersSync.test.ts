@@ -8,7 +8,8 @@ import { setupAnswerChoices, type RpcCaller } from '@tothe100/platform-sync'
 import { checkInHistoryFor, checkInScoringInputFor } from '../checkInScore'
 import { hasLowWeight } from '../setupAnswers'
 import { emptyAnswers, emptyBaseline, emptyDrinking, emptyProfile, type DrinkingAnswers, type OnboardingAnswers } from '../onboardingAnswers'
-import { createOnboardingStore } from '../onboardingStore'
+import { setAlcohol } from '../onboardingFlow'
+import { changedSetupChoices, createOnboardingStore } from '../onboardingStore'
 import { toPeriodicAnswerInput } from '../weeklyReviewScore'
 import { createAppSync, onAnyTableChanged, setupAnswersSyncTables, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -336,7 +337,7 @@ describe('the three alcohol questions', () => {
   }
 
   it.each([true, false])('"Yes" saved before the update to migration 26 is still there after it, and the three are open (copied before: %s)', async (wasCopied) => {
-    const db = await openTestDatabase(migrations.slice(0, 23))
+    const db = await openTestDatabase(migrations.filter(({ version }) => version < 26))
     const { drinking: _notYetAsked, ...older } = { ...emptyAnswers, alcohol: 'yes', mainFocus: 'sleep' }
     // As the app before the update left them: rows and an empty setup state after the copy, else only the setup state.
     const held = wasCopied ? { ...older, alcohol: null, mainFocus: null } : older
@@ -351,6 +352,35 @@ describe('the three alcohol questions', () => {
     expect((await phone.store.load()).answers).toMatchObject(expected)
     await syncAll(phone, phone)
     expect((await phone.store.load()).answers).toMatchObject(expected)
+  })
+
+  it('the full download after migration 26 keeps a new answer that still waits, and one only a newer app knows', async () => {
+    const db = await openTestDatabase(migrations.filter(({ version }) => version < 26))
+    await finishSetup(db, {})
+    await db.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('gone', 'alcohol', 'yes', 't'), ('waiting', 'main_focus', 'sleep', 't')")
+    await db.run("INSERT INTO sync_state (key, value) VALUES (?, '1'), ('cursor.setup_answers', 'old')", [setupAnswersCopiedKey])
+    await runMigrations(db, migrations)
+
+    // The account no longer has the alcohol row. It refuses what is sent, so the new answer still waits when the download ends.
+    const account = fakeAccount({ setup_answers: [setupRow('alcohol_days', 'everyDay')] })
+    const sent: unknown[] = []
+    const rpc: RpcCaller = async (fn, args) => {
+      if (fn !== 'sync_push' || args.p_table !== 'setup_answers') return account.rpc(fn, args)
+      const records = (args.p_records as unknown as { record: Row }[]).map(({ record }) => record)
+      sent.push(...records.map(({ id, deleted }) => ({ id, deleted })))
+      return { data: { accepted: [], rejected: records.map(({ id }) => ({ id, reason: 'invalid' })) }, error: null }
+    }
+    const phone = await openPhone({ ...account, rpc }, { db })
+    await phone.sync.outbox.enqueue('setup_answers', { id: 'waiting', updatedAt: 't', deleted: false, deviceId: null }, 'insert')
+    await syncAll(phone)
+
+    // Without the alcohol row: the download was a complete one, and it is over.
+    expect(await liveOnPhone(phone)).toEqual({ main_focus: 'sleep' })
+    expect(await db.getFirst("SELECT 1 FROM sync_state WHERE key = 'fullPull.setup_answers'")).toBeNull()
+    expect([...(await phone.sync.outbox.pendingIds('setup_answers', 'insert'))]).toEqual(['waiting'])
+    expect(await db.getFirst('SELECT 1 AS found FROM sync_state WHERE key = ?', [setupAnswerUnknownKey('alcohol_days')])).not.toBeNull()
+    expect(liveInAccount(account)).toEqual([['alcohol_days', 'everyDay']])
+    expect(sent).toEqual([{ id: 'waiting', deleted: false }])
   })
 
   it('answers from setup go up with the copy and reach a new phone; Clear there reaches the first one', async () => {
@@ -419,6 +449,32 @@ describe('the three alcohol questions', () => {
       expect(await phone.sync.outbox.size()).toBe(0)
     }
     expect(liveInAccount(account)).toEqual([['alcohol', 'noOrRarely']])
+  })
+
+  it('"Yes" again before the clean-up could run: the late answers of the other phone do not come back', async () => {
+    const account = fakeAccount()
+    const first = await openPhone(account)
+    await finishSetup(first.db, { alcohol: 'yes' })
+    const second = await openPhone(account)
+    await finishSetup(second.db, {})
+    await syncAll(first, first, second)
+    await save(second, { alcohol_days: '6', alcohol_usual: '2', alcohol_most: '4to5' }, { drinking: three })
+    await sayNo(first)
+    await syncAll(first)
+    // The pulls hold rows back: the late answers are saved on the first phone too, and not cleaned up yet.
+    account.heldBack.push('setup_answers')
+    await syncAll(second, first)
+    expect(await liveOnPhone(first)).toEqual({ alcohol: 'noOrRarely', alcohol_days: '6', alcohol_usual: '2', alcohol_most: '4to5' })
+    const { answers } = await first.store.load()
+    expect(answers.drinking).toEqual(emptyDrinking)
+
+    const drinks = setAlcohol(answers, 'yes')
+    await first.store.save({ answers: drinks, currentStep: 'save', completed: true }, { setupChoices: changedSetupChoices(answers, drinks, true) })
+    expect(await drinkingOn(first)).toEqual(emptyDrinking)
+    account.heldBack.length = 0
+    await syncAll(first, second, first)
+    for (const phone of [first, second]) expect(await liveOnPhone(phone)).toEqual({ alcohol: 'yes' })
+    expect(liveInAccount(account)).toEqual([['alcohol', 'yes']])
   })
 
   it('the clean-up runs after the copy: a "Yes" from this phone\'s setup keeps the account\'s answers', async () => {

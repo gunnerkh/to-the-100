@@ -215,7 +215,7 @@ Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 1
 | `focus` | Week, pillar, action, counts from (mid-week change), dismissed pillars; progress days is deprecated (5.3.6) |
 | `focus_days` | One row per counted focus day: week, day, action, source (tap or automatic), marked on (5.3.6) |
 | `score_snapshots` | Day, score, measured count, config version, per-pillar fractions. Built: phone migration 16; written by the phone after each recalculation since RF-23 PR C (#420), see section 6 |
-| `setup_answers` | One row per setup question (alcohol, main focus and the three alcohol questions of 2f) with the chosen answer; no row means not answered. Phone migration 20 (RF-210), the three questions 24; filled once from `onboarding_state`. Health data ([design](rf210-answers-sync.md#the-three-alcohol-questions-2f)) |
+| `setup_answers` | One row per setup question (alcohol, main focus and the three alcohol questions of 2f) with the chosen answer; no row means not answered. Phone migration 20 (RF-210), the three questions 26; filled once from `onboarding_state`. Health data ([design](rf210-answers-sync.md#the-three-alcohol-questions-2f)) |
 | `review_days` | Phone migration 20 (RF-210). One row per change of the weekly review day: from day, day. A setting: kept by the health delete |
 | `events` | **Planned (no phone table).** Pseudonymous product events (neutral names) |
 | `onboarding_state` | One row: current step, answers so far, completed at. Local only. The alcohol answer, main focus, weight and close people leave it with their one-time copy (RF-210) |

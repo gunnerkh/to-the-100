@@ -20,6 +20,8 @@ export type AnswerButtonProps = {
   // Chips sit side by side and wrap; answer buttons fill the width. `compact`: a chip with less room at the sides, for a
   // row that must fit on one line. `cell`: one place of an `AnswerGrid`, as high as the others in its row.
   layout?: 'fill' | 'chip' | 'compact' | 'cell'
+  // False for a button that is only measured, so a keyboard on Android can't reach it.
+  isFocusable?: boolean
   testID?: string
   // Lets a screen move screen-reader focus back to this answer.
   ref?: Ref<ViewInstance>
@@ -36,6 +38,7 @@ export const AnswerButton = ({
   accessibilityLabel,
   accessibilityLanguage,
   layout = 'fill',
+  isFocusable = true,
   testID,
   ref,
 }: AnswerButtonProps) => {
@@ -51,6 +54,7 @@ export const AnswerButton = ({
       accessibilityState={kind === 'radio' ? { selected: isSelected } : { selected: isSelected, checked: isSelected }}
       testID={testID}
       onPress={onPress}
+      focusable={isFocusable}
       style={({ pressed }) => [
         styles.button,
         layout === 'fill' || layout === 'cell' ? styles.fill : styles.chip,

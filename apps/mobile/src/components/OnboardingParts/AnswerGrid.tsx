@@ -82,7 +82,7 @@ export const AnswerGrid = <Value extends string>({ accessibilityLabel, options, 
               }}
               testID={`${testID}.measured.${index}`}
             >
-              <AnswerButton label={word} isSelected={false} onPress={() => undefined} layout="cell" />
+              <AnswerButton label={word} isSelected={false} onPress={() => undefined} layout="cell" isFocusable={false} />
             </View>
           ))}
         </View>

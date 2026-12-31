@@ -170,17 +170,20 @@ export const withSetupChoices = (answers: OnboardingAnswers, synced: SyncedSetup
 }
 
 // "No or rarely" removes all three. "Clear" removes one, and is only there after setup: in setup an answer goes empty with
-// Skip, which never deletes the account's.
+// Skip, which never deletes the account's. After setup, "Yes" after "No or rarely" also removes the unanswered ones: another
+// phone's late answers may be saved here and not cleaned up yet (appSync.ts), and they would count again.
 const changedDrinking = (before: OnboardingAnswers, after: OnboardingAnswers, completed: boolean): GivenChoices => {
   if (after.alcohol === 'noOrRarely') {
     const isNew = before.alcohol !== 'noOrRarely'
     return isNew ? Object.fromEntries(drinkingRowEntries.map(([, row]) => [row, null])) : {}
   }
   if (after.alcohol !== 'yes') return {}
+  const startsAgain = completed && before.alcohol === 'noOrRarely'
   return Object.fromEntries(
     drinkingRowEntries.flatMap(([question, row]) => {
       const answer = after.drinking[question]
-      return answer === before.drinking[question] || (answer === null && !completed) ? [] : [[row, answer]]
+      const isChanged = answer !== before.drinking[question] && (answer !== null || completed)
+      return isChanged || (startsAgain && answer === null) ? [[row, answer]] : []
     }),
   )
 }

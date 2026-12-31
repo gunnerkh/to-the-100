@@ -216,6 +216,8 @@ describe('the answers side by side', () => {
     await page('most')
     const answers = 'onboarding.alcohol.most.answers'
     await layout(answers, 328)
+    // Only measured: a keyboard on Android can't reach it.
+    expect(within(screen.getByTestId(`${answers}.measured.0`, { includeHiddenElements: true })).getByRole('radio', { includeHiddenElements: true })).toHaveProp('focusable', false)
     await layout(`${answers}.measured.0`, 160)
     expect(rows('most')).toEqual([['none', 'upTo1'], ['2', '3'], ['4to5', '6plus'], ['notSure']])
     await layout(`${answers}.measured.1`, 161)

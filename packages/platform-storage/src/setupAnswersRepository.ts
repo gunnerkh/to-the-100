@@ -17,7 +17,7 @@ import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 /**
  * The setup answers that go to the account (RF-210, docs/architecture/rf210-answers-sync.md section 3; migrations 20 and
- * 24). `setup_answers` holds the alcohol answer, the main focus and our three alcohol questions, one live row per question;
+ * 26). `setup_answers` holds the alcohol answer, the main focus and our three alcohol questions, one live row per question;
  * a question without a row isn't answered. The weight and close people
  * from setup become `periodic_answers`, dated the day setup finished.
  *
