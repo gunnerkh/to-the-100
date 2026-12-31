@@ -15,7 +15,7 @@ import {
 import type { CheckInRecord, TobaccoInput, TobaccoRowStatus } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { quitPlanMaxDaysAhead } from './consts'
-import { safeLocale } from './locale'
+import { dateFormat } from './locale'
 import type { TobaccoAnswers, TobaccoStatus } from './onboardingAnswers'
 
 // The quit plan (docs/design/quit-plan.md; architecture 6.3). Display and storage rules only: every score comes from
@@ -177,4 +177,4 @@ export const freeDaysCount = (records: readonly CheckInRecord[], quitDate: strin
  * phone's region): "Wednesday 2 December" on a GB phone, "Wednesday, December 2" on a US one.
  */
 export const quitDateLabel = (day: string, locale: string): string =>
-  new Intl.DateTimeFormat(safeLocale(locale), { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
+  dateFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))

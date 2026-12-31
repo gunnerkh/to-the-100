@@ -1554,10 +1554,10 @@ describe('what the other account reaches through stores opened before it signed 
       },
     ],
     [
-      'the count of empty Health loads',
+      'the score of a day that has no number any more',
       async () => {
         const store = await app.services.openAppCheckInStore()
-        return async () => store.scoreSnapshots?.noteHealthEmptyLoad(dayKey)
+        return async () => store.scoreSnapshots?.remove(dayKey, [])
       },
     ],
   ])('%s is refused and nothing is stored', async (_name, open) => {

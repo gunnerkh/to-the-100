@@ -7,6 +7,7 @@ import { focusSlotFor } from '../focusDays'
 import { onboardingCheckInDay } from '../onboardingCheckIn'
 import { canCalculateScore } from '../onboardingFlow'
 import { emptyLocalState, isOnboardingFocusDue, onboardingStrengthWeekStart, weekChangeFor, withItemAnswer, type ItemAnswer, type ReviewLocalState } from '../weeklyReview'
+import { weekCountsFrom } from '../scoreSnapshots'
 import type { HealthEraseGuard, WeeklyReviewSnapshot, WeeklyReviewStore } from '../weeklyReviewStore'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
@@ -32,8 +33,11 @@ export type WeeklyReviewContextValue = {
   savePeriodic: (answer: PeriodicAnswer, typedAtEraseCount?: number) => Promise<boolean>
   // Deletes one weight or waist here and in the account, and reads the answers again. False: it is still there.
   deletePeriodic: (answer: PeriodicAnswerRecord) => Promise<boolean>
-  // Reads the stored answers again, after a change made outside this hook.
-  reload: () => Promise<void>
+  // The first days the answers given on this phone count on, since the last call: they are followed also while the first
+  // full download runs, unlike what it brings. Left out: not told apart (tests).
+  takeAnsweredFrom?: () => readonly string[]
+  // Reads the stored answers again, after a change made outside this hook. False: they could not be read.
+  reload: () => Promise<boolean>
   // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one.
   answerItem: (answer: ItemAnswer) => void
   saveFocus: (focus: FocusInput) => Promise<void>
@@ -50,7 +54,7 @@ export type WeeklyReviewContextValue = {
   retry: () => void
 }
 
-export const emptySnapshot: WeeklyReviewSnapshot = { weeks: [], periodic: [], healthWeights: [], replacedHealthWeightDays: [], deletedHealthWeightDays: [], focus: [], state: emptyLocalState, typicalDay: null }
+export const emptySnapshot: WeeklyReviewSnapshot = { weeks: [], periodic: [], healthWeights: [], replacedHealthWeightDays: [], deletedHealthWeightDays: [], scoreChanges: [], focus: [], state: emptyLocalState, typicalDay: null }
 
 // Null outside WeeklyReviewProvider, so the check-in works (and scores without weekly answers) on its own in tests.
 export const WeeklyReviewContext = createContext<WeeklyReviewContextValue | null>(null)
@@ -225,9 +229,17 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
 
   const nowIso = useCallback(() => services.now().toISOString(), [services])
 
+  const answeredFrom = useRef<readonly string[]>([])
+  const takeAnsweredFrom = useCallback(() => {
+    const days = answeredFrom.current
+    answeredFrom.current = []
+    return days
+  }, [])
+
   const answerWeek = useCallback(
     (weekStart: string, change: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
       const now = nowIso()
+      if (weekChangeFor(dataRef.current.weeks, weekStart, change)) answeredFrom.current = [...answeredFrom.current, weekCountsFrom(weekStart)]
       return commit({
         apply: (current) => {
           const saved = weekChangeFor(current.weeks, weekStart, change)
@@ -243,12 +255,13 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         () => false,
       )
     },
-    [commit, nowIso],
+    [commit, dataRef, nowIso],
   )
 
   const savePeriodic = useCallback(
     (answer: PeriodicAnswer, typedAtEraseCount?: number) => {
       const now = nowIso()
+      answeredFrom.current = [...answeredFrom.current, answer.answeredOn]
       return commit({
         apply: (current) => ({ ...current, periodic: mergePeriodic(current.periodic, answer, now) }),
         save: (store, _before, guard) => store.savePeriodic(answer, guard),
@@ -276,6 +289,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   const answerItem = useCallback(
     (answer: ItemAnswer) => {
       const now = nowIso()
+      answeredFrom.current = [...answeredFrom.current, answer.today]
       void commit({
         apply: (current) => {
           const { state, completed } = withItemAnswer(current.state, answer)
@@ -364,7 +378,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   }, [retryReviewDays])
 
   return useMemo(
-    () => ({ status: shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, deletePeriodic, reload, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry }),
-    [shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, deletePeriodic, reload, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry],
+    () => ({ status: shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, deletePeriodic, takeAnsweredFrom, reload, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry }),
+    [shownStatus, data, saveError, saveErrorNotice, answerWeek, savePeriodic, deletePeriodic, takeAnsweredFrom, reload, answerItem, saveFocus, eraseCountNow, saveWeek, updateState, setTypicalDay, retry],
   )
 }

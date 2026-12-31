@@ -143,7 +143,9 @@ describe('seed link guard', () => {
       save: snapshotSave,
       rowFor: jest.fn(),
       latestRow: jest.fn(async () => null),
-      storedDays: jest.fn(),
+      saveShown: jest.fn(),
+      remove: jest.fn(),
+      isOwnRow: jest.fn(),
       scoresBetween: jest.fn(),
       requestFirstPull: jest.fn(),
       earliestDay: jest.fn(),
@@ -151,10 +153,12 @@ describe('seed link guard', () => {
       hasFinishedFirstPull: jest.fn(),
       onFirstPullFinished: jest.fn(),
       pastDaysFloor: jest.fn(),
-      noteHealthEmptyLoad: jest.fn(),
-      clearHealthEmptyLoads: jest.fn(),
       noteAnswers: jest.fn(),
-      noteShownNumber: jest.fn(),
+      keepStoredChanges: jest.fn(),
+      clearedNights: jest.fn(),
+      clearChanges: jest.fn(),
+      isBehindSetupCopy: jest.fn(),
+      isWeightDeletionWaiting: jest.fn(),
     }
     const answersBefore = repository.state?.answers
     const completedBefore = repository.state?.completedAt

@@ -81,7 +81,7 @@ From the code and specs, not run by me. Updated on 27 December for step 1. "Outs
 Founder, 27 December: "start step 2 after the lawyer files are ready".
 
 **The order (Hirao, 27 December):**
-- **Readings:** 2h as soon as 2g is merged, then 2c, then 2d. 2c comes straight after 2h: otherwise a mistyped reading counts and can't be corrected. 2d also needs 2b.
+- **Readings:** 2h as soon as 2g is merged, then 2c, then 2d. 2c comes straight after 2h: otherwise a mistyped reading counts and can't be corrected. ~~2d also needs 2b.~~ (31 December: only the screen for a blood pressure from the health app needs 2b, see "2d and 2b, the split".)
 - **Active minutes and strength:** after 2h.
 - **Phone database, one at a time:** the restore fix (22), 2i, 2b, 2f. The restore fix is likely merged on Mon 28 December, and 2i waits for it.
 - **Sulaman's screens:** Connected data (2e) first, then the alcohol questions (2f).
@@ -104,7 +104,7 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 | 2j, new | **Android: the page "How Hale uses your health data",** which Health Connect opens from its own screens ([spec](../design/permissions.md#33-health-connect-rationale-screen-how-hale-uses-your-health-data)). First version: only the "Health Connect data" section of the privacy policy | Hirao (2.5 days, with a 0.5-day trial first); Sulaman reviews; Malik tests (0.5) | Your yes to an Android emulator or phone for the trial, and your yes to the pictures: **both still open.** Details below |
 | 2b | **Reader approved. Server part written, its tests wait for Docker (27 Dec).** Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. The storage rule (RF-39) is written and accepted (below) |
 | 2c | **Pull request 596 (27 Dec).** All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready. Pictures: **approved on 27 Dec** (decision 99) |
-| 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2b, 2c. Your yes to its pictures: not recorded yet |
+| 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2c; 2b for the imported screen. Pictures approved 31 Dec (decision 101) |
 | 2e | **Built, in its last review (27 Dec).** Connected data; "Check settings" comes back | Sulaman | 2a. Pictures: **approved on 27 Dec** (decision 98). Spec ready. Doesn't wait for the score history fix (below) |
 | 2f | **Server part written, its tests wait for Docker (27 Dec).** Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information". Needs a server migration, even if it reuses `setup_answers`: that table accepts only the alcohol answer and the main focus | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Pictures: **approved on 27 Dec** (decision 98). Dr. Fatima's English is signed for team builds. Screens: after 2e |
 
@@ -136,6 +136,23 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 - **2e doesn't wait for the score history fix (Dr. Fatima, 27 December).** The old text promised that past scores stay when an item is turned off. Today, scores from up to 7 days back can still change. The new signed text says so: "What's already saved stays, but your recent scores may change." The old sentence can't be in any build before the fix is merged ([Connected data](../design/connected-data.md), [rulings, section 1](../compliance/rulings-2026-12-27.md)).
 - **Shared files:** `apps/mobile/src/scoreSnapshots.ts`, `apps/mobile/src/hooks/useCheckIn.ts`, `packages/platform-storage/src/scoreSnapshotRepository.ts` and scoring spec section 8. Whoever needs to change one of these tells the other side first.
 - **We tell that session when 2i is merged.** Its RF-223 test deletes the only weight, and 2i changes where a weight can come from.
+
+**2d and 2b, the split (Hirao, 31 December; decision 101).** Each row is one pull request.
+
+| Part | Contains | Who | Needs |
+|---|---|---|---|
+| A | Our own calendar for any date | Hirao builds, Sulaman and Halimat review | Nothing |
+| B | Leave blood sugar out: switch, link, line in the list. No new score version, no database change | Sulaman | A |
+| C1 | Blood pressure: server part | Gunduz | Nothing |
+| C2 | Blood pressure: readers in both health adapters, asks for no permission | Gunduz | Nothing |
+| C3 | Score rule: a reading without an answer is skipped | Gunduz | #606 |
+| D1 | Blood pressure: phone storage, sync, export, deletion | Gunduz | #606, C1 live, C2, C3, free phone database slot |
+| D2 | Blood pressure: the imported reading in the list and its page | Sulaman | A, B, D1 |
+| E | Switch on: permission, policy lines, release check | Sulaman, Dr. Fatima | The physician's and counsel's signatures |
+
+- **Off for everyone until E:** the app doesn't ask the phone for blood pressure, so no reading can come in. B stays in team builds until the physician has signed it.
+- **The new line above the list** comes with D2 and shows when blood pressure is switched on or the list has a reading from a health app. A test in E refuses the switch without the line in all three languages ([ruling 6, point 5](../compliance/rulings-2026-12-27.md)).
+- **D1 must also test** (after #606): an unanswered reading that arrives, is replaced or is deleted marks no past day; one answered on another phone counts from the day of the answer.
 
 **2b, the storage rule (RF-39, HC4), accepted by Dr. Fatima on 27 December.** Blood pressure numbers from the health app stay on the phone that read them. The account gets only the time, the person's answer about the doctor's target, and the source; the server refuses the numbers. The full rule is in [architecture 5.3.7](../architecture/architecture.md), her conditions in [the rulings, sections 6 and 8](../compliance/rulings-2026-12-27.md).
 - **Trade-off:** another phone, or a new one, can show an older reading without its numbers. If the first phone is lost, they are gone.

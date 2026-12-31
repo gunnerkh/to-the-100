@@ -2434,6 +2434,13 @@ export const ja: TranslationResource = {
     nextField: '次の項目',
     when: {
       value: '{when}・変更',
+      otherDay: '別の日',
+      // The calendar (2d). The three A11y texts are read aloud only.
+      year: '年',
+      month: '月',
+      previousMonthA11y: '前の月',
+      nextMonthA11y: '次の月',
+      chooseMonthA11y: '{month}。年と月を選ぶ',
     },
     // Read aloud only (batch 13 rows 40-44). mmHg is read 「水銀柱ミリメートル」, as in JIS; the reviewer may prefer
     // the clinic reading 「ミリエイチジー」.

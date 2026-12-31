@@ -1,5 +1,5 @@
 import { dayStartTimeLabel } from './checkInAnswers'
-import { clockTimeFormat, localeFor, safeLocale } from './locale'
+import { clockTimeFormat, dateFormat, localeFor, safeLocale } from './locale'
 import { quitDateLabel } from './quitPlan'
 
 // RF-108: clock times and dates follow the phone's region as well as the language.
@@ -29,5 +29,24 @@ describe('locale', () => {
   it('the quit date survives a tag Intl rejects instead of throwing', () => {
     expect(quitDateLabel('2026-12-01', 'en-GB')).toBe('Tuesday 1 December')
     expect(quitDateLabel('2026-12-01', 'en_GB!')).toBe('Tuesday, December 1')
+  })
+
+  // Hermes on iPhone ignores the option `calendar: 'gregory'`, so the tag must carry it.
+  it.each(['TH', 'IR', 'SA', 'AF', 'JP', 'GB'])('names the Gregorian calendar in the tag for region %s', (region) => {
+    // Node knows no en-TH and answers "en", but keeps the calendar of the tag. With the option alone it would not be there.
+    expect(dateFormat(localeFor('en', region), { year: 'numeric' }).resolvedOptions().locale).toMatch(/-u-ca-gregory$/)
+  })
+
+  it.each(['TH', 'IR', 'SA'])('writes this year and month, in digits like the calendar grid, for region %s', (region) => {
+    const words = dateFormat(localeFor('en', region), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(2026, 11, 31))
+    expect(words).toMatch(/^(31 December|December 31,) 2026$/)
+  })
+
+  it.each(['en-TH-u-ca-buddhist', 'ja-JP-u-ca-japanese', 'en-TH-u-nu-thai'])('replaces what the tag %s already names', (tag) => {
+    expect(dateFormat(tag, { year: 'numeric' }).resolvedOptions()).toMatchObject({ calendar: 'gregory', numberingSystem: 'latn' })
+  })
+
+  it('still names the calendar for a tag Intl rejects', () => {
+    expect(dateFormat('en_GB!', { year: 'numeric' }).resolvedOptions()).toMatchObject({ locale: 'en-u-ca-gregory', calendar: 'gregory' })
   })
 })

@@ -461,6 +461,10 @@ describe('Progress, past weeks', () => {
         await gate
         return real.save(...input)
       },
+      saveShown: async (...input) => {
+        await gate
+        return real.saveShown(...input)
+      },
     }
     const holdSaves = () => {
       let release = () => undefined as void
