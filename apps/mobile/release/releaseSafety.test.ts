@@ -439,10 +439,10 @@ describe('dev clock (reviewDay seed)', () => {
     expect(read(join(srcRoot, 'app', '_layout.tsx'))).toContain('withAppDevClock(createAppOnboardingServices())')
   })
 
-  it('only the seed links move the clock or the onboarding day, or write the seed profile', () => {
+  it('only the seed links move the clock or the onboarding day, or write the seed profile, weights and readings', () => {
     const users = shippedSources
       .filter((path) => !path.endsWith('debugSeedServices.ts'))
-      .filter((path) => /\b(appDevClock|moveAppOnboardingFinish|saveAppSeedHealthWeights|saveAppSeedProfile)\b/.test(read(path)))
+      .filter((path) => /\b(appDevClock|moveAppOnboardingFinish|saveAppSeedHealthWeights|saveAppSeedProfile|saveAppSeedReadings)\b/.test(read(path)))
       .map(shortPath)
     expect(users.sort()).toEqual([join('src', 'app', 'debug', 'seed-home.tsx'), join('src', 'app', 'debug', 'seed-quit-plan.tsx')])
     const movers = shippedSources.filter((path) => /\.setOffsetMs\(/.test(read(path))).map(shortPath)

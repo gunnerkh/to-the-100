@@ -6,6 +6,7 @@ import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-
 import type { FocusRef } from '../../accessibilityFocus'
 import { currentReadingFor, type HealthNumberId } from '../../areaDetail'
 import { largeTextFontScale, spacing } from '../../consts'
+import { spokenLines } from '../../spokenLines'
 import { useImportedText, useReadingText, type ReadingText } from '../HealthNumbers/hooks'
 import { AppText, TextLink } from '../OnboardingParts'
 import type { OpenAreaLink } from './types'
@@ -33,8 +34,6 @@ export type ReadingRowProps = {
 type Line = string | null
 
 const targetAnswerKeys = { yes: 'common.yes', no: 'common.no', notSure: 'common.notSure' } as const
-
-const spoken = (lines: readonly (Line | undefined)[]) => lines.filter(Boolean).join('. ')
 
 const Lines = ({ lines }: { lines: readonly Line[] }) => lines.map((line) => (line ? <AppText key={line} variant="quiet">{line}</AppText> : null))
 
@@ -97,7 +96,7 @@ export const ReadingRow = ({ record, answered, unanswered, unansweredRecord, par
   const isLinkBeside = !reading && !waiting
   return (
     <View style={isLinkBeside ? styles.notAdded : null}>
-      <View ref={rowRef} accessible accessibilityLabel={spoken([name, spokenValue, ...lines])} testID={`area.detail.reading.${id}`} style={[styles.row, isLinkBeside && styles.besideLink]}>
+      <View ref={rowRef} accessible accessibilityLabel={spokenLines([name, spokenValue, ...lines])} testID={`area.detail.reading.${id}`} style={[styles.row, isLinkBeside && styles.besideLink]}>
         <AppText variant="strong">{name}</AppText>
         {value ? <AppText variant="quiet">{value.shown}</AppText> : null}
         <Lines lines={lines} />
@@ -106,7 +105,7 @@ export const ReadingRow = ({ record, answered, unanswered, unansweredRecord, par
         <>
           <TextLink ref={targetRef} isFlush isRoomy={isLarge} label={targetLine} onPress={() => openReading(answered.id, [targetRef, rowRef])} testID={`area.detail.reading.${id}.target`} />
           {afterTarget.some(Boolean) ? (
-            <View accessible accessibilityLabel={spoken(afterTarget)} style={styles.afterTarget}>
+            <View accessible accessibilityLabel={spokenLines(afterTarget)} style={styles.afterTarget}>
               <Lines lines={afterTarget} />
             </View>
           ) : null}
@@ -114,7 +113,7 @@ export const ReadingRow = ({ record, answered, unanswered, unansweredRecord, par
       ) : null}
       {waiting && waitingLines ? (
         <View style={reading || savedLine ? styles.second : null}>
-          <View ref={unansweredRef} accessible accessibilityLabel={spoken([waitingValue?.spoken, waitingFirst, ...waitingTexts])} testID={`area.detail.reading.${id}.unanswered`} style={styles.unanswered}>
+          <View ref={unansweredRef} accessible accessibilityLabel={spokenLines([waitingValue?.spoken, waitingFirst, ...waitingTexts])} testID={`area.detail.reading.${id}.unanswered`} style={styles.unanswered}>
             {waitingValue ? <AppText variant="quiet">{waitingValue.shown}</AppText> : null}
             <Lines lines={[waitingFirst, ...waitingTexts]} />
           </View>

@@ -139,6 +139,8 @@ describe('seed link guard', () => {
     ['bloodPressureImported', false, '1'],
     ['bloodPressureImported', true, undefined],
     ['bloodPressureElsewhere', false, '1'],
+    ['bloodPressureHighToday', false, '1'],
+    ['bloodPressureHighToday', true, undefined],
   ])('%s with __DEV__ %s and EXPO_PUBLIC_E2E_SEED %p only goes Home and writes nothing', async (scenario, isDev, flag) => {
     setBuild(isDev, flag)
     mockScenario = scenario
@@ -630,6 +632,8 @@ describe('blood pressure scenarios', () => {
     await seed('bloodPressureAfterTyped')
     expect(await imported()).toEqual([['27/12/2026, 08:40', 131, null]])
     expect(await typed()).toHaveLength(2)
+    await seed('bloodPressureHighToday')
+    expect(await imported()).toEqual([['27/12/2026, 08:40', 190, null]])
     await seed('bloodPressureFirst')
     expect(await imported()).toEqual([['27/12/2026, 08:40', 131, null]])
     expect(await typed()).toEqual([['2026-10-01', 120]])
@@ -637,7 +641,7 @@ describe('blood pressure scenarios', () => {
 
   it('no other scenario writes readings', () => {
     const names = Object.keys(seedScenarios) as SeedScenarioName[]
-    expect(names.filter((name) => seedReadingsFor(name, '2026-12-27').length > 0)).toEqual(['bloodPressureImported', 'bloodPressureAfterTyped', 'bloodPressureElsewhere', 'bloodPressureFirst'])
+    expect(names.filter((name) => seedReadingsFor(name, '2026-12-27').length > 0)).toEqual(['bloodPressureImported', 'bloodPressureAfterTyped', 'bloodPressureElsewhere', 'bloodPressureFirst', 'bloodPressureHighToday'])
   })
 })
 

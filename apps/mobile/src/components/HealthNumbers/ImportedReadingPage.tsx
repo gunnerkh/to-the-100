@@ -10,6 +10,7 @@ import { emergencyNumberFor } from '../../healthNumberEntry'
 import { newNotice, useOnboarding, useThemeColors, type LeaveInFront, type Notice } from '../../hooks'
 import { appOpenReading } from '../../openReading'
 import type { PastReadingsStore, ReadingFate } from '../../pastReadings'
+import { spokenLines } from '../../spokenLines'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { AppText, PrimaryButton, SecondaryButton, SingleChoice, StatusMessage } from '../OnboardingParts'
 import { BackButton } from '../TopBar'
@@ -24,7 +25,7 @@ export type ImportedReadingPageProps = {
   reading: ImportedReadingRecord
   // The row is gone, or all health information is.
   isGone: boolean
-  // The erase count when the page opened (RF-131).
+  // The erase count of the read that found the reading (RF-131).
   healthEraseCount: number | undefined
   hasConsent: boolean
   openStore: () => Promise<PastReadingsStore>
@@ -127,8 +128,10 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
     isBusy.current = true
     setSaveError(false)
     try {
-      // Nothing changed: nothing is written, so what another phone changed meanwhile stays.
-      if (isChanged && !(await services.answerImported(id, answer))) {
+      if (!isChanged) {
+        // Nothing is written, so what another phone changed meanwhile stays. But "Reading saved." is only true while it is there.
+        if (await leaveIfGone({ isKnownGone: isGone })) return
+      } else if (!(await services.answerImported(id, answer))) {
         if (await leaveIfGone({ isKnownGone: true })) return
         throw new Error('The answer was not saved')
       }
@@ -172,7 +175,8 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
   }
 
   const back = useCallback(() => {
-    if (isDiscardOpen || isDeleteOpen) return
+    // While the answer is being saved nothing can be discarded any more; the page closes by itself.
+    if (isBusy.current || isDiscardOpen || isDeleteOpen) return
     if (isChanged) setDiscardOpen(true)
     else leave(onClose)
   }, [isChanged, isDeleteOpen, isDiscardOpen, leave, onClose])
@@ -191,6 +195,7 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
     requestAnimationFrame(() => leave(onClose))
   }
   const openDelete = () => {
+    if (isBusy.current) return
     setDeleteError(null)
     setDeleteOpen(true)
   }
@@ -242,7 +247,7 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
               </View>
               {text ? (
                 <>
-                  <View accessible accessibilityLabel={[text.spoken, when, source].join('. ')} testID="healthNumbers.imported.reading">
+                  <View accessible accessibilityLabel={spokenLines([text.spoken, when, source])} testID="healthNumbers.imported.reading">
                     {/* The unit may go to a second line: at 200% both don't fit on one. */}
                     <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.value, { color: themeColors.text }]}>
                       {text.shown.replace('\u00A0', ' ')}
@@ -263,7 +268,7 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
               ) : (
                 <>
                   <AppText testID="healthNumbers.imported.numbersElsewhere">{t('healthNumbers.list.numbersElsewhere')}</AppText>
-                  <View accessible accessibilityLabel={[when, source, status].join('. ')} testID="healthNumbers.imported.reading">
+                  <View accessible accessibilityLabel={spokenLines([when, source, status])} testID="healthNumbers.imported.reading">
                     <AppText variant="secondary">{when}</AppText>
                     <AppText variant="secondary">{source}</AppText>
                     <AppText variant="secondary">{status}</AppText>

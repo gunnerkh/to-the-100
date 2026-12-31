@@ -280,6 +280,7 @@ reset to it, since the live row is the scoring base.
 | `bloodPressureAfterTyped` | The same without the one from 8 days ago | Health numbers: 128/82 counts, 131/84 waits under it with the question as a link (picture 20) |
 | `bloodPressureElsewhere` | The same as `bloodPressureImported`, but the two from the health app come from another phone, so without their numbers | "The numbers aren't on this phone…" in the list, on the page and on Health numbers; no question (pictures 23, 24) |
 | `bloodPressureFirst` | Only the one from today, without an answer | Health numbers: it stands alone, without "Not added yet"; no points for blood pressure |
+| `bloodPressureHighToday` | The same with 190/120 | Everything looks and reads the same as with `bloodPressureFirst`, only the number differs: no window, colour, toast or extra line |
 
 **The `reviewDay` clock** (also `monthlyReviewDue`, `monthlyReviewDueHideWeight`, `reviewDayTrendDown` and `reviewDayAreaAdded`). The weekly review runs only on the review day, and the iOS simulator follows the Mac's
 clock, so this scenario moves the app's "now" (`services.now()`) forward by whole days, keeping the time of day

@@ -25,7 +25,7 @@ export type HealthNumberEditScreenProps = {
   onHome: () => void
 }
 
-// `healthEraseCount`: when the page opened.
+// `healthEraseCount`: from the read that found the reading. One saved after an erase belongs to the new count.
 type OpenImported = { reading: ImportedReadingRecord; healthEraseCount: number | undefined }
 
 // Change or delete a saved reading (docs/design/health-numbers.md 7): the entry's two steps, filled in, or the page of one from the health app.
@@ -50,9 +50,7 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
   const found = data?.records.find((record) => record.id === id)
   if (found && !reading) setReading(found)
   const foundImported = data?.imported.find((record) => record.id === id)
-  if (foundImported && foundImported !== imported?.reading) {
-    setImported({ reading: foundImported, healthEraseCount: imported ? imported.healthEraseCount : data?.healthEraseCount })
-  }
+  if (foundImported && foundImported !== imported?.reading) setImported({ reading: foundImported, healthEraseCount: data?.healthEraseCount })
   // Deleted on another phone, or with all health information.
   const isGone = status === 'ready' ? !found && !foundImported : (reading !== null || imported !== null) && data === null
 

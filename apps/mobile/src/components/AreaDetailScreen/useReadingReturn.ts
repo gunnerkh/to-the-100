@@ -14,17 +14,18 @@ export const useReadingReturn = (shown: string): ((targets: readonly FocusRef[])
   const navigation = useContext(NavigationContext)
   // Null: no reading was opened from here.
   const openedTargets = useRef<readonly FocusRef[] | null>(null)
+  const forgetting = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [returns, setReturns] = useState(0)
 
   useEffect(() => {
-    let forgetting: ReturnType<typeof setTimeout> | undefined
     const unsubscribe = navigation?.addListener('focus', () => {
       if (!openedTargets.current) return
       setReturns((count) => count + 1)
-      forgetting = setTimeout(() => void (openedTargets.current = null), lateReadMs)
+      clearTimeout(forgetting.current)
+      forgetting.current = setTimeout(() => void (openedTargets.current = null), lateReadMs)
     })
     return () => {
-      clearTimeout(forgetting)
+      clearTimeout(forgetting.current)
       unsubscribe?.()
     }
   }, [navigation])
@@ -37,5 +38,9 @@ export const useReadingReturn = (shown: string): ((targets: readonly FocusRef[])
     return () => cancelAnimationFrame(frame)
   }, [navigation, returns, shown])
 
-  return useCallback((targets) => void (openedTargets.current = targets), [])
+  return useCallback((targets) => {
+    // The return before this one must not forget these.
+    clearTimeout(forgetting.current)
+    openedTargets.current = targets
+  }, [])
 }

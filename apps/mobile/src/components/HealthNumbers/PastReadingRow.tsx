@@ -6,6 +6,7 @@ import { spacing } from '../../consts'
 import { useOnboarding, useThemeColors } from '../../hooks'
 import { localeFor } from '../../locale'
 import { isImportedReading, type PastReading } from '../../pastReadings'
+import { spokenLines } from '../../spokenLines'
 import { mediumDate } from '../AreaDetailScreen/areaFormat'
 import { CardRowButton } from '../CardRow'
 import { AppText } from '../OnboardingParts'
@@ -59,7 +60,7 @@ export const PastReadingRow = ({ reading, onPress, testID, ref }: PastReadingRow
     <CardRowButton
       ref={ref}
       accessibilityRole="button"
-      accessibilityLabel={[spokenTitle, ...details].join('. ')}
+      accessibilityLabel={spokenLines([spokenTitle, ...details])}
       onPress={onPress}
       testID={testID}
     >

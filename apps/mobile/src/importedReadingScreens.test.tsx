@@ -40,11 +40,16 @@ type App = Awaited<ReturnType<typeof setUpAreasToAdd>>
 let mockApp: App
 let mockFails: { answer: boolean; remove: boolean; fate: boolean; read: boolean }
 let mockEraseCount: number
+// Set: an answer is written only when it resolves.
+let mockHold: Promise<void> | null
 
 const mockReadings = (): App['readings'] => ({
   ...mockApp.readings,
   listImportedReadings: async () => (mockFails.read ? Promise.reject(new Error('disk')) : mockApp.readings.listImportedReadings()),
-  answerImported: async (...values) => (mockFails.answer ? Promise.reject(new Error('disk')) : mockApp.readings.answerImported(...values)),
+  answerImported: async (...values) => {
+    await mockHold
+    return mockFails.answer ? Promise.reject(new Error('disk')) : mockApp.readings.answerImported(...values)
+  },
   deleteReading: async (...values) => (mockFails.remove ? Promise.reject(new Error('disk')) : mockApp.readings.deleteReading(...values)),
   whatBecameOf: async (...values) => (mockFails.fate ? Promise.reject(new Error('disk')) : mockApp.readings.whatBecameOf(...values)),
 })
@@ -68,6 +73,7 @@ beforeEach(() => {
   mockFontScale = 1
   mockFails = { answer: false, remove: false, fate: false, read: false }
   mockEraseCount = 0
+  mockHold = null
   backListeners = []
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
     backListeners.push(listener)
@@ -335,6 +341,26 @@ describe('the page of one reading', () => {
     expect(await answers()).toEqual([null])
   })
 
+  it('while the answer is being saved, Back and Delete do nothing: it is saved, and nothing asks to discard it', async () => {
+    const { path } = await start({ fill: () => bringIn(at(2, 8, 40)) })
+    await press(row(1))
+    await press('healthNumbers.imported.yes')
+    let finish: () => void = () => undefined
+    mockHold = new Promise((resolve) => (finish = resolve))
+    await press('healthNumbers.imported.save')
+    await press('healthNumbers.imported.back')
+    await act(async () => pressAndroidBack())
+    await press('healthNumbers.imported.button.delete')
+    expect(screen.queryByTestId('healthNumbers.discard')).toBeNull()
+    expect(screen.queryByTestId('healthNumbers.delete')).toBeNull()
+    expect(path()).toMatch(/^\/health-numbers\//)
+    await act(async () => finish())
+    await settle()
+    expect(path()).toBe('/health-numbers')
+    expect(screen.getByText('Reading saved.')).toBeTruthy()
+    expect(await answers()).toEqual(['yes'])
+  })
+
   it('a failed save stays on the page and says so; the next one works', async () => {
     const { path } = await start({ fill: () => bringIn(at(2, 8, 40)) })
     await press(row(1))
@@ -458,6 +484,30 @@ describe('the reading goes while its page is open', () => {
     expect(screen.getByText(gone)).toBeTruthy()
   })
 
+  it('deleted just before Save is tapped with the same answer: "This reading was deleted.", not "saved"', async () => {
+    const { path } = await start({ fill: () => bringIn(at(2, 8, 40), [131, 84], 'yes') })
+    const [reading] = await mockApp.readings.listImportedReadings()
+    await press(row(1))
+    await mockApp.readings.putSyncRecords([goneRow(reading?.id ?? '', at(2, 8, 40).toISOString())])
+    await press('healthNumbers.imported.save')
+    expect(path()).toBe('/health-numbers')
+    expect(screen.getByText(gone)).toBeTruthy()
+    expect(screen.queryByText('Reading saved.')).toBeNull()
+  })
+
+  it('health information deleted on another phone, and this one is still saved: Delete deletes it', async () => {
+    const { path } = await start({ fill: () => bringIn(at(2, 8, 40)) })
+    await press(row(1))
+    mockEraseCount = 1
+    await act(async () => mockApp.readingChanges.notify())
+    await settle()
+    await press('healthNumbers.imported.button.delete')
+    await press('healthNumbers.delete.button.confirm')
+    expect(path()).toBe('/health-numbers')
+    expect(screen.getByText('Reading deleted.')).toBeTruthy()
+    expect(await answers()).toEqual([])
+  })
+
   it('when it cannot be read what became of it: closed without a word', async () => {
     const { path, open } = await openWithYes()
     mockFails.fate = true
@@ -579,12 +629,23 @@ describe('the Health numbers page', () => {
     expect(focus.mock.calls.at(-1)?.[0]).toBe(`${reading}.target`)
   })
 
+  it('back and open again at once, then stay longer: the focus still returns to the link', async () => {
+    await start({ url, fill: () => bringIn(at(2, 8, 40)) })
+    await press(`${reading}.answer`)
+    await press('healthNumbers.imported.back')
+    await press(`${reading}.answer`)
+    await act(async () => void (await jest.advanceTimersByTimeAsync(3000)))
+    const focus = spyFocus()
+    await press('healthNumbers.imported.back')
+    expect(focus.mock.calls.at(-1)?.[0]).toBe(`${reading}.answer`)
+  })
+
   it('without the numbers: where they are instead of the value, and no question (28c)', async () => {
     await start({
       url,
       fill: async () => mockApp.readings.putSyncRecords([fromOtherPhone(otherId, at(1, 7, 55), { inTargetRange: 'yes' }), fromOtherPhone('00000000-0000-4000-8000-0000000000bb', at(2, 8, 40))]),
     })
-    expect(labelOf(reading)).toBe(`Blood pressure. ${elsewhere}. Measured 1 December 2026, 07:55. ${source}`.replace('them..', 'them..'))
+    expect(labelOf(reading)).toBe(`Blood pressure. ${elsewhere} Measured 1 December 2026, 07:55. ${source}`)
     expect(labelOf(`${reading}.unanswered`)).toContain(elsewhere)
     expect(screen.queryByTestId(`${reading}.answer`)).toBeNull()
   })

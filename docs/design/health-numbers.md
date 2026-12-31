@@ -243,6 +243,7 @@ Pictures (27 Dec 2026): [readings-1.html](step2-2026-12-27/readings-1.html) for 
 | G. Footer, secondary, also on the empty list | "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here." | `healthNumbers.list.helper` (signed again by Dr. Fatima, 27 Dec 2026). **With 2b** the text in 6.1 takes its place | `healthNumbers.list.label.helper` |
 
 - **No colour, mark, trend, chart, "latest" badge or "counted" tick** (ruling 3: no comparison between readings; a tick would make the others look rejected). Area detail says which reading counts.
+- **Known limit, accepted (31 Dec 2026):** the list goes by the calendar date, the score by the day that starts at 04:00. So for a reading measured between midnight and 04:00 they can disagree about which one is the newest. Example: one from the health app measured on 3 December at 00:30, and one typed at 01:00 with the date 2 December. The list has the first on top; the score takes the second.
 - More than 20 rows in a section: 20 and "Show older" (`healthNumbers.list.showOlder` **H**).
 - Loading: skeleton of two rows per section, then "Loading…" after 1 second. Load error: "Couldn't load your readings. Try again." (`healthNumbers.list.loadError` **H**) + "Try again" (`common.tryAgain`).
 - Empty: B, then three sections in state E. No illustration, no "Get started!".

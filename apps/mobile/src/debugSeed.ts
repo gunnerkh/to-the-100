@@ -280,6 +280,8 @@ export const seedScenarios = {
   bloodPressureElsewhere: withPressures([typedPressure, { ...lastWeekPressure, from: 'otherPhone' }, { ...todayPressure, from: 'otherPhone' }]),
   // The only reading there is, without an answer.
   bloodPressureFirst: withPressures([todayPressure]),
+  // The same with a very high number: every screen has to look and say the same as with any other (rulings-2026-12-27.md 8.1).
+  bloodPressureHighToday: withPressures([{ ...todayPressure, top: 190, bottom: 120 }]),
 } satisfies Record<string, SeedScenario>
 
 export type SeedScenarioName = keyof typeof seedScenarios
