@@ -27,6 +27,7 @@ import type { AiExtractRequest } from './aiExtractClient'
 import { healthConsentPurpose } from './consts'
 import { createSupabaseAiExtractClient } from './supabaseAiExtractClient'
 import { createAppSync } from './sync'
+import { createAutomaticPasses } from './sync/automaticPassesTestHelper'
 import { openTestDatabase } from './sync/testDatabase'
 
 // platform-auth's index also exports the Keychain store; this test keeps sessions in memory instead.
@@ -299,6 +300,7 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
     await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: '2026-11-29-default', granted: true, recordedAt: new Date().toISOString() })
     const gateRef: { status: () => Promise<string> } = { status: async () => 'needed' }
     const { auth, ai, rpc } = await signedInPhone(email, async () => (await gateRef.status()) === 'granted')
+    const automaticPasses = createAutomaticPasses()
     const sync = await createAppSync({
       db,
       backend: { auth, rpc },
@@ -307,8 +309,9 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
       appVersion: 'test',
       newId: randomUUID,
       now: () => new Date(),
+      scheduler: { timers: automaticPasses.timers },
     })
-    sync.stop()
+    automaticPasses.switchOff(sync)
     const gate = createAiConsentGate({ openConsents: async () => consents, openSync: async () => sync, newId: randomUUID, now: () => new Date() })
     gateRef.status = gate.status
 
@@ -329,5 +332,6 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
     await gate.beforeRead()
     const { ai: otherPhone } = await signedInPhone(email, async () => true)
     expect(await otherPhone.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
+    sync.stop()
   })
 })
