@@ -536,6 +536,23 @@ describe('first score', () => {
     expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
   })
 
+  // RF-249: steps alone measure Activity only after "No", so with nothing else to improve there is no first step to choose.
+  it('the wheelchair question skipped, with only Smoke-free measured: no Activity line and no first step, and Continue goes on', async () => {
+    const { repository } = await start({
+      step: 'firstScore',
+      consent: 'granted',
+      services: { healthAdapter: createFakeHealthAdapter('android', { state: 'granted', canRequest: false, grantedDataTypes: ['steps'] }) },
+      answers: { healthConnection: 'connected', alcohol: 'yes', tobacco: { ...emptyAnswers.tobacco, status: 'never', smokeAtHome: false } },
+    })
+    expect((await screen.findByTestId('onboarding.firstScore.building')).props.accessibilityLabel).toContain('1 of 11 areas measured')
+    expect(screen.getByText('Smoke-free: Great')).toBeOnTheScreen()
+    expect(screen.queryByText(/^Activity:/)).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.firstStep')).toBeNull()
+    await press('onboarding.firstScore.continue')
+    await screen.findByTestId('onboarding.rhythm')
+    expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
+  })
+
   // Dr. Fatima, RF-146. On day 1 Alcohol isn't measured yet for someone who drinks, so the first step is another area.
   it('RF-146, test 1: someone who drinks gets no alcohol-free day as the first step', async () => {
     await start({
