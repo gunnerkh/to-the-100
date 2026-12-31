@@ -120,6 +120,7 @@ describe('health numbers sync (RF-20)', () => {
           in_target_range: 'yes',
           source: 'manual',
           saved_at: '2026-12-05T09:00:00.000Z',
+          measured_at: null,
           date_set_on: checkInDayFor(now()),
         },
       },

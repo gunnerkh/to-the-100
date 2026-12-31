@@ -15,7 +15,7 @@ const keptWhenDeleted: Readonly<Record<string, readonly string[]>> = {
   periodic_answers: [],
   focus: ['week_start'],
   focus_days: [],
-  health_numbers: [],
+  health_numbers: ['measured_at'],
   score_snapshots: ['day'],
   tobacco: [],
   health_number_settings: [],
