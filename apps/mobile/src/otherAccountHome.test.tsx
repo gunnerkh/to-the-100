@@ -122,6 +122,7 @@ jest.mock('expo-crypto', () => {
 })
 
 jest.mock('expo-network', () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
   getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true }),
 }))
