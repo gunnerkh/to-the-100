@@ -164,7 +164,7 @@ describeIfStack('Export my data, two accounts on the local stack', () => {
     for (const table of syncTables) {
       const exported = file.tables[table] ?? []
       const expected = table === 'user_settings' ? [{ consent_market: 'ww' }] : account.rows[table]
-      const byId = (a: { id?: unknown }, b: { id?: unknown }) => String(a.id).localeCompare(String(b.id))
+      const byId = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.id).localeCompare(String(b.id))
       // The table's name is in the comparison, so a failure says which table it is. The deleted check-in is not expected.
       expect({ table, rows: [...exported].sort(byId) }).toEqual({
         table,
