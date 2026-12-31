@@ -187,3 +187,12 @@ describe('public API', () => {
     expect(publicApi.isBuilding).toBe(isBuilding)
   })
 })
+
+describe('Food with only older answers', () => {
+  it('is building at 0 of 3, not "not added"', () => {
+    const food = pillar(calculateScore({ ...baseInput, food: { loggedDays: 0, avgGoodGroups: null, avgLimitGroups: null, hasEarlierAnswers: true } }), 'food')
+    expect(food.progress).toEqual({ have: 0, need: min.foodLoggedDays, unit: 'days', hasEarlierAnswers: true })
+    expect(food.measured).toBe(false)
+    expect(isBuilding(food)).toBe(true)
+  })
+})
