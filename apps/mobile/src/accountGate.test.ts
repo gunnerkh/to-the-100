@@ -536,6 +536,8 @@ describe('gateHealthAdapter', () => {
     readWorkouts: async () => [],
     canReadWeights: async () => true,
     readWeights: async () => [],
+    canReadBloodPressure: async () => null,
+    readBloodPressure: async () => [],
     readProfileDetails: async () => profile,
     openSettings: async () => undefined,
     ...overrides,
@@ -546,12 +548,15 @@ describe('gateHealthAdapter', () => {
     await gate.refresh()
     const readWorkouts = jest.fn<ReturnType<HealthAdapter['readWorkouts']>, Parameters<HealthAdapter['readWorkouts']>>(async () => [])
     const readDataSources = jest.fn<ReturnType<HealthAdapter['readDataSources']>, Parameters<HealthAdapter['readDataSources']>>(async () => ({ steps: [], sleep: [] }))
-    const health = gateHealthAdapter(adapterWith({ readWorkouts, readDataSources }), gate.run)
+    const readBloodPressure = jest.fn<ReturnType<HealthAdapter['readBloodPressure']>, Parameters<HealthAdapter['readBloodPressure']>>(async () => [])
+    const health = gateHealthAdapter(adapterWith({ readWorkouts, readDataSources, readBloodPressure }), gate.run)
     const since = new Date(0)
     await health.readWorkouts(range, since)
     expect(readWorkouts).toHaveBeenCalledWith(range, since)
     await health.readDataSources(range, ['sleep'], since)
     expect(readDataSources).toHaveBeenCalledWith(range, ['sleep'], since)
+    await health.readBloodPressure(range, since)
+    expect(readBloodPressure).toHaveBeenCalledWith(range, since)
     expect(await health.readProfileDetails()).toEqual(profile)
   })
 
@@ -565,6 +570,8 @@ describe('gateHealthAdapter', () => {
     await expect(health.readWorkouts(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.canReadWeights()).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readWeights(range)).rejects.toBeInstanceOf(AccountGateClosedError)
+    await expect(health.canReadBloodPressure()).rejects.toBeInstanceOf(AccountGateClosedError)
+    await expect(health.readBloodPressure(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readProfileDetails()).rejects.toBeInstanceOf(AccountGateClosedError)
   })
 
