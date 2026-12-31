@@ -47,8 +47,9 @@ export type FoodDayRepository = {
   // that already has another live record locally: skipped if that one has unpushed changes, otherwise the local
   // one becomes a tombstone and its grams and log count move to the incoming record (they are this phone's logs).
   // Marks the day as logged on another phone (RF-157): a record that is new here or comes back, or that names another
-  // phone than the row here. Once another phone uses the account, every record from the server (RF-267): when both phones
-  // logged the day, it can carry this phone's name. The mark stays until the row is deleted.
+  // phone than the row here. Also when the server says that several phones logged the day, whatever name it carries;
+  // from a server that doesn't say, every record once another phone uses the account (RF-267). The mark stays until the
+  // row is deleted.
   putSyncRecords: (records: readonly FoodDaySyncRecord[]) => Promise<void>
   // Tombstones without queueing anything (the server no longer has these records).
   markDeleted: (ids: readonly string[]) => Promise<void>
@@ -184,7 +185,9 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
     if (takesLocal && !carried) carried = await takeCarried(transaction, record.day)
     // Also when this phone's own logs move onto the record and it names this phone: when both phones logged the day, the
     // server writes this phone's name onto the other phone's row.
-    const isFromOtherPhone = isOtherPhoneSeen || takesLocal || record.deviceId === null || record.deviceId !== existing.device_id
+    const isNewOrOtherName = takesLocal || record.deviceId === null || record.deviceId !== existing.device_id
+    // A server from before `several_phones` can't say it, so once another phone is known every day may be such a day (RF-267).
+    const isFromOtherPhone = isNewOrOtherName || (record.severalPhones ?? isOtherPhoneSeen)
     await upsertSyncRecord(transaction, record, { carried, isFromOtherPhone })
     if (revives && carried) {
       await transaction.run('UPDATE food_days SET alcohol_grams = ?, log_count = ? WHERE id = ? AND log_count = 0', [
