@@ -1449,6 +1449,9 @@ export const az: TranslationResource = {
     profile: {
       title: 'Məlumatlarınızı yoxlayın',
       note: 'Bu məlumatlarla balınızı yaşınıza uyğun və ədalətli hesablayırıq.',
+      // NEEDS NATIVE REVIEW: RF-248, Seima's draft (31 Dec 2026); Dr. Fatima approved the meaning for team builds the same day.
+      noteWithoutAgreement:
+        'Bu sualları keçə bilərsiniz. Sağlamlıq məlumatlarından istifadəni sonradan açsanız, cavablarınız balınızı ədalətli hesablamağımıza kömək edəcək.',
       birthYear: 'Doğum ili',
       sex: 'Cins',
       sexFemale: 'Qadın',

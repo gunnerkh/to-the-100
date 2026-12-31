@@ -22,6 +22,7 @@ export const createReviewDaysStore = (
     await repository.change(entry, { updatedAt: now().toISOString(), newId, deviceId })
     onSaved?.()
   },
+  onSaved,
   onExternalChange,
 })
 

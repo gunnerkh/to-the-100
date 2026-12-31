@@ -6,7 +6,7 @@ import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { dropOrphanedSavedHere, healthWeightSavedHereKey } from './healthWeightKey'
 import { scoringAnswersKey } from './scoringAnswersKey'
-import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey } from './setupAnswersKeys'
+import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupHealthDecisionKey } from './setupAnswersKeys'
 import { StorageError } from './StorageError'
 import type { SqlDatabase } from './types'
 
@@ -72,6 +72,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  *   (scoreChanges.ts).
  * - `healthWeight.savedHere`: the day and number of the weight this phone copied from its health app (healthWeightRepository.ts).
  * - `setupAnswers.copied`: the one-time copy of the setup answers is done (RF-210); kept, so it never runs again.
+ * - `setupAnswers.healthDecision`: the health agreement answer the setup answers have followed (setupHealthAnswers.ts); kept,
+ *   it says nothing about health.
  * - `setupAnswers.unknown.<question>`: the account's answer is one this app doesn't know; goes with the row.
  * - `reviewDays.copied`, `reviewDays.unknown`: the same for the review day; kept, it is a setting.
  */
@@ -87,6 +89,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [scoreChangesKey]: 'health',
   [healthWeightSavedHereKey]: 'health',
   [setupAnswersCopiedKey]: 'setting',
+  [setupHealthDecisionKey]: 'setting',
   [reviewDayCopiedKey]: 'setting',
   [reviewDayUnknownKey]: 'setting',
   [setupAnswerUnknownKey('alcohol')]: 'health',
