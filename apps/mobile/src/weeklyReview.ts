@@ -1,4 +1,4 @@
-import { focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
+import { countsSteps, focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInAnswers, CheckInRecord, FocusInput, FocusRecord, HealthWeight, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays, isLimitAnswered } from './checkInAnswers'
@@ -180,8 +180,9 @@ export const who5Screens: ScreenId[] = ['who5.0', 'who5.1', 'who5.2', 'who5.3', 
 export type QuarterlyItems = { purpose: boolean; closePeople: boolean; groups: boolean; waist: boolean }
 
 export type ReviewPlanInput = {
-  typicalDayKnown: boolean
+  asksTypicalDay: boolean
   asksStrength: boolean
+  asksSitting: boolean
   asksCigarettes: boolean
   hasOtherDays: boolean
   monthly: { who5: boolean; weight: boolean }
@@ -189,7 +190,7 @@ export type ReviewPlanInput = {
 }
 
 // Section 3, "Screen order": only screens that apply; one add-on block per review.
-export const planReview = ({ typicalDayKnown, asksStrength, asksCigarettes, hasOtherDays, monthly, quarterly }: ReviewPlanInput): ScreenId[] => {
+export const planReview = ({ asksTypicalDay, asksStrength, asksSitting, asksCigarettes, hasOtherDays, monthly, quarterly }: ReviewPlanInput): ScreenId[] => {
   const hasMonthly = monthly.who5 || monthly.weight
   const quarterlyScreens: ScreenId[] = hasMonthly
     ? []
@@ -201,10 +202,10 @@ export const planReview = ({ typicalDayKnown, asksStrength, asksCigarettes, hasO
       ]
   return [
     'week',
-    ...(typicalDayKnown ? [] : (['typicalDay'] as const)),
+    ...(asksTypicalDay ? (['typicalDay'] as const) : []),
     'social',
     ...(asksStrength ? (['strength'] as const) : []),
-    'sitting',
+    ...(asksSitting ? (['sitting'] as const) : []),
     ...(asksCigarettes ? (['cigarettes'] as const) : []),
     ...(hasOtherDays ? (['otherDays'] as const) : []),
     ...(monthly.who5 ? who5Screens : []),
@@ -460,6 +461,13 @@ export const runningFocusRows = ({ focus, weeks }: { focus: readonly FocusRecord
   return focus.filter((row) => !savedReviewDays.some((reviewDay) => (row.countsFrom ?? row.weekStart) < reviewDay && reviewDay < today))
 }
 
+/**
+ * Whether a saved focus is shown and counted. One with a walking idea can be from before the wheelchair answer changed, or
+ * from before Activity needed one. Its row stays, for a later "No" before a saved review ends its week (`runningFocusRows`).
+ */
+export const isFocusShown = ({ action }: Pick<FocusRecord, 'action'>, wheelchair: boolean | null): boolean =>
+  countsSteps(wheelchair) || focusIdeaById(action)?.onlyWithoutWheelchair !== true
+
 // Areas dismissed in the last 4 focus rows are not suggested.
 export const dismissedPillarsFor = (rows: readonly FocusRecord[], beforeWeekStart: string): PillarId[] => [
   ...new Set(
@@ -515,7 +523,8 @@ export const suggestedAreaFor = (
 // Who an idea may be offered to, beyond the area (weekly review 8, focus-detail 10.3-10.4, Dr. Fatima 5.4). Every
 // caller passes all of them, so no screen can forget a guard.
 export type IdeaOffer = {
-  wheelchair: boolean
+  // null: not answered. Only "No" gets the walking, standing and garden ideas (`onlyWithoutWheelchair`).
+  wheelchair: boolean | null
   // F8: `smokeFree.smokeFreeHome` only when someone smokes at home.
   smokeAtHome: boolean | null
   // 10.3: the step idea only with a Health step total on one of the last 7 check-in days.
@@ -559,7 +568,7 @@ export const heldBackOneOffsFor = (rows: readonly FocusRecord[], days: readonly 
 
 /** Whether an idea may be offered (picker, "Keep", area detail next step) to this person. */
 export const isOfferedIdea = (entry: FocusIdea, offer: IdeaOffer): boolean => {
-  if (offer.wheelchair && entry.usesSteps) return false
+  if (!countsSteps(offer.wheelchair) && entry.onlyWithoutWheelchair) return false
   if (entry.id === 'smokeFree.smokeFreeHome' && offer.smokeAtHome !== true) return false
   if (entry.check.type === 'automatic' && entry.check.measure.kind === 'steps' && !offer.hasRecentSteps) return false
   if (entry.pillar === 'alcohol' && !offer.drinksAlcohol) return false
@@ -678,18 +687,19 @@ export type CatchUpInput = {
   weeks: readonly WeeklyAnswersRecord[]
   state: ReviewLocalState
   asksStrength: boolean
+  asksSitting: boolean
   asksCigarettes: boolean
 }
 
 // One question a day, each offered once (12.1). Returns today's question, or null.
-export const catchUpQuestionFor = ({ week, today, weeks, state, asksStrength, asksCigarettes }: CatchUpInput): CatchUpQuestion | null => {
+export const catchUpQuestionFor = ({ week, today, weeks, state, asksStrength, asksSitting, asksCigarettes }: CatchUpInput): CatchUpQuestion | null => {
   const saved = state.catchUp?.weekStart === week.weekStart ? state.catchUp : null
-  if (saved?.today?.day === today) return saved.today.question
+  if (saved?.today?.day === today) return saved.today.question === 'sitting' && !asksSitting ? null : saved.today.question
   const record = weeks.find((entry) => entry.weekStart === week.weekStart)
   const unanswered: CatchUpQuestion[] = [
     ...(record?.socialDays == null ? (['social'] as const) : []),
     ...(asksStrength && record?.strengthDays == null ? (['strength'] as const) : []),
-    ...(record?.sittingHours == null && record?.tvHours == null ? (['sitting'] as const) : []),
+    ...(asksSitting && record?.sittingHours == null && record?.tvHours == null ? (['sitting'] as const) : []),
     ...(asksCigarettes && record?.cigarettes == null ? (['cigarettes'] as const) : []),
   ]
   return unanswered.find((question) => !(saved?.offered ?? []).includes(question)) ?? null

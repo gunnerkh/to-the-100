@@ -20,11 +20,11 @@ import {
 import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { alcoholCaution, focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
-import { focusSlotFor } from '../../focusDays'
-import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
+import { alcoholCaution, focusIdeaById, focusTargetDays, isPillarId, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
+import { focusSlotFor, isFocusWeekSaved } from '../../focusDays'
+import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
-import { currentFocusFor, isOfferedIdea, runningFocusRows } from '../../weeklyReview'
+import { currentFocusFor, isFocusShown, isOfferedIdea, runningFocusRows } from '../../weeklyReview'
 import { localeFor } from '../../locale'
 import { monthYear } from '../../monthYear'
 import type { PastReadingsStore } from '../../pastReadings'
@@ -36,11 +36,12 @@ import { dataListFor, dayAndMonth, formattersFor, joinList, mediumDate } from '.
 import { ChangeFocusSheet } from './ChangeFocusSheet'
 import { FoodCarriedLine } from './FoodCarriedLine'
 import { NextStepCard } from './NextStepCard'
-import { PointsSection } from './PointsSection'
+import { AreaLinks, PointsSection } from './PointsSection'
 import { AreaPicture } from './AreaPicture'
 import type { OpenAreaLink, OpenHealthScreen } from './types'
 import { ReadingsWhatCounts } from './ReadingsWhatCounts'
 import { WhatCountsSection, type WhatCountsSectionProps } from './WhatCountsSection'
+import { WheelchairCard } from './WheelchairCard'
 import { YourDataSection } from './YourDataSection'
 
 export type AreaDetailScreenProps = {
@@ -138,7 +139,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const whatCountsParts = pillar ? parts : state === 'scoreOff' ? configParts(pillarId, showWho5) : []
 
   const focusRows = weekly?.status === 'ready' ? runningFocusRows(weekly.data, today) : []
-  const focusRow = currentFocusFor(focusRows, today)
+  const { wheelchair } = answers.profile
+  const currentRow = currentFocusFor(focusRows, today)
+  const focusRow = currentRow && isFocusShown(currentRow, wheelchair) ? currentRow : null
   const focusIdea = focusRow ? focusIdeaById(focusRow.action) : undefined
   const focus: CurrentFocus | null = focusRow
     ? {
@@ -150,6 +153,13 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         target: focusIdea?.targetDays ?? focusTargetDays,
       }
     : null
+  // Where "Make it my focus" saves, and the focus it replaces. A hidden one is replaced without asking.
+  const isForNextWeek = isFocusWeekSaved(focusRows, today)
+  const slot = focusSlotFor(focusRows, today, isForNextWeek)
+  const replacedRow = slot.current && isFocusShown(slot.current, wheelchair) ? slot.current : null
+  // An idea this app version doesn't know is named by its area.
+  const replacedAreaKey = replacedRow && isPillarId(replacedRow.pillar) ? pillarLabelKeys[replacedRow.pillar] : null
+  const replacedLabelKey = replacedRow ? (focusIdeaById(replacedRow.action)?.labelKey ?? replacedAreaKey) : null
 
   const isSaved = pillar ? isSavedNotMeasured(pillar, areaAnswers) : false
   const savedLineKey = pillar ? savedLineFor(pillar, areaAnswers) : null
@@ -171,7 +181,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         hasHealthSleep: (checkIn.health?.nights ?? []).some((night) => night.sessionCount > 0),
         smokeAtHome: answers.tobacco.smokeAtHome,
         lowBmi: offer.lowBmi,
-        wheelchair: answers.profile.wheelchair === true,
+        wheelchair,
         typicalDay: weekly?.status === 'ready' ? weekly.data.typicalDay : null,
         hasRecentSteps: offer.hasRecentSteps,
         drinksAlcohol: offer.drinksAlcohol,
@@ -184,6 +194,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       ? ({ kind: score.status === 'noConsent' && score.isPaused ? 'scorePaused' : 'scoreOff' } as const)
       : null
 
+  useTitleFocusAfterAnswer(state === 'notMeasured' && wheelchair === null, wheelchair !== null, titleRef)
+  const openFromWheelchairCard = useTitleFocusWithoutStep(wheelchair === true, titleRef, onOpen)
   const openFromStep = useTitleFocusWithoutStep(step !== null, titleRef, onOpen)
   // Scoring spec 5: in a break Food keeps its last value until this day.
   const carriedDaysLeft = pillarId === 'food' && pillar?.measured ? input?.food?.carriedDaysLeft : undefined
@@ -225,9 +237,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     if (!weekly || !isOfferedIdea(idea, offer) || !(await mayStillSave(idea))) return
     try {
       // A focus already running this week is replaced and counts from today (architecture 5.3.6, area detail K2).
-      const { weekStart, countsFrom } = focusSlotFor(focusRows, today)
-      await weekly.saveFocus({ weekStart, pillar: idea.pillar, action: idea.id, progressDays: 0, dismissedPillars: [], countsFrom })
-      setToast(t('pillar.detail.focusSavedToast', { action: t(idea.labelKey) }))
+      await weekly.saveFocus({ weekStart: slot.weekStart, pillar: idea.pillar, action: idea.id, progressDays: 0, dismissedPillars: [], countsFrom: slot.countsFrom })
+      setToast(t(isForNextWeek ? 'focusDetail.nextSavedToast' : 'pillar.detail.focusSavedToast', { action: t(idea.labelKey) }))
     } catch {
       // weekly.saveError owns the message; the card stays as it was.
     }
@@ -235,7 +246,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
   const makeFocus = async (idea: FocusIdea) => {
     if (isMeantForOldIdea() || isChecking.current) return
-    if (!focus) await saveFocus(idea)
+    if (!replacedRow) await saveFocus(idea)
     else if (!offer.ideaCanGo || (await mayStillSave(idea))) setPendingIdea(idea)
   }
 
@@ -253,6 +264,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const levelLine = (() => {
     if (!pillar || state === 'scoreOff') return null
     if (isSaved) return t('pillar.detail.savedNotMeasured')
+    if (state === 'notMeasured') return t('pillar.detail.notMeasured')
     if (state === 'notAdded') return t('pillar.detail.notAddedYet')
     if (state === 'building' && pillar.progress) return t('pillar.detail.levelBuilding', { progress: t('pillar.detail.progress', { ...pillar.progress }) })
     // The same pill as Home in every phase (quit-plan 4.1): "Quit plan" ahead, "Quit plan · day {day}" from day 1.
@@ -276,7 +288,6 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     parts: whatCountsParts,
     input,
     format,
-    wheelchair: answers.profile.wheelchair === true,
     smokeAtHome: answers.tobacco.smokeAtHome,
     measuredDate: (daysAgo) => mediumDate(addDays(today, -daysAgo), locale),
     gapContext,
@@ -335,7 +346,16 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
           </View>
         ) : null}
 
-        {state !== 'loading' && state !== 'error' ? (
+        {state === 'notMeasured' ? (
+          <View testID="area.detail.state.notMeasured" style={styles.section}>
+            <WheelchairCard wheelchair={wheelchair} onOpen={openFromWheelchairCard} />
+            <View style={styles.besideCard}>
+              <AreaLinks pillar={pillarId} onOpen={onOpen} />
+            </View>
+          </View>
+        ) : null}
+
+        {state !== 'loading' && state !== 'error' && state !== 'notMeasured' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
             {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={openFromStep} onOpenHealth={openHealth} onMakeFocus={(idea) => void makeFocus(idea)} makeFocusRef={makeFocusRef} errorMessage={isFreeDayShown ? actionError.message : null} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
@@ -361,7 +381,6 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
                 parts={parts}
                 sources={sources.length === 0 ? null : joinList(sources.map(sourceName), language)}
                 hidePoints={pillarId === 'body' && answers.profile.hideWeight}
-                wheelchair={answers.profile.wheelchair === true}
                 quitPlan={quitPlan}
                 quitProduct={pillarId === 'smokeFree' ? quitProduct : null}
                 locale={locale}
@@ -374,8 +393,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         ) : null}
       </ScrollView>
       <ChangeFocusSheet
-        visible={pendingIdea !== null && focus !== null}
-        currentAction={focus ? t(focus.actionKey ?? pillarLabelKeys[focus.pillar]) : ''}
+        visible={pendingIdea !== null && replacedRow !== null}
+        isForNextWeek={isForNextWeek}
+        currentAction={replacedLabelKey ? t(replacedLabelKey) : ''}
         onConfirm={() => {
           if (pendingIdea) void saveFocus(pendingIdea)
         }}
@@ -399,8 +419,7 @@ const ScoreOffPoints = ({ area, pillar, onOpen }: ScoreOffPointsProps) => {
       <View testID="area.detail.weight">
         <AppText variant="secondary">{t('pillar.detail.weight', { area, weight: currentScoringConfig.weights[pillar] })}</AppText>
       </View>
-      <TextLink isFlush label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar })} testID="area.detail.whyMatters" />
-      <TextLink isFlush label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
+      <AreaLinks pillar={pillar} onOpen={onOpen} />
     </View>
   )
 }

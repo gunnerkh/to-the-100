@@ -294,6 +294,8 @@ describe('weekly review flow', () => {
     const history = withReviewDay(historyFromSetup('sun'), { fromDay: '2026-12-05', day: 'sat' })
     const harness = await renderReview({
       ...known,
+      // The area from setup doesn't come back in the place of the ended focus.
+      onboarding: { ...knownOnboarding, focusPillar: 'familyFriends' },
       now: new Date(2026, 11, 5, 15, 0),
       openReviewDays: async () => ({ load: async () => history, change: async () => undefined }),
       seed: async (db) => {
@@ -490,6 +492,57 @@ describe('weekly review flow', () => {
     expect(screen.queryByTestId('weeklyReview.continue')).toBeNull()
     await fireEvent.press(screen.getByTestId('weeklyReview.typicalDay.option.notWorking'))
     expect(await screen.findByTestId('weeklyReview.social')).toBeTruthy()
+  })
+
+  // Both only help with Activity, which isn't measured for these people (PRD-002; Dr. Fatima, 31 Dec 2026).
+  describe('"Your typical day" and "Sitting and TV" need a "No" to the wheelchair question', () => {
+    const savedAt = (screens: readonly string[], reached: string) => JSON.stringify({ plan: { weekStart, screens }, reached: { weekStart, screen: reached } })
+    const setupWith = (wheelchair: boolean | null, saved: string | null = null): WeeklyReviewSetup => ({
+      onboarding: { ...knownOnboarding, profile: { ...knownProfile, wheelchair } },
+      seed: async (db) => {
+        if (saved) await db.run(`INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', '${saved}', 't')`)
+      },
+    })
+    const fullPlan = ['week', 'typicalDay', 'social', 'strength', 'sitting', 'otherDays', 'focus']
+
+    it.each([
+      [true, 'weeklyReview.social'],
+      [null, 'weeklyReview.social'],
+      [false, 'weeklyReview.typicalDay'],
+    ])('the first review after answer %s goes on with %s', async (wheelchair, next) => {
+      await renderReview(setupWith(wheelchair))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      expect(await screen.findByTestId(next)).toBeTruthy()
+    })
+
+    it('a saved answer stays when the question isn\'t asked', async () => {
+      const setup = setupWith(true)
+      const { db } = await renderReview({ ...setup, seed: known.seed })
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      await screen.findByTestId('weeklyReview.social')
+      expect(await db.getAll("SELECT value FROM weekly_review_state WHERE key = 'typicalDay'")).toEqual([{ value: 'mostlySitting' }])
+    })
+
+    it.each([
+      ['typicalDay', true, 'weeklyReview.social'],
+      ['typicalDay', null, 'weeklyReview.social'],
+      ['typicalDay', false, 'weeklyReview.typicalDay'],
+      ['sitting', true, 'weeklyReview.otherDays.group0'],
+      ['sitting', null, 'weeklyReview.otherDays.group0'],
+      ['sitting', false, 'weeklyReview.sitting.sitting.increase'],
+    ])('a review left at %s opens again after answer %s at %s', async (reached, wheelchair, next) => {
+      const { db } = await renderReview(setupWith(wheelchair, savedAt(fullPlan, reached)))
+      expect(await screen.findByTestId(next)).toBeTruthy()
+      expect(screen.queryByTestId('weeklyReview.week')).toBeNull()
+      if (wheelchair === false) return
+      // The next opening starts there too, and "Change answers" has the same screens.
+      await waitFor(async () => {
+        const [row] = await db.getAll<{ value: string }>("SELECT value FROM weekly_review_state WHERE key = 'review'")
+        const saved = JSON.parse(row!.value)
+        expect(saved.reached.screen).toBe(reached === 'sitting' ? 'otherDays' : 'social')
+        expect(saved.plan.screens).toEqual(['week', 'social', 'strength', 'otherDays', 'focus'])
+      })
+    })
   })
 
   it('test 27: with score consent off there is no review', async () => {

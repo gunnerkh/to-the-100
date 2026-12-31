@@ -184,6 +184,28 @@ describe('the Alcohol page', () => {
     expect(focus).not.toHaveBeenCalled()
   })
 
+  it('after the week is saved: not saved for next week while it is not known; then it asks, and takes next week\'s place', async () => {
+    const { sync, saved } = await open(area, 'known', {
+      now: new Date(2026, 10, 29, 15, 0),
+      lastDay: '2026-11-29',
+      seed: async (db) => {
+        await focusOf('activity.walkAfterLunch', '2026-11-30')(db)
+        await createWeeklyAnswersRepository(db).markCompleted('2026-11-23', '2026-11-29T14:00:00.000Z', { updatedAt: 't', newId: () => 'week-1' })
+      },
+    })
+    await expectIdea(freeDay)
+    await sync('notYet')
+    await fireEvent.press(makeFocus())
+    expect(await screen.findByText(message)).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.changeFocus.confirm')).toBeNull()
+    expect(await saved()).toEqual(['activity.walkAfterLunch'])
+    await sync('known')
+    await fireEvent.press(makeFocus())
+    await fireEvent.press(await screen.findByTestId('area.changeFocus.confirm'))
+    expect(await screen.findByText(en.focusDetail.nextSavedToast.replace('{action}', freeDay))).toBeOnTheScreen()
+    expect(await saved()).toEqual([freeDayId])
+  })
+
   it('ruled out with no idea left: the line that takes its place is read once', async () => {
     const library = focusLibrary as FocusIdea[]
     const all = [...library]

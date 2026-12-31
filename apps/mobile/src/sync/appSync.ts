@@ -831,7 +831,16 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const mismatchListeners = new Set<() => void>()
   const healthErasedListeners = new Set<() => void>()
-  const rpc = backend ? boundRpc(backend.rpc, backend.auth, state) : null
+  // Everything a pass asks the server. Checked last, right before a request leaves: a stop can come while the session is
+  // read (RF-270). `scheduler` is created below; a pass only runs after that.
+  const isStopped = () => scheduler.isStopped()
+  const unlessStopped =
+    (call: SessionRpcCaller): SessionRpcCaller =>
+    async (fn, args, accessToken) => {
+      if (isStopped()) throw new SyncTransportError('stopped', undefined)
+      return call(fn, args, accessToken)
+    }
+  const rpc = backend ? boundRpc(unlessStopped(backend.rpc), backend.auth, state) : null
 
   // The phone side of the health erase. Every erase, this phone's own or one followed from another phone, reloads the
   // screens that show health data: the synced tables' listeners, then the rest (onboarding answers, Home).
@@ -911,6 +920,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         inTransaction: fullPass.inTransaction,
         pullTables,
         retry: { isRetryable: isRetryableSyncError },
+        isStopped,
         beforeRun: () => {
           drinkDays.runStarted()
           return fullPass.guard.begin()
@@ -928,6 +938,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       inTransaction: storage.inTransaction,
       pullTables: tables,
       retry: { isRetryable: isRetryableSyncError },
+      isStopped,
       beforeRun: storage.guard.begin,
       followServerRestore: followRestore,
     })
@@ -953,6 +964,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       inTransaction: onlyForMemoryStore({ outbox, store }),
       pullTables: ['consents'],
       retry: { isRetryable: isRetryableSyncError },
+      isStopped,
       beforeRun: positionPass.guard.begin,
       followServerRestore: followRestore,
     }).sync()
@@ -1016,10 +1028,11 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   // The account server for the bound owner (architecture 5.4.2 section 4): `register_account_deletion` and
   // `cancel_account_deletion` through boundRpc, `delete-account` through boundInvoke, the status without a session.
+  // Not part of a pass, so `stop` doesn't end it.
   const accountServer: AccountDeletionServer | null =
     backend && rpc
       ? createSupabaseAccountServer({
-          rpc,
+          rpc: boundRpc(backend.rpc, backend.auth, state),
           invoke: boundInvoke({ invoke: backend.invoke ?? noEdgeFunctions, anonInvoke: backend.anonInvoke }, backend.auth, state),
         })
       : null
@@ -1351,7 +1364,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const syncNow = async (): Promise<SyncRunResult | 'notAllowed'> => {
     // Paused for a sign-in (RF-126): answered at once, or the sign-out and the mismatch delete would wait for it.
-    if (scheduler.isPaused()) return 'notAllowed'
+    if (scheduler.isPaused() || isStopped()) return 'notAllowed'
     if (!(await canSync())) return 'notAllowed'
     const result = await run()
     await recordParked(result)

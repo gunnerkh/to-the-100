@@ -33,7 +33,7 @@ export type SyncSchedulerOptions = {
   /** At least this long between two passes asked for by `online`. */
   onlineGapMs?: number
   timers?: SyncTimers
-  /** Clock for the time a waiting pass is due (tests use fake timers). */
+  /** Clock for the time a waiting pass is due. Only runs forward: the phone's own clock can be changed. */
   now?: () => number
   random?: () => number
 }
@@ -41,7 +41,9 @@ export type SyncSchedulerOptions = {
 export type SyncScheduler = {
   /** Never blocks and never throws: the pass runs in the background. */
   request: (trigger: SyncTrigger) => void
+  /** Final: no new pass starts, and one already running sends nothing more (`isStopped`, RF-270). `settled` waits for it. */
   stop: () => void
+  isStopped: () => boolean
   /** No new pass starts until `resume`; one already running goes on (`settled` waits for it). RF-126. */
   pause: () => void
   /** Ends a pause, if there is one, and asks for one pass: the last may have been refused or cut off (RF-126). */
@@ -78,7 +80,7 @@ export const createSyncScheduler = ({
   onlineGapMs = 30_000,
   timers = defaultTimers,
   random = Math.random,
-  now = () => Date.now(),
+  now = () => performance.now(),
 }: SyncSchedulerOptions): SyncScheduler => {
   let stopped = false
   let paused = false
@@ -113,8 +115,7 @@ export const createSyncScheduler = ({
   }
 
   const scheduleOnline = () => {
-    // Never longer than the gap, also when the phone's clock was set back.
-    const wait = Math.min(Math.max(onlineDelayMs, nextOnlineAt - now()), Math.max(onlineDelayMs, onlineGapMs))
+    const wait = Math.max(onlineDelayMs, nextOnlineAt - now())
     if (pending !== null && pendingDue <= now() + wait) return
     schedule(wait, true)
   }
@@ -129,6 +130,7 @@ export const createSyncScheduler = ({
   // A pass already due sooner is kept (RF-111 follow-up, #404 review): a failed pass whose settle asked for `settleHeld`
   // must not push that 12 s pass out to the backoff. If the kept pass fails too, the next retry backs off further.
   const scheduleRetry = () => {
+    if (stopped) return
     failures += 1
     scheduleBy(backoffDelay(failures - 1, { baseDelayMs: retryBaseDelayMs, maxDelayMs: retryMaxDelayMs, random }))
     // This pass may have failed only because it began without a connection.
@@ -186,6 +188,7 @@ export const createSyncScheduler = ({
       stopped = true
       clearPending()
     },
+    isStopped: () => stopped,
     pause: () => {
       paused = true
     },

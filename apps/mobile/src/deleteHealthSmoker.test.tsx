@@ -25,7 +25,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
 }))
 
-// The steps from the MF-23 report: goal "Quit smoking", consent on, Health connected, tobacco "Yes" with cigarettes, no one smokes at
+// The steps from the MF-23 report: goal "Quit smoking", consent on, Health connected, no wheelchair, tobacco "Yes" with cigarettes, no one smokes at
 // home, alcohol "No or rarely", the four quick questions, mood Happy, "Make it my focus", "Continue with email".
 const onboardAsSmoker = async () => {
   await press('onboarding.welcome.continue')
@@ -33,6 +33,7 @@ const onboardAsSmoker = async () => {
   await press('onboarding.focus.continue')
   await press('onboarding.consent.healthDataCheckbox')
   await press('onboarding.consent.connectHealth')
+  await press('onboarding.profile.wheelchair.no')
   await press('onboarding.profile.continue')
   await press('onboarding.tobacco.answer.yes')
   await press('onboarding.tobacco.type.cigarettes')
@@ -78,13 +79,16 @@ const startSmoker = async (options: AppOptions = {}): Promise<Phone> => {
 describe('MF-23: "Delete my health information" after the real onboarding as a smoker', () => {
   it('Home drops the onboarding areas straight after the delete, with no restart', async () => {
     await startSmoker()
+    await eventually(() => expect(areaLabel('activity')).toMatch(/^Activity, (Getting started|Good|Great)$/))
 
     await deleteHealthInformation()
 
     await settle()
     onboardingAreas.forEach((pillar) => expect(isCounted(pillar)).toBe(false))
-    // Nothing counts: Activity's steps are from before the delete too (the import floor).
-    const counted = screen.queryAllByTestId(/^home\.area\.[a-zA-Z]+$/).map((row) => String(row.props.accessibilityLabel)).filter((label) => !label.includes('not added yet'))
+    // Nothing counts. The wheelchair answer is deleted too, so Activity reads "not measured" until it is answered again
+    // (decision 103, home-and-pillars 4.1), never "not added yet".
+    expect(areaLabel('activity')).toBe('Activity, not measured')
+    const counted = screen.queryAllByTestId(/^home\.area\.[a-zA-Z]+$/).map((row) => String(row.props.accessibilityLabel)).filter((label) => !label.includes('not added yet') && label !== 'Activity, not measured')
     expect(counted).toEqual([])
   })
 

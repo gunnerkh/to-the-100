@@ -511,6 +511,8 @@ export const ja: TranslationResource = {
       notAddedA11yLabel: '{area}、まだ追加していません',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       notMeasuredA11yLabel: '{area}、まだスコアに入っていません',
+      // NEEDS NATIVE REVIEW (batch 37).
+      notMeasuredNowA11yLabel: '{area}、スコアに入っていません',
       savedA11yLabel: '{area}、保存済みですが、現在スコアには入っていません',
       quitPlan: '禁煙プラン',
       quitPlanA11yLabel: '{area}。禁煙プラン',
@@ -888,6 +890,8 @@ export const ja: TranslationResource = {
       gapExpired: '最後に追加したのは{monthYear}です。新しく追加できます。',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: '保存済みですが、現在スコアには入っていません',
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, LEN.
+      notMeasured: 'スコアに入っていません',
       seeFocus: '今週の目標を見る',
       // NEEDS NATIVE REVIEW (batch 33).
       allPoints: "現在スコアに入っている要素では、{points}点すべてを取れています。",
@@ -952,7 +956,6 @@ export const ja: TranslationResource = {
       data: '歩数（直近7日）',
       why: '歩くことも含め、日中によく体を動かすことは、健康で長生きすることと関連しています。差が最も大きいのは最初の数千歩で、その後はゆるやかになるため、極端にたくさん歩く必要はありません。',
       steps: { name: '歩数', status: '1日平均{steps}歩' },
-      pushes: { name: '車いすのこぎ数', status: '1日平均{pushes}回' },
       activeMinutes: {
         name: '活発に動いた時間',
         help: '早歩き以上の運動です。きつめの運動は2倍で数えます。',
@@ -960,6 +963,15 @@ export const ja: TranslationResource = {
       },
       sitting: { name: '仕事以外で座っている時間', status: '1日約{hours}時間' },
       tv: { name: 'テレビ・動画', status: '1日約{hours}時間' },
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, LEN, GL. "Yet" (まだ) stays, never "soon" (Dr. Fatima, 31 Dec 2026).
+      whyGeneral: '日中によく体を動かすことは、健康で長生きすることと関連しています。',
+      addQuestion: '車いすの使用について、1つの質問に答えてください。',
+      wheelchair: {
+        notMeasured: 'このアプリではまだ、車いすを使う方の活動量を測ることができません。0点として計算することはありません。ほかの項目のうち、どれか6\u2060項目があれば、スコアが表示されます。',
+        line: 'この質問への回答があるまで、活動量はスコアに入りません。回答をもとに、アプリで活動量を測れるかどうかがわかります。',
+        change: '回答を変更',
+        changeA11y: '回答を変更：車いすを使っていますか？',
+      },
     },
     food: {
       add: '今日のチェックで、食事の質問に答えてください。',
@@ -1186,6 +1198,9 @@ export const ja: TranslationResource = {
       paused: '{area}は、今はスコアに入っていません。この項目の最近のデータがあれば、またスコアに入ります。',
       // The first sentence of the line above (Dr. Fatima, 27 Dec 2026). NEEDS NATIVE REVIEW with it.
       pausedHealthNumbers: '{area}は、今はスコアに入っていません。',
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, GL. The first sentence is the line above.
+      pausedActivityQuestion: '活動量は、今はスコアに入っていません。これについて、質問が1つあります。',
+      answerQuestion: '質問に答える',
     },
   },
   // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). 「禁煙プラン」 (G53) and

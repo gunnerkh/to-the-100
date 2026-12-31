@@ -7,7 +7,7 @@ import { alcoholCaution, focusIdeaById, type FocusIdea } from './consts'
 import type { AlcoholAnswer } from './onboardingAnswers'
 import { nextReviewDay, type ReviewDayHistory } from './reviewDays'
 import type { DrinkDaysAnswer } from './sync'
-import { currentFocusFor } from './weeklyReview'
+import { currentFocusFor, isFocusShown } from './weeklyReview'
 
 /** The focus rule's clock from the screen's last refresh time (5.3.6): the buttons never change under a finger. */
 export const focusClockFor = (refreshedAt: Date): FocusClock => ({ today: checkInDayFor(refreshedAt), inMorningWindow: isMorningWindow(refreshedAt) })
@@ -28,21 +28,30 @@ export const focusWeekFor = (row: FocusRecord, rows: readonly FocusRecord[], his
 
 /** What focus detail and Home show for "this week's focus" today (H8 and focus-detail S7, S8). */
 export type FocusToday =
-  // S8: no live row on or before today, or a row whose idea is no longer in the library (10.4 item 3).
+  // S8: no live row on or before today, or a row whose idea is no longer in the library (10.4 item 3) or not shown to this
+  // person (`isFocusShown`).
   | { kind: 'none' }
   // S7: next week's row starts tomorrow (review day after "Save my week", or a change for tomorrow).
   | { kind: 'startsTomorrow'; row: FocusRecord; idea: FocusIdea; current: { row: FocusRecord; idea: FocusIdea } | null }
-  | { kind: 'active'; row: FocusRecord; idea: FocusIdea }
+  // `isWeekSaved`: next week's row starts tomorrow, as in S7, but isn't shown to this person. This week is finished: no Done or
+  // Undo by hand, and "Change focus" is for next week.
+  | { kind: 'active'; row: FocusRecord; idea: FocusIdea; isWeekSaved: boolean }
 
-export const focusTodayFor = (rows: readonly FocusRecord[], today: string): FocusToday => {
+/**
+ * Whether next week's focus is saved, shown to this person or not: its row starts tomorrow. A focus picked now is then for
+ * next week and takes that row's place.
+ */
+export const isFocusWeekSaved = (rows: readonly FocusRecord[], today: string): boolean => rows.some((row) => row.weekStart === addDays(today, 1))
+
+export const focusTodayFor = (rows: readonly FocusRecord[], today: string, wheelchair: boolean | null): FocusToday => {
   const withIdea = (row: FocusRecord | null | undefined) => {
-    const idea = row ? focusIdeaById(row.action) : undefined
+    const idea = row && isFocusShown(row, wheelchair) ? focusIdeaById(row.action) : undefined
     return row && idea ? { row, idea } : null
   }
   const current = withIdea(currentFocusFor(rows, today))
   const tomorrow = withIdea(rows.find((row) => row.weekStart === addDays(today, 1)))
   if (tomorrow) return { kind: 'startsTomorrow', ...tomorrow, current }
-  return current ? { kind: 'active', ...current } : { kind: 'none' }
+  return current ? { kind: 'active', ...current, isWeekSaved: isFocusWeekSaved(rows, today) } : { kind: 'none' }
 }
 
 /** Step totals per check-in day for the automatic rule: Health's total for date D counts for check-in day D (5.3.6). */

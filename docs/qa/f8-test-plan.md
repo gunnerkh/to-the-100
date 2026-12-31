@@ -102,7 +102,7 @@ Levels: **M** Maestro flow (file), **R** RNTL component test, **U** unit test, *
 | A11 | — | Food: one half answered on a day | Not a logged day. While Food is Building both parts say "Asked in your daily check-in", without "Add" | R |
 | A12 | — | Sleep regularity | "…vary by about {minutes} minutes", rounded to 5; never "irregular" | R |
 | A13 | — | Family and friends answer 0 | "Your answer: 0" in normal style, never hidden | R |
-| A14 | — | Wheelchair user | "Pushes" and "{n} pushes a day on average" | R |
+| A14 | — | Wheelchair question "Yes", or not answered | "Not measured"; the text or the question of [pillar-detail 4.5](../design/pillar-detail.md#45-activity-and-the-wheelchair-question); no steps, no points (`wheelchairActivity.test.tsx`) | R |
 | A15 | — | Expired part | "Last added August 2025. Add a new one." (month only, no "expired") | R |
 
 ### 4.4 Founder decisions K1-K6 (decision 47)

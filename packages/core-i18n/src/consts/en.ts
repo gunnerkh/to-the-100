@@ -505,6 +505,8 @@ export const en = {
       levelA11yLabel: '{area}, {level}',
       notAddedA11yLabel: '{area}, not added yet',
       notMeasuredA11yLabel: '{area}, not measured yet',
+      // Activity for someone who uses a wheelchair, or hasn't answered that question (pillar-detail 4.5).
+      notMeasuredNowA11yLabel: '{area}, not measured',
       savedA11yLabel: '{area}, saved, not measured right now',
       quitPlan: 'Quit plan',
       quitPlanA11yLabel: '{area}. Quit plan',
@@ -872,6 +874,7 @@ export const en = {
       buildingWeekly: 'Your weekly review asks about this every week.',
       gapExpired: 'Last added {monthYear}. You can add a new one.',
       savedNotMeasured: 'Saved, not measured right now',
+      notMeasured: 'Not measured',
       seeFocus: 'See your focus',
       allPoints: "You have all {points} points from the parts measured now.",
       nothingToChange: 'Nothing to change here right now.',
@@ -931,7 +934,6 @@ export const en = {
       data: 'Steps, last 7 days',
       why: "Moving more during the day, including walking, is linked to a longer, healthier life. The gain is biggest for the first few thousand steps, then levels off, so you don't need extreme amounts.",
       steps: { name: 'Steps', status: '{steps} steps a day on average' },
-      pushes: { name: 'Pushes', status: '{pushes} pushes a day on average' },
       activeMinutes: {
         name: 'Active minutes',
         help: 'Brisk walking or more. Harder exercise counts double.',
@@ -939,6 +941,16 @@ export const en = {
       },
       sitting: { name: 'Sitting outside work', status: 'About {hours} hours a day' },
       tv: { name: 'TV and videos', status: 'About {hours} hours a day' },
+      // Steps count only after "No" to `onboarding.profile.wheelchair` (scoring spec 6.1). Signed by Dr. Fatima, 31 Dec 2026.
+      // Never "soon" or a date, and nothing about why someone uses a wheelchair.
+      whyGeneral: 'Moving more during the day is linked to a longer, healthier life.',
+      addQuestion: 'Answer one question about using a wheelchair.',
+      wheelchair: {
+        notMeasured: "The app can't measure Activity yet for people who use a wheelchair. It isn't counted as 0. Any 6 other areas are enough for a score.",
+        line: "Activity isn't counted until this question is answered. Your answer tells the app if it can measure Activity for you.",
+        change: 'Change answer',
+        changeA11y: 'Change answer: Do you use a wheelchair?',
+      },
     },
     food: {
       add: "Answer the food question in today's check-in.",
@@ -1161,8 +1173,12 @@ export const en = {
     change: {
       // EN signed by Dr. Fatima, 19 Dec 2026 (#424; name last so plural names read right). Shown only for an area with no score, never for one at 0 points.
       paused: "Not counted in your score right now: {area}. This area counts again once there's recent data for it.",
-      // Health numbers only, signed by Dr. Fatima, 27 Dec 2026: a recent reading with "No" or "Not sure" doesn't count.
+      // Signed by Dr. Fatima, 27 Dec 2026, for Health numbers: a recent reading with "No" or "Not sure" doesn't count. Also
+      // Activity after "Yes" to the wheelchair question (31 Dec 2026).
       pausedHealthNumbers: 'Not counted in your score right now: {area}.',
+      // Activity while the wheelchair question has no answer, with a link to it. Signed by Dr. Fatima, 31 Dec 2026.
+      pausedActivityQuestion: "Not counted in your score right now: Activity. There's one question about it.",
+      answerQuestion: 'Answer the question',
     },
   },
   // Quit plan (docs/design/quit-plan.md 12.2-12.4, Halimat, 2 Dec 2026). `product` is `vape` (vape is the only

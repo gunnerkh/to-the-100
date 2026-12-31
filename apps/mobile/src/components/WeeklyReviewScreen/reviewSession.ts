@@ -1,4 +1,4 @@
-import { focusProgress, stepGoalFor, type FocusDay, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
+import { countsSteps, focusProgress, stepGoalFor, type FocusDay, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInAnswers, CheckInRecord, FoodDayRecord } from '@tothe100/platform-storage'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
@@ -14,6 +14,7 @@ import {
   editScreensFor,
   firstReviewDayFor,
   hasSmartScaleFor,
+  isFocusShown,
   isQuietWeek,
   monthlyDueFor,
   monthOf,
@@ -83,6 +84,16 @@ const scoreFor = (result: ScoreResult | null, lastWeeklyScore: LastWeeklyScore |
 export const asksCigarettesFor = (answers: OnboardingAnswers, quitMode: boolean): boolean =>
   answers.tobacco.status === 'yes' && answers.tobacco.products.includes('cigarettes') && !quitMode
 
+// Asked only when Activity can be measured. Sitting and TV count only in it. "Your typical day" only words that question and
+// leaves out an Activity idea (Dr. Fatima, 31 Dec 2026, PRD-002). Saved answers stay.
+const activityScreens: readonly ScreenId[] = ['typicalDay', 'sitting']
+
+// Where a review goes on: the screen it was left at, or the next one still in it. Step 1 when neither is known.
+const resumeIndexFor = (reached: ScreenId, saved: readonly ScreenId[], screens: readonly ScreenId[]): number => {
+  const next = saved.slice(Math.max(0, saved.indexOf(reached))).find((screen) => screens.includes(screen))
+  return Math.max(0, screens.indexOf(screens.includes(reached) ? reached : (next ?? 'week')))
+}
+
 // Everything fixed when the review opens: the screens, the resume point and step 1 (section 4: nothing changes under
 // the user's eyes while the review is open).
 export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => {
@@ -93,7 +104,9 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   })
   const isDrinker = answers.alcohol === 'yes'
   const otherDays = otherDaysFor({ week, today, onboardingDay, records, isDrinker })
-  const savedPlan = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens : null
+  const isActivityPossible = countsSteps(answers.profile.wheelchair)
+  const savedScreens = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens : null
+  const savedPlan = savedScreens?.filter((screen) => isActivityPossible || !activityScreens.includes(screen)) ?? null
 
   const monthly = monthlyDueFor({
     isFirstReview,
@@ -114,9 +127,10 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   const planned =
     savedPlan ??
     planReview({
-      typicalDayKnown: data.typicalDay !== null,
+      asksTypicalDay: isActivityPossible && data.typicalDay === null,
       // TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read.
       asksStrength: true,
+      asksSitting: isActivityPossible,
       asksCigarettes: asksCigarettesFor(answers, input.quitMode),
       hasOtherDays: otherDays.length > 0,
       monthly,
@@ -126,7 +140,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
 
   const screens = mode === 'edit' ? editScreensFor(planned) : planned
   const reached = data.state.reached?.weekStart === week.weekStart ? data.state.reached.screen : null
-  const startIndex = mode === 'review' && reached ? Math.max(0, screens.indexOf(reached)) : 0
+  const startIndex = mode === 'review' && reached ? resumeIndexFor(reached, savedScreens ?? [], screens) : 0
 
   const month = monthOf(today)
   const showsTeaser = input.hasPaywall && mode === 'review' && !isFirstReview && !input.isOffline && data.state.teaserShownMonth !== month
@@ -142,9 +156,12 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     quitMode: input.quitMode,
     isDrinker,
   }
-  const currentFocus = currentFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
+  const runningFocus = currentFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
+  const currentFocus = runningFocus && isFocusShown(runningFocus, answers.profile.wheelchair) ? runningFocus : null
+  // One that is hidden, or that ended with the last review: the area from setup doesn't come back in its place.
+  const savedFocus = currentFocusFor(data.focus, week.reviewDay)
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
-  const onboardingFocus = !currentFocus && answers.focusPillar ? answers.focusPillar : null
+  const onboardingFocus = !savedFocus && (isActivityPossible || answers.focusPillar !== 'activity') ? answers.focusPillar : null
   const focusPillar = currentFocus ? currentFocus.pillar : onboardingFocus
   // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.
   const focusDone =
@@ -154,7 +171,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
 
   const openedState: Partial<ReviewLocalState> = {
     plan: { weekStart: week.weekStart, screens: planned },
-    ...(mode === 'review' ? { reached: { weekStart: week.weekStart, screen: reached ?? 'week' } } : {}),
+    ...(mode === 'review' ? { reached: { weekStart: week.weekStart, screen: screens[startIndex] ?? 'week' } } : {}),
     ...(showsQuarterly ? { lastQuarterlyOn: week.reviewDay } : {}),
     ...(showsTeaser ? { teaserShownMonth: month } : {}),
   }

@@ -512,6 +512,8 @@ export const az: TranslationResource = {
       notAddedA11yLabel: '{area}: hələ əlavə olunmayıb',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       notMeasuredA11yLabel: '{area}: hələ ölçülmür',
+      // NEEDS NATIVE REVIEW (batch 37).
+      notMeasuredNowA11yLabel: '{area}: ölçülmür',
       savedA11yLabel: '{area}: yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
       quitPlan: 'Tərk etmə planı',
       quitPlanA11yLabel: '{area}. Tərk etmə planı',
@@ -832,7 +834,8 @@ export const az: TranslationResource = {
     title: 'Şəxsi məlumatlar',
     rowEmptyA11y: '{label}, hələ əlavə olunmayıb',
     wheelchair: {
-      row: 'Əlil arabası',
+      // NEEDS NATIVE REVIEW (batch 37).
+      row: 'Təkərli kreslo',
     },
     // Weights and waists (step 1, 1e-2). Seima, 26 Dec 2026, step1-strings.md rows 52 to 68 and 90. NEEDS NATIVE REVIEW (batch 27).
     hideWeightHelper: 'Çəkiniz və bel ölçünüz yenə də balınızda nəzərə alınır. Sadəcə rəqəmlər göstərilmir.',
@@ -886,6 +889,8 @@ export const az: TranslationResource = {
       gapExpired: 'Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edə bilərsiniz.',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: 'Yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
+      // NEEDS NATIVE REVIEW (batch 37). Flag HW.
+      notMeasured: 'Ölçülmür',
       seeFocus: 'Həftənin hədəfinə baxın',
       // NEEDS NATIVE REVIEW (batch 33).
       allPoints: "Hazırda ölçülən hissələr üzrə {points} xalın hamısını toplamısınız.",
@@ -951,7 +956,6 @@ export const az: TranslationResource = {
       data: 'Addımlar, son 7 gün',
       why: 'Gün ərzində daha çox hərəkət etmək, o cümlədən gəzmək, uzun və sağlam həyatla əlaqəlidir. Ən böyük fərq ilk bir neçə min addımdadır, sonra artım yavaşlayır, ona görə həddindən artıq çox addım lazım deyil.',
       steps: { name: 'Addımlar', status: 'Gündə orta hesabla {steps}\u00A0addım' },
-      pushes: { name: 'Təkərli kreslo itələmələri', status: 'Gündə orta hesabla {pushes}\u00A0itələmə' },
       activeMinutes: {
         name: 'Aktiv dəqiqələr',
         help: 'Cəld yerişdən başlayaraq. Daha ağır məşq iki qat sayılır.',
@@ -959,6 +963,15 @@ export const az: TranslationResource = {
       },
       sitting: { name: 'İşdən kənar oturma vaxtı', status: 'Gündə təxminən {hours}\u00A0saat' },
       tv: { name: 'Televizor və videolar', status: 'Gündə təxminən {hours}\u00A0saat' },
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, LEN, GL. "Yet" (hələ) stays, never "soon" (Dr. Fatima, 31 Dec 2026).
+      whyGeneral: 'Gün ərzində daha çox hərəkət etmək uzun və sağlam həyatla əlaqəlidir.',
+      addQuestion: 'Təkərli kreslodan istifadə barədə bir suala cavab verin.',
+      wheelchair: {
+        notMeasured: 'Tətbiq təkərli kreslodan istifadə edənlər üçün Hərəkət sahəsini hələ ölçə bilmir. Bu sahə 0 kimi hesablanmır. Bal üçün istənilən başqa 6 sahə kifayətdir.',
+        line: 'Bu suala cavab verilənə qədər Hərəkət sahəsi nəzərə alınmır. Tətbiq bu sahəni sizin üçün ölçə bilib-bilməyəcəyini cavabınızdan öyrənir.',
+        change: 'Cavabı dəyişin',
+        changeA11y: 'Cavabı dəyişin: Təkərli kreslodan istifadə edirsiniz?',
+      },
     },
     food: {
       add: 'Bugünkü gündəlik qeyddə yemək sualına cavab verin.',
@@ -1183,6 +1196,9 @@ export const az: TranslationResource = {
       paused: '{area} sahəsi hazırda balınıza hesablanmır. Bu sahə üzrə təzə məlumat olanda yenidən hesablanacaq.',
       // The first sentence of the line above (Dr. Fatima, 27 Dec 2026). NEEDS NATIVE REVIEW with it.
       pausedHealthNumbers: '{area} sahəsi hazırda balınıza hesablanmır.',
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, GL. The first sentence is the line above.
+      pausedActivityQuestion: 'Hərəkət sahəsi hazırda balınıza hesablanmır. Bununla bağlı bir sual var.',
+      answerQuestion: 'Suala cavab verin',
     },
   },
   // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). "Tərk etmə planı" (G53) for
@@ -1463,7 +1479,8 @@ export const az: TranslationResource = {
       heightValue: '{value}\u00A0sm',
       weight: 'Çəki',
       weightValue: '{value}\u00A0kq',
-      wheelchair: 'Əlil arabasından istifadə edirsiniz?',
+      // NEEDS NATIVE REVIEW (batch 37). "Təkərli kreslo" everywhere: "əlil arabası" labels the person (glossary).
+      wheelchair: 'Təkərli kreslodan istifadə edirsiniz?',
       hideWeight: 'Çəki rəqəmlərini gizlətmək',
     },
     tobacco: {
@@ -2068,7 +2085,8 @@ export const az: TranslationResource = {
           numbers: 'Əlavə etdiyiniz sağlamlıq göstəriciləri, analiz cavabları, bel ölçüsü və çəki',
           fromHealthApp: '{healthApp} tətbiqindən köçürülmüş addım, yuxu və digər məlumatlar',
           tobacco: 'Tütünlə bağlı cavablarınız və tərk etmə planınız',
-          wheelchair: 'Əlil arabasından istifadə barədə cavabınız',
+          // NEEDS NATIVE REVIEW (batch 37). Flag LEGAL.
+          wheelchair: 'Təkərli kreslodan istifadə barədə cavabınız',
           focusAndWhy: 'Ən çox yaxşılaşdırmaq istədiyiniz şey və sağlam qalmaq istəməyinizin səbəbi',
           history: 'Balınızın və həftəlik hədəflərinizin tarixçəsi',
         },

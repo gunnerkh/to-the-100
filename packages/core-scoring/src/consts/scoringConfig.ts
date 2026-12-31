@@ -103,7 +103,6 @@ export type ScoringConfig = {
   }
   activity: {
     steps: { zeroAt: number; fullAtYounger: number; fullAtOlder: number; olderFromAge: number }
-    pushes: LerpRange
     activeMinutes: LerpRange
     sitting: UpperBandTable
     tv: UpperBandTable
@@ -171,6 +170,7 @@ export const scoringConfigV1: ScoringConfig = {
     'Weight and close people from setup (Dr. Fatima, 26 Dec 2026): they count from the day setup finished, for as long as the same answers in the weekly review (weight 90 days, close people 6 months), instead of forever. After that they are not measured, never 0. No points or limits change.',
     'Health numbers (RF-193, Dr. Fatima, 26 Dec 2026; provisional until a physician signs): a reading counts only when the answer about the doctor\'s target is "Yes", and then gives full points. With "No" or "Not sure" it is not measured, never 0. The latest reading still decides, so a newer "No" can take away the points of an earlier "Yes".',
     'Food in a break (SCO-003, founder and Dr. Fatima, 31 Dec 2026; provisional until a physician signs): with fewer than 3 logged days in the last 7, the last measured value counts until 14 days after the newest logged day in it, that day included. It changes once 3 logged days fall within 7. After that Food is not measured, never 0. No points or limits change.',
+    'Activity and the wheelchair question (PRD-002, RF-249, founder and Dr. Fatima, 31 Dec 2026; provisional until a physician signs): steps are scored only after "No" to "Do you use a wheelchair?". After "Yes", and without an answer, Activity is not measured, never 0. Wheelchair pushes are never scored.',
   ],
   minPillarsForScore: 6,
   checkIn: { dayStartsAt: { hour: 4, minute: 0 }, morningUntil: { hour: 12, minute: 0 } },
@@ -234,7 +234,6 @@ export const scoringConfigV1: ScoringConfig = {
   },
   activity: {
     steps: { zeroAt: 4000, fullAtYounger: 10000, fullAtOlder: 8000, olderFromAge: 60 },
-    pushes: { from: 1000, to: 3000 },
     activeMinutes: { from: 0, to: 150 },
     sitting: {
       bands: [

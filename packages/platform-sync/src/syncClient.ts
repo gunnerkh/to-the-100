@@ -148,12 +148,17 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
    */
   let parkedSinceResult: PushRejection[] = []
 
-  /** A request, tried again with back-off. The consent is asked before every try: a "no" can come while one waits (RF-131). */
+  /**
+   * A request, tried again with back-off. The consent and the stop are asked before every try: either can come while one
+   * waits (RF-131, RF-270).
+   */
   const send = <T>(table: SyncTable, request: () => Promise<T>): Promise<T> =>
     withRetry(async () => {
       if (options.hasHealthConsent && !firstTables.includes(table) && !(await options.hasHealthConsent())) {
         throw new SyncTransportError('consentRequired', undefined)
       }
+      // Last: a stop can come while the consent is read.
+      if (options.isStopped?.()) throw new SyncTransportError('stopped', undefined)
       return request()
     }, retry)
 

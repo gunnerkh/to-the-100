@@ -268,6 +268,20 @@ describe('createSyncScheduler', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
+  it('a pass that fails after stop sets no retry (RF-270)', async () => {
+    let fail: () => void = () => undefined
+    const run = jest.fn(() => new Promise<SyncRunResult>((_resolve, reject) => (fail = () => reject(new Error('offline')))))
+    const { scheduler } = setUp({ run })
+    scheduler.request('appStart')
+    await flush()
+    expect(scheduler.isStopped()).toBe(false)
+    scheduler.stop()
+    expect(scheduler.isStopped()).toBe(true)
+    fail()
+    await scheduler.settled()
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
   it('paused: nothing starts, and one pass runs after resume for all that was asked (RF-126)', async () => {
     const { run, scheduler } = setUp()
     scheduler.pause()
@@ -418,14 +432,28 @@ describe('createSyncScheduler', () => {
       expect(run).toHaveBeenCalledTimes(2)
     })
 
-    it('a phone clock set back does not keep the next one waiting for longer than 30 s', async () => {
-      let clock = 10_000_000
-      const { run, scheduler } = setUp({ now: () => clock })
+    it.each([['ahead', 3_600_000], ['back', -3_600_000]])('a phone clock set %s changes neither the wait nor the gap', async (_, change) => {
+      const { run, scheduler } = setUp()
       scheduler.request('online')
       await advance(2000)
-      clock = 0
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.setSystemTime(Date.now() + change)
       scheduler.request('online')
-      await advance(30_000)
+      await advance(29_900)
+      expect(run).toHaveBeenCalledTimes(1)
+      await advance(200)
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
+    it('brings a long retry forward also when the phone clock was set ahead', async () => {
+      const run = jest.fn<Promise<SyncRunResult>, []>(async () => failed(new SyncTransportError('server', '503')))
+      const { scheduler } = setUp({ run, retryBaseDelayMs: 15 * 60_000 })
+      scheduler.request('appStart')
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.setSystemTime(Date.now() + 3_600_000)
+      scheduler.request('online')
+      await advance(2100)
       expect(run).toHaveBeenCalledTimes(2)
     })
 
