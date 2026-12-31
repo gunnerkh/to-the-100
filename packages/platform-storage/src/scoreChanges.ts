@@ -96,6 +96,14 @@ export const addScoreChange = async (transaction: SqlDatabase, { kind, day }: Pi
   await write(transaction, [...others, { kind, day, token: await newToken(transaction) }])
 }
 
+/**
+ * `addScoreChange` for the day of a stored row, which nobody checked: a day that isn't a date is left out. It counted in no
+ * score, and it must stop neither the sync nor a delete.
+ */
+export const addScoreChangeOfRow = async (transaction: SqlDatabase, { kind, day }: { kind: ScoreChangeKind; day: string | null }): Promise<void> => {
+  if (isDay(day)) await addScoreChange(transaction, { kind, day })
+}
+
 /** Those of `seen` that are still stored: not cleared, and not added again since. For a pass that works from an older read. */
 export const keepStoredScoreChanges = async (db: SqlDatabase, seen: readonly ScoreChange[]): Promise<readonly ScoreChange[]> => {
   if (seen.length === 0) return []
