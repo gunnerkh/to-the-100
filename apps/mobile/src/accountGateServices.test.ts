@@ -3185,7 +3185,7 @@ describe('sync starts while "Delete my account" waits for the server', () => {
     await expectNothingComesBack()
   })
 
-  // A real fault, older than MOB-008: "stop" starts no new pass, but the one that runs goes on, so it still sends the changes
+  // RF-270, older than MOB-008: "stop" starts no new pass, but the one that runs goes on, so it still sends the changes
   // it had not reached. `failing`: this turns red when that is fixed; then take `.failing` away.
   const startsOfASync: typeof moments = [...moments, ['a save is 2 seconds old', async () => pass(2_000)]]
   it.failing.each(startsOfASync)('%s, and its sync still runs when the server says yes: it sends nothing after it', async (_name, happen) => {
