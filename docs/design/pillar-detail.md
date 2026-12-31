@@ -132,7 +132,7 @@ Partial is not worse than Full. Both show the level, the next step and points; t
 | B level line | Nothing under the name | "Not added yet" (`pillar.detail.notAddedYet`, G27; S2 answer), plain text | "Building · 2 of 4 days" (`pillar.detail.levelBuilding`) | Level pill | Level pill |
 | C (Mood) | Need help? | Need help? | Need help? | Need help? | Need help? |
 | D next step | Score-off card (section 5.4) | How to add it (5.1) | Progress and how to continue (5.2) | One small step (5.3) | One small step (5.3) |
-| E what counts | Part names and help lines only, no status | Every part as a gap line | Required part: progress line; others: status or gap | Status lines; gap lines for empty parts | Status lines |
+| E what counts | Part names and help lines only, no status | Every part as a gap line | Status lines; gap lines for empty parts | Status lines; gap lines for empty parts | Status lines |
 | F your data | Hidden | Hidden | Shown if the list has a value | Shown | Shown |
 | G points | Weight line, "Why this matters", "How your score works" only | Weight line + "Not counted yet. Areas you haven't added don't lower your score." (`pillar.detail.notCounted`; not in the saved cases, 5.2) + links | Same as Not added | Everything, plus the counted-parts line | Everything |
 
@@ -343,7 +343,7 @@ Every row: key prefix `pillar.<pillarId>.<componentId>`; `.name`, `.help`, `.sta
 | `limitFoods` (5) | Limit foods (G51) | "Processed meat, sugary drinks, fried or fast food, sweets and pastries, very salty foods" | Same pattern as good groups |
 
 - `{avg}` has one decimal ("2.5"; AZ "2,5"). We count food groups, never portions or calories (compliance 6.3).
-- Only one food half answered on a day (PRD F3): that day counts for its half only; it isn't a logged day. While the area is Building both parts say "Asked in your daily check-in" (6.2).
+- Only one food question answered on a day (PRD F3): a food day counts only when both food questions are answered; a single answer is saved but not scored, and an unanswered question is never read as "No". While the area is Building both parts say "Asked in your daily check-in" (6.2).
 
 ### 9.3 Smoke-free (`smokeFree`, 13)
 

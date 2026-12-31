@@ -946,7 +946,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | 5 days after the last food answer, open Home, then Food | Home still has the number and Food its level; nothing about a break. Food page, under the header: "Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week." (`pillar.food.stillCounts`). The date is the last food day plus 14 | |
-| 2 | Tap "Start check-in" under it, answer Food, go back | The line and its date stay, without "Start check-in" | |
+| 2 | 7 days after the last food answer (2 days after step 1), tap "Start check-in" under it, answer both food questions, go back | The line and its date stay, without "Start check-in" | |
 | 3 | Fresh data as in step 1. 14 days after the last food answer | Food still counts; the date is today | |
 | 4 | The next day, after 04:00 | Food page: "Building · 0 of 3 days", never "Not added yet" on the page. Under "What counts" both rows say "Asked in your daily check-in" (`pillar.detail.gapCheckIn`), without "Add" and without "Parts you haven't added don't lower this area." Home: "—", and TalkBack reads "Food, not measured yet". Never 0 points | |
 | 5 | Fresh data as in step 1. Delete one of the 3 food days | Food is not measured and the line is gone | |
