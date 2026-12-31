@@ -739,8 +739,10 @@ export PGOPTIONS='-c statement_timeout=0'
 6. **Apply the migrations the old database had, and no newer ones.** Newer ones wait until the server is open again.
    This lists them, on each side: `select version from supabase_migrations.schema_migrations order by 1;`
    A migration can add a cron job, and that job is on. So stop the cron jobs once more.
-   A backup from before `20270130100000` can hold a day outside the limits (RF-278). That migration then stops and changes
-   nothing: look at the row, correct or delete it, and run the migration again.
+   A backup from before `20270130100000` can hold a day outside the limits (RF-278). Run that migration with
+   `psql -1`, so that it changes nothing when it stops, and record its version, as the commands in step 9 do. If it stops,
+   mark the row as deleted (`deleted = true`) and run it again. No hard delete: phones wouldn't hear of it. Don't correct the
+   day either: we don't guess it.
 7. **Load the old database** into the closed schema `restore_old`. Nothing is written to a file. Accounts, decisions and the
    like are loaded whole; of the tables with answers only the rows changed since 24 hours before the backup. **So this schema
    holds health answers** until step 9 drops it. If it stops halfway, run `drop table` on the tables it made (not
