@@ -1,5 +1,6 @@
 import { carryKey } from './carriedColumns'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
+import { addScoreChangeOfRow } from './scoreChanges'
 import { isPhoneStamp } from './serverInstant'
 import { enqueueSyncChange } from './syncOutboxRepository'
 import type { CheckInAnswers, CheckInRecord, CheckInSyncRecord, SqlDatabase, SqlValue, SyncOperation } from './types'
@@ -156,6 +157,7 @@ const toRecord = (row: CheckInRow): CheckInRecord => ({
   sleepEnd: row.sleep_end,
   doneAt: row.done_at,
   updatedAt: row.updated_at,
+  ...(row.sleep_cleared === 1 ? { sleepCleared: true } : {}),
 })
 
 const longestNightMs = 25 * 3_600_000
@@ -319,6 +321,34 @@ const takeCarried = async (db: SqlDatabase, day: string): Promise<SleepColumns |
   return { sleep_sync: sleepSync.unsent, sleep_cleared: null, ...(JSON.parse(row.value) as Pick<SleepColumns, 'sleep_start' | 'sleep_end'>) }
 }
 
+// The nights with times on this phone: day → the row's id. Null: carried, between a rekey and the server's record.
+const nightsWithTimes = async (db: SqlDatabase): Promise<Map<string, string | null>> => {
+  const prefix = dayCarryKey('')
+  const carried = await db.getAll<{ key: string; value: string }>('SELECT key, value FROM sync_state WHERE substr(key, 1, ?) = ?', [prefix.length, prefix])
+  const rows = await db.getAll<{ id: string; day: string }>('SELECT id, day FROM checkins WHERE deleted = 0 AND (sleep_start IS NOT NULL OR sleep_end IS NOT NULL)')
+  return new Map<string, string | null>([
+    ...carried
+      .filter(({ value }) => hasTimes(JSON.parse(value) as Pick<SleepColumns, 'sleep_start' | 'sleep_end'>))
+      .map(({ key }) => [key.slice(prefix.length), null] as const),
+    ...rows.map(({ id, day }) => [day, id] as const),
+  ])
+}
+
+// Around what the server changes: a night this phone had times for and that was cleared, or whose check-in is gone, is one
+// the past scores must follow (scoreChanges.ts). Not one that is only empty: then the account lost it, nobody cleared it.
+const noteNightsClearedByServer = async (transaction: SqlDatabase, apply: () => Promise<void>) => {
+  const before = await nightsWithTimes(transaction)
+  await apply()
+  if (before.size === 0) return
+  const after = await nightsWithTimes(transaction)
+  for (const [day, id] of before) {
+    if (after.has(day)) continue
+    const live = await transaction.getFirst<Pick<CheckInRow, 'id' | 'sleep_cleared'>>('SELECT id, sleep_cleared FROM checkins WHERE day = ? AND deleted = 0', [day])
+    const isGone = live === null || (id !== null && live.id !== id)
+    if (isGone || live.sleep_cleared === 1) await addScoreChangeOfRow(transaction, { kind: 'sleepCleared', day })
+  }
+}
+
 const isPending = async (db: SqlDatabase, id: string) =>
   (await db.getFirst('SELECT 1 AS pending FROM sync_outbox WHERE table_name = ? AND record_id = ?', [checkInSyncTable, id])) !== null
 
@@ -405,6 +435,8 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
             'UPDATE checkins SET sleep_cleared = CASE WHEN sleep_start IS NULL AND sleep_end IS NULL THEN ? END WHERE id = ?',
             [hadTimes ? 1 : null, id],
           )
+          const after = await rowById(transaction, id)
+          if (before && hasTimes(before) && after && !hasTimes(after)) await addScoreChangeOfRow(transaction, { kind: 'sleepCleared', day })
         }
         // Clearing every answer makes the day "not answered" again (daily check-in 5).
         await transaction.run(
@@ -436,6 +468,8 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
       db.transaction(async (transaction) => {
         const id = await liveId(transaction, day)
         if (!id) return
+        const before = await rowById(transaction, id)
+        if (before && hasTimes(before)) await addScoreChangeOfRow(transaction, { kind: 'sleepCleared', day })
         const device = deviceAssignment(options.deviceId)
         await transaction.run(`UPDATE checkins SET ${[...device.sql, 'deleted = 1', 'updated_at = ?'].join(', ')} WHERE id = ?`, [
           ...device.values,
@@ -465,7 +499,9 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
           const leavesOut = !record.deleted && (record.sleepStart === undefined || record.sleepEnd === undefined)
           if (leavesOut && !(await isPending(transaction, record.id))) isAccountWithoutTimes = true
         }
-        for (const record of ordered) await putOne(transaction, record)
+        await noteNightsClearedByServer(transaction, async () => {
+          for (const record of ordered) await putOne(transaction, record)
+        })
         if (isAccountWithoutTimes) {
           await transaction.run(
             `UPDATE checkins SET sleep_sync = ${sleepSync.unsent}
@@ -476,7 +512,11 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
 
     markDeleted: async (ids) => {
       if (ids.length === 0) return
-      await db.run(`UPDATE checkins SET deleted = 1 WHERE id IN (${placeholders(ids.length)})`, [...ids])
+      await db.transaction((transaction) =>
+        noteNightsClearedByServer(transaction, async () => {
+          await transaction.run(`UPDATE checkins SET deleted = 1 WHERE id IN (${placeholders(ids.length)})`, [...ids])
+        }),
+      )
     },
 
     removeRecords: (ids, options) =>

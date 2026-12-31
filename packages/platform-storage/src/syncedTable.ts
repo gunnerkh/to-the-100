@@ -66,13 +66,20 @@ export const tombstoneRow = async <TRow extends SyncRow, TRecord extends SyncPay
   await queueRow(transaction, spec, id, 'update', onRecordChanged)
 }
 
-// The five functions the app's sync store needs (apps/mobile src/sync/tableSync.ts, TableSyncRepository).
+/**
+ * Runs around a change from the server, in its transaction, so it can compare the rows before and after `apply` (which it must
+ * call once). `stored`: records from the server, tombstones too. `removed`: rows the server no longer has. Not for
+ * `removeRecords`: in a rekey the row is gone only until the server's record is stored.
+ */
+export type AroundServerChange = (transaction: SqlDatabase, apply: () => Promise<void>, change: 'stored' | 'removed') => Promise<void>
+
+// The five functions the app's sync store needs (apps/mobile src/sync/tableSync.ts, TableSyncRepository). They queue nothing,
+// with two exceptions: the mark of a deleted weight (`keepMarks`, healthWeightRepository.ts), and this phone's older sleep
+// times for a night the account has none for (`queueSleepImport`, checkInRepository.ts).
 export const createSyncedTable = <TRow extends SyncRow, TRecord extends SyncPayload>(
   db: SqlDatabase,
   spec: SyncedTableSpec<TRow, TRecord>,
-  // Runs in the same transaction after rows from the server were stored or deleted. Not after `removeRecords`: in a rekey
-  // the row is gone only until the server's record is stored.
-  afterServerChange?: (transaction: SqlDatabase) => Promise<unknown>,
+  aroundServerChange?: AroundServerChange,
 ): SyncedTable<TRecord> => {
   const { table, selectColumns, toSyncRecord, columns, values, naturalKey } = spec
 
@@ -118,18 +125,17 @@ export const createSyncedTable = <TRow extends SyncRow, TRecord extends SyncPayl
       db.transaction(async (transaction) => {
         // Tombstones first, so a week deleted and answered again on another phone frees its slot.
         const ordered = [...records.filter((record) => record.deleted), ...records.filter((record) => !record.deleted)]
-        for (const record of ordered) await putOne(transaction, record)
-        await afterServerChange?.(transaction)
+        const apply = async () => {
+          for (const record of ordered) await putOne(transaction, record)
+        }
+        await (aroundServerChange ? aroundServerChange(transaction, apply, 'stored') : apply())
       }),
 
     markDeleted: async (ids) => {
       if (ids.length === 0) return
       const markRows = (target: SqlDatabase) => target.run(`UPDATE ${table} SET deleted = 1 WHERE id IN (${placeholders(ids.length)})`, [...ids])
-      if (!afterServerChange) return void (await markRows(db))
-      await db.transaction(async (transaction) => {
-        await markRows(transaction)
-        await afterServerChange(transaction)
-      })
+      if (!aroundServerChange) return void (await markRows(db))
+      await db.transaction((transaction) => aroundServerChange(transaction, () => markRows(transaction), 'removed'))
     },
 
     // Nothing to carry over: every column syncs, and the server's record arrives with the next pull.

@@ -17,7 +17,7 @@ import { appCrashReports } from './crashReportServices'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
-  clearHealthEmptyLoads,
+  clearScoreChanges,
   createSyncStateRepository,
   createWeeklyReviewStateRepository,
   deleteEncryptedDatabase,
@@ -29,9 +29,10 @@ import {
   readHealthAnswersDiffer,
   readHealthEraseCount,
   readLastAppOpenDay,
+  readScoreChanges,
+  setupAnswersCopiedKey,
   isScoreNumberGone,
-  noteScoreNumber,
-  recordHealthEmptyLoad,
+  keepStoredScoreChanges,
   StorageError,
   storeHealthAnswersDifferSeen,
   storeLastAppOpenDay,
@@ -50,7 +51,7 @@ import { getNetworkStateAsync } from 'expo-network'
 import { Linking } from 'react-native'
 import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
-import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
+import { createScoreSnapshotStore } from './scoreSnapshots'
 import { isAiReadingAvailable } from './supabaseAiExtractClient'
 import {
   checkDeletionReceiptOnStart,
@@ -706,13 +707,10 @@ export const isSignedIn = async (): Promise<boolean> => ((await appBackend()?.au
 /** A build with a backend can sign in (RF-29); the phone-only build has nothing to sign in to. */
 export const canSignIn = (): boolean => appBackend() !== null
 
-// The empty-Health load count, counted across restarts (`sync_state`, platform-storage healthEmptyLoads.ts). Built once:
-// it remembers a clear that failed after Health data until the next count (#466, Hirao's note 3).
-const appHealthEmptyLoads = createHealthEmptyLoadCount({
-  record: async (day) => recordHealthEmptyLoad(await openPersonalDatabase(), day),
-  clear: async () => clearHealthEmptyLoads(await openPersonalDatabase()),
-})
+// The setup weight and close people are in `periodic_answers` now, not in the setup answers any more (RF-210).
+const isSetupCopied = async (db: SqlDatabase): Promise<boolean> => (await createSyncStateRepository(db).get(setupAnswersCopiedKey)) !== null
 
+// Copied in scoreHistoryTestHarness.tsx (`openApp`): a change here must be made there too.
 export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
@@ -742,11 +740,14 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       // Home's baseline start waits for the first pull, then is read again (RF-113 14).
       onFirstPullFinished: sync.onFirstPullFinished,
       requestFirstPull: () => sync.request('foreground'),
-      // Past days wait while Health is connected but empty, at most 3 loads over 2 days (RF-113 12): one count for the
-      // app, since a new store is opened on each load (#466).
-      healthEmptyLoads: appHealthEmptyLoads,
-      scoreNumber: { note: (hasNumber, guard) => noteScoreNumber(db, hasNumber, guard), isGone: () => isScoreNumberGone(db) },
+      isScoreNumberGone: () => isScoreNumberGone(db),
+      isSetupCopied: () => isSetupCopied(db),
       noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
+      scoreChanges: {
+        read: () => readScoreChanges(db),
+        keepStored: (seen) => keepStoredScoreChanges(db, seen),
+        clear: (followed) => clearScoreChanges(db, followed),
+      },
     }),
   })
 }
@@ -776,12 +777,13 @@ const onReadingsChanged = (sync: AppSync) => (listener: () => void) => {
 
 // The saved health readings, for the score, Home, Areas to add and the Health numbers page. Read again after a reading saved
 // here, a pull from another phone and a health erase.
+// Copied in scoreHistoryTestHarness.tsx (`openApp`): a change here must be made there too.
 export const openAppSavedReadingsStore = async (): Promise<SavedReadingsStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
   return createSavedReadingsStore(
     { readings: sync.healthNumbers, settings: sync.healthNumberSettings },
-    { readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) },
+    { readScoreChanges: () => readScoreChanges(db), readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) },
   )
 }
 
@@ -797,6 +799,7 @@ export const openAppPastReadingsStore = async (): Promise<PastReadingsStore> => 
 // The typical day is written to the synced profile (RF-89): queued in the same transaction, and it asks for a pass.
 // A pull from another phone reloads the review and Home's focus card (both read the weekly review snapshot), and a pull
 // of the profile reloads the typical day.
+// Copied in scoreHistoryTestHarness.tsx (`openApp`): a change here must be made there too.
 export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
@@ -826,6 +829,8 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       onHealthErased: sync.onHealthErased,
       healthEraseCount,
       readHealthEraseCount: () => readHealthEraseCount(db),
+      readScoreChanges: () => readScoreChanges(db),
+      isSetupCopied: () => isSetupCopied(db),
     },
   )
 }

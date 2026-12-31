@@ -1,9 +1,12 @@
 import { act, render } from '@testing-library/react-native'
 import type { DailyWeight } from '@tothe100/platform-health'
 import {
+  clearScoreChanges,
   createHealthWeightRepository,
   createScoreSnapshotRepository,
+  keepStoredScoreChanges,
   readHealthEraseCount,
+  readScoreChanges,
   type HealthWeightRepository,
   type ScoreSnapshotRepository,
   type SqlDatabase,
@@ -51,8 +54,9 @@ const notify = () => listeners.forEach((listener) => listener())
 
 const nothingSaved = async () => false
 const loadWeekly = async (): Promise<WeeklyReviewContextValue> => {
+  const scoreChanges = await readScoreChanges(db)
   const saved = await weights.load()
-  const data = { ...emptySnapshot, weeks, healthWeights: saved.weights, replacedHealthWeightDays: saved.replacedDays, deletedHealthWeightDays: saved.deletedDays }
+  const data = { ...emptySnapshot, weeks, scoreChanges, healthWeights: saved.weights, replacedHealthWeightDays: saved.replacedDays, deletedHealthWeightDays: saved.deletedDays }
   return {
     status: 'ready',
     data,
@@ -61,7 +65,7 @@ const loadWeekly = async (): Promise<WeeklyReviewContextValue> => {
     answerWeek: nothingSaved,
     savePeriodic: nothingSaved,
     deletePeriodic: nothingSaved,
-    reload: async () => undefined,
+    reload: async () => true,
     answerItem: () => undefined,
     saveFocus: async () => undefined,
     eraseCountNow: () => undefined,
@@ -91,7 +95,8 @@ const settle = async (ticks = 15) => {
   for (let tick = 0; tick < ticks; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 }
 
-const start = async ({ isConnected = true }: { isConnected?: boolean } = {}) => {
+const start = async ({ isConnected = true, day = today }: { isConnected?: boolean; day?: string } = {}) => {
+  const at = new Date(`${day}T15:00:00`)
   const service = createHealthWeightService({
     gate: (inner) => inner,
     adapter: { ...createFakeHealthAdapter('android'), canReadWeights: async () => true, readWeights: async () => phone.weights },
@@ -99,12 +104,12 @@ const start = async ({ isConnected = true }: { isConnected?: boolean } = {}) => 
     hasHealthConsent: async () => true,
     readHealthEraseCount: () => readHealthEraseCount(db),
     repository: weights,
-    now: () => now,
+    now: () => at,
     newId: () => `w-${(ids += 1)}`,
     onChanged: notify,
   })
   const harness = setUpCheckIn({
-    now,
+    now: at,
     onboarding: {
       // No weight from setup: Body comes from the health app's weight alone.
       profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175 },
@@ -122,7 +127,7 @@ const start = async ({ isConnected = true }: { isConnected?: boolean } = {}) => 
       },
     },
   })
-  const base = createScoreSnapshotStore(scores, { now: () => now, newId: () => `s-${(ids += 1)}`, readHealthImportFloor: async () => floor })
+  const base = createScoreSnapshotStore(scores, { now: () => at, newId: () => `s-${(ids += 1)}`, readHealthImportFloor: async () => floor, scoreChanges: { read: () => readScoreChanges(db), keepStored: (seen) => keepStoredScoreChanges(db, seen), clear: (seen) => clearScoreChanges(db, seen) } })
   harness.store.scoreSnapshots = {
     ...base,
     save: async (day, result, guard) => {
@@ -138,6 +143,12 @@ const start = async ({ isConnected = true }: { isConnected?: boolean } = {}) => 
   )
   await settle()
   return view
+}
+
+// The app opened on these days, so they have a row (one without stays empty, RF-223).
+const openOn = async (...days: string[]) => {
+  for (const day of days) await (await start({ day })).unmount()
+  events = []
 }
 
 const rowOf = async (day: string) => (await scores.listScoreSnapshots(day, day))[0]
@@ -173,7 +184,9 @@ afterEach(() => {
 describe('when the weights are read', () => {
   it('twice per load: at once, and again after the past days are saved', async () => {
     phone.weights = [weightOn(addDays(today, -10), 71)]
+    await openOn(yesterday)
     await start()
+    expect(events).toContain(`saved ${yesterday}`)
     expect(reads()).toEqual(['read false', 'read true'])
     expect(events.indexOf('read true')).toBeGreaterThan(events.lastIndexOf(`saved ${yesterday}`))
   })
@@ -185,6 +198,7 @@ describe('when the weights are read', () => {
   })
 
   it('the second waits for the first', async () => {
+    await openOn(yesterday)
     let release: () => void = () => undefined
     holdReading = new Promise((resolve) => (release = resolve))
     await start()
@@ -212,9 +226,7 @@ describe('when the weights are read', () => {
 describe('what a saved past score keeps', () => {
   const startWith = async (...saved: DailyWeight[]) => {
     phone.weights = saved
-    await (await start()).unmount()
-    // The next start scores yesterday again, now with the weight the first one read.
-    await (await start()).unmount()
+    await openOn(yesterday, today)
   }
 
   it("a newer weight replaces yesterday's: yesterday keeps Body, on every later start", async () => {
@@ -231,7 +243,7 @@ describe('what a saved past score keeps', () => {
   })
 
   it('a day saved without Body stays without it when its weight is replaced', async () => {
-    await start().then((view) => view.unmount())
+    await openOn(yesterday, today)
     expect(await bodyOn(yesterday)).toBeUndefined()
     await weights.settleReading(
       { weights: [{ day: addDays(today, -10), kg: 95 }], fromDay: addDays(today, -29), toDay: today, isAllowed: true },
@@ -247,10 +259,8 @@ describe('what a saved past score keeps', () => {
   })
 
   it("yesterday's only weight deleted in the health app: Body goes at that reading, for each past day it counted on", async () => {
-    await startWith(weightOn(dayBefore, 95))
-    // The day before was saved before the weight was read.
-    await db.run('DELETE FROM score_snapshots WHERE day = ?', [dayBefore])
-    await (await start()).unmount()
+    phone.weights = [weightOn(dayBefore, 95)]
+    await openOn(dayBefore, yesterday, today)
     expect(await bodyOn(dayBefore)).toEqual(expect.any(Number))
     expect(await bodyOn(yesterday)).toEqual(expect.any(Number))
 
@@ -266,7 +276,8 @@ describe('what a saved past score keeps', () => {
     expect(await bodyOn(yesterday)).toEqual(expect.any(Number))
     phone.weights = [weightOn(today, 70)]
     await start()
-    expect((await weights.load()).replacedDays).toEqual([yesterday])
+    // Gone, not replaced: its row is a tombstone (RF-236).
+    expect((await weights.load()).replacedDays).toEqual([])
     expect(await bodyOn(yesterday)).toBeUndefined()
     expect(await bodyOn(today)).toEqual(expect.any(Number))
   })

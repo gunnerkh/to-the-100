@@ -82,7 +82,7 @@ describe('score card (decision table)', () => {
   it('H4 baseline day 1 (RF-113 14): the onboarding day, or the day after an erase floor, unless a stored row is earlier', () => {
     const start = (earliestRowDay: string | null, eraseFloorDay: string | null, onboardingDay: string | null) =>
       baselineStartDayFor({ earliestRowDay, eraseFloorDay, onboardingDay })
-    // No floor, the early rows not here yet (before the first pull, a held backfill): the onboarding day.
+    // No floor, the early rows not here yet (before the first pull): the onboarding day.
     expect(start('2026-11-28', null, '2026-11-10')).toBe('2026-11-10')
     // No floor, a pulled row from before onboarding (onboarding again on a reinstall): that row.
     expect(start('2026-11-05', null, '2026-11-10')).toBe('2026-11-05')
