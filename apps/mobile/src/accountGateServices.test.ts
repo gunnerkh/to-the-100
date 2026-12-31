@@ -1534,7 +1534,8 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     expect(linesWith(/sessionAccessToken\(|server\.rpc|backend\.rpc|backend\.invoke/)).toEqual([
       'onboardingServices.ts: rpc: boundRpc(server.rpc, server.auth, createSyncStateRepository(db)),',
       'onboardingServices.ts: rpc: server.rpc,',
-      'sync/appSync.ts: const rpc = backend ? boundRpc(backend.rpc, backend.auth, state) : null',
+      'sync/appSync.ts: const rpc = backend ? boundRpc(unlessStopped(backend.rpc), backend.auth, state) : null',
+      'sync/appSync.ts: rpc: boundRpc(backend.rpc, backend.auth, state),',
       'sync/appSync.ts: invoke: boundInvoke({ invoke: backend.invoke ?? noEdgeFunctions, anonInvoke: backend.anonInvoke }, backend.auth, state),',
       expect.stringContaining('boundInvoke({ invoke: backend.invoke }, backend.auth, state)'),
     ])
@@ -3185,10 +3186,9 @@ describe('sync starts while "Delete my account" waits for the server', () => {
     await expectNothingComesBack()
   })
 
-  // RF-270, older than MOB-008: "stop" starts no new pass, but the one that runs goes on, so it still sends the changes
-  // it had not reached. `failing`: this turns red when that is fixed; then take `.failing` away.
+  // RF-270: the request on its way is answered, and the sync asks for nothing after it.
   const startsOfASync: typeof moments = [...moments, ['a save is 2 seconds old', async () => pass(2_000)]]
-  it.failing.each(startsOfASync)('%s, and its sync still runs when the server says yes: it sends nothing after it', async (_name, happen) => {
+  it.each(startsOfASync)('%s, and its sync still runs when the server says yes: it sends nothing after it', async (_name, happen) => {
     const { work, answerWith } = await deleteWithChangeWaiting()
     await app.storage
       .createPeriodicAnswersRepository(await app.services.openAppDatabase(), { onRecordChanged: sync.onRecordChanged })
@@ -3201,6 +3201,36 @@ describe('sync starts while "Delete my account" waits for the server', () => {
     held.release()
     await work
     expect(dataCalls().map(({ path, body }) => [path, (JSON.parse(body) as { p_table?: string }).p_table])).toEqual([])
+  })
+
+  it('a sync of `syncNow` still runs when the server says yes: it sends nothing after it', async () => {
+    const { work, answerWith } = await deleteWithChangeWaiting()
+    const held = holdPass((request) => request.includes('/sync_push') && request.includes('"checkins"'))
+    const late = sync.syncNow()
+    await held.reached()
+    await answerWith('deleted')
+    requests.length = 0
+    held.release()
+    await work
+    expect(await late).toMatchObject({ status: 'failed', parked: [], rejected: [] })
+    expect(dataCalls()).toEqual([])
+  })
+
+  it('a sync waits to try again when the server says yes: it does not try again', async () => {
+    const { work, answerWith } = await deleteWithChangeWaiting()
+    const held = holdPass((request) => request.includes('/sync_push') && request.includes('"checkins"'))
+    changeAppState('background')
+    await held.reached()
+    // Its answer is lost.
+    setConnection(false)
+    held.release()
+    await settle(50)
+    setConnection(true)
+    requests.length = 0
+    await answerWith('deleted')
+    await pass(5_000)
+    await work
+    expect(dataCalls()).toEqual([])
   })
 
   it('the connection returned a moment ago when the server says yes: the sync that waits never starts', async () => {

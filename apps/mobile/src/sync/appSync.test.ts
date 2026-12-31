@@ -214,6 +214,61 @@ describe('createAppSync', () => {
     })
   })
 
+  // RF-270. The scheduler's own passes are in accountGateServices.test.ts.
+  describe('stop during a pass of syncNow', () => {
+    // Stops while the server works on the first call of this name; that one is still answered.
+    const stopDuring = async (name: Parameters<RpcCaller>[0], { isErasePending = false } = {}) => {
+      const server = fakeRpc()
+      const holder: { sync?: Awaited<ReturnType<typeof open>> } = {}
+      const rpc: RpcCaller = async (fn, args) => {
+        if (fn === name) holder.sync?.stop()
+        if (fn === 'erase_my_health_data') {
+          await server.rpc(fn, args)
+          return { data: 1, error: null }
+        }
+        return server.rpc(fn, args)
+      }
+      const sync = await open({ backend: { auth: fakeAuth(), rpc } })
+      holder.sync = sync
+      await saveMood(sync, 3)
+      await sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: day, value: 81.2, itemAnswers: null }, { updatedAt: now().toISOString(), newId })
+      if (isErasePending) await createHealthEraseStore(db, newId).erase({ at: now().toISOString(), serverErasePending: true })
+      const result = await sync.syncNow().catch(() => 'blocked' as const)
+      return { sync, result, calls: jest.mocked(server.rpc).mock.calls.map(([fn]) => fn) }
+    }
+
+    it.each([
+      ['the floors are read', 'health_consent_floors', false],
+      ['a waiting health deletion is sent', 'erase_my_health_data', true],
+      ['a change is sent', 'sync_push', false],
+    ] as const)('while %s: no other request leaves', async (_name, call, isErasePending) => {
+      const { sync, calls } = await stopDuring(call, { isErasePending })
+      expect(calls.at(-1)).toBe(call)
+      expect(calls.filter((name) => name === call)).toHaveLength(1)
+      expect(await sync.syncNow()).toBe('notAllowed')
+    })
+
+    it('what waits still waits, not counted as failed and not parked', async () => {
+      const { sync, result } = await stopDuring('sync_push')
+      expect(result).toMatchObject({ status: 'failed', pushed: 1, rejected: [], parked: [], error: { kind: 'stopped' } })
+      expect((await sync.outbox.peek(10)).map(({ table, rejections, parked }) => ({ table, rejections, parked }))).toEqual([{ table: 'periodic_answers', rejections: 0, parked: false }])
+    })
+
+    it('while the session is read for a request: that request does not leave', async () => {
+      const server = fakeRpc()
+      const auth = fakeAuth()
+      const sync = await open({ backend: { auth, rpc: server.rpc } })
+      await saveMood(sync, 3)
+      await sync.scheduler.settled()
+      auth.currentSession = async () => {
+        sync.stop()
+        return { userId: 'user-1', accessToken: 'token-user-1' }
+      }
+      await sync.syncNow().catch(() => undefined)
+      expect(server.rpc).not.toHaveBeenCalled()
+    })
+  })
+
   it('sends nothing without health-data consent', async () => {
     const server = fakeRpc()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
