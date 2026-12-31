@@ -410,6 +410,7 @@ Past days keep Activity and Sleep, as in the table. If Home has no number today 
 - If the app closes right after a late answer or a late review is saved here, or a weekly or periodic answer arrives from another phone, a past day before yesterday may not be scored again (RF-243).
 - No weekly comparison for a week in which the review day has no row.
 - A late food answer that gives a day before yesterday a carried value for the first time doesn't add Food to that day.
+- If a phone on an app version from before "Food in a break" (5) scores yesterday last, Food goes from that row. From the next day the other phones keep it out.
 - Scores older than 7 days stay, also after a deletion. "Delete my health information" removes them.
 
 ## 9. Weekly focus

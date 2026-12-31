@@ -139,7 +139,10 @@ export type KeptAreaReason =
   | 'noReadingDeleted'
   /** One was deleted, but another that was saved by then was corrected after that day, which can also explain it. */
   | 'readingCorrected'
-  /** Its row is from before Food counted in a break (SCO-003), and that rule changes no day before yesterday. */
+  /**
+   * Its row has no Food, and Food would only be a carried value (SCO-003). The row is from before that rule or from a phone
+   * on an older version, or a late answer made the carried value. The rule adds Food to no day before yesterday.
+   */
   | 'foodNotCarriedThen'
 
 const newestUpTo = (day: string, days: readonly string[]): string =>

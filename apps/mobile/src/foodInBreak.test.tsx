@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { AppState, type AppStateStatus } from 'react-native'
 import { checkInDayFor, currentScoringConfig } from '@tothe100/core-scoring'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
@@ -19,8 +20,17 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 360, height: 800, scale: 3, fontScale: mockFontScale }),
 }))
+let appStateListeners: ((state: AppStateStatus) => void)[] = []
 beforeEach(() => {
   mockFontScale = 1
+  appStateListeners = []
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    appStateListeners.push(listener as (state: AppStateStatus) => void)
+    return { remove: () => undefined }
+  })
+})
+afterEach(() => {
+  jest.restoreAllMocks()
 })
 
 // Thursday, 15:00. The review day is Sunday 29 November.
@@ -165,6 +175,18 @@ describe('the Food page while the last value counts', () => {
     expect(screen.queryByTestId('area.detail.foodCarried')).toBeNull()
   })
 
+  it('keeps the date when a new day starts while the page is open, before the new day is read', async () => {
+    const clock = { now: new Date(2026, 11, 11, 22, 0) }
+    const { store } = await renderFood(foodDays('2026-11-28'), { services: { region: 'GB', now: () => clock.now } })
+    expect(screen.getByTestId('area.detail.foodCarried')).toHaveTextContent(english)
+
+    const loadDays = jest.spyOn(store, 'loadDays').mockReturnValue(new Promise(() => undefined))
+    clock.now = new Date(2026, 11, 12, 4, 0, 1)
+    await act(async () => appStateListeners.forEach((listener) => listener('active')))
+    expect(loadDays).toHaveBeenCalled()
+    expect(screen.getByTestId('area.detail.foodCarried')).toHaveTextContent(english)
+  })
+
   it('nothing with the score off', async () => {
     await renderFood(foodDays('2026-11-28'), { consent: false })
     expect(screen.queryByTestId('area.detail.foodCarried')).toBeNull()
@@ -183,6 +205,16 @@ describe('after the last day', () => {
     expect(screen.getByText('0 of 3 days so far. Food joins your score at 3.')).toBeOnTheScreen()
     expect(screen.queryByTestId('area.detail.state.notAdded')).toBeNull()
     expect(screen.getByTestId('area.detail.nextStep.startCheckIn')).toBeOnTheScreen()
+  })
+
+  it('a failed read of the older answers leaves the check-in working, as if there were none', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await renderFood([], {}, (memory) => {
+      memory.hasFoodBefore = async () => Promise.reject(new Error('locked'))
+    })
+    expect(screen.queryByTestId('area.detail.state.error')).toBeNull()
+    expect(screen.getByTestId('area.detail.state.notAdded')).toBeOnTheScreen()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[storage] checkIn could not load'))
   })
 
   it('without any food answer it stays Not added', async () => {

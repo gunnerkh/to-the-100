@@ -46,7 +46,11 @@ const pillarInputs = {
     sittingHoursPerDay: maybe(anyNumber(-5, 40)),
     tvHoursPerDay: maybe(anyNumber(-5, 40)),
   }),
-  food: fc.record({ loggedDays: count(7), avgGoodGroups: anyNumber(-2, 10), avgLimitGroups: anyNumber(-2, 8) }),
+  // As `foodFromCheckIns` gives it: averages with a logged day, none without.
+  food: fc.oneof(
+    fc.record({ loggedDays: fc.integer({ min: 1, max: 7 }), avgGoodGroups: anyNumber(-2, 10), avgLimitGroups: anyNumber(-2, 8), carriedDaysLeft: optional(count(14)) }),
+    fc.record({ loggedDays: fc.constant(0), avgGoodGroups: fc.constant(null), avgLimitGroups: fc.constant(null), hasEarlierAnswers: optional(fc.boolean()) }),
+  ),
   tobacco: fc.record({
     status: fc.constantFrom('never', 'formerSmoker', 'vapeOnly', 'current'),
     yearsSinceQuit: maybe(anyNumber(-5, 80)),
@@ -281,7 +285,7 @@ describe('score invariants (property-based)', () => {
           }
           expect(progress.have).toBeGreaterThanOrEqual(0)
           expect(progress.have >= progress.need).toBe(entry.measured)
-          expect(isBuilding(entry)).toBe(progress.have > 0 && progress.have < progress.need)
+          expect(isBuilding(entry)).toBe((progress.have > 0 || progress.hasEarlierAnswers === true) && progress.have < progress.need)
         }
       }),
       params,

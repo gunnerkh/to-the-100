@@ -116,8 +116,8 @@ One scrolling column. Slots, top to bottom:
 | S0 | **Loading** | No stored `ScoreResult` yet on this phone (only on the very first open; normally it opens at once from the stored result) |
 | S1 | **Score off** | Score consent off ([score display rules H1](score-display-rules.md#priority-table)) |
 | S2 | **Quit plan** (Smoke-free only) | `level = quitPlan`: a current tobacco smoker with or without quit mode, or a vaper in quit mode up to the quit date or after 3 slip days in 7 (decision 59; section 11) |
-| S3 | **Not added** | `measured = false` and no progress toward the required part's minimum (section 4.3) |
-| S4 | **Building** | `measured = false` and the required part has some data but not its minimum (for example 2 of 4 days with steps) |
+| S3 | **Not added** | `measured = false` and no progress toward the required part's minimum (section 4.3), except Food that was logged before (S4) |
+| S4 | **Building** | `measured = false` and the required part has some data but not its minimum (for example 2 of 4 days with steps). Food also at 0 of 3, when it was logged before (4.3) |
 | S5 | **Partial** | `measured = true` and at least one part that can be added for this user has `earned = null` |
 | S6 | **Full** | `measured = true` and every part that can be added for this user has a value |
 

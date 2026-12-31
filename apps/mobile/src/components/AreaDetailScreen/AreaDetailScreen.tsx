@@ -102,6 +102,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const score = checkIn.score
   const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
   const input = score.status === 'ready' ? (score.input ?? null) : null
+  const scoreDay = (score.status === 'ready' ? score.day : undefined) ?? today
   // Also waits for the stored answers, and Alcohol for the logged alcohol: its next step and safety note depend on it
   // (RF-147). Body waits for the weekly answers: until they are read, the low-weight protection hides its idea. After a
   // failed read it doesn't wait.
@@ -282,7 +283,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
           </View>
         </TopBar>
         {carriedDaysLeft !== undefined && state !== 'loading' && state !== 'error' ? (
-          <FoodCarriedLine lastDay={dayAndMonth(addDays(today, carriedDaysLeft), locale)} onStartCheckIn={canCheckInFood ? () => openFromFoodLine({ to: 'checkIn' }) : null} />
+          <FoodCarriedLine lastDay={dayAndMonth(addDays(scoreDay, carriedDaysLeft), locale)} onStartCheckIn={canCheckInFood ? () => openFromFoodLine({ to: 'checkIn' }) : null} />
         ) : null}
         {pillarId === 'mood' ? <SecondaryButton label={t('help.link')} onPress={() => onOpen({ to: 'needHelp' })} testID="area.detail.needHelp" /> : null}
 

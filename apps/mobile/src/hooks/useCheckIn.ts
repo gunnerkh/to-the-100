@@ -57,10 +57,11 @@ export type CheckInStatus = 'loading' | 'error' | 'ready'
 // Without the score consent nothing is scored (compliance 3.3); the answers stay on the phone only.
 // `isPaused`: a stored "yes" waits for a new answer or an app update, so the screens say "paused", not "off" (RF-156).
 // `input` is what the result was calculated from (area detail quotes it); optional so tests can pass a result alone.
+// `day` is the check-in day it is for: after 04:00 still the day before, until the new day is read.
 export type CheckInScoreState =
   | { status: 'loading' }
   | { status: 'noConsent'; isPaused: boolean }
-  | { status: 'ready'; result: ScoreResult; input?: ScoringInput }
+  | { status: 'ready'; result: ScoreResult; input?: ScoringInput; day?: string }
 
 // The last stored daily score (build spec 3.4): Home shows it at once on a cold start, while today's score is still
 // calculated, and the recalculated score replaces it in place. `total` is the current config's area count.
@@ -402,7 +403,12 @@ export const useCheckInState = (
         }
         await readHistory()
         const firstDay = setupDayFor(onboarding.completedAt, null) === null ? ((await store.firstDay?.()) ?? null) : null
-        const isFoodLoggedBefore = (await store.hasFoodBefore?.(keys[0]!)) ?? false
+        // Only the words on the Food page depend on it, so a failed read doesn't stop the check-in.
+        const isFoodLoggedBefore =
+          (await store.hasFoodBefore?.(keys[0]!).catch((error: unknown) => {
+            logStorageFailure('checkIn', error)
+            return false
+          })) ?? false
         if (!isActive) return
         let report: HealthCoverageReport | null = null
         if (mayReadHealth) {
@@ -611,7 +617,7 @@ export const useCheckInState = (
     }
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
-    return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, records, isNewDayLoading, scoreUnder }
+    return { state: { status: 'ready', result: calculateScore(input), input, day: scoreDay }, day: scoreDay, records, isNewDayLoading, scoreUnder }
   }, [answers, dateKeys, hasScoreConsent, pauseReason, health, hasFoodBefore, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
   const score = scored.state
 
