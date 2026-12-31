@@ -18,6 +18,7 @@ export {
 } from './accountBinding'
 export type { AccountBindingResult, SyncedSignInMethod } from './accountBinding'
 export type { SyncStateRepository } from './syncStateRepository'
+export { firstFullPullKey } from './firstFullPull'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
 export { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
 export type { FoodDayRepository, SaveFoodDayOptions } from './foodDayRepository'
