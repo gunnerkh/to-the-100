@@ -885,6 +885,7 @@ export const en = {
       addPart: 'Add',
       addPartA11y: 'Add {part}',
       gapWeeklyReview: 'Asked in your weekly review',
+      gapCheckIn: 'Asked in your daily check-in',
       gapDevice: 'Comes from your phone or watch',
       gapHelper: "Parts you haven't added don't lower this area.",
       yourData: 'Your data',
@@ -941,6 +942,7 @@ export const en = {
     food: {
       add: "Answer the food question in today's check-in.",
       buildingLater: 'The food question comes back at {time}.',
+      stillCounts: 'Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week.',
       data: 'Food, last 7 days',
       dataRow: '{good, plural, one {# good group} other {# good groups}} · {limit, plural, one {# limit food} other {# limit foods}}',
       why: 'Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions.',

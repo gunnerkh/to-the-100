@@ -558,7 +558,7 @@ describe('the links on Home and Activity', () => {
           wheelchair={false}
           smokeAtHome={null}
           measuredDate={() => ''}
-          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false }}
           savedReadings={noSavedReadings}
           today="2026-12-02"
           expiredLine={(day) => day}

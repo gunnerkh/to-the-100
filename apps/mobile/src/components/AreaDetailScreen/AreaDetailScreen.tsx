@@ -32,8 +32,9 @@ import { hasSavedReadings, noSavedReadings } from '../../savedReadings'
 import { LevelPill, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
-import { dataListFor, formattersFor, joinList, mediumDate } from './areaFormat'
+import { dataListFor, dayAndMonth, formattersFor, joinList, mediumDate } from './areaFormat'
 import { ChangeFocusSheet } from './ChangeFocusSheet'
+import { FoodCarriedLine } from './FoodCarriedLine'
 import { NextStepCard } from './NextStepCard'
 import { PointsSection } from './PointsSection'
 import { AreaPicture } from './AreaPicture'
@@ -103,6 +104,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const score = checkIn.score
   const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
   const input = score.status === 'ready' ? (score.input ?? null) : null
+  const scoreDay = (score.status === 'ready' ? score.day : undefined) ?? today
   // Also waits for the stored answers, and Alcohol for the logged alcohol: its next step and safety note depend on it
   // (RF-147). Body waits for the weekly answers: until they are read, the low-weight protection hides its idea. After a
   // failed read it doesn't wait.
@@ -154,6 +156,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     answers: areaAnswers,
     isWeekAnswered: areaAnswers.isWeekAnswered(pillarId),
     savedLineKey,
+    isAreaBuilding: state === 'building',
   }
 
   const step = pillar
@@ -180,6 +183,10 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       : null
 
   const openFromStep = useTitleFocusWithoutStep(step !== null, titleRef, onOpen)
+  // Scoring spec 5: in a break Food keeps its last value until this day.
+  const carriedDaysLeft = pillarId === 'food' && pillar?.measured ? input?.food?.carriedDaysLeft : undefined
+  const canCheckInFood = carriedDaysLeft !== undefined && gapContext.card === 'open'
+  const openFromFoodLine = useTitleFocusWithoutStep(canCheckInFood, titleRef, onOpen)
   // The link goes with the last reading.
   const openReadings = useTitleFocusWithoutStep(hasSavedReadings(savedReadings), titleRef, onOpen)
 
@@ -280,6 +287,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
             </View>
           </View>
         </TopBar>
+        {carriedDaysLeft !== undefined && state !== 'loading' && state !== 'error' ? (
+          <FoodCarriedLine lastDay={dayAndMonth(addDays(scoreDay, carriedDaysLeft), locale)} onStartCheckIn={canCheckInFood ? () => openFromFoodLine({ to: 'checkIn' }) : null} />
+        ) : null}
         {pillarId === 'mood' ? <SecondaryButton label={t('help.link')} onPress={() => onOpen({ to: 'needHelp' })} testID="area.detail.needHelp" /> : null}
 
         {state === 'loading' ? (
