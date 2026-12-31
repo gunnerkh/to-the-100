@@ -2487,6 +2487,13 @@ export const ja: TranslationResource = {
       showOlder: '以前の数値を表示',
       loadError: '数値を読み込めませんでした。もう一度お試しください。',
     },
+    // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+    sugar: {
+      leaveOut: '血糖値をスコアに使わない',
+      leaveOutHelper: 'スコアは、血糖値を除いて計算されます。',
+      leftOut: 'スコアに使わない設定です',
+      addBack: 'またスコアに使う',
+    },
     a11y: {
       bp: '上が{top}、下が{bottom}',
     },

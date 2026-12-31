@@ -873,6 +873,11 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 
 **Sync rules** (both tables, the same machinery as every edit table):
 - **Last write wins** per record, by server time; a local unpushed change wins over a pulled copy unless the pulled copy is a delete (5.3, 5.3.1).
+- **`health_number_settings`: last write wins per field** (RF-251, 31 Dec 2026). Its fields have nothing to do with each other, and a whole row from a phone that was offline undid another phone's "Leave blood sugar out", or brought an old one back.
+  - A change queues the sync fields, the fields it changes and those that already wait. The flag and its date always go together. The server keeps what a record doesn't name; for a new row the flag's default is "counts" (`20270117200000`).
+  - While a change waits, `getSyncRecords` gives the same fields. So when a second phone's first row lands on the server's row and a newer edit waits, only that edit moves on. On the phone it is laid over the server's record (`applyRekey`), only for the tables in `changedFieldsTables`. `checkins` isn't one: it leaves its sleep times out on purpose, and filled in they would later replace a night confirmed on another phone.
+  - After a restore of the server (5.3.12) the whole row goes, also when a change waited: the server may have lost the row, and the change alone would make one without the other choices. Then the old rule holds once: last write wins for the whole row.
+  - Left as it is: a field that was being sent when the person changed another one is sent once more. A change of the same field on another phone in those moments loses. An app from before this still sends whole rows.
 - **Tombstones:** a delete is `deleted = true`, final, and keeps no content: the triggers empty every column except `id` and the sync fields, on both sides (5.3.5). A late edit from another phone can't bring it back.
 - **Export:** both tables, live rows only, on the phone (`exportLocalData`) and the server (`export_user_data`). The reading's value, unit as entered, date, source, target answer and date saved; nothing the person can't see in the app (no bands, no check results).
 - **Delete my health information:** both tables are `health` on the phone (`localTableClasses`) and `erase_with_health` on the server; the flag and the remembered units go too (ruling 6).

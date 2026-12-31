@@ -2408,6 +2408,13 @@ export const en = {
       showOlder: 'Show older',
       loadError: "Couldn't load your readings. Try again.",
     },
+    // Leaving blood sugar out of the score (health-numbers 5.2; Dr. Fatima, 5 and 12 Dec 2026).
+    sugar: {
+      leaveOut: 'Leave blood sugar out of my score',
+      leaveOutHelper: 'Your score is then worked out without it.',
+      leftOut: 'Left out of your score',
+      addBack: 'Count it again',
+    },
     a11y: {
       bp: '{top} over {bottom}',
     },
