@@ -221,11 +221,18 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   })
 
   // The same rule for saving the idea as for showing it (Dr. Fatima). Always read: another phone can be found a moment
-  // before this page hears it. Another phone's review can move the focus to next week meanwhile: then this tap is dropped.
-  const latestSlot = useRef(slot)
+  // before this page hears it. Another phone's review can move the focus to next week meanwhile: then this tap is dropped. Also
+  // when the page was closed, as it no longer hears of that.
+  const latestSlot = useRef<typeof slot | null>(slot)
   useLayoutEffect(() => {
     latestSlot.current = slot
   })
+  useLayoutEffect(
+    () => () => {
+      latestSlot.current = null
+    },
+    [],
+  )
   const mayStillSave = async (idea: FocusIdea): Promise<boolean> => {
     isChecking.current = true
     actionError.tryAgain()
@@ -234,7 +241,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     })
     if (check === 'notYet') actionError.show()
     else actionError.clear()
-    return check === 'yes' && isSameFocusSlot(slot, latestSlot.current)
+    return check === 'yes' && latestSlot.current !== null && isSameFocusSlot(slot, latestSlot.current)
   }
 
   const saveFocus = async (idea: FocusIdea) => {
