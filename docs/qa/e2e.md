@@ -222,7 +222,7 @@ From the repo root, with one simulator or emulator running:
 pnpm e2e --platform ios                         # every flow not tagged pending
 pnpm e2e --platform android
 pnpm e2e --platform ios --flow language-az      # one flow (part of the file name)
-pnpm e2e --platform ios --include-pending       # also the 8 pending flows (they need links or a screen the app lacks)
+pnpm e2e --platform ios --include-pending       # also the 7 pending flows (they need links the app lacks)
 pnpm e2e --platform ios --dev-server http://localhost:8081   # development build with Metro
 pnpm e2e --platform android --ai-backend        # release build made with a backend: also the `ai` flows
 pnpm e2e --platform android --device emulator-5554           # pick a device when several are running

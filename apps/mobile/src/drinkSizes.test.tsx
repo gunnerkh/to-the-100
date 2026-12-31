@@ -3,6 +3,7 @@ import { createI18n, supportedLanguages } from '@tothe100/core-i18n'
 import { I18nextProvider } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { DrinkSizes, drinkSizesOf } from './components'
+import { joinCharacters } from './japaneseBreaks'
 
 let mockFontScale = 1
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -45,6 +46,13 @@ describe('"See drink sizes"', () => {
     }
     expect(screen.getByText(t('checkIn.drinks.strongerDrinks'))).toBeOnTheScreen()
     expect(screen.queryByText(/\|/)).toBeNull()
+  })
+
+  it('Japanese: the heading breaks between its words only, and a screen reader gets the plain text', async () => {
+    const { t } = await open('ja')
+    const words = ['1ドリンク', '（純アルコール', '約10g）']
+    expect(words.join('')).toBe(t('checkIn.drinks.oneDrinkTitle'))
+    expect(screen.getByText(words.map(joinCharacters).join(''), { normalizer: (text) => text })).toHaveProp('accessibilityLabel', words.join(''))
   })
 
   it('from 150% text the amount always stands under its drink', async () => {

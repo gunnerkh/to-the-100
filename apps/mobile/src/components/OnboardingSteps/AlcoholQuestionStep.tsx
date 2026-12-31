@@ -1,6 +1,7 @@
 import { Redirect, useCanGoBack } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { longTitleMaxFontSizeMultiplier } from '../../consts'
 import { alcoholSteps } from '../../drinking'
 import { useOnboarding, useOnboardingNavigation } from '../../hooks'
 import { keepAlcoholTitleWhole } from '../../japaneseBreaks'
@@ -38,6 +39,7 @@ export const AlcoholQuestionStep = ({ step }: { step: Step['id'] }) => {
       testID={testID}
       title={title}
       drawnTitle={keepAlcoholTitleWhole(title)}
+      titleMaxScale={longTitleMaxFontSizeMultiplier}
       footer={<PrimaryButton label={t('common.continue')} onPress={goNext} testID={`${testID}.continue`} />}
     >
       <AlcoholQuestionBody

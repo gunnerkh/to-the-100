@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { largeTextFontScale, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { keepPureAlcoholWhole } from '../../japaneseBreaks'
 import { AppText, Disclosure } from '../OnboardingParts'
 
 export type DrinkSize = { drink: string; amount: string }
@@ -15,10 +16,13 @@ export const drinkSizesOf = (list: string): DrinkSize[] =>
 
 const SizeList = ({ title, list }: { title: string; list: string }) => {
   const themeColors = useThemeColors()
+  const drawnTitle = keepPureAlcoholWhole(title)
   const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   return (
     <View>
-      <AppText variant="strong">{title}</AppText>
+      <AppText variant="strong" accessibilityLabel={drawnTitle === title ? undefined : title}>
+        {drawnTitle}
+      </AppText>
       {drinkSizesOf(list).map(({ drink, amount }, index) => (
         <View
           key={drink}

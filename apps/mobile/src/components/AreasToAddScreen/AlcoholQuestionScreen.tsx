@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
+import { longTitleMaxFontSizeMultiplier } from '../../consts'
 import { drinkingOf } from '../../drinking'
 import { useAreasToAdd, useLeaveInFront, useMessageInView, useOnboarding } from '../../hooks'
 import { keepAlcoholTitleWhole } from '../../japaneseBreaks'
@@ -70,7 +71,7 @@ const LoadedQuestion = ({ question, place, onClose }: AlcoholQuestionScreenProps
 
   return (
     <EntryFrame testID={screen} backTestID={back} onBack={close} scrollRef={messageInView.scrollRef}>
-      <AppText variant="title" accessibilityLabel={drawnTitle === title ? undefined : title}>
+      <AppText variant="title" maxScale={longTitleMaxFontSizeMultiplier} accessibilityLabel={drawnTitle === title ? undefined : title}>
         {drawnTitle}
       </AppText>
       <AlcoholQuestionBody question={question} value={value} onSelect={saveAnswer} showsIntro testID={row} />

@@ -43,7 +43,7 @@ From top to bottom:
 - **Nothing leaves its button.** Questions 2 and 3 go to one column as soon as one word doesn't fit in half the width. In Japanese at 360 wide that is already the next text size above normal ("わかりません").
 - Japanese answers break only between words: 「1ドリンク / 以下」, 「4〜5 / ドリンク」, never inside ドリンク (fixed by hand, like the other Japanese lines).
 - **The three titles in Japanese** break only between words too, on the pages and in the rows of section 3: 「ふだんの / 1週間で、」, never 「飲 / む」 (Halimat, 28 Dec 2026). For drawing only: screen readers get the plain text.
-- **The three titles grow to 150% at most,** in all three languages, like the other long titles (`longTitleMaxFontSizeMultiplier`; Halimat, 28 Dec 2026). Not built yet: it comes when that constant is in main, and before anyone outside the team uses the questions. Until then 「過去4週間で、」 doesn't fit on one line at the largest text, and the 「、」 starts the next line.
+- **The three titles grow to 150% at most,** in all three languages, like the other long titles (`longTitleMaxFontSizeMultiplier`; Halimat, 28 Dec 2026). Otherwise 「過去4週間で、」 wouldn't fit on one line at the largest text.
 - **Narrow phones:** on question 3 in Azerbaijani and Japanese at 360 x 800, "Not sure" is partly under the bottom bar and needs a small scroll. That is fine: the bar with Continue is always there, the half-visible button shows that there is more, and the safety note stays above the answers.
 - Nothing is chosen in advance. "Not sure" looks like the others.
 - **Continue** goes on with or without an answer. **Skip** goes to the next question and saves this one as not answered. Back keeps the answers.

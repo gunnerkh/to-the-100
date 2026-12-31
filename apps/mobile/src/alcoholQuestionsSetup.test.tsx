@@ -3,6 +3,7 @@ import { createI18n } from '@tothe100/core-i18n'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo } from 'react-native'
 import { joinCharacters } from './japaneseBreaks'
+import { longTitleMaxFontSizeMultiplier } from './consts'
 import { emptyAnswers, emptyDrinking, parseAnswers, serializeAnswers, type DrinkingAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import type { OnboardingStep } from './onboardingFlow'
 import { createFakeServices, createMemoryRepository, createRouteMap, storeMemoryHealthDecision } from './onboardingTestHarness'
@@ -246,6 +247,7 @@ it.each([
 ] as const)('Japanese, %s: the title is drawn with whole words, and read without the joiners', async (step, question, word) => {
   await start(step, { alcohol: 'yes' }, 'ja')
   const title = within(await page(question)).getByRole('header')
+  expect(title).toHaveProp('maxFontSizeMultiplier', longTitleMaxFontSizeMultiplier)
   const plain = createI18n({ language: 'ja' }).t(`alcoholQuestions.${question}.title`)
   expect(title.props.children).toContain(joinCharacters(word))
   expect(String(title.props.children).replaceAll('\u2060', '')).toBe(plain)

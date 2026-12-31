@@ -280,7 +280,7 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       deletedRow({ id: idFor(117, 0), question: 'alcohol', answer: 'yes' }),
       { id: idFor(17, 0), question: 'alcohol', answer: 'noOrRarely', updated_at: now, deleted: 0, device_id: deviceId },
       { id: idFor(17, 1), question: 'main_focus', answer: 'sleep', updated_at: now, deleted: 0, device_id: deviceId },
-      ...(version >= 24 ? [{ id: idFor(17, 2), question: 'alcohol_days', answer: 'notSure', updated_at: now, deleted: 0, device_id: deviceId }] : []),
+      ...(version >= 26 ? [{ id: idFor(17, 2), question: 'alcohol_days', answer: 'notSure', updated_at: now, deleted: 0, device_id: deviceId }] : []),
     ],
     health_daily: [
       deletedRow({ id: idFor(119, 0), day: dayAt(3), weight_kg: 71.2, weight_deleted: 0 }),

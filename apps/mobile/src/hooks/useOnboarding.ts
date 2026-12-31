@@ -1,7 +1,7 @@
 import type { SendEmailCodeResult, VerifyEmailCodeResult } from '@tothe100/platform-auth'
 import type { HealthAdapter, HealthPermissionStatus } from '@tothe100/platform-health'
 import type { ScoringConfig } from '@tothe100/core-scoring'
-import { isHealthErasedError, type SetupChoices } from '@tothe100/platform-storage'
+import { isHealthErasedError } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { NeedHelpServices } from '../components/NeedHelpScreen/types'

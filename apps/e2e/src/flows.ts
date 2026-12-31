@@ -79,7 +79,6 @@ export const stillPendingFlows: Readonly<Record<string, string>> = {
   'privacy-delete-account-reminder.yaml': waitsForAccountServerFake,
   'privacy-delete-account-sign-in.yaml': waitsForAccountServerFake,
   'privacy-delete-account-start-check.yaml': waitsForAccountServerFake,
-  'profile-weights-health-app.yaml': 'needs the weights from the health app in Profile (2i, docs/design/profile.md 6): the list, its text and the delete are not built',
 }
 
 /** Tags whose flows get the app locale set with adb on Android (iOS uses launch arguments for every flow). */

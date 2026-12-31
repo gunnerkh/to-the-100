@@ -35,6 +35,9 @@ export const keepDrinkAmountWhole = (text: string): string => text.replace(drink
 // The words of an amount as they are drawn. Each must fit on a line of its button.
 export const drinkAmountWordsOf = (text: string): string[] => (text.match(drinkAmountWords) ?? text.split(' ')).map(keepDrinkAmountWhole)
 
+// The heading of the drink sizes (Halimat, 28 Dec 2026): 「1ドリンク / （純アルコール / 約10g）」. Only there, for the same reason.
+export const keepPureAlcoholWhole = (text: string): string => text.replace(/\d+ドリンク|（純アルコール|約\d+g）/g, joinCharacters)
+
 // The titles of our three alcohol questions, on their pages and in their rows (Halimat, 28 Dec 2026): a line breaks between
 // these words only. Only there, for the same reason as above.
 const alcoholTitleWords = /ふだんの|過去4週間で、|1週間で、|1日に|お酒を|お酒の|飲む日は、?|飲んだ|飲みますか？|何日|ありますか？|だいたい|どのくらい|量は、|最大で|ですか？/g

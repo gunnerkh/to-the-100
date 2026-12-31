@@ -4,6 +4,7 @@ import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native'
 import { focusOn } from './accessibilityFocus'
+import { longTitleMaxFontSizeMultiplier } from './consts'
 import AddEntryRoute from './app/add/[question]'
 import AddAlcoholQuestionRoute from './app/add/alcohol/[question]'
 import AreaRoute from './app/area/[pillar]/index'
@@ -261,6 +262,7 @@ describe('Me → Profile → Alcohol', () => {
     expect(rowLabel('days')).toBe(`${plain}, 2`)
     await press('me.alcohol.days')
     const title = within(screen.getByTestId('me.alcohol.days.screen')).getByRole('header')
+    expect(title).toHaveProp('maxFontSizeMultiplier', longTitleMaxFontSizeMultiplier)
     expect(title.props.children).toBe(drawn)
     expect(title.props.accessibilityLabel).toBe(plain)
   })
