@@ -173,3 +173,9 @@ export const focusSlotFor = (
   if (!current) return { weekStart: today, countsFrom: null, current: null }
   return { weekStart: current.weekStart, countsFrom: current.weekStart < today ? today : null, current }
 }
+
+/** Whether a focus saved now would still go where it would have gone before (the same week, counting from the same day). */
+export const isSameFocusSlot = (
+  one: { weekStart: string; countsFrom?: string | null },
+  other: { weekStart: string; countsFrom?: string | null },
+): boolean => one.weekStart === other.weekStart && (one.countsFrom ?? null) === (other.countsFrom ?? null)
