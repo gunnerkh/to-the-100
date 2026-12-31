@@ -1155,6 +1155,57 @@ describe('the start of a run and the consent (RF-131)', () => {
   })
 })
 
+describe('stopped while a run goes on (RF-270)', () => {
+  const stoppedError = { kind: 'stopped', retryable: false }
+
+  // Two tables wait, and two are pulled.
+  const setupStoppable = async (options: Partial<SyncClientOptions> = {}) => {
+    const flag = { isStopped: false }
+    const all = setup({ pullTables: ['focus', 'tobacco'], isStopped: () => flag.isStopped, ...options })
+    for (const table of ['focus', 'tobacco'] as const) {
+      all.local.rows(table).set(table, record(table))
+      await all.outbox.enqueue(table, record(table), 'insert')
+    }
+    const calls = () => [...all.server.calls.push.map(({ table }) => `push ${table}`), ...all.server.calls.pull.map(({ table }) => `pull ${table}`)]
+    const waiting = async () => (await all.outbox.peek(10)).map(({ table, rejections, parked }) => ({ table, rejections, parked }))
+    return { ...all, flag, calls, waiting }
+  }
+
+  it('in the push: the answer on its way is kept, no other table is tried, and what waits is not counted or parked', async () => {
+    const { client, server, flag, calls, waiting } = await setupStoppable()
+    server.control.beforePush = async () => void (flag.isStopped = true)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'tobacco', pushed: 1, rejected: [], parked: [], error: stoppedError })
+    expect(calls()).toEqual(['push focus'])
+    expect(await waiting()).toEqual([{ table: 'tobacco', rejections: 0, parked: false }])
+  })
+
+  it('in the pull: the next table is not fetched', async () => {
+    const { client, server, flag, calls } = await setupStoppable()
+    server.control.beforePull = async () => void (flag.isStopped = true)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'tobacco', error: stoppedError })
+    expect(calls()).toEqual(['push focus', 'push tobacco', 'pull focus'])
+  })
+
+  it('while a try waits for the next one: there is no next one', async () => {
+    const flag = { isStopped: false }
+    const { client, server, calls, waiting } = await setupStoppable({ isStopped: () => flag.isStopped, retry: { sleep: async () => void (flag.isStopped = true) } })
+    server.control.failPushes = 3
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'focus', pushed: 0, error: stoppedError })
+    expect(calls()).toEqual(['push focus'])
+    expect(await waiting()).toEqual([
+      { table: 'focus', rejections: 0, parked: false },
+      { table: 'tobacco', rejections: 0, parked: false },
+    ])
+  })
+
+  it('while the consent is read: nothing is sent', async () => {
+    const flag = { isStopped: false }
+    const { client, calls } = await setupStoppable({ isStopped: () => flag.isStopped, hasHealthConsent: async () => (flag.isStopped = true) })
+    expect(await client.sync()).toMatchObject({ status: 'failed', error: stoppedError })
+    expect(calls()).toEqual([])
+  })
+})
+
 describe('after the server was restored from a backup (architecture 5.3.12)', () => {
   const restored = (current: string | null = 'r1') =>
     new SyncTransportError('serverRestored', 'PT410', null, { current, restores: [{ id: 'r1', since: '2026-11-27T00:00:00+00:00' }] })
