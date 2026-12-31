@@ -12,15 +12,16 @@ export const safeLocale = (locale: string, language: string = locale.split(/[-_]
   }
 }
 
-// A clock time ("hh:mm") for a locale from localeFor. A 24-hour clock writes the hour with two digits ("04:00" on a GB
-// or AZ phone, RF-108); a 12-hour clock doesn't ("4:00 AM" on a US phone). Japanese keeps its usual 「4:00」.
 /**
  * Every date and time the app shows, for the locale from `localeFor`. A region can bring its own calendar: a phone in
  * Thailand wrote 2569 for 2026. The calendar is in the tag, because iPhones ignore the option `calendar: 'gregory'`.
+ * A tag that already names a calendar ("en-TH-u-ca-buddhist") loses that part: two of them make Intl throw.
  */
 export const dateFormat = (locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
-  new Intl.DateTimeFormat(`${safeLocale(locale)}-u-ca-gregory`, options)
+  new Intl.DateTimeFormat(`${safeLocale(locale.split('-u-')[0] ?? locale)}-u-ca-gregory`, options)
 
+// A clock time ("hh:mm") for a locale from localeFor. A 24-hour clock writes the hour with two digits ("04:00" on a GB
+// or AZ phone, RF-108); a 12-hour clock doesn't ("4:00 AM" on a US phone). Japanese keeps its usual 「4:00」.
 export const clockTimeFormat = (locale: string): Intl.DateTimeFormat => {
   const isTwelveHour = dateFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 === true
   const hour = isTwelveHour || locale.startsWith('ja') ? 'numeric' : '2-digit'

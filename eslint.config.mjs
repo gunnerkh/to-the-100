@@ -69,6 +69,11 @@ const calendarOfTheRegion = [
     message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
   },
   {
+    // Without arguments it only reads the time zone.
+    selector: "CallExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat'][arguments.length>0][arguments.0.type!='Literal']",
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
+  },
+  {
     selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]',
     message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
   },

@@ -42,6 +42,10 @@ describe('locale', () => {
     expect(words).toMatch(/^(31 December|December 31,) 2026$/)
   })
 
+  it.each(['en-TH-u-ca-buddhist', 'ja-JP-u-ca-japanese', 'en-TH-u-nu-thai'])('replaces what the tag %s already names', (tag) => {
+    expect(dateFormat(tag, { year: 'numeric' }).resolvedOptions()).toMatchObject({ calendar: 'gregory', numberingSystem: 'latn' })
+  })
+
   it('still names the calendar for a tag Intl rejects', () => {
     expect(dateFormat('en_GB!', { year: 'numeric' }).resolvedOptions()).toMatchObject({ locale: 'en-u-ca-gregory', calendar: 'gregory' })
   })
