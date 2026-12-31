@@ -105,9 +105,12 @@ export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, 
 export {
   createHealthNumbersRepository,
   healthNumbersSyncTable,
+  sameImportedReadingMs,
   toHealthNumberRowSyncRecord,
 } from './healthNumbersRepository'
 export type {
+  HealthAppReading,
+  HealthAppReadings,
   HealthNumberInput,
   HealthNumberRecord,
   HealthNumberRowSource,
@@ -115,6 +118,8 @@ export type {
   HealthNumberRowType,
   HealthNumberRowUnit,
   HealthNumbersRepository,
+  ImportedReadingRecord,
+  SettleImportedOptions,
   TargetRangeRowAnswer,
 } from './healthNumbersRepository'
 export {

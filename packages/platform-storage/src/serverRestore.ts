@@ -66,6 +66,12 @@ const maxIdsPerRead = 500
 // trigger `keep_weight_deleted`), but with a stamp it could lose to an offline change of another phone that came first.
 const isDeletedWeight = (table: string, record: SyncPayload): boolean => table === healthDailySyncTable && record.weightDeleted === true
 
+// The same for "the person deleted this blood pressure here", the time a tombstone keeps (trigger `keep_health_number_tombstone`).
+const isDeletedReading = (table: string, record: SyncPayload): boolean =>
+  table === healthNumbersSyncTable && record.deleted && typeof record.measuredAt === 'string'
+
+const isFinal = (table: string, record: SyncPayload): boolean => isDeletedWeight(table, record) || isDeletedReading(table, record)
+
 type ResentRow = { table: string; id: string; isDeleted: boolean; originalStamp: string }
 
 const rowsToSendAgain = async (db: SqlDatabase, table: string, since: number): Promise<ResentRow[]> => {
@@ -100,7 +106,7 @@ const queueRows = async (db: SqlDatabase, rows: readonly ResentRow[]) => {
     const records = await readRecords(db, table, ofTable.map(({ id }) => id))
     for (const { id, originalStamp } of ofTable) {
       const record = records.get(id)
-      if (record) await enqueueSyncChange(db, table, record, 'insert', isDeletedWeight(table, record) ? null : originalStamp)
+      if (record) await enqueueSyncChange(db, table, record, 'insert', isFinal(table, record) ? null : originalStamp)
     }
   }
 }

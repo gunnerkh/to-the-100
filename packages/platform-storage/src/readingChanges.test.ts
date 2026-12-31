@@ -38,6 +38,7 @@ const pulled = (id: string, over: Partial<HealthNumberRowSyncRecord> = {}): Heal
   deleted: false,
   deviceId: 'device-2',
   savedAt: '2026-12-20T12:00:00.000000+00:00',
+  measuredAt: null,
   dateSetOn: savedDay,
   ...over,
 })
