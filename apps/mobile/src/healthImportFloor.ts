@@ -25,7 +25,7 @@ const startOfNextLocalDay = (date: Date) => new Date(date.getFullYear(), date.ge
  *
  * Permission checks and the settings link are unchanged: only data reads go through the floor.
  *
- * With `isWanted` (Connected data, which must not say "no data" for what was held back) a read rejects instead of
+ * With `isWanted` (Connected data and the weight, which must not take what was held back for "no data") a read rejects instead of
  * answering "no data", and it doesn't start when it isn't wanted any more once the floor is known.
  */
 export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: () => Promise<HealthImportFloor>, isWanted?: () => boolean): HealthAdapter => {

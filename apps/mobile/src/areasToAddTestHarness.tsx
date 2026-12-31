@@ -106,6 +106,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
   // The app's own service on a health app with these weights. Read only when a test asks for it.
   const healthApp: { weights: HealthWeight[] } = { weights: [] }
   const healthWeight = createHealthWeightService({
+    gate: (inner) => inner,
     adapter: { ...createFakeHealthAdapter('android'), canReadWeights: async () => true, readWeights: async () => healthApp.weights.map(({ day, kg }) => ({ date: day, kilograms: kg, measuredAt: new Date(`${day}T08:00:00`), sourceId: 'scale' })) },
     readFloor: async () => ({ canReadHealth: true, healthImportSince: null }),
     hasHealthConsent: () => createOnboardingRepository(db).hasHealthConsent(),
