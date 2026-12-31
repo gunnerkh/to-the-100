@@ -72,7 +72,8 @@ export type OnboardingRepository = {
   // Writes the onboarding answers to the one live profile (RF-89, profileRepository.ts). With no live row it stores a new
   // row as the held onboarding copy: not queued until the first complete pull of `profile` settles it. `profile.id` is
   // used only for a new row, and only when it is a uuid (the old fixed id `local-profile` gets a random one). `guard`: as
-  // `saveState` (wheelchair use is a health answer).
+  // `saveState` (wheelchair use is a health answer). With the health-data consent off the rest is written without wheelchair
+  // use (RF-248): the account's stays as it is, and the held copy has none.
   saveProfile: (profile: ProfileInput, updatedAt: string, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
 }
 
@@ -134,6 +135,6 @@ export const createOnboardingRepository = (
   saveProfile: (profile, updatedAt, { unlessHealthErasedSince } = {}) =>
     db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
-      await saveOnboardingProfileIn(transaction, profile, updatedAt, onRecordChanged)
+      await saveOnboardingProfileIn(transaction, profile, updatedAt, { isHealthOn: await isHealthConsentOn(transaction), onRecordChanged })
     }),
 })

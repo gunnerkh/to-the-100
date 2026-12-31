@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { emptyAnswers, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { stepPaths, type OnboardingStep } from './onboardingFlow'
@@ -139,21 +140,46 @@ describe('Back after the page made way', () => {
     expect(app.path()).toBe('/onboarding/focus')
   })
 
-  // Each page under it makes way once more, so Back never opens one and never goes round.
-  it('to the score page: Back ends on Profile, after at most the six health pages under it', async () => {
+  // `router.back()` is what the iPhone's swipe and Android's Back do.
+  it.each([
+    { name: 'the Back link', goBack: () => press('onboarding.back') },
+    { name: 'the swipe or Android Back', goBack: () => act(async () => router.back()) },
+  ])('to the score page: one Back with $name opens Profile, and the next one the agreement', async ({ goBack }) => {
     const app = await walkToBaseline()
     setAgreement(app.repository, 'declined')
     await app.hearChange()
     await waitFor(() => expect(app.path()).toBe('/onboarding/score'))
-    let presses = 0
-    while (app.path() !== '/onboarding/profile' && presses < 10) {
-      await press('onboarding.back')
-      await settle()
-      presses += 1
-    }
+    await goBack()
+    await settle()
     expect(app.path()).toBe('/onboarding/profile')
-    expect(presses).toBeLessThanOrEqual(6)
     // Connected on the way.
     expect(app.stored()).toEqual({ ...saved, healthConnection: 'connected' })
+    await goBack()
+    await settle()
+    expect(app.path()).toBe('/onboarding/consent')
+  })
+
+  it('another phone answers "No or rarely": the Back link from screen 7 opens the alcohol page, not one of its three questions', async () => {
+    const app = await walkToBaseline()
+    const { state } = app.repository
+    if (!state) throw new Error('nothing saved')
+    app.repository.state = { ...state, answers: serializeAnswers({ ...app.stored(), alcohol: 'noOrRarely' }) }
+    await app.hearChange()
+    await press('onboarding.back')
+    await settle()
+    expect(app.path()).toBe('/onboarding/alcohol')
+  })
+
+  it('a health page that stopped being asked under the score page: the swipe or Android Back opens Profile at once', async () => {
+    const app = await walkToBaseline()
+    await press('onboarding.baseline.continue')
+    await screen.findByTestId('onboarding.checkIn')
+    await press('onboarding.checkIn.continue')
+    await waitFor(() => expect(app.path()).toBe('/onboarding/score'))
+    setAgreement(app.repository, 'declined')
+    await app.hearChange()
+    await act(async () => router.back())
+    await settle()
+    expect(app.path()).toBe('/onboarding/profile')
   })
 })

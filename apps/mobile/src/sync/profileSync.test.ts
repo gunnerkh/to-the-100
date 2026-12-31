@@ -12,6 +12,7 @@ import {
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { storeHealthDecision } from '../healthConsentTestHarness'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
@@ -649,4 +650,15 @@ describe('the phone-only build (no backend, RF-89)', () => {
     expect(await heldCopyId()).toEqual(expect.any(String))
     expect(await profileOutbox()).toEqual([])
   })
+})
+
+it("wheelchair use follows the app's rule for an agreement that counts, not only the latest answer (RF-248)", async () => {
+  const sync = await open()
+  const save = () => sync.profile.save({ wheelchair: true }, { updatedAt: now().toISOString(), newId, needsHealthConsent: true })
+  // A "yes" to a text that is too old now.
+  await createOnboardingRepository(db).recordConsent({ id: newId(), purpose: 'healthProcessing', version: '0.0-uk', granted: true, recordedAt: '2026-12-01T10:00:00.000Z' })
+  await expect(save()).rejects.toMatchObject({ code: 'healthConsentRequired' })
+  await storeHealthDecision(db, { recordedAt: '2026-12-02T10:00:00.000Z' })
+  await save()
+  expect(await sync.profile.load()).toMatchObject({ wheelchair: true })
 })

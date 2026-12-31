@@ -1,7 +1,7 @@
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { emptyAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createOnboardingStore, localProfileId, withSyncedProfile, type SyncedProfile } from './onboardingStore'
-import { createMemoryRepository } from './onboardingTestHarness'
+import { createMemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 
 const createStore = (repository = createMemoryRepository(), times: string[] = []) => {
   let tick = 0
@@ -161,6 +161,7 @@ describe('the synced profile in the answers (RF-89)', () => {
 
   it('saving the profile keeps a row value for what was left unanswered', async () => {
     const { store, repository } = storeWith(synced)
+    storeMemoryHealthDecision(repository)
     await store.saveProfile(typed)
     expect(repository.profile).toEqual({
       id: localProfileId,

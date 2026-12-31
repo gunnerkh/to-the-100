@@ -1,5 +1,7 @@
+import { latestHealthDecisionIsGrant, type IsHealthConsentOn } from './consents'
 import { isUuid, randomUuidSql } from './consts/uuid'
 import { setupCopyStamp } from './knownRestores'
+import { StorageError } from './StorageError'
 import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { ProfileInput, ProfileRow, RecordChangeHook, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -71,9 +73,10 @@ export type ProfileRepository = SyncedTable<ProfileRowSyncRecord> & {
   load: () => Promise<ProfileRecord | null>
   /**
    * A real write (an edit in Me): changes only the given fields of the live row, or creates it with `newId` (other
-   * fields unanswered). Queued for sync in the same transaction.
+   * fields unanswered). Queued for sync in the same transaction. With `needsHealthConsent` (wheelchair use is among the
+   * changes, RF-248): with the health-data consent off nothing is written, and it throws 'healthConsentRequired'.
    */
-  save: (changes: Partial<ProfileFields>, options: WriteOptions) => Promise<void>
+  save: (changes: Partial<ProfileFields>, options: WriteOptions & { needsHealthConsent?: boolean }) => Promise<void>
   /**
    * After a complete pull of `profile` that held nothing back (RF-111; the app checks): `queued` (no server row, the
    * copy goes up as an insert), `merged` (a server row; the edits made on the copy are applied to it and queued as an
@@ -224,19 +227,23 @@ export const queueProfileWrite = async (
 /**
  * The onboarding answers (birth year, sex, height, wheelchair, region, language, hide weight; never the typical day).
  * No live row: a new held copy, not queued. The held copy: updated, still held. Any other live row (pulled from the
- * account, or already queued): a real write, queued.
+ * account, or already queued): a real write, queued. With the health-data consent off (`isHealthOn`) wheelchair use isn't
+ * written: null on the copy, untouched on any other row (RF-248).
  */
 export const saveOnboardingProfileIn = async (
   transaction: SqlDatabase,
-  { id: givenId, ...answers }: ProfileInput,
+  { id: givenId, wheelchair: givenWheelchair, ...others }: ProfileInput,
   updatedAt: string,
-  onRecordChanged?: RecordChangeHook,
+  { isHealthOn, onRecordChanged }: { isHealthOn: boolean; onRecordChanged?: RecordChangeHook },
 ) => {
+  const answers = { ...others, wheelchair: isHealthOn ? givenWheelchair : null }
   const liveId = await liveProfileId(transaction)
   if (liveId !== null) {
-    await updateFields(transaction, liveId, answers, updatedAt)
     // On the held copy an onboarding answer is part of the copy, not an edit: not recorded in `profileCopyEditedKey`.
-    if ((await heldCopyId(transaction)) !== liveId) await queueProfileWrite(transaction, liveId, answers, onRecordChanged)
+    const isCopy = (await heldCopyId(transaction)) === liveId
+    const changes = isCopy || isHealthOn ? answers : others
+    await updateFields(transaction, liveId, changes, updatedAt)
+    if (!isCopy) await queueProfileWrite(transaction, liveId, changes, onRecordChanged)
     return
   }
   // The server's id is a uuid: an old fixed id (`local-profile`) gets a random one.
@@ -245,7 +252,11 @@ export const saveOnboardingProfileIn = async (
   await markHeldCopy(transaction, id)
 }
 
-export const createProfileRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): ProfileRepository => ({
+// `isHealthConsentOn`: as for `createOnboardingRepository`; the app always gives it.
+export const createProfileRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, isHealthConsentOn = latestHealthDecisionIsGrant }: RepositoryHooks & { isHealthConsentOn?: IsHealthConsentOn } = {},
+): ProfileRepository => ({
   ...createSyncedTable(db, spec),
 
   load: async () => {
@@ -253,8 +264,9 @@ export const createProfileRepository = (db: SqlDatabase, { onRecordChanged }: Re
     return row ? { id: row.id, updatedAt: row.updated_at, ...toFields(row) } : null
   },
 
-  save: (changes, { updatedAt, newId, deviceId }) =>
+  save: (changes, { updatedAt, newId, deviceId, needsHealthConsent = false }) =>
     db.transaction(async (transaction) => {
+      if (needsHealthConsent && !(await isHealthConsentOn(transaction))) throw new StorageError('healthConsentRequired', 'Wheelchair use needs the health-data consent; nothing was written.')
       const liveId = await liveProfileId(transaction)
       if (liveId !== null) {
         await updateFields(transaction, liveId, changes, updatedAt, deviceId)

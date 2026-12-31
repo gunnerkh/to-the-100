@@ -11,6 +11,7 @@ import {
   type DrinkingQuestion,
   type HealthConsentState,
   type OnboardingAnswers,
+  type ProfileAnswers,
   type TobaccoAnswers,
   type TobaccoStatus,
 } from './onboardingAnswers'
@@ -104,11 +105,12 @@ export const stepPaths = {
 } as const satisfies Record<OnboardingStep, string>
 
 // Screen 8 without consent (team decision T8): "Turn on health information" opens screen 3 again with this param. A "yes"
-// then goes on to screens 5-7 and back to screen 8 with a score; a "no" goes straight back to screen 8.
+// then goes on to Profile, which asked less without it (RF-248), screens 5-7 and back to screen 8 with a score; a "no" goes
+// straight back to screen 8.
 export const lateConsentParam = { returnTo: 'firstScore' } as const
 
 export const stepAfterLateConsent = (decision: HealthConsentState | null): OnboardingStep =>
-  decision === 'granted' ? (healthQuestionSteps[0] ?? 'checkIn') : 'firstScore'
+  decision === 'granted' ? 'profile' : 'firstScore'
 
 // "I already have an account" opens sign-in. It sits outside the numbered flow (Kataoka, 29 Nov).
 export const signInPath = '/onboarding/sign-in'
@@ -242,6 +244,33 @@ export const withoutHealthAnswers = (answers: OnboardingAnswers): OnboardingAnsw
   baseline: emptyBaseline,
   checkIn: emptyCheckIn,
 })
+
+/**
+ * After a "no" in setup: also without the weight and wheelchair use given in this setup (RF-248). `accountWheelchair` is
+ * what the account has, and stays. The other answers of Profile stay, "Hide my weight numbers" too.
+ */
+export const withoutSetupHealthAnswers = (answers: OnboardingAnswers, accountWheelchair: boolean | null): OnboardingAnswers => ({
+  ...withoutHealthAnswers(answers),
+  profile: { ...answers.profile, weightKg: null, wheelchair: accountWheelchair },
+  isProfileAskedAgain: false,
+})
+
+// After a "yes" that follows Profile without an agreement: Skip on Profile then keeps what was answered there.
+export const withProfileAskedAgain = (answers: OnboardingAnswers): OnboardingAnswers => {
+  const { birthYear, sex, heightCm } = answers.profile
+  const hasAnswer = birthYear !== null || sex !== null || heightCm !== null
+  return hasAnswer ? { ...answers, isProfileAskedAgain: true } : answers
+}
+
+/**
+ * Skip on Profile. Without an agreement only the three fields on the page are cleared. When the page came again after a
+ * later "Yes", they and "Hide my weight numbers" are as they were when it opened (`opened`).
+ */
+export const skipProfile = (answers: OnboardingAnswers, isHealthOn: boolean, opened: ProfileAnswers): OnboardingAnswers => {
+  if (!isHealthOn) return { ...answers, profile: { ...answers.profile, birthYear: null, sex: null, heightCm: null } }
+  if (answers.isProfileAskedAgain) return { ...answers, profile: { ...opened, weightKg: null, wheelchair: null } }
+  return skipStep(answers, 'profile')
+}
 
 // Health data is read only after the health-data consent and a connection attempt (compliance 3.3).
 // The consent decision comes from the consents table, never from the answers document.

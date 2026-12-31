@@ -465,7 +465,7 @@ describe('first score', () => {
     expect(await screen.findByTestId('onboarding.rhythm')).toBeOnTheScreen()
   })
 
-  it('without consent, "Turn on health information" opens screen 3; agreeing goes on to screens 5-7 (tobacco first)', async () => {
+  it('without consent, "Turn on health information" opens screen 3; agreeing goes on to Profile, then screens 5-7', async () => {
     const unknown = { state: 'deniedOrUnknown' as const, canRequest: true, grantedDataTypes: [] }
     const { repository } = await start({
       step: 'firstScore',
@@ -477,8 +477,10 @@ describe('first score', () => {
     await press('onboarding.consent.healthDataCheckbox')
     await press('onboarding.consent.connectHealth')
 
-    expect(await screen.findByTestId('onboarding.tobacco')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.profile')).toBeOnTheScreen()
     expect(repository.consents.at(-1)).toMatchObject({ purpose: 'healthProcessing', granted: true })
+    await press('onboarding.profile.continue')
+    expect(await screen.findByTestId('onboarding.tobacco')).toBeOnTheScreen()
   })
 
   it('without consent, "Turn on health information" then "Not now" on screen 3 comes back to screen 8 with nothing turned on', async () => {

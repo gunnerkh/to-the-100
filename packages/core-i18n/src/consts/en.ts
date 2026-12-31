@@ -1438,6 +1438,8 @@ export const en = {
     profile: {
       title: 'Check your details',
       note: 'We use these to set fair targets for your age.',
+      // RF-248: instead of `note` without a health agreement (Dr. Fatima, 31 Dec 2026, signed for team builds)
+      noteWithoutAgreement: 'You can skip these. They help us set fair targets if you turn on health information later.',
       // new: field labels and values (wireframe O4)
       birthYear: 'Birth year',
       sex: 'Sex',

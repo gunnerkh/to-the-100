@@ -26,6 +26,9 @@
 //
 // Empty again since Seima's step 1 texts (26 Dec 2026, docs/localisation/step1-strings.md rows 91 to 93): the save screen,
 // meaning checked by Dr. Fatima the same day, awaiting native review.
+//
+// Empty again since Seima's RF-248 text (31 Dec 2026): `onboarding.profile.noteWithoutAgreement`, meaning checked by
+// Dr. Fatima the same day, awaiting native review.
 export const untranslatedKeys: Record<'az' | 'ja', readonly string[]> = {
   az: [],
   ja: [],

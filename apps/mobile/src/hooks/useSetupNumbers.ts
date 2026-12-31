@@ -4,6 +4,7 @@ import { enteredInUnit, shownInUnit } from '../enteredMeasure'
 import type { NumberQuestion } from '../measureCheck'
 import { emptyTypedMeasure, measureUnitFor, typedFrom, type MeasureUnit, type TypedMeasure } from '../measureUnits'
 import type { ProfileAnswers } from '../onboardingAnswers'
+import { canCalculateScore } from '../onboardingFlow'
 import { checkProfileNumber, type ProfileNumber, type ProfileNumberCheck } from '../profileNumbers'
 import { useOnboarding } from './useOnboarding'
 import { newNotice, type Notice } from './useReadOnShow'
@@ -46,10 +47,12 @@ export type SetupNumbersOptions = {
 /**
  * Birth year, height and weight on one page (profile 5.1). A number that needs no question is saved when its field is left;
  * the others only after "Looks right": refused ones first and together, then the questions, one at a time.
+ * Without a health agreement the weight isn't asked, and what was typed is gone: nothing here checks or saves it (RF-248).
  */
 export const useSetupNumbers = ({ onDone, onFocusField }: SetupNumbersOptions): SetupNumbers => {
   const { t, i18n } = useTranslation()
-  const { answers, answersHealthEraseCount, services, update } = useOnboarding()
+  const { answers, answersHealthEraseCount, healthConsent, services, update, updateHealthAnswer } = useOnboarding()
+  const isHealthOn = canCalculateScore(healthConsent)
   const units = useUnits()
   const { profile } = answers
   const [open, setOpen] = useState<OpenFields>({})
@@ -75,7 +78,8 @@ export const useSetupNumbers = ({ onDone, onFocusField }: SetupNumbersOptions): 
 
   const save = (field: ProfileNumber, value: number | null) => {
     if (profile[answerKeys[field]] === value) return
-    update((current) => ({ ...current, profile: { ...current.profile, [answerKeys[field]]: value } }))
+    const store = field === 'weight' ? updateHealthAnswer : update
+    store((current) => ({ ...current, profile: { ...current.profile, [answerKeys[field]]: value } }))
   }
 
   // Null for a number the person hasn't touched on this page: it is saved already.
@@ -141,6 +145,15 @@ export const useSetupNumbers = ({ onDone, onFocusField }: SetupNumbersOptions): 
     typedAtEraseCount.current = answersHealthEraseCount
     if (before !== undefined && before !== answersHealthEraseCount) drop()
   }, [answersHealthEraseCount, drop])
+
+  // The weight goes with the agreement: what is typed, its line and its question.
+  useEffect(() => {
+    if (isHealthOn) return
+    openNow.current = { ...openNow.current, weight: undefined }
+    setOpen(openNow.current)
+    setLines((shown) => ({ ...shown, weight: undefined }))
+    if (question?.id === 'weight') setAsking(false)
+  }, [isHealthOn, question])
 
   const inShownUnit = (field: ProfileNumber, entry: OpenField): OpenField => {
     const shownUnit = unit(field)

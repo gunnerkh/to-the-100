@@ -11,7 +11,7 @@ import type { PauseReason } from '../healthConsent'
 import type { HealthWeightService } from '../healthWeight'
 import type { LanguageSetting } from '../languageChoice'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
-import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
+import { withoutHealthAnswers, withoutSetupHealthAnswers, withProfileAskedAgain, type OnboardingStep } from '../onboardingFlow'
 import { choicesNotIn, choicesStillIn, firstStep, withChangedChoices, withGivenChoices, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SaveSnapshotOptions, type SyncedProfile, type SyncedSetupAnswers } from '../onboardingStore'
 import type { ProfileChange, SaveProfile } from '../profileFields'
 import { logStorageFailure } from '../storageFailureLog'
@@ -166,8 +166,9 @@ export type OnboardingContextValue = {
   // The same for an answer on a health page of setup. When the health agreement stopped counting in the meantime, also on
   // another phone, nothing is saved and the answers are what is stored (RF-248).
   updateHealthAnswer: (change: (answers: OnboardingAnswers) => OnboardingAnswers) => void
-  // An answer given after setup (Areas to add). Resolves false when it could not be stored; the answers are then what is
-  // stored, so the question still counts as unanswered.
+  // A health answer given after setup (Areas to add, Profile). Resolves false when it could not be stored, also because the
+  // health agreement stopped counting (RF-248); the answers are then what is stored, so the question still counts as
+  // unanswered.
   saveAnswer: (change: (answers: OnboardingAnswers) => OnboardingAnswers) => Promise<boolean>
   // Deletes the weight from setup, on this phone or, when its one-time copy ran just now, in the account. No copy brings it
   // back afterwards. False: it is still there.
@@ -359,8 +360,10 @@ export const useOnboardingState = (
     unsavedChoices.current = choicesNotIn(unsavedChoices.current, setupChoices)
   }, [])
 
+  // False: the health agreement stopped counting, so nothing of this change was stored.
   const commitStrict = useCallback(
-    (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean, { needsHealthConsent = false, ...options }: Pick<SaveSnapshotOptions, 'deletedSetupWeightKg' | 'needsHealthConsent'> = {}): Promise<void> => {
+    async (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean, { needsHealthConsent = false, ...options }: Pick<SaveSnapshotOptions, 'deletedSetupWeightKg' | 'needsHealthConsent'> = {}): Promise<boolean> => {
+      let isStored = true
       const unsaved: SnapshotChange = { change, guard, needsHealthConsent }
       const dropCountBefore = dropCount.current
       const next = change(snapshotRef.current)
@@ -385,7 +388,7 @@ export const useOnboardingState = (
           if (!guard) await saveWithChoices(store, change(stored), needsHealthConsent ? unsaved : null, { unlessHealthErasedSince: eraseCountRef.current })
         }
       }
-      return enqueueStrict(async (store) => {
+      await enqueueStrict(async (store) => {
         try {
           const isCurrent = dropCount.current === dropCountBefore
           await saveUnlessErased(store, isCurrent ? next : snapshotRef.current, isCurrent ? heldInNext : heldHealthAnswer.current, savedFrom)
@@ -393,18 +396,20 @@ export const useOnboardingState = (
           if (!isHealthConsentOffError(error)) throw error
           const stored = await dropHealthAnswers(store)
           // Refused only for another change's health answer: this one is saved without it.
-          if (!needsHealthConsent) await saveUnlessErased(store, change(stored), null, guard ?? { unlessHealthErasedSince: eraseCountRef.current })
+          if (needsHealthConsent) isStored = false
+          else await saveUnlessErased(store, change(stored), null, guard ?? { unlessHealthErasedSince: eraseCountRef.current })
         } finally {
           isDone()
         }
       }, isStepOnly)
+      return isStored
     },
     [dropHealthAnswers, enqueueStrict, readAfterErase, saveWithChoices],
   )
 
   // Autosave of answers: a failure shows the save error banner, and the next successful write clears it.
   const commit = useCallback(
-    (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean): Promise<void> => commitStrict(change, guard, isStepOnly).catch(() => undefined),
+    async (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean): Promise<void> => void (await commitStrict(change, guard, isStepOnly).catch(() => undefined)),
     [commitStrict],
   )
 
@@ -423,10 +428,9 @@ export const useOnboardingState = (
   )
 
   const saveChange = useCallback(
-    async (change: (answers: OnboardingAnswers) => OnboardingAnswers, deletedSetupWeightKg?: number): Promise<boolean> => {
+    async (change: (answers: OnboardingAnswers) => OnboardingAnswers, options: Pick<SaveSnapshotOptions, 'deletedSetupWeightKg' | 'needsHealthConsent'>): Promise<boolean> => {
       try {
-        await commitStrict((current) => ({ ...current, answers: change(current.answers) }), undefined, false, deletedSetupWeightKg === undefined ? {} : { deletedSetupWeightKg })
-        return true
+        return await commitStrict((current) => ({ ...current, answers: change(current.answers) }), undefined, false, options)
       } catch {
         // The answers on screen go back to what is stored.
         const store = storeRef.current
@@ -437,29 +441,39 @@ export const useOnboardingState = (
     [commitStrict, readAfterErase],
   )
 
-  const saveAnswer = useCallback((change: (answers: OnboardingAnswers) => OnboardingAnswers) => saveChange(change), [saveChange])
+  const saveAnswer = useCallback((change: (answers: OnboardingAnswers) => OnboardingAnswers) => saveChange(change, { needsHealthConsent: true }), [saveChange])
 
   // Out of memory in the same step as the tap: no other save can write it back from there.
   const deleteSetupWeight = useCallback(
     (weightKg: number) =>
-      saveChange((answers) => (answers.profile.weightKg === weightKg ? { ...answers, profile: { ...answers.profile, weightKg: null } } : answers), weightKg),
+      saveChange((answers) => (answers.profile.weightKg === weightKg ? { ...answers, profile: { ...answers.profile, weightKg: null } } : answers), { deletedSetupWeightKg: weightKg }),
     [saveChange],
   )
 
   const editProfile = useCallback(
     async (change: ProfileChange): Promise<boolean> => {
       const withChange = (answers: OnboardingAnswers) => ({ ...answers, profile: { ...answers.profile, ...change } })
-      if (!storeRef.current?.editProfile) return saveAnswer(withChange)
+      const options = { needsHealthConsent: change.wheelchair !== undefined }
+      if (!storeRef.current?.editProfile) return saveChange(withChange, options)
+      let isSaved = true
       try {
-        await enqueueStrict(async (store) => store.editProfile?.(change))
+        await enqueueStrict(async (store) => {
+          try {
+            await store.editProfile?.(change)
+          } catch (error) {
+            if (!isHealthConsentOffError(error)) throw error
+            isSaved = false
+            await dropHealthAnswers(store)
+          }
+        })
       } catch {
         return false
       }
       // The profile row is what a restart shows (RF-89), so the answer is saved even if this copy isn't.
-      await saveAnswer(withChange)
-      return true
+      if (isSaved) await saveChange(withChange, options)
+      return isSaved
     },
-    [enqueueStrict, saveAnswer],
+    [dropHealthAnswers, enqueueStrict, saveChange],
   )
 
   const saveHealthConnection = useCallback(
@@ -487,14 +501,27 @@ export const useOnboardingState = (
   const recordHealthConsent = useCallback(
     async (granted: boolean, language: string) => {
       if (!granted) dropPendingAnswers()
+      let before: HealthConsentState | null = null
       let stored: HealthAgreement | undefined
+      let accountWheelchair: boolean | null = null
       await enqueueStrict(async (store) => {
+        before = (await store.loadHealthAgreement()).healthConsent
         await store.recordHealthDecision({ granted, market: consentMarket, language })
         stored = await store.loadHealthAgreement()
+        if (!granted) accountWheelchair = (await readSyncedProfile(store))?.wheelchair ?? null
       })
       const now = stored?.healthConsent ?? null
       if (stored) showAgreement(stored)
-      if (!granted) await commit((current) => ({ ...current, answers: withoutHealthAnswers(current.answers) }))
+      // After setup, turning health information off keeps the answers of Profile (decision 51).
+      if (!granted) {
+        await commit((current) => ({
+          ...current,
+          answers: current.completed ? withoutHealthAnswers(current.answers) : withoutSetupHealthAnswers(current.answers, accountWheelchair),
+        }))
+      }
+      // Without an agreement Profile asked less, so it comes again now (RF-248).
+      const isLaterYes = granted && now === 'granted' && (before === 'declined' || before === 'updateApp')
+      if (isLaterYes && !snapshotRef.current.completed) await commit((current) => ({ ...current, answers: withProfileAskedAgain(current.answers) }))
       return now
     },
     [commit, consentMarket, dropPendingAnswers, enqueueStrict, showAgreement],

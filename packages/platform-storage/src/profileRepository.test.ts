@@ -10,6 +10,15 @@ import { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository
 
 let db: SqlDatabase
 let ids = 0
+let decisions = 0
+const decide = (granted: boolean) =>
+  createOnboardingRepository(db).recordConsent({
+    id: `c${(decisions += 1)}`,
+    purpose: 'healthProcessing',
+    version: '2026-11-29-eu',
+    granted,
+    recordedAt: new Date(Date.UTC(2026, 10, 29, 10, 0, decisions)).toISOString(),
+  })
 const options = (updatedAt = '2026-12-10T09:00:00.000Z') => ({
   updatedAt,
   newId: () => `0b000000-0000-4000-8000-00000000000${(ids += 1)}`,
@@ -65,6 +74,51 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await decide(true)
+})
+
+describe('wheelchair use needs the health-data consent (RF-248)', () => {
+  const wheelchair = async () => (await createProfileRepository(db).load())?.wheelchair
+
+  it('setup finished without it: the rest is stored, and an earlier copy loses its wheelchair use', async () => {
+    await decide(false)
+    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    expect(await createProfileRepository(db).load()).toMatchObject({ id: copyId, birthYear: 1968, heightCm: 164.5, wheelchair: null })
+    await decide(true)
+    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't2')
+    expect(await wheelchair()).toBe(true)
+    await decide(false)
+    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't3')
+    expect(await wheelchair()).toBeNull()
+  })
+
+  it("setup finished without it: the account's wheelchair use stays, on the phone and in what is sent", async () => {
+    await createProfileRepository(db).putSyncRecords([serverRow])
+    await decide(false)
+    await createOnboardingRepository(db).saveProfile({ ...onboardingAnswers, heightCm: 170 }, 't1')
+    expect(await createProfileRepository(db).load()).toMatchObject({ id: serverId, heightCm: 170, wheelchair: false })
+    expect((await outbox()).map(({ record }) => record)).toEqual([expect.objectContaining({ heightCm: 170, wheelchair: false })])
+  })
+
+  it("follows the app's own rule for a consent that counts", async () => {
+    await createOnboardingRepository(db, { isHealthConsentOn: async () => false }).saveProfile(onboardingAnswers, 't1')
+    expect(await wheelchair()).toBeNull()
+    const strict = createProfileRepository(db, { isHealthConsentOn: async () => false })
+    await expect(strict.save({ wheelchair: true }, { ...options(), needsHealthConsent: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
+  })
+
+  it('an edit that needs it is refused as a whole without it, and saved with it', async () => {
+    await createProfileRepository(db).putSyncRecords([serverRow])
+    const profile = createProfileRepository(db)
+    await decide(false)
+    await expect(profile.save({ heightCm: 171, wheelchair: true }, { ...options(), needsHealthConsent: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
+    expect(await profile.load()).toMatchObject({ heightCm: 165, wheelchair: false })
+    expect(await outbox()).toEqual([])
+    await profile.save({ heightCm: 171 }, options())
+    await decide(true)
+    await profile.save({ wheelchair: true }, { ...options(), needsHealthConsent: true })
+    expect(await profile.load()).toMatchObject({ heightCm: 171, wheelchair: true })
+  })
 })
 
 describe('profile sync (RF-89): the onboarding copy waits for the first pull', () => {

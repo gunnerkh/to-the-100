@@ -161,6 +161,7 @@ describe('profile', () => {
   }
 
   it('inserts, then updates the same row', async () => {
+    await repository.recordConsent(healthGrant('c1', '2026-11-29T10:00:00.000Z'))
     await repository.saveProfile(profile, 't1')
     await repository.saveProfile({ ...profile, birthYear: 1963, wheelchair: null }, 't2')
 

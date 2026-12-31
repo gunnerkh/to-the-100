@@ -87,7 +87,7 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       return { aiWithdrawn: ai?.granted === true }
     },
     saveProfile: async (profile) => {
-      repository.profile = profile
+      repository.profile = (await repository.hasHealthConsent()) ? profile : { ...profile, wheelchair: null }
     },
   }
   return repository
@@ -193,7 +193,7 @@ export const createRouteMap = (
   repository: MemoryRepository,
   services: OnboardingServices,
   language = 'en',
-  store: Pick<OnboardingStoreDependencies, 'healthConsentText' | 'onHealthConsentChanged'> = {},
+  store: Pick<OnboardingStoreDependencies, 'healthConsentText' | 'onHealthConsentChanged' | 'profile'> = {},
 ) => {
   const RootLayout = () => (
     <OnboardingTestProviders repository={repository} services={services} language={language} {...store}>

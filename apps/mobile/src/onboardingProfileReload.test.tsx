@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { useOnboardingState } from './hooks'
 import { emptyAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createOnboardingStore, type SyncedProfile } from './onboardingStore'
-import { createFakeServices, createMemoryRepository } from './onboardingTestHarness'
+import { createFakeServices, createMemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 
 // RF-89: the screens (Home, the area detail, the first score, the weekly review) read the profile from the onboarding
 // context's `answers.profile`. A pull of the profile, or a merge after the first pull, must reach them without a restart.
@@ -21,6 +21,7 @@ const setUp = async ({ completed, row }: { completed: boolean; row: SyncedProfil
     completedAt: completed ? '2026-12-01T10:00:00.000Z' : null,
     updatedAt: 't',
   })
+  storeMemoryHealthDecision(repository)
   const store = createOnboardingStore(repository, {
     now: () => new Date('2026-12-10T10:00:00Z'),
     newId: () => 'id',
