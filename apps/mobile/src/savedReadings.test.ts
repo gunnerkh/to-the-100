@@ -11,15 +11,16 @@ const record: HealthNumberRecord = {
   inTargetRange: 'not_sure',
   source: 'manual',
   savedAt: '2026-12-20T09:00:00.000Z',
+  dateSetOn: '2026-12-27',
   updatedAt: '2026-12-27T21:00:00.000Z',
 }
 
-it('the score gets the save time and the time of the last change of a reading, never its value', async () => {
+it('the score gets the save time, the time of the last change and the day of the date of a reading, never its value', async () => {
   const store = createSavedReadingsStore({
     readings: { listReadings: async () => [record] },
     settings: { getSettings: async () => defaultHealthNumberSettings },
   })
   expect((await store.load()).readings).toEqual([
-    { id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-28', savedAt: record.savedAt, changedAt: record.updatedAt, inTargetRange: 'notSure' },
+    { id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-28', savedAt: record.savedAt, changedAt: record.updatedAt, dateSetOn: '2026-12-27', inTargetRange: 'notSure' },
   ])
 })

@@ -165,6 +165,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         const today = checkInDayFor(services.now())
         // Again after a change or an erase during the read, so what it removed is never shown. The writes below come before
         // a read, never during one, so they can't make it go round.
+        // Only while this load is active: a newer one shares `hasMissedChange`.
         const read = async () => {
           let erasesRead: number
           let stored: WeeklyReviewSnapshot
@@ -185,6 +186,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
             await write(() => store.saveWeeklyAnswers(weekStart, { strengthDays: strengthDaysForOnboardingAnswer(onboardingStrength) }, guard))
           }
           await write(() => store.saveState({ ...snapshot.state, onboardingStrengthWritten: true }, guard))
+          if (!isActive) return
           snapshot = await read()
         }
         // RF-33: "Make it my focus" on screen 8 becomes a real focus row, once, the same way area detail saves one.
@@ -195,6 +197,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
             await write(() => store.saveFocus({ weekStart, pillar: onboardingIdea.pillar, action: onboardingIdea.id, progressDays: 0, dismissedPillars: [], countsFrom }, guard))
           }
           await write(() => store.saveState({ ...snapshot.state, onboardingFocusWritten: true }, guard))
+          if (!isActive) return
           snapshot = await read()
         }
         if (!isActive) return

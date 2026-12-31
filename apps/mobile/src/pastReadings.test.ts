@@ -10,6 +10,7 @@ const record = (id: string, numberType: HealthNumberRecord['numberType']): Healt
   measuredOn: '2026-11-30',
   inTargetRange: 'yes',
   source: 'manual',
+  dateSetOn: null,
   savedAt: 't',
   updatedAt: 't',
 })

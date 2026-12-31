@@ -36,14 +36,15 @@ end
 \$\$;"
 
 # Rolls back to before the target in a transaction that is undone. $1: SQL before it, $2: SQL after it.
-# This database may have sleep times, answers to the alcohol questions (20270114100000) and readings from the health app
-# (20270115100000) too; their own scripts check those refusals. A setting no rollback here reads does nothing.
+# This database may have sleep times, answers to the alcohol questions (20270114100000), readings with a stored
+# day (20270115100000) and readings from the health app too; their own scripts check those refusals. A setting no rollback here reads does nothing.
 roll_back() {
   {
     echo "begin;"
     echo "set local tothe100.accept_sleep_time_loss = 'yes';"
     echo "set local tothe100.accept_alcohol_answer_loss = 'yes';"
     echo "set local tothe100.accept_health_reading_loss = 'yes';"
+    echo "set local tothe100.accept_reading_day_loss = 'yes';"
     echo "$setup_sql"
     echo "$1"
     for down in $(ls supabase/rollbacks/*.down.sql | sort -r); do

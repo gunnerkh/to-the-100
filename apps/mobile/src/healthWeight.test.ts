@@ -34,6 +34,7 @@ const setUp = (platform: 'ios' | 'android' = 'ios') => {
   const onChanged = jest.fn()
   let ids = 0
   const service = createHealthWeightService({
+    gate: (inner) => inner,
     adapter,
     readFloor,
     hasHealthConsent,
@@ -122,7 +123,7 @@ describe('readLatest', () => {
     expect(await saved()).toEqual([{ day: '2026-12-20', kg: 71 }])
   })
 
-  it.each(['ios', 'android'] as const)('%s: a closed floor answers with an empty list, and that deletes nothing', async (platform) => {
+  it.each(['ios', 'android'] as const)('%s: a closed floor deletes nothing', async (platform) => {
     const { phone, read, readWeights } = setUp(platform)
     phone.weights = [weightOn('2026-12-10', 72), weightOn('2026-12-20', 71)]
     await read()

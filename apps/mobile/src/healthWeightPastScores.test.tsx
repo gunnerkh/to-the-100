@@ -93,6 +93,7 @@ const settle = async (ticks = 15) => {
 
 const start = async ({ isConnected = true }: { isConnected?: boolean } = {}) => {
   const service = createHealthWeightService({
+    gate: (inner) => inner,
     adapter: { ...createFakeHealthAdapter('android'), canReadWeights: async () => true, readWeights: async () => phone.weights },
     readFloor: async () => ({ canReadHealth: true, healthImportSince: null }),
     hasHealthConsent: async () => true,
