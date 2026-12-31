@@ -232,9 +232,9 @@ export const az: TranslationResource = {
     },
     voice: {
       title: "Danışın",
-      prompt: "Nə yediyinizi, içdiyinizi və ya etdiyinizi deyin",
-      examples: "Məsələn: «Mərci şorbası, çörək və salat» · «Dostlarla iki pivə» · «40 dəqiqə gəzdim»",
-      fieldLabel: "Yediyiniz, içdiyiniz və ya etdiyiniz",
+      prompt: "Nə yediyinizi və ya içdiyinizi deyin",
+      examples: "Məsələn: «Mərci şorbası, çörək və salat» · «İki pivə»",
+      fieldLabel: "Yediyiniz və ya içdiyiniz",
       hint: "Klaviaturadakı mikrofona toxunub danışın. Telefon bunu mətnə çevirəcək.",
       empty: "Əvvəlcə nəsə deyin və ya yazın.",
     },
@@ -363,6 +363,9 @@ export const az: TranslationResource = {
       no: "Yoxlamağa davam edin",
     },
     saved: "Bugünkü qeydlərə əlavə olundu.",
+    // NEEDS NATIVE REVIEW: the next two.
+    leftOut: "Hərəkəti və başqaları ilə vaxtı hələ yadda saxlaya bilmirik, ona görə bunları əlavə etmədik.",
+    nothingToSave: "Burada qida qrupuna aid heç nə yoxdur, ona görə heç nə yadda saxlanılmadı.",
     // Needs native review (batch 25).
     notSaved: "Bir az əvvəlki qeydiniz yadda saxlanılmadı. Onu yenidən əlavə edə bilərsiniz.",
     limit: {

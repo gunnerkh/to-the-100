@@ -232,9 +232,9 @@ export const ja: TranslationResource = {
     },
     voice: {
       title: "声で入力",
-      prompt: "食べたもの、飲んだもの、したことを教えてください",
-      examples: "例：「味噌汁とご飯」・「友人とビール2杯」・「40分歩いた」",
-      fieldLabel: "食べたもの、飲んだもの、したこと",
+      prompt: "食べたもの、飲んだものを教えてください",
+      examples: "例：「味噌汁とご飯」・「ビール2杯」",
+      fieldLabel: "食べたもの、飲んだもの",
       hint: "キーボードのマイクをタップして話してください。話した言葉が文字になります。",
       empty: "まず話すか、入力してください。",
     },
@@ -363,6 +363,9 @@ export const ja: TranslationResource = {
       no: "確認を続ける",
     },
     saved: "今日の記録に保存しました。",
+    // NEEDS NATIVE REVIEW: the next two.
+    leftOut: "活動や、人と過ごした時間はまだ保存できないため、含めていません。",
+    nothingToSave: "食品グループに当てはまるものがないため、保存していません。",
     // Needs native review (batch 25).
     notSaved: "先ほどの記録を保存できませんでした。もう一度記録できます。",
     limit: {

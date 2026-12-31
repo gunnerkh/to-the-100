@@ -5,7 +5,7 @@ import { StyleSheet, TextInput, View } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, snapGoodGroupOptions, snapLimitGroupOptions, spacing, typography } from '../../consts'
 import { newNotice, useThemeColors, type Notice } from '../../hooks'
 import { snapLanguageOf } from '../../snapDrinks'
-import { blankItem, itemFromDish, suggestDishes, type SnapItem } from '../../snapItems'
+import { blankItem, canSaveSection, itemFromDish, sectionOrder, suggestDishes, type SnapItem } from '../../snapItems'
 import { AppText, MultiChoice, PrimaryButton, SecondaryButton, SingleChoice, StatusMessage } from '../OnboardingParts'
 import { SnapFrame } from './SnapFrame'
 import { groupLabel } from './snapText'
@@ -19,8 +19,6 @@ export type AddItemViewProps = {
   // "Type it" after a failed voice read opens here.
   initialText?: string
 }
-
-const sections: readonly ItemSection[] = ['food', 'drink', 'activity', 'people']
 
 const sectionLabelKey = {
   food: 'snap.section.food',
@@ -73,7 +71,7 @@ export const AddItemView = ({ newId, onAdd, onBack, initialText = '' }: AddItemV
       }
     >
       <SingleChoice<ItemSection>
-        options={sections.map((value) => ({ value, label: t(sectionLabelKey[value]), testID: `snap.add.section.${value}` }))}
+        options={sectionOrder.filter(canSaveSection).map((value) => ({ value, label: t(sectionLabelKey[value]), testID: `snap.add.section.${value}` }))}
         selected={section}
         onSelect={setSection}
         layout="chip"

@@ -54,6 +54,13 @@ export const toSnapItems = (items: readonly PresentedItem[], newId: () => string
   }))
 }
 
+// The kinds of item the app can store. Until step 3c an activity and time with people have no table, so they are not
+// offered or listed. In 3c add 'activity' and 'people' here, store them in `confirm` (useMealLogs) and bring the voice
+// texts back (`snap.voice`).
+const savedSections: readonly ItemSection[] = ['food', 'drink']
+
+export const canSaveSection = (section: ItemSection): boolean => savedSections.includes(section)
+
 export type SnapSection = { section: ItemSection; items: SnapItem[] }
 
 // Only sections that have items, in the fixed order. Removed rows keep their place.
@@ -131,6 +138,9 @@ export type ConfirmedLog = FoodDayLog & {
 }
 
 const union = <Group extends string>(...lists: readonly (readonly Group[])[]): Group[] => [...new Set(lists.flat())]
+
+// Whether there is anything to store: water or a food in no group gives nothing.
+export const hasSomethingToSave = (log: ConfirmedLog): boolean => log.goodGroups.length > 0 || log.limitGroups.length > 0 || log.hasAlcohol
 
 // The day's food groups are the union of the confirmed items' groups (snap-confirm 9). Drinks only add
 // "Sugary drinks"; activity and people carry no groups.

@@ -121,7 +121,7 @@ One scrolling column. Slots, top to bottom:
 | S5 | **Partial** | `measured = true` and at least one part that can be added for this user has `earned = null` |
 | S6 | **Full** | `measured = true` and every part that can be added for this user has a value |
 
-**Parts that can't be added for this user are left out of E and G**, never shown as missing: Fitness "Functional test" (coming soon), Mood "Wellbeing questions" where WHO-5 is off for the language (`weeklyReview.who5Enabled`), Health numbers "Blood sugar" when the user has chosen not to be scored on it (scoring 6.5; shown as one neutral line, section 10). They stay listed in How your score works. So a phone-only Fitness user with strength days and no watch is **Partial**, and the cardio line says why, kindly (section 9.4).
+**Parts that can't be added for this user are left out of E and G**, never shown as missing: parts nothing in the app can fill yet (Activity "Active minutes", Fitness "Cardio fitness" and "Functional test", Sleep "Regular times", Mood "Your practice"; the list is `partsWithoutSource` in `apps/mobile/src/areaDetail.ts`, and a part comes back with its source), Mood "Wellbeing questions" where WHO-5 is off for the language (`weeklyReview.who5Enabled`), Health numbers "Blood sugar" when the user has chosen not to be scored on it (scoring 6.5; shown as one neutral line, section 10). The functional test stays listed in How your score works. So a Fitness user with strength days is **Full** for now.
 
 Partial is not worse than Full. Both show the level, the next step and points; the only difference is the gap lines.
 
@@ -321,7 +321,7 @@ Every row: key prefix `pillar.<pillarId>.<componentId>`; `.name`, `.help`, `.sta
 | Part | Name | Help | Status | Gap |
 |---|---|---|---|---|
 | `steps` (8) | Steps | — | "{steps} steps a day on average" | Device gap (6.2) |
-| `activeMinutes` (5) | Active minutes | "Brisk walking or more. Harder exercise counts double." | "{minutes, plural, one {# active minute} other {# active minutes}} in the last 7 days" | Device gap |
+| `activeMinutes` (5), hidden until it has a source (4.1) | Active minutes | "Brisk walking or more. Harder exercise counts double." | "{minutes, plural, one {# active minute} other {# active minutes}} in the last 7 days" | Device gap |
 | `sitting` (1) | Sitting outside work | "Include time at home, in the car and on transport." (`weeklyReview.q.sittingHelper`, exists) | "About {hours} hours a day" | Weekly review gap |
 | `tv` (1) | TV and videos | — | "About {hours} hours a day" | Weekly review gap |
 
@@ -346,7 +346,7 @@ Section 11.
 
 | Part | Name | Help | Status | Gap |
 |---|---|---|---|---|
-| `cardio` (5) | Cardio fitness | "Measured by some watches (VO2 max)" | "From your watch, measured {date}" | "Needs a watch that measures it. Not having one doesn't lower your score." (`pillar.fitness.cardio.gap`), no link |
+| `cardio` (5), hidden until it has a source (4.1) | Cardio fitness | "Measured by some watches (VO2 max)" | "From your watch, measured {date}" | "Needs a watch that measures it. Not having one doesn't lower your score." (`pillar.fitness.cardio.gap`), no link |
 | `strength` (3) | Strength days | `weeklyReview.q.strengthHelper` (exists) | "{avg} days a week on average, last 4 weeks" | Weekly review gap, plus "Add" when this week isn't answered yet |
 
 - `functional` (2) is coming soon: not shown here; listed in How your score works with "Coming soon".
@@ -357,7 +357,7 @@ Section 11.
 | Part | Name | Help | Status | Gap |
 |---|---|---|---|---|
 | `duration` (4) | Sleep length | — | "{duration} a night on average, last 7 nights" ("7 h 10 min") | Device gap, plus "Add" (check-in Sleep card) |
-| `regularity` (3) | Regular times | "Going to sleep and waking at about the same times" | "Your sleep times usually vary by about {minutes} minutes" | Phone-schedule users without morning confirms: "Counted when you confirm your sleep in the morning check-in" (`pillar.sleep.regularity.gap`) |
+| `regularity` (3), hidden until it has a source (4.1) | Regular times | "Going to sleep and waking at about the same times" | "Your sleep times usually vary by about {minutes} minutes" | Phone-schedule users without morning confirms: "Counted when you confirm your sleep in the morning check-in" (`pillar.sleep.regularity.gap`) |
 | `rested` (1) | Feeling rested | "The optional faces on the sleep card" | "{count, plural, one {# answer} other {# answers}} in the last 7 days" | "Optional. Tap how rested you feel on the sleep card." (`pillar.sleep.rested.gap`) |
 
 `{minutes}` is the sleep-midpoint standard deviation, rounded to 5 minutes. The words never say "irregular".
@@ -399,7 +399,7 @@ Status lines quote the user's answer and add nothing. "0" stays "Your answer: 0"
 |---|---|---|---|---|
 | `trend` (3) | Mood check-ins | — | "{count, plural, one {# check-in} other {# check-ins}} in the last 30 days" | "Add" (check-in) |
 | `who5` (2) | Wellbeing questions | "5 short statements, once a month in your weekly review" | "Answered {date}" | Weekly review gap |
-| `practice` (1) | Your practice | "Mindful minutes, yoga, time outdoors or another practice you choose" | "{days} days a week on average, last 4 weeks" | "Not added yet" (no link in v1; build note 20.5) |
+| `practice` (1), hidden until it has a source (4.1) | Your practice | "Mindful minutes, yoga, time outdoors or another practice you choose" | "{days} days a week on average, last 4 weeks" | "Not added yet" (no link in v1; build note 20.5) |
 
 - **Need help?** at the top in every state (slot C).
 - No mood average, no faces history, no "lower mood" line, no wellbeing result. WHO-5 shows only the date answered (compliance 2.2 rule 4).
@@ -865,8 +865,8 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 8a. Food and Alcohol building, at 08:00 (RF-208): yesterday not answered, "Start check-in"; yesterday answered, no button and "The food question comes back at 12:00." / "The drinks question comes back at 12:00.". Leave the page open until 12:00: "Start check-in".
 8b. Everything skipped in setup (RF-198): Smoke-free, Alcohol, Body, Purpose, Fitness, and Family and friends each show "Add now", and it opens a screen that asks exactly what the line says. Weight added but no height: "Add your height.", `/add/height`, then the area is measured. Fitness answered this week, before the review day: only "Your answer counts from your review day…", no button. From the review day on, with one answer: "1 of 2 weeks so far…", no button, "Your weekly review asks about this every week."
 8c. Alcohol "No or rarely", drinks in a check-in 2 days ago, 3 answered days: only `pillar.alcohol.updatesItself`, no "of 4 days" anywhere on the page. Change to "Yes": the usual line and button. Blood pressure saved with "No", nothing else: only the saved line on the card. In both, "Saved, not measured right now" under the name, never "Not added yet".
-9. Activity measured, sitting and TV never answered: state Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; Points "x of 13 points" with the counted-parts line; weight line says 15.
-10. Fitness, phone only, strength days measured: cardio gap "Needs a watch that measures it. Not having one doesn't lower your score."; no functional test row.
+9. Activity measured, sitting and TV never answered: state Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; Points "x of 8 points" (steps only, until active minutes have a source) with the counted-parts line; weight line says 15.
+10. Fitness, strength days measured: only the Strength days row, no cardio fitness and no functional test (4.1); state Full.
 11. Part points: seed an area whose parts round awkwardly (3.4 + 3.4 + 3.4 = 10.2): area "10 of …", parts 4 + 3 + 3 (largest remainder), never 3 + 3 + 3.
 12. Area with all points: "You have all {n} points in this area.", no primary button.
 13. Measured area, no focus this week: "Make it my focus" saves, toast "This week's focus: …", card shows "This week's focus" and "0 of 5 days" with "See your focus"; Home focus card shows the new focus.

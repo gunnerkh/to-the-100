@@ -230,9 +230,9 @@ export const en = {
     },
     voice: {
       title: "Say it",
-      prompt: "Tell us what you ate, drank or did",
-      examples: "For example: “Lentil soup, bread and a salad” · “Two beers with friends” · “Walked for 40 minutes”",
-      fieldLabel: "What you ate, drank or did",
+      prompt: "Tell us what you ate or drank",
+      examples: "For example: “Lentil soup, bread and a salad” · “Two beers”",
+      fieldLabel: "What you ate or drank",
       hint: "Tap the microphone on your keyboard and speak. Your phone turns it into text.",
       empty: "Say or type something first.",
     },
@@ -361,6 +361,9 @@ export const en = {
       no: "Keep checking",
     },
     saved: "Saved to today.",
+    // Until activity and time with people can be stored (plan step 3c). `nothingToSave`: only water or foods in no group.
+    leftOut: "We can't save activity or time with people yet, so we left that out.",
+    nothingToSave: "Nothing here is in a food group, so nothing was saved.",
     notSaved: "What you just logged wasn't saved. You can log it again.",
     limit: {
       trial: "Plus is free for your first month.",
