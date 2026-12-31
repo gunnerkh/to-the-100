@@ -27,12 +27,17 @@ comment on column public.health_numbers.date_set_on is
 -- A trigger sees the row, not whether the record named the day. `before update of date_set_on` fires only when it did, also
 -- with the same day as before. The first trigger notes that as 'infinity' when the date changed too; the second one, which
 -- fires on every update, then puts the day back, and otherwise clears the day of a changed date.
+-- So a record that names 'infinity' (or '-infinity') itself is refused here, before it can pass for that note. It comes back
+-- as 'invalid', as the check above does for a new reading. Not in a delete: that empties the day anyway, and must not fail.
 create function private.note_named_reading_day()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
+  if not isfinite(new.date_set_on) then
+    raise exception 'date_set_on is not a day' using errcode = 'check_violation';
+  end if;
   new.date_set_on := 'infinity';
   return new;
 end;
@@ -55,7 +60,8 @@ revoke all on function private.clear_old_reading_day() from public;
 create trigger reading_day_1_named
   before update of date_set_on on public.health_numbers
   for each row
-  when (new.measured_on is distinct from old.measured_on and new.date_set_on = old.date_set_on)
+  when ((new.measured_on is distinct from old.measured_on and new.date_set_on = old.date_set_on)
+        or (not isfinite(new.date_set_on) and not new.deleted))
   execute function private.note_named_reading_day();
 create trigger reading_day_2_clear
   before update on public.health_numbers

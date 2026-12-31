@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 import { eraseHealthData } from '@tothe100/platform-storage'
 import { areasNow, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
-import { useWeeklyReview } from './hooks'
+import { useOnboarding, useWeeklyReview } from './hooks'
 import { emptyBaseline } from './onboardingAnswers'
 
 // A change from another phone during the weekly review's first load, before `useExternalReload` listens. On the app's own
@@ -37,8 +37,9 @@ const start = async ({ onboarding, holdsFirstLoad = false }: Pick<AreasToAddSetu
   const { result, unmount } = await renderHook(
     () => {
       const review = useWeeklyReview()
+      const { recordHealthConsent } = useOnboarding()
       shown.push(review.data.healthWeights.length)
-      return review
+      return { ...review, recordHealthConsent }
     },
     { wrapper: app.Providers },
   )
@@ -102,4 +103,44 @@ it('its own first writes, heard as a change too, do not make it read without end
   expect(loads.mock.calls.length).toBeLessThanOrEqual(4)
   await unmount()
   expect(listeners.size).toBe(0)
+})
+
+// Both loads share the note that a change was heard: an old load that read again would clear it before the new one looks.
+it.each([
+  { write: 'strength answer', onboarding: { baseline: { ...emptyBaseline, strengthDays: '0' } }, isWritten: { onboardingStrengthWritten: true, onboardingFocusWritten: false } },
+  { write: 'focus', onboarding: { focusPillar: 'activity', focusAction: 'activity.walkAfterDinner' }, isWritten: { onboardingStrengthWritten: false, onboardingFocusWritten: true } },
+] as const)('an old load that goes on after its first $write write does not hide a change the new load heard', async ({ onboarding, isWritten }) => {
+  let releaseOldWrite = () => undefined as void
+  let releaseNewRead = () => undefined as void
+  const oldWrite = new Promise<void>((resolve) => void (releaseOldWrite = resolve))
+  const newRead = new Promise<void>((resolve) => void (releaseNewRead = resolve))
+  let reads = 0
+  const { app, loads, result, shown } = await start({ onboarding }, ({ weekly }) => {
+    const { load, saveState } = weekly
+    // Stored, so the new load has nothing to write and reads once.
+    weekly.saveState = async (...values) => {
+      await saveState(...values)
+      await oldWrite
+    }
+    weekly.load = async (today) => {
+      reads += 1
+      const isNewLoad = reads === 2
+      const snapshot = await load(today)
+      if (isNewLoad) await newRead
+      return snapshot
+    }
+  })
+  expect(loads).toHaveBeenCalledTimes(1)
+  // The health agreement changed: the answers load again.
+  await act(async () => void (await result.current.recordHealthConsent(false, 'en')))
+  await settle()
+  expect(loads).toHaveBeenCalledTimes(2)
+  await act(async () => void (await app.healthWeight.deleteWeight(day)))
+  releaseOldWrite()
+  await settle()
+  expect(result.current.status).toBe('loading')
+  releaseNewRead()
+  await settle()
+  expect(result.current).toMatchObject({ status: 'ready', data: { healthWeights: [], deletedHealthWeightDays: [day], state: isWritten } })
+  expect(Math.max(...shown)).toBe(0)
 })

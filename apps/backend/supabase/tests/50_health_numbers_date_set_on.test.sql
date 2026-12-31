@@ -5,7 +5,7 @@
 -- A = 1111... (consent, pushes, erases), B = 2222... (other user, consent).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -116,6 +116,28 @@ insert into pushes values ('bad', public.sync_push('health_numbers', $$[{"op": "
 select is(
   (select array_agg(r ->> 'reason') from pushes, jsonb_array_elements(result -> 'rejected') as r where name = 'bad'),
   array['invalid', 'invalid'], 'a day that is not a day is refused as invalid');
+-- 'infinity' is also the note between the two triggers.
+insert into pushes values ('bad_update', public.sync_push('health_numbers', $$[
+  {"op": "update", "record": {"id": "e2380000-0000-0000-0000-0000000000a1", "measured_on": "2026-12-13", "date_set_on": "2026-12-12"}},
+  {"op": "update", "record": {"id": "e2380000-0000-0000-0000-0000000000a1", "measured_on": "2026-12-13", "date_set_on": "infinity"}},
+  {"op": "update", "record": {"id": "e2380000-0000-0000-0000-0000000000a1", "measured_on": "2026-12-15", "date_set_on": "infinity"}},
+  {"op": "update", "record": {"id": "e2380000-0000-0000-0000-0000000000a1", "measured_on": "2026-12-15", "date_set_on": "-infinity"}}]$$));
+select is(
+  (select array_agg(r ->> 'reason') from pushes, jsonb_array_elements(result -> 'rejected') as r where name = 'bad_update'),
+  array['invalid', 'invalid', 'invalid'], 'nor is it in a change, with the same date or a new one');
+select results_eq(
+  $$ select measured_on, date_set_on from public.health_numbers where id = 'e2380000-0000-0000-0000-0000000000a1' $$,
+  $$ values ('2026-12-13'::date, '2026-12-12'::date) $$,
+  'and the reading keeps its date and its day');
+insert into pushes values ('bad_delete', public.sync_push('health_numbers', $$[{"op": "insert", "record": {
+  "id": "e2380000-0000-0000-0000-0000000000a6", "number_type": "blood_pressure", "value": 128, "value_secondary": 82, "unit": "mmHg",
+  "measured_on": "2026-12-05", "in_target_range": "yes", "source": "manual", "saved_at": "2026-12-01T09:00:00Z",
+  "deleted": false, "device_id": "phone-a", "date_set_on": "2026-12-05"}},
+  {"op": "update", "record": {"id": "e2380000-0000-0000-0000-0000000000a6", "deleted": true, "date_set_on": "infinity"}}]$$));
+select results_eq(
+  $$ select deleted, date_set_on from public.health_numbers where id = 'e2380000-0000-0000-0000-0000000000a6' $$,
+  $$ values (true, null::date) $$,
+  'a delete goes through whatever day it names, and empties it');
 
 -- Own rows only ---------------------------------------------------------------------------------------------------------
 
