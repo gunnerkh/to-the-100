@@ -5,7 +5,7 @@
 #   1. "Two beers with friends", closed without edits          counts (1)  - a discarded result still counts
 #   2. "Hello there", not understood                           no count    - "This doesn't count toward today's AI logs."
 #   3. "Two beers with friends", then "Say it again"           counts (2)
-#   4. "Walked for 40 minutes" (the new read)                  counts (3)  - each new read after "Say it again" counts
+#   4. "Lentil soup" (the new read)                            counts (3)  - each new read after "Say it again" counts
 #   5. "Take a photo"                                          the limit sheet, before the camera opens
 # Expected on the limit sheet: the Free text (no number left, no counter anywhere before it), "Choose foods" (primary)
 # and no "See Plus" (hidden until the paywall is built, RF-192); never on the confirm screen. "Say it" also gets the
@@ -80,12 +80,12 @@ env:
 - runFlow:
     file: subflows/snap-say.yaml
     env:
-      TRANSCRIPT: Walked for 40 minutes
+      TRANSCRIPT: Lentil soup
 - assertVisible:
-    id: snap.confirm.section.activity
+    id: snap.confirm.section.food
 - assertVisible:
     id: snap.confirm.item.0.text
-    text: 'Walk\. 40 minutes'
+    text: 'Bread\. Not sure, check this\. Not in a food group'
 - tapOn:
     id: snap.confirm.close
 - extendedWaitUntil:

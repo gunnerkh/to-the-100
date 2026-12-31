@@ -8,7 +8,7 @@ appId: com.tothe100.app
 - runFlow:
     file: snap-say.yaml
     env:
-      TRANSCRIPT: Walked for 40 minutes
+      TRANSCRIPT: Lentil soup
 - assertVisible:
     id: snap.confirm
 - assertNotVisible:

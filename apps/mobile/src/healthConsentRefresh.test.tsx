@@ -99,7 +99,7 @@ const seedDatabase = async (db: SqlDatabase) => {
 }
 
 // What the check-in and meal logs see, for the assertions, plus a way to confirm a log as Snap or say does.
-let confirmLog: ((items: readonly SnapItem[]) => Promise<void>) | null = null
+let confirmLog: ((items: readonly SnapItem[]) => Promise<boolean>) | null = null
 const Probe = () => {
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
