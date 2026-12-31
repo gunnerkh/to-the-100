@@ -1,4 +1,4 @@
-import { currentReviewWeekFor, hasAnyAnswer } from '../weeklyReview'
+import { currentReviewWeekFor, hasAnyAnswer, runningFocusRows } from '../weeklyReview'
 import { canCalculateScore } from '../onboardingFlow'
 import { useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
@@ -25,6 +25,6 @@ export const useFinishedCheckIn = (): FinishedCheckIn => {
   const hasFocus = canCalculateScore(healthConsent) && weekly?.status === 'ready'
   return {
     checkInDays: days.filter((day) => hasAnyAnswer(answersFor(day))).length,
-    focus: hasFocus ? focusViewFor(weekly.data.focus, checkInDay, answers.profile.wheelchair, focusDays?.view?.done ?? 0) : { kind: 'none' },
+    focus: hasFocus ? focusViewFor(runningFocusRows(weekly.data, checkInDay), checkInDay, answers.profile.wheelchair, focusDays?.view?.done ?? 0) : { kind: 'none' },
   }
 }

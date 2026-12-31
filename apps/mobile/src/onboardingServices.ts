@@ -784,6 +784,8 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
     deviceId: sync.deviceId,
     onSaved: () => sync.request('recordSaved'),
     onExternalChange: onAnyTableChanged(sync, mealLogSyncTables),
+    drinkDays: sync.drinkDays,
+    loadCheckIns: (fromDay, toDay) => sync.checkIns.listDays(fromDay, toDay),
     readHealthEraseCount: () => readHealthEraseCount(db),
   })
 }

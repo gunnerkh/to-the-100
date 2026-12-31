@@ -6,6 +6,7 @@ import { healthEmptyLoadsKey } from './consts/healthEmptyLoadsKey'
 import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { dropOrphanedSavedHere, healthWeightSavedHereKey } from './healthWeightKey'
+import { otherPhoneSeenKey } from './otherPhoneKey'
 import { addScoreChangeOfRow } from './scoreChanges'
 import { scoringAnswersKey } from './scoringAnswersKey'
 import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupHealthDecisionKey } from './setupAnswersKeys'
@@ -78,6 +79,7 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  *   it says nothing about health.
  * - `setupAnswers.unknown.<question>`: the account's answer is one this app doesn't know; goes with the row.
  * - `reviewDays.copied`, `reviewDays.unknown`: the same for the review day; kept, it is a setting.
+ * - `otherPhoneSeen`: another phone uses this account (RF-267, otherPhone.ts); kept, it says nothing about health.
  */
 export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableClass, 'health' | 'setting'>>> = {
   'tobacco.copyPending': 'health',
@@ -94,6 +96,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [setupHealthDecisionKey]: 'setting',
   [reviewDayCopiedKey]: 'setting',
   [reviewDayUnknownKey]: 'setting',
+  [otherPhoneSeenKey]: 'setting',
   [setupAnswerUnknownKey('alcohol')]: 'health',
   [setupAnswerUnknownKey('main_focus')]: 'health',
   [setupAnswerUnknownKey('alcohol_days')]: 'health',

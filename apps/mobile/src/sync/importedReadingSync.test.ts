@@ -45,6 +45,14 @@ const newId = () => `00000000-0000-4000-8000-${String((ids += 1)).padStart(12, '
 type Row = Record<string, unknown> & { id: string; deleted: boolean }
 type Change = { op: 'insert' | 'update'; record: Row }
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isChange = (value: unknown): value is Change =>
+  isObject(value) && (value.op === 'insert' || value.op === 'update') && isObject(value.record) && typeof value.record.id === 'string' && typeof value.record.deleted === 'boolean'
+const changesIn = (records: unknown): Change[] => {
+  if (!Array.isArray(records) || !records.every(isChange)) throw new Error('sync_push: not a list of changes')
+  return records
+}
+
 const emptied = { number_type: null, value: null, value_secondary: null, unit: null, measured_on: null, in_target_range: null, source: null, saved_at: null, date_set_on: null }
 
 const createServer = () => {
@@ -89,7 +97,10 @@ const createServer = () => {
     }
     const isReadings = args.p_table === 'health_numbers'
     if (isReadings && args.p_health_epoch !== erase.epoch) return { data: null, error: { code: 'PT409', message: 'health_erased', details: String(erase.epoch) }, status: 409 }
-    if (fn === 'sync_push') return answer(isReadings ? push(args.p_records as Change[]) : { accepted: (args.p_records as Change[]).map(({ record }) => record) })
+    if (fn === 'sync_push') {
+      const pushed = changesIn(args.p_records)
+      return answer(isReadings ? push(pushed) : { accepted: pushed.map(({ record }) => record) })
+    }
     const found = isReadings ? [...rows.values()].filter((entry) => entry.position > Number(args.p_cursor ?? 0)).sort((a, b) => a.position - b.position) : []
     return answer({ records: found.map(({ row }) => row), next_cursor: found.at(-1)?.position.toString() ?? args.p_cursor ?? null, has_more: false })
   }

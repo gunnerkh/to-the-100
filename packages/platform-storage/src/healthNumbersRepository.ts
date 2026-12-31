@@ -378,38 +378,56 @@ const dropImported = async ({ transaction, stamp, onRecordChanged }: ImportWrite
 const keepNumbers = (transaction: SqlDatabase, id: string, { value, valueSecondary }: { value: number | null; valueSecondary: number | null }) =>
   transaction.run('UPDATE health_numbers SET imported_value = ?, imported_value_secondary = ? WHERE id = ? AND imported_value IS NULL', [value, valueSecondary, id])
 
+// The numbers of the same reading saved twice, from the nearest copy that has them.
+const takeNumbers = async (transaction: SqlDatabase, row: ImportedRow, copies: readonly ImportedRow[]) => {
+  if (row.imported_value !== null) return
+  const [nearest] = copies
+    .filter((copy) => copy.imported_value !== null && isSameReading(copy.measured_at, row.measured_at))
+    .sort((first, second) => gapBetween(first.measured_at, row.measured_at) - gapBetween(second.measured_at, row.measured_at))
+  if (nearest) await keepNumbers(transaction, row.id, { value: nearest.imported_value, valueSecondary: nearest.imported_value_secondary })
+}
+
+type BloodPressure = Parameters<typeof isLaterReading>[0]
+
+/**
+ * Two from the health app go by the moment they were measured, then the id: the same on every phone, in any time zone.
+ * Otherwise the order of the score.
+ */
+const isLater = (a: BloodPressure, b: BloodPressure): boolean => {
+  if (!a.measuredAt || !b.measuredAt) return isLaterReading(a, b)
+  const difference = Date.parse(a.measuredAt) - Date.parse(b.measuredAt)
+  return difference === 0 ? a.id > b.id : difference > 0
+}
+
 /**
  * The storage rule for the saved readings, after anything that adds, answers or deletes a blood pressure here or on another
- * phone. In this order: what is measured less than a minute from a mark goes, answered too; of the same reading saved twice the
- * answered one stays, or else the lower id (two answered ones both stay); of the rest without an answer only one stays, and
- * only if it is later than every other blood pressure. Every phone comes to the same result.
+ * phone. What is measured less than a minute from a mark goes, answered too. One without an answer also goes when it is the
+ * same reading as an answered one, or when any other blood pressure is later. So of the same reading saved twice without an
+ * answer the later one stays, and two answered ones both stay.
+ *
+ * "Later" is one fixed order, so the latest one stays on every phone, whatever each has downloaded so far. A choice between
+ * neighbours isn't safe: a may be the same reading as b and b as c, but not a as c, and two phones could each drop the one the
+ * other kept.
  */
 const settleSaved = async (write: ImportWrite, openReadingId?: string) => {
   const { transaction } = write
   const marks = await markedTimes(transaction)
-  let saved = await importedRows(transaction)
-  const drop = async (row: ImportedRow) => {
-    await dropImported(write, row.id)
-    saved = saved.filter(({ id }) => id !== row.id)
-  }
-  for (const row of saved) if (marks.some((mark) => isSameReading(mark, row.measured_at))) await drop(row)
+  for (const row of await importedRows(transaction)) if (marks.some((mark) => isSameReading(mark, row.measured_at))) await dropImported(write, row.id)
 
-  const unanswered = () => saved.filter((row) => row.in_target_range === null && row.id !== openReadingId)
-  for (const row of unanswered().sort((a, b) => (a.id < b.id ? 1 : -1))) {
-    const kept = saved.find(
-      (other) => other.id !== row.id && isSameReading(other.measured_at, row.measured_at) && (other.in_target_range !== null || other.id < row.id),
-    )
-    if (!kept) continue
-    await keepNumbers(transaction, kept.id, { value: row.imported_value, valueSecondary: row.imported_value_secondary })
-    await drop(row)
-  }
-
-  if (unanswered().length === 0) return
+  const saved = await importedRows(transaction)
   const others = await bloodPressures(transaction)
-  for (const row of unanswered()) {
+  const mustGo = (row: ImportedRow): boolean => {
+    if (row.in_target_range !== null || row.id === openReadingId) return false
     const own = others.find(({ id }) => id === row.id)
-    if (own && others.some((other) => isLaterReading(other, own))) await drop(row)
+    return (
+      saved.some((other) => other.in_target_range !== null && isSameReading(other.measured_at, row.measured_at)) ||
+      (own !== undefined && others.some((other) => isLater(other, own)))
+    )
   }
+  const gone = saved.filter(mustGo)
+  // From the rows as they were, so numbers never get lost on the way through a third copy.
+  for (const row of saved) if (!gone.includes(row)) await takeNumbers(transaction, row, gone)
+  for (const { id } of gone) await dropImported(write, id)
 }
 
 /** Fills in the numbers of saved readings this phone's health app has. Only here: nothing is queued. */
@@ -451,7 +469,7 @@ const saveNewest = async ({ transaction, stamp, onRecordChanged }: ImportWrite, 
   const { updatedAt, deviceId } = stamp
   const measuredAt = new Date(newest.measuredAt).toISOString()
   const reading = { id, measuredOn: newest.measuredOn, measuredAt, savedAt: updatedAt }
-  if (saved.some((other) => !isLaterReading(reading, other))) return false
+  if (saved.some((other) => !isLater(reading, other))) return false
   // `date_set_on` stays empty: the account gets the time, the answer and the source only (Dr. Fatima, rulings 6.1 point 6).
   await transaction.run(
     `INSERT INTO health_numbers (id, number_type, unit, measured_on, measured_at, source, imported_value, imported_value_secondary, saved_at, updated_at, device_id)
@@ -563,7 +581,7 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
       const isReplaced =
         row !== null &&
         row.measured_at === null &&
-        (await bloodPressures(transaction)).some((other) => isLaterReading(other, gone) || (other.measuredAt !== null && isSameReading(other.measuredAt, measuredAt)))
+        (await bloodPressures(transaction)).some((other) => isLater(other, gone) || (other.measuredAt !== null && isSameReading(other.measuredAt, measuredAt)))
       outcome = isReplaced ? 'replaced' : 'deleted'
     })
     return outcome
