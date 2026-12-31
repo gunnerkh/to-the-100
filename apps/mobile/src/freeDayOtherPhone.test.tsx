@@ -95,8 +95,13 @@ const open = async (view: ReactNode, first: DrinkDaysAnswer, { now = wednesday, 
     await createFoodDayRepository(harness.db).addLog(addDays(lastDay, -4), { goodGroups: [], limitGroups: [], alcoholGrams: 13, source: 'photo' }, { updatedAt: 't', newId: () => 'beer' })
     await sync('known')
   }
+  /** The other phone's review of this week comes in: from now on a new focus is for next week. */
+  const reviewFromOtherPhone = async () => {
+    await createWeeklyAnswersRepository(harness.db).markCompleted('2026-11-23', '2026-11-29T14:00:00.000Z', { updatedAt: 't', newId: () => 'week-1' })
+    await act(async () => harness.pullFromOtherPhone())
+  }
   const saved = async () => (await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')).map(({ action }) => action)
-  return { ...harness, drinkDays, sync, ruleOut, saved }
+  return { ...harness, drinkDays, sync, ruleOut, reviewFromOtherPhone, saved }
 }
 
 const inFront = (isFocused: boolean, view: ReactNode) => (
@@ -276,6 +281,25 @@ describe('the Alcohol page', () => {
     },
   )
 
+  it.each([['no focus yet', undefined], ['another focus this week', focusOf('sleep.sameBedtime', '2026-11-23')]])(
+    'the other phone\'s review comes in while the tap is still checked (%s): nothing is saved or asked; the next tap is for next week',
+    async (_name, seed) => {
+      const { drinkDays, reviewFromOtherPhone, saved } = await open(area, 'known', { now: new Date(2026, 10, 29, 15, 0), lastDay: '2026-11-29', seed })
+      await expectIdea(freeDay)
+      const before = await saved()
+      const release = drinkDays.hold()
+      await fireEvent.press(makeFocus())
+      await reviewFromOtherPhone()
+      await release()
+      expect(await saved()).toEqual(before)
+      expect(screen.queryByText(en.pillar.changeFocus.title)).toBeNull()
+      expect(screen.queryByText(en.weeklyReview.focus.changeTitleNext)).toBeNull()
+      await fireEvent.press(makeFocus())
+      expect(await screen.findByText(en.focusDetail.nextSavedToast.replace('{action}', freeDay))).toBeOnTheScreen()
+      expect(await saved()).toEqual([...before, freeDayId])
+    },
+  )
+
   it('one phone: saved at once, also when the account can\'t be reached', async () => {
     const { saved } = await open(area, 'onePhone')
     await expectIdea(freeDay)
@@ -368,6 +392,32 @@ describe('the picker', () => {
     await save()
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(true))
     expect(await saved()).toEqual(['alcohol.smallerGlass'])
+  })
+
+  it('the other phone\'s review comes in while "Save" still reads: this week\'s focus stays as it is', async () => {
+    const { drinkDays, reviewFromOtherPhone, saved } = await open(picker, 'known', { now: new Date(2026, 10, 29, 15, 0), lastDay: '2026-11-29', seed: focusOf('sleep.sameBedtime', '2026-11-23') })
+    await openAlcoholIdeas()
+    onClose.mockClear()
+    await tick(freeDay)
+    const release = drinkDays.hold()
+    await save()
+    await reviewFromOtherPhone()
+    await release()
+    expect(await saved()).toEqual(['sleep.sameBedtime'])
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('closed while "Save" still reads: nothing is saved', async () => {
+    const { Providers, drinkDays, saved } = await open(picker, 'known')
+    await openAlcoholIdeas()
+    onClose.mockClear()
+    await tick(freeDay)
+    const release = drinkDays.hold()
+    await save()
+    await screen.rerender(<Providers>{null}</Providers>)
+    await release()
+    expect(await saved()).toEqual([])
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('ticked, and ruled out: nothing is ticked, the question is read once, focus stays, and "Save" in that moment does nothing', async () => {
@@ -544,6 +594,19 @@ describe('the weekly review', () => {
     await save()
     await waitFor(() => expect(onClose).toHaveBeenCalledWith('weekSaved'))
     expect(await saved()).toEqual(['alcohol.smallerGlass'])
+  })
+
+  it('"Back" while "Save my week" still reads: nothing is saved, and the review stays open', async () => {
+    const { drinkDays, saved } = await reachFocusStep('known', 'known')
+    await openAlcoholIdeas()
+    await tick(freeDay)
+    const release = drinkDays.hold()
+    await save()
+    await fireEvent.press(screen.getByTestId('weeklyReview.back'))
+    expect(screen.queryByTestId('weeklyReview.focus.save')).toBeNull()
+    await release()
+    expect(await saved()).toEqual([])
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('this week\'s focus is the idea, nothing is ticked and it is not known: the week is saved without it', async () => {
