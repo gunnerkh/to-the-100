@@ -98,6 +98,7 @@ const settle = async (ticks = 15) => {
 const start = async ({ isConnected = true, day = today }: { isConnected?: boolean; day?: string } = {}) => {
   const at = new Date(`${day}T15:00:00`)
   const service = createHealthWeightService({
+    gate: (inner) => inner,
     adapter: { ...createFakeHealthAdapter('android'), canReadWeights: async () => true, readWeights: async () => phone.weights },
     readFloor: async () => ({ canReadHealth: true, healthImportSince: null }),
     hasHealthConsent: async () => true,

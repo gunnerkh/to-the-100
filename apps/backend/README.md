@@ -324,6 +324,23 @@ live before phone migration 24. Test `48_health_weight_deleted.test.sql`.
 phone that deleted a weight while offline still holds its mark, and after the rollback the weight can return. From then on,
 write a new migration instead.
 
+## The day a reading got its date
+
+`health_numbers.date_set_on` (date, nullable; `20270115100000_health_numbers_date_set_on.sql`, RF-238, architecture 5.3.7)
+is the check-in day in which the reading got its `measured_on`. The phone sends it; the server never works it out.
+
+| The record | `measured_on` as stored | `measured_on` changed |
+|---|---|---|
+| names `date_set_on` with a day | that day is stored | that day is stored, also when it is the same as before |
+| names it as null | cleared | cleared |
+| doesn't name it (an older app, or a phone without a day) | the stored day stays | the stored day is cleared |
+
+The last row is done by the triggers `reading_day_1_named` and `reading_day_2_clear`; `sync_push` is unchanged. Wire record
+and parser: `HealthNumberSyncRecord` and `toHealthNumberSyncRecord` in `platform-sync`. The export and both deletes cover it,
+and a tombstone keeps none. The migration changes `private.tombstone_content_columns` where it stands instead of writing the
+list out again, so it can't drop another migration's column. Test `50_health_numbers_date_set_on.test.sql`; the exact wire
+record is in 35. The rollback refuses while a reading has a day, unless the loss is accepted. Deploy it before the phone part.
+
 ## Tobacco and the quit plan over sync
 
 The tobacco answer and the quit plan are one row of `tobacco` (architecture 6.3): `status`
@@ -944,7 +961,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    database is unchanged afterwards. Before it, `scripts/test-buddy-rollback.sh` rolls back
    `20270104100100` with real buddy rows and checks that nobody is shared with afterwards, and
    `scripts/test-sleep-rollback.sh` checks that `20270108200000` refuses while there are sleep times, and
-   that phones download those check-ins again when the loss is accepted.
+   that phones download those check-ins again when the loss is accepted. `scripts/test-reading-day-rollback.sh` does the
+   same for `20270115100000` and the days on which readings got their date.
 
 ## Adding a migration or a test
 

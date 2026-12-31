@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { AuthService } from '@tothe100/platform-auth'
 import { createSyncOutboxRepository, type HealthNumberInput, type SqlDatabase } from '@tothe100/platform-storage'
 import { countUnsyncedChanges, type RpcCaller } from '@tothe100/platform-sync'
@@ -116,6 +117,7 @@ describe('health numbers sync (RF-20)', () => {
           in_target_range: 'yes',
           source: 'manual',
           saved_at: '2026-12-05T09:00:00.000Z',
+          date_set_on: checkInDayFor(now()),
         },
       },
     ])
@@ -176,6 +178,7 @@ describe('health numbers sync (RF-20)', () => {
         inTargetRange: 'yes',
         source: 'lab_photo',
         savedAt: '2026-12-05T09:00:00.000Z',
+        dateSetOn: checkInDayFor(now()),
         updatedAt: serverTime,
       },
     ])

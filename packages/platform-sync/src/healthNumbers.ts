@@ -1,7 +1,7 @@
 import type { SyncRecord } from './types'
 
 // Health numbers in the sync wire format (architecture 5.3.7, F7; backend `health_numbers` and
-// `health_number_settings`, migrations 20261128100300 and 20261217100000). Both are `edit` mode, last write wins, and
+// `health_number_settings`, migrations 20261128100300, 20261217100000 and 20270115100000). Both are `edit` mode, last write wins, and
 // health tables: they sync only under the health-data consent and go with "Delete my health information".
 // - `health_numbers`: one row per reading, no natural key (several readings a day are fine). Stored as entered, in the
 //   person's unit; nothing is converted here or anywhere in sync (ruling 1).
@@ -59,6 +59,11 @@ export type HealthNumberSyncRecord = SyncMetadataFields & {
   source: HealthNumberWireSource | null
   /** ISO time the person saved the reading (export "date saved", ruling 6). Not moved by later edits. */
   savedAt: string | null
+  /**
+   * "YYYY-MM-DD", the check-in day in which the reading got its `measuredOn` (RF-238). The phone sets it and leaves it out
+   * when it has none: the server then keeps its own, or clears it when the date changes. Null when the server has none.
+   */
+  dateSetOn?: string | null
 }
 
 /** The settings row, camelCase. A tombstone keeps no content: every content field is null there. */
@@ -111,8 +116,8 @@ const metadata = (record: SyncRecord): SyncMetadataFields => ({
  * live row the phone's table would refuse: an unknown type, unit, source or answer (a newer app's), a unit that doesn't
  * belong to the type, a missing or non-positive value, a diastolic on a non-blood-pressure type or one not below the
  * systolic, a malformed date, or a missing or unreadable save time (RF-72). `savedAt` comes back as `...Z` ISO time.
- * A tombstone is returned with no content, whatever it carries. Unknown fields are ignored. The value is never
- * converted or rounded.
+ * An unreadable `dateSetOn` is read as none, so no reading is lost over it. A tombstone is returned with no content,
+ * whatever it carries. Unknown fields are ignored. The value is never converted or rounded.
  */
 export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRecord | null => {
   if (record.deleted) {
@@ -126,6 +131,7 @@ export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRe
       inTargetRange: null,
       source: null,
       savedAt: null,
+      dateSetOn: null,
     }
   }
   const fields: Record<string, unknown> = record
@@ -153,6 +159,7 @@ export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRe
     inTargetRange,
     source,
     savedAt: savedAtTime,
+    dateSetOn: dayOrNull(fields.dateSetOn),
   }
 }
 
