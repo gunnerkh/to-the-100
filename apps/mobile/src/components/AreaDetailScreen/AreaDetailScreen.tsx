@@ -22,7 +22,7 @@ import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
-import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
+import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isFocusShown, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
@@ -185,6 +185,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       ? ({ kind: score.status === 'noConsent' && score.isPaused ? 'scorePaused' : 'scoreOff' } as const)
       : null
 
+  useTitleFocusAfterAnswer(state === 'notMeasured' && wheelchair === null, wheelchair !== null, titleRef)
   const openFromWheelchairCard = useTitleFocusWithoutStep(wheelchair === true, titleRef, onOpen)
   const openFromStep = useTitleFocusWithoutStep(step !== null, titleRef, onOpen)
   // Scoring spec 5: in a break Food keeps its last value until this day.
@@ -311,7 +312,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
         {state === 'notMeasured' ? (
           <View testID="area.detail.state.notMeasured" style={styles.section}>
-            <WheelchairCard wheelchair={wheelchair} titleRef={titleRef} onOpen={openFromWheelchairCard} />
+            <WheelchairCard wheelchair={wheelchair} onOpen={openFromWheelchairCard} />
             <View style={styles.besideCard}>
               <AreaLinks pillar={pillarId} onOpen={onOpen} />
             </View>

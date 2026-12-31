@@ -180,7 +180,7 @@ export const who5Screens: ScreenId[] = ['who5.0', 'who5.1', 'who5.2', 'who5.3', 
 export type QuarterlyItems = { purpose: boolean; closePeople: boolean; groups: boolean; waist: boolean }
 
 export type ReviewPlanInput = {
-  typicalDayKnown: boolean
+  asksTypicalDay: boolean
   asksStrength: boolean
   asksSitting: boolean
   asksCigarettes: boolean
@@ -190,7 +190,7 @@ export type ReviewPlanInput = {
 }
 
 // Section 3, "Screen order": only screens that apply; one add-on block per review.
-export const planReview = ({ typicalDayKnown, asksStrength, asksSitting, asksCigarettes, hasOtherDays, monthly, quarterly }: ReviewPlanInput): ScreenId[] => {
+export const planReview = ({ asksTypicalDay, asksStrength, asksSitting, asksCigarettes, hasOtherDays, monthly, quarterly }: ReviewPlanInput): ScreenId[] => {
   const hasMonthly = monthly.who5 || monthly.weight
   const quarterlyScreens: ScreenId[] = hasMonthly
     ? []
@@ -202,7 +202,7 @@ export const planReview = ({ typicalDayKnown, asksStrength, asksSitting, asksCig
       ]
   return [
     'week',
-    ...(typicalDayKnown ? [] : (['typicalDay'] as const)),
+    ...(asksTypicalDay ? (['typicalDay'] as const) : []),
     'social',
     ...(asksStrength ? (['strength'] as const) : []),
     ...(asksSitting ? (['sitting'] as const) : []),

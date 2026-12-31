@@ -1,16 +1,19 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { calculateScore, checkInDayFor } from '@tothe100/core-scoring'
 import { createScoreSnapshotRepository, type CheckInRecord } from '@tothe100/platform-storage'
+import { useState, type ContextType, type ReactNode } from 'react'
 import { AccessibilityInfo } from 'react-native'
+import { NavigationContext } from 'expo-router/react-navigation'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
-import { AreaDetailScreen, AreasToAddScreen, HomeScreen, ScoreInfoScreen, WhyMattersScreen, WhyScoreMovedScreen } from './components'
+import { AreaDetailScreen, AreasToAddScreen, HomeScreen, ReviewDaysProvider, ScoreInfoScreen, WhyMattersScreen, WhyScoreMovedScreen } from './components'
 import { hrefForAreaLink } from './areaRoutes'
 import { createHealthPhone } from './healthPhoneTestHarness'
 import { emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
-import { useOnboarding } from './hooks'
+import { useOnboarding, useQuitPlan, useReviewDays } from './hooks'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
+import { historyFromSetup, withReviewDay, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
 import { createScoreSnapshotStore } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 
@@ -152,6 +155,62 @@ describe('the Activity page without an answer', () => {
     await settle()
     expect(screen.getByText(measuredElsewhere)).toBeOnTheScreen()
     expect(setAccessibilityFocus).toHaveBeenCalledTimes(1)
+  })
+
+  describe('screen-reader focus after the answer', () => {
+    // The page with another screen on top of it (or not).
+    const renderInStack = async () => {
+      const stack = { isInFront: true }
+      const navigation = { isFocused: () => stack.isInFront, addListener: () => () => undefined }
+      const { Providers, profile } = await setUpAreasToAdd({ onboarding: answersWith(null), now, services: { healthAdapter: steppingPhone() } })
+      await render(
+        <Providers>
+          <ProfileProbe />
+          <NavigationContext.Provider value={navigation as unknown as ContextType<typeof NavigationContext>}>
+            <AreaDetailScreen pillar="activity" onOpen={jest.fn()} onBack={jest.fn()} />
+          </NavigationContext.Provider>
+        </Providers>,
+      )
+      await screen.findByTestId('area.detail.state.notMeasured')
+      return { stack, profile }
+    }
+
+    it.each([
+      ['stays on a screen opened on top while the answer was saved', false, 0],
+      ['goes to the title after a slow save with the page still in front', true, 1],
+    ])('%s', async (_name, isInFront, moves) => {
+      const setAccessibilityFocus = focusSpy()
+      const { stack, profile } = await renderInStack()
+      const save = profile.save
+      let finish: () => void = () => undefined
+      const slow = new Promise<void>((resolve) => (finish = resolve))
+      jest.spyOn(profile, 'save').mockImplementation(async (...input) => {
+        await slow
+        return save(...input)
+      })
+      await fireEvent.press(screen.getByTestId('area.detail.wheelchair.answer.no'))
+      await settle()
+      expect(setAccessibilityFocus).not.toHaveBeenCalled()
+      stack.isInFront = isInFront
+      await act(async () => finish())
+      await settle()
+      expect(screen.queryByText('Do you use a wheelchair?')).toBeNull()
+      expect(setAccessibilityFocus).toHaveBeenCalledTimes(moves)
+    })
+
+    it.each([
+      [true, true, 1],
+      [false, true, 1],
+      [true, false, 0],
+      [false, false, 0],
+    ])('an answer from elsewhere (%s) takes the question away: with the page in front %s, focus moves %s times', async (wheelchair, isInFront, moves) => {
+      const setAccessibilityFocus = focusSpy()
+      const { stack } = await renderInStack()
+      stack.isInFront = isInFront
+      await answerInProfile(wheelchair)
+      expect(screen.queryByText('Do you use a wheelchair?')).toBeNull()
+      expect(setAccessibilityFocus).toHaveBeenCalledTimes(moves)
+    })
   })
 
   it('a failed save says so, and the question stays without an answer', async () => {
@@ -347,11 +406,14 @@ describe('How your score works', () => {
 
 describe('What changed, for someone whose review day still has Activity', () => {
   let ids = 0
+  // What sync tells the quit plan after a pull.
+  const pulls = new Set<() => void>()
+  beforeEach(() => pulls.clear())
   const paused = 'Not counted in your score right now: Activity.'
   const question = `${paused} There's one question about it.`
 
   /** The app's first start after the update: the review day's row was saved while no answer counted as "No". */
-  const start = async (wheelchair: boolean | null, node: (onOpen: jest.Mock) => React.JSX.Element, { score = 80, language = 'en' } = {}) => {
+  const start = async (wheelchair: boolean | null, node: (onOpen: jest.Mock) => React.JSX.Element, { score = 80, setup = {}, around = (app) => app }: { score?: number; setup?: CheckInSetup; around?: (app: ReactNode) => ReactNode } = {}) => {
     const repository = createScoreSnapshotRepository(await openTestDatabase())
     const pillarFractions = { activity: 0.9, smokeFree: 1, alcohol: 1, body: 1, mood: 0.75, familyFriends: 0.8 }
     await repository.saveScoreSnapshot(
@@ -359,10 +421,16 @@ describe('What changed, for someone whose review day still has Activity', () => 
       { score, configVersion: calculateScore({ ageYears: 60, sex: 'male', country: 'GB', wheelchair: false }).configVersion, measuredCount: 6, pillarFractions },
       { updatedAt: 't', newId: () => `row-${(ids += 1)}`, deviceId: 'this-phone' },
     )
-    const app = setUp(wheelchair, { language })
+    const app = setUp(wheelchair, setup)
+    if (app.quitPlanStore) {
+      app.quitPlanStore.onExternalChange = (listener) => {
+        pulls.add(listener)
+        return () => pulls.delete(listener)
+      }
+    }
     app.store.scoreSnapshots = createScoreSnapshotStore(repository, { now: () => now, newId: () => `s-${(ids += 1)}`, deviceId: 'this-phone' })
     const onOpen = jest.fn()
-    await render(<app.Providers><ProfileProbe />{node(onOpen)}</app.Providers>)
+    await render(<>{around(<app.Providers><ProfileProbe />{node(onOpen)}</app.Providers>)}</>)
     for (let tick = 0; tick < 30; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 10)))
     return { ...app, onOpen, repository }
   }
@@ -400,6 +468,76 @@ describe('What changed, for someone whose review day still has Activity', () => 
     expect(screen.queryByText(/one question|recent data/)).toBeNull()
   })
 
+  // The weekly score isn't read in these two, maybe not until the next start. What is known must not wait for it.
+  describe('Why your score moved while the weekly score can\'t be read', () => {
+    const expectBuildingAlone = () => {
+      expect(screen.queryByTestId('progress.why.state.loading')).toBeNull()
+      expect(screen.getByTestId('progress.why.state.building')).toBeOnTheScreen()
+      expect(screen.queryByTestId('progress.why.change.paused.activity')).toBeNull()
+    }
+    beforeEach(() => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    })
+
+    it('the review days can\'t be read: building at once, and what changed once they are', async () => {
+      const days: { retry?: () => void } = {}
+      let fails = true
+      const store: ReviewDaysStore = {
+        load: async () => {
+          if (fails) throw new Error('disk')
+          return historyFromSetup('sun')
+        },
+        change: async () => undefined,
+      }
+      const openStore = async () => store
+      const Days = () => {
+        days.retry = useReviewDays().retry
+        return null
+      }
+      await start(null, (onOpen) => <><Days />{why(onOpen)}</>, { around: (app) => <ReviewDaysProvider openStore={openStore}>{app}</ReviewDaysProvider> })
+      expectBuildingAlone()
+      fails = false
+      await act(async () => days.retry?.())
+      await settle()
+      expect(screen.getByTestId('progress.why.state.building')).toBeOnTheScreen()
+      expect(screen.getByTestId('progress.why.change.paused.activity')).toBeOnTheScreen()
+    })
+
+    it('the quit plan can\'t be read again: building at once', async () => {
+      const seen: { plan?: ReturnType<typeof useQuitPlan>; days?: ReturnType<typeof useReviewDays> } = {}
+      let show: () => void = () => undefined
+      let history: ReviewDayHistory = historyFromSetup('sun')
+      const store: ReviewDaysStore = {
+        load: async () => history,
+        change: async (entry) => {
+          history = withReviewDay(history, entry)
+        },
+      }
+      const openStore = async () => store
+      const Later = ({ children }: { children: ReactNode }) => {
+        const [isShown, setIsShown] = useState(false)
+        seen.plan = useQuitPlan()
+        seen.days = useReviewDays()
+        show = () => setIsShown(true)
+        return isShown ? <>{children}</> : null
+      }
+      const { quitPlanStore } = await start(null, (onOpen) => <Later>{why(onOpen)}</Later>, {
+        setup: { tobacco: { status: 'never', quitDate: null, products: [], smokingAtHome: false, answeredOn: '2026-11-20', stoppedAgo: null } },
+        around: (app) => <ReviewDaysProvider openStore={openStore}>{app}</ReviewDaysProvider>,
+      })
+      jest.spyOn(quitPlanStore!, 'load').mockRejectedValue(new Error('database is locked'))
+      await act(async () => pulls.forEach((listener) => listener()))
+      await settle()
+      expect(seen.plan?.status).toBe('error')
+      // Another day to compare with: the weekly score is read again only when the quit plan is.
+      await act(async () => void (await seen.days?.change?.({ fromDay: '2026-11-24', day: 'sat' })))
+      await settle()
+      await act(async () => show())
+      await settle()
+      expectBuildingAlone()
+    })
+  })
+
   it('Why your score moved follows an answer given from its link', async () => {
     await start(null, why)
     await answerInProfile(true)
@@ -418,7 +556,7 @@ describe('What changed, for someone whose review day still has Activity', () => 
     ['az', /Hərəkət sahəsi hazırda balınıza hesablanmır\. Bununla bağlı bir sual var\./, 'Suala cavab verin'],
     ['ja', /活動量は、今はスコアに入っていません。これについて、質問が1つあります。/, '質問に答える'],
   ])('in %s', async (language, text, link) => {
-    await start(null, info, { language })
+    await start(null, info, { setup: { language } })
     expect(screen.getByTestId('scoreInfo.screen.change.paused.activity')).toHaveTextContent(text)
     expect(screen.getByText(link)).toBeOnTheScreen()
   })

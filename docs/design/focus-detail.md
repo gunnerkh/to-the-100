@@ -243,7 +243,7 @@ Only the rows marked changed or new differ from today's draft in code. Order ins
 | # | Id | English | Target now | Target new | Check | What changes and why |
 |---|---|---|---|---|---|---|
 | 1 | `activity.walkAfterDinner` | A 10-minute walk after dinner | 5 | 5 | tap | Unchanged. Names a time of day; a day's step total can't show it |
-| 2 | `activity.steps` **new** | 7,000 steps or more in a day | — | **5** | automatic, steps ≥ 7000 | **New.** The one automatic idea, so S4 and the steps line are real in v1. 7,000 sits under the full-points value (8,000 for 60+, scoring 6.1) on purpose: a step towards it. Second in Activity, so most people see it among the three. `usesSteps: true` |
+| 2 | `activity.steps` **new** | 7,000 steps or more in a day | — | **5** | automatic, steps ≥ 7000 | **New.** The one automatic idea, so S4 and the steps line are real in v1. 7,000 sits under the full-points value (8,000 for 60+, scoring 6.1) on purpose: a step towards it. Second in Activity, so most people see it among the three. `onlyWithoutWheelchair: true` |
 | 3 | `activity.walkAfterLunch` | Walk 20 minutes after lunch | 5 | 5 | tap | Unchanged |
 | 4 | `activity.moveEveryHour` | Get up and move for a few minutes every hour | 5 | 5 | tap | Unchanged |
 | 5 | food, fitness, sleep, body, mood ideas (15) | as in `en.ts` | 2-5 | same | tap | Unchanged |
@@ -266,7 +266,7 @@ Only the rows marked changed or new differ from today's draft in code. Order ins
 ### 10.3 Who is offered the step idea
 
 `activity.steps` is offered (picker, "Keep", area detail next step) only when **all** of these are true:
-- Only after "No" to the wheelchair question (`usesSteps: true`, as the walk ideas; [weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)).
+- Only after "No" to the wheelchair question (`onlyWithoutWheelchair: true`, as the walk ideas; [weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)).
 - Health information is on (decision 51).
 - **The phone has a step total from Health for at least one of the last 7 check-in days.** Kataoka's story says "never while health information is off"; this widens it a little on purpose: with health information on but step permission denied, Health Connect missing or no data, the idea could only count by tap, and "7,000 steps" with no step count to look at is guesswork. A new filter input for `ideasFor` (e.g. `hasRecentSteps`), Sulaman.
 

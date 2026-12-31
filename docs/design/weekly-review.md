@@ -56,7 +56,7 @@
 | Step 1, user with a number | Score card with the status line **"Your first week · here's your baseline"** instead of any trend. Up to two "What went well" lines if there is data. The focus result if a focus was chosen on onboarding screen 8 |
 | Step 1, fewer than 6 areas | Segmented ring "X of 11" with "Building your score · add 1 more area" (same strings as Home, [score display rules](score-display-rules.md) row 2). No trend |
 | "One thing we noticed" and the Plus teaser | **Never** in the first review (not enough data) |
-| Step 2 | "Your typical day" first (if not answered yet), then the normal questions. "Fill in other days" counts only days from the onboarding day |
+| Step 2 | "Your typical day" first (if not answered yet, and only after "No" to the wheelchair question), then the normal questions. "Fill in other days" counts only days from the onboarding day |
 | Monthly block (WHO-5, weight) | **Never.** WHO-5 first appears in the second review or later |
 | Quarterly block | **Never.** The 13-week count starts from the first review |
 | Step 5 | Next week's focus, as normal |
@@ -104,7 +104,7 @@ A **pushed screen** without the tab bar (design foundations 2). One step per scr
 | # | Screen | Shown when |
 |---|---|---|
 | 1 | Your week | Always |
-| 2a | Your typical day | `profile.typical_day` is empty (normally the first review only) |
+| 2a | Your typical day | After "No" to the wheelchair question (section 14), when `profile.typical_day` is empty (normally the first review only) |
 | 2b | Social days (+ in person or by phone) | Always |
 | 2c | Strength days | No strength workout from Apple Health or Health Connect in the last 28 days (section 5.3) |
 | 2d | Sitting and TV | After "No" to the wheelchair question (31 Dec 2026, section 14; team decision 1 below) |
@@ -192,6 +192,8 @@ Personal insights are a Plus feature ([paywall 1](paywall.md#1-what-is-paid-and-
 One question per screen. Copy is final English; AZ and JA from Seima (section 16).
 
 ### 5.1 Your typical day (first review, or whenever it's empty)
+
+Only after "No" to the wheelchair question (Dr. Fatima, 31 Dec 2026; section 14): the answer only words the sitting question and leaves out one walking idea, and neither is there for anyone else.
 
 | Part | English | Key |
 |---|---|---|
@@ -544,7 +546,7 @@ A review counts as **skipped** when the review window ends without "Save my week
 | Answers given before closing | Kept for that week |
 | Unanswered weekly questions (social, strength, sitting and TV, cigarettes) | Move into the next daily check-ins, **one a day**, as an extra card (12.1), for the 6 days after the review day. They stop earlier if the next review day comes sooner, and are not extended if it comes later (up to 10 days, after a change): the questions say "last week", and that must stay true |
 | Monthly and quarterly blocks | Stay due; they come in the next review (sections 6, 7) |
-| "Your typical day" | Asked in the next review |
+| "Your typical day" (only after "No" to the wheelchair question) | Asked in the next review |
 | Focus | This week's focus is carried into next week as a copy (same area and action, progress 0), as if "Keep" was chosen. No focus: Home keeps "Choose a focus" |
 | Progress → Past weekly reviews | The week shows its weekly score only, no "missed" label |
 | Two skipped weeks in a row | Only the latest week's questions are asked in check-ins |
@@ -583,7 +585,7 @@ Everything in the review works offline: all answers are saved and scored on the 
 | Fewer than 6 areas | Step 1 shows the building ring; everything else as normal |
 | Quit mode | Smoke-free line first in "What went well"; no cigarettes question |
 | Non-drinker | No alcohol-free line; no Alcohol in "Fill in other days", except on a day with a logged drink (RF-211) |
-| "Yes" to the wheelchair question, or not answered (Dr. Fatima, 31 Dec 2026) | **No sitting and TV question,** also not as an extra card in the check-in (12.1): both count only inside Activity, which isn't measured. Saved answers stay, and the next review after "No" asks again. No step days in "What went well". Focus ideas filtered (section 8) |
+| "Yes" to the wheelchair question, or not answered (Dr. Fatima, 31 Dec 2026) | **No sitting and TV question,** also not as an extra card in the check-in (12.1): both count only inside Activity, which isn't measured. **No "Your typical day"** either (5.1). Saved answers stay, and the next review after "No" asks again. A review that was left at one of these screens goes on with the next screen that is still in it. No step days in "What went well". Focus ideas filtered (section 8) |
 | "Hide weight numbers" | Section 6.2 |
 | Plus, free month, family plan member | "One thing we noticed" (4.2), no teaser |
 | Health data arrives during the review | Step 1 doesn't change; the score is updated after the review |
@@ -649,7 +651,7 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 ## 18. Test cases (for Malik)
 
 1. Review day = onboarding day 2: no Home card, no reminder; first review a week later (day 9).
-2. Review day = onboarding day 3: review runs; step 1 says "Your first week · here's your baseline", no trend, no insight, no teaser; no monthly or quarterly block; "Your typical day" is the first question.
+2. Review day = onboarding day 3: review runs; step 1 says "Your first week · here's your baseline", no trend, no insight, no teaser; no monthly or quarterly block; "Your typical day" is the first question after "No" to the wheelchair question, and "Social days" otherwise.
 3. First review with 5 areas: segmented ring, "Building your score · add 1 more area", no number anywhere (also not in the screen reader label).
 4. Normal week: step 1, social, sitting and TV, focus; completes in under 60 seconds for a tester aged 60+.
 5. Open the review, Close at once: nothing stored, no `weekly_answers` row.

@@ -167,14 +167,18 @@ export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0, connec
   // turn it on and come back) gives way to a newer one. A score turned off or paused meanwhile always wins: its numbers
   // may not be shown any more (RF-156).
   const { wheelchair } = answers.profile
-  const [{ view: kept, wheelchair: keptWheelchair }, setKept] = useState({ view: live, wheelchair })
+  const isWeekPending = checkIn.lastWeeklyScore.status === 'pending'
+  const [{ view: kept, wheelchair: keptWheelchair, isWeekPending: wasWeekPending }, setKept] = useState({ view: live, wheelchair, isWeekPending })
   const isScoreHidden = live.kind === 'scoreOff' || live.kind === 'scorePaused'
   // A new answer to the wheelchair question, which a line here leads to: the old line would still ask for it.
-  const isPassing = isScoreHidden || keptWheelchair !== wheelchair || kept.kind === 'loading' || kept.kind === 'scoreOff' || kept.kind === 'scorePaused'
+  const hasNewAnswer = keptWheelchair !== wheelchair
+  // Shown before the weekly score is read, which can fail: what changed comes when it is.
+  const isWithoutWeek = kept.kind === 'building' && wasWeekPending
+  const isPassing = isScoreHidden || hasNewAnswer || isWithoutWeek || kept.kind === 'loading' || kept.kind === 'scoreOff' || kept.kind === 'scorePaused'
   const view = isPassing ? live : kept
   useEffect(() => {
-    if (isPassing && (live.kind !== kept.kind || keptWheelchair !== wheelchair)) setKept({ view: live, wheelchair })
-  }, [isPassing, live, kept, keptWheelchair, wheelchair])
+    if (isPassing && (live.kind !== kept.kind || hasNewAnswer || wasWeekPending !== isWeekPending)) setKept({ view: live, wheelchair, isWeekPending })
+  }, [isPassing, live, kept, hasNewAnswer, wheelchair, wasWeekPending, isWeekPending])
 
   return <WhyScoreMovedView view={view} wheelchair={wheelchair} locale={localeFor(i18n.language, services.region)} onOpen={onOpen} onBack={onBack} returnFocusKey={returnFocusKey} connectStepReturn={connectStepReturn} />
 }

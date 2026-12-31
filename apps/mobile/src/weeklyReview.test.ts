@@ -116,7 +116,7 @@ describe('review weeks', () => {
 
 describe('the plan (section 3)', () => {
   const base = {
-    typicalDayKnown: true,
+    asksTypicalDay: false,
     asksStrength: true,
     asksSitting: true,
     asksCigarettes: false,
@@ -134,7 +134,7 @@ describe('the plan (section 3)', () => {
   })
 
   it('the first review asks "Your typical day" first', () => {
-    expect(planReview({ ...base, typicalDayKnown: false })[1]).toBe('typicalDay')
+    expect(planReview({ ...base, asksTypicalDay: true })[1]).toBe('typicalDay')
   })
 
   it('test 18: monthly and quarterly both due shows only the monthly block', () => {

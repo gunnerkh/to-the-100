@@ -35,7 +35,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/OnboardingSteps/SignInStep.tsx:104` | Hirao, Sulaman | TODO(Hirao, Sulaman): restore an account that already has onboarding answers (status "Still open"). |
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:20` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |
 | `apps/mobile/src/components/SnapScreen/StateViews.tsx:190` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
-| `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:121` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
+| `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:130` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
 | `apps/mobile/src/connectedData.ts:85` | Sulaman | TODO(Sulaman): the day of the saved weight, also an older one, once 2i saves it. |
 | `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
 | `apps/mobile/src/consts/privacy.ts:34` | Sulaman | TODO(Sulaman): both links, once the store entries exist. |

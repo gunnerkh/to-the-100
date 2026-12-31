@@ -20,7 +20,7 @@
 3. **Kind, never judging.** "higher" and "lower", never "lost", "dropped", "fell", "worse", "missed". No minus or plus signs.
 4. **No colour and no icons**, except the grey trend arrow (the same one as Home, hidden from screen readers). No red, no green, no up and down arrows on the area lines, no bars, no chart.
 5. **One thing at a time.** No primary button. Each area line opens that area's detail.
-6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens. Except when the score is turned off or paused: then the numbers go at once. And except after a new answer to the wheelchair question, which this screen links to: then it is worked out again (31 Dec 2026).
+6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens. Except when the score is turned off or paused: then the numbers go at once. And except after a new answer to the wheelchair question, which this screen links to: then it is worked out again (31 Dec 2026). With fewer than 6 areas the screen doesn't wait for the last review day's score: it shows "Building your score" at once, and "What changed" is added when that score has been read.
 
 ## 2. Layout
 

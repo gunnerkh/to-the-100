@@ -1059,7 +1059,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| WR4; F9 (quit offer) | Persona A, second review | AZ, JA | Candidate |
+| WR4; F9 (quit offer) | Persona A, second review; "No" to the wheelchair question (after "Yes" or without an answer, step 1 isn't asked) | AZ, JA | Candidate |
 
 | # | Step | Expected | Result |
 |---|---|---|---|

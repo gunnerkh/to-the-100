@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import { radius, spacing } from '../../consts'
 import { useEntrySave, useOnboarding, useThemeColors } from '../../hooks'
 import { AnswerButton, AppText, StatusMessage, TextLink } from '../OnboardingParts'
@@ -9,18 +8,16 @@ import type { OpenAreaLink } from './types'
 export type WheelchairCardProps = {
   // Never `false`: steps count then.
   wheelchair: boolean | null
-  // The page's title: the question is gone after an answer, so screen-reader focus goes there.
-  titleRef: FocusRef
   onOpen: OpenAreaLink
 }
 
 const testID = 'area.detail.wheelchair'
 
 // In place of Your next step while steps don't count for this person (pillar-detail 4.5).
-export const WheelchairCard = ({ wheelchair, titleRef, onOpen }: WheelchairCardProps) => {
+export const WheelchairCard = ({ wheelchair, onOpen }: WheelchairCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
-  if (wheelchair === null) return <WheelchairQuestion titleRef={titleRef} />
+  if (wheelchair === null) return <WheelchairQuestion />
   return (
     <View testID={testID} style={[styles.card, { backgroundColor: themeColors.card }]}>
       <AppText>{t('pillar.activity.wheelchair.notMeasured')}</AppText>
@@ -30,7 +27,7 @@ export const WheelchairCard = ({ wheelchair, titleRef, onOpen }: WheelchairCardP
 }
 
 // Nothing is picked before a tap, and nothing presses for an answer (Dr. Fatima, 31 Dec 2026).
-const WheelchairQuestion = ({ titleRef }: Pick<WheelchairCardProps, 'titleRef'>) => {
+const WheelchairQuestion = () => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { editProfile } = useOnboarding()
@@ -40,8 +37,7 @@ const WheelchairQuestion = ({ titleRef }: Pick<WheelchairCardProps, 'titleRef'>)
   const answer = (wheelchair: boolean) => {
     clear()
     run(async () => {
-      if (await editProfile({ wheelchair })) focusOn(titleRef)
-      else show(t('common.saveError'))
+      if (!(await editProfile({ wheelchair }))) show(t('common.saveError'))
     })
   }
 
