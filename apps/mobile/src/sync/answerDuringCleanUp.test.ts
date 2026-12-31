@@ -122,7 +122,6 @@ type Case = {
 }
 
 const today = '2026-12-26'
-const headStart = { headStartMs: 50 }
 
 const cases: Case[] = [
   {
@@ -171,7 +170,7 @@ describe.each(cases)('an answer in $table', ({ table, before, key, answer, shown
     await answer(phone, before, 'first')
     await phone.sync.syncNow()
     account.expireCursor(table)
-    const tapped = saveAfter(phone, readsWaitingInserts(table), async () => void (await answer(phone, today, 'second')), headStart)
+    const tapped = saveAfter(phone, readsWaitingInserts(table), async () => void (await answer(phone, today, 'second')))
     await phone.sync.syncNow()
     await tapped()
     expect(await shown(phone, today)).toMatchObject(second.shown)
@@ -187,7 +186,7 @@ describe.each(cases)('an answer in $table', ({ table, before, key, answer, shown
     await answer(phone, today, 'first')
     await phone.sync.syncNow()
     account.purge(table)
-    const tapped = saveAfter(phone, readsLocalIds(table), async () => void (await answer(phone, today, 'second')), headStart)
+    const tapped = saveAfter(phone, readsLocalIds(table), async () => void (await answer(phone, today, 'second')))
     await phone.sync.syncNow()
     await tapped()
     expect(await shown(phone, today)).toMatchObject(second.shown)
@@ -204,7 +203,7 @@ describe.each(cases)('an answer in $table', ({ table, before, key, answer, shown
     account.save(table, { id: stored(account, today)[0]!.id, device_id: 'other-phone' })
     let tapped: () => Promise<void> = async () => undefined
     account.onNextPull(table, () => {
-      tapped = saveAfter(phone, readsWaiting(table), async () => void (await answer(phone, today, 'second')), headStart)
+      tapped = saveAfter(phone, readsWaiting(table), async () => void (await answer(phone, today, 'second')))
     })
     await phone.sync.syncNow()
     await tapped()

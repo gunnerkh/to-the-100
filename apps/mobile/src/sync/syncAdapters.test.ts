@@ -11,7 +11,7 @@ import {
   createWeeklyAnswersRepository,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
-import { createSyncClient, withoutTransaction, type PushChange, type PushResult, type SyncRecord, type SyncTransport } from '@tothe100/platform-sync'
+import { createSyncClient, onlyForMemoryStore, type PushChange, type PushResult, type SyncRecord, type SyncTransport } from '@tothe100/platform-sync'
 import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, toCheckInSyncRecord } from './syncAdapters'
 import { openTestDatabase } from './testDatabase'
 
@@ -141,7 +141,7 @@ describe('sync: a rekey onto a server record whose delete is parked on this phon
     const outboxRepository = createSyncOutboxRepository(db)
     const outbox = createOutboxAdapter(outboxRepository)
     const server = createServer()
-    const client = createSyncClient({ transport: server.transport, outbox, store, inTransaction: withoutTransaction({ outbox, store }), pullTables: ['checkins'] })
+    const client = createSyncClient({ transport: server.transport, outbox, store, inTransaction: onlyForMemoryStore({ outbox, store }), pullTables: ['checkins'] })
     await store.putRecords('checkins', [serverRecord()])
     // Deleted here; the delete was refused until it was parked (it waits for an app update).
     await checkIns.deleteDay(day, saveOptions('unused'))

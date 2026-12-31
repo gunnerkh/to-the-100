@@ -85,7 +85,7 @@ import {
   readHealthImportFloor,
   syncTables,
   SyncTransportError,
-  withoutTransaction,
+  onlyForMemoryStore,
   type AccountDeletionReceiptDeps,
   type AccountDeletionServer,
   type AccountDeletionStartCheck,
@@ -932,7 +932,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       outbox,
       store,
       // Nothing here is in the phone's database.
-      inTransaction: withoutTransaction({ outbox, store }),
+      inTransaction: onlyForMemoryStore({ outbox, store }),
       pullTables: ['consents'],
       retry: { isRetryable: isRetryableSyncError },
       beforeRun: positionPass.guard.begin,
