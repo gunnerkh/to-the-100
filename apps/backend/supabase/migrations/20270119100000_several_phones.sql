@@ -3,8 +3,8 @@
 -- 1. food_days.several_phones: more than one phone logged this day. Each phone knows only the alcohol of its own meal logs, so
 --    it must know when another one logged the day too. device_id can't say that: it names only the last phone.
 --    - A trigger sets it when an update of a live day names another phone than the stored row. Two new rows of one day are
---      covered: sync_push writes the second one as an update of the first. An update that names no phone changes nothing; a
---      stored row without a phone counts as another phone's.
+--      covered: sync_push writes the second one as an update of the first. An update that leaves device_id out changes nothing;
+--      a row without a phone, stored or sent, counts as another phone's.
 --    - It is never taken back while the day lives, and what a phone sends in it is ignored. A deleted day loses it.
 --    - Yes or no only: no device, no time, nothing about alcohol. It is in every answer to a push, in every download and in
 --      the export.
