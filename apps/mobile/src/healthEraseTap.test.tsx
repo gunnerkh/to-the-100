@@ -63,10 +63,10 @@ const Probe = () => {
   return null
 }
 
-type Setup = { url: string; seed?: (phone: Phone) => Promise<void>; isNewPhone?: boolean; options?: AppOptions }
+type Setup = { url: string; seed?: (phone: Phone) => Promise<void>; isNewPhone?: boolean; options?: AppOptions; wheelchair?: boolean }
 
 /** The app at `url`, all synced. `eraseHere` brings the other phone's delete; `readAgain` lets the screens hear of it. */
-const openAt = async ({ url, seed, isNewPhone = false, options }: Setup) => {
+const openAt = async ({ url, seed, isNewPhone = false, options, wheelchair = false }: Setup) => {
   const server = createAccountServer({ erasedAt: isNewPhone ? at(5) : null })
   const auth = createSwitchableAuth(isNewPhone ? null : 'user-1')
   const phone = await openPhone({ backend: { auth, rpc: server.rpc } })
@@ -76,7 +76,7 @@ const openAt = async ({ url, seed, isNewPhone = false, options }: Setup) => {
     answers: serializeAnswers({
       ...emptyAnswers,
       alcohol: 'yes',
-      profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175 },
+      profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, wheelchair },
       tobacco: { ...emptyTobacco, status: 'never' },
       rhythm: { ...emptyAnswers.rhythm, reviewDay: 'sat' },
     }),
@@ -291,6 +291,17 @@ describe('check-in lists', () => {
     await app.readAgain()
     expect(await dayOf(app.phone, today)).toMatchObject({ mood: 2, moodTags: ['family', 'money'], extras: ['sauna', 'hobby'] })
     expect(app.server.rows('checkins')).toMatchObject([{ day: today, mood: 2, mood_tags: ['family', 'money'] }])
+  })
+})
+
+describe('the wheelchair question', () => {
+  it.each([true, false])('is asked again on the Activity page after a delete, never taken as "No" (answer before: %s)', async (wheelchair) => {
+    const app = await openAt({ url: '/area/activity', wheelchair })
+    expect(screen.queryByText('Do you use a wheelchair?')).toBeNull()
+    await app.eraseHere()
+    await app.readAgain()
+    expect(screen.getByText('Do you use a wheelchair?')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.state.notMeasured')).toBeOnTheScreen()
   })
 })
 

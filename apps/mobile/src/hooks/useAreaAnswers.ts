@@ -38,7 +38,7 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
   const weekly = useOptionalWeeklyReview()
   const saved = useSavedReadings()
   const today = checkInDayFor(services.now())
-  const { heightCm, weightKg } = answers.profile
+  const { heightCm, weightKg, wheelchair } = answers.profile
   const { alcohol } = answers
   const { history } = useReviewDays()
   const data = weekly?.data ?? emptySnapshot
@@ -71,6 +71,7 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
       hasWeight: latestWeightKg(periodic, sources.healthWeights ?? []) !== null,
       hasWaist: latestPeriodicValue(periodic, 'waist') !== null,
       alcohol,
+      wheelchair,
       isStrengthAnswered,
       isReviewDay: week.reviewDay === today,
       hasSavedReading: hasSavedReadingFor(readings, today),
@@ -79,5 +80,5 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
       isWeightFromHealthApp: currentMeasure('weight', weights, setupDay, today)?.isFromHealthApp ?? false,
       expiredOn,
     }
-  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersKnown, areWeeklyAnswersRead, data, heightCm, history, isReady, readings, setupDay, today, weightKg])
+  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersKnown, areWeeklyAnswersRead, data, heightCm, history, isReady, readings, setupDay, today, weightKg, wheelchair])
 }

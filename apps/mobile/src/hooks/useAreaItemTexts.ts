@@ -23,6 +23,7 @@ export const useAreaItemTexts = (): ((item: AreaItem) => AreaItemTexts) => {
       const line = itemLineFor(item, answers, isBloodSugarLeftOut)
       const link = itemLinkFor(item, answers, healthLink)
       const buttonKeys = {
+        area: 'pillar.detail.addNow',
         connectHealth: connectHealthLabelKeys[services.healthAdapter.platform],
         connectedData: 'home.checkSettings',
         healthNumberEntry: 'pillar.healthNumbers.addReading',

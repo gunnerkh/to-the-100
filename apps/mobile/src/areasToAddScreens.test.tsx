@@ -337,7 +337,7 @@ describe('Japanese words that stay in one piece', () => {
     ['ios', 'ヘルスケアと連携する'],
     ['android', 'ヘルスコネクトと連携する'],
   ] as const)('%s: the button on Home and the line under it', async (platform, label) => {
-    const setup: AreasToAddSetup = { onboarding: { ...threeAreas, mainFocus: 'energy' }, language: 'ja', services: { healthAdapter: createFakeHealthAdapter(platform) } }
+    const setup: AreasToAddSetup = { onboarding: { ...threeAreas, profile: profile({ heightCm: 170, weightKg: 72, wheelchair: false }), mainFocus: 'energy' }, language: 'ja', services: { healthAdapter: createFakeHealthAdapter(platform) } }
     const drawnLabel = label.replace('連携する', joinCharacters('連携する'))
     const { onOpen } = await renderHome(setup)
     while (!screen.queryByTestId('home.areasToAdd.item.activity', { includeHiddenElements: true })) await press('home.areasToAdd.notNow')
@@ -352,7 +352,7 @@ describe('Japanese words that stay in one piece', () => {
 
   it('the same button in the list', async () => {
     const { onOpen } = await renderList({
-      onboarding: { ...threeAreas, mainFocus: 'energy' },
+      onboarding: { ...threeAreas, profile: profile({ heightCm: 170, weightKg: 72, wheelchair: false }), mainFocus: 'energy' },
       language: 'ja',
       services: { healthAdapter: createFakeHealthAdapter('ios') },
       seed: async (db) => void (await createPeriodic(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-12-01', value: 4, itemAnswers: [4, 4] }, writeOptions)),
