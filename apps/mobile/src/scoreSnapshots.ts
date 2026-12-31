@@ -8,6 +8,7 @@ import {
   type NoteScoringAnswersOptions,
   type PillarFractions,
   type RemoveScoreSnapshotOutcome,
+  type SaveScoreSnapshotOptions,
   type SaveScoreSnapshotOutcome,
   type ScoreChange,
   type ScoreSnapshotInput,
@@ -354,7 +355,7 @@ export type ShownScoreContext = {
 /** The writer's view of the `score_snapshots` repository. */
 export type ScoreSnapshotStore = {
   /** Saves a past day's row from a score; nothing for a null score or an unchanged row (see `saveScoreSnapshot`), or after an erase (`guard`, RF-131). */
-  save: (day: string, result: ScoreResult, guard?: HealthEraseGuard) => Promise<SaveScoreSnapshotOutcome>
+  save: (day: string, result: ScoreResult, options?: HealthEraseGuard & Pick<SaveScoreSnapshotOptions, 'onlyExisting'>) => Promise<SaveScoreSnapshotOutcome>
   /**
    * Today's score as Home shows it: the row, and whether there is a number, for `latestRow` on the next start. Without a
    * number the row goes, except before the first full pull, or when only Health data is missing and nothing the day may have
@@ -489,8 +490,8 @@ export const createScoreSnapshotStore = (
     return withStoredAreas(result, row.pillarFractions, new Set(areasWithoutHealth(day, { health, records }, result))).score === null
   }
   return {
-    save: async (day, result, guard) => {
-      const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId, ...guard })
+    save: async (day, result, options) => {
+      const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId, ...options })
       if (outcome === 'stored' || outcome === 'updated') onSaved?.()
       return outcome
     },
@@ -612,9 +613,8 @@ export const writePastScoreSnapshots = async (
     const followed = followDeletions(sources, changes, day, await store.isOwnRow(row))
     if (!isStillCurrent()) break
     const result = scoreAgainForDay(day, { ...followed, records }, row, answerChanges)
-    if (result.score === null) await store.remove(day, changes, guard)
-    else await store.save(day, result, guard)
-    written.push(day)
+    const outcome = result.score === null ? await store.remove(day, changes, guard) : await store.save(day, result, { ...guard, onlyExisting: true })
+    if (outcome !== 'noRow') written.push(day)
   }
   return written
 }

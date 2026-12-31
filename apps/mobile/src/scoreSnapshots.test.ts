@@ -521,6 +521,26 @@ describe('writing past days to the phone table', () => {
     expect(onSaved).not.toHaveBeenCalled()
   })
 
+  it('a row that sync removes just before the save is not made again', async () => {
+    const { repository, store, onSaved, loadRecords, seedRows } = await setUp()
+    const day = addDays(today, -1)
+    await seedRows([day])
+    const removedInBetween: typeof store = {
+      ...store,
+      isOwnRow: async (row) => {
+        const isOwn = await store.isOwnRow(row)
+        await repository.putSyncRecords([
+          { id: `row-${day}`, updatedAt: at, deleted: true, deviceId: 'phone-b', day, score: null, measuredCount: null, configVersion: null, pillarFractions: {} },
+        ])
+        return isOwn
+      },
+    }
+    expect(await writePastScoreSnapshots(removedInBetween, [day], { loadRecords, sources, answerChanges: {} })).toEqual([])
+    expect(await db.getAll('SELECT id, deleted FROM score_snapshots')).toEqual([{ id: `row-${day}`, deleted: 1 }])
+    expect(await outboxEntries()).toEqual([])
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
   it("updates another phone's row for the same day (rekeyed onto one row) instead of adding a second", async () => {
     const { repository, store } = await setUp()
     await repository.putSyncRecords([

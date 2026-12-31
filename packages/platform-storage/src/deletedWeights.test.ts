@@ -249,6 +249,24 @@ describe('two phones', () => {
     expect(await b.changes()).toEqual([])
   })
 
+  // B's health app lost the weight before B heard that A has a newer one: a tombstone, not a mark.
+  it('a day replaced on A and gone on B is on the list of A once', async () => {
+    await b.read([[day, 71.4]])
+    await server.sync(b)
+    await server.pull(a)
+    await a.read([[day, 71.4], ['2026-12-26', 70.9]])
+    await server.push(a)
+    expect(await a.weights.load()).toMatchObject({ replacedDays: [day] })
+    await b.read([])
+    await server.push(b)
+    await server.pull(a)
+    expect(await a.rows()).toEqual([{ day: '2026-12-26', kg: 70.9, mark: 0 }])
+    expect(await a.changes()).toEqual([`weightDeleted ${day}`])
+    await a.followed()
+    await server.pull(a)
+    expect(await a.changes()).toEqual([])
+  })
+
   // The server keeps the mark and answers A's tombstone with the live row (pgTAP 48).
   it('gone on A, deleted on B, B uploads first: A takes the live row with the mark', async () => {
     await shareWeight()
@@ -395,14 +413,20 @@ describe('rows from the server', () => {
     expect(await a.changes()).toEqual([])
   })
 
-  it('a deleted day this phone never had, or had without a number, adds nothing', async () => {
+  it('a deleted day this phone never had adds nothing', async () => {
     await b.weights.putSyncRecords([
       pulledRow({ deleted: true, weightKg: null }),
       pulledRow({ id: 'server-2', day: '2026-12-21', weightKg: null, weightDeleted: true }),
-      pulledRow({ id: 'server-3', day: '2026-12-22', weightKg: null }),
     ])
-    await b.weights.putSyncRecords([pulledRow({ id: 'server-3', day: '2026-12-22', deleted: true, weightKg: null })])
     expect(await b.changes()).toEqual([])
+  })
+
+  it('a replaced day: another id for it is no deletion, its tombstone is', async () => {
+    await b.weights.putSyncRecords([pulledRow({ weightKg: null })])
+    await b.weights.putSyncRecords([pulledRow({ deleted: true, weightKg: null }), pulledRow({ id: 'server-2', weightKg: null })])
+    expect(await b.changes()).toEqual([])
+    await b.weights.putSyncRecords([pulledRow({ id: 'server-2', deleted: true, weightKg: null })])
+    expect(await b.changes()).toEqual([`weightDeleted ${day}`])
   })
 
   it('a change that has to wait for this phone\'s own row adds nothing yet', async () => {

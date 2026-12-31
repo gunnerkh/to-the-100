@@ -187,6 +187,8 @@ const changesAnything = (answers: CheckInAnswers, patch: AnswersPatch): boolean 
   answerKeys.some((key) => patch[key] !== undefined && JSON.stringify(patch[key]) !== JSON.stringify(answers[key]))
 
 const noRecords: CheckInRecord[] = []
+// The wait before weekly answers that could not be read after the first full download are read again.
+const weeklyReadRetryMs = 1000
 
 // Loads the last 30 days of check-ins once onboarding is finished, saves every tap and keeps today's score current.
 export const useCheckInState = (
@@ -645,18 +647,24 @@ export const useCheckInState = (
   const weeklyKey = `${loadCount}|${reviewDayBefore}`
   const [weeklyRead, setWeeklyRead] = useState<WeeklyRead | null>(null)
   // The weekly answers once more after the first full download ended: past days wait for them. `firstPullTick` also makes the
-  // writer read the rows it brought (RF-113 14).
+  // writer read the rows it brought (RF-113 14). A read that failed is tried again: until one works, past days keep waiting
+  // (RF-247).
   const readWeeklyAgain = weekly?.reload
+  const [weeklyReadTry, setWeeklyReadTry] = useState(0)
   useEffect(() => {
     if (firstPullTick === pullsInWeekly || weeklyStatus === 'loading' || weeklyStatus === 'error') return undefined
     let isActive = true
-    void Promise.resolve(readWeeklyAgain?.()).then(() => {
-      if (isActive) setPullsInWeekly(firstPullTick)
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    void Promise.resolve(readWeeklyAgain ? readWeeklyAgain() : true).then((isRead) => {
+      if (!isActive) return
+      if (isRead) setPullsInWeekly(firstPullTick)
+      else retryTimer = setTimeout(() => setWeeklyReadTry((count) => count + 1), weeklyReadRetryMs)
     })
     return () => {
       isActive = false
+      clearTimeout(retryTimer)
     }
-  }, [firstPullTick, pullsInWeekly, weeklyStatus, readWeeklyAgain])
+  }, [firstPullTick, pullsInWeekly, weeklyStatus, readWeeklyAgain, weeklyReadTry])
   // The ends the writer has taken over in `weeklySeen`.
   const pullsSeen = useRef(0)
   // Changed weekly answers this phone didn't give, until it is known that the first full download didn't bring them.

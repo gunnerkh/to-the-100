@@ -135,6 +135,27 @@ describe('the first full download marks no past day', () => {
     expect(await areasOf(yesterday)).toContain('purpose')
   })
 
+  it('yesterday also waits when reading them again fails once, and is then scored with them', async () => {
+    await rowFromPhoneB(yesterday)
+    const before = await rowOf(yesterday)
+    const pull = firstPull()
+    const app = await mounted(pull)
+    await purposeOn(answered)(db)
+    const load = app.weekly.load
+    let failures = 0
+    app.weekly.load = async (...args) => {
+      if (failures > 0) return load(...args)
+      failures += 1
+      throw new Error('disk')
+    }
+    await ended(pull)
+    expect(failures).toBe(1)
+    expect(await rowOf(yesterday)).toEqual(before)
+    // Tried again after a second.
+    await settle(80)
+    expect(await areasOf(yesterday)).toContain('purpose')
+  })
+
   it('the app closes in between: before the end, and after the end but before the answers are read again', async () => {
     const before = await rowOf(reviewDay)
     const pull = firstPull()
@@ -261,11 +282,15 @@ describe('other changes the first full download brings', () => {
     const before = await rowOf(reviewDay)
     const pull = firstPull()
     const app = await mounted(pull)
-    await db.run("UPDATE tobacco SET updated_at = '2026-11-20T10:00:00.000Z'")
+    const smokeFreeToday = async () => (await rowOf(today)).pillarFractions.smokeFree
+    const smokeFreeBefore = await smokeFreeToday()
+    await db.run("UPDATE tobacco SET smoking_at_home = 1, updated_at = '2026-11-20T10:00:00.000Z'")
     await act(async () => app.tobaccoChanges.notify())
     await ended(pull)
     await act(async () => app.tobaccoChanges.notify())
     await settle()
+    // The app did read the changed answer.
+    expect(await smokeFreeToday()).not.toBe(smokeFreeBefore)
     expect(await rowOf(reviewDay)).toEqual(before)
   })
 })

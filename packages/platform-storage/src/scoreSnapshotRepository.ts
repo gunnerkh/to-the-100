@@ -66,8 +66,13 @@ export type ScoreSnapshotRowSyncRecord = {
   pillarFractions: PillarFractions
 }
 
-/** `stored` and `updated` queued a change; `unchanged` and `noScore` wrote and queued nothing. */
-export type SaveScoreSnapshotOutcome = 'stored' | 'updated' | 'unchanged' | 'noScore'
+export type SaveScoreSnapshotOptions = WriteOptions & {
+  /** Only rewrites the day's live row, looked up in the same transaction: a row that sync just removed isn't made again (`noRow`). */
+  onlyExisting?: boolean
+}
+
+/** `stored` and `updated` queued a change; `unchanged`, `noScore` and `noRow` (`onlyExisting`) wrote and queued nothing. */
+export type SaveScoreSnapshotOutcome = 'stored' | 'updated' | 'unchanged' | 'noScore' | 'noRow'
 
 /** `removed` queued a tombstone; `kept` left the row, because this phone may not remove it; `noRow`: there was none. */
 export type RemoveScoreSnapshotOutcome = 'removed' | 'kept' | 'noRow'
@@ -100,7 +105,7 @@ export type ScoreSnapshotRepository = SyncedTable<ScoreSnapshotRowSyncRecord> & 
    * (`unchanged`, RF-131). The caller doesn't call it with the health consent off (no score is calculated then). Throws for fractions
    * that are not a known pillar with a number from 0 to 1.
    */
-  saveScoreSnapshot: (day: string, input: ScoreSnapshotInput, options: WriteOptions) => Promise<SaveScoreSnapshotOutcome>
+  saveScoreSnapshot: (day: string, input: ScoreSnapshotInput, options: SaveScoreSnapshotOptions) => Promise<SaveScoreSnapshotOutcome>
   /**
    * Today's score as Home shows it: the row and the cold-start mark (scoreNumberGoneMark.ts) in one transaction, so a start
    * never shows a number that is gone. With a number the row is saved (as `saveScoreSnapshot`) and the mark removed. Without
@@ -216,7 +221,7 @@ const saveRow = async (
   transaction: SqlDatabase,
   day: string,
   input: NumberedInput,
-  { updatedAt, newId, deviceId }: WriteOptions,
+  { updatedAt, newId, deviceId, onlyExisting = false }: SaveScoreSnapshotOptions,
   onRecordChanged: RecordChangeHook | undefined,
 ): Promise<Exclude<SaveScoreSnapshotOutcome, 'noScore'>> => {
   const fractions = canonicalFractions(input.pillarFractions)
@@ -239,6 +244,7 @@ const saveRow = async (
     await queueRow(transaction, spec, existing.id, 'update', onRecordChanged)
     return 'updated'
   }
+  if (onlyExisting) return 'noRow'
   const id = newId()
   await transaction.run(
     'INSERT INTO score_snapshots (id, day, score, measured_count, config_version, pillar_fractions, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',

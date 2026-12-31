@@ -36,8 +36,8 @@ export type WeeklyReviewContextValue = {
   // The first days the answers given on this phone count on, since the last call: they are followed also while the first
   // full download runs, unlike what it brings. Left out: not told apart (tests).
   takeAnsweredFrom?: () => readonly string[]
-  // Reads the stored answers again, after a change made outside this hook.
-  reload: () => Promise<void>
+  // Reads the stored answers again, after a change made outside this hook. False: they could not be read.
+  reload: () => Promise<boolean>
   // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one.
   answerItem: (answer: ItemAnswer) => void
   saveFocus: (focus: FocusInput) => Promise<void>

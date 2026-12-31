@@ -74,7 +74,8 @@ export const tombstoneRow = async <TRow extends SyncRow, TRecord extends SyncPay
 export type AroundServerChange = (transaction: SqlDatabase, apply: () => Promise<void>, change: 'stored' | 'removed') => Promise<void>
 
 // The five functions the app's sync store needs (apps/mobile src/sync/tableSync.ts, TableSyncRepository). They queue nothing,
-// with one exception: the mark of a deleted weight (`keepMarks`, healthWeightRepository.ts).
+// with two exceptions: the mark of a deleted weight (`keepMarks`, healthWeightRepository.ts), and this phone's older sleep
+// times for a night the account has none for (`queueSleepImport`, checkInRepository.ts).
 export const createSyncedTable = <TRow extends SyncRow, TRecord extends SyncPayload>(
   db: SqlDatabase,
   spec: SyncedTableSpec<TRow, TRecord>,
