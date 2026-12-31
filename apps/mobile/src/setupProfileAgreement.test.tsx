@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
+import { longTitleMaxFontSizeMultiplier } from './consts'
 import { emptyAnswers, parseAnswers, serializeAnswers, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
 import { stepPaths, type OnboardingStep } from './onboardingFlow'
 import type { SyncedProfile } from './onboardingStore'
@@ -63,6 +64,11 @@ const sayNo = async () => {
   await press('onboarding.consent.notNow')
   await press('onboarding.consent.continue')
 }
+
+it.each(['granted', 'declined'] as const)('the title grows to 150% at most (%s)', async (agreement) => {
+  await open({ agreement })
+  expect(screen.getByText('Check your details')).toHaveProp('maxFontSizeMultiplier', longTitleMaxFontSizeMultiplier)
+})
 
 describe('without an agreement', () => {
   it('asks birth year, sex and height only, with its own line', async () => {

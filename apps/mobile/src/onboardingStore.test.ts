@@ -1,7 +1,7 @@
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { emptyAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createOnboardingStore, withSyncedProfile, type SyncedProfile } from './onboardingStore'
-import { createMemoryRepository } from './onboardingTestHarness'
+import { createMemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 
 const createStore = (repository = createMemoryRepository(), times: string[] = []) => {
   let tick = 0
@@ -154,6 +154,7 @@ describe('the synced profile in the answers (RF-89)', () => {
 
   it('load reads the answers alone with no row (the phone before onboarding saved the profile)', async () => {
     const repository = createMemoryRepository({ currentStep: 'profile', answers: JSON.stringify(typed), completedAt: null, updatedAt: 't' })
+    storeMemoryHealthDecision(repository)
     expect((await storeWith(null, repository).store.load()).answers).toEqual(typed)
     expect(await storeWith(null).store.loadProfile?.()).toBeNull()
   })

@@ -55,6 +55,26 @@ const profile = {
   hideWeight: true,
 }
 
+it('a review day that cannot be stored fails the whole save: setup is not finished', async () => {
+  let ids = 0
+  const newId = () => `0b000000-0000-4000-8000-00000000000${(ids += 1)}`
+  const save = () =>
+    repository.saveState(
+      { currentStep: 'save', answers: '{}', completedAt: 'done-at', updatedAt: '2026-12-26T10:00:00.000Z' },
+      { setupProfile: { profile, keepsHealthAnswers: false }, reviewDay: { entry: { fromDay: '2026-12-28', day: 'mon' }, newId } },
+    )
+  await db.execute("CREATE TRIGGER full BEFORE INSERT ON review_days BEGIN SELECT RAISE(ABORT, 'disk full'); END;")
+  await expect(save()).rejects.toThrow('disk full')
+  expect(await repository.loadState()).toBeNull()
+  expect(await createProfileRepository(db).load()).toBeNull()
+
+  await db.execute('DROP TRIGGER full')
+  await save()
+  expect((await repository.loadState())?.completedAt).toBe('done-at')
+  const waiting = (await createSyncOutboxRepository(db).peek(10)).map(({ table, record }) => ({ table, record }))
+  expect(waiting).toContainEqual({ table: 'review_days', record: expect.objectContaining({ fromDay: '2026-12-28', day: 'mon' }) })
+})
+
 const healthGrant = (id: string, recordedAt: string) => ({ id, purpose: 'healthProcessing', version: '2026-11-29-eu', granted: true, recordedAt })
 
 describe('a health answer of setup (RF-248)', () => {
@@ -91,6 +111,67 @@ describe('a health answer of setup (RF-248)', () => {
       await decide(false, 11)
       await repository.clearRefusedSetupAnswers(clear)
       expect(await repository.loadState()).toEqual({ ...state, answers: clear() })
+    })
+
+    describe('which "no" clears', () => {
+      const given = (hour: number) => repository.saveState({ ...state, answers: `{"at":${hour}}` }, { needsHealthConsent: true })
+      const isCleared = async () => ({ isCleared: await repository.clearRefusedSetupAnswers(clear), answers: await answers() })
+      // From another phone: with its own time, also one from before (a decision made here always comes last).
+      const learn = (granted: boolean, hour: number) =>
+        db.run('INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [
+          `learned-${hour}`, 'healthProcessing', '2026-11-29-eu', granted ? 1 : 0, ...Array.from({ length: 2 }, () => `2026-11-29T${String(hour).padStart(2, '0')}:00:00.000Z`),
+        ])
+      const kept = { isCleared: false, answers: '{"at":10}' }
+      const gone = { isCleared: true, answers: clear() }
+
+      it.each([
+        ['a "no" from before the "yes" they were given under', [[false, 9]], kept],
+        ['a "no" at the same time', [[false, 10], [true, 12]], gone],
+        ['a "no" and then a "yes"', [[false, 11], [true, 12]], gone],
+        ['another "yes"', [[true, 12]], kept],
+      ] as const)('%s', async (_name, decisions, expected) => {
+        await decide(true, 10)
+        await given(10)
+        for (const [granted, hour] of decisions) await learn(granted, hour)
+        expect(await repository.keepsSetupHealthAnswers()).toBe(!expected.isCleared)
+        expect(await isCleared()).toEqual(expected)
+        // Handled now.
+        expect(await repository.keepsSetupHealthAnswers()).toBe(true)
+        expect(await isCleared()).toEqual({ ...expected, isCleared: false })
+      })
+
+      it('a "no" between two "yes" that is learned after answers under both', async () => {
+        await decide(true, 10)
+        await given(10)
+        await decide(true, 12)
+        await given(12)
+        await learn(false, 11)
+        expect(await isCleared()).toEqual(gone)
+      })
+
+      it('is not handled when clearing fails, and no health answer is stored before it is', async () => {
+        await decide(true, 10)
+        await given(10)
+        await decide(false, 11)
+        await decide(true, 12)
+        const failing = () => {
+          throw new Error('not cleared')
+        }
+        await expect(repository.clearRefusedSetupAnswers(failing)).rejects.toThrow('not cleared')
+        expect(await repository.keepsSetupHealthAnswers()).toBe(false)
+        await expect(given(12)).rejects.toMatchObject({ code: 'healthConsentRequired' })
+        expect(await isCleared()).toEqual(gone)
+        await given(12)
+        expect(await isCleared()).toEqual({ isCleared: false, answers: '{"at":12}' })
+      })
+
+      it('a "yes" the server later marked "order unknown" counts as a "no"', async () => {
+        await decide(true, 10)
+        await given(10)
+        await decide(true, 12)
+        await db.run("UPDATE consents SET order_unknown_with = 'x' WHERE id = 'c10'")
+        expect(await isCleared()).toEqual(gone)
+      })
     })
 
     it('those of a finished setup stay (decision 51)', async () => {

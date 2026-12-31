@@ -3,7 +3,7 @@ import { useCallback, useRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState, Keyboard, StyleSheet, View, type TextInputInstance } from 'react-native'
 import type { FocusTarget } from '../../accessibilityFocus'
-import { spacing, type LabelledOption } from '../../consts'
+import { longTitleMaxFontSizeMultiplier, spacing, type LabelledOption } from '../../consts'
 import { useOnboarding, useOnboardingNavigation, useSetupNumbers, type SetupNumbers } from '../../hooks'
 import type { ProfileAnswers, Sex } from '../../onboardingAnswers'
 import { canCalculateScore, skipProfile } from '../../onboardingFlow'
@@ -130,6 +130,7 @@ export const ProfileStep = () => {
         step="profile"
         testID="onboarding.profile"
         title={t('onboarding.profile.title')}
+        titleMaxScale={longTitleMaxFontSizeMultiplier}
         onSkip={pressSkip}
         footer={<PrimaryButton label={t('common.looksRight')} onPress={pressLooksRight} testID="onboarding.profile.continue" />}
       >

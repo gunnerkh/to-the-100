@@ -30,6 +30,7 @@ const setUp = async ({ answers = {}, completed = true, rows = {}, isCopied = fal
   repository.saveState = async (state: OnboardingState, options) => {
     if (failing) throw new Error('disk')
     if (options?.setupChoices) sent.push(options.setupChoices.choices)
+    if (options?.reviewDay) reviewDayChanges.push(options.reviewDay.entry)
     await saveState(state)
   }
   const store = createOnboardingStore(repository, {
@@ -47,7 +48,9 @@ const setUp = async ({ answers = {}, completed = true, rows = {}, isCopied = fal
     onSetupFinished,
     reviewDays: {
       load: async () => [{ fromDay: '2026-12-01', day: 'sat' }],
-      change: async (entry) => void reviewDayChanges.push(entry),
+      change: async () => {
+        throw new Error('In setup the review day goes with the save')
+      },
     },
   })
   const openStore = async () => store

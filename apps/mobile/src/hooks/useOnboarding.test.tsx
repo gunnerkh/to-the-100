@@ -39,7 +39,7 @@ const createErasableStore = (answers: OnboardingAnswers) => {
       Object.assign(stored, snapshot)
     }),
     recordHealthDecision: async () => undefined,
-    clearRefusedAnswers: async () => undefined,
+    clearRefusedAnswers: async () => false,
     keepsHealthAnswers: async () => stored.healthConsent === 'granted',
   }
   return {

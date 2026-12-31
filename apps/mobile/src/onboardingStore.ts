@@ -6,7 +6,7 @@ import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthCons
 import { defaultRhythm, emptyDrinking, parseAnswers, serializeAnswers, type DrinkingAnswers, type DrinkingQuestion, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers, type ReviewDay } from './onboardingAnswers'
 import { isOnboardingStep, withoutSetupHealthAnswers, type OnboardingStep } from './onboardingFlow'
 import type { ProfileChange } from './profileFields'
-import { chosenReviewDay, historyFromSetup, reviewDayEntryFor, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
+import { chosenReviewDay, historyFromSetup, reviewDayEntryFor, type ReviewDayEntry, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
 import { accountReviewDays } from './reviewDaysStore'
 
 export type OnboardingSnapshot = {
@@ -69,9 +69,9 @@ export type OnboardingStore = {
   // either. Rejects when it could not be written: callers must not act on a decision that is not stored. A "no" during setup
   // also clears its health answers, in the same step.
   recordHealthDecision: (decision: HealthDecision) => Promise<void>
-  // At app start: health answers of an unfinished setup go when the latest answer is "no", also from another phone, or when
-  // there is none (RF-248). Rejects, with nothing cleared, when that can't be read.
-  clearRefusedAnswers: () => Promise<void>
+  // Health answers of an unfinished setup go after any "no" not handled yet, also from another phone or with a "yes" after it,
+  // or when there is no answer (RF-248). True when they went. Rejects, with nothing cleared, when that can't be read.
+  clearRefusedAnswers: () => Promise<boolean>
   // Whether the health answers of this setup may be kept, by the same rule.
   keepsHealthAnswers: () => Promise<boolean>
   // Answers given or cleared after setup: only those fields of the synced profile change, queued for sync. Unlike
@@ -304,10 +304,10 @@ export const createOnboardingStore = (
   const loadReviewDays = async (): Promise<ReviewDayHistory> => (reviewDays ? accountReviewDays(await reviewDays.load(), checkInDayFor(now())) : [])
 
   // A day picked in setup when the account already has one. Without one it waits in the answers for its one-time copy.
-  const changeAccountReviewDay = async (day: ReviewDay): Promise<void> => {
+  const accountReviewDayEntry = async (day: ReviewDay): Promise<ReviewDayEntry | null> => {
     const account = await loadReviewDays()
     const isChanged = account.length > 0 ? chosenReviewDay(account) !== day : ((await hasUnknownReviewDay?.()) ?? false)
-    if (isChanged) await reviewDays?.change(reviewDayEntryFor(account.length > 0 ? account : historyFromSetup(day), checkInDayFor(now()), day))
+    return isChanged ? reviewDayEntryFor(account.length > 0 ? account : historyFromSetup(day), checkInDayFor(now()), day) : null
   }
 
   const profileInputFrom = ({ profile }: OnboardingAnswers): ProfileInput => ({
@@ -325,11 +325,14 @@ export const createOnboardingStore = (
     load: async () => {
       // Before the answers: an erase that commits after this read is then always seen as one since the answers (RF-101).
       const healthEraseCount = await readHealthEraseCount?.()
-      const [state, agreement, synced, setupChoices, account] = await Promise.all([repository.loadState(), loadHealthAgreement(), loadProfile?.(), loadSetupChoices?.(), loadReviewDays()])
+      const [state, agreement, synced, setupChoices, account, keepsHealthAnswers] = await Promise.all([repository.loadState(), loadHealthAgreement(), loadProfile?.(), loadSetupChoices?.(), loadReviewDays(), repository.keepsSetupHealthAnswers()])
       completedAt = state?.completedAt ?? null
       const isDone = completedAt !== null
+      const own = parseAnswers(state?.answers)
+      // Not used while they wait to be cleared, also when clearing failed (RF-248).
+      const usable = isDone || keepsHealthAnswers ? own : withoutSetupHealthAnswers(own, null)
       return {
-        answers: withAccountReviewDay(withSetupChoices(withSyncedProfile(parseAnswers(state?.answers), synced, isDone), setupChoices, isDone), account, isDone),
+        answers: withAccountReviewDay(withSetupChoices(withSyncedProfile(usable, synced, isDone), setupChoices, isDone), account, isDone),
         currentStep: state && isOnboardingStep(state.currentStep) ? state.currentStep : firstStep,
         completed: isDone,
         ...agreement,
@@ -349,6 +352,7 @@ export const createOnboardingStore = (
     save: async ({ answers, currentStep, completed }, { unlessHealthErasedSince, needsHealthConsent, setupProfile, deletedSetupWeightKg, setupChoices: { reviewDay, ...setupChoices } = {} } = {}) => {
       const timestamp = now().toISOString()
       const nextCompletedAt = completed ? (completedAt ?? timestamp) : null
+      const reviewDayEntry = reviewDay === undefined ? null : await accountReviewDayEntry(reviewDay)
       await repository.saveState(
         {
           currentStep,
@@ -361,10 +365,11 @@ export const createOnboardingStore = (
           needsHealthConsent,
           ...(setupProfile ? { setupProfile: { ...setupProfile, profile: profileInputFrom(answers) } } : {}),
           ...(Object.keys(setupChoices).length > 0 ? { setupChoices: { choices: setupChoices, newId, deviceId } } : {}),
+          ...(reviewDayEntry ? { reviewDay: { entry: reviewDayEntry, newId, deviceId } } : {}),
           ...(deletedSetupWeightKg === undefined ? {} : { deletedSetupWeight: { weightKg: deletedSetupWeightKg, deviceId } }),
         },
       )
-      if (reviewDay !== undefined) await changeAccountReviewDay(reviewDay)
+      if (reviewDayEntry) reviewDays?.onSaved?.()
       const isFinishedNow = completedAt === null && nextCompletedAt !== null
       completedAt = nextCompletedAt
       if (isFinishedNow) onSetupFinished?.()

@@ -13,7 +13,9 @@ import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsent
 import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { deleteCopiedSetupWeightIn } from './periodicAnswersRepository'
 import { saveOnboardingProfileIn } from './profileRepository'
+import { changeReviewDayIn, type StoredReviewDay } from './reviewDaysRepository'
 import { applySetupChoicesIn, type SetupChoiceChanges } from './setupAnswersRepository'
+import { allowSetupHealthAnswerIn, clearRefusedSetupAnswersIn, keepsSetupHealthAnswersIn, type ClearSetupHealthAnswers } from './setupHealthAnswers'
 import { StorageError } from './StorageError'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase, WriteOptions } from './types'
 import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
@@ -47,12 +49,11 @@ export type SaveStateOptions = {
   // (RF-248).
   setupProfile?: SetupProfile
   setupChoices?: { choices: SetupChoiceChanges } & Pick<WriteOptions, 'newId' | 'deviceId'>
+  // The account's review day changes with it, in the same transaction: both are stored or neither (RF-248).
+  reviewDay?: { entry: StoredReviewDay } & Pick<WriteOptions, 'newId' | 'deviceId'>
   // The person deleted the weight from setup, and the state saved here is without it (`deleteCopiedSetupWeightIn`).
   deletedSetupWeight?: { weightKg: number } & Pick<WriteOptions, 'deviceId'>
 }
-
-// The onboarding answers without the health answers given in setup. The same text when there are none.
-export type ClearSetupHealthAnswers = (answers: string) => string
 
 export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
@@ -81,12 +82,11 @@ export type OnboardingRepository = {
   // The answer to a market's health-data text: the market and the decision, in one transaction (RF-127).
   // `clearSetupAnswers`: as `clearRefusedSetupAnswers`, in the same transaction, so a "no" never leaves them behind.
   recordHealthDecision: (input: HealthDecisionInput, options?: { clearSetupAnswers?: ClearSetupHealthAnswers }) => Promise<{ aiWithdrawn: boolean }>
-  // While setup isn't finished: the health answers given in it go when the latest answer to the health agreement is "no", also
-  // from another phone, or when there is none. After a "yes" that no longer counts they stay until the person answers
-  // (docs/compliance/rulings-2026-12-31-setup-profile.md).
-  clearRefusedSetupAnswers: (clear: ClearSetupHealthAnswers) => Promise<void>
-  // The health answers of setup may be kept: the latest answer is a "yes", also one that no longer counts. Sync sends
-  // nothing before a new "yes".
+  // While setup isn't finished: the health answers given in it go after any "no" to the health agreement that this phone hasn't
+  // handled, also from another phone or with a "yes" after it, or when there is no answer (setupHealthAnswers.ts). After a
+  // "yes" that no longer counts they stay until the person answers. True when they went.
+  clearRefusedSetupAnswers: (clear: ClearSetupHealthAnswers) => Promise<boolean>
+  // The health answers of setup may be kept, by the same rule. Sync sends nothing before a "yes" that counts.
   keepsSetupHealthAnswers: () => Promise<boolean>
   // The country picked in Me → Privacy and data (RF-130), without an answer. Queued for sync; the same one again changes
   // nothing.
@@ -94,15 +94,6 @@ export type OnboardingRepository = {
   // Turns the health-data consent off and, when AI logging is on, AI logging too, in one transaction (Dr. Fatima's
   // ruling, 30 Nov 2026). Turning health back on later does not turn AI logging on again.
   withdrawHealthConsent: (input: WithdrawHealthConsentInput) => Promise<{ aiWithdrawn: boolean }>
-}
-
-const clearRefusedSetupAnswersIn = async (transaction: SqlDatabase, clear: ClearSetupHealthAnswers): Promise<void> => {
-  // The answer as given, not whether it counts: a "yes" that waits for a new answer keeps them.
-  if (await latestHealthDecisionIsGrant(transaction)) return
-  const row = await transaction.getFirst<Pick<OnboardingStateRow, 'answers'>>('SELECT answers FROM onboarding_state WHERE id = 1 AND completed_at IS NULL')
-  if (!row) return
-  const answers = clear(row.answers)
-  if (answers !== row.answers) await transaction.run('UPDATE onboarding_state SET answers = ? WHERE id = 1', [answers])
 }
 
 // Typed reads and writes for onboarding. Everything stays in the encrypted database on the phone.
@@ -126,11 +117,12 @@ export const createOnboardingRepository = (
     }
   },
 
-  saveState: (state, { unlessHealthErasedSince, needsHealthConsent = false, setupProfile, setupChoices, deletedSetupWeight } = {}) =>
+  saveState: (state, { unlessHealthErasedSince, needsHealthConsent = false, setupProfile, setupChoices, reviewDay, deletedSetupWeight } = {}) =>
     db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
       if (needsHealthConsent && !(await isHealthConsentOn(transaction))) throw new StorageError('healthConsentRequired', 'A health answer of setup needs the health-data consent; nothing was written.')
-      if (setupProfile?.keepsHealthAnswers && !(await latestHealthDecisionIsGrant(transaction))) throw new StorageError('healthConsentRequired', 'The health-data consent was declined; nothing was written.')
+      if (needsHealthConsent && !(await allowSetupHealthAnswerIn(transaction))) throw new StorageError('healthConsentRequired', 'A "no" to the health-data consent is not handled yet; nothing was written.')
+      if (setupProfile?.keepsHealthAnswers && !(await keepsSetupHealthAnswersIn(transaction))) throw new StorageError('healthConsentRequired', 'The health-data consent was declined; nothing was written.')
       await transaction.run(
         `INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET current_step = excluded.current_step, answers = excluded.answers,
@@ -143,6 +135,7 @@ export const createOnboardingRepository = (
       }
       const options = setupChoices && { updatedAt: state.updatedAt, newId: setupChoices.newId, deviceId: setupChoices.deviceId }
       await applySetupChoicesIn(transaction, setupChoices?.choices ?? {}, options, onRecordChanged)
+      if (reviewDay) await changeReviewDayIn(transaction, reviewDay.entry, { updatedAt: state.updatedAt, newId: reviewDay.newId, deviceId: reviewDay.deviceId })
       if (deletedSetupWeight && state.completedAt !== null) {
         const { weightKg, deviceId } = deletedSetupWeight
         await deleteCopiedSetupWeightIn(transaction, { weightKg, completedAt: state.completedAt }, { updatedAt: state.updatedAt, deviceId }, onRecordChanged)
@@ -168,9 +161,15 @@ export const createOnboardingRepository = (
     return outcome
   },
 
-  clearRefusedSetupAnswers: (clear) => db.transaction((transaction) => clearRefusedSetupAnswersIn(transaction, clear)),
+  clearRefusedSetupAnswers: async (clear) => {
+    let isCleared = false
+    await db.transaction(async (transaction) => {
+      isCleared = await clearRefusedSetupAnswersIn(transaction, clear)
+    })
+    return isCleared
+  },
 
-  keepsSetupHealthAnswers: () => latestHealthDecisionIsGrant(db),
+  keepsSetupHealthAnswers: () => keepsSetupHealthAnswersIn(db),
 
   saveConsentMarket: (market, options) => db.transaction((transaction) => setConsentMarketIn(transaction, market, options)),
 

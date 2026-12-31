@@ -330,6 +330,21 @@ export const useOnboardingState = (
     return stored
   }, [])
 
+  // Setup's health answers were cleared in the store: out of memory in the same step, or a save that waits would write them
+  // back. The account's wheelchair use comes back with the next read.
+  const forgetHealthAnswers = useCallback(() => {
+    const { current } = snapshotRef
+    if (current.completed) return
+    unsavedChanges.current = unsavedChanges.current.filter(({ needsHealthConsent }) => !needsHealthConsent)
+    heldHealthAnswer.current = null
+    dropCount.current += 1
+    const answers = withoutSetupHealthAnswers(current.answers, null)
+    if (JSON.stringify(answers) === JSON.stringify(current.answers)) return
+    snapshotRef.current = { ...current, answers }
+    unsavedChoices.current = choicesStillIn(unsavedChoices.current, answers)
+    setSnapshot(snapshotRef.current)
+  }, [])
+
   const showAgreement = useCallback((agreement: HealthAgreement) => {
     setHealthConsent(agreement.healthConsent)
     setPauseReason(agreement.pauseReason)
@@ -342,6 +357,8 @@ export const useOnboardingState = (
   // so the next save is refused too.
   const dropHealthAnswers = useCallback(
     async (store: OnboardingStore): Promise<OnboardingSnapshot> => {
+      // After a "no" that wasn't handled yet, also with a "yes" after it. When it fails, `load` still leaves the answers out.
+      await store.clearRefusedAnswers().catch((error: unknown) => logStorageFailure('onboarding', error))
       unsavedChanges.current = unsavedChanges.current.filter(({ needsHealthConsent }) => !needsHealthConsent)
       const stored = await readAfterErase(store)
       dropCount.current += 1
@@ -513,6 +530,8 @@ export const useOnboardingState = (
         wasRefused = granted && !(await store.keepsHealthAnswers())
         if (wasRefused) await store.clearRefusedAnswers()
         await store.recordHealthDecision({ granted, market: consentMarket, language })
+        // Before any other save, which would write them back.
+        if (!granted || wasRefused) forgetHealthAnswers()
         stored = await store.loadHealthAgreement()
         if (!granted || wasRefused) accountWheelchair = (await readSyncedProfile(store))?.wheelchair ?? null
       })
@@ -536,7 +555,7 @@ export const useOnboardingState = (
       }
       return now
     },
-    [commit, consentMarket, dropPendingAnswers, enqueueStrict, showAgreement],
+    [commit, consentMarket, dropPendingAnswers, enqueueStrict, forgetHealthAnswers, showAgreement],
   )
 
   // The profile and the finished state are stored in one step (RF-248). From then on the synced profile row is what the
@@ -587,10 +606,17 @@ export const useOnboardingState = (
   // `load` lays the synced profile over the stored answers already. Unchanged answers keep their object, so nothing
   // downstream reloads for a consent change alone.
   // A "no" from another phone takes setup's health answers first (RF-248). When that fails, the "no" itself is still read.
-  const loadExternal = useCallback(async (store: OnboardingStore) => {
-    await store.clearRefusedAnswers().catch((error: unknown) => logStorageFailure('onboarding', error))
-    return store.load()
-  }, [])
+  // It waits its turn among this screen's writes, so none of them can put the answers back.
+  const clearRefused = useCallback((store: OnboardingStore) => {
+    writeQueue.current = writeQueue.current.then(async () => {
+      try {
+        if (await store.clearRefusedAnswers()) forgetHealthAnswers()
+      } catch (error) {
+        logStorageFailure('onboarding', error)
+      }
+    })
+  }, [forgetHealthAnswers])
+  const loadExternal = useCallback((store: OnboardingStore) => store.load(), [])
   const applyExternal = useCallback(({ healthConsent: consent, consentMarket: market, needsAppUpdate: needsUpdate, pauseReason: reason, answers: stored, healthEraseCount }: LoadedOnboarding) => {
     if (consent !== 'granted' || healthEraseCount !== eraseCountRef.current) dropPendingAnswers()
     eraseCountRef.current = healthEraseCount
@@ -605,7 +631,7 @@ export const useOnboardingState = (
     unsavedChoices.current = choicesStillIn(unsavedChoices.current, stored)
     setSnapshot(snapshotRef.current)
   }, [dropPendingAnswers, showAgreement])
-  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, hasMissedChange, load: loadExternal, apply: applyExternal })
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, hasMissedChange, prepare: clearRefused, load: loadExternal, apply: applyExternal })
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 

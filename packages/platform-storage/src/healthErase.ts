@@ -6,7 +6,7 @@ import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { dropOrphanedSavedHere, healthWeightSavedHereKey } from './healthWeightKey'
 import { scoringAnswersKey } from './scoringAnswersKey'
-import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey } from './setupAnswersKeys'
+import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupHealthDecisionKey } from './setupAnswersKeys'
 import { StorageError } from './StorageError'
 import type { SqlDatabase } from './types'
 
@@ -87,6 +87,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [scoreChangesKey]: 'health',
   [healthWeightSavedHereKey]: 'health',
   [setupAnswersCopiedKey]: 'setting',
+  [setupHealthDecisionKey]: 'setting',
   [reviewDayCopiedKey]: 'setting',
   [reviewDayUnknownKey]: 'setting',
   [setupAnswerUnknownKey('alcohol')]: 'health',

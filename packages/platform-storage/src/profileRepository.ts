@@ -224,7 +224,7 @@ export const queueProfileWrite = async (
   await queueRow(transaction, spec, id, 'update', onRecordChanged)
 }
 
-const givenOnly = (fields: Partial<ProfileFields>): Partial<ProfileFields> =>
+const givenOnly = (fields: { [Field in keyof ProfileFields]?: ProfileFields[Field] | null }): Partial<ProfileFields> =>
   Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null))
 
 /**
@@ -245,7 +245,9 @@ export const saveOnboardingProfileIn = async (
     // On the held copy an onboarding answer is part of the copy, not an edit: not recorded in `profileCopyEditedKey`.
     const isCopy = (await heldCopyId(transaction)) === liveId
     // The account's own row: a question left empty or skipped never clears the account's answer, also one that came just now.
-    const changes = isCopy ? answers : givenOnly(keepsHealthAnswers ? answers : others)
+    // Nor does "Hide my weight numbers" left off: setup can't tell it from never asked.
+    const given = { ...others, hideWeight: others.hideWeight || null, ...(keepsHealthAnswers ? { wheelchair: givenWheelchair } : {}) }
+    const changes = isCopy ? answers : givenOnly(given)
     await updateFields(transaction, liveId, changes, updatedAt)
     if (!isCopy) await queueProfileWrite(transaction, liveId, changes, onRecordChanged)
     return

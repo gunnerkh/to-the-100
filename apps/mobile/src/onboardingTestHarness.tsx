@@ -71,8 +71,9 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       return ai && { ...ai, granted: ai.granted && (await repository.hasHealthConsent()) }
     },
     clearRefusedSetupAnswers: async (clear) => {
-      if ((await isLatestYes()) || !repository.state || repository.state.completedAt !== null) return
+      if ((await isLatestYes()) || !repository.state || repository.state.completedAt !== null) return false
       repository.state = { ...repository.state, answers: clear(repository.state.answers) }
+      return true
     },
     recordHealthDecision: async (input, { clearSetupAnswers } = {}) => {
       const { granted, version, language, market, recordedAt, newId, skipsRepeat } = input
