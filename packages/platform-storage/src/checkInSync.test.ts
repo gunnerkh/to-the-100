@@ -578,6 +578,20 @@ describe('a cleared night says so', () => {
     expect(await marks()).toEqual([null])
   })
 
+  it('the app sees it on the record, also when another phone removed them; not on a night without times', async () => {
+    const isCleared = async () => (await repository.loadDay(day))?.sleepCleared
+    await repository.putSyncRecords([remote()])
+    await save(none)
+    expect(await repository.loadDay(day)).not.toHaveProperty('sleepCleared')
+    await repository.putSyncRecords([remote({ ...cleared, updatedAt: later(1) })])
+    await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+    expect(await isCleared()).toBe(true)
+    await save(night)
+    expect(await isCleared()).toBeUndefined()
+    await save(none)
+    expect((await repository.listDays(day, day))[0]?.sleepCleared).toBe(true)
+  })
+
   it('not when it never had times, or when its times can\'t be sent', async () => {
     await repository.putSyncRecords([remote()])
     await save(none)

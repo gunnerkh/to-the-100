@@ -166,9 +166,14 @@ export const useCheckIn = (): CheckInContextValue => {
 
 const answerKeys = Object.keys(emptyAnswers) as (keyof CheckInAnswers)[]
 
-// Same rule as the repository: clearing every answer makes the day not done again.
+// Same rules as the repository: clearing every answer makes the day not done again, and a night that had times and has none
+// now was cleared.
 const applyPatch = (record: CheckInRecord | undefined, day: string, patch: AnswersPatch, now: string): CheckInRecord => {
-  const next: CheckInRecord = { ...emptyAnswers, id: '', doneAt: null, ...record, ...patch, day, updatedAt: now }
+  const { sleepCleared, ...before }: CheckInRecord = record ?? { ...emptyAnswers, id: '', doneAt: null, day, updatedAt: now }
+  const answered = { ...before, ...patch, day, updatedAt: now }
+  const hadTimes = before.sleepStart !== null || before.sleepEnd !== null || sleepCleared === true
+  const isCleared = hadTimes && answered.sleepStart === null && answered.sleepEnd === null
+  const next: CheckInRecord = isCleared ? { ...answered, sleepCleared: true } : answered
   return answerKeys.every((key) => next[key] === null) ? { ...next, doneAt: null } : next
 }
 
@@ -178,7 +183,6 @@ const changesAnything = (answers: CheckInAnswers, patch: AnswersPatch): boolean 
   answerKeys.some((key) => patch[key] !== undefined && JSON.stringify(patch[key]) !== JSON.stringify(answers[key]))
 
 const noRecords: CheckInRecord[] = []
-
 
 // Loads the last 30 days of check-ins once onboarding is finished, saves every tap and keeps today's score current.
 export const useCheckInState = (
@@ -550,10 +554,10 @@ export const useCheckInState = (
   // Recalculated after every saved tap and on every load, so today's answers count today (scoring spec 8).
   // `day` is the check-in day the score is for; `isNewDayLoading` while a new day's records are still being read.
   // `scoreUnder` scores the same records under another config, every input derived under it too (row 6, Hirao #472).
-  const scored = useMemo((): { state: CheckInScoreState; day: string; isNewDayLoading: boolean; scoreUnder: ScoreUnder | null } => {
+  const scored = useMemo((): { state: CheckInScoreState; day: string; records: readonly CheckInRecord[]; isNewDayLoading: boolean; scoreUnder: ScoreUnder | null } => {
     const fallbackDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
-    if (!hasScoreConsent) return { state: { status: 'noConsent', isPaused: pauseReason !== null }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
-    if (status !== 'ready' || isQuitPlanUnread || areReadingsLoading) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
+    if (!hasScoreConsent) return { state: { status: 'noConsent', isPaused: pauseReason !== null }, day: fallbackDay, records, isNewDayLoading: false, scoreUnder: null }
+    if (status !== 'ready' || isQuitPlanUnread || areReadingsLoading) return { state: { status: 'loading' }, day: fallbackDay, records, isNewDayLoading: false, scoreUnder: null }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
     // Reading the ref is safe: the load sets loadedDay with setLoadedAt and the records, in the same render batch.
@@ -571,7 +575,7 @@ export const useCheckInState = (
     }
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
-    return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading, scoreUnder }
+    return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, records, isNewDayLoading, scoreUnder }
   }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
   const score = scored.state
 
@@ -787,7 +791,7 @@ export const useCheckInState = (
           day,
           result,
           // Before the weekly answers are in, an area can be missing for a moment.
-          { health: rest.health, changes, isStillLoading: !weeklySettled || isBehindCopy, isStillCurrent: areReadingsStillCurrent },
+          { health: rest.health, records: scored.records, changes, isStillLoading: !weeklySettled || isBehindCopy, isStillCurrent: areReadingsStillCurrent },
           guard,
         )
         if (outcome !== null && arePastDaysWritten) await snapshotStore.clearChanges(changes)

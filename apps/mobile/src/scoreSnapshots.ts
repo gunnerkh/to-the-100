@@ -161,13 +161,20 @@ const isWaistDeletedOn = (day: string, weekly: WeeklyScoringData): boolean => {
   return deleted !== '' && deleted >= newestUpTo(day, typedDays(weekly, 'waist'))
 }
 
-// The areas `result` can't measure because Health returned no steps, or no nights, in the whole period the app reads. Sleep
-// times from the check-in still measure Sleep without a night from Health.
-const areasWithoutHealth = (health: HealthCoverageReport | null, result: ScoreResult): PillarId[] => {
+// Whether the person removed the times of a night the Sleep of `day` counts.
+const hasClearedNight = (day: string, records: readonly CheckInRecord[]): boolean => {
+  const firstNight = addDays(day, 1 - currentScoringConfig.windows.sleepNights)
+  return records.some((record) => record.sleepCleared === true && record.day >= firstNight && record.day <= day)
+}
+
+// The areas `result` can't measure because Health returned no steps, or no nights, in the whole period the app reads, so the
+// row's stay. Sleep times from the check-in still measure Sleep without a night from Health. Not Sleep when one of its nights
+// was cleared: the deletion wins, also when Health is what is missing.
+const areasWithoutHealth = (day: string, { health, records }: Pick<DayScoringSources, 'health' | 'records'>, result: ScoreResult): PillarId[] => {
   const hasSteps = health?.days.some((entry) => entry.steps !== null) ?? false
   const hasNights = health?.nights.some((night) => night.sessionCount > 0) ?? false
   const isMeasured = (area: PillarId) => result.pillars.some(({ id, measured }) => id === area && measured)
-  const empty: PillarId[] = [...(hasSteps ? [] : ['activity' as const]), ...(hasNights ? [] : ['sleep' as const])]
+  const empty: PillarId[] = [...(hasSteps ? [] : ['activity' as const]), ...(hasNights || hasClearedNight(day, records) ? [] : ['sleep' as const])]
   return empty.filter((area) => !isMeasured(area))
 }
 
@@ -176,6 +183,7 @@ const areasWithoutHealth = (health: HealthCoverageReport | null, result: ScoreRe
  * other areas are worked out again. A new reason belongs here. `result`: the day's score without them (`scoreForDay`).
  *
  * A deletion always wins: when the weight or waist the day used was deleted, Body is worked out again, whatever else changed.
+ * The same for Sleep when the times of one of its nights were cleared.
  */
 export const areasPastDayKeeps = (
   day: string,
@@ -186,7 +194,7 @@ export const areasPastDayKeeps = (
   const kept = new Map<PillarId, readonly KeptAreaReason[]>()
   const keep = (area: PillarId, reason: KeptAreaReason) => kept.set(area, [...(kept.get(area) ?? []), reason])
   for (const area of areasKeptOn(day, answerChanges)) keep(area, 'answerChanged')
-  for (const area of areasWithoutHealth(sources.health, result)) keep(area, 'healthTypeEmpty')
+  for (const area of areasWithoutHealth(day, sources, result)) keep(area, 'healthTypeEmpty')
   const { weekly } = sources
   if (!weekly) return kept
   const weight = weightStateOn(day, sources, weekly)
@@ -314,6 +322,8 @@ export const pastDaysToRewrite = (days: Iterable<string>, bounds: PastDayBounds)
 export type ShownScoreContext = {
   /** Health as the score had it. */
   health: HealthCoverageReport | null
+  /** The check-ins the score comes from. */
+  records: readonly CheckInRecord[]
   /** The changes the score follows, still stored at the start of the pass (`keepStoredChanges`). */
   changes: readonly ScoreChange[]
   /** True while the weekly answers load, or are read again: a number is saved, a missing one means nothing yet. */
@@ -443,12 +453,12 @@ export const createScoreSnapshotStore = (
   const isFirstPullKnownFinished = () => isFirstPullFinished().catch(() => false)
   const rowFor = async (day: string) => (await repository.listScoreSnapshots(day, day))[0] ?? null
   // Whether the row of a day without a number may go: this phone has all the data, and it isn't only Health that is missing.
-  const canRemoveShown = async (day: string, result: ScoreResult, { health, changes }: ShownScoreContext) => {
+  const canRemoveShown = async (day: string, result: ScoreResult, { health, records, changes }: ShownScoreContext) => {
     if (!(await isFirstPullKnownFinished())) return false
     if (isDeletionOnDay(changes, day)) return true
     const row = await rowFor(day)
     if (!row) return true
-    return withStoredAreas(result, row.pillarFractions, new Set(areasWithoutHealth(health, result))).score === null
+    return withStoredAreas(result, row.pillarFractions, new Set(areasWithoutHealth(day, { health, records }, result))).score === null
   }
   return {
     save: async (day, result, guard) => {

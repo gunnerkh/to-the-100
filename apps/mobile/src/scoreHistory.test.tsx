@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react-native'
 import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import {
   addScoreChange,
+  createCheckInRepository,
   createHealthNumbersRepository,
   createPeriodicAnswersRepository,
   createScoreSnapshotRepository,
@@ -9,6 +10,7 @@ import {
   isScoreNumberGone,
   readScoreChanges,
   type CheckInAnswers,
+  type CheckInSyncRecord,
   type ScoreChangeKind,
   type ScoreSnapshotRecord,
   type SqlDatabase,
@@ -465,6 +467,89 @@ describe('Health turned off or disconnected', () => {
     expect(offered).toEqual([])
     expect(screen.getByTestId('home.score.state.building')).toBeOnTheScreen()
     expect(screen.queryByText(String(before.score))).toBeNull()
+  })
+})
+
+describe('sleep times the person cleared', () => {
+  const night = (day: string) => ({ sleepStart: new Date(`${addDays(day, -1)}T23:00:00`).toISOString(), sleepEnd: new Date(`${day}T06:30:00`).toISOString() })
+  const noTimes = { sleepStart: null, sleepEnd: null }
+  const saveNight = (days: readonly string[], times: Partial<CheckInAnswers> | ((day: string) => Partial<CheckInAnswers>)) => async (database: SqlDatabase) => {
+    for (const day of days) await createCheckInRepository(database).saveAnswers(day, typeof times === 'function' ? times(day) : times, options)
+  }
+  // What the pull brings after the other phone changed the night.
+  const pullNight = async (day: string, change: Partial<CheckInSyncRecord>) => {
+    const checkIns = createCheckInRepository(db)
+    const { id } = (await checkIns.loadDay(day))!
+    const record = (await checkIns.getSyncRecords([id])).get(id)!
+    await checkIns.putSyncRecords([{ ...record, deviceId: 'phone-b', ...change }])
+  }
+  // The fewest nights for Sleep.
+  const fourNightsTo = (day: string) => [-3, -2, -1, 0].map((back) => addDays(day, back))
+
+  it("today's: the number is gone, and so is today's row, without Health", async () => {
+    // Without the alcohol answer and any drinks: 5 areas and Sleep.
+    await setUp({ answers: { ...six, alcohol: null }, seed: saveNight(fourNightsTo(today), night) })
+    await db.run('UPDATE checkins SET drinks = NULL')
+    await start()
+    expect(await areasOf(today)).toContain('sleep')
+    expect((await rowOf(today)).measuredCount).toBe(6)
+    await act(async () => latest!.answer(today, { ...noTimes, rested: null }))
+    await settle()
+    expect(latest!.score.status === 'ready' && latest!.score.result.score).toBeNull()
+    expect(await daysWithRow()).toEqual([])
+    await start()
+    expect(await daysWithRow()).toEqual([])
+  })
+
+  it("yesterday's, on the other phone: yesterday loses Sleep and nothing else", async () => {
+    await setUp({ seed: saveNight(fourNightsTo(yesterday), night) })
+    await start({ day: yesterday })
+    const before = (await rowOf(yesterday)).pillarFractions
+    expect(before.sleep).toEqual(expect.any(Number))
+    await pullNight(yesterday, { ...noTimes, sleepCleared: true })
+    await start()
+    const { sleep: _cleared, ...others } = before
+    expect((await rowOf(yesterday)).pillarFractions).toEqual(others)
+  })
+
+  // Sleep came from Health, which is disconnected now.
+  const disconnectAfterYesterday = async (seed?: (database: SqlDatabase) => Promise<void>) => {
+    await setUp({ answers: withHealth, seed })
+    await start({ day: yesterday })
+    await changeAnswers({ healthConnection: null })
+    return (await rowOf(yesterday)).pillarFractions.sleep
+  }
+
+  it('Health turned off and one of the 7 nights cleared: Sleep goes; a night before them changes nothing', async () => {
+    const first = addDays(yesterday, -6)
+    const eighth = addDays(yesterday, -7)
+    const sleep = await disconnectAfterYesterday(saveNight([first, eighth], night))
+    await saveNight([eighth], noTimes)(db)
+    await start()
+    expect((await rowOf(yesterday)).pillarFractions.sleep).toBe(sleep)
+    await saveNight([first], noTimes)(db)
+    await start()
+    expect(await areasOf(yesterday)).not.toContain('sleep')
+  })
+
+  it('a night that never had times, here or on the other phone: Sleep stays', async () => {
+    const sleep = await disconnectAfterYesterday()
+    expect(sleep).toEqual(expect.any(Number))
+    await saveNight([addDays(yesterday, -1)], noTimes)(db)
+    await pullNight(yesterday, { ...noTimes, mood: 5 })
+    await start()
+    expect((await rowOf(yesterday)).pillarFractions.sleep).toBe(sleep)
+  })
+
+  it('cleared and then confirmed again, here or on the other phone: Sleep stays', async () => {
+    const dayBefore = addDays(yesterday, -1)
+    const sleep = await disconnectAfterYesterday(saveNight([dayBefore, yesterday], night))
+    await saveNight([dayBefore], noTimes)(db)
+    await saveNight([dayBefore], night)(db)
+    await pullNight(yesterday, { ...noTimes, sleepCleared: true })
+    await pullNight(yesterday, night(yesterday))
+    await start()
+    expect((await rowOf(yesterday)).pillarFractions.sleep).toBe(sleep)
   })
 })
 

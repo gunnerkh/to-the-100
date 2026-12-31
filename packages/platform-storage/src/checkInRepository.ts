@@ -156,6 +156,7 @@ const toRecord = (row: CheckInRow): CheckInRecord => ({
   sleepEnd: row.sleep_end,
   doneAt: row.done_at,
   updatedAt: row.updated_at,
+  ...(row.sleep_cleared === 1 ? { sleepCleared: true } : {}),
 })
 
 const longestNightMs = 25 * 3_600_000
