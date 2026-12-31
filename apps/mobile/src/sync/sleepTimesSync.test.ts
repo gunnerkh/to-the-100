@@ -281,6 +281,28 @@ describe('an answer saved during the push of sleep times', () => {
     expect(account.onServer()).toMatchObject(inAccount(otherNight))
     expect(await phone.hasLine()).toBe(false)
   })
+
+  // The moved answer leaves the times out, because this phone has none of its own to send. Filled in from the account, they
+  // would count as changed here and go again with the next answer.
+  it.each(['no night yet', 'a night'] as const)('an answer moved onto the check-in of another phone, with %s: a night confirmed there later stays', async (start) => {
+    const account = createAccount()
+    const phoneA = await openPhone(account)
+    const phoneB = await openPhone(account)
+    await phoneA.save(start === 'a night' ? { mood: 4, ...night } : { mood: 4 })
+    await phoneA.sync.syncNow()
+
+    await phoneB.save({ mood: 2 })
+    account.setDuringPush(() => phoneB.save({ mood: 3 }))
+    await phoneB.sync.syncNow()
+    expect(await phoneB.sync.outbox.size()).toBe(1)
+
+    await phoneA.save(otherNight)
+    await phoneA.sync.syncNow()
+    expect(account.onServer()).toMatchObject(inAccount(otherNight))
+    await phoneB.save({ rested: 4 })
+    await phoneB.sync.syncNow()
+    expect(account.onServer()).toMatchObject({ mood: 3, rested: 4, ...inAccount(otherNight) })
+  })
 })
 
 /** Starts `save` right after the phone runs a statement that `matches`, as a tap at that moment would. Once. */
