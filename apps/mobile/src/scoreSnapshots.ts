@@ -149,6 +149,11 @@ export type KeptAreaReason =
    * Activity from before the answer or that rule. Yesterday too: the comparison then says that Activity is not counted now.
    */
   | 'stepsNotCounted'
+  /**
+   * The tobacco answer was given after that day. The same answer again only moves its date, which `answerChanged` doesn't see:
+   * without this a day on which the earlier one was too old to count would get Smoke-free back (RF-285).
+   */
+  | 'tobaccoAnsweredLater'
 
 const newestUpTo = (day: string, days: readonly string[]): string =>
   days.reduce((newest, other) => (other <= day && other > newest ? other : newest), '')
@@ -236,6 +241,8 @@ export const areasPastDayKeeps = (
   for (const area of areasKeptOn(day, answerChanges)) keep(area, 'answerChanged')
   for (const area of areasWithoutHealth(day, sources, result)) keep(area, 'healthTypeEmpty')
   if (!countsSteps(sources.answers.profile.wheelchair)) keep('activity', 'stepsNotCounted')
+  const tobaccoAnsweredOn = sources.tobaccoRow?.answeredOn ?? null
+  if (tobaccoAnsweredOn !== null && tobaccoAnsweredOn > day) keep('smokeFree', 'tobaccoAnsweredLater')
   const isYesterday = today !== undefined && day === addDays(today, -1)
   if (row && !isYesterday && row.pillarFractions.food === undefined && isFoodCarriedOn(day, sources.records)) keep('food', 'foodNotCarriedThen')
   const { weekly, readings } = sources
