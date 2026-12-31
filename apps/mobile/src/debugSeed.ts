@@ -70,8 +70,8 @@ export type SeedScenario = {
  *   "See why" when `change` is negative);
  * - `oldConfig`: a row from another scoring config, 30 points away from today. Home recalculates the day in memory
  *   (scoring spec 10), so the old number never shows; with the same check-ins every day that is "Same as last week";
- * - `none`: no row for the review day. Its own data has fewer than 6 areas, so the app's backfill writes none either and
- *   Home shows the waiting line (row 4b). A row with today's score is written on the onboarding day instead: Home's
+ * - `none`: no row for the review day. Its own data has fewer than 6 areas, and the app never writes one
+ *   for a past day, so Home shows the waiting line (row 4b). A row with today's score is written on the onboarding day instead: Home's
  *   baseline counts from the earliest row (RF-113 item 9), and with no earlier row today would be baseline day 1;
  * - `areas`: today's areas, with these pillars at these fractions on the review day. The row's score is what
  *   core-scoring's `combinePillars` gives for them (never a hand-set total), so Why your score moved (part 4) has real
@@ -196,7 +196,7 @@ export const seedScenarios = {
   },
   // Home trend, row 4b: "First comparison after your review on <day>". The `sixAreas` check-ins (sleep on the last 4
   // mornings, food on the last 3 days), so today has 6 areas and the review day, 2 to 6 days back, at most 4 (no
-  // number, so no row, and the backfill writes none either). Only on a fresh install: the seed adds data and never
+  // number, so no row). Only on a fresh install: the seed adds data and never
   // removes any, so after another trend scenario the review day keeps that one's row and check-ins, and the seed stops
   // with its error instead (`checkWaitingReviewDay`).
   trendWaiting: {
@@ -325,7 +325,7 @@ export const seedReviewDayFor = (name: SeedScenarioName, today: string): ReviewD
 
 /**
  * The row a Home trend scenario writes for the last review day before `today` (`seedReviewDayFor`: on the review day
- * itself, the one a week back), for `none` the onboarding day's row, or null (not a trend scenario). Today's score is worked out like the app's backfill of today (`scoreForDay`), from the stored check-ins
+ * itself, the one a week back), for `none` the onboarding day's row, or null (not a trend scenario). Today's score is worked out like a past day's (`scoreForDay`), from the stored check-ins
  * and the seeded onboarding answers, so the change Home shows is known. Throws when today has no number or the row's
  * score would leave 0 to 100: the seed then shows its error instead of a wrong state.
  */
@@ -358,8 +358,7 @@ export const seedWaitingReviewDayFor = (name: SeedScenarioName, today: string): 
 
 /**
  * The waiting line (row 4b) needs the review day without a score row and without a number from the stored check-ins
- * (else the app's backfill writes a row for it). The seed only adds data and the app has no way to remove a day's row
- * or check-ins, so on an install where an earlier seed left either (the 20 Dec Sunday report: after `trendDownAreas`,
+ * (else the install isn't fresh, and today's score isn't the one this scenario gives). The seed only adds data, so on an install where an earlier seed left either (the 20 Dec Sunday report: after `trendDownAreas`,
  * its row and 37 days of check-ins, Home said "6 lower than last week") this throws and the seed shows its error, never
  * a trend line. `hasRow`: the review day has a live row; `sources`: Home's sources with the check-ins of the review
  * day's 30 days.

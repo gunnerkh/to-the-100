@@ -50,7 +50,7 @@ export type WeeklyReviewContextValue = {
   retry: () => void
 }
 
-export const emptySnapshot: WeeklyReviewSnapshot = { weeks: [], periodic: [], healthWeights: [], replacedHealthWeightDays: [], deletedHealthWeightDays: [], focus: [], state: emptyLocalState, typicalDay: null }
+export const emptySnapshot: WeeklyReviewSnapshot = { weeks: [], periodic: [], healthWeights: [], replacedHealthWeightDays: [], deletedHealthWeightDays: [], scoreChanges: [], focus: [], state: emptyLocalState, typicalDay: null }
 
 // Null outside WeeklyReviewProvider, so the check-in works (and scores without weekly answers) on its own in tests.
 export const WeeklyReviewContext = createContext<WeeklyReviewContextValue | null>(null)

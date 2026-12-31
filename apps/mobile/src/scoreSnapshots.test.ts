@@ -1,15 +1,14 @@
 import { checkInDayFor, currentScoringConfig, type StoredHealthReading } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import {
-  clearHealthEmptyLoads,
   createScoreSnapshotRepository,
   createSyncOutboxRepository,
-  readHealthEmptyLoads,
-  recordHealthEmptyLoad,
   type CheckInRecord,
   type PeriodicAnswerRecord,
+  type ScoreChange,
   type SqlDatabase,
   type WeeklyAnswersRecord,
+  unreadableChangesDay,
 } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { calculateCheckInScore, checkInHistoryFor } from './checkInScore'
@@ -18,19 +17,16 @@ import { emptyAnswers, emptyProfile, emptyTobacco, type OnboardingAnswers } from
 import {
   areasPastDayKeeps,
   checkInDayEnd,
-  createHealthEmptyLoadCount,
   createScoreSnapshotStore,
   daysAfterNewReadings,
   daysAfterWeeklyChanges,
-  daysToBackfill,
-  deletedMeasuresBetween,
-  isHealthMissing,
-  isHealthWaitOver,
+  daysToFollow,
   pastDaysFloorFor,
   pastDaysToRewrite,
   scoreForDay,
   toScoreSnapshotInput,
   weeklyAnswerSaves,
+  withDeletedMeasures,
   writePastScoreSnapshots,
   type DayScoringSources,
 } from './scoreSnapshots'
@@ -38,7 +34,7 @@ import { openTestDatabase } from './sync/testDatabase'
 import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
 
 // RF-23 PR C (docs/architecture/rf-23-score-snapshots-plan.md section 3, Hirao's Q3): the day's score the writer
-// stores, the backfill window and the writes over the real phone table.
+// stores, the days that are scored again and the writes over the real phone table.
 
 const today = '2026-12-16'
 // What useCheckInState scores with in the afternoon of `today`.
@@ -51,7 +47,7 @@ const answers: OnboardingAnswers = {
   tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], smokeAtHome: false },
 }
 
-// 37 days of check-ins (the backfill reads 30 days before its oldest day). Today's answers differ from the others, so a
+// 37 days of check-ins (a past day needs the 30 days before it). Today's answers differ from the others, so a
 // cut-off a day early changes the score.
 const records: CheckInRecord[] = Array.from({ length: 37 }, (_, index) => {
   const day = addDays(today, index - 36)
@@ -140,7 +136,7 @@ const liveScore = ({ now = liveNow, history = checkInHistoryFor(today) }: { now?
     },
   )
 
-describe('the Q3 gate: a backfill of today equals the live score', () => {
+describe('the Q3 gate: today scored as a past day equals the live score', () => {
   it('scores today at its end, from data cut off at today, exactly as the live score does', () => {
     const live = liveScore()
     // The fixture has a number, so the comparison is about a stored row, not two nulls.
@@ -157,7 +153,7 @@ describe('the Q3 gate: a backfill of today equals the live score', () => {
   })
 })
 
-describe('a backfilled past day', () => {
+describe('a past day scored again', () => {
   const day = addDays(today, -2)
 
   it('ignores everything after the day: later check-ins, steps, nights and periodic answers', () => {
@@ -277,32 +273,21 @@ describe('toScoreSnapshotInput', () => {
   })
 })
 
-describe('daysToBackfill', () => {
+describe('pastDaysToRewrite', () => {
   const bounds = { today, onboardingDay: null, floorDay: null }
-  const none = new Set<string>()
+  const lastDays = [-8, -7, -6, -5, -4, -3, -2, -1, 0].map((back) => addDays(today, back))
 
-  it('fills the 7 days before today when there is no row, never today', () => {
-    expect(daysToBackfill(none, bounds)).toEqual([-7, -6, -5, -4, -3, -2, -1].map((back) => addDays(today, back)))
+  it('keeps the 7 days before today, each once, never today', () => {
+    expect(pastDaysToRewrite([...lastDays, addDays(today, -1)], bounds)).toEqual(lastDays.slice(1, 8))
   })
 
-  it('fills every day of the 7 with no live row, gaps before a stored day included (a failed backfill is not lost)', () => {
-    const stored = new Set([addDays(today, -6), addDays(today, -3), addDays(today, -1)])
-    expect(daysToBackfill(stored, bounds)).toEqual([-7, -5, -4, -2].map((back) => addDays(today, back)))
-    expect(daysToBackfill(new Set([-7, -6, -5, -4, -3, -2, -1].map((back) => addDays(today, back))), bounds)).toEqual([])
+  it('never a day before onboarding', () => {
+    expect(pastDaysToRewrite(lastDays, { ...bounds, onboardingDay: addDays(today, -2) })).toEqual([addDays(today, -2), addDays(today, -1)])
   })
 
-  it('never fills a day before onboarding', () => {
-    expect(daysToBackfill(none, { ...bounds, onboardingDay: addDays(today, -2) })).toEqual([addDays(today, -2), addDays(today, -1)])
-  })
-
-  it("never fills a day on or before the Health import floor's day (an erased day is not rescored)", () => {
-    expect(daysToBackfill(none, { ...bounds, floorDay: addDays(today, -3) })).toEqual([addDays(today, -2), addDays(today, -1)])
-    expect(daysToBackfill(none, { ...bounds, floorDay: today })).toEqual([])
-  })
-
-  it('keeps answered past days inside the same window and after the floor', () => {
-    expect(pastDaysToRewrite([addDays(today, -1), addDays(today, -1), today, addDays(today, -8)], bounds)).toEqual([addDays(today, -1)])
-    expect(pastDaysToRewrite([addDays(today, -2), addDays(today, -1)], { ...bounds, floorDay: addDays(today, -2) })).toEqual([addDays(today, -1)])
+  it("never a day on or before the Health import floor's day (an erased day is not rescored)", () => {
+    expect(pastDaysToRewrite(lastDays, { ...bounds, floorDay: addDays(today, -3) })).toEqual([addDays(today, -2), addDays(today, -1)])
+    expect(pastDaysToRewrite(lastDays, { ...bounds, floorDay: today })).toEqual([])
   })
 })
 
@@ -336,72 +321,6 @@ describe('daysAfterWeeklyChanges (RF-113 1)', () => {
   })
 })
 
-describe('isHealthMissing (RF-113 3)', () => {
-  const empty = { ...health, days: healthDays.map((date) => ({ date, steps: null })), nights: [] } as unknown as HealthCoverageReport
-  it('only when Health is connected and the read failed or returned no steps and no sleep', () => {
-    expect(isHealthMissing(true, null)).toBe(true)
-    expect(isHealthMissing(true, empty)).toBe(true)
-    expect(isHealthMissing(true, health)).toBe(false)
-    expect(isHealthMissing(true, { ...empty, nights: health.nights })).toBe(false)
-    expect(isHealthMissing(false, null)).toBe(false)
-  })
-})
-
-describe('isHealthWaitOver (RF-113 12)', () => {
-  it('is over after 3 empty loads once they span 2 different days', () => {
-    expect(isHealthWaitOver(null)).toBe(false)
-    expect(isHealthWaitOver({ loads: 2, firstDay: '2026-12-20', lastDay: '2026-12-21' })).toBe(false)
-    expect(isHealthWaitOver({ loads: 3, firstDay: '2026-12-21', lastDay: '2026-12-21' })).toBe(false)
-    expect(isHealthWaitOver({ loads: 3, firstDay: '2026-12-20', lastDay: '2026-12-21' })).toBe(true)
-    expect(isHealthWaitOver({ loads: 9, firstDay: '2026-12-20', lastDay: '2026-12-21' })).toBe(true)
-  })
-
-  it('a store without a phone count keeps one in memory: 3 loads over 2 days, and a clear starts again', async () => {
-    const store = createScoreSnapshotStore(createScoreSnapshotRepository(await openTestDatabase()), { now: () => new Date(), newId: () => 'id' })
-    expect(await store.noteHealthEmptyLoad('2026-12-20')).toBe(false)
-    expect(await store.noteHealthEmptyLoad('2026-12-20')).toBe(false)
-    expect(await store.noteHealthEmptyLoad('2026-12-21')).toBe(true)
-    await store.clearHealthEmptyLoads()
-    expect(await store.noteHealthEmptyLoad('2026-12-21')).toBe(false)
-  })
-
-  it('a clear that failed after Health data is tried again first, so the next empty load counts from 1 (#466 note 3)', async () => {
-    const db = await openTestDatabase()
-    let clearFailures = 0
-    // One count for the app, shared by the store each load opens (#466).
-    const count = createHealthEmptyLoadCount({
-      record: (day) => recordHealthEmptyLoad(db, day),
-      clear: async () => {
-        if (clearFailures > 0) {
-          clearFailures -= 1
-          throw new Error('disk full')
-        }
-        await clearHealthEmptyLoads(db)
-      },
-    })
-    const repository = createScoreSnapshotRepository(db)
-    const store = () => createScoreSnapshotStore(repository, { now: () => new Date(), newId: () => 'id', healthEmptyLoads: count })
-    expect(await store().noteHealthEmptyLoad('2026-12-20')).toBe(false)
-    expect(await store().noteHealthEmptyLoad('2026-12-20')).toBe(false)
-    // A load with Health data, whose clear fails: the old count (2 loads) is still stored.
-    clearFailures = 1
-    await expect(store().clearHealthEmptyLoads()).rejects.toThrow('disk full')
-    expect(await readHealthEmptyLoads(db)).toEqual({ loads: 2, firstDay: '2026-12-20', lastDay: '2026-12-20' })
-    // The next empty load, on another day, is the first of a new count: the wait goes on.
-    expect(await store().noteHealthEmptyLoad('2026-12-21')).toBe(false)
-    expect(await readHealthEmptyLoads(db)).toEqual({ loads: 1, firstDay: '2026-12-21', lastDay: '2026-12-21' })
-
-    // When the retried clear fails too, nothing is counted and the error reaches the writer (which keeps waiting).
-    await store().noteHealthEmptyLoad('2026-12-21')
-    clearFailures = 2
-    await expect(store().clearHealthEmptyLoads()).rejects.toThrow('disk full')
-    await expect(store().noteHealthEmptyLoad('2026-12-22')).rejects.toThrow('disk full')
-    expect(await readHealthEmptyLoads(db)).toEqual({ loads: 2, firstDay: '2026-12-21', lastDay: '2026-12-21' })
-    expect(await store().noteHealthEmptyLoad('2026-12-22')).toBe(false)
-    expect(await readHealthEmptyLoads(db)).toEqual({ loads: 1, firstDay: '2026-12-22', lastDay: '2026-12-22' })
-  })
-})
-
 describe('the store holds past days until the first full pull (RF-113 2)', () => {
   it('cannot write past days before it, whatever the floor; the floor applies after it', async () => {
     const repository = createScoreSnapshotRepository(await openTestDatabase())
@@ -424,8 +343,10 @@ describe('the store holds past days until the first full pull (RF-113 2)', () =>
 describe('the areas a past day keeps (RF-219, RF-234)', () => {
   const day = '2026-12-15'
   const noSetupWeight = { ...sources, answers: { ...answers, profile: { ...answers.profile, weightKg: null } } }
+  const keptFor = (on: string, from: DayScoringSources, changes: Parameters<typeof areasPastDayKeeps>[2] = {}) =>
+    Object.fromEntries(areasPastDayKeeps(on, from, changes, scoreForDay(on, from)))
   const kept = (data: Partial<WeeklyScoringData>, { changes = {}, from = noSetupWeight, on = day }: { changes?: Parameters<typeof areasPastDayKeeps>[2]; from?: DayScoringSources; on?: string } = {}) =>
-    Object.fromEntries(areasPastDayKeeps(on, { ...from, weekly: { weeks: [], periodic: [], ...data } }, changes))
+    keptFor(on, { ...from, weekly: { weeks: [], periodic: [], ...data } }, changes)
   const replacedOn12 = { healthWeights: [{ day: today, kg: 70 }], replacedHealthWeightDays: ['2026-12-12'] }
 
   it.each<[string, Partial<WeeklyScoringData>, object]>([
@@ -458,19 +379,48 @@ describe('the areas a past day keeps (RF-219, RF-234)', () => {
   })
 
   it('without the weekly data only the changed answers count', () => {
-    expect(Object.fromEntries(areasPastDayKeeps(day, { ...sources, weekly: null }, { alcohol: today }))).toEqual({ alcohol: ['answerChanged'] })
+    expect(keptFor(day, { ...sources, weekly: null }, { alcohol: today })).toEqual({ alcohol: ['answerChanged'] })
   })
 
-  it('finds deleted weights and waists; a corrected or newly saved one is not deleted', () => {
-    const before = { weeks: [], periodic: [periodic('weight', '2026-12-10', 70), periodic('waist', '2026-12-11', 80), periodic('who5', '2026-12-01', 8)] }
-    const after = { weeks: [], periodic: [{ ...periodic('weight', '2026-12-10', 71), id: 'other' }], deletedHealthWeightDays: ['2026-12-14'] }
-    expect(deletedMeasuresBetween(before, after)).toEqual({ weightDays: ['2026-12-14'], waistDays: ['2026-12-11'] })
-    expect(deletedMeasuresBetween(after, after)).toEqual({ weightDays: [], waistDays: [] })
+  it.each<[string, HealthCoverageReport | null, object]>([
+    ['Health returned nothing, or the read failed', null, { activity: ['healthTypeEmpty'], sleep: ['healthTypeEmpty'] }],
+    ['no steps at all', { ...health, days: health.days.map((entry) => ({ ...entry, steps: null })) }, { activity: ['healthTypeEmpty'] }],
+    ['no nights at all', { ...health, nights: [] }, { sleep: ['healthTypeEmpty'] }],
+    ['both came', health, {}],
+  ])('%s: the area measured with it stays (RF-223)', (_name, report, expected) => {
+    expect(keptFor(day, { ...sources, weekly: null, health: report })).toEqual(expected)
+  })
+})
+
+describe('the changes past days still follow (RF-223)', () => {
+  const change = (kind: ScoreChange['kind'], day: string): ScoreChange => ({ kind, day, token: `${kind}-${day}` })
+  const unreadable = change('weightDeleted', unreadableChangesDay)
+  const data: WeeklyScoringData = { weeks: [], periodic: [] }
+
+  it('a deleted weight or waist on its day; a reading is neither', () => {
+    const changes = [change('weightDeleted', '2026-12-14'), change('waistDeleted', '2026-12-11'), change('readingDeleted', '2026-12-13')]
+    expect(withDeletedMeasures(data, changes, '2026-12-15', true)?.justDeleted).toEqual({ weightDays: ['2026-12-14'], waistDays: ['2026-12-11'] })
+    expect(withDeletedMeasures(null, changes, '2026-12-15', true)).toBeNull()
   })
 
-  it('a weight deleted in our app marks the days it counted on', () => {
-    const saves = (deletedHealthWeightDays: string[]) => weeklyAnswerSaves({ weeks: [], periodic: [], deletedHealthWeightDays })
-    expect(daysAfterWeeklyChanges(saves([]), saves(['2026-12-14']), today)).toEqual(['2026-12-14', '2026-12-15'])
+  it("a list that can't be read: the day's own weight counts as deleted on this phone's row only", () => {
+    expect(withDeletedMeasures(data, [unreadable], '2026-12-15', true)?.justDeleted).toEqual({ weightDays: ['2026-12-15'], waistDays: [] })
+    expect(withDeletedMeasures(data, [unreadable], '2026-12-15', false)?.justDeleted).toEqual({ weightDays: [], waistDays: [] })
+  })
+
+  it("marks the days with a row from the change to yesterday, at most 7 back; of an unreadable list only this phone's", async () => {
+    const repository = createScoreSnapshotRepository(await openTestDatabase())
+    const store = createScoreSnapshotStore(repository, { now: () => liveNow, newId: () => 'id', deviceId: 'phone-a' })
+    const row = { score: 70, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { mood: 0.5 } }
+    await repository.putSyncRecords(
+      ([['2026-12-08', 'phone-a'], ['2026-12-10', 'phone-a'], ['2026-12-14', 'phone-b'], ['2026-12-15', 'phone-a'], [today, 'phone-a']] as const).map(([day, deviceId]) => ({
+        id: day, day, deviceId, updatedAt: 't', deleted: false, ...row,
+      })),
+    )
+    expect(await daysToFollow(store, [change('weightDeleted', '2026-12-13')], today)).toEqual(['2026-12-14', '2026-12-15'])
+    expect(await daysToFollow(store, [change('weightDeleted', '2026-11-01')], today)).toEqual(['2026-12-10', '2026-12-14', '2026-12-15'])
+    expect(await daysToFollow(store, [unreadable], today)).toEqual(['2026-12-10', '2026-12-15'])
+    expect(await daysToFollow(store, [], today)).toEqual([])
   })
 })
 
@@ -485,7 +435,12 @@ describe('writing past days to the phone table', () => {
     const store = createScoreSnapshotStore(repository, { now: () => new Date(at), newId: () => `s-${(ids += 1)}`, deviceId: 'phone-a', onSaved })
     const loadRecords = jest.fn(async (keys: readonly string[]) => records.filter((record) => keys.includes(record.day)))
     const write = (days: string[]) => writePastScoreSnapshots(store, days, { loadRecords, sources, answerChanges: {} })
-    return { repository, store, onSaved, loadRecords, write }
+    // The app was opened on these days, so they have a row; its number is none their data gives.
+    const seedRows = async (days: string[]) => {
+      const row = { score: 40, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { mood: 0.1 } }
+      await repository.putSyncRecords(days.map((day) => ({ id: `row-${day}`, day, deviceId: 'phone-a', updatedAt: at, deleted: false, ...row })))
+    }
+    return { repository, store, onSaved, loadRecords, write, seedRows }
   }
   const outboxEntries = async () => (await createSyncOutboxRepository(db).peek(100)).filter((entry) => entry.table === 'score_snapshots')
 
@@ -494,8 +449,9 @@ describe('writing past days to the phone table', () => {
   })
 
   it("stores each day's score from that day's data, and queues nothing when written again (idempotent)", async () => {
-    const { repository, onSaved, loadRecords, write } = await setUp()
+    const { repository, onSaved, loadRecords, write, seedRows } = await setUp()
     const days = [addDays(today, -2), addDays(today, -1)]
+    await seedRows(days)
     expect(await write(days)).toEqual(days)
     // One read covering 30 days before the oldest day.
     expect(loadRecords).toHaveBeenCalledTimes(1)
@@ -530,20 +486,15 @@ describe('writing past days to the phone table', () => {
     expect(await repository.listScoreSnapshots(day, day)).toMatchObject([{ id: 'mine', score: scoreForDay(day, sources).score }])
   })
 
-  it('backfills a day whose row is a tombstone with a new live row, and leaves the tombstone', async () => {
-    const { repository, store, write } = await setUp()
+  it('a day without a row, or with a removed one, stays empty (RF-223)', async () => {
+    const { repository, onSaved, write } = await setUp()
     const gone = addDays(today, -1)
     await repository.putSyncRecords([
       { id: 'tomb', updatedAt: at, deleted: true, deviceId: 'phone-b', day: gone, score: null, measuredCount: null, configVersion: null, pillarFractions: {} },
     ])
-    const stored = await store.storedDays(addDays(today, -7), addDays(today, -1))
-    expect(stored.has(gone)).toBe(false)
-    expect(daysToBackfill(stored, { today, onboardingDay: null, floorDay: null })).toContain(gone)
-    await write([gone])
-    expect(await db.getAll('SELECT id, deleted FROM score_snapshots ORDER BY deleted')).toEqual([
-      { id: 's-1', deleted: 0 },
-      { id: 'tomb', deleted: 1 },
-    ])
+    expect(await write([addDays(today, -2), gone])).toEqual([])
+    expect(await db.getAll('SELECT id, deleted FROM score_snapshots')).toEqual([{ id: 'tomb', deleted: 1 }])
+    expect(onSaved).not.toHaveBeenCalled()
   })
 
   it("updates another phone's row for the same day (rekeyed onto one row) instead of adding a second", async () => {

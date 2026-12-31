@@ -283,7 +283,7 @@ score with the daily score row of the last review day (RF-23). The clock is **no
 day once, when it loads); the scenario picks the review day from today's real weekday so the last one is 2 to 6 days
 back, never today (Home would offer the review) or yesterday (the app rescores yesterday on every load, which would
 replace the seeded row): Monday gives Saturday, Tuesday to Friday give Sunday, Saturday and Sunday give Monday. It
-works out today's score the way the app's backfill does (`scoreForDay`, from the stored check-ins and the seeded
+works out today's score the way the app scores a past day (`scoreForDay`, from the stored check-ins and the seeded
 answers), with the live sources Home scores from (the check-in's `scoringSources()`: the quit plan, the tobacco row,
 the weekly answers and the Health report), then writes the review day's row through the app's snapshot store (not
 SQL). So Health data or weekly answers already on the device count on both sides, and the exact "3 higher" holds; a

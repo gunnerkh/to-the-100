@@ -99,7 +99,7 @@ const laterOf = (first: string | null, second: string | null): string | null =>
  * Baseline day 1 (RF-113 14, Hirao's #460 review). The day the baseline restarts: the onboarding day, or after "Delete my
  * health information" the first day the writer may store again (the day after the floor's day), whichever is later. A
  * stored row from before it wins (a pulled row from before onboarding, or today's row on the erase day). Rows that are
- * missing (a reinstall or a second phone before its first pull, a held backfill) never move the start later, so this
+ * missing (a reinstall or a second phone before its first pull, a day the app wasn't opened) never move the start later, so this
  * needs no network and no read again after the pull. The cost: a score that first shows a number days after onboarding
  * counts from the onboarding day, not from that day.
  */

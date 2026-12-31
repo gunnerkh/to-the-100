@@ -1,6 +1,6 @@
 import { calculateScore, checkInDayFor, currentScoringConfig, previousScoringConfigOf, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
-import { isHealthErasedError, type CheckInAnswers, type CheckInRecord } from '@tothe100/platform-storage'
+import { isHealthErasedError, type CheckInAnswers, type CheckInRecord, type ScoreChange } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersChange, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
@@ -12,7 +12,7 @@ import { writeOnboardingCheckIn } from '../onboardingCheckIn'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { setupDayFor } from '../setupAnswers'
 import { isScoringUpdated, type ScoreUnder } from '../scoringUpdate'
-import { weeklyScoringSources, type DeletedMeasures, type WeeklyScoringData } from '../weeklyReviewScore'
+import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useLogNotSaved, type LogNotSavedState } from './useLogNotSaved'
 import { useExternalReload } from './useExternalReload'
 import { useHealthOnReturn } from './useHealthOnReturn'
@@ -27,16 +27,13 @@ import type { ScoringQuitPlan } from '../quitPlan'
 import type { ReadingsForScore } from '../savedReadings'
 import { logStorageFailure } from '../storageFailureLog'
 import {
-  backfillDayCount,
   daysAfterNewReadings,
   daysAfterWeeklyChanges,
-  daysToBackfill,
-  deletedMeasuresBetween,
-  isHealthMissing,
-  pastDaysFrom,
+  daysToFollow,
   pastDaysToRewrite,
   scoreAgainForDay,
   weeklyAnswerSaves,
+  withDeletedMeasures,
   writePastScoreSnapshots,
   type DayScoringSources,
   type WeeklyAnswerSaves,
@@ -182,7 +179,6 @@ const changesAnything = (answers: CheckInAnswers, patch: AnswersPatch): boolean 
 
 const noRecords: CheckInRecord[] = []
 
-const nothingDeleted: DeletedMeasures = { weightDays: [], waistDays: [] }
 
 // Loads the last 30 days of check-ins once onboarding is finished, saves every tap and keeps today's score current.
 export const useCheckInState = (
@@ -295,7 +291,7 @@ export const useCheckInState = (
   // The time that load used. Until the new day's records are in, the score keeps it, so the old records are never
   // scored as if they were the new day's (Hirao's review of MF-18, 5).
   const [loadedAt, setLoadedAt] = useState<Date | null>(null)
-  // Counts successful loads: the score writer backfills once per load (a reload after an erase included).
+  // Counts successful loads: the score writer scores yesterday again once per load (a reload after an erase included).
   const [loadCount, setLoadCount] = useState(0)
 
   // The erase count of the onboarding answers whose screen 8 answers were refused (RF-134), until they are read again.
@@ -413,19 +409,14 @@ export const useCheckInState = (
     }
   }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setStored, storeRef, localWrites, today, update])
 
-  // The latest weight from the health app (RF-234). What it saves comes back with the weekly review's data. One reading at
-  // a time. `goneWeightDays`: days whose weight was gone from the health app, until that data is here without it.
+  // The latest weight from the health app (RF-234). What it saves comes back with the weekly review's data, also that a
+  // weight is gone. One reading at a time.
   const weightQueue = useRef<Promise<void>>(Promise.resolve())
-  const goneWeightDays = useRef<readonly string[]>([])
-  const [goneWeightTick, setGoneWeightTick] = useState(0)
   const readWeight = useCallback(
     (arePastDaysSaved: boolean): Promise<void> => {
       weightQueue.current = weightQueue.current
         .then(async () => {
-          const settled = await services.readLatestWeight?.({ arePastDaysSaved })
-          if (!settled || settled.goneDays.length === 0) return
-          goneWeightDays.current = [...goneWeightDays.current, ...settled.goneDays]
-          setGoneWeightTick((tick) => tick + 1)
+          await services.readLatestWeight?.({ arePastDaysSaved })
         })
         .catch((error: unknown) => logStorageFailure('checkIn', error))
       return weightQueue.current
@@ -584,48 +575,39 @@ export const useCheckInState = (
   }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
   const score = scored.state
 
-  // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). After each recalculation:
-  // 1. Past days, once the weekly answers are in (past rows are final): once per load the days of the last 7 with no
-  //    live row and yesterday (late Health for it), and every past day answered since the last write. Never on or
-  //    before the Health import floor's day, never before onboarding, never a row from an older config. Weekly review
-  //    answers that changed (a review filed late for a finished week) make the days that count them answered days
-  //    (RF-113 1). Past days wait for this phone's first full pull when signed in (RF-113 2) and while Health is
-  //    connected but returned nothing (RF-113 3): no past row is stored without the steps and sleep it should have.
-  //    That Health wait ends after 3 loads over at least 2 days with Health still empty, counted on the phone so a
-  //    restart keeps it, and starts again when Health returns data (RF-113 12); the other waits still apply.
-  // 2. Then today's row from the score above, in its own step, so it is saved even when step 1 failed (the repository
-  //    writes and queues nothing when it is unchanged or has no number).
-  // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written, and a
-  // missed day has no row, so a later load still finds it. Writes run in order on their own queue; a failure is logged
-  // and never shown, because the check-in answers themselves were saved.
-  // 3. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
-  // 4. Then the weight is read a second time in this load, once: the past days are saved, so only the newest one stays.
-  // A past day that has a row keeps the areas of `areasPastDayKeeps`.
+  // RF-23 PR C and RF-223, the score writer (the rules: scoreSnapshots.ts). After each recalculation:
+  // 1. Past days that have a row, once the weekly answers are in: yesterday once per load (late Health for it), every past
+  //    day answered since the last write, the days that count a changed weekly answer (RF-113 1) or a late reading, and the
+  //    days of the stored list of deleted weights and waists. They wait for this phone's first full pull when signed in
+  //    (RF-113 2) and for the Health import floor.
+  // 2. Then today's row from the score above, in its own step, so it is written even when step 1 failed.
+  // 3. Only when both worked, the followed changes go from the stored list. The list comes with the weekly data, read before
+  //    it; a pass uses the entries that are still stored.
+  // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written. Writes run
+  // in order on their own queue; a failure is logged and never shown, because the check-in answers themselves were saved.
+  // 4. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
+  // 5. Then the weight is read a second time in this load, once: the past days are saved, so only the newest one stays.
   // None of it runs while the quit plan's read failed (RF-123): a row is never stored without the plan as it is now. The
   // same for the saved readings, also for a write that already waits in the queue when they are read again.
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
-  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled, mayReadHealth })
-  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled, mayReadHealth }
+  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled })
+  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled }
   const scoringSources = useCallback((): Omit<DayScoringSources, 'records'> => {
     const { answers: answersNow, country, health: healthNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow } = snapshotSources.current
     return { answers: answersNow, country, health: healthNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow }
   }, [])
   const snapshotQueue = useRef<Promise<void>>(Promise.resolve())
-  const backfilledLoad = useRef<number | null>(null)
-  // The load whose Health result was counted (RF-113 12), whether it was empty then, and whether past days may be written
-  // despite empty Health.
-  const healthCounted = useRef<{ load: number; isMissing: boolean; isWaitOver: Promise<boolean> } | null>(null)
+  const yesterdayLoad = useRef<number | null>(null)
   // The weekly review answers as the writer last saw them; a change marks the past days that count them (RF-113 1).
   const weeklySeen = useRef<WeeklyAnswerSaves | null>(null)
-  const weeklyDataSeen = useRef<WeeklyScoringData | null>(null)
-  // The weights and waists deleted since the past days were last written: Body is worked out again without them.
-  const justDeleted = useRef<DeletedMeasures>(nothingDeleted)
   // The loads whose past days were written, and whose older weights were cleared after it.
   const pastDaysSavedLoad = useRef<number | null>(null)
   const weightsClearedLoad = useRef<number | null>(null)
+  // The last changes followed from the stored list: a change of them means the review day is worked out again too.
+  const followedChanges = useRef('')
   const readingsSeen = useRef<ReadingsForScore['readings'] | null>(null)
-  // The weekly score, read after each writer pass (so a review day just backfilled is in it). Keyed by the load and the
+  // The weekly score, read after each writer pass (so a review day just scored again is in it). Keyed by the load and the
   // review day: after a new load (an erase reload included), a new day or a changed review day it is pending again, so
   // an old comparison never shows.
   const reviewDays = useReviewDays()
@@ -636,8 +618,8 @@ export const useCheckInState = (
   // Bumped when the first full pull ends, so the rows it brought are read again (RF-113 14).
   const [firstPullTick, setFirstPullTick] = useState(0)
   useEffect(() => snapshotStore?.onFirstPullFinished(() => setFirstPullTick((tick) => tick + 1)), [snapshotStore])
-  // Bumped when a queued backfill was thrown away for newer readings whose own pass is already queued without one.
-  const [backfillTick, setBackfillTick] = useState(0)
+  // Bumped when a queued pass was thrown away for newer readings whose own pass is already queued without yesterday.
+  const [yesterdayTick, setYesterdayTick] = useState(0)
   const weeklyRecalculation = useRef<WeeklyRecalculationCache['current']>(null)
   const weeklyStatus = weekly?.status ?? null
   const isMounted = useRef(true)
@@ -653,7 +635,7 @@ export const useCheckInState = (
     if (!store) return
     const { result } = scored.state
     const day = scored.day
-    const { isWeeklySettled: weeklySettled, weeklyData: weeklyNow, mayReadHealth: healthExpected, ...rest } = snapshotSources.current
+    const { isWeeklySettled: weeklySettled, weeklyData: weeklyNow, ...rest } = snapshotSources.current
     // RF-131: a score worked out from data an erase has deleted since is never stored. The oldest read counts:
     // the check-ins with Health, the onboarding answers, or the saved readings.
     const eraseCounts = [healthEraseCount, answersHealthEraseCount, readingsEraseCount].filter((count): count is number => count !== undefined)
@@ -664,19 +646,8 @@ export const useCheckInState = (
         for (const changedDay of daysAfterWeeklyChanges(weeklySeen.current, saves, day)) pastDaysAnswered.current.set(changedDay, (answerTick.current += 1))
       }
       weeklySeen.current = saves
-      // Until the data without the weight is here, the day waits: it would be scored with the deleted one.
-      const gone = goneWeightDays.current.filter((goneDay) => !weeklyNow.healthWeights.some((weight) => weight.day === goneDay))
-      goneWeightDays.current = goneWeightDays.current.filter((goneDay) => !gone.includes(goneDay))
-      for (const changedDay of gone.flatMap((goneDay) => pastDaysFrom(goneDay, day))) pastDaysAnswered.current.set(changedDay, (answerTick.current += 1))
-      const deletedNow = weeklyDataSeen.current ? deletedMeasuresBetween(weeklyDataSeen.current, weeklyNow) : nothingDeleted
-      weeklyDataSeen.current = weeklyNow
-      justDeleted.current = {
-        weightDays: [...justDeleted.current.weightDays, ...gone, ...deletedNow.weightDays],
-        waistDays: [...justDeleted.current.waistDays, ...deletedNow.waistDays],
-      }
     }
-    const deleted = justDeleted.current
-    const sources = { ...rest, weekly: weeklyNow && { ...weeklyNow, justDeleted: deleted } }
+    const sources = { ...rest, weekly: weeklyNow }
     if (rest.readings) {
       const now = rest.readings.readings
       if (readingsSeen.current) {
@@ -686,67 +657,58 @@ export const useCheckInState = (
     }
     // False once the readings this score comes from are read again, failed to, or were replaced.
     const areReadingsStillCurrent = () => savedNow.current === null || (savedNow.current.status === 'ready' && savedNow.current.readings === rest.readings)
-    const isHealthMissingNow = isHealthMissing(healthExpected, rest.health)
-    const shouldBackfill = weeklySettled && backfilledLoad.current !== loadCount
-    if (shouldBackfill) backfilledLoad.current = loadCount
+    const scoresYesterday = weeklySettled && yesterdayLoad.current !== loadCount
+    if (scoresYesterday) yesterdayLoad.current = loadCount
+    // Deleted weights and waists still to follow, set at the start of the pass.
+    let changes: readonly ScoreChange[] = []
+    // Until the answers moved out of the setup answers are in the weekly ones, an area can be missing for a moment.
+    // Also when that can't be read.
+    let isBehindCopy = true
     // Each answered day with the tick of its latest answer: a day answered again while it is written stays pending.
     const answered = weeklySettled ? [...pastDaysAnswered.current] : []
     const writePastDays = async (): Promise<boolean> => {
       if (!areReadingsStillCurrent()) return false
-      // First, with every score: a changed answer gets today as its day even when no past day is written (RF-219).
-      const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
-      // Health data that came on a return ends the count even with no past day to write.
-      const isHealthBack = healthCounted.current?.load === loadCount && healthCounted.current.isMissing && !isHealthMissingNow
-      if (!shouldBackfill && answered.length === 0 && !isHealthBack) return true
-      // Empty Health adds a load, Health with data resets. A retry in the same load doesn't count again, but a return to
-      // the app can change the answer within a load (RF-190), and then it is counted anew. One load never adds more than
-      // one: between two empty answers there is always data, which resets.
-      if (healthExpected && (healthCounted.current?.load !== loadCount || healthCounted.current.isMissing !== isHealthMissingNow)) {
-        const counted = isHealthMissingNow
-          ? snapshotStore.noteHealthEmptyLoad(day)
-          : snapshotStore.clearHealthEmptyLoads().then(() => true)
-        healthCounted.current = {
-          load: loadCount,
-          isMissing: isHealthMissingNow,
-          isWaitOver: counted.catch((error: unknown) => {
-            // A count that can't be stored keeps the past days waiting; Health with data writes them anyway.
-            logStorageFailure('checkIn', error)
-            return !isHealthMissingNow
-          }),
-        }
+      isBehindCopy = await snapshotStore.isBehindSetupCopy(weeklyNow)
+      if (isBehindCopy) return false
+      if (weeklySettled && weeklyNow) {
+        // Readings follow their own way (`daysAfterNewReadings`).
+        const seen = (weeklyNow.scoreChanges ?? []).filter(({ kind }) => kind === 'weightDeleted' || kind === 'waistDeleted')
+        changes = await snapshotStore.keepStoredChanges(seen)
+        if (changes.length > 0) followedChanges.current = changes.map(({ kind, day: from, token }) => `${kind} ${from} ${token}`).join()
       }
-      // This waits for a later load, or for Health data read on a return to the app (RF-190); answered days stay pending.
-      // After 3 loads over at least 2 days with Health still empty, they are written anyway (RF-113 12).
-      if (isHealthMissingNow && !(await healthCounted.current?.isWaitOver)) return false
+      // With every score: a changed answer gets today as its day even when no past day is written (RF-219).
+      const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
+      if (!scoresYesterday && answered.length === 0 && changes.length === 0) return true
       const floor = await snapshotStore.pastDaysFloor()
       if (!floor.canWrite) return false
       const bounds = { today: day, onboardingDay: sources.setupDay, floorDay: floor.floorDay }
-      const missed = shouldBackfill
-        ? [...daysToBackfill(await snapshotStore.storedDays(addDays(day, -backfillDayCount), addDays(day, -1)), bounds), addDays(day, -1)]
-        : []
-      const past = pastDaysToRewrite([...missed, ...answered.map(([answeredDay]) => answeredDay)], bounds)
+      const followed = await daysToFollow(snapshotStore, changes, day)
+      const past = pastDaysToRewrite([...(scoresYesterday ? [addDays(day, -1)] : []), ...followed, ...answered.map(([answeredDay]) => answeredDay)], bounds)
       if (past.length === 0) return true
       // Past days are scored from the stored check-ins, after any answer still being written.
       await localWrites.current.catch(() => undefined)
-      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, guard, isStillCurrent: areReadingsStillCurrent })
+      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, changes, guard, isStillCurrent: areReadingsStillCurrent })
       return areReadingsStillCurrent()
     }
     // Not while a deleted weight still waits: the past days may need the older one.
     const clearOlderWeights = async () => {
       if (pastDaysSavedLoad.current !== loadCount || weightReadLoad.current !== loadCount) return
       await weightQueue.current
-      const isDeletionWaiting = goneWeightDays.current.length > 0 || justDeleted.current.weightDays.length > 0
+      const isDeletionWaiting = await snapshotStore.isWeightDeletionWaiting().catch((error: unknown) => {
+        logStorageFailure('checkIn', error)
+        return true
+      })
       if (!isMounted.current || isDeletionWaiting || weightsClearedLoad.current === loadCount) return
       weightsClearedLoad.current = loadCount
       await readWeight(true)
     }
     const retryLater = () => {
-      if (!shouldBackfill || backfilledLoad.current !== loadCount) return
-      backfilledLoad.current = null
-      if (isMounted.current && savedNow.current?.status === 'ready' && !areReadingsStillCurrent()) setBackfillTick((tick) => tick + 1)
+      if (!scoresYesterday || yesterdayLoad.current !== loadCount) return
+      yesterdayLoad.current = null
+      if (isMounted.current && savedNow.current?.status === 'ready' && !areReadingsStillCurrent()) setYesterdayTick((tick) => tick + 1)
     }
-    // Read once the weekly answers have loaded (or failed to): the backfill waits for them, and a read before it would
-    // show the waiting line and then the trend.
+    // Read once the weekly answers have loaded (or failed to): the past days wait for them, and a read before they
+    // are written could show an old comparison.
     const readWeekly = async () => {
       if (weeklyStatus === 'loading' || reviewDayBefore === null) return
       const key = `${loadCount}|${reviewDayBefore}`
@@ -757,10 +719,11 @@ export const useCheckInState = (
           configVersion: result.configVersion,
           recalculate: async (pastDay, row) => {
             const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
-            return scoreAgainForDay(pastDay, { ...sources, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges)
+            const weeklyThen = withDeletedMeasures(weeklyNow, changes, pastDay, await snapshotStore.isOwnRow(row))
+            return scoreAgainForDay(pastDay, { ...sources, weekly: weeklyThen, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges)
           },
           // Past-day answers, weekly changes and pulls bump `answerTick`: the review day is scored again after them.
-          cache: { key: `${key}|${answerTick.current}`, entry: weeklyRecalculation },
+          cache: { key: `${key}|${answerTick.current}|${followedChanges.current}`, entry: weeklyRecalculation },
         })
       } catch (error) {
         // Without the row there is nothing to compare with: the waiting line, never a guessed trend.
@@ -803,41 +766,37 @@ export const useCheckInState = (
     snapshotQueue.current = snapshotQueue.current
       .then(writePastDays)
       .then(
-        (written) => {
-          if (!written) {
+        (isWritten) => {
+          if (!isWritten) {
             retryLater()
-            return
+            return false
           }
           for (const [answeredDay, tick] of answered) if (pastDaysAnswered.current.get(answeredDay) === tick) pastDaysAnswered.current.delete(answeredDay)
-          if (!weeklySettled) return
-          if (shouldBackfill) pastDaysSavedLoad.current = loadCount
-          justDeleted.current = {
-            weightDays: justDeleted.current.weightDays.filter((deletedDay) => !deleted.weightDays.includes(deletedDay)),
-            waistDays: justDeleted.current.waistDays.filter((deletedDay) => !deleted.waistDays.includes(deletedDay)),
-          }
+          if (weeklySettled && scoresYesterday) pastDaysSavedLoad.current = loadCount
+          return true
         },
         (error: unknown) => {
           retryLater()
           logStorageFailure('checkIn', error)
+          return false
         },
       )
-      .then(async () => {
+      .then(async (arePastDaysWritten) => {
         if (!areReadingsStillCurrent()) return
-        const hasNumber = result.score !== null
-        const noteNumber = async () => {
+        const outcome = await snapshotStore.saveShown(
+          day,
+          result,
           // Before the weekly answers are in, an area can be missing for a moment.
-          if (weeklySettled) await snapshotStore.noteShownNumber(hasNumber, guard).catch((error: unknown) => logStorageFailure('checkIn', error))
-        }
-        // A number that is back is stored before the mark goes: if the save fails, the next start doesn't offer the old one.
-        if (!hasNumber) await noteNumber()
-        await snapshotStore.save(day, result, guard)
-        if (hasNumber) await noteNumber()
+          { health: rest.health, changes, isStillLoading: !weeklySettled || isBehindCopy, isStillCurrent: areReadingsStillCurrent },
+          guard,
+        )
+        if (outcome !== null && arePastDaysWritten) await snapshotStore.clearChanges(changes)
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
       .then(readWeekly)
       // Outside the queue: a slow health app never holds back a score.
       .then(() => void clearOlderWeights())
-  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, goneWeightTick, isQuitPlanFailed, areReadingsCurrent, healthEraseCount, answersHealthEraseCount, readingsEraseCount, backfillTick, readWeight])
+  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, isQuitPlanFailed, areReadingsCurrent, healthEraseCount, answersHealthEraseCount, readingsEraseCount, yesterdayTick, readWeight])
 
   // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
   const lastWeeklyScore = useMemo(

@@ -1,6 +1,7 @@
 // Test helper only: nothing in the app imports this file.
 import { createI18n } from '@tothe100/core-i18n'
 import {
+  clearScoreChanges,
   createCheckInRepository,
   createFocusRepository,
   createHealthNumberSettingsRepository,
@@ -11,13 +12,16 @@ import {
   createProfileRepository,
   createScoreSnapshotRepository,
   createSetupAnswersRepository,
+  createSyncStateRepository,
   createTobaccoRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
   isScoreNumberGone,
-  noteScoreNumber,
+  keepStoredScoreChanges,
   noteScoringAnswers,
   readHealthEraseCount,
+  readScoreChanges,
+  setupAnswersCopiedKey,
   type HealthWeight,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -36,7 +40,7 @@ import { createFakeHealthAdapter, createFakeServices, safeAreaMetrics } from './
 import { createChangeSignal } from './changeSignal'
 import { createSavedReadingsStore } from './savedReadings'
 import { createQuitPlanStore } from './quitPlanStore'
-import { createScoreSnapshotStore } from './scoreSnapshots'
+import { createScoreSnapshotStore, type ScoreSnapshotStoreDependencies } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 import { createWeeklyReviewStore } from './weeklyReviewStore'
 
@@ -66,8 +70,9 @@ export type AreasToAddSetup = {
   seed?: (db: SqlDatabase) => Promise<void>
   // A restart on this database: nothing is seeded, and `onboarding`, `consent` and `seed` are not read.
   restartOn?: SqlDatabase
-  // The daily scores are stored, with the note of changed answers (RF-219), as in the app. Left out: none are.
-  storesScores?: boolean
+  // The daily scores are stored, with the note of changed answers (RF-219) and the changes to follow, as in the app. Left
+  // out: none are. An object changes what the store is made with.
+  storesScores?: boolean | Partial<ScoreSnapshotStoreDependencies>
 }
 
 // Areas to add on the app's own stores and database.
@@ -90,6 +95,8 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
   const requestSync = jest.fn()
   const healthWeights = createHealthWeightRepository(db)
   const healthWeightChanges = createChangeSignal()
+  const isSetupCopied = async () => (await createSyncStateRepository(db).get(setupAnswersCopiedKey)) !== null
+  const setupAnswersChanges = createChangeSignal()
   const readEraseCount = () => readHealthEraseCount(db)
   const readReadingsEraseCount = jest.fn(readEraseCount)
   const shared = { now: () => now, newId: newTestId, onSaved: requestSync }
@@ -101,7 +108,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
       focus: createFocusRepository(db),
       state: createWeeklyReviewStateRepository(db),
     },
-    { ...shared, onExternalChange: healthWeightChanges.subscribe, healthEraseCount: await readEraseCount(), readHealthEraseCount: readEraseCount },
+    { ...shared, onExternalChange: healthWeightChanges.subscribe, readScoreChanges: () => readScoreChanges(db), isSetupCopied, healthEraseCount: await readEraseCount(), readHealthEraseCount: readEraseCount },
   )
   // The app's own service on a health app with these weights. Read only when a test asks for it.
   const healthApp: { weights: HealthWeight[] } = { weights: [] }
@@ -118,12 +125,21 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
       healthWeightChanges.notify()
     },
   })
+  const scoreRepository = createScoreSnapshotRepository(db)
   const scoreSnapshots = storesScores
-    ? createScoreSnapshotStore(createScoreSnapshotRepository(db), {
+    ? createScoreSnapshotStore(scoreRepository, {
         now: () => now,
         newId: newTestId,
-        scoreNumber: { note: (hasNumber, guard) => noteScoreNumber(db, hasNumber, guard), isGone: () => isScoreNumberGone(db) },
+        deviceId: 'phone-a',
+        isScoreNumberGone: () => isScoreNumberGone(db),
+        isSetupCopied,
         noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
+        scoreChanges: {
+          read: () => readScoreChanges(db),
+          keepStored: (seen) => keepStoredScoreChanges(db, seen),
+          clear: (seen) => clearScoreChanges(db, seen),
+        },
+        ...(storesScores === true ? {} : storesScores),
       })
     : undefined
   const setupAnswers = createSetupAnswersRepository(db)
@@ -139,7 +155,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
       <I18nextProvider i18n={i18n}>
         <OnboardingProvider
           openStore={async () =>
-            createOnboardingStore(onboardingRepository, { now: () => now, newId: newTestId, region: 'GB', language: () => language, profile, setupAnswers, onProfileSaved: requestSync, readHealthEraseCount: readEraseCount })
+            createOnboardingStore(onboardingRepository, { now: () => now, newId: newTestId, region: 'GB', language: () => language, profile, setupAnswers, onSetupAnswersChanged: setupAnswersChanges.subscribe, onProfileSaved: requestSync, readHealthEraseCount: readEraseCount })
           }
           services={fakeServices}
         >
@@ -170,6 +186,12 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     // The erase count as the saved readings read it, so a test can make it fail.
     readReadingsEraseCount,
     scoreSnapshots,
+    scoreRepository,
+    setupAnswers,
+    // Sync copied the setup answers to their rows, or pulled them.
+    setupAnswersChanges,
+    // The weekly review's data changed outside its screens: it is read again.
+    weeklyChanges: healthWeightChanges,
     // A pull, or a health erase, changed the tobacco row.
     tobaccoChanges,
     checkIns,

@@ -1,5 +1,5 @@
 import type { PeriodicAnswerInput, PeriodicAnswerType, WeeklyAnswerWeek, WeeklyReviewSources } from '@tothe100/core-scoring'
-import type { HealthWeight, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import type { HealthWeight, PeriodicAnswerRecord, ScoreChange, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { daysBetween } from './homeState'
 
@@ -34,7 +34,7 @@ export const toPeriodicAnswerInput = (record: PeriodicAnswerRecord, today: strin
   value: record.value,
 })
 
-/** The days of weights and waists deleted since the past days were last scored. */
+/** The days of deleted weights and waists that past days still have to follow (`withDeletedMeasures`). */
 export type DeletedMeasures = { weightDays: readonly string[]; waistDays: readonly string[] }
 
 export type WeeklyScoringData = {
@@ -45,6 +45,10 @@ export type WeeklyScoringData = {
   replacedHealthWeightDays?: readonly string[]
   deletedHealthWeightDays?: readonly string[]
   justDeleted?: DeletedMeasures
+  /** The stored list of changes, read before these answers: a change on it is already in them. */
+  scoreChanges?: readonly ScoreChange[]
+  /** Whether the setup weight and close people had been copied to these answers when they were read. Left out: not known. */
+  isSetupCopied?: boolean
 }
 
 // Weeks that haven't ended yet count from their last day, so a row for a future week is left out (negative age).
