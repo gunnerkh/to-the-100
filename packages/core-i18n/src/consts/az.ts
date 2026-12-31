@@ -2433,6 +2433,13 @@ export const az: TranslationResource = {
     nextField: 'Növbəti xana',
     when: {
       value: '{when} · Dəyişin',
+      otherDay: 'Başqa gün',
+      // The calendar (2d). The three A11y texts are read aloud only.
+      year: 'İl',
+      month: 'Ay',
+      previousMonthA11y: 'Əvvəlki ay',
+      nextMonthA11y: 'Növbəti ay',
+      chooseMonthA11y: '{month}. Ay və il seçin',
     },
     // Read aloud only (batch 13 rows 40-44): how a nurse would say the unit is the reviewer's question.
     unitA11y: {

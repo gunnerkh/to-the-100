@@ -23,7 +23,7 @@ Full explanations: [docs/process/pr-checklist.md](../docs/process/pr-checklist.m
 - [ ] Fourth pass in the GitHub diff view
 - [ ] Tests added or updated; no new skipped tests
 - [ ] Local checks green on Node 22 (see `.nvmrc`): at the root, `CI=true pnpm -s turbo run lint typecheck test --force`; result line (tasks successful and total) and commit pasted above
-- [ ] The four jobs on GitHub have finished on the last commit and were read before merging (pr-checklist "Checks and sprint rules")
+- [ ] Every job on GitHub has finished on the last commit and was read before merging (pr-checklist "Checks and sprint rules")
 - [ ] Tested on a real iPhone and a mid-range Android phone
 - [ ] States checked: loading, empty, error, offline, permission denied, first-time user
 - [ ] Main flows still work (onboarding, check-in, home, weekly review)

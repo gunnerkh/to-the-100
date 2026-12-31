@@ -20,7 +20,7 @@ i18n.t('tabs.home') // "Ana səhifə"
 | `ja` | Japanese | `src/consts/ja.ts` | Seima's proposals, **needs native review** |
 | `en-XA` | Pseudo-locale | generated from English | Development only |
 
-The review status is also in code (`localeInfo`), so the app or a script can list what still needs review. Change it to `reviewed` only after a native speaker signs off.
+The review status is also in code (`localeInfo`), so the app or a script can list what still needs review. Change it to `reviewed` only after a native speaker signs off: until then preview and production builds refuse (`apps/mobile/release/nativeReviewGate.ts`).
 
 `az.ts` and `ja.ts` are typed against `en.ts`: a missing or extra key fails `pnpm typecheck`, and the tests check that every language has every key with a non-empty value.
 
