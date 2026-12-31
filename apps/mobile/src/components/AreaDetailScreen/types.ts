@@ -15,6 +15,8 @@ export type AreaLink =
   | { to: 'healthNumberEntry'; number: HealthNumberId | null }
   // Every saved reading (health-numbers 6).
   | { to: 'pastReadings' }
+  // One of them, by its record ID: a blood pressure from the health app (health-numbers 7.1).
+  | { to: 'pastReading'; id: string }
   // One question of Areas to add; the page of the list is only opened from Home.
   | { to: 'addQuestion'; question: EntryQuestion }
   | { to: 'scoreConsent' }

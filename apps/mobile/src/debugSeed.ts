@@ -1,5 +1,5 @@
 import { checkInDayFor, combinePillars, levelFor, currentScoringConfig, type PillarFractionMap, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
-import type { CheckInAnswers, HealthWeight } from '@tothe100/platform-storage'
+import type { CheckInAnswers, HealthWeight, TargetRangeRowAnswer } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import { emptyBaseline, emptyDrinking, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
@@ -61,6 +61,21 @@ export type SeedScenario = {
   // Weights as if this phone had copied them from the health app (2i). No build may read weights yet, so only the seed can
   // bring them. Every other scenario writes none.
   healthWeights?: { daysAgo: number; kg: number }[]
+  // Blood pressures, oldest first, for the pictures of 2b (health-numbers 6.1 and 7.1). Nothing imports them yet, so only the
+  // seed can bring one from the health app. Every other scenario writes none.
+  bloodPressures?: SeedBloodPressure[]
+}
+
+// `otherPhone`: from the health app of another phone, so its numbers aren't here.
+export type SeedBloodPressure = {
+  from: 'typed' | 'healthApp' | 'otherPhone'
+  daysAgo: number
+  hour: number
+  minute: number
+  top: number
+  bottom: number
+  // Null only for one that isn't typed.
+  answer: TargetRangeRowAnswer | null
 }
 
 /**
@@ -106,6 +121,17 @@ const lastFourDays = [3, 2, 1, 0]
 
 // The same 4 areas, but a drinker: the weekly review's "Fill in other days" then asks Alcohol too.
 const fourAreasDrinker: Partial<OnboardingAnswers> = { ...fourAreas, alcohol: 'yes' }
+
+// 128/82 typed 24 days ago with "Yes", as in the pictures (docs/design/step2-2026-12-27/readings-2.html, 19 to 24).
+const typedPressure: SeedBloodPressure = { from: 'typed', daysAgo: 24, hour: 9, minute: 0, top: 128, bottom: 82, answer: 'yes' }
+const lastWeekPressure: SeedBloodPressure = { from: 'healthApp', daysAgo: 8, hour: 7, minute: 55, top: 127, bottom: 81, answer: 'yes' }
+const todayPressure: SeedBloodPressure = { from: 'healthApp', daysAgo: 0, hour: 8, minute: 40, top: 131, bottom: 84, answer: null }
+const withPressures = (bloodPressures: SeedBloodPressure[]): SeedScenario => ({
+  onboarding: fourAreas,
+  healthConsent: true,
+  days: lastFourDays.map((daysAgo) => ({ daysAgo, sleep: true, answers: daysAgo <= 2 ? foodAnswers : {}, done: false })),
+  bloodPressures,
+})
 
 const monthlyReviewDue = (hideWeight: boolean): SeedScenario => ({
   onboarding: { ...fourAreas, profile: { ...fourAreasProfile, hideWeight } },
@@ -246,6 +272,14 @@ export const seedScenarios = {
       { daysAgo: 4, kg: 75.2 },
     ],
   },
+  // Blood pressure from the health app (2b), on top of `sixAreas`. Pictures 19, 21 and 22: typed, answered and not answered.
+  bloodPressureImported: withPressures([typedPressure, lastWeekPressure, todayPressure]),
+  // Picture 20: the typed "Yes" counts, and a newer one waits under it.
+  bloodPressureAfterTyped: withPressures([typedPressure, todayPressure]),
+  // Pictures 23 and 24: both read by another phone.
+  bloodPressureElsewhere: withPressures([typedPressure, { ...lastWeekPressure, from: 'otherPhone' }, { ...todayPressure, from: 'otherPhone' }]),
+  // The only reading there is, without an answer.
+  bloodPressureFirst: withPressures([todayPressure]),
 } satisfies Record<string, SeedScenario>
 
 export type SeedScenarioName = keyof typeof seedScenarios
@@ -278,6 +312,17 @@ export const seedHealthWeightsFor = (name: SeedScenarioName, today: string): Hea
   (seedScenarioOf(name).healthWeights ?? [])
     .map(({ daysAgo, kg }) => ({ day: addDays(today, -daysAgo), kg }))
     .sort((a, b) => a.day.localeCompare(b.day))
+
+export type SeedReading = Omit<SeedBloodPressure, 'daysAgo' | 'hour' | 'minute'> & { measuredOn: string; measuredAt: string }
+
+/** The blood pressures a scenario writes, oldest first, at the phone's local time. */
+export const seedReadingsFor = (name: SeedScenarioName, today: string): SeedReading[] =>
+  (seedScenarioOf(name).bloodPressures ?? []).map(({ daysAgo, hour, minute, ...reading }) => {
+    const measuredOn = addDays(today, -daysAgo)
+    const at = dateOf(measuredOn)
+    at.setHours(hour, minute, 0, 0)
+    return { ...reading, measuredOn, measuredAt: at.toISOString() }
+  })
 
 const weekdayOf = (day: ReviewDay): number => reviewDayOptions.find((option) => option.value === day)?.weekday ?? 0
 

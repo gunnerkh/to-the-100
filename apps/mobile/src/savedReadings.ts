@@ -1,4 +1,4 @@
-import { currentScoringConfig, type StoredHealthReading } from '@tothe100/core-scoring'
+import { currentScoringConfig, isLaterReading, type StoredHealthReading } from '@tothe100/core-scoring'
 import type { HealthNumberRecord, ImportedReadingRecord, HealthNumberSettingsRepository, HealthNumbersRepository, ScoreChange, TargetRangeRowAnswer } from '@tothe100/platform-storage'
 import type { HealthNumberId } from './areaDetail'
 import { numberForType } from './healthNumberEntry'
@@ -78,7 +78,8 @@ export const createSavedReadingsStore = (
     const scoreChanges = ((await readScoreChanges?.()) ?? []).filter(({ kind }) => kind === 'readingArrived' || kind === 'readingDeleted')
     const [typed, imported, { bloodSugarLeftOut }] = await Promise.all([readings.listReadings(), readings.listImportedReadings(), settings.getSettings()])
     const latestOn: SavedReadings['latestOn'] = {}
-    // The newest, answered or not. D2 decides whether one from the health app without an answer belongs here (Sulaman, Halimat).
+    // The newest, answered or not: one from the health app without an answer is saved and doesn't count, like a "No"
+    // (pillar-detail 10, Halimat, 27 Dec 2026).
     for (const { numberType, measuredOn } of [...typed, ...imported]) {
       const number = numberForType(numberType)
       const known = latestOn[number]
@@ -89,6 +90,12 @@ export const createSavedReadingsStore = (
   onExternalChange,
   readHealthEraseCount,
 })
+
+/** The blood pressure from the health app that waits for an answer. The newest, when there is another whose page is open. */
+export const unansweredReadingOf = ({ readings }: SavedReadings): StoredHealthReading | null =>
+  readings
+    .filter(({ inTargetRange, deleted }) => inTargetRange === null && !deleted)
+    .reduce<StoredHealthReading | null>((newest, reading) => (newest && isLaterReading(newest, reading) ? newest : reading), null)
 
 export const isReadingCurrent = (measuredOn: string, today: string): boolean =>
   daysBetween(measuredOn, today) <= currentScoringConfig.healthNumbers.validDays

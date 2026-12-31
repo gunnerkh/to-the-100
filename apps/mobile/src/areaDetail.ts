@@ -121,6 +121,8 @@ export type NextStepContext = {
   answers: AreaAnswers
   // The area's question of the current review week (strength days, days with a real conversation) has an answer.
   isWeekAnswered: boolean
+  // A blood pressure from the health app without an answer, from the last 12 months: nothing to add (pillar-detail 10).
+  hasUnansweredReading: boolean
   // `savedLineFor`: something is saved, but it doesn't measure the area right now.
   savedLineKey: TranslationKey | null
   // Apple Health or Health Connect sent sleep in the last 30 days.
@@ -227,9 +229,10 @@ export const currentReadingFor = (id: HealthNumberId, input: ScoringInput | null
 
 // Health numbers (section 10): the first missing number, in order. Not one with a saved reading that doesn't count, nor
 // blood sugar left out of the score: there is nothing to add.
-const healthNumbersStepFor = ({ input, shown }: NextStepContext): NextStep | null => {
+const healthNumbersStepFor = ({ input, shown, hasUnansweredReading }: NextStepContext): NextStep | null => {
   const isLeftOut = (id: HealthNumberId) => id === 'bloodSugar' && input?.healthNumbers?.bloodSugarLeftOut === true
-  const missing = healthNumberOrder.find((id) => shown.find((part) => part.id === id)?.earned === null && currentReadingFor(id, input) === null && !isLeftOut(id))
+  const isSaved = (id: HealthNumberId) => currentReadingFor(id, input) !== null || (id === 'bloodPressure' && hasUnansweredReading)
+  const missing = healthNumberOrder.find((id) => shown.find((part) => part.id === id)?.earned === null && !isSaved(id) && !isLeftOut(id))
   if (!missing) return null
   if (missing === 'bloodPressure') return { kind: 'add', lineKey: 'pillar.healthNumbers.addFirst', action: 'addReading', number: missing }
   return { kind: 'add', lineKey: 'pillar.healthNumbers.addFromTest', params: { number: missing }, action: 'addReading', number: missing }

@@ -34,6 +34,8 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return '/focus'
     case 'pastReadings':
       return '/health-numbers'
+    case 'pastReading':
+      return { pathname: '/health-numbers/[id]', params: { id: link.id } }
     case 'healthNumberEntry':
       return link.number ? { pathname: '/health-numbers/add', params: { number: link.number } } : '/health-numbers/add'
   }

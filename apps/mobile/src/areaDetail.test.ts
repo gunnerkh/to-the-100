@@ -44,6 +44,7 @@ const context = (overrides: Partial<NextStepContext>): NextStepContext => {
     card: 'none',
     answers: { ...noAreaAnswers, hasHeight: true },
     isWeekAnswered: false,
+    hasUnansweredReading: false,
     savedLineKey: null,
     hasHealthSleep: false,
     smokeAtHome: false,

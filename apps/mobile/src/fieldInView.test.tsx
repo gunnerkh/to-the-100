@@ -338,6 +338,7 @@ const healthNumberServices = {
   loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }),
   saveReading: async () => undefined,
   changeReading: async () => true,
+  answerImported: async () => true,
   deleteReading: async () => undefined,
   rememberUnit: async () => undefined,
   leaveOutBloodSugar: async () => undefined,
