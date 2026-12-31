@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import { createCheckInRepository, createHealthNumbersRepository, createScoreSnapshotRepository, type HealthNumberInput } from '@tothe100/platform-storage'
-import { Stack } from 'expo-router'
+import { Stack, router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native'
 import AreaRoute from './app/area/[pillar]/index'
@@ -375,6 +375,26 @@ describe('the switch on the blood sugar entry', () => {
     expect(finish).toHaveLength(3)
     expect(screen.getByTestId(toggle).props.value).toBe(true)
     expect((await stored()).bloodSugarLeftOut).toBe(true)
+  })
+
+  it('on and off here, then the link on the Health numbers page, all before the first is saved: the link wins', async () => {
+    await open(areaPage, withReadings(sugar))
+    const finish: (() => void)[] = []
+    mockBeforeSave = () => new Promise((resolve) => void finish.push(resolve))
+    await act(async () => router.push(entry))
+    await settle()
+    await turn(true)
+    await turn(false)
+    await act(async () => router.back())
+    await settle()
+    await press(link.leaveOut)
+    for (let done = 0; done < 3; done += 1) {
+      await act(async () => finish[done]?.())
+      await settle()
+    }
+    expect(finish).toHaveLength(3)
+    expect((await stored()).bloodSugarLeftOut).toBe(true)
+    expect(rowLabel()).toBe(`Blood sugar. ${line}`)
   })
 
   it("another phone's choice arrives just before the write: its earlier day stays", async () => {
