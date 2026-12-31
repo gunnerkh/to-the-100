@@ -167,7 +167,7 @@ All states use the layout in 4; only the slots named change.
 - **No confirm sheet.** The helper line says what the sheet in area detail 13 says, so the change is one tap shorter. (Area detail keeps its sheet: there the tap on "Make it my focus" is the first and only tap.)
 - **Old focus's days** stay counted in its own row's history (area detail K2); they are not shown on the new focus.
 - **Changing to the same day twice:** two changes on one day replace that day's row (same `week_start`); the first change's taps from today go with it. Rare; no message.
-- **Standalone picker title (fix for Sulaman, not new copy):** opened from Home's "Choose a focus", the picker today shows "Next week's focus" (`weeklyReview.focus.title`) although that focus starts today. Use "This week's focus" (`home.focus.titleNone`) in that mode.
+- **Standalone picker title (fix for Sulaman, not new copy):** opened from Home's "Choose a focus", the picker today shows "Next week's focus" (`weeklyReview.focus.title`) although that focus starts today. Use "This week's focus" (`home.focus.titleNone`) in that mode. With this week already saved and next week's focus not shown (S7 above), the picked focus is for next week and replaces that row, so the title is then "Next week's focus".
 
 ## 8. Large text, languages, accessibility
 

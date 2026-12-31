@@ -36,16 +36,21 @@ export type FocusToday =
   // Undo by hand, and "Change focus" is for next week.
   | { kind: 'active'; row: FocusRecord; idea: FocusIdea; isWeekSaved: boolean }
 
+/**
+ * Whether next week's focus is saved, shown to this person or not: its row starts tomorrow. A focus picked now is then for
+ * next week and takes that row's place.
+ */
+export const isFocusWeekSaved = (rows: readonly FocusRecord[], today: string): boolean => rows.some((row) => row.weekStart === addDays(today, 1))
+
 export const focusTodayFor = (rows: readonly FocusRecord[], today: string, wheelchair: boolean | null): FocusToday => {
   const withIdea = (row: FocusRecord | null | undefined) => {
     const idea = row && isFocusShown(row, wheelchair) ? focusIdeaById(row.action) : undefined
     return row && idea ? { row, idea } : null
   }
   const current = withIdea(currentFocusFor(rows, today))
-  const tomorrowRow = rows.find((row) => row.weekStart === addDays(today, 1))
-  const tomorrow = withIdea(tomorrowRow)
+  const tomorrow = withIdea(rows.find((row) => row.weekStart === addDays(today, 1)))
   if (tomorrow) return { kind: 'startsTomorrow', ...tomorrow, current }
-  return current ? { kind: 'active', ...current, isWeekSaved: tomorrowRow !== undefined } : { kind: 'none' }
+  return current ? { kind: 'active', ...current, isWeekSaved: isFocusWeekSaved(rows, today) } : { kind: 'none' }
 }
 
 /** Step totals per check-in day for the automatic rule: Health's total for date D counts for check-in day D (5.3.6). */

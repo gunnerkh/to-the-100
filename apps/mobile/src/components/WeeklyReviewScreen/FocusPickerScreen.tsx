@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { largeTextFontScale, spacing } from '../../consts'
-import { focusSlotFor, focusTodayFor } from '../../focusDays'
+import { focusSlotFor, isFocusWeekSaved } from '../../focusDays'
 import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useRecentFocusDaysLoaded, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
 import { dismissedPillarsFor } from '../../weeklyReview'
 import { AppText } from '../OnboardingParts'
@@ -39,10 +39,10 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   // Held-back one-offs (8.1) are read before the ideas show, as the review does.
   const recentLoaded = useRecentFocusDaysLoaded()
   const rows = weekly.data.focus
-  const focus = focusTodayFor(rows, today, answers.profile.wheelchair)
-  const isForNextWeek = focus.kind === 'startsTomorrow' || (focus.kind === 'active' && focus.isWeekSaved)
-  const variant = pickerMode === 'choose' ? 'choose' : isForNextWeek ? 'changeNext' : 'change'
-  const slot = focusSlotFor(rows, today, variant === 'changeNext')
+  const isForNextWeek = isFocusWeekSaved(rows, today)
+  // "Choose a focus" for next week has the review's title, "Next week's focus".
+  const variant = pickerMode === 'choose' ? (isForNextWeek ? 'review' : 'choose') : isForNextWeek ? 'changeNext' : 'change'
+  const slot = focusSlotFor(rows, today, isForNextWeek)
   const offer = useFocusOffer(slot.weekStart)
   const isReady = weekly.status === 'ready' && result !== null && recentLoaded && !offer.isLoadingAlcoholLogs
 
