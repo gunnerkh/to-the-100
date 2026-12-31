@@ -239,9 +239,10 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
     await deleteCarried(transaction, localHealthTables)
     // Back to unanswered, never "No": Activity asks again before it scores steps.
     await transaction.run('UPDATE profile SET wheelchair = NULL WHERE wheelchair IS NOT NULL')
-    // A profile change still waiting to upload carries the old answer: it goes up without it (RF-89). Nothing new is
-    // queued: the server's erase clears the answer and stamps the row, so the other phones pull it (#249).
-    await transaction.run("UPDATE sync_outbox SET record = json_set(record, '$.wheelchair', NULL) WHERE table_name = 'profile' AND json_valid(record)")
+    // A profile change still waiting to upload may carry the old answer: it goes up without it (RF-89). Without the field,
+    // not with null: null would clear an answer given on another phone after the erase (RF-252). Nothing new is queued: the
+    // server's erase clears the answer and stamps the row, so the other phones pull it (#249).
+    await transaction.run("UPDATE sync_outbox SET record = json_remove(record, '$.wheelchair') WHERE table_name = 'profile' AND json_valid(record)")
     // The same for an edit made on the held onboarding copy (profile.copyEdited, profileRepository.ts): settling it
     // must not bring the answer back.
     await transaction.run("UPDATE sync_state SET value = json_remove(value, '$.wheelchair') WHERE key = 'profile.copyEdited' AND json_valid(value)")

@@ -583,6 +583,16 @@ describe('the one-time setup copies', () => {
   })
 })
 
+it('a profile change that waits goes with the whole row: the server may have lost it (RF-252)', async () => {
+  const row = { id: 'p1', deleted: false, birthYear: 1960, sex: null, heightCm: 170, wheelchair: true, typicalDay: 'desk', region: 'GB', language: 'en', hideWeight: true } as const
+  const profile = createProfileRepository(db)
+  await profile.putSyncRecords([{ ...row, updatedAt: '2026-12-01T09:00:00+00:00', deviceId: null }])
+  await profile.save({ heightCm: 171 }, { updatedAt: phoneTime, newId: () => 'x' })
+  expect((await queue())[0]?.record).not.toHaveProperty('birthYear')
+  await followServerRestore(db, restore)
+  expect(await queue()).toMatchObject([{ id: 'p1', operation: 'insert', originalStamp: null, record: { ...row, heightCm: 171 } }])
+})
+
 describe('with a full queue to send again', () => {
   beforeEach(async () => {
     await pulled(checkIn('a', '2026-12-18', after, night), checkIn('b', '2026-12-19', after, { sleepCleared: true }))
@@ -595,7 +605,8 @@ describe('with a full queue to send again', () => {
   it('"Delete my health information" takes the health rows off it and the wheelchair answer out; the restore ids stay', async () => {
     expect(await createSyncOutboxRepository(db).unsyncedCount()).toBe(3)
     await eraseHealthData(db, { at: phoneTime, serverErasePending: true })
-    expect(await queue()).toMatchObject([{ id: 'p1', originalStamp: after, record: { heightCm: 170, wheelchair: null } }])
+    expect(await queue()).toMatchObject([{ id: 'p1', originalStamp: after, record: { heightCm: 170 } }])
+    expect((await queue())[0]?.record).not.toHaveProperty('wheelchair')
     expect(await readKnownRestores(db)).toEqual(['r1'])
     expect(JSON.stringify(await everything())).not.toContain('"sleep_cleared":1')
     expect(JSON.stringify(await everything())).not.toContain('sleepCleared')

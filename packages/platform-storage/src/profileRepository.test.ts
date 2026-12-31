@@ -4,7 +4,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { eraseHealthData, localTableClasses } from './healthErase'
 import { createOnboardingRepository } from './onboardingRepository'
-import { createProfileRepository, profileCopyEditedKey, profileCopyPendingKey, type ProfileRowSyncRecord } from './profileRepository'
+import { createProfileRepository, profileCopyEditedKey, profileCopyPendingKey, type ProfileRowSyncRecord, type ProfileSentRecord } from './profileRepository'
 import { runMigrations } from './runMigrations'
 import type { ProfileInput, SqlDatabase } from './types'
 import { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
@@ -55,13 +55,16 @@ const serverRow: ProfileRowSyncRecord = {
   hideWeight: true,
 }
 
+// What goes up for the account's row: the sync fields and only what changed (RF-252).
+const sent = (changes: Partial<ProfileRowSyncRecord>) => ({ id: serverId, deleted: false, deviceId: serverRow.deviceId, ...changes })
+
 type OutboxRow = { record_id: string; operation: string; record: string }
 
 const outbox = async () =>
   (await db.getAll<OutboxRow>("SELECT record_id, operation, record FROM sync_outbox WHERE table_name = 'profile'")).map((row) => ({
     id: row.record_id,
     operation: row.operation,
-    record: JSON.parse(row.record) as ProfileRowSyncRecord,
+    record: JSON.parse(row.record) as ProfileSentRecord,
   }))
 
 const copyEdits = async () => {
@@ -93,21 +96,21 @@ describe('wheelchair use needs the health-data consent (RF-248)', () => {
     expect(await wheelchair()).toBeNull()
   })
 
-  it("setup finished with questions skipped: the account's answers stay, on the phone and in what is sent", async () => {
+  it("setup finished with questions skipped: the account's answers stay on the phone and aren't sent", async () => {
     await createProfileRepository(db).putSyncRecords([serverRow])
     await decide(true)
     await saveSetupProfile(createOnboardingRepository(db), { ...onboardingAnswers, birthYear: null, wheelchair: null }, 't1')
     const kept = { birthYear: serverRow.birthYear, wheelchair: serverRow.wheelchair, heightCm: onboardingAnswers.heightCm }
     expect(await createProfileRepository(db).load()).toMatchObject(kept)
-    expect(await outbox()).toEqual([expect.objectContaining({ record: expect.objectContaining(kept) })])
+    expect((await outbox()).map(({ record }) => record)).toEqual([sent({ updatedAt: 't1', heightCm: onboardingAnswers.heightCm })])
   })
 
-  it("setup finished without it: the account's wheelchair use stays, on the phone and in what is sent", async () => {
+  it("setup finished without it: the account's wheelchair use stays on the phone and isn't sent", async () => {
     await createProfileRepository(db).putSyncRecords([serverRow])
     await decide(false)
     await saveSetupProfile(createOnboardingRepository(db), { ...onboardingAnswers, heightCm: 170 }, 't1')
     expect(await createProfileRepository(db).load()).toMatchObject({ id: serverId, heightCm: 170, wheelchair: false })
-    expect((await outbox()).map(({ record }) => record)).toEqual([expect.objectContaining({ heightCm: 170, wheelchair: false })])
+    expect((await outbox()).map(({ record }) => record)).toEqual([sent({ updatedAt: 't1', heightCm: 170 })])
   })
 
   it('after a "yes" that no longer counts, setup keeps it for the next "yes"; an edit follows the app\'s own rule', async () => {
@@ -217,7 +220,7 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
 
     expect(await db.getAll('SELECT id FROM profile')).toEqual([{ id: serverId }])
     expect(await outbox()).toEqual([
-      { id: serverId, operation: 'update', record: expect.objectContaining({ heightCm: 170, typicalDay: 'desk' }) },
+      { id: serverId, operation: 'update', record: sent({ updatedAt: 't2', heightCm: 170, wheelchair: true }) },
     ])
     expect(await heldCopy()).toBeNull()
     expect(onRecordChanged).toHaveBeenCalledTimes(1)
@@ -254,7 +257,7 @@ describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
       {
         id: serverId,
         operation: 'update',
-        record: { ...serverRow, heightCm: 170, updatedAt: '2026-12-11T09:00:00.000Z' },
+        record: sent({ heightCm: 170, updatedAt: '2026-12-11T09:00:00.000Z' }),
       },
     ])
     expect(await profile.load()).toMatchObject({ id: serverId, heightCm: 170, typicalDay: 'desk', wheelchair: false, hideWeight: true })
@@ -271,7 +274,7 @@ describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
     await profile.putSyncRecords([serverRow])
     expect(await profile.settleOnboardingCopy()).toBe('merged')
 
-    expect(await outbox()).toEqual([{ id: serverId, operation: 'update', record: { ...serverRow, typicalDay: 'onFeet', updatedAt: 't2' } }])
+    expect(await outbox()).toEqual([{ id: serverId, operation: 'update', record: sent({ typicalDay: 'onFeet', updatedAt: 't2' }) }])
     expect(await profile.load()).toMatchObject({ heightCm: 165, birthYear: 1968, wheelchair: false })
   })
 
@@ -325,11 +328,11 @@ describe('profile sync (RF-89): edits', () => {
       hideWeight: false,
     })
     expect(await outbox()).toEqual([
-      { id: '0b000000-0000-4000-8000-000000000001', operation: 'insert', record: expect.objectContaining({ deviceId: 'device-1' }) },
+      { id: '0b000000-0000-4000-8000-000000000001', operation: 'insert', record: { id: '0b000000-0000-4000-8000-000000000001', updatedAt: '2026-12-10T09:00:00.000Z', deleted: false, deviceId: 'device-1', birthYear: 1970 } },
     ])
   })
 
-  it('save changes only the given fields of the live row and queues the whole row as an update', async () => {
+  it('save changes only the given fields of the live row and queues only those as an update (RF-252)', async () => {
     const profile = createProfileRepository(db)
     await profile.putSyncRecords([serverRow])
 
@@ -339,8 +342,27 @@ describe('profile sync (RF-89): edits', () => {
     expect(entry).toEqual({
       id: serverId,
       operation: 'update',
-      record: { ...serverRow, wheelchair: null, hideWeight: false, updatedAt: '2026-12-10T10:00:00.000Z', deviceId: 'device-1' },
+      record: sent({ wheelchair: null, hideWeight: false, updatedAt: '2026-12-10T10:00:00.000Z', deviceId: 'device-1' }),
     })
+  })
+
+  it('a later change goes with what still waits; repeating a value queues nothing, and leaves what waits (RF-252)', async () => {
+    const onRecordChanged = vi.fn(async () => {})
+    const profile = createProfileRepository(db, { onRecordChanged })
+    await profile.putSyncRecords([serverRow])
+    await profile.save({ heightCm: serverRow.heightCm, hideWeight: true }, options('t1'))
+    expect(await outbox()).toEqual([])
+    expect(onRecordChanged).not.toHaveBeenCalled()
+    expect(await profile.load()).toMatchObject({ updatedAt: serverRow.updatedAt })
+
+    await profile.save({ heightCm: 170 }, options('t2'))
+    await profile.save({ birthYear: 1970 }, options('t3'))
+    await profile.save({ heightCm: 170 }, options('t4'))
+    const waiting = sent({ updatedAt: 't3', deviceId: 'device-1', birthYear: 1970, heightCm: 170 })
+    expect(await outbox()).toEqual([{ id: serverId, operation: 'update', record: waiting }])
+    expect((await profile.getSyncRecords([serverId])).get(serverId)).toEqual(waiting)
+    await db.run("DELETE FROM sync_outbox WHERE table_name = 'profile'")
+    expect((await profile.getSyncRecords([serverId])).get(serverId)).toMatchObject({ typicalDay: 'desk', heightCm: 170 })
   })
 
   it('keeps one live row: a pulled row replaces a local row with nothing to upload', async () => {
@@ -362,13 +384,12 @@ describe('profile sync (RF-89): Delete my health information', () => {
   it('a waiting profile change goes up without the wheelchair answer; the other fields and the operation are kept', async () => {
     const profile = createProfileRepository(db)
     await profile.putSyncRecords([{ ...serverRow, wheelchair: true }])
-    await profile.save({ heightCm: 170 }, options())
+    await profile.save({ heightCm: 170, wheelchair: false }, options('t1'))
 
     await eraseHealthData(db, { at: '2026-12-10T11:00:00.000Z', serverErasePending: true })
 
-    expect(await outbox()).toEqual([
-      { id: serverId, operation: 'update', record: expect.objectContaining({ wheelchair: null, heightCm: 170, typicalDay: 'desk' }) },
-    ])
+    // Not named, also not as null: that would clear an answer given on another phone after the erase (RF-252).
+    expect(await outbox()).toEqual([{ id: serverId, operation: 'update', record: sent({ updatedAt: 't1', deviceId: 'device-1', heightCm: 170 }) }])
     expect(await profile.load()).toMatchObject({ wheelchair: null, heightCm: 170 })
   })
 
@@ -393,7 +414,7 @@ describe('profile sync (RF-89): Delete my health information', () => {
     await profile.putSyncRecords([{ ...serverRow, wheelchair: null }])
     expect(await profile.settleOnboardingCopy()).toBe('merged')
     const [entry] = await outbox()
-    expect(entry?.record).toMatchObject({ id: serverId, heightCm: 170, wheelchair: null })
+    expect(entry?.record).toEqual(sent({ updatedAt: expect.any(String), heightCm: 170 }))
   })
 
   it('a held copy stays held, and goes up later without the answer', async () => {
