@@ -5,8 +5,8 @@
 | Version | 0.1, 1 January 2027. **NEEDS NATIVE REVIEW.** AZ and JA of all three rows approved for meaning, for team builds: Dr. Fatima (clinical and compliance advisor), 1 January 2027. Not legal or medical advice |
 | Owner | Seima (localisation). Keys: Sulaman |
 | English | Dr. Fatima, signed for team builds: [ruling, last section](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027) |
-| Where | A short message (toast) right after a tap on save. Nothing was saved, and saving again can't work yet, so no text says "try again" |
-| Status | Not in the app yet. State: [batch register](batch-register.md) |
+| Where | Right after a tap on save: a short message at the bottom (toast) when the page closes, or a line on the page when it stays, for example under the quit date. Nothing was saved, and saving again can't work yet, so no text says "try again" |
+| Status | In the app as drafts, for team builds. State: [batch register](batch-register.md) |
 
 ## 1. Texts
 
