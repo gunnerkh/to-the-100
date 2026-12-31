@@ -62,6 +62,51 @@ describe('a health answer of setup (RF-248)', () => {
     await strict.saveState(state)
     expect(await strict.loadState()).toEqual(state)
   })
+
+  describe('after a "no", or without an answer', () => {
+    const clear = () => '{"alcohol":null}'
+    const answers = async () => (await repository.loadState())?.answers
+    const decide = (granted: boolean, hour: number) => repository.recordConsent({ ...healthGrant(`c${hour}`, `2026-11-29T${hour}:00:00.000Z`), granted })
+
+    it('the answers of an unfinished setup are cleared; after a "yes", also one that no longer counts, they stay', async () => {
+      await repository.clearRefusedSetupAnswers(clear)
+      expect(await repository.loadState()).toBeNull()
+      await repository.saveState(state)
+      await decide(true, 10)
+      await createOnboardingRepository(db, { isHealthConsentOn: async () => false }).clearRefusedSetupAnswers(clear)
+      expect(await answers()).toBe(state.answers)
+      await decide(false, 11)
+      await repository.clearRefusedSetupAnswers(clear)
+      expect(await repository.loadState()).toEqual({ ...state, answers: clear() })
+    })
+
+    it('those of a finished setup stay (decision 51)', async () => {
+      await repository.saveState({ ...state, completedAt: 't' })
+      await repository.clearRefusedSetupAnswers(clear)
+      expect(await answers()).toBe(state.answers)
+    })
+
+    it('a "no" stored here clears them in the same step, or neither happens', async () => {
+      const no = { granted: false, market: 'uk', version: '1.0-uk', language: 'en', recordedAt: '2026-11-29T11:00:00.000Z', newId: () => '00000000-0000-4000-8000-000000000001' } as const
+      await repository.saveState(state)
+      await decide(true, 10)
+      const failing = () => {
+        throw new Error('not cleared')
+      }
+      await expect(repository.recordHealthDecision(no, { clearSetupAnswers: failing })).rejects.toThrow('not cleared')
+      expect(await repository.hasHealthConsent()).toBe(true)
+      await repository.recordHealthDecision(no, { clearSetupAnswers: clear })
+      expect(await repository.hasHealthConsent()).toBe(false)
+      expect(await answers()).toBe(clear())
+    })
+
+    it('a save that keeps them is refused as a whole', async () => {
+      await expect(repository.saveState(state, { unlessHealthRefused: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
+      await decide(true, 10)
+      await createOnboardingRepository(db, { isHealthConsentOn: async () => false }).saveState(state, { unlessHealthRefused: true })
+      expect(await repository.loadState()).toEqual(state)
+    })
+  })
 })
 
 describe('consents', () => {

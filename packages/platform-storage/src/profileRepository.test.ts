@@ -82,7 +82,7 @@ describe('wheelchair use needs the health-data consent (RF-248)', () => {
 
   it('setup finished without it: the rest is stored, and an earlier copy loses its wheelchair use', async () => {
     await decide(false)
-    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    expect(await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')).toBe(false)
     expect(await createProfileRepository(db).load()).toMatchObject({ id: copyId, birthYear: 1968, heightCm: 164.5, wheelchair: null })
     await decide(true)
     await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't2')
@@ -100,9 +100,10 @@ describe('wheelchair use needs the health-data consent (RF-248)', () => {
     expect((await outbox()).map(({ record }) => record)).toEqual([expect.objectContaining({ heightCm: 170, wheelchair: false })])
   })
 
-  it("follows the app's own rule for a consent that counts", async () => {
-    await createOnboardingRepository(db, { isHealthConsentOn: async () => false }).saveProfile(onboardingAnswers, 't1')
-    expect(await wheelchair()).toBeNull()
+  it('after a "yes" that no longer counts, setup keeps it for the next "yes"; an edit follows the app\'s own rule', async () => {
+    expect(await createOnboardingRepository(db, { isHealthConsentOn: async () => false }).saveProfile(onboardingAnswers, 't1')).toBe(true)
+    expect(await wheelchair()).toBe(true)
+    expect(await outbox()).toEqual([])
     const strict = createProfileRepository(db, { isHealthConsentOn: async () => false })
     await expect(strict.save({ wheelchair: true }, { ...options(), needsHealthConsent: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
   })

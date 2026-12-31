@@ -227,21 +227,21 @@ export const queueProfileWrite = async (
 /**
  * The onboarding answers (birth year, sex, height, wheelchair, region, language, hide weight; never the typical day).
  * No live row: a new held copy, not queued. The held copy: updated, still held. Any other live row (pulled from the
- * account, or already queued): a real write, queued. With the health-data consent off (`isHealthOn`) wheelchair use isn't
- * written: null on the copy, untouched on any other row (RF-248).
+ * account, or already queued): a real write, queued. Without `keepsHealthAnswers` (the health-data consent was
+ * declined or never given) wheelchair use isn't written: null on the copy, untouched on any other row (RF-248).
  */
 export const saveOnboardingProfileIn = async (
   transaction: SqlDatabase,
   { id: givenId, wheelchair: givenWheelchair, ...others }: ProfileInput,
   updatedAt: string,
-  { isHealthOn, onRecordChanged }: { isHealthOn: boolean; onRecordChanged?: RecordChangeHook },
+  { keepsHealthAnswers, onRecordChanged }: { keepsHealthAnswers: boolean; onRecordChanged?: RecordChangeHook },
 ) => {
-  const answers = { ...others, wheelchair: isHealthOn ? givenWheelchair : null }
+  const answers = { ...others, wheelchair: keepsHealthAnswers ? givenWheelchair : null }
   const liveId = await liveProfileId(transaction)
   if (liveId !== null) {
     // On the held copy an onboarding answer is part of the copy, not an edit: not recorded in `profileCopyEditedKey`.
     const isCopy = (await heldCopyId(transaction)) === liveId
-    const changes = isCopy || isHealthOn ? answers : others
+    const changes = isCopy || keepsHealthAnswers ? answers : others
     await updateFields(transaction, liveId, changes, updatedAt)
     if (!isCopy) await queueProfileWrite(transaction, liveId, changes, onRecordChanged)
     return

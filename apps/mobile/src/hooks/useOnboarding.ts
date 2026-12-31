@@ -255,6 +255,8 @@ export const useOnboardingState = (
         unsubscribe = store.onExternalChange?.(() => {
           hasMissedChange.current = true
         })
+        // Not cleared: they stay unused without an agreement, and finishing setup or the next start tries again.
+        await store.clearRefusedAnswers().catch((error: unknown) => logStorageFailure('onboarding', error))
         let read: LoadedOnboarding
         do {
           hasMissedChange.current = false
@@ -352,7 +354,7 @@ export const useOnboardingState = (
   // Only an answer that is still the one in memory goes: one emptied since (declined, skipped) isn't the person's any more.
   // A removed one goes with the first save that is without it, also when the person answered again since.
   // `held`: the newest health answer in `toSave` that wasn't stored when `toSave` was made.
-  const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, held: SnapshotChange | null, guard: EraseGuard & Pick<SaveSnapshotOptions, 'deletedSetupWeightKg'>): Promise<void> => {
+  const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, held: SnapshotChange | null, guard: EraseGuard & Pick<SaveSnapshotOptions, 'deletedSetupWeightKg' | 'unlessHealthRefused'>): Promise<void> => {
     const options = held ? { ...guard, needsHealthConsent: true } : guard
     const setupChoices = choicesStillIn(unsavedChoices.current, toSave.answers)
     await store.save(toSave, Object.keys(setupChoices).length > 0 ? { ...options, setupChoices } : options)
@@ -530,20 +532,23 @@ export const useOnboardingState = (
   // Onboarding counts as done only once the profile and the finished state are both stored. From then on the synced
   // profile row is what the screens show (RF-89): it may have kept the account's values for what was left unanswered.
   // After a refused save it finishes once more with the answers read after the erase (RF-160), or without the health
-  // answers that may no longer be saved (RF-248); refused again, it rejects.
+  // answers that may no longer be saved (RF-248); refused again, it rejects. After a "no", also from another phone, or with
+  // no answer, none of setup's health answers is stored with it; after a "yes" that no longer counts they are.
   const complete = useCallback(async () => {
     const finish = async (store: OnboardingStore) => {
       const guard = { unlessHealthErasedSince: eraseCountRef.current }
-      await store.saveProfile(snapshotRef.current.answers, guard)
+      const keepsHealthAnswers = await store.saveProfile(snapshotRef.current.answers, guard)
       const [synced, choices] = [await readSyncedProfile(store), await readSetupChoices(store)]
+      // The account's wheelchair use comes back with the profile row below.
+      const allowed = (answers: OnboardingAnswers) => (keepsHealthAnswers ? answers : withoutSetupHealthAnswers(answers, null))
       // From a save that failed: newer than the account's.
-      const waiting = choicesStillIn(unsavedChoices.current, snapshotRef.current.answers)
+      const waiting = choicesStillIn(unsavedChoices.current, allowed(snapshotRef.current.answers))
       const asFinished = (current: OnboardingSnapshot) => ({
         ...current,
-        answers: withSetupChoices(withSyncedProfile(current.answers, synced, true), withGivenChoices(choices, waiting), true),
+        answers: withSetupChoices(withSyncedProfile(allowed(current.answers), synced, true), withGivenChoices(choices, waiting), true),
         completed: true,
       })
-      await saveWithChoices(store, asFinished(snapshotRef.current), heldHealthAnswer.current, guard)
+      await saveWithChoices(store, asFinished(snapshotRef.current), heldHealthAnswer.current, keepsHealthAnswers ? { ...guard, unlessHealthRefused: true } : guard)
       snapshotRef.current = asFinished(snapshotRef.current)
       setSnapshot(snapshotRef.current)
     }

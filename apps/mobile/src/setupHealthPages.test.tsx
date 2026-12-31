@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { emptyAnswers, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
-import { stepPaths, type OnboardingStep } from './onboardingFlow'
+import { stepPaths, withoutSetupHealthAnswers, type OnboardingStep } from './onboardingFlow'
 import { createFakeServices, createMemoryRepository, createRouteMap, storeMemoryHealthDecision, type MemoryRepository } from './onboardingTestHarness'
 
 // RF-248: a setup page about health without a health agreement that counts, however it was opened.
@@ -17,6 +17,9 @@ const saved: OnboardingAnswers = {
 }
 
 type Agreement = 'granted' | 'askAgain' | 'neverAsked' | 'declined' | 'updateApp'
+
+// What a start of the app leaves: after a "no", or without any answer, the health answers of setup go.
+const keptAtStart = (agreement: Agreement) => (agreement === 'declined' || agreement === 'neverAsked' ? withoutSetupHealthAnswers(saved, null) : saved)
 
 const setAgreement = (repository: MemoryRepository, agreement: Agreement) => {
   if (agreement === 'neverAsked') return
@@ -55,20 +58,20 @@ const agreementsToAsk = ['askAgain', 'neverAsked'] as const
 
 describe('opened by a link', () => {
   it.each([...healthPages.map(({ step }) => step), 'profile' as const].flatMap((step) => agreementsToAsk.map((agreement) => ({ step, agreement }))))(
-    '$step, $agreement: the agreement instead, and the saved answers stay',
+    '$step, $agreement: the agreement instead, and the saved answers stay only after an earlier "yes"',
     async ({ step, agreement }) => {
       const app = await open(step, agreement)
       expect(app.path()).toBe('/onboarding/consent')
-      expect(app.stored()).toEqual(saved)
+      expect(app.stored()).toEqual(keptAtStart(agreement))
     },
   )
 
   it.each(healthPages.flatMap(({ step }) => (['declined', 'updateApp'] as const).map((agreement) => ({ step, agreement }))))(
-    '$step, $agreement: the score page instead, and the saved answers stay',
+    '$step, $agreement: the score page instead, and the saved answers stay only after an earlier "yes"',
     async ({ step, agreement }) => {
       const app = await open(step, agreement)
       expect(app.path()).toBe('/onboarding/score')
-      expect(app.stored()).toEqual(saved)
+      expect(app.stored()).toEqual(keptAtStart(agreement))
     },
   )
 
@@ -165,6 +168,19 @@ describe('Back after the page made way', () => {
     if (!state) throw new Error('nothing saved')
     app.repository.state = { ...state, answers: serializeAnswers({ ...app.stored(), alcohol: 'noOrRarely' }) }
     await app.hearChange()
+    await press('onboarding.back')
+    await settle()
+    expect(app.path()).toBe('/onboarding/alcohol')
+  })
+
+  it('a page opened by a link from Welcome: the Back link opens the step before it, not Welcome', async () => {
+    const app = await open('welcome', 'granted')
+    const { state } = app.repository
+    if (!state) throw new Error('nothing saved')
+    app.repository.state = { ...state, answers: serializeAnswers({ ...saved, alcohol: 'noOrRarely' }) }
+    await app.hearChange()
+    await act(async () => router.push('/onboarding/baseline'))
+    await screen.findByTestId('onboarding.baseline')
     await press('onboarding.back')
     await settle()
     expect(app.path()).toBe('/onboarding/alcohol')

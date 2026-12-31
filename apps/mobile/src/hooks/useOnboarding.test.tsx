@@ -2,6 +2,7 @@ import type { HealthPermissionStatus } from '@tothe100/platform-health'
 import { StorageError } from '@tothe100/platform-storage'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
+import { withoutSetupHealthAnswers } from '../onboardingFlow'
 import type { LoadedOnboarding, OnboardingStore } from '../onboardingStore'
 import { createFakeHealthAdapter, createFakeServices } from '../onboardingTestHarness'
 import { useOnboardingState } from './useOnboarding'
@@ -38,7 +39,11 @@ const createErasableStore = (answers: OnboardingAnswers) => {
       Object.assign(stored, snapshot)
     }),
     recordHealthDecision: async () => undefined,
-    saveProfile: async (_, guard) => refuse(guard),
+    clearRefusedAnswers: async () => undefined,
+    saveProfile: async (_, guard) => {
+      refuse(guard)
+      return stored.healthConsent === 'granted'
+    },
   }
   return {
     store,
@@ -326,8 +331,8 @@ describe('health answers of setup after the agreement stopped (RF-248)', () => {
     { name: 'goToStep', act: (onboarding) => onboarding.goToStep('baseline'), stores: { answers: old, currentStep: 'baseline' } },
     { name: 'update', act: (onboarding) => onboarding.update((current) => ({ ...current, mainFocus: 'sleep' })), stores: { answers: { ...old, mainFocus: 'sleep' } } },
     { name: 'editProfile', act: (onboarding) => onboarding.editProfile({ sex: 'female' }), stores: { answers: { ...old, profile: { ...old.profile, sex: 'female' } } } },
-    { name: 'complete', act: (onboarding) => onboarding.complete(), stores: { answers: old, completed: true } },
-  ])('not saved because of the disk, then the agreement stops: $name saves its own change without the answer', async ({ act: change, stores }) => {
+    { name: 'complete', act: (onboarding) => onboarding.complete(), stores: { answers: withoutSetupHealthAnswers(old, null), completed: true } },
+  ])('not saved because of the disk, then a "no": $name saves its own change without the answer', async ({ act: change, stores }) => {
     const { stored, store, result } = await openWithFailedAnswer()
     stored.healthConsent = 'declined'
     await act(async () => void (await change(result.current)))
