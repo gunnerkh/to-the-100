@@ -1,4 +1,4 @@
-import { defaultHealthNumberSettings, type HealthNumberInput, type HealthNumberRecord } from '@tothe100/platform-storage'
+import { defaultHealthNumberSettings, type HealthNumberInput, type HealthNumberRecord, type ImportedReadingRecord } from '@tothe100/platform-storage'
 import { createHealthNumberEntryServices, type HealthNumberEntryDependencies } from './healthNumberServices'
 
 jest.mock('./onboardingServices', () => ({ openAppSync: jest.fn() }))
@@ -17,6 +17,8 @@ const reading: HealthNumberInput = {
 
 const record = (input: Partial<HealthNumberRecord>): HealthNumberRecord => ({ ...reading, id: 'r', savedAt: 't', dateSetOn: null, updatedAt: 't', ...input })
 
+const imported: ImportedReadingRecord = { id: 'imported', numberType: 'blood_pressure', source: 'health', numbers: { value: 131, valueSecondary: 84 }, measuredOn: '2026-11-30', measuredAt: '2026-11-30T08:40:00.000Z', inTargetRange: 'yes', savedAt: 't', updatedAt: 't' }
+
 const setUp = (rows: HealthNumberRecord[] = [], { stored = defaultHealthNumberSettings, at = '2026-11-30T14:00:00.000Z' } = {}) => {
   const calls = { inserts: [] as unknown[], updates: [] as unknown[], deletes: [] as unknown[], settings: [] as unknown[], events: [] as string[], saved: 0, urls: [] as string[] }
   const dependencies: HealthNumberEntryDependencies = {
@@ -30,8 +32,13 @@ const setUp = (rows: HealthNumberRecord[] = [], { stored = defaultHealthNumberSe
         calls.updates.push([id, input, options.updatedAt, options.deviceId])
         return rows.some((row) => row.id === id) ? record({ ...input, id }) : null
       },
+      answerImported: async (id, answer, options) => {
+        calls.updates.push([id, answer, options.updatedAt, options.deviceId])
+        return id === 'imported' ? imported : null
+      },
       deleteReading: async (id, options) => {
         calls.deletes.push([id, options.updatedAt, options.deviceId])
+        return rows.some((row) => row.id === id)
       },
     },
     settings: {
@@ -68,13 +75,25 @@ describe('createHealthNumberEntryServices', () => {
     const { services, calls } = setUp([record({ id: 'a' })])
     expect(await services.changeReading('a', reading)).toBe(true)
     expect(await services.changeReading('gone', reading)).toBe(false)
-    await services.deleteReading('a')
+    expect(await services.deleteReading('a')).toBe(true)
     expect(calls.updates).toEqual([
       ['a', reading, '2026-11-30T14:00:00.000Z', 'device'],
       ['gone', reading, '2026-11-30T14:00:00.000Z', 'device'],
     ])
     expect(calls.deletes).toEqual([['a', '2026-11-30T14:00:00.000Z', 'device']])
     expect(calls.saved).toBe(3)
+    expect(calls.events).toEqual([])
+  })
+
+  it('the answer for one from the health app asks for a pass, says whether it was saved, and records no event', async () => {
+    const { services, calls } = setUp()
+    expect(await services.answerImported('imported', 'yes')).toBe(true)
+    expect(await services.answerImported('gone', 'no')).toBe(false)
+    expect(calls.updates).toEqual([
+      ['imported', 'yes', '2026-11-30T14:00:00.000Z', 'device'],
+      ['gone', 'no', '2026-11-30T14:00:00.000Z', 'device'],
+    ])
+    expect(calls.saved).toBe(2)
     expect(calls.events).toEqual([])
   })
 
@@ -85,7 +104,8 @@ describe('createHealthNumberEntryServices', () => {
         listReadings: async () => [],
         insertReading: async () => Promise.reject(new Error('disk')),
         updateReading: async () => null,
-        deleteReading: async () => undefined,
+        answerImported: async () => null,
+        deleteReading: async () => true,
       },
       settings: { getSettings: async () => defaultHealthNumberSettings, saveSettings: async () => defaultHealthNumberSettings },
       now: () => new Date(),

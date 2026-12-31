@@ -164,6 +164,28 @@ describe('an app update', () => {
     expect(await stateOf(db, 'fullPull')).toEqual({})
   })
 
+  it.each<[string, Partial<AppSyncDependencies>]>([
+    ['an app update', { buildCommit: 'second' }],
+    ['no update', {}],
+  ])('removes a row noted as seen by a full download that stopped before its first position, after %s', async (_name, build) => {
+    const server = createServer([checkInRow(1, 60), checkInRow(2, 50)])
+    const { db, sync } = await openPhone(server.rpc)
+    await sync.syncNow()
+    sync.stop()
+    // The app stopped between the two writes: the rows are noted, the position isn't.
+    const state = createSyncStateRepository(db)
+    await state.set('fullPull.checkins', JSON.stringify([idOf(1), idOf(2)]))
+    await state.set('cursor.checkins', null)
+
+    // Row 1 was deleted on another phone, and the server no longer has the marker.
+    clock += 40 * dayMs
+    server.checkIns = [checkInRow(2, 50)]
+    const later = await openPhone(server.rpc, { db, ...build })
+    expect(await later.sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(await live(db)).toEqual([2])
+    expect(await stateOf(db, 'fullPull')).toEqual({})
+  })
+
   it('keeps and sends what was not sent before it, parked or waiting, and what is entered while the download runs', async () => {
     const server = createServer([checkInRow(1, 60)])
     const { db, sync } = await openPhone(server.rpc)

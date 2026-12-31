@@ -79,7 +79,7 @@ const openPhone = async (server: Server) => {
   // As `openAppPastReadingsStore` makes it.
   const openStore = () =>
     createPastReadingsStore(
-      { listReadings: async () => (mockReadFails ? Promise.reject(new Error('disk')) : sync.healthNumbers.listReadings()) },
+      { ...sync.healthNumbers, listReadings: async () => (mockReadFails ? Promise.reject(new Error('disk')) : sync.healthNumbers.listReadings()) },
       {
         readHealthEraseCount: () => readHealthEraseCount(db),
         onExternalChange: (listener) => {

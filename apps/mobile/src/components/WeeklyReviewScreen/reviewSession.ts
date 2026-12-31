@@ -111,11 +111,12 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   const monthly = monthlyDueFor({
     isFirstReview,
     reviewDay: week.reviewDay,
+    today,
     language,
     periodic: data.periodic,
     state: data.state,
     onboardingWeightDay: answers.profile.weightKg ? onboardingDay : null,
-    hasSmartScale: hasSmartScaleFor(data.healthWeights, week.reviewDay, input.isHealthOn),
+    hasSmartScale: hasSmartScaleFor(data.healthWeights, { reviewDay: week.reviewDay, today, isHealthOn: input.isHealthOn }),
   })
   const quarterly = quarterlyDueFor({
     reviewDay: week.reviewDay,

@@ -1,6 +1,8 @@
 export { useCalendarDay } from './useCalendarDay'
 export { useEntryPreferences } from './useEntryPreferences'
 export { useHomeWithoutConsent } from './useHomeWithoutConsent'
+export { useImportedText } from './useImportedText'
+export type { ImportedText } from './useImportedText'
 export { useLeaveOutSwitch } from './useLeaveOutSwitch'
 export type { LeaveOutChoice } from './useLeaveOutSwitch'
 export { useReadingText } from './useReadingText'

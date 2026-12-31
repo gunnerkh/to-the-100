@@ -2425,8 +2425,17 @@ export const en = {
     list: {
       fromLab: 'From a lab report',
       helper: "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here.",
+      // With blood pressure from the health app (2b): in place of `helper` once it is switched on. Signed 27 Dec 2026.
+      helperHealthApp: "For each number, only the latest reading you've answered for can count in your score. It counts if it's from the last 12 months and you answered that it's in the target range your doctor gave you. Readings you've answered for are kept here. If you haven't answered for a reading from another health app, a newer one replaces it.",
+      fromHealthApp: 'From another health app',
+      notAnswered: "Not answered yet, so it doesn't count in your score.",
+      numbersElsewhere: "The numbers aren't on this phone. They're kept only on the phone that read them.",
       showOlder: 'Show older',
       loadError: "Couldn't load your readings. Try again.",
+    },
+    // The page of a blood pressure from the health app (7.1). Beside every number, the same words.
+    imported: {
+      notChecked: "The app doesn't check these numbers or warn you about them.",
     },
     // Leaving blood sugar out of the score (health-numbers 5.2; Dr. Fatima, 5 and 12 Dec 2026).
     sugar: {
@@ -2447,6 +2456,7 @@ export const en = {
     delete: {
       title: 'Delete this reading?',
       body: 'It will be deleted from all your phones. Your score may change.',
+      bodyHealthApp: "This deletes the reading in this app, on all your phones. It isn't deleted from the health app it came from. It normally won't come back to this app. If it does, you can delete it again. Your score may change.",
       keep: 'Keep it',
       confirm: 'Delete',
     },

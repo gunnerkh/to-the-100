@@ -158,6 +158,7 @@ describe('monthly block (section 6)', () => {
   const input = {
     isFirstReview: false,
     reviewDay: sunday,
+    today: '2026-11-30',
     language: 'en' as const,
     periodic: [],
     state: emptyLocalState,
@@ -180,7 +181,7 @@ describe('monthly block (section 6)', () => {
   })
 
   it('a smart scale: a saved weight from the health app of the last 35 days, only with health information on', () => {
-    const from = (days: string[], isHealthOn = true) => hasSmartScaleFor(days.map((day) => ({ day, kg: 72.4 })), sunday, isHealthOn)
+    const from = (days: string[], isHealthOn = true) => hasSmartScaleFor(days.map((day) => ({ day, kg: 72.4 })), { reviewDay: sunday, today: '2026-11-30', isHealthOn })
     expect(from(['2026-10-25'])).toBe(true)
     expect(from(['2026-10-24'])).toBe(false)
     expect(from(['2026-10-24', '2026-11-20'])).toBe(true)
@@ -188,6 +189,15 @@ describe('monthly block (section 6)', () => {
     expect(from(['2026-11-30'])).toBe(true)
     expect(from([])).toBe(false)
     expect(from(['2026-11-28'], false)).toBe(false)
+  })
+
+  // RF-277: saved while the clock was ahead, it would keep the question away until its day.
+  it('a weight of a day that has not come yet, from the health app or typed: the question still comes', () => {
+    expect(hasSmartScaleFor([{ day: '2026-12-01', kg: 72.4 }], { reviewDay: sunday, today: '2026-11-30', isHealthOn: true })).toBe(false)
+    const old = periodic('weight', '2026-10-01', 70)
+    expect(monthlyDueFor({ ...input, periodic: [periodic('weight', '2027-03-01', 80), old] }).weight).toBe(true)
+    expect(monthlyDueFor({ ...input, periodic: [old], onboardingWeightDay: '2027-03-01' }).weight).toBe(true)
+    expect(monthlyDueFor({ ...input, periodic: [periodic('weight', '2026-11-30', 70)] }).weight).toBe(false)
   })
 })
 

@@ -10,7 +10,7 @@ import { appReadingChanges, openAppSync } from './onboardingServices'
 import type { ProductEventName } from './sync/appSync'
 
 export type HealthNumberEntryDependencies = {
-  readings: Pick<HealthNumbersRepository, 'insertReading' | 'listReadings' | 'updateReading' | 'deleteReading'>
+  readings: Pick<HealthNumbersRepository, 'insertReading' | 'listReadings' | 'updateReading' | 'answerImported' | 'deleteReading'>
   settings: Pick<HealthNumberSettingsRepository, 'getSettings' | 'saveSettings'>
   now: () => Date
   newId: () => string
@@ -59,9 +59,16 @@ export const createHealthNumberEntryServices = ({
     onSaved?.()
     return changed !== null
   },
-  deleteReading: async (id) => {
-    await readings.deleteReading(id, { updatedAt: now().toISOString(), deviceId })
+  // No event either: `reading_saved` counts what people save themselves.
+  answerImported: async (id, answer) => {
+    const answered = await readings.answerImported(id, answer, { updatedAt: now().toISOString(), deviceId })
     onSaved?.()
+    return answered !== null
+  },
+  deleteReading: async (id) => {
+    const isDeleted = await readings.deleteReading(id, { updatedAt: now().toISOString(), deviceId })
+    onSaved?.()
+    return isDeleted
   },
   rememberUnit: async (change) => {
     await settings.saveSettings(change, { updatedAt: now().toISOString(), newId, deviceId })
@@ -100,6 +107,7 @@ export const createAppHealthNumberEntryServices = (): HealthNumberEntryServices 
     loadPreferences: async () => (await withSync()).loadPreferences(),
     saveReading: async (reading) => (await withSync()).saveReading(reading),
     changeReading: async (id, reading) => (await withSync()).changeReading(id, reading),
+    answerImported: async (id, answer) => (await withSync()).answerImported(id, answer),
     deleteReading: async (id) => (await withSync()).deleteReading(id),
     rememberUnit: async (change) => (await withSync()).rememberUnit(change),
     leaveOutBloodSugar: async (isLeftOut) => (await withSync()).leaveOutBloodSugar(isLeftOut),

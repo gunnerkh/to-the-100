@@ -611,6 +611,7 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   answer. One JSON file, `content-disposition: attachment; filename="tothe100-server-export-YYYY-MM-DD.json"`,
   `cache-control: no-store`. Erased health rows are not in it: the erase hard-deletes them (pgTAP 15). 401 without a
   session (or for a deleted account), 503 when the database fails. Logs: outcome, table count and size only.
+  Tested with two accounts on the local stack: `pnpm --filter @tothe100/mobile test:export-integration` (also in CI).
 - **Account deletion retry (RF-19, T-RS10):** migrations `20261225100000_account_deletion_retry_schedule.sql` and
   `20261227100000_account_deletion_retry_secret.sql`, pgTAP 28. pg_cron job `retry-account-deletions` (minute 7 of
   every hour) runs `private.call_account_deletion_retry()`, which POSTs `{"retryPending": true}` to this project's own
@@ -1194,8 +1195,9 @@ environment with real users.
   sync integration test (the Sync point below), for check-ins only.
 - **Rollbacks not tested on a copy of staging data** (PR checklist L), because there is no
   staging yet.
-- **Edge function** `revenuecat-webhook` is not written (F10 needs no `invite` function). `delete-account` and `export-data` have run
-  only against fakes (Deno tests), not against RevenueCat, Apple or a hosted Auth.
+- **Edge function** `revenuecat-webhook` is not written (F10 needs no `invite` function). `delete-account` and `export-data` run
+  against fakes (Deno tests) and the local stack (`scripts/test-receipt-roundtrip.sh`; `apps/mobile`,
+  `pnpm test:export-integration`), not against RevenueCat, Apple or a hosted Auth.
 - **`ai-extract` and `quota` have not run against a real vendor.** They run in the local edge
   runtime (`supabase start` or `supabase functions serve`) with the fake vendor; the app's
   end-to-end test (`apps/mobile`, `pnpm test:ai-integration`) passes all its cases, but Jest
