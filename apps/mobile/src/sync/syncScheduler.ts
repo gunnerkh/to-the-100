@@ -95,11 +95,13 @@ export const createSyncScheduler = ({
     pending = null
   }
 
-  const schedule = (milliseconds: number) => {
+  const schedule = (milliseconds: number, isOnline = false) => {
     clearPending()
     pendingDue = now() + milliseconds
     pending = timers.setTimeout(() => {
       pending = null
+      // From the real start: a timer can run late, and one that is cleared starts nothing.
+      if (isOnline && !paused) nextOnlineAt = now() + onlineGapMs
       start()
     }, milliseconds)
   }
@@ -113,10 +115,8 @@ export const createSyncScheduler = ({
   const scheduleOnline = () => {
     // Never longer than the gap, also when the phone's clock was set back.
     const wait = Math.min(Math.max(onlineDelayMs, nextOnlineAt - now()), Math.max(onlineDelayMs, onlineGapMs))
-    const due = now() + wait
-    if (pending !== null && pendingDue <= due) return
-    schedule(wait)
-    nextOnlineAt = due + onlineGapMs
+    if (pending !== null && pendingDue <= now() + wait) return
+    schedule(wait, true)
   }
 
   // The failures so far were the missing connection's: the next one starts at the shortest back-off again.

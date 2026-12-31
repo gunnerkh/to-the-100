@@ -385,6 +385,39 @@ describe('createSyncScheduler', () => {
       expect(run).toHaveBeenCalledTimes(8)
     })
 
+    it('keeps the gap from the real start of a pass that began late', async () => {
+      let late = 0
+      const { run, scheduler } = setUp({ now: () => Date.now() + late })
+      scheduler.request('online')
+      late = 8000
+      jest.advanceTimersByTime(2000)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.advanceTimersByTime(1000)
+      scheduler.request('online')
+      jest.advanceTimersByTime(28_900)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.advanceTimersByTime(200)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
+    it('holds no gap for a waiting pass that another one replaced', async () => {
+      const run = jest.fn<Promise<SyncRunResult>, []>(async () => complete).mockResolvedValueOnce(failed(new SyncTransportError('server', '503')))
+      const { scheduler } = setUp({ run })
+      scheduler.request('online')
+      jest.advanceTimersByTime(1000)
+      scheduler.request('foreground')
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.advanceTimersByTime(2000)
+      scheduler.request('online')
+      jest.advanceTimersByTime(2100)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
     it('a phone clock set back does not keep the next one waiting for longer than 30 s', async () => {
       let clock = 10_000_000
       const { run, scheduler } = setUp({ now: () => clock })
