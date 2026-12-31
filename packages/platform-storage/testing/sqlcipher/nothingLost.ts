@@ -213,6 +213,12 @@ export const findLosses = (before: FileContent, after: FileContent): string[] =>
         if (found.has(key)) losses.push('sync_state: the download position of the check-ins is still there')
         continue
       }
+      // The setup answers are too, completely and from the start: an older app left out the three alcohol questions.
+      if (table === 'sync_state' && row.key === 'fullPull.setup_answers' && from < 26) expected = { ...row, value: '[]' }
+      if (table === 'sync_state' && row.key === 'cursor.setup_answers' && from < 26) {
+        if (found.has(key)) losses.push('sync_state: the download position of the setup answers is still there')
+        continue
+      }
       if (table === 'profile' && row.id === profileIdBeforeSync) {
         key = String(liveRow('profile', after)?.id)
         if (!isUuid(key)) losses.push(`profile: the new id ${key} is not a uuid`)

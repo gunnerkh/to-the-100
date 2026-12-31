@@ -13,7 +13,7 @@ import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsent
 import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { deleteCopiedSetupWeightIn } from './periodicAnswersRepository'
 import { saveOnboardingProfileIn } from './profileRepository'
-import { applySetupChoicesIn, type SetupChoices } from './setupAnswersRepository'
+import { applySetupChoicesIn, type SetupChoiceChanges } from './setupAnswersRepository'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase, WriteOptions } from './types'
 import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -29,7 +29,7 @@ type OnboardingStateRow = {
 
 export type SaveStateOptions = {
   unlessHealthErasedSince?: number
-  setupChoices?: { choices: SetupChoices } & Pick<WriteOptions, 'newId' | 'deviceId'>
+  setupChoices?: { choices: SetupChoiceChanges } & Pick<WriteOptions, 'newId' | 'deviceId'>
   // The person deleted the weight from setup, and the state saved here is without it (`deleteCopiedSetupWeightIn`).
   deletedSetupWeight?: { weightKg: number } & Pick<WriteOptions, 'deviceId'>
 }
@@ -38,7 +38,7 @@ export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
   // With `unlessHealthErasedSince` (RF-134, RF-160): after a health erase since that count nothing is written, and it
   // throws `healthErased` (`isHealthErasedError`).
-  // `setupChoices`: the alcohol answer or main focus the person gave now, with what a new row needs (RF-210,
+  // `setupChoices`: the setup answers the person gave or removed now, with what a new row needs (RF-210,
   // setupAnswersRepository.ts).
   saveState: (state: OnboardingState, options?: SaveStateOptions) => Promise<void>
   // Appends a decision; earlier decisions stay in the table as history. The row and its outbox entry (an insert

@@ -367,6 +367,11 @@ migration 20.
   `alcohol` (`noOrRarely`, `yes`) and `main_focus` (`energy`, `sleep`, `stress`, `fitness`, `eating`,
   `quitSmoking`, `drinkLess`, `notSure`). Health data: erased by "Delete my health information", and
   behind the health epoch. A new choice needs a migration before an app offers it.
+- **The three alcohol questions** (2f, `20270117100000_alcohol_questions.sql`, pgTAP 51) are rows of the same table:
+  `alcohol_days` (`lessThan1`, `1` to `7`, `notSure`), `alcohol_usual` (`upTo1`, `2`, `3`, `4to5`, `6plus`, `notSure`)
+  and `alcohol_most` (the same and `none`). The server takes them whatever the `alcohol` answer is, because a phone that
+  was offline can send them late; the app deletes them after a complete pull when that answer isn't `yes`. The rollback
+  refuses while there is a row of the three, deleted ones included; when the loss is accepted it deletes them.
 - **`review_days`:** `from_day` (natural key) and `day` (`sat`, `sun`, `mon`), one row per change. `from_day`
   is at most 14 days ahead (UTC); a later one is refused as `invalid`. Each review week uses the latest `from_day`
   before it; that rule is the app's. A setting: the health
@@ -961,8 +966,11 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    database is unchanged afterwards. Before it, `scripts/test-buddy-rollback.sh` rolls back
    `20270104100100` with real buddy rows and checks that nobody is shared with afterwards, and
    `scripts/test-sleep-rollback.sh` checks that `20270108200000` refuses while there are sleep times, and
-   that phones download those check-ins again when the loss is accepted. `scripts/test-reading-day-rollback.sh` does the
-   same for `20270115100000` and the days on which readings got their date.
+   that phones download those check-ins again when the loss is accepted. `scripts/test-reading-day-rollback.sh` checks that
+   `20270115100000` refuses while a reading has a stored day, runs when none has or the loss is accepted, keeps the
+   readings, takes `date_set_on` out of the tombstone content list and removes the migration row. It doesn't check a second
+   download. `scripts/test-alcohol-rollback.sh` checks that `20270117100000` refuses while there are answers to the three
+   alcohol questions.
 
 ## Adding a migration or a test
 

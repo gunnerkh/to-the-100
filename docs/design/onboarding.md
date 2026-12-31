@@ -70,7 +70,7 @@
 - **Title:** "Do you drink alcohol?" with "Why we ask".
 - **"Why we ask" text (founder decision 35, Dr. Fatima's wording):** "Drinking little or no alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and is never shared with your buddies or family." (`onboarding.alcohol.whyWeAskBody`; AZ and JA by Seima, re-checked by Dr. Fatima. No MHLW 40/20 g figures, decision 31.)
 - **Answers:** No or rarely · Yes.
-- "Yes" → [our own three alcohol questions](alcohol-questions.md), one page each (2f, draft, 27 Dec 2026; they replace AUDIT-C). Not built yet: today "Yes" goes to screen 7.
+- "Yes" → [our own three alcohol questions](alcohol-questions.md), one page each (2f, 27 Dec 2026; they replace AUDIT-C). Team builds only until they are signed.
 - "No or rarely" → no follow-up and no questions about why.
 
 ## Screen 7: Quick baseline

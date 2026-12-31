@@ -1,5 +1,6 @@
 import type { Migration } from '../types'
 import {
+  alcoholQuestionsStatements,
   foodDayMarkStatements,
   healthDailyStatements,
   healthNumbersSavedAtStatements,
@@ -566,5 +567,16 @@ export const migrations: readonly Migration[] = [
     // more. Nothing is queued here. Rollback: none on the phone (migrations only move forward); an older build refuses to
     // open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: readingDateSetStatements(),
+  },
+  {
+    version: 26,
+    name: 'setup_answers_alcohol_questions',
+    // 2f (docs/design/alcohol-questions.md): setup_answers takes our three alcohol questions, after the server's
+    // 20270117100000. Every row and everything that waits to be sent stays as it is, and nothing is queued: answers
+    // that still wait in onboarding_state go up with the one-time copy (setupAnswersRepository.ts). The setup answers are
+    // downloaded once more, completely. Health data like the rest of the table: the health erase deletes them, the export
+    // has them. Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer
+    // database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: alcoholQuestionsStatements(),
   },
 ]
