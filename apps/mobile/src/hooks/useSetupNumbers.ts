@@ -51,7 +51,7 @@ export type SetupNumbersOptions = {
  */
 export const useSetupNumbers = ({ onDone, onFocusField }: SetupNumbersOptions): SetupNumbers => {
   const { t, i18n } = useTranslation()
-  const { answers, answersHealthEraseCount, healthConsent, services, update, updateHealthAnswer } = useOnboarding()
+  const { answers, answersHealthEraseCount, healthConsent, services, setupHealthClearCount, update, updateHealthAnswer } = useOnboarding()
   const isHealthOn = canCalculateScore(healthConsent)
   const units = useUnits()
   const { profile } = answers
@@ -147,13 +147,23 @@ export const useSetupNumbers = ({ onDone, onFocusField }: SetupNumbersOptions): 
   }, [answersHealthEraseCount, drop])
 
   // The weight goes with the agreement: what is typed, its line and its question.
-  useEffect(() => {
-    if (isHealthOn) return
+  const isWeightQuestion = question?.id === 'weight'
+  const dropWeight = useCallback(() => {
     openNow.current = { ...openNow.current, weight: undefined }
     setOpen(openNow.current)
     setLines((shown) => ({ ...shown, weight: undefined }))
-    if (question?.id === 'weight') setAsking(false)
-  }, [isHealthOn, question])
+    if (isWeightQuestion) setAsking(false)
+  }, [isWeightQuestion])
+  useEffect(() => {
+    if (!isHealthOn) dropWeight()
+  }, [dropWeight, isHealthOn])
+  // Also when a "no" and a "yes" arrive together, and the agreement never looks off here.
+  const typedAtClearCount = useRef(setupHealthClearCount)
+  useEffect(() => {
+    if (typedAtClearCount.current === setupHealthClearCount) return
+    typedAtClearCount.current = setupHealthClearCount
+    dropWeight()
+  }, [dropWeight, setupHealthClearCount])
 
   const inShownUnit = (field: ProfileNumber, entry: OpenField): OpenField => {
     const shownUnit = unit(field)

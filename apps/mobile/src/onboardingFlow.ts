@@ -257,8 +257,8 @@ export const withoutSetupHealthAnswers = (answers: OnboardingAnswers, accountWhe
 
 // After a "yes" that follows Profile without an agreement: Skip on Profile then keeps what was answered there.
 export const withProfileAskedAgain = (answers: OnboardingAnswers): OnboardingAnswers => {
-  const { birthYear, sex, heightCm } = answers.profile
-  const hasAnswer = birthYear !== null || sex !== null || heightCm !== null
+  const { birthYear, sex, heightCm, hideWeight } = answers.profile
+  const hasAnswer = birthYear !== null || sex !== null || heightCm !== null || hideWeight
   return hasAnswer ? { ...answers, isProfileAskedAgain: true } : answers
 }
 

@@ -120,6 +120,13 @@ describe('without the health-data consent (Kataoka, 29 Nov)', () => {
     expect(skipProfile(changed, false, opened).profile).toEqual({ ...emptyAnswers.profile, weightKg: 70, wheelchair: true, hideWeight: true })
   })
 
+  it('"Hide my weight numbers" alone counts as an answer there: Skip never turns it off (RF-248)', () => {
+    const opened = { ...emptyAnswers.profile, hideWeight: true }
+    const again = withProfileAskedAgain(answers({ profile: opened }))
+    expect(again.isProfileAskedAgain).toBe(true)
+    expect(skipProfile(again, true, opened).profile).toEqual(opened)
+  })
+
   it('writes "Step N of 9" only on the first two screens', () => {
     expect(onboardingSteps.filter(showsStepText)).toEqual(['welcome', 'mainFocus'])
   })

@@ -1,5 +1,5 @@
-import { storeConsentFloors } from '@tothe100/platform-storage'
-import { act, screen } from 'expo-router/testing-library'
+import { eraseHealthData, storeConsentFloors } from '@tothe100/platform-storage'
+import { act, fireEvent, screen } from 'expo-router/testing-library'
 import { healthConsentPurpose } from './consts'
 import { eventually, now, openPhone, press, restartApp, settle, startApp, type Phone } from './deleteHealthTestHarness'
 import { openOnboardingRepository } from './healthConsent'
@@ -463,6 +463,55 @@ describe('a "no" and then a "yes" from another phone that this screen has not he
     await settle()
     expect((await stored(app.phone)).answers).toMatchObject(cleared)
   })
+})
+
+it('an answer that waits behind the clearing, then a health deletion and a "yes" before its save: not stored, and said so', async () => {
+  let release: () => void = () => undefined
+  const hold = new Promise<void>((resolve) => (release = resolve))
+  let phone: Phone | null = null
+  const wrap = (store: OnboardingStore): OnboardingStore => ({
+    ...store,
+    clearRefusedAnswers: async () => {
+      if (!phone) return store.clearRefusedAnswers()
+      await hold
+      const isCleared = await store.clearRefusedAnswers()
+      if (isCleared) {
+        await eraseHealthData(phone.db, { at: at(8), serverErasePending: false })
+        await storeHealthDecision(phone.db, { recordedAt: at(9) })
+      }
+      return isCleared
+    },
+  })
+  const app = await openInSetup({ wrap })
+  phone = app.phone
+  app.server.answerOnAnotherPhone(false, at(7))
+  await app.sync()
+  let isSaved: boolean | undefined
+  await act(async () => void onboarding.saveAnswer((current) => ({ ...current, checkIn: { ...current.checkIn, mood: 5 } })).then((saved) => (isSaved = saved)))
+  expect(isSaved).toBeUndefined()
+  await act(async () => release())
+  await settle()
+  expect(isSaved).toBe(false)
+  expect(onboarding.healthConsent).toBe('granted')
+  expect((await stored(app.phone)).answers.checkIn).toEqual(emptyCheckIn)
+  expect(onboarding.answers.checkIn).toEqual(emptyCheckIn)
+})
+
+it('a weight still being typed when a "no" and a "yes" arrive together goes; the birth year and height stay', async () => {
+  const app = await openInSetup({ step: 'profile', own: { ...answers, profile: { ...emptyProfile, sex: 'male' } } })
+  const type = (field: string, text: string) => fireEvent.changeText(screen.getByTestId(`onboarding.profile.${field}.field`), text)
+  await type('birthYear', '1965')
+  await type('height', '175')
+  await type('weight', '72')
+  app.server.answerOnAnotherPhone(false, at(7))
+  app.server.answerOnAnotherPhone(true, at(8))
+  await app.sync()
+  expect(onboarding.healthConsent).toBe('granted')
+  expect(screen.getByTestId('onboarding.profile.weight.field').props.value).toBe('')
+  // Another answer, like leaving the app, saves what is still typed.
+  await press('onboarding.profile.sex.female')
+  await settle()
+  expect((await stored(app.phone)).answers.profile).toEqual({ ...emptyProfile, birthYear: 1965, sex: 'female', heightCm: 175 })
 })
 
 describe('the agreement can not be read', () => {

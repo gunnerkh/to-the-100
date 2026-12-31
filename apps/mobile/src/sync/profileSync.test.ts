@@ -8,6 +8,7 @@ import {
   profileCopyEditedKey,
   profileCopyPendingKey,
   reviewDayCopiedKey,
+  storeConsentFloors,
   tobaccoCopyPendingKey,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -659,10 +660,21 @@ describe('the phone-only build (no backend, RF-89)', () => {
 it("wheelchair use follows the app's rule for an agreement that counts, not only the latest answer (RF-248)", async () => {
   const sync = await open()
   const save = () => sync.profile.save({ wheelchair: true }, { updatedAt: now().toISOString(), newId, needsHealthConsent: true })
-  // A "yes" to a text that is too old now.
+  // A "yes" without a saved country: nobody knows which text it was for.
   await createOnboardingRepository(db).recordConsent({ id: newId(), purpose: 'healthProcessing', version: '0.0-uk', granted: true, recordedAt: '2026-12-01T10:00:00.000Z' })
   await expect(save()).rejects.toMatchObject({ code: 'healthConsentRequired' })
   await storeHealthDecision(db, { recordedAt: '2026-12-02T10:00:00.000Z' })
   await save()
+  expect(await sync.profile.load()).toMatchObject({ wheelchair: true })
+})
+
+it('wheelchair use is refused under a "yes" to a text that is too old now, with the country saved (RF-248)', async () => {
+  const sync = await open()
+  const save = (wheelchair: boolean) => sync.profile.save({ wheelchair }, { updatedAt: now().toISOString(), newId, needsHealthConsent: true })
+  await storeHealthDecision(db, { recordedAt: '2026-12-02T10:00:00.000Z', market: 'uk' })
+  await save(true)
+  // The same "yes": only the version the server asks for changes.
+  await storeConsentFloors(db, { uk: 1 })
+  await expect(save(false)).rejects.toMatchObject({ code: 'healthConsentRequired' })
   expect(await sync.profile.load()).toMatchObject({ wheelchair: true })
 })

@@ -154,6 +154,9 @@ export type OnboardingContextValue = {
   // This phone's health erase count, read just before the `answers` held here were read (RF-101). A write made from
   // these answers passes it as `unlessHealthErasedSince`. Undefined when the store does not read it (tests).
   answersHealthEraseCount: number | undefined
+  // Goes up each time setup's health answers were cleared after a "no" (RF-248), also when a "yes" came with it and
+  // `healthConsent` never changed: what is typed about health goes too.
+  setupHealthClearCount: number
   // True when the last write to the encrypted database failed; the next successful write clears it.
   saveError: boolean
   // The last failed save: a new one each time an answer isn't saved, and the same one on the pages after it.
@@ -219,6 +222,7 @@ export const useOnboardingState = (
   const [pauseReason, setPauseReason] = useState<PauseReason | null>(null)
   const [completedAt, setCompletedAt] = useState<string | null>(null)
   const [answersHealthEraseCount, setAnswersHealthEraseCount] = useState<number | undefined>(undefined)
+  const [setupHealthClearCount, setSetupHealthClearCount] = useState(0)
   const [saveErrorNotice, setSaveErrorNotice] = useState<Notice | null>(null)
   const saveError = saveErrorNotice !== null
   const [attempt, setAttempt] = useState(0)
@@ -338,6 +342,7 @@ export const useOnboardingState = (
     unsavedChanges.current = unsavedChanges.current.filter(({ needsHealthConsent }) => !needsHealthConsent)
     heldHealthAnswer.current = null
     dropCount.current += 1
+    setSetupHealthClearCount((count) => count + 1)
     const answers = withoutSetupHealthAnswers(current.answers, null)
     if (JSON.stringify(answers) === JSON.stringify(current.answers)) return
     snapshotRef.current = { ...current, answers }
@@ -398,6 +403,8 @@ export const useOnboardingState = (
       if (needsHealthConsent) heldHealthAnswer.current = unsaved
       const heldInNext = heldHealthAnswer.current
       setSnapshot(next)
+      // A "no" cleared this answer while its save waited, so it must not be made again.
+      const isDropped = () => needsHealthConsent && !unsavedChanges.current.includes(unsaved)
       const isDone = () => {
         unsavedChanges.current = unsavedChanges.current.filter((other) => other !== unsaved)
       }
@@ -409,13 +416,14 @@ export const useOnboardingState = (
         } catch (error) {
           if (!isHealthErasedError(error)) throw error
           const stored = await readAfterErase(store)
-          if (!guard) await saveWithChoices(store, change(stored), needsHealthConsent ? unsaved : null, { unlessHealthErasedSince: eraseCountRef.current })
+          if (!guard && !isDropped()) await saveWithChoices(store, change(stored), needsHealthConsent ? unsaved : null, { unlessHealthErasedSince: eraseCountRef.current })
         }
       }
       await enqueueStrict(async (store) => {
         try {
           const isCurrent = dropCount.current === dropCountBefore
           await saveUnlessErased(store, isCurrent ? next : snapshotRef.current, isCurrent ? heldInNext : heldHealthAnswer.current, savedFrom)
+          if (isDropped()) isStored = false
         } catch (error) {
           if (!isHealthConsentOffError(error)) throw error
           const stored = await dropHealthAnswers(store)
@@ -660,6 +668,7 @@ export const useOnboardingState = (
       completed: snapshot.completed,
       completedAt,
       answersHealthEraseCount,
+      setupHealthClearCount,
       saveError,
       saveErrorNotice,
       services,
@@ -673,6 +682,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthStatus, healthAccessVersion, healthCheckCount, checkHealthStatus, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, saveError, saveErrorNotice, services, update, updateHealthAnswer, saveAnswer, deleteSetupWeight, editProfile, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthStatus, healthAccessVersion, healthCheckCount, checkHealthStatus, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, setupHealthClearCount, saveError, saveErrorNotice, services, update, updateHealthAnswer, saveAnswer, deleteSetupWeight, editProfile, goToStep, recordHealthConsent, complete, retry],
   )
 }
