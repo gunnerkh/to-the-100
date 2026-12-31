@@ -9,6 +9,7 @@ import type { WeeklyReviewStoreDependencies } from './weeklyReviewStore'
 // the app: `safeguardWiring.test.ts` checks that its wiring has no "none".
 
 export const noCheckInSafeguards = {
+  onExternalChange: undefined,
   onHealthErased: undefined,
   healthEraseCount: undefined,
   readHealthEraseCount: undefined,
@@ -16,6 +17,7 @@ export const noCheckInSafeguards = {
 } satisfies Partial<CheckInStoreDependencies>
 
 export const noWeeklyReviewSafeguards = {
+  onExternalChange: undefined,
   onHealthErased: undefined,
   healthEraseCount: undefined,
   readHealthEraseCount: undefined,

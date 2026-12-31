@@ -7,12 +7,13 @@ import type * as Services from './onboardingServices'
 
 const mockGiven: Record<string, object> = {}
 
-const mockNoting = (path: string, name: string) => {
+// `index`: where the factory takes its options. Most take a repository first.
+const mockNoting = (path: string, name: string, index = 1) => {
   const actual = jest.requireActual(path)
   return {
     ...actual,
     [name]: (...given: object[]) => {
-      mockGiven[name] = given.at(-1)!
+      mockGiven[name] = given[index]!
       return actual[name](...given)
     },
   }
@@ -25,6 +26,7 @@ jest.mock('./pastReadings', () => mockNoting('./pastReadings', 'createPastReadin
 jest.mock('./mealLogStore', () => mockNoting('./mealLogStore', 'createMealLogStore'))
 jest.mock('./quitPlanStore', () => mockNoting('./quitPlanStore', 'createQuitPlanStore'))
 jest.mock('./focusDaysStore', () => mockNoting('./focusDaysStore', 'createFocusDaysStore'))
+jest.mock('./healthWeight', () => mockNoting('./healthWeight', 'createHealthWeightService', 0))
 
 jest.mock('@tothe100/platform-auth', () => ({
   ...jest.requireActual('@tothe100/platform-auth'),
@@ -78,7 +80,23 @@ jest.mock('expo-sqlite', () => ({
 // Loaded here, after the stand-ins above are ready.
 const app = jest.requireActual<typeof Services>('./onboardingServices')
 
-const emptyIn = (given: object) => Object.entries(given).flatMap(([name, value]) => (value === undefined || value === null ? [name] : []))
+const emptyIn = (given: object, mayBeEmpty: readonly string[] = []) =>
+  Object.entries(given).flatMap(([name, value]) => ((value === undefined || value === null) && !mayBeEmpty.includes(name) ? [name] : []))
+
+// Real options, not safeguards: the app may leave these empty.
+const realOptions: Record<string, readonly string[]> = {
+  createCheckInStore: ['deviceId', 'onSaved', 'onEvent'],
+  createWeeklyReviewStore: ['deviceId', 'onSaved', 'onEvent'],
+  createMealLogStore: ['deviceId', 'onSaved'],
+  createQuitPlanStore: ['deviceId', 'onSaved'],
+  createFocusDaysStore: ['deviceId', 'onSaved', 'onEvent'],
+  createHealthWeightService: ['deviceId'],
+}
+
+const realServiceOptions = [
+  'readLatestWeight', 'region', 'emailSignIn', 'canSignInWith', 'canReadMeals', 'hasBackend', 'takeDeletedNotice', 'language', 'units',
+  'takeWelcomeNotice', 'recordProductEvent', 'lastAppOpenDay', 'scoringConfigHistory',
+]
 
 it.each([
   ['createCheckInStore', app.openAppCheckInStore],
@@ -88,11 +106,12 @@ it.each([
   ['createMealLogStore', app.openAppMealLogStore],
   ['createQuitPlanStore', app.openAppQuitPlanStore],
   ['createFocusDaysStore', app.openAppFocusDaysStore],
+  ['createHealthWeightService', app.openAppHealthWeightService],
 ])('the app gives %s no "none"', async (name, open) => {
   await open()
-  expect(emptyIn(mockGiven[name]!)).toEqual([])
+  expect(emptyIn(mockGiven[name]!, realOptions[name])).toEqual([])
 })
 
 it('the app’s own services have no "none"', () => {
-  expect(emptyIn(app.createAppOnboardingServices())).toEqual([])
+  expect(emptyIn(app.createAppOnboardingServices(), realServiceOptions)).toEqual([])
 })

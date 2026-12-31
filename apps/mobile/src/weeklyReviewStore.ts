@@ -85,7 +85,8 @@ export type WeeklyReviewStoreDependencies = {
   onSaved?: () => void
   // A product event after a successful write (RF-22): `weekly_review_completed` when the review is marked done.
   onEvent?: (name: ProductEventName) => void
-  onExternalChange?: WeeklyReviewStore['onExternalChange']
+  // A pull from another phone: without it a weight deleted there still counts here. `undefined`: none (tests).
+  onExternalChange: WeeklyReviewStore['onExternalChange']
   onHealthErased: WeeklyReviewStore['onHealthErased']
   // `readHealthEraseCount` on the store's database, read before the store is returned (RF-101).
   healthEraseCount: number | undefined
