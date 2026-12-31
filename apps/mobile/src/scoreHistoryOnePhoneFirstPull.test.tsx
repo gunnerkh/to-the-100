@@ -117,6 +117,24 @@ describe('the first full download marks no past day', () => {
     expect(await areasOf(today)).toContain('purpose')
   })
 
+  it('yesterday waits for the answers the download brought', async () => {
+    await rowFromPhoneB(yesterday)
+    const before = await rowOf(yesterday)
+    const pull = firstPull()
+    const app = await mounted(pull)
+    await purposeOn(answered)(db)
+    const { release, held } = hold(app.weekly.load)
+    app.weekly.load = held
+    await act(async () => app.weeklyChanges.notify())
+    await ended(pull)
+    // Scored now, it would lose Purpose: this phone hasn't read that answer yet.
+    expect(await rowOf(yesterday)).toEqual(before)
+    release()
+    await settle()
+    expect(await rowOf(yesterday)).not.toEqual(before)
+    expect(await areasOf(yesterday)).toContain('purpose')
+  })
+
   it('the app closes in between: before the end, and after the end but before the answers are read again', async () => {
     const before = await rowOf(reviewDay)
     const pull = firstPull()
