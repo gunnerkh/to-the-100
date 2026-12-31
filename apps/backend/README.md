@@ -141,6 +141,12 @@ and the [compliance doc](../../docs/compliance/compliance.md).
     earlier one; 10 seconds is above the 8-second API statement timeout. `held_back` is true
     when such younger rows exist, so the pull is not the whole table yet (RF-111); the app
     settles an onboarding copy only after a pull with `has_more` and `held_back` both false.
+    The cursor is `<updated_at>,<id>,<deletes known up to>` in UTC (RF-261, migration
+    `20270120100000_cursor_deletes_known.sql`, test 55). It is expired only when both times are over
+    29 days old; a cursor of two parts, from before that migration, is still accepted.
+    **Deploy this migration before an app build with the phone part of RF-261**: that build
+    downloads every table once more after its update, and the older `sync_pull` can't finish a
+    long one.
   - `sync_table_mode(table)`: the list of synced tables and how each accepts pushes. A guard
     test checks it against every public table (except `buddies`) and its grants.
   - Both RPCs refuse every table except `consents`, `user_settings` and `events`
@@ -1010,6 +1016,7 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    reading from the health app or a "deleted here" mark, and keeps the typed readings.
    `scripts/test-several-phones-rollback.sh` pushes before and after the rollback of `20270119100000`, and checks what
    that migration does with stored rows.
+   `scripts/test-cursor-rollback.sh` pulls with a phone's saved cursor before and after the rollback of `20270120100000`.
 
 ## Adding a migration or a test
 
@@ -1163,7 +1170,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f supabase/rollbacks/<version>_<name
 Each script also removes its row from `supabase_migrations.schema_migrations`. `20270108200000` refuses while
 there are confirmed sleep times, and `20270113100000` while there are deleted weights (see the files; once any phone has
 phone migration 24, don't run `20270113100000` at all, also when its check passes). `20270119100000` doesn't refuse, but
-run it only before accounts open, or with "An alcohol-free day" switched off (see the file). Scripts that drop
+run it only before accounts open, or with "An alcohol-free day" switched off (see the file). After `20270120100000`
+`sync_pull` still takes the longer cursors phones have saved, but an older version than that refuses them: don't roll back
+`20270109100000` or anything before it once phones have synced. Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
 pushed again by the phones, but consent history cannot, so dump `consents` first on any
 environment with real users.
