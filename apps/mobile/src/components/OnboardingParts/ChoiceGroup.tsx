@@ -6,6 +6,8 @@ import { AppText, type AppTextProps } from './AppText'
 export type ChoiceItem<Value> = {
   value: Value
   label: string
+  // A second line in the button, in smaller text.
+  detail?: string
   accessibilityLabel?: string
   testID?: string
 }
@@ -45,6 +47,7 @@ export const SingleChoice = <Value extends string | number>({
         <AnswerButton
           key={String(option.value)}
           label={option.label}
+          detail={option.detail}
           accessibilityLabel={option.accessibilityLabel}
           testID={option.testID}
           isSelected={selected === option.value}

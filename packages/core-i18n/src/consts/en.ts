@@ -2360,6 +2360,13 @@ export const en = {
     nextField: 'Next field',
     when: {
       value: '{when} · Change',
+      otherDay: 'Another day',
+      // The calendar (2d). The three A11y texts are read aloud only.
+      year: 'Year',
+      month: 'Month',
+      previousMonthA11y: 'Previous month',
+      nextMonthA11y: 'Next month',
+      chooseMonthA11y: '{month}. Choose month and year',
     },
     // Read out instead of the unit symbol (design 4.5).
     unitA11y: {

@@ -194,15 +194,8 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const dayText = (day: string) => {
     if (day === today) return t('common.today')
     if (day === yesterday) return t('common.yesterday')
-    return mediumDate(day, language, localeFor(language, onboardingServices.region))
+    return mediumDate(day, localeFor(language, onboardingServices.region))
   }
-  // Until the calendar (2d), an older saved date stays a choice, so a wrong tap can be undone (design 7).
-  const savedDay = editing && editing.reading.measuredOn < yesterday ? editing.reading.measuredOn : null
-  const whenChoices = [
-    { value: today, label: dayText(today), testID: 'healthNumbers.when.option.today' },
-    { value: yesterday, label: dayText(yesterday), testID: 'healthNumbers.when.option.yesterday' },
-    ...(savedDay ? [{ value: savedDay, label: dayText(savedDay), testID: 'healthNumbers.when.option.savedDate' }] : []),
-  ]
   const whenText = t('healthNumbers.when.value', { when: form.measuredOn ? dayText(form.measuredOn) : '' })
   // 4.3: the pad opens on the first visit to step 1. A saved reading has no empty box, and after Back neither has a new one.
   const opensPad = !editing && checked === null
@@ -568,8 +561,11 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
 
       <WhenSheet
         visible={isWhenOpen}
-        choices={whenChoices}
+        today={today}
         day={form.measuredOn}
+        savedDay={editing?.reading.measuredOn}
+        language={language}
+        region={onboardingServices.region}
         onChoose={(day) => {
           setDayChosen(true)
           update({ measuredOn: day })
