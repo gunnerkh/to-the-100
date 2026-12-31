@@ -20,7 +20,7 @@ Nothing secret goes into the repo. Signing keys (Apple distribution certificate 
 
 ## 2. App Store Connect (founder)
 
-1. Certificates, Identifiers & Profiles: nothing to do by hand. The first `eas build` registers the bundle ID and turns on the HealthKit capability from the app config.
+1. Certificates, Identifiers & Profiles, Identifiers, **+**, App IDs, App: register the company ID (`APP_BUNDLE_ID` in `eas.json`, without `.dev`) and turn on HealthKit. The app in step 2 needs it, and its Apple ID is needed before the first store build (section 4). A team build registers only the ID that ends in `.dev`.
 2. My Apps, **+ New App**: iOS, a working name (the store name can change later), primary language English (U.K.) or (U.S.), the bundle ID from step 1, SKU (any internal code).
 3. Users and Access: add each tester as a user (role "Developer" or "Marketing" is enough). Internal testers must be App Store Connect users; up to 100.
 4. Users and Access, Integrations, App Store Connect API: create the key with role App Manager. Download the `.p8` once.
@@ -64,9 +64,9 @@ Each store build, once every agreement text is 1.0 and a native speaker has revi
 
 **Build only from a tag on `main`:**
 
-1. Choose a commit on `main`. In a clean checkout of it, run `pnpm install --frozen-lockfile` and the full local check: `CI=true TURBO_TELEMETRY_DISABLED=1 pnpm -s turbo run lint typecheck test --force`. On GitHub, every CI job must be green on the same commit. A cancelled job doesn't count: run it again.
+1. Choose a commit on `main`. In a clean checkout of it, at the root of the repository (not in `apps/mobile`), run `pnpm install --frozen-lockfile` and the full local check: `CI=true TURBO_TELEMETRY_DISABLED=1 pnpm -s turbo run lint typecheck test --force`. On GitHub, every CI job must be green on the same commit. A cancelled job doesn't count: run it again.
 2. Tag that commit, push the tag and check it out (the commands below). `git status --short` must print nothing.
-3. Make the builds. Before you submit one, check that its EAS build page shows that commit.
+3. Make the builds. Before you submit one, check that its EAS build page shows that commit, and copy the build ID from that page: `eas submit` gets this ID, never `--latest`, which could take another build.
 4. After the builds, write the tag, the full commit, the local result line and the link to the GitHub run in `docs/process/status.md`, by PR from another checkout. A changed file before the build would stop it.
 
 ```sh
@@ -87,14 +87,14 @@ Then, from `apps/mobile`:
 
 ```sh
 eas build --platform ios --profile production
-eas submit --platform ios --profile production --latest       # first time: asks for the API key and stores it
+eas submit --platform ios --profile production --id <build ID> # first time: asks for the API key and stores it
 eas build --platform android --profile production
 ```
 
 **Android, first build only:** Google does not accept the first upload through the API. Download the `.aab` from the EAS build page and upload it by hand in Play Console, Internal testing, Create new release. From the second build on:
 
 ```sh
-eas submit --platform android --profile production --latest   # goes to the internal track as a draft
+eas submit --platform android --profile production --id <build ID>   # goes to the internal track as a draft
 ```
 
 Then in Play Console, open the draft release and roll it out to internal testing. The production profile raises the build number by itself (`autoIncrement`, numbers kept on EAS); raise `version` in `app.config.ts` only for a new marketing version.
