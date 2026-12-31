@@ -188,17 +188,23 @@ const keepMarks = async (transaction: SqlDatabase, marked: readonly MarkedRow[])
 }
 
 // A day that had a number here and now has a live row without one was replaced; with a mark, or without a live row, it was deleted.
-// A day this phone never had a number for is in none of its scores, so a new phone's first pull is no deletion.
+// A day that was replaced before counts once it gets the mark: its weight may still be in past scores. A day this phone had no
+// live row for is in none of its scores, so a new phone's first pull is no deletion.
 const followServerChange: AroundServerChange = async (transaction, apply, change) => {
   const marked = await transaction.getAll<MarkedRow>('SELECT id, day, device_id FROM health_daily WHERE deleted = 0 AND weight_deleted = 1')
   const savedHere = await readSavedHere(transaction)
   // `savedHere` too: in a rekey this phone's row is gone a moment before the server's is stored.
   const before = new Set([...(await liveWeights(transaction)).map(({ day }) => day), ...(savedHere ? [savedHere.day] : [])])
+  const replaced = await transaction.getAll<{ day: string }>('SELECT day FROM health_daily WHERE deleted = 0 AND weight_kg IS NULL AND weight_deleted = 0')
   await apply()
   if (change === 'stored' && marked.length > 0) await keepMarks(transaction, marked)
   for (const day of before) {
     const isLeft = await transaction.getFirst('SELECT 1 AS isLeft FROM health_daily WHERE day = ? AND deleted = 0 AND weight_deleted = 0', [day])
     if (!isLeft) await addScoreChangeOfRow(transaction, { kind: 'weightDeleted', day })
+  }
+  for (const { day } of replaced) {
+    const isMarked = await transaction.getFirst('SELECT 1 AS isMarked FROM health_daily WHERE day = ? AND deleted = 0 AND weight_deleted = 1', [day])
+    if (isMarked) await addScoreChangeOfRow(transaction, { kind: 'weightDeleted', day })
   }
   await dropOrphanedSavedHere(transaction)
 }

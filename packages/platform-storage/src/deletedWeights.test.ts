@@ -231,6 +231,24 @@ describe('two phones', () => {
     expect(await b.changes()).toEqual([])
   })
 
+  // The delete window was still open on A. B's past scores may have used the weight before it was replaced.
+  it('a replaced day deleted on A is on the list of B once', async () => {
+    await shareWeight()
+    await a.read([[day, 71.4], ['2026-12-26', 70.9]])
+    await server.sync(a)
+    await server.pull(b)
+    expect(await b.weights.load()).toMatchObject({ replacedDays: [day] })
+    expect(await b.changes()).toEqual([])
+    await a.deleteHere()
+    await server.sync(a)
+    await server.pull(b)
+    expect(await b.weights.load()).toMatchObject({ replacedDays: [], deletedDays: [day] })
+    expect(await b.changes()).toEqual([`weightDeleted ${day}`])
+    await b.followed()
+    await server.pull(b)
+    expect(await b.changes()).toEqual([])
+  })
+
   // The server keeps the mark and answers A's tombstone with the live row (pgTAP 48).
   it('gone on A, deleted on B, B uploads first: A takes the live row with the mark', async () => {
     await shareWeight()
