@@ -341,6 +341,20 @@ and a tombstone keeps none. The migration changes `private.tombstone_content_col
 list out again, so it can't drop another migration's column. Test `50_health_numbers_date_set_on.test.sql`; the exact wire
 record is in 35. The rollback refuses while a reading has a day, unless the loss is accepted. Deploy it before the phone part.
 
+## Blood pressure from the health app over sync
+
+Migration `20270118100000_health_numbers_from_health.sql` (2b, RF-39; architecture 5.3.7). A reading from the health app is
+a `health_numbers` row with `source = 'health'` and `measured_at`, the moment it was measured. **Its numbers stay on the
+phone that read them:** the table refuses a `value` or `value_secondary` on such a row. The answer about the target range
+may come later. Only blood pressure; typed readings keep their checks. `date_set_on` stays empty: the day comes from
+`measured_at`.
+
+A deleted row may keep `measured_at` and nothing else: the "deleted here" mark, so no phone imports that reading again. A
+reading that was already deleted as "replaced" still takes the mark from a later delete, never the other way round. It
+goes with the 30-day purge, "Delete my health information" and the account deletion, and it is never in the export. The
+rollback refuses while there is such a reading or a mark (`scripts/test-health-readings-rollback.sh`). The server goes live
+before the phone part. Test `52_health_numbers_from_health.test.sql`.
+
 ## Tobacco and the quit plan over sync
 
 The tobacco answer and the quit plan are one row of `tobacco` (architecture 6.3): `status`
@@ -970,7 +984,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    `20270115100000` refuses while a reading has a stored day, runs when none has or the loss is accepted, keeps the
    readings, takes `date_set_on` out of the tombstone content list and removes the migration row. It doesn't check a second
    download. `scripts/test-alcohol-rollback.sh` checks that `20270117100000` refuses while there are answers to the three
-   alcohol questions.
+   alcohol questions. `scripts/test-health-readings-rollback.sh` checks that `20270118100000` refuses while there is a
+   reading from the health app or a "deleted here" mark, and keeps the typed readings.
 
 ## Adding a migration or a test
 
