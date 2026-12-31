@@ -518,6 +518,26 @@ describe('Health import floor (decision 53)', () => {
     expect(health.readBloodPressure).not.toHaveBeenCalled()
   })
 
+  it('blood pressure: the later of the delete and the asked start counts, and the asked start alone without a delete', async () => {
+    const asked = new Date(2026, 10, 18, 9)
+    const earlier = new Date(2026, 9, 1)
+    const range = rangeOf(30, readAt)
+    const health = thirtyDaysOfHealth()
+    const noDelete = await open()
+    const withoutDelete = await createFlooredHealthAdapter(health, noDelete.healthImportFloor).readBloodPressure(range, asked)
+    expect(health.readBloodPressure).toHaveBeenLastCalledWith(range, asked)
+    expect(withoutDelete.length).toBeGreaterThan(0)
+    expect(withoutDelete.every(({ measuredAt }) => measuredAt.getTime() >= asked.getTime())).toBe(true)
+
+    const sync = await open({ now: () => deletedAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const adapter = createFlooredHealthAdapter(health, sync.healthImportFloor)
+    await adapter.readBloodPressure(range, asked)
+    expect(health.readBloodPressure).toHaveBeenLastCalledWith(range, asked)
+    await adapter.readBloodPressure(range, earlier)
+    expect(health.readBloodPressure).toHaveBeenLastCalledWith(range, deletedAt)
+  })
+
   it('without a delete, every day is read', async () => {
     const sync = await open()
     const adapter = createFlooredHealthAdapter(thirtyDaysOfHealth(), sync.healthImportFloor)
