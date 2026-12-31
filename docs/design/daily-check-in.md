@@ -305,7 +305,7 @@ Opens from Home or from the Food card. One screen with two large buttons, "Take 
 5. The photo is deleted on the server right after reading. Small text: "Photo deleted after reading." (left out when the phone's copy couldn't be deleted, RF-158).
 
 ### Voice
-1. "Say it" opens a text field with the keyboard ready, under "Tell us what you ate or drank" and the examples: "Lentil soup, bread and a salad" · "Two beers". (Activity and time with people come back in step 3c, when they can be saved.) The app shows no microphone button of its own and asks for no microphone permission ([permissions 5](permissions.md#5-voice-no-microphone-permission)).
+1. "Say it" opens a text field with the keyboard ready, under "Tell us what you ate or drank" and the examples: "Lentil soup, bread and a salad" · "A banana, nuts and a glass of milk". (Activity and time with people come back in step 3c, when they can be saved.) The app shows no microphone button of its own and asks for no microphone permission ([permissions 5](permissions.md#5-voice-no-microphone-permission)).
 2. The person taps the keyboard's own dictation (microphone) key and speaks, or just types. The words appear in the field as the phone's dictation writes them; the person can correct them, then sends. Only this text is read by the AI. If dictation is off on the phone, typing works the same and the app shows nothing special.
 3. **Confirm screen:** sections Food · Drinks · Activity · Time with people (the last two from step 3c), only those with items ([snap-confirm 3](snap-confirm.md#3-confirm-screen-layout)).
 4. No line about audio. "Audio deleted after reading." was removed (RF-06, 6 Dec 2026). The app never records audio. Your phone's own dictation turns speech into text.

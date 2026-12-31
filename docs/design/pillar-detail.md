@@ -221,7 +221,7 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
 Worked out when the screen opens, in this order:
 
 1. **This area is this week's focus:** action line = the focus action; helper = the plain count only (`home.focus.days`, "3 of 5 days", "1 of 1 day"), with no "starts today" or "done for this week" ending; text link "See your focus" (`pillar.detail.seeFocus`) to focus detail. No primary button. Line above the action: "This week's focus" (`home.focus.titleNone`). Test ID `area.detail.nextStep.isFocus`. *(RF-74, 12 Dec 2026: the spec now matches the build. This card only points to the focus; Home and focus detail carry the full line. The count is the same number on all three.)*
-2. **All available points earned** (`earned = available`): "You have all {points} points in this area." (`pillar.detail.allPoints`). No button and no link: "Add now" beside it sounds as if something is still needed. A part that can still be added (S5) keeps its own link or line under "What counts" (6.2). *(Halimat, 26 Dec 2026, look part 5.)*
+2. **All available points earned** (`earned = available`): "You have all {points} points from the parts measured now." (`pillar.detail.allPoints`). No button and no link: "Add now" beside it sounds as if something is still needed. A part that can still be added (S5) keeps its own link or line under "What counts" (6.2). *(Halimat, 26 Dec 2026, look part 5.)*
 3. **Otherwise:** the first idea from the focus library for this area (`focusIdea.<pillarId>.*`) that fits the user, using the **same filter as the focus picker** ([weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)): typical day, wheelchair users, quit mode, and never this week's focus action. Primary **"Make it my focus"** (`common.makeItMyFocus`). Section 13 says what it does.
 4. **No idea fits:** "Nothing to change here right now." (`pillar.detail.nothingToChange`). No button.
 
@@ -297,7 +297,7 @@ Area exceptions:
 After everything else. The area points are bold body text, the other lines secondary size (at least 15 pt). Heading "Points" (`pillar.detail.pointsTitle`).
 
 1. **Area points:** "{points} of {max} points" (`pillar.detail.points`, inventory 264, G03), where `max` is the area's **available** points (the parts measured). Example: "11 of 15 points".
-2. **Counted-parts line**, only when available < weight (S5, or Fitness without the coming-soon part): "Counted from the parts you've added. Parts not added don't lower this area." (`pillar.detail.pointsCounted`).
+2. **Counted-parts line**, only when available < weight (S5, or Fitness without the coming-soon part): "Counted from the parts measured now. Parts not measured don't lower this area." (`pillar.detail.pointsCounted`).
 3. **One line per measured part:** "{part}: {points} of {max}" (`pillar.detail.partPoints`), in section 9 order. Parts without a value are not listed here (they are in E).
 4. **The area's share of the score:** "{area} is worth up to {weight} of the 100 points in your score." (`pillar.detail.weight`). Always shown, also in S1, S3 and S4.
 5. **Sources of the data:** "From {sources}" (`pillar.detail.source`), the sources joined with `Intl.ListFormat` in the app language ("From Apple Health and your check-ins"). Source names in section 18.
@@ -450,8 +450,8 @@ Its own E slot: three **reading rows** instead of part rows. No "Your data" list
 |---|---|---|
 | **The area isn't measured, with at least one saved reading from the last 12 months** (so "No" or "Not sure"; 2h, 27 Dec 2026). Blood sugar readings don't count for this row while "Leave blood sugar out of my score" is on. Comes before all rows below | "Your reading is saved. It doesn't count in your score right now." (`pillar.healthNumbers.savedNotCounted`, signed 26 Dec). No "Areas you haven't added…" helper | None. The other numbers keep "Add a reading" in their own rows |
 | No reading at all (S3) | "Add a blood pressure reading. A pharmacy reading takes 2 minutes." (`pillar.healthNumbers.addFirst`) | "Add a reading" (blood pressure) |
-| Measured, some missing or older than 12 months. A number whose saved reading doesn't count isn't missing, nor is blood sugar left out of the score | Blood pressure: same line. Blood sugar or cholesterol: "Add your {number} from a recent test. A photo of the lab report works." (`pillar.healthNumbers.addFromTest`, `{number}` from the name key in lower case where the language needs it; Seima) | "Add a reading" (that number) |
-| Measured, nothing missing, and all three numbers count | "You have all 10 points in this area." (`pillar.detail.allPoints`) | None |
+| Measured, some missing or older than 12 months. A number whose saved reading doesn't count isn't missing, nor is blood sugar left out of the score | Blood pressure: same line. Blood sugar or cholesterol: "Add your {number} from a recent test." (`pillar.healthNumbers.addFromTest`, `{number}` from the name key in lower case where the language needs it; Seima) | "Add a reading" (that number) |
+| Measured, nothing missing, and all three numbers count | "You have all 10 points from the parts measured now." (`pillar.detail.allPoints`) | None |
 | Measured, nothing missing, but a number doesn't count (its newest reading is "No" or "Not sure", or blood sugar is left out) | **No next step card** (Halimat, 27 Dec 2026). "You have all 7 points in this area" isn't true of a 10-point area, and it sounds like praise beside a "No". The number's own row says what is saved. A focus in this area still shows its card (5.3) | None |
 
 Order of missing numbers: blood pressure, blood sugar, cholesterol.
@@ -734,7 +734,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.buildingDoneToday` | Nothing more to do today. | N | — |
 | `pillar.detail.buildingAuto` | This fills in by itself from your phone or watch. | N | — |
 | `pillar.detail.seeFocus` | See your focus | N | GL G41 |
-| `pillar.detail.allPoints` | You have all {points} points in this area. | N | PZ, GL G03 |
+| `pillar.detail.allPoints` | You have all {points} points from the parts measured now. | N | PZ, GL G03 |
 | `pillar.detail.nothingToChange` | Nothing to change here right now. | N | — |
 | `pillar.detail.scoreOffTitle` | Your score is off | N | — |
 | `pillar.detail.scoreOffBody` | Turn it on to see your level, points and next step for this area. | N | — |
@@ -763,7 +763,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.nothingA11y` | nothing recorded | N | — |
 | `pillar.detail.pointsTitle` | Points | N | GL G03 |
 | `pillar.detail.points` | {points} of {max} points | E (264) | GL G03, NR |
-| `pillar.detail.pointsCounted` | Counted from the parts you've added. Parts not added don't lower this area. | N | — |
+| `pillar.detail.pointsCounted` | Counted from the parts measured now. Parts not measured don't lower this area. | N | — |
 | `pillar.detail.partPoints` | {part}: {points} of {max} | N | PZ |
 | `pillar.detail.weight` | {area} is worth up to {weight} of the 100 points in your score. | N | PZ, LEN |
 | `pillar.detail.notCounted` | Not counted yet. Areas you haven't added don't lower your score. | N | — |
@@ -868,7 +868,7 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 9. Activity measured, sitting and TV never answered: state Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; Points "x of 8 points" (steps only, until active minutes have a source) with the counted-parts line; weight line says 15.
 10. Fitness, strength days measured: only the Strength days row, no cardio fitness and no functional test (4.1); state Full.
 11. Part points: seed an area whose parts round awkwardly (3.4 + 3.4 + 3.4 = 10.2): area "10 of …", parts 4 + 3 + 3 (largest remainder), never 3 + 3 + 3.
-12. Area with all points: "You have all {n} points in this area.", no primary button.
+12. Area with all points: "You have all {n} points from the parts measured now.", no primary button.
 13. Measured area, no focus this week: "Make it my focus" saves, toast "This week's focus: …", card shows "This week's focus" and "0 of 5 days" with "See your focus"; Home focus card shows the new focus.
 14. Measured area, another focus this week: the change sheet opens; "Keep current focus" changes nothing; "Change focus" saves; days counted for the old focus stay in its history; the new focus shows its normal target from today ("0 of 5 days"), not one cut to the days left (K2).
 14a. Smoke-free, home answer "someone", another focus this week: "Make it my focus" on "Talk with the people you live with about smoking outside" → "Change focus": Home reads "0 of 1 day · starts today"; yesterday can't be marked; "Done today" → Home "1 of 1 day · done for this week"; area detail shows the plain count "1 of 1 day" with "See your focus" (5.3 rule 1). Change to another focus afterwards: the done day stays in the old focus's history, and the one-off idea isn't offered again this week (weekly review 8.1).

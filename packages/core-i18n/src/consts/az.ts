@@ -233,8 +233,8 @@ export const az: TranslationResource = {
     voice: {
       title: "Danışın",
       prompt: "Nə yediyinizi və ya içdiyinizi deyin",
-      examples: "Məsələn: «Mərci şorbası, çörək və salat» · «İki pivə»",
-      fieldLabel: "Yediyiniz və ya içdiyiniz",
+      examples: "Məsələn: «Mərci şorbası, çörək və salat» · «Alma, qoz-fındıq və bir stəkan ayran»",
+      fieldLabel: "Yedikləriniz və ya içdikləriniz",
       hint: "Klaviaturadakı mikrofona toxunub danışın. Telefon bunu mətnə çevirəcək.",
       empty: "Əvvəlcə nəsə deyin və ya yazın.",
     },
@@ -364,8 +364,8 @@ export const az: TranslationResource = {
     },
     saved: "Bugünkü qeydlərə əlavə olundu.",
     // NEEDS NATIVE REVIEW: the next two.
-    leftOut: "Hərəkəti və başqaları ilə vaxtı hələ yadda saxlaya bilmirik, ona görə bunları əlavə etmədik.",
-    nothingToSave: "Burada qida qrupuna aid heç nə yoxdur, ona görə heç nə yadda saxlanılmadı.",
+    leftOut: "Hərəkəti və başqaları ilə keçirdiyiniz vaxtı hələ yadda saxlaya bilmirik, ona görə onları əlavə etmədik.",
+    nothingToSave: "Burada heç bir qida qrupu tapmadıq, ona görə yadda saxlamağa bir şey olmadı. Belə deyilsə, siyahıda dəyişiklik edin və ya nəsə əlavə edin.",
     // Needs native review (batch 25).
     notSaved: "Bir az əvvəlki qeydiniz yadda saxlanılmadı. Onu yenidən əlavə edə bilərsiniz.",
     limit: {
@@ -885,7 +885,7 @@ export const az: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: 'Yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
       seeFocus: 'Həftənin hədəfinə baxın',
-      allPoints: 'Bu sahədəki {points} xalın hamısını toplamısınız.',
+      allPoints: "Hazırda ölçülən hissələr üzrə {points} xalın hamısını toplamısınız.",
       nothingToChange: 'Hazırda burada dəyişməli bir şey yoxdur.',
       scoreOffTitle: 'Balınız söndürülüb',
       scoreOffBody: 'Bu sahənin səviyyəsini, xallarını və növbəti addımını görmək üçün balı açın.',
@@ -910,7 +910,7 @@ export const az: TranslationResource = {
       dataRowA11y: '{date}, {value}.',
       pointsTitle: 'Xallar',
       points: '{max} xaldan {points}',
-      pointsCounted: 'Əlavə etdiyiniz hissələrə əsasən hesablanıb. Əlavə olunmayan hissələr bu sahənin xalını aşağı salmır.',
+      pointsCounted: "Hazırda ölçülən hissələrə əsasən hesablanıb. Ölçülməyən hissələr bu sahənin xalını aşağı salmır.",
       partPoints: '{part}: {max} xaldan {points}',
       weight: '{area} sahəsi balınızı təşkil edən 100 xaldan ən çox {weight} xal verir.',
       notCounted: 'Hələ hesablanmır. Əlavə etmədiyiniz sahələr balınızı aşağı salmır.',
@@ -1111,7 +1111,7 @@ export const az: TranslationResource = {
       savedNotCounted: 'Nəticəniz yadda saxlanılıb. Hazırda balınızda nəzərə alınmır.',
       // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 29).
       seeAll: 'Bütün nəticələrə baxın',
-      addFromTest: 'Son analizinizdən {number} göstəricisini əlavə edin. Analiz cavabının şəklini çəkmək də olar.',
+      addFromTest: "Son analizinizdən {number} göstəricisini əlavə edin.",
     },
   },
   scoreInfo: {

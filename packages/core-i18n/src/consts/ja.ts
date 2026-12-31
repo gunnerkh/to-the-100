@@ -233,7 +233,7 @@ export const ja: TranslationResource = {
     voice: {
       title: "声で入力",
       prompt: "食べたもの、飲んだものを教えてください",
-      examples: "例：「味噌汁とご飯」・「ビール2杯」",
+      examples: "例：「味噌汁とご飯」・「バナナとナッツ、牛乳1杯」",
       fieldLabel: "食べたもの、飲んだもの",
       hint: "キーボードのマイクをタップして話してください。話した言葉が文字になります。",
       empty: "まず話すか、入力してください。",
@@ -365,7 +365,7 @@ export const ja: TranslationResource = {
     saved: "今日の記録に保存しました。",
     // NEEDS NATIVE REVIEW: the next two.
     leftOut: "活動や、人と過ごした時間はまだ保存できないため、含めていません。",
-    nothingToSave: "食品グループに当てはまるものがないため、保存していません。",
+    nothingToSave: "食品グループに当てはまるものが見つからなかったため、保存するものがありませんでした。違っている場合は、項目を変更するか、追加してください。",
     // Needs native review (batch 25).
     notSaved: "先ほどの記録を保存できませんでした。もう一度記録できます。",
     limit: {
@@ -887,7 +887,7 @@ export const ja: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: '保存済みですが、現在スコアには入っていません',
       seeFocus: '今週の目標を見る',
-      allPoints: 'この項目の{points}点が、すべて入っています。',
+      allPoints: "現在スコアに入っている要素では、{points}点すべてを取れています。",
       nothingToChange: '今のところ、ここで変えることはありません。',
       scoreOffTitle: 'スコアはオフです',
       scoreOffBody: 'オンにすると、この項目のレベル、点数、次の一歩が表示されます。',
@@ -911,7 +911,7 @@ export const ja: TranslationResource = {
       dataRowA11y: '{date}、{value}。',
       pointsTitle: '点数',
       points: '{max}点中{points}点',
-      pointsCounted: '追加した要素だけで計算しています。追加していない要素があっても、この項目の点数は下がりません。',
+      pointsCounted: "現在スコアに入っている要素だけで計算しています。入っていない要素があっても、この項目の点数は下がりません。",
       partPoints: '{part}：{max}点中{points}点',
       weight: '{area}は、スコア100点のうち最大{weight}点です。',
       notCounted: 'まだスコアに入っていません。追加していない項目があっても、スコアは下がりません。',
@@ -1115,7 +1115,7 @@ export const ja: TranslationResource = {
       savedNotCounted: '数値は保存されています。現在、スコアには使われていません。',
       // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 29).
       seeAll: 'すべての数値を見る',
-      addFromTest: '最近の検査の{number}を追加してください。検査結果の用紙を撮影しても追加できます。',
+      addFromTest: "最近の検査の{number}を追加してください。",
     },
   },
   scoreInfo: {

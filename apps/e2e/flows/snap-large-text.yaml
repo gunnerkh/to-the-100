@@ -64,7 +64,7 @@ env:
       id: snap.confirm.leftOut
 - assertVisible:
     id: snap.confirm.leftOut
-    text: 'Hərəkəti və başqaları ilə vaxtı hələ yadda saxlaya bilmirik, ona görə bunları əlavə etmədik\.'
+    text: 'Hərəkəti və başqaları ilə keçirdiyiniz vaxtı hələ yadda saxlaya bilmirik, ona görə onları əlavə etmədik\.'
 - takeScreenshot: snap-large-03-confirm-top-${LANGUAGE}
 - scrollUntilVisible:
     element:
