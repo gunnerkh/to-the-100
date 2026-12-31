@@ -408,6 +408,63 @@ describe.each(['askAgain', 'updateApp'] as const)('the agreement must be answere
   })
 })
 
+describe('a "no" and then a "yes" from another phone that this screen has not heard of: cleared, and never saved again from memory', () => {
+  const learnUnheard = async ({ phone }: App) => {
+    await storeHealthDecision(phone.db, { recordedAt: at(7), granted: false })
+    await storeHealthDecision(phone.db, { recordedAt: at(8) })
+  }
+  const failing = (method: 'load' | 'recordHealthDecision') => {
+    const disk = { fails: false }
+    const wrap = (store: OnboardingStore): OnboardingStore => {
+      const orFail = <Args extends unknown[], Result>(run: (...args: Args) => Promise<Result>) => async (...args: Args) => {
+        if (disk.fails) throw new Error('disk error')
+        return run(...args)
+      }
+      return method === 'load' ? { ...store, load: orFail(store.load) } : { ...store, recordHealthDecision: orFail(store.recordHealthDecision) }
+    }
+    return { disk, wrap }
+  }
+  // The save is refused and clears the answers; the read after it fails.
+  const answerWhileReadingFails = async () => {
+    const { disk, wrap } = failing('load')
+    const app = await openInSetup({ wrap })
+    await learnUnheard(app)
+    disk.fails = true
+    await act(async () => onboarding.updateHealthAnswer((current) => ({ ...current, baseline: { ...current.baseline, vegDays: '3-5' } })))
+    await settle()
+    disk.fails = false
+    expect((await stored(app.phone)).answers).toMatchObject(cleared)
+    return app
+  }
+
+  it('the read after clearing fails: the next answer is saved alone', async () => {
+    const app = await answerWhileReadingFails()
+    await act(async () => onboarding.updateHealthAnswer((current) => ({ ...current, checkIn: { ...current.checkIn, mood: 5 } })))
+    await settle()
+    expect((await stored(app.phone)).answers).toMatchObject({ ...cleared, checkIn: { ...emptyCheckIn, mood: 5 } })
+  })
+
+  it('the read after clearing fails: the next page brings nothing back', async () => {
+    const app = await answerWhileReadingFails()
+    await act(async () => onboarding.goToStep('save'))
+    await settle()
+    expect((await stored(app.phone)).answers).toMatchObject(cleared)
+  })
+
+  it('a "yes" here that can not be stored after clearing: the next page brings nothing back', async () => {
+    const { disk, wrap } = failing('recordHealthDecision')
+    const app = await openInSetup({ wrap })
+    await learnUnheard(app)
+    disk.fails = true
+    await act(async () => void (await onboarding.recordHealthConsent(true, 'en').catch(() => undefined)))
+    await settle()
+    expect((await stored(app.phone)).answers).toMatchObject(cleared)
+    await act(async () => onboarding.goToStep('save'))
+    await settle()
+    expect((await stored(app.phone)).answers).toMatchObject(cleared)
+  })
+})
+
 describe('the agreement can not be read', () => {
   const hide = ({ db }: Phone) => db.run('ALTER TABLE consents RENAME TO consents_unreadable')
   const bringBack = ({ db }: Phone) => db.run('ALTER TABLE consents_unreadable RENAME TO consents')

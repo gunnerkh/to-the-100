@@ -18,7 +18,7 @@ const saved: OnboardingAnswers = {
 
 type Agreement = 'granted' | 'askAgain' | 'neverAsked' | 'declined' | 'updateApp'
 
-// What a start of the app leaves: after a "no", or without any answer, the health answers of setup go.
+// What a start of the app, or a refused save, leaves: after a "no", or without any answer, the health answers of setup go.
 const keptAtStart = (agreement: Agreement) => (agreement === 'declined' || agreement === 'neverAsked' ? withoutSetupHealthAnswers(saved, null) : saved)
 
 const setAgreement = (repository: MemoryRepository, agreement: Agreement) => {
@@ -108,13 +108,14 @@ describe('the agreement stops while the page is open', () => {
     expect(screen.queryByText(/wasn.t saved/)).toBeNull()
   })
 
-  it('two quick taps and Continue: neither answer is saved, also not with the next page', async () => {
+  it('two quick taps, an answer and Continue, after a "no": the answer is not saved, also not with the next page, and the earlier ones are cleared', async () => {
     const app = await open('baseline', 'granted')
     setAgreement(app.repository, 'declined')
     const taps = ['onboarding.baseline.crisisContacts.notSure', 'onboarding.baseline.continue'].map((testID) => screen.getByTestId(testID))
     for (const tap of taps) await fireEvent.press(tap)
     await waitFor(() => expect(app.path()).toBe('/onboarding/score'))
-    expect(app.stored()).toEqual(saved)
+    await settle()
+    expect(app.stored()).toEqual(keptAtStart('declined'))
   })
 })
 

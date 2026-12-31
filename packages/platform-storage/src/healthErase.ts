@@ -72,6 +72,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  *   (scoreChanges.ts).
  * - `healthWeight.savedHere`: the day and number of the weight this phone copied from its health app (healthWeightRepository.ts).
  * - `setupAnswers.copied`: the one-time copy of the setup answers is done (RF-210); kept, so it never runs again.
+ * - `setupAnswers.healthDecision`: the health agreement answer the setup answers have followed (setupHealthAnswers.ts); kept,
+ *   it says nothing about health.
  * - `setupAnswers.unknown.<question>`: the account's answer is one this app doesn't know; goes with the row.
  * - `reviewDays.copied`, `reviewDays.unknown`: the same for the review day; kept, it is a setting.
  */

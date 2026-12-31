@@ -358,14 +358,19 @@ export const useOnboardingState = (
   const dropHealthAnswers = useCallback(
     async (store: OnboardingStore): Promise<OnboardingSnapshot> => {
       // After a "no" that wasn't handled yet, also with a "yes" after it. When it fails, `load` still leaves the answers out.
-      await store.clearRefusedAnswers().catch((error: unknown) => logStorageFailure('onboarding', error))
+      const isCleared = await store.clearRefusedAnswers().catch((error: unknown) => {
+        logStorageFailure('onboarding', error)
+        return false
+      })
+      // Before the next read, which can fail: the "no" is handled now, so nothing would stop a save from memory.
+      if (isCleared) forgetHealthAnswers()
       unsavedChanges.current = unsavedChanges.current.filter(({ needsHealthConsent }) => !needsHealthConsent)
       const stored = await readAfterErase(store)
       dropCount.current += 1
       showAgreement(await store.loadHealthAgreement())
       return stored
     },
-    [readAfterErase, showAgreement],
+    [forgetHealthAnswers, readAfterErase, showAgreement],
   )
 
   // Only an answer that is still the one in memory goes: one emptied since (declined, skipped) isn't the person's any more.
@@ -528,7 +533,8 @@ export const useOnboardingState = (
         before = (await store.loadHealthAgreement()).healthConsent
         // Answers from before a "no" never count under a later "yes": when they can't be cleared, the "yes" isn't stored.
         wasRefused = granted && !(await store.keepsHealthAnswers())
-        if (wasRefused) await store.clearRefusedAnswers()
+        // Out of memory at once: storing the "yes" can fail.
+        if (wasRefused && (await store.clearRefusedAnswers())) forgetHealthAnswers()
         await store.recordHealthDecision({ granted, market: consentMarket, language })
         // Before any other save, which would write them back.
         if (!granted || wasRefused) forgetHealthAnswers()

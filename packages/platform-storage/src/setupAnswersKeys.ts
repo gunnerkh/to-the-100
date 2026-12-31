@@ -25,8 +25,9 @@ export const setupAnswersCopiedKey = 'setupAnswers.copied'
 export const setupAnswerUnknownKey = (question: SetupQuestionId) => `setupAnswers.unknown.${question}`
 
 /**
- * `sync_state` key: the id of the last answer to the health agreement that the setup answers on this phone have followed
- * (`setupHealthAnswers.ts`). Not about health itself; the decision is in `consents`.
+ * `sync_state` key: the answer to the health agreement that the setup answers on this phone have followed
+ * (`setupHealthAnswers.ts`): `yes:<id>`, the "yes" they were given under, or `no:<id>`, the last "no" that was handled. Not
+ * about health itself; the decision is in `consents`.
  */
 export const setupHealthDecisionKey = 'setupAnswers.healthDecision'
 
