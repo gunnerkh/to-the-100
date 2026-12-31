@@ -2505,8 +2505,18 @@ export const ja: TranslationResource = {
     list: {
       fromLab: '検査結果の用紙から',
       helper: 'それぞれのいちばん新しい数値は、過去12か月以内のもので、医師から言われた範囲内だとご自身で回答している場合に、スコアに使われます。保存した数値は、すべてここに残ります。',
+      // Blood pressure from the health app (2b). Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+      helperHealthApp: 'それぞれの数値について、スコアに使われることがあるのは、質問に回答した記録のうち、いちばん新しいものだけです。過去12か月以内の記録で、医師から言われた範囲内だと回答している場合に使われます。回答した記録は、ここに残ります。別の健康管理アプリから取り込んだ記録に回答していない場合は、より新しい記録に置き換わります。',
+      fromHealthApp: '別の健康管理アプリから',
+      notAnswered: 'まだ回答がないため、スコアには使われていません。',
+      numbersElsewhere: '数値はこのスマートフォンにはありません。データを読み込んだスマートフォンにだけ保存されています。',
       showOlder: '以前の数値を表示',
       loadError: '数値を読み込めませんでした。もう一度お試しください。',
+    },
+    // The page of a blood pressure from the health app (7.1). Beside every number, the same words.
+    // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+    imported: {
+      notChecked: 'このアプリがこの数値をチェックしたり、数値について警告したりすることはありません。',
     },
     // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
     sugar: {
@@ -2527,6 +2537,8 @@ export const ja: TranslationResource = {
     delete: {
       title: 'この数値を削除しますか？',
       body: 'お使いのすべてのスマートフォンから削除されます。スコアが変わることがあります。',
+      // Meaning approved by Dr. Fatima, 31 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+      bodyHealthApp: 'お使いのすべてのスマートフォンで、このアプリから削除されます。取り込み元の健康管理アプリからは削除されません。通常、削除した数値がこのアプリに戻ることはありません。戻った場合は、もう一度削除できます。スコアが変わることがあります。',
       keep: '残す',
       confirm: '削除する',
     },

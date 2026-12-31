@@ -52,16 +52,17 @@ export const queueRow = async <TRow extends SyncRow, TRecord extends SyncPayload
 
 // Tombstones a live row (delete wins: it syncs as an update and is never brought back) and queues it. An unknown
 // or already deleted id changes and queues nothing. The row's content is emptied by the table's tombstone trigger
-// (migration 9, consts/tombstoneContent.ts) inside the UPDATE, so the queued record carries no content either.
+// (migration 9, consts/tombstoneContent.ts) inside the UPDATE, so the queued record carries no content either. Returns whether
+// there was a live row.
 export const tombstoneRow = async <TRow extends SyncRow, TRecord extends SyncPayload>(
   transaction: SqlDatabase,
   spec: Pick<SyncedTableSpec<TRow, TRecord>, 'table' | 'selectColumns' | 'toSyncRecord'>,
   id: string,
   { updatedAt, deviceId }: { updatedAt: string; deviceId?: string | null },
   onRecordChanged?: RecordChangeHook,
-) => {
+): Promise<boolean> => {
   const live = await transaction.getFirst(`SELECT 1 AS live FROM ${spec.table} WHERE id = ? AND deleted = 0`, [id])
-  if (!live) return
+  if (!live) return false
   const device = deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [deviceId] }
   await transaction.run(`UPDATE ${spec.table} SET deleted = 1, updated_at = ?${device.sql} WHERE id = ?`, [
     updatedAt,
@@ -69,6 +70,7 @@ export const tombstoneRow = async <TRow extends SyncRow, TRecord extends SyncPay
     id,
   ])
   await queueRow(transaction, spec, id, 'update', onRecordChanged)
+  return true
 }
 
 /**
