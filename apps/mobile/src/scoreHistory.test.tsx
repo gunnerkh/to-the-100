@@ -772,7 +772,7 @@ describe('the list of changes to follow', () => {
       release()
       await settle()
       expect(await daysWithRow()).toEqual([yesterday, today])
-      expect(await list()).toEqual([`weightDeleted ${weighed}`])
+      expect(await list()).toEqual([`weightDeleted ${weighed}`, `readingArrived ${today}`])
     })
 
     // The next read of that day's row waits until released.
@@ -800,7 +800,7 @@ describe('the list of changes to follow', () => {
       state.release()
       await settle()
       expect(await daysWithRow()).toEqual([yesterday, today])
-      expect(await list()).toEqual([`weightDeleted ${weighed}`])
+      expect(await list()).toEqual([`weightDeleted ${weighed}`, `readingArrived ${today}`])
     })
 
     it("while today's row is looked at: it stays", async () => {
