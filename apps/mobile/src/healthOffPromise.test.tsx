@@ -18,6 +18,7 @@ import { addDays } from './checkInAnswers'
 import { checkInRecord, createMemoryCheckInStore } from './checkInTestHarness'
 import { CheckInProvider, HealthConsentScreen, HomeScreen, OnboardingProvider, PrivacySection, WeeklyReviewProvider } from './components'
 import { healthConsentPurpose } from './consts'
+import { noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers, emptyBaseline, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { createOnboardingStore } from './onboardingStore'
 import { createFakeServices } from './onboardingTestHarness'
@@ -111,7 +112,7 @@ const setUpPhone = async (): Promise<Phone> => {
       focus: createFocusRepository(db),
       state: createWeeklyReviewStateRepository(db),
     },
-    { now: () => now, newId },
+    { ...noWeeklyReviewSafeguards, now: () => now, newId },
   )
   const i18n = createI18n({ language: 'en' })
 
