@@ -72,6 +72,7 @@ const healthNumberServices = {
   changeReading: async () => true,
   deleteReading: async () => undefined,
   rememberUnit: async () => undefined,
+  leaveOutBloodSugar: async () => undefined,
   openDialler: async () => undefined,
 }
 const healthNumberScreen = <HealthNumberEntryScreen number="bloodPressure" services={healthNumberServices} onClose={noop} onHome={noop} />

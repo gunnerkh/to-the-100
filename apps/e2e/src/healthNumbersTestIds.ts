@@ -5,6 +5,10 @@ export const readingsAreaTestIds: readonly string[] = [
   'area.detail.readings.seeAll',
   'area.detail.reading.bloodPressure',
   'area.detail.readingAdd.bloodPressure',
+  // Leaving blood sugar out of the score, and back.
+  'area.detail.reading.bloodSugar.leaveOut',
+  'area.detail.reading.bloodSugar.addBack',
+  'area.detail.state.leaveOutError',
 ]
 
 export const healthNumbersTestIds: readonly string[] = [
@@ -15,6 +19,8 @@ export const healthNumbersTestIds: readonly string[] = [
   'healthNumbers.add.bottom',
   'healthNumbers.add.when',
   'healthNumbers.add.next',
+  'healthNumbers.add.sugarLeaveOut',
+  'healthNumbers.add.state.leaveOutError',
   'healthNumbers.add.target.yes',
   'healthNumbers.add.target.no',
   'healthNumbers.add.save',
@@ -27,7 +33,7 @@ export const healthNumbersTestIds: readonly string[] = [
   ...['back', 'previous', 'month', 'next', 'chosen', 'done'].map((part) => `healthNumbers.when.calendar.${part}`),
   'healthNumbers.discard.button.keep',
   'healthNumbers.discard.button.confirm',
-  ...['', '.back', '.title', '.add', '.label.helper', '.state.loading', '.state.loadError', '.tryAgain'].map((part) => `healthNumbers.list${part}`),
+  ...['', '.back', '.title', '.add', '.label.helper', '.sugarLeftOut', '.state.loading', '.state.loadError', '.tryAgain'].map((part) => `healthNumbers.list${part}`),
   ...['bloodPressure', 'bloodSugar', 'cholesterol'].flatMap((number) => [
     `healthNumbers.list.section.${number}`,
     `healthNumbers.list.section.${number}.add`,
