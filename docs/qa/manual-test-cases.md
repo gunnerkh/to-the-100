@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 189 cases: 73 P0, 109 P1, 7 P2. 156 run on the take-home APK, whole or in part (recounted 31 Dec: at least one step runs there; the steps for another build are marked). The other 33: 11 only on an in-room build (MT-AREA-15 to 17, MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 20 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec), MT-BE-20 one with 2b D2 and the seed link (added 31 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-AREA-14 the one with 2d part B (added 31 Dec), MT-AREA-15 to 17 the in-room debug one with 2b D2 (added 31 Dec; blood pressure from the health app is switched off, only the seed link shows it), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 189 cases: 73 P0, 109 P1, 7 P2. 156 run on the take-home APK, whole or in part (recounted 31 Dec: at least one step runs there; the steps for another build are marked). The other 33: 11 only on an in-room build (MT-AREA-17 to 19, MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 20 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec), MT-BE-20 one with 2b D2 and the seed link (added 31 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-AREA-14 the one with 2d part B (added 31 Dec), MT-AREA-17 to 19 the in-room debug one with 2b D2 (added 31 Dec; blood pressure from the health app is switched off, only the seed link shows it), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -937,7 +937,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 9 | Screen reader: each link, then the switch | After leaving out, "Left out of your score" is heard and focus is on "Count it again". After counting again, focus is on "Leave blood sugar out of my score". The switch says its name and on or off | |
 | 10 | 200% in AZ and JA: area page, entry page, all readings | Nothing cut, no word breaks inside, links and switch reachable | |
 
-#### MT-AREA-15 · Blood pressure from the health app: the list, its page and the safety lines · **P0**
+#### MT-AREA-17 · Blood pressure from the health app: the list, its page and the safety lines · **P0**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
@@ -952,7 +952,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 5 | Open `bloodPressureFirst` and take a screenshot of the list and of the reading's page. Do the same with `bloodPressureHighToday` | Apart from the number the screens are the same: the same three lines, no colour, icon, bold, window, sound, call button or extra line at 190/120 | |
 | 6 | Still at 190/120: "Yes", Save | No window about the number. The page closes with "Reading saved." | |
 
-#### MT-AREA-16 · Blood pressure from the health app: answer, change, delete · **P1**
+#### MT-AREA-18 · Blood pressure from the health app: answer, change, delete · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
@@ -970,7 +970,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 8 | Open `bloodPressureFirst`, then Health numbers | "Saved, not measured right now" under the title. The card says "Your reading is saved. It doesn't count in your score right now." Under Blood pressure stands only the reading with its question, no "Not added yet" | |
 | 9 | Open `bloodPressureElsewhere`. Look at Health numbers, the list, and the page of today's reading | "The numbers aren't on this phone. They're kept only on the phone that read them." in all three. In the list the first line is "Blood pressure", never "—/—". No question, no Save and no safety lines; "Delete this reading" is the only button besides Back, and it works | |
 
-#### MT-AREA-17 · Blood pressure from the health app: large text, languages, screen reader · **P1**
+#### MT-AREA-19 · Blood pressure from the health app: large text, languages, screen reader · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
@@ -2943,8 +2943,8 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
 | PRD F5 Weekly review and focus | MT-WR-01 to 13, MT-FOC-01 to 05, MT-AREA-04 |
-| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30; MT-ME-32, MT-WR-13 (weight); MT-AREA-15 to 17, MT-BE-20 (blood pressure, switched off) |
-| PRD F7 Health numbers | MT-AREA-13, 14; MT-AREA-15 to 17, MT-BE-20 (blood pressure from the health app, switched off); MT-AREA-06 step 4 (the area page), MT-AREA-08 step 4. The lab photo isn't built |
+| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30; MT-ME-32, MT-WR-13 (weight); MT-AREA-17 to 19, MT-BE-20 (blood pressure, switched off) |
+| PRD F7 Health numbers | MT-AREA-13, 14; MT-AREA-17 to 19, MT-BE-20 (blood pressure from the health app, switched off); MT-AREA-06 step 4 (the area page), MT-AREA-08 step 4. The lab photo isn't built |
 | PRD F8 Area detail, How your score works | MT-AREA-01 to 17, MT-SCORE-01, 02 |
 | PRD F9 Quit-smoking mode | MT-QP-01 to 06, MT-AREA-06, MT-CHK-06, MT-WR-05 |
 | PRD F10 Buddy | **none**: not built (Family tab is a placeholder, MT-HOME-06) |
@@ -2988,7 +2988,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | WR10 Easy at any age and text size | MT-WR-01 step 7 (under 1 minute) and its variants |
 | WR11 Count my focus days | MT-FOC-01 to 05 |
 | WR12 Focus ideas that fit the week | MT-WR-01 step 5 (shown; the rules are unit-tested) |
-| HN1 to HN8 Health numbers | MT-AREA-13 (all readings, change, delete), MT-AREA-14 (leaving blood sugar out), MT-AREA-15 to 17 and MT-BE-20 (from the health app, switched off); the lab photo isn't built |
+| HN1 to HN8 Health numbers | MT-AREA-13 (all readings, change, delete), MT-AREA-14 (leaving blood sugar out), MT-AREA-17 to 19 and MT-BE-20 (from the health app, switched off); the lab photo isn't built |
 | Decision 80 (take-home release APK) | MT-INS-01, MT-HELP-02 to 05, MT-SNAP-01, MT-ONB-18 |
 | Reinstall | MT-INS-03; MT-BE-02 (with an account) |
 | Offline | MT-OFF-01, MT-HELP-08, MT-SNAP-03, variants |
