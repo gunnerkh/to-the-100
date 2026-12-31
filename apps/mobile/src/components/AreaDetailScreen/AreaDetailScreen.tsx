@@ -218,9 +218,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     },
   })
 
-  // The same rule for saving the idea as for showing it (Dr. Fatima).
+  // The same rule for saving the idea as for showing it (Dr. Fatima). Always read: another phone can be found a moment
+  // before this page hears it.
   const mayStillSave = async (idea: FocusIdea): Promise<boolean> => {
-    if (!offer.ideaCanGo) return true
     isChecking.current = true
     actionError.tryAgain()
     const check = await offer.checkIdea(idea.id).finally(() => {
@@ -247,7 +247,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const makeFocus = async (idea: FocusIdea) => {
     if (isMeantForOldIdea() || isChecking.current) return
     if (!replacedRow) await saveFocus(idea)
-    else if (!offer.ideaCanGo || (await mayStillSave(idea))) setPendingIdea(idea)
+    else if (await mayStillSave(idea)) setPendingIdea(idea)
   }
 
   const tryAgain = () => {

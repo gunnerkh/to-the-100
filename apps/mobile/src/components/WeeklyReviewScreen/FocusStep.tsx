@@ -1,6 +1,6 @@
 import type { PillarId, ScoreResult } from '@tothe100/core-scoring'
 import type { FocusInput, FocusRecord } from '@tothe100/platform-storage'
-import { useEffect, useMemo, useState, type MutableRefObject } from 'react'
+import { useEffect, useMemo, useState, type MutableRefObject, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native'
 import { alcoholCaution, areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
@@ -131,18 +131,24 @@ export const useFocusPicker = ({
   }
 }
 
-export type FocusToSave = { focus: FocusInput | null } | 'notYet' | 'no'
+const isSameChoice = (one: FocusChoice, other: FocusChoice): boolean =>
+  one.kind === 'idea' && other.kind === 'idea' ? one.idea.id === other.idea.id : one.kind === other.kind
+
+export type FocusToSave = { focus: FocusInput | null } | 'notYet' | 'no' | 'changed'
 
 /**
  * What "Save" may write now: the same rule as for showing the idea (Dr. Fatima, RF-267). Without a choice, this week's
- * focus is only carried on, so the week is saved without an idea that isn't known to be right.
+ * focus is only carried on, so the week is saved without an idea that isn't known to be right. Always read: another phone can
+ * be found a moment before the screen hears it. `changed`: something else was ticked meanwhile, so nothing is saved.
  */
-export const checkFocusToSave = async (picker: FocusPicker | null, { ideaCanGo, checkIdea }: Pick<FocusOffer, 'ideaCanGo' | 'checkIdea'>): Promise<FocusToSave> => {
+export const checkFocusToSave = async (handle: RefObject<FocusPicker | null>, checkIdea: FocusOffer['checkIdea']): Promise<FocusToSave> => {
+  const picker = handle.current
   const focus = picker?.toSave() ?? null
-  if (!focus || !ideaCanGo) return { focus }
+  if (!picker || !focus) return { focus }
   const check = await checkIdea(focus.action)
+  if (!handle.current || !isSameChoice(picker.choice, handle.current.choice)) return 'changed'
   if (check === 'yes') return { focus }
-  return picker?.choice.kind === 'none' ? { focus: null } : check
+  return picker.choice.kind === 'none' ? { focus: null } : check
 }
 
 export type FocusIdeasProps = { picker: FocusPicker; input: FocusPickerInput }

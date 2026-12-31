@@ -461,7 +461,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     if (isCheckingFocus.current || focusHandle.current?.isMeantForOldIdea()) return
     isCheckingFocus.current = true
     actionError.tryAgain()
-    const checked = await checkFocusToSave(focusHandle.current, focusOffer).finally(() => {
+    const checked = await checkFocusToSave(focusHandle, focusOffer.checkIdea).finally(() => {
       isCheckingFocus.current = false
     })
     if (checked === 'notYet') actionError.show()
