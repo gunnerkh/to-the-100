@@ -26,23 +26,54 @@ const lastDays = (days: readonly CheckInDay[], count: number): readonly CheckInD
 
 const average = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
 
+type LoggedFoodDay = { good: number; limit: number; daysAgo: number }
+
+const loggedFoodDays = (days: readonly CheckInDay[]): LoggedFoodDay[] =>
+  days.flatMap((day, index) =>
+    day.goodGroups === null || day.limitGroups === null ? [] : [{ good: day.goodGroups, limit: day.limitGroups, daysAgo: days.length - 1 - index }],
+  )
+
+const foodAverages = (logged: readonly LoggedFoodDay[]) => ({
+  loggedDays: logged.length,
+  avgGoodGroups: average(logged.map((day) => day.good)),
+  avgLimitGroups: average(logged.map((day) => day.limit)),
+})
+
+// The logged days of the latest earlier day Food was measured on, while they still count: `foodCarryDays` from the newest
+// of them, that day included.
+const carriedFood = (logged: readonly LoggedFoodDay[], { windows, minimumData }: ScoringConfig): ScoringInput['food'] => {
+  for (let measuredAgo = 1; measuredAgo <= windows.foodCarryDays; measuredAgo += 1) {
+    const inWindow = logged.filter(({ daysAgo }) => daysAgo >= measuredAgo && daysAgo < measuredAgo + windows.foodDays)
+    if (inWindow.length < minimumData.foodLoggedDays) continue
+    const carriedDaysLeft = windows.foodCarryDays - Math.min(...inWindow.map(({ daysAgo }) => daysAgo))
+    return carriedDaysLeft >= 0 ? { ...foodAverages(inWindow), carriedDaysLeft } : undefined
+  }
+  return undefined
+}
+
+export type FoodFromCheckInsOptions = {
+  /** Food was logged on a day before `days`. */
+  hasEarlierAnswers?: boolean
+}
+
 /**
  * Food input from check-ins, oldest first. A day counts as logged only when both food questions were answered,
- * so an unanswered "Any of these today?" is never read as "No". Undefined when no day in the window is logged.
+ * so an unanswered "Any of these today?" is never read as "No". With too few logged days in the window, the last measured
+ * value counts for `foodCarryDays` more (scoring spec 5). It is worked out from `days` every time, so a deleted day never
+ * counts; that needs `foodCarryDays + foodDays` days. Undefined when food was never logged.
  */
 export const foodFromCheckIns = (
   days: readonly CheckInDay[],
   config: ScoringConfig = currentScoringConfig,
+  { hasEarlierAnswers = false }: FoodFromCheckInsOptions = {},
 ): ScoringInput['food'] => {
-  const logged = lastDays(days, config.windows.foodDays).flatMap((day) =>
-    day.goodGroups === null || day.limitGroups === null ? [] : [{ good: day.goodGroups, limit: day.limitGroups }],
-  )
-  if (logged.length === 0) return undefined
-  return {
-    loggedDays: logged.length,
-    avgGoodGroups: average(logged.map((day) => day.good)),
-    avgLimitGroups: average(logged.map((day) => day.limit)),
-  }
+  const logged = loggedFoodDays(days)
+  const recent = logged.filter(({ daysAgo }) => daysAgo < config.windows.foodDays)
+  if (recent.length >= config.minimumData.foodLoggedDays) return foodAverages(recent)
+  const carried = carriedFood(logged, config)
+  if (carried) return carried
+  if (recent.length > 0) return foodAverages(recent)
+  return logged.length > 0 || hasEarlierAnswers ? { loggedDays: 0, avgGoodGroups: null, avgLimitGroups: null, hasEarlierAnswers: true } : undefined
 }
 
 export type AlcoholFromCheckInsOptions = {
