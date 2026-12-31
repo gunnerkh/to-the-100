@@ -1510,6 +1510,23 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     expect(tokensOf('quota')).toEqual(['token-user-a', 'token-user-b'])
   })
 
+  // Dr. Fatima, 1 Jan 2027 (RF-277): the number, or two, that this phone remembers go with a sign-out.
+  it('a sign-out leaves neither of the weights this phone copied, nor what it remembers of them', async () => {
+    await openAsOwner()
+    const sync = await app.services.openAppSync()
+    const options = { arePastDaysSaved: true, updatedAt: '2026-12-01T10:00:00.000Z', newId: () => `weight-${Math.random()}` }
+    const copy = (day: string, kg: number) =>
+      sync.healthWeights.settleReading({ weights: [{ day, kg }], fromDay: day, toDay: day, isAllowed: null }, { ...options, today: day })
+    await copy('2027-01-05', 80)
+    await copy('2026-12-01', 71)
+    const remembered = async () => (await app.services.openAppDatabase()).getAll("SELECT key FROM sync_state WHERE key LIKE 'healthWeight.%'")
+    expect(await remembered()).toHaveLength(2)
+    await sync.wipe('signOut')
+    app.services.resetAppServices()
+    expect(await remembered()).toEqual([])
+    expect(await (await app.services.openAppDatabase()).getAll('SELECT day FROM health_daily')).toEqual([])
+  })
+
   it('no app code calls the server past the check', () => {
     const { readdirSync, readFileSync } = jest.requireActual<typeof NodeFs>('node:fs')
     const { join } = jest.requireActual<typeof NodePath>('node:path')
