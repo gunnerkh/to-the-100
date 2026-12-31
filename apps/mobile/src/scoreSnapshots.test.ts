@@ -391,6 +391,7 @@ describe('the areas a past day keeps (RF-219, RF-234)', () => {
       ['the end of the day is 03:59', { ...no, changedAt: at(16, 3) }, {}],
       ['the other was a "No" before', { ...no, changedAt: at(14) }, {}],
       ['the other was saved after the day', { ...no, savedAt: at(16) }, {}],
+      ['the other came from the health app and has no answer', { ...no, inTargetRange: null }, {}],
     ])('one was deleted: %s', (_name, reading, expected) => {
       expect(keptWith(reading, ['2026-12-12'])).toEqual(expected)
     })
