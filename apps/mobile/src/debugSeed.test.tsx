@@ -553,13 +553,14 @@ describe('healthWeights scenario', () => {
     return { ...harness, onFinished }
   }
 
-  it('two weights next to each other, none from setup', async () => {
+  it('two weights next to each other, none from setup, and a drinker without the three answers', async () => {
     const { onFinished, repositories, onboardingRepository } = await seed(saveAppSeedHealthWeights)
     await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1))
     expect(await repositories.healthWeights.load()).toEqual({ weights: saved, replacedDays: [], deletedDays: [] })
     expect(screen.getByTestId('test.weights')).toHaveTextContent(JSON.stringify(saved))
     const answers = parseAnswers(onboardingRepository.state?.answers)
     expect(answers.profile).toMatchObject({ heightCm: 175, weightKg: null, hideWeight: false })
+    expect(answers).toMatchObject({ alcohol: 'yes', drinking: { days: null, usual: null, most: null } })
     expect(onboardingRepository.consents.at(-1)?.granted).toBe(true)
   })
 

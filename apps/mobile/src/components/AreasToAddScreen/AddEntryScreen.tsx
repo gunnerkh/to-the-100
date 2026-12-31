@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useCheckIn, useFocusOffer, useLeaveInFront, useOnboarding, useQuitPlan, useThemeColors, useWeeklyReview } from '../../hooks'
+import { useCheckIn, useFocusOffer, useLeaveInFront, useOnboarding, useQuitPlan, useWeeklyReview } from '../../hooks'
+import type { DrinkingQuestion } from '../../onboardingAnswers'
 import { canCalculateScore } from '../../onboardingFlow'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
 import { AlcoholEntry, type AlcoholEntryPlace } from './AlcoholEntry'
 import { ClosePeopleEntry, GroupsEntry, PurposeEntry } from './AnswerEntries'
+import { EntryLoading } from './EntryLoading'
 import { MeasureEntry } from './MeasureEntry'
 import { StrengthEntry } from './StrengthEntry'
 import { TobaccoEntry } from './TobaccoEntry'
@@ -18,6 +19,8 @@ export type AddEntryScreenProps = {
   onHome: () => void
   // Where the alcohol question was opened.
   place?: AlcoholEntryPlace
+  // One of the three questions under "Yes".
+  onOpenAlcoholQuestion: (question: DrinkingQuestion) => void
 }
 
 // One missing answer: the question of setup or of the weekly review on its own page, saved in the same place
@@ -35,22 +38,13 @@ export const AddEntryScreen = (props: AddEntryScreenProps) => {
     (props.question === 'tobacco' && quitPlanStatus === 'loading') ||
     // The safety note is there from the start or not at all.
     (props.question === 'alcohol' && (checkInStatus === 'loading' || isLoadingAlcoholLogs))
-  if (status === 'loading' || (canCalculateScore(healthConsent) && isReading)) return <Loading />
+  if (status === 'loading' || (canCalculateScore(healthConsent) && isReading)) return <EntryLoading />
   return <LoadedEntry {...props} />
 }
 
-const Loading = () => {
-  const themeColors = useThemeColors()
-  return (
-    <View testID="area.add.loading" style={[styles.loading, { backgroundColor: themeColors.background }]}>
-      <ActivityIndicator color={themeColors.accent} />
-    </View>
-  )
-}
-
-const LoadedEntry = ({ question, onClose, onHome, place }: AddEntryScreenProps) => {
+const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }: AddEntryScreenProps) => {
   const hasConsent = canCalculateScore(useOnboarding().healthConsent)
-  const { leave } = useLeaveInFront()
+  const { leave, openOnTop } = useLeaveInFront()
   const close = useCallback(() => leave(onClose), [leave, onClose])
 
   useEffect(() => {
@@ -76,7 +70,7 @@ const LoadedEntry = ({ question, onClose, onHome, place }: AddEntryScreenProps) 
     case 'purpose':
       return hasConsent ? <PurposeEntry {...entryProps} /> : null
     case 'alcohol':
-      return hasConsent ? <AlcoholEntry place={place} {...entryProps} /> : null
+      return hasConsent ? <AlcoholEntry place={place} onOpenQuestion={(opened) => openOnTop(() => onOpenAlcoholQuestion(opened))} {...entryProps} /> : null
     case 'tobacco':
       return hasConsent ? <TobaccoEntry {...entryProps} /> : null
   }
@@ -99,11 +93,3 @@ const WeightEntry = ({ isShown, onSaved, onBack }: EntryProps & { isShown: boole
     />
   )
 }
-
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-})

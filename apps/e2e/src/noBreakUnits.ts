@@ -188,8 +188,8 @@ export const checkFlowPattern = (pattern: string, index: StringIndex): NoBreakHi
     // Last resort: the number and unit alone, without punctuation stuck to them.
     contexts.push({ left: '#', right: unit, hasWord: false })
 
-    // A plain space counts only with a word of context (letters) from the flow: "# ml ·" with a plain space is in an
-    // example sentence (`checkIn.drinks.oneDrinkExamples`), which says nothing about "500 ml · about 2 drinks".
+    // A plain space counts only with a word of context (letters) from the flow: a match without one can be in any
+    // sentence, which says nothing about "500 ml · about 2 drinks".
     // The widest width that has a plain-space match with such a word, or a no-break match, decides; if none does,
     // a plain match without a word of context is enough.
     type Group = { plain: string[]; weakPlain: string[]; noBreak: string[] }

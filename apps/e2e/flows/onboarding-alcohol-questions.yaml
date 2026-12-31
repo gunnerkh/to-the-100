@@ -1,0 +1,270 @@
+# Our three alcohol questions in setup, after "Yes" on screen 6 (docs/design/alcohol-questions.md 1, 2; its test 1).
+# Setup: a fresh install with the health agreement given; the profile, tobacco and baseline questions are skipped.
+# Expected:
+#   - The link to the first question, opened before "Yes", shows "Do you drink alcohol?" instead.
+#   - Three pages after "Yes", each with the safety note and nothing ticked. The "These answers..." line is on the first only.
+#   - Questions 2 and 3 have the drink sizes, which open in place. Continue goes on; Back keeps the answer.
+#   - After the third page comes screen 7, with nothing in between. Profile shows the three answers.
+# Not here, by hand (MT-ONB-23) or in apps/mobile/src/alcoholQuestionsSetup.test.tsx: Skip on all three, setup closed on page 2 or
+# 3, AZ and JA, large text (onboarding-large-text.yaml has the pictures in AZ).
+# English text is checked against core-i18n in profileFlows.test.ts.
+appId: com.tothe100.app
+name: Onboarding - the three alcohol questions
+tags:
+  - onboarding
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: onboarding.welcome.continue
+- tapOn:
+    id: onboarding.welcome.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.focus.skip
+- runFlow:
+    file: subflows/consent-give.yaml
+    env:
+      HEALTH: deny
+- extendedWaitUntil:
+    visible:
+      id: onboarding.profile
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: onboarding.profile.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.tobacco
+    timeout: 5000
+
+# 1. The link before "Yes". From the tobacco page, so "Do you drink alcohol?" can only come from the link.
+- waitForAnimationToEnd
+- openLink: tothe100://onboarding/alcohol-days
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol
+    timeout: 10000
+- assertNotVisible:
+    id: onboarding.alcohol.days
+- waitForAnimationToEnd
+- tapOn:
+    id: onboarding.alcohol.answer.yes
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.answer.yes
+      selected: true
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.continue
+
+# 2. Question 1.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.days
+    timeout: 5000
+- assertVisible:
+    text: 'In a usual week, on how many days do you drink alcohol\?'
+- assertVisible:
+    id: onboarding.alcohol.days.intro
+- assertVisible:
+    id: onboarding.alcohol.days.caution
+- assertNotVisible:
+    id: onboarding.alcohol.days.sizes
+- waitForAnimationToEnd
+- takeScreenshot: onboarding-alcohol-01-days-${LANGUAGE}
+- tapOn:
+    id: onboarding.alcohol.days.answer.3
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.days.answer.3
+      selected: true
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.days.continue
+
+# 3. Question 2, with the drink sizes. The dot stands for the space that keeps a number and its unit on one line.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.usual
+    timeout: 5000
+- assertVisible:
+    text: 'On a day with alcohol, about how much do you have\?'
+- assertVisible:
+    id: onboarding.alcohol.usual.caution
+- assertNotVisible:
+    id: onboarding.alcohol.usual.intro
+- waitForAnimationToEnd
+- takeScreenshot: onboarding-alcohol-02-usual-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.alcohol.usual.sizes
+- waitForAnimationToEnd
+- tapOn:
+    id: onboarding.alcohol.usual.sizes
+- scrollUntilVisible:
+    element:
+      text: 'Beer \(5%\), 250.ml'
+- takeScreenshot: onboarding-alcohol-03-sizes-${LANGUAGE}
+# Closed again: with the sizes open the answers are under the Continue button, and Maestro counts them as visible.
+- scrollUntilVisible:
+    element:
+      id: onboarding.alcohol.usual.sizes
+    direction: UP
+- tapOn:
+    id: onboarding.alcohol.usual.sizes
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: onboarding.alcohol.usual.answer.2
+- waitForAnimationToEnd
+- tapOn:
+    id: onboarding.alcohol.usual.answer.2
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.usual.answer.2
+      selected: true
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.usual.continue
+
+# 4. Question 3, then Back to question 2: its answer is still ticked.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.most
+    timeout: 5000
+- assertVisible:
+    text: 'In the last 4 weeks, what was the most you had in one day\?'
+- assertVisible:
+    id: onboarding.alcohol.most.caution
+- assertNotVisible:
+    id: onboarding.alcohol.most.intro
+- waitForAnimationToEnd
+- takeScreenshot: onboarding-alcohol-04-most-${LANGUAGE}
+- tapOn:
+    id: onboarding.back
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.usual
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: onboarding.alcohol.usual.answer.2
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.usual.answer.2
+      selected: true
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: onboarding.alcohol.usual.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.most
+    timeout: 5000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: onboarding.alcohol.most.answer.3
+- tapOn:
+    id: onboarding.alcohol.most.answer.3
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.most.answer.3
+      selected: true
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.most.continue
+
+# 5. Straight to screen 7, then Home.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.baseline
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: onboarding.baseline.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.checkIn
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: onboarding.checkIn.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding\.firstScore\.(score|building)
+    timeout: 10000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: onboarding\.firstScore\.(chooseLater|continue)
+- tapOn:
+    id: onboarding\.firstScore\.(chooseLater|continue)
+- extendedWaitUntil:
+    visible:
+      id: onboarding.rhythm
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: onboarding.rhythm.skip
+- runFlow:
+    file: subflows/finish-onboarding.yaml
+
+# 6. Saved: Profile shows them.
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.profile.alcohol
+      text: 'Alcohol, Yes'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.title
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.days
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.days
+      text: 'In a usual week, on how many days do you drink alcohol\?, 3'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.usual
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.usual
+      text: 'On a day with alcohol, about how much do you have\?, 2 drinks'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most
+      text: 'In the last 4 weeks, what was the most you had in one day\?, 3 drinks'
+    timeout: 5000
+- takeScreenshot: onboarding-alcohol-05-profile-${LANGUAGE}

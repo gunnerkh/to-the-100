@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { allowsAlcoholFreeDay, needsCautionForDrinking } from '../drinking'
 import { onboardingTobaccoStatus } from '../firstScore'
 import { canOfferAlcoholFreeDayFor, drinkDayOf, focusSlotFor, hasRecentStepsFor, needsAlcoholCautionFor, type DrinkDay } from '../focusDays'
 import { canCalculateScore } from '../onboardingFlow'
@@ -21,7 +22,7 @@ export type FocusOffer = IdeaOffer & {
 /**
  * Which focus ideas this person is offered (focus-detail 10.3 and 10.4, Dr. Fatima 5.4, compliance 6.3 and F3, weekly
  * review 8.1 and 8.2): wheelchair, the smoking-at-home answer, a recent Health step total, the setup answer on alcohol
- * and 7 days of drinks answers and logged alcohol (RF-146, RF-147), a low BMI, the tobacco status and the one-off ideas held back for 4 focus
+ * with our three questions under it, 7 days of drinks answers and logged alcohol (RF-146, RF-147), a low BMI, the tobacco status and the one-off ideas held back for 4 focus
  * weeks. The low BMI comes from the last known weight, however old, and counts as low while no weight may be read or the
  * saved weights aren't read yet (compliance 6.3). The tobacco status is the one the score uses (a quit plan included);
  * before the score is ready, the onboarding answer.
@@ -45,8 +46,8 @@ export const useFocusOffer = (forWeekStart?: string): FocusOffer => {
   const isLoadingAlcoholLogs = isHealthOn && mealLogs?.status === 'loading'
   const drinkDayFor = (day: string): DrinkDay =>
     isHealthOn ? drinkDayOf(answersFor(day)?.drinks ?? null, mealLogs?.hasLoggedAlcohol(day) ?? null) : 'unknown'
-  const alcoholCaution = !isHealthOn || needsAlcoholCautionFor(drinkDayFor, checkInDay)
-  const canOfferAlcoholFreeDay = canOfferAlcoholFreeDayFor(drinksAlcohol, drinkDayFor, checkInDay)
+  const alcoholCaution = !isHealthOn || needsAlcoholCautionFor(drinkDayFor, checkInDay) || needsCautionForDrinking(answers)
+  const canOfferAlcoholFreeDay = canOfferAlcoholFreeDayFor(drinksAlcohol, drinkDayFor, checkInDay) && allowsAlcoholFreeDay(answers)
   const scored = score.status === 'ready' ? score.input : undefined
   // Null while health isn't on, or the saved weights and setup's date are loading or can't be read: then no weight is
   // used, not even the one from setup, and the protection counts as on (Dr. Fatima, 26 Dec 2026).

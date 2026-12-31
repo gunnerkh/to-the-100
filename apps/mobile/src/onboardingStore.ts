@@ -1,9 +1,9 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
-import type { OnboardingRepository, ProfileFields, SetupChoices, WriteOptions } from '@tothe100/platform-storage'
+import type { DrinkingSetupQuestionId, OnboardingRepository, ProfileFields, SetupChoiceChanges, SetupChoices, WriteOptions } from '@tothe100/platform-storage'
 import { setupAnswerChoices } from '@tothe100/platform-sync'
 import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type HealthConsentText } from './consts'
 import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate, pauseReasonFor, type PauseReason } from './healthConsent'
-import { defaultRhythm, parseAnswers, serializeAnswers, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers, type ReviewDay } from './onboardingAnswers'
+import { defaultRhythm, emptyDrinking, parseAnswers, serializeAnswers, type DrinkingAnswers, type DrinkingQuestion, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers, type ReviewDay } from './onboardingAnswers'
 import { isOnboardingStep, type OnboardingStep } from './onboardingFlow'
 import type { ProfileChange } from './profileFields'
 import { chosenReviewDay, historyFromSetup, reviewDayEntryFor, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
@@ -33,8 +33,11 @@ export type HealthDecision = {
   language: string
 }
 
-// What the person answered or changed now, of the answers that have rows in the account (RF-210).
-export type GivenChoices = SetupChoices & { reviewDay?: ReviewDay }
+// What the person answered, changed or removed (null) now, of the answers that have rows in the account (RF-210).
+export type GivenChoices = SetupChoiceChanges & { reviewDay?: ReviewDay }
+
+// The account's setup answers. `isCopied`: this phone's own were copied there, so only the rows count from then on.
+export type SyncedSetupAnswers = { choices: SetupChoices; isCopied: boolean }
 
 export type SaveSnapshotOptions = { unlessHealthErasedSince?: number; setupChoices?: GivenChoices; deletedSetupWeightKg?: number }
 
@@ -45,14 +48,14 @@ export type OnboardingStore = {
   loadHealthAgreement: () => Promise<HealthAgreement>
   // The synced profile row (RF-89), or null when there is none. Absent without one (tests).
   loadProfile?: () => Promise<SyncedProfile | null>
-  // The synced alcohol answer and main focus (RF-210). Absent without them (tests).
-  loadSetupChoices?: () => Promise<SetupChoices>
+  // The synced setup answers (RF-210). Absent without them (tests).
+  loadSetupChoices?: () => Promise<SyncedSetupAnswers>
   // The health-data decision, the synced profile or the synced setup answers changed outside onboarding (Me, Snap or say, a
   // pull from another phone, a health erase). Returns an unsubscribe function. Absent when nothing outside onboarding can
   // change them.
   onExternalChange?: (listener: () => void) => () => void
   // `guard`: after a health erase since that count nothing is stored, and it rejects with `healthErased` (RF-134, RF-160).
-  // `setupChoices`: what the person answered or changed now of the alcohol answer and the main focus (RF-210). Only that
+  // `setupChoices`: what the person answered, changed or removed now of the setup answers (RF-210). Only that
   // goes to the account's rows, never an answer that is merely in memory. The review day too, when the account has one.
   // `deletedSetupWeightKg`: the person deleted this weight from setup, also when it was copied to the account just now.
   save: (snapshot: OnboardingSnapshot, options?: SaveSnapshotOptions) => Promise<void>
@@ -87,7 +90,8 @@ export type OnboardingStoreDependencies = {
   // A pull of the profile, a merge after the first pull, or a health erase. Returns an unsubscribe function.
   onProfileChanged?: OnboardingStore['onExternalChange']
   // The synced setup answers (RF-210, platform-storage `SetupAnswersRepository`). Left out: the answers alone.
-  setupAnswers?: { load: () => Promise<SetupChoices> }
+  // `isCopied` left out: not yet (tests).
+  setupAnswers?: { load: () => Promise<SetupChoices>; isCopied?: () => Promise<boolean> }
   // A pull of the setup answers, or their one-time copy. Returns an unsubscribe function.
   onSetupAnswersChanged?: OnboardingStore['onExternalChange']
   // The account's review days (RF-210): setup repeated on a new phone shows and changes them. Left out: the answers alone.
@@ -133,28 +137,99 @@ export const withSyncedProfile = (answers: OnboardingAnswers, synced: SyncedProf
 const knownChoice = <Choice extends string>(choices: readonly Choice[], value: string | undefined): Choice | null =>
   choices.find((choice) => choice === value) ?? null
 
+// The three alcohol questions as rows.
+const drinkingRows = { days: 'alcohol_days', usual: 'alcohol_usual', most: 'alcohol_most' } as const satisfies Record<DrinkingQuestion, DrinkingSetupQuestionId>
+
+const drinkingRowEntries = Object.entries(drinkingRows) as [DrinkingQuestion, DrinkingSetupQuestionId][]
+
+const drinkingFrom = (choices: SetupChoices): DrinkingAnswers => ({
+  days: knownChoice(setupAnswerChoices.alcohol_days, choices.alcohol_days),
+  usual: knownChoice(setupAnswerChoices.alcohol_usual, choices.alcohol_usual),
+  most: knownChoice(setupAnswerChoices.alcohol_most, choices.alcohol_most),
+})
+
 // The synced setup answers over the stored ones, by the same rule as the profile: the row wins once setup is done, and
 // before that it only fills what is unanswered. Before the one-time copy there is often no row, and the stored answer
-// counts. Unchanged answers come back as the same object.
-export const withSetupChoices = (answers: OnboardingAnswers, choices: SetupChoices | null | undefined, completed: boolean): OnboardingAnswers => {
-  if (!choices) return answers
-  const synced = {
-    alcohol: knownChoice(setupAnswerChoices.alcohol, choices.alcohol),
-    mainFocus: knownChoice(setupAnswerChoices.main_focus, choices.main_focus),
+// counts. After it only the rows count: no row means not answered, or cleared on another phone. The three alcohol
+// answers only with "Yes". Unchanged answers come back as the same object.
+export const withSetupChoices = (answers: OnboardingAnswers, synced: SyncedSetupAnswers | null | undefined, completed: boolean): OnboardingAnswers => {
+  if (!synced) return answers
+  const { choices, isCopied } = synced
+  const pick = <Answer>(row: Answer | null, own: Answer | null): Answer | null => {
+    if (!completed) return own ?? row
+    return isCopied ? row : (row ?? own)
   }
-  const alcohol = completed ? (synced.alcohol ?? answers.alcohol) : (answers.alcohol ?? synced.alcohol)
-  const mainFocus = completed ? (synced.mainFocus ?? answers.mainFocus) : (answers.mainFocus ?? synced.mainFocus)
-  return alcohol === answers.alcohol && mainFocus === answers.mainFocus ? answers : { ...answers, alcohol, mainFocus }
+  const alcohol = pick(knownChoice(setupAnswerChoices.alcohol, choices.alcohol), answers.alcohol)
+  const mainFocus = pick(knownChoice(setupAnswerChoices.main_focus, choices.main_focus), answers.mainFocus)
+  const [rows, own] = [drinkingFrom(choices), answers.drinking]
+  const drinking: DrinkingAnswers =
+    alcohol === 'yes' ? { days: pick(rows.days, own.days), usual: pick(rows.usual, own.usual), most: pick(rows.most, own.most) } : emptyDrinking
+  const isSameDrinking = drinkingRowEntries.every(([question]) => drinking[question] === own[question])
+  if (alcohol === answers.alcohol && mainFocus === answers.mainFocus && isSameDrinking) return answers
+  return { ...answers, alcohol, mainFocus, drinking: isSameDrinking ? own : drinking }
+}
+
+// "No or rarely" removes all three. "Clear" removes one, and is only there after setup: in setup an answer goes empty with
+// Skip, which never deletes the account's.
+const changedDrinking = (before: OnboardingAnswers, after: OnboardingAnswers, completed: boolean): GivenChoices => {
+  if (after.alcohol === 'noOrRarely') {
+    const isNew = before.alcohol !== 'noOrRarely'
+    return isNew ? Object.fromEntries(drinkingRowEntries.map(([, row]) => [row, null])) : {}
+  }
+  if (after.alcohol !== 'yes') return {}
+  return Object.fromEntries(
+    drinkingRowEntries.flatMap(([question, row]) => {
+      const answer = after.drinking[question]
+      return answer === before.drinking[question] || (answer === null && !completed) ? [] : [[row, answer]]
+    }),
+  )
 }
 
 // What the person changed between two states of the answers. An answer that went empty (Skip, or health information
-// declined) isn't one: it never deletes the account's.
-export const changedSetupChoices = (before: OnboardingAnswers, after: OnboardingAnswers): GivenChoices => ({
+// declined) isn't one: it never deletes the account's. `completed`: setup is done.
+export const changedSetupChoices = (before: OnboardingAnswers, after: OnboardingAnswers, completed: boolean): GivenChoices => ({
   ...(after.alcohol !== null && after.alcohol !== before.alcohol ? { alcohol: after.alcohol } : {}),
   ...(after.mainFocus !== null && after.mainFocus !== before.mainFocus ? { main_focus: after.mainFocus } : {}),
+  ...changedDrinking(before, after, completed),
   // Skip puts `defaultRhythm` itself back: the default Sunday isn't a choice, and never replaces a saved review day.
   ...(after.rhythm !== defaultRhythm && after.rhythm.reviewDay !== before.rhythm.reviewDay ? { reviewDay: after.rhythm.reviewDay } : {}),
 })
+
+const answerOf = (answers: OnboardingAnswers): Required<{ [Choice in keyof GivenChoices]: GivenChoices[Choice] | null }> => ({
+  alcohol: answers.alcohol,
+  main_focus: answers.mainFocus,
+  alcohol_days: answers.drinking.days,
+  alcohol_usual: answers.drinking.usual,
+  alcohol_most: answers.drinking.most,
+  reviewDay: answers.rhythm.reviewDay,
+})
+
+// The choices that are still what `answers` says: one emptied or changed since isn't the person's any more.
+// A removed one only while the alcohol question has an answer: emptied by Skip or by declining health information, it
+// would look like a delete, and those never delete the account's.
+export const choicesStillIn = (choices: GivenChoices, answers: OnboardingAnswers): GivenChoices => {
+  const current = answerOf(answers)
+  return Object.fromEntries(Object.entries(choices).filter(([choice, answer]) => answer === current[choice as keyof GivenChoices] && (answer !== null || answers.alcohol !== null)))
+}
+
+// The choices no save has stored yet, after one more change of the answers. An alcohol question that went empty (Skip, or
+// health information declined) cancels the deletes for good: a later "Yes" doesn't bring them back.
+export const withChangedChoices = (waiting: GivenChoices, before: OnboardingAnswers, after: OnboardingAnswers, completed: boolean): GivenChoices => {
+  const choices: GivenChoices = { ...waiting, ...changedSetupChoices(before, after, completed) }
+  if (after.alcohol !== null) return choices
+  return Object.fromEntries(Object.entries(choices).filter(([, answer]) => answer !== null))
+}
+
+// `choices` without those that `stored` has the same.
+export const choicesNotIn = (choices: GivenChoices, stored: GivenChoices): GivenChoices =>
+  Object.fromEntries(Object.entries(choices).filter(([choice, answer]) => stored[choice as keyof GivenChoices] !== answer))
+
+// The account's answers with the choices no save has stored yet: those are newer.
+export const withGivenChoices = (synced: SyncedSetupAnswers | null, given: GivenChoices): SyncedSetupAnswers | null => {
+  if (synced === null) return null
+  const choices = Object.fromEntries(Object.entries({ ...synced.choices, ...given }).filter(([choice, answer]) => choice !== 'reviewDay' && answer !== null))
+  return { ...synced, choices }
+}
 
 // During setup the account's review day is the one shown. Afterwards the screens read the days themselves (reviewDays.ts).
 const withAccountReviewDay = (answers: OnboardingAnswers, account: ReviewDayHistory, completed: boolean): OnboardingAnswers => {
@@ -198,7 +273,13 @@ export const createOnboardingStore = (
   }
 
   const loadProfile = syncedProfile ? () => syncedProfile.load() : undefined
-  const loadSetupChoices = setupAnswers ? () => setupAnswers.load() : undefined
+  const loadSetupChoices = setupAnswers
+    ? async (): Promise<SyncedSetupAnswers> => {
+        // The mark first: once it is read, the rows are all there.
+        const isCopied = (await setupAnswers.isCopied?.()) ?? false
+        return { choices: await setupAnswers.load(), isCopied }
+      }
+    : undefined
   const loadReviewDays = async (): Promise<ReviewDayHistory> => (reviewDays ? accountReviewDays(await reviewDays.load(), checkInDayFor(now())) : [])
 
   // A day picked in setup when the account already has one. Without one it waits in the answers for its one-time copy.
@@ -212,11 +293,11 @@ export const createOnboardingStore = (
     load: async () => {
       // Before the answers: an erase that commits after this read is then always seen as one since the answers (RF-101).
       const healthEraseCount = await readHealthEraseCount?.()
-      const [state, agreement, synced, choices, account] = await Promise.all([repository.loadState(), loadHealthAgreement(), loadProfile?.(), loadSetupChoices?.(), loadReviewDays()])
+      const [state, agreement, synced, setupChoices, account] = await Promise.all([repository.loadState(), loadHealthAgreement(), loadProfile?.(), loadSetupChoices?.(), loadReviewDays()])
       completedAt = state?.completedAt ?? null
       const isDone = completedAt !== null
       return {
-        answers: withAccountReviewDay(withSetupChoices(withSyncedProfile(parseAnswers(state?.answers), synced, isDone), choices, isDone), account, isDone),
+        answers: withAccountReviewDay(withSetupChoices(withSyncedProfile(parseAnswers(state?.answers), synced, isDone), setupChoices, isDone), account, isDone),
         currentStep: state && isOnboardingStep(state.currentStep) ? state.currentStep : firstStep,
         completed: isDone,
         ...agreement,

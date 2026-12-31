@@ -4,8 +4,10 @@ export { AccountSignInScreen } from './AccountSignInScreen'
 export type { AccountSignInScreenProps } from './AccountSignInScreen'
 export { AppLockProvider } from './AppLockProvider'
 export type { AppLockProviderProps } from './AppLockProvider'
-export { AddEntryScreen, AreasToAddScreen, isEntryQuestion } from './AreasToAddScreen'
-export type { AddEntryScreenProps, AreasToAddScreenProps, EntryQuestion } from './AreasToAddScreen'
+export { DrinkSizes, drinkSizesOf } from './DrinkSizes'
+export type { DrinkSize } from './DrinkSizes'
+export { AddEntryScreen, AlcoholQuestionScreen, AreasToAddScreen, isEntryQuestion } from './AreasToAddScreen'
+export type { AddEntryScreenProps, AlcoholQuestionScreenProps, AreasToAddScreenProps, EntryQuestion } from './AreasToAddScreen'
 export { MenuRow } from './CardRow'
 export { HelpContactScreen } from './HelpContactScreen'
 export type { HelpContactScreenProps, HelpContactServices } from './HelpContactScreen'
@@ -46,6 +48,7 @@ export type { AutoHelpKind, AutoHelpSheetProps, CrisisLineCardProps, NeedHelpScr
 export { OnboardingLoadingView, OnboardingProvider, OnboardingStorageErrorView } from './OnboardingProvider'
 export type { OnboardingProviderProps } from './OnboardingProvider'
 export {
+  AlcoholQuestionStep,
   AlcoholStep,
   BaselineStep,
   CheckInStep,

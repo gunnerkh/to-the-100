@@ -3,11 +3,11 @@
  */
 import type { AuthService } from '@tothe100/platform-auth'
 import { calculateScore } from '@tothe100/core-scoring'
-import { createOnboardingRepository, setupAnswersCopiedKey, setupAnswerValues, type SetupChoices, type SqlDatabase } from '@tothe100/platform-storage'
+import { createOnboardingRepository, migrations, runMigrations, setupAnswersCopiedKey, setupQuestions, setupAnswerUnknownKey, setupAnswerValues, type SetupChoiceChanges, type SqlDatabase } from '@tothe100/platform-storage'
 import { setupAnswerChoices, type RpcCaller } from '@tothe100/platform-sync'
 import { checkInHistoryFor, checkInScoringInputFor } from '../checkInScore'
 import { hasLowWeight } from '../setupAnswers'
-import { emptyAnswers, emptyBaseline, emptyProfile, type OnboardingAnswers } from '../onboardingAnswers'
+import { emptyAnswers, emptyBaseline, emptyDrinking, emptyProfile, type DrinkingAnswers, type OnboardingAnswers } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { toPeriodicAnswerInput } from '../weeklyReviewScore'
 import { createAppSync, onAnyTableChanged, setupAnswersSyncTables, type AppSyncDependencies } from './appSync'
@@ -109,7 +109,7 @@ const everything: Partial<OnboardingAnswers> = {
   baseline: { ...emptyBaseline, closePeople: '3-5' },
 }
 
-const setupRow = (question: string, answer: string | null): Row => ({ id: `11111111-1111-4111-8111-${question === 'alcohol' ? '1' : '2'}00000000000`, question, answer })
+const setupRow = (question: string, answer: string | null): Row => ({ id: `11111111-1111-4111-8111-${setupQuestions.findIndex((known) => known === question) + 1}00000000000`, question, answer })
 const sentTo = ({ pushed }: Account, table: string) => pushed.filter((entry) => entry.table === table).map(({ record }) => record)
 const isCopied = async (db: SqlDatabase) => (await db.getFirst('SELECT 1 FROM sync_state WHERE key = ?', [setupAnswersCopiedKey])) !== null
 
@@ -308,7 +308,7 @@ describe('two phones', () => {
     await finishSetup(second.db, {})
     await second.sync.syncNow()
 
-    const save = async (setupChoices: SetupChoices, change: Partial<OnboardingAnswers>) => {
+    const save = async (setupChoices: SetupChoiceChanges, change: Partial<OnboardingAnswers>) => {
       const { answers } = await second.store.load()
       await second.store.save({ answers: { ...answers, ...change }, currentStep: 'save', completed: true }, { setupChoices })
     }
@@ -316,6 +316,172 @@ describe('two phones', () => {
     await second.sync.syncNow()
     await first.sync.syncNow()
     expect((await first.store.load()).answers).toMatchObject({ alcohol: 'noOrRarely', mainFocus: 'sleep' })
+  })
+})
+
+describe('the three alcohol questions', () => {
+  const three: DrinkingAnswers = { days: '6', usual: '2', most: '4to5' }
+  const threeRows = [setupRow('alcohol_days', '6'), setupRow('alcohol_usual', '2'), setupRow('alcohol_most', '4to5')]
+  type Phone = Awaited<ReturnType<typeof openPhone>>
+  const save = async ({ store }: Phone, setupChoices: SetupChoiceChanges, change: Partial<OnboardingAnswers>) => {
+    const { answers, currentStep, completed } = await store.load()
+    await store.save({ answers: { ...answers, ...change }, currentStep, completed }, { setupChoices })
+  }
+  const sayNo = (phone: Phone) => save(phone, { alcohol: 'noOrRarely' }, { alcohol: 'noOrRarely', drinking: emptyDrinking })
+  const drinkingOn = async ({ store }: Phone) => (await store.load()).answers.drinking
+  const liveInAccount = ({ tables }: Account) => (tables.setup_answers ?? []).filter(({ deleted }) => !deleted).map(({ question, answer }) => [question, answer])
+  const liveOnPhone = async ({ sync }: Phone) => sync.setupAnswers.load()
+  const syncAll = async (...phones: Phone[]) => {
+    for (const { sync } of phones) await sync.syncNow()
+  }
+
+  it.each([true, false])('"Yes" saved before the update to migration 26 is still there after it, and the three are open (copied before: %s)', async (wasCopied) => {
+    const db = await openTestDatabase(migrations.slice(0, 23))
+    const { drinking: _notYetAsked, ...older } = { ...emptyAnswers, alcohol: 'yes', mainFocus: 'sleep' }
+    // As the app before the update left them: rows and an empty setup state after the copy, else only the setup state.
+    const held = wasCopied ? { ...older, alcohol: null, mainFocus: null } : older
+    await createOnboardingRepository(db).saveState({ currentStep: 'done', answers: JSON.stringify(held), completedAt: setupAt, updatedAt: setupAt })
+    if (wasCopied) {
+      await db.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('a', 'alcohol', 'yes', 't'), ('b', 'main_focus', 'sleep', 't')")
+      await db.run("INSERT INTO sync_state (key, value) VALUES (?, '1')", [setupAnswersCopiedKey])
+    }
+    await runMigrations(db, migrations)
+    const phone = await openPhone(fakeAccount(), { db })
+    const expected = { alcohol: 'yes', mainFocus: 'sleep', drinking: emptyDrinking }
+    expect((await phone.store.load()).answers).toMatchObject(expected)
+    await syncAll(phone, phone)
+    expect((await phone.store.load()).answers).toMatchObject(expected)
+  })
+
+  it('answers from setup go up with the copy and reach a new phone; Clear there reaches the first one', async () => {
+    const account = fakeAccount()
+    const first = await openPhone(account)
+    await finishSetup(first.db, { alcohol: 'yes', drinking: three })
+    const second = await openPhone(account)
+    await syncAll(first, first, second)
+    expect(await drinkingOn(second)).toEqual(three)
+
+    await finishSetup(second.db, {})
+    await syncAll(second)
+    await save(second, { alcohol_days: null }, { drinking: { ...three, days: null } })
+    await syncAll(second, first)
+    for (const phone of [first, second]) expect(await drinkingOn(phone)).toEqual({ ...three, days: null })
+    expect(liveInAccount(account)).toEqual([['alcohol', 'yes'], ['alcohol_usual', '2'], ['alcohol_most', '4to5']])
+  })
+
+  it('an answer cleared on one phone stays gone when another phone, whose setup had taken it over, finishes setup', async () => {
+    const account = fakeAccount()
+    const first = await openPhone(account)
+    await finishSetup(first.db, { alcohol: 'yes', drinking: three })
+    await syncAll(first, first)
+    const second = await openPhone(account)
+    await syncAll(second)
+    // The second phone is in setup: its screens show the account's answers, and each step saves all of them.
+    const inSetup = (await second.store.load()).answers
+    expect(inSetup.drinking).toEqual(three)
+    await second.store.save({ answers: inSetup, currentStep: 'alcohol', completed: false })
+    expect(await drinkingOn(second)).toEqual(three)
+
+    await save(first, { alcohol_days: null }, { drinking: { ...three, days: null } })
+    await syncAll(first, second)
+    const { answers } = await second.store.load()
+    expect(answers.drinking).toEqual({ ...three, days: null })
+    await second.store.save({ answers, currentStep: 'save', completed: true })
+    await syncAll(second, second, first)
+    expect(await isCopied(second.db)).toBe(true)
+    for (const phone of [first, second]) expect(await drinkingOn(phone)).toEqual({ ...three, days: null })
+    expect(liveInAccount(account)).toEqual([['alcohol', 'yes'], ['alcohol_usual', '2'], ['alcohol_most', '4to5']])
+  })
+
+  it('"No or rarely" on one phone, then the answers of a phone that was offline: gone from both and the account', async () => {
+    const account = fakeAccount()
+    const first = await openPhone(account)
+    await finishSetup(first.db, { alcohol: 'yes' })
+    const second = await openPhone(account)
+    await finishSetup(second.db, {})
+    await syncAll(first, first, second)
+    // The second phone is offline: its answers wait.
+    await save(second, { alcohol_days: '6', alcohol_usual: '2', alcohol_most: '4to5' }, { drinking: three })
+    await sayNo(first)
+    await syncAll(first)
+
+    const told = jest.fn()
+    second.onChanged(told)
+    const request = jest.spyOn(second.sync.scheduler, 'request')
+    await syncAll(second)
+    expect(told).toHaveBeenCalled()
+    expect(request).toHaveBeenCalledWith('recordSaved')
+    expect(await liveOnPhone(second)).toEqual({ alcohol: 'noOrRarely' })
+
+    await syncAll(second, first, second)
+    for (const phone of [first, second]) {
+      expect(await liveOnPhone(phone)).toEqual({ alcohol: 'noOrRarely' })
+      expect(await phone.sync.outbox.size()).toBe(0)
+    }
+    expect(liveInAccount(account)).toEqual([['alcohol', 'noOrRarely']])
+  })
+
+  it('the clean-up runs after the copy: a "Yes" from this phone\'s setup keeps the account\'s answers', async () => {
+    const account = fakeAccount({ setup_answers: threeRows })
+    const phone = await openPhone(account)
+    await finishSetup(phone.db, { alcohol: 'yes' })
+    await syncAll(phone, phone)
+    expect(await drinkingOn(phone)).toEqual(three)
+    expect(liveInAccount(account)).toHaveLength(4)
+  })
+
+  it('waits while a pull holds rows back, and asks for another pass', async () => {
+    for (const table of ['setup_answers', 'periodic_answers']) {
+      const account = fakeAccount({ setup_answers: [setupRow('alcohol', 'noOrRarely'), ...threeRows] })
+      const phone = await openPhone(account)
+      account.heldBack.push(table)
+      await syncAll(phone)
+      const request = jest.spyOn(phone.sync.scheduler, 'request')
+      await syncAll(phone)
+      expect(await liveOnPhone(phone)).toMatchObject({ alcohol_days: '6' })
+      // The first full pull isn't over either; that one asks for a pass of its own.
+      expect(request).toHaveBeenCalledWith('settleHeld')
+      account.heldBack.length = 0
+      await syncAll(phone)
+      expect(await liveOnPhone(phone)).toEqual({ alcohol: 'noOrRarely' })
+    }
+  })
+
+  it('after the first full pull, only the answers that are left ask for that pass', async () => {
+    const account = fakeAccount()
+    const phone = await openPhone(account)
+    await finishSetup(phone.db, { alcohol: 'noOrRarely' })
+    await syncAll(phone, phone)
+    account.heldBack.push('setup_answers')
+    const request = jest.spyOn(phone.sync.scheduler, 'request')
+    await syncAll(phone)
+    expect(request).not.toHaveBeenCalledWith('settleHeld')
+    await phone.sync.setupAnswers.putSyncRecords([{ id: 'late', updatedAt: 't', deleted: false, deviceId: null, question: 'alcohol_days', answer: '6' }])
+    await syncAll(phone)
+    expect(request).toHaveBeenCalledWith('settleHeld')
+  })
+
+  it.each<[string, () => { account: Account; hasConsent?: boolean; answers?: Partial<OnboardingAnswers>; completedAt?: string | null }]>([
+    ['the health agreement is off', () => ({ account: fakeAccount(), hasConsent: false })],
+    ['the account has an alcohol answer only a newer app knows', () => ({ account: fakeAccount({ setup_answers: [setupRow('alcohol', 'sometimes')] }) })],
+    ['a "Yes" waits in an unfinished setup', () => ({ account: fakeAccount(), answers: { alcohol: 'yes' }, completedAt: null })],
+  ])('nothing is deleted while %s', async (_name, prepare) => {
+    const { account, hasConsent = true, answers = {}, completedAt = setupAt } = prepare()
+    const phone = await openPhone(account, { hasHealthConsent: async () => hasConsent })
+    await finishSetup(phone.db, answers, completedAt)
+    await phone.sync.setupAnswers.putSyncRecords([{ id: 'left', updatedAt: 't', deleted: false, deviceId: null, question: 'alcohol_days', answer: '6' }])
+    await syncAll(phone, phone)
+    expect(await liveOnPhone(phone)).toMatchObject({ alcohol_days: '6' })
+    expect(sentTo(account, 'setup_answers').filter(({ deleted }) => deleted)).toEqual([])
+  })
+
+  it('an answer only a newer app knows is remembered, and never replaced by the one from this phone\'s setup', async () => {
+    const account = fakeAccount({ setup_answers: [setupRow('alcohol', 'yes'), setupRow('alcohol_days', 'everyDay')] })
+    const phone = await openPhone(account)
+    await finishSetup(phone.db, { alcohol: 'yes', drinking: three })
+    await syncAll(phone, phone)
+    expect(await phone.db.getFirst('SELECT 1 AS found FROM sync_state WHERE key = ?', [setupAnswerUnknownKey('alcohol_days')])).not.toBeNull()
+    expect(sentTo(account, 'setup_answers').map(({ question }) => question)).toEqual(['alcohol_usual', 'alcohol_most'])
   })
 })
 
@@ -348,6 +514,7 @@ describe('the sign-out check (Dr. Fatima, RF-210 ruling 4.2)', () => {
   it.each<[string, Partial<OnboardingAnswers>]>([
     ['a main focus', { mainFocus: 'sleep' }],
     ['an alcohol answer', { alcohol: 'noOrRarely' }],
+    ['an answer to one of the three alcohol questions', { alcohol: 'yes', drinking: { ...emptyDrinking, days: '3' } }],
     ['a setup weight', { profile: { ...emptyProfile, weightKg: 70 } }],
     ['close people', { baseline: { ...emptyBaseline, closePeople: '1-2' } }],
   ])('says so when the only thing held on this phone is %s', async (_name, answers) => {

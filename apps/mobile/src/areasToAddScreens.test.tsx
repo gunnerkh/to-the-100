@@ -507,7 +507,7 @@ describe('from the page to the answer and back (A9 case 3)', () => {
     const onClose = jest.fn()
     await screen.rerender(
       <app.Providers>
-        <AddEntryScreen question="purpose" onClose={onClose} onHome={jest.fn()} />
+        <AddEntryScreen question="purpose" onOpenAlcoholQuestion={jest.fn()} onClose={onClose} onHome={jest.fn()} />
       </app.Providers>,
     )
     await fireEvent.press(await screen.findByTestId('area.add.answer.4'))

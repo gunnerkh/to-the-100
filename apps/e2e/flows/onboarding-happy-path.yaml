@@ -148,8 +148,6 @@ env:
 - assertVisible:
     id: onboarding.alcohol.answer.noOrRarely
     selected: true
-- assertNotVisible:
-    id: onboarding.alcohol.auditC
 - tapOn:
     id: onboarding.alcohol.continue
 
@@ -158,6 +156,9 @@ env:
     visible:
       id: onboarding.baseline
     timeout: 5000
+# Checked here, not straight after the tap: there it would pass before the next screen has opened.
+- assertNotVisible:
+    id: onboarding.alcohol.days
 - tapOn:
     id: onboarding.baseline.vegetables.6to7
 - scrollUntilVisible:

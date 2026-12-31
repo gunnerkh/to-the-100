@@ -2,7 +2,7 @@ import { checkInDayFor, combinePillars, levelFor, currentScoringConfig, type Pil
 import type { CheckInAnswers, HealthWeight } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
-import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
+import { emptyBaseline, emptyDrinking, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
 import { historyFromSetup } from './reviewDays'
 import { scoreForDay, type DayScoringSources } from './scoreSnapshots'
 import type { TobaccoRowValues } from './quitPlan'
@@ -234,10 +234,11 @@ export const seedScenarios = {
     trend: { row: { kind: 'areaAdded', pillar: 'mood' }, onboardingDaysAgo: trendOnboardingDaysAgo },
   },
   // Me → Profile → Weight with two weights from the health app next to each other (docs/design/profile.md 6; Dr. Fatima,
-  // 27 Dec 2026, section 5, condition 2). No weight from setup, or a third row would say "From setup". Fresh
-  // install with Health never connected: once it is connected, the app's own reading keeps only the newest weight.
+  // 27 Dec 2026, section 5, condition 2). No weight from setup, or a third row would say "From setup". A drinker with none
+  // of the three alcohol questions answered, so the same link serves the pictures of those pages. Fresh install with Health
+  // never connected: once it is connected, the app's own reading keeps only the newest weight.
   healthWeights: {
-    onboarding: { ...fourAreasDrinker, profile: { ...fourAreasProfile, weightKg: null } },
+    onboarding: { ...fourAreasDrinker, drinking: emptyDrinking, profile: { ...fourAreasProfile, weightKg: null } },
     healthConsent: true,
     days: [],
     healthWeights: [

@@ -137,17 +137,20 @@ export const az: TranslationResource = {
       titleYesterday: 'Dünənki spirtli içkilər',
       none: 'Heç',
       threeOrMore: '3 və ya daha çox',
-      // HW: every "1 drink" size is 10 g of pure alcohol (glossary G52); sizes (verify)
-      helper: '1 içki = kiçik pivə (250 ml), kiçik qədəh şərab (100 ml) və ya bir kiçik rümkə araq (30 ml)',
+      // HW: every "1 drink" size is 10 g of pure alcohol (glossary G52). Meaning approved by Dr. Fatima, 27 Dec
+      // 2026 (step2-alcohol-strings.md 3). NEEDS NATIVE REVIEW: this text, both lists and `strongerDrinks`.
+      helper: '1 içki təxminən bir kiçik pivə (250\u00A0ml), bir kiçik qədəh şərab (100\u00A0ml) və ya bir kiçik rümkə araqdır (30\u00A0ml).',
       countLabel: 'İçki sayı',
       voiceA11yLabel: 'İçkiləri səslə qeyd edin',
       fromLogs: 'Qeydlərinizdən: təxminən {count, plural, other {#\u00A0içki}}',
       sizesLink: 'İçki ölçülərinə baxın',
       oneDrinkTitle: '1 içki (təxminən 10 q spirt)',
-      // HW: 10 g each (glossary G52); placeholder text until the drink pictures exist
-      oneDrinkExamples: 'Pivə 5% 250 ml · şərab 12% 100 ml · araq və ya konyak 40% 30 ml',
+      // HW: 10 g each (glossary G52). One size per line, "|" between the drink and its amount: the app never shows the "|"
+      // (alcohol-questions.md 5). Each language has its own drinks, so the lists have different lengths.
+      oneDrinkExamples: 'Pivə (5%) | 250\u00A0ml\nŞərab (12%) | 100\u00A0ml\nAraq, konyak və ya viski (40%) | 30\u00A0ml',
       containersTitle: 'Adi ölçülər',
-      containerCounts: '0,5 l pivə: təxminən 2 · 150 ml şərab: təxminən 1,4 · 50 ml rümkə araq: təxminən 1,6',
+      containerCounts: 'Bir banka pivə (330\u00A0ml) | təxminən 1,3 içki\nBöyük pivə (0,5\u00A0l) | təxminən 2 içki\nBir qədəh şərab (150\u00A0ml) | təxminən 1,4 içki\nBir şüşə şərab (750\u00A0ml) | təxminən 7 içki\nBir rümkə araq (50\u00A0ml) | təxminən 1,6 içki',
+      strongerDrinks: 'İçki nə qədər tünddürsə, bir o qədər çox sayılır. Bir kokteyl 1 içkidən çox ola bilər.',
     },
     food: {
       question: 'Bu gün nə yediniz?',
@@ -673,6 +676,24 @@ export const az: TranslationResource = {
       sittingHours: 'Keçən həftə adi bir gündə, işdə keçən vaxt hesaba alınmadan, neçə saat oturdunuz?',
       screenHours: 'Bəs gündə neçə saat televizor və ya video?',
       cigarettes: 'Keçən həftə gündə təxminən neçə siqaret?',
+    },
+  },
+  // Our three alcohol questions (2f, alcohol-questions.md). Meaning approved by Dr. Fatima, 27 Dec 2026.
+  // NEEDS NATIVE REVIEW. Change step2-alcohol-strings.md first.
+  alcoholQuestions: {
+    intro: 'Bu cavablar balınızı dəyişmir. Onlar sizə uyğun olmaya biləcək təklifləri göstərməməyimizə kömək edir. İstənilən sualı keçə bilərsiniz.',
+    chooseHigher: 'İki cavab arasında qalsanız, daha böyük olanı seçin.',
+    days: { title: 'Adi bir həftədə neçə gün spirtli içki içirsiniz?' },
+    usual: { title: 'Spirtli içki içdiyiniz gündə təxminən nə qədər içirsiniz?' },
+    most: { title: 'Son 4 həftədə bir gündə ən çox nə qədər spirtli içki içmisiniz?' },
+    answer: {
+      lessThan1: '1 gündən az',
+      none: 'İçməmişəm',
+      upTo1: '1 içki və ya daha az',
+      two: '2 içki',
+      three: '3 içki',
+      fourTo5: '4 və ya 5 içki',
+      sixPlus: '6 içki və ya daha çox',
     },
   },
   // Seima's batch 8 rows 10-29 (applied 6 Dec 2026, RF-46). NEEDS NATIVE REVIEW; row 21 (`howSteps`) also needs Dr.

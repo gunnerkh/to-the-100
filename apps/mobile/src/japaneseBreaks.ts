@@ -26,6 +26,21 @@ const areasToAddWords = /連携する|下がりません。|ください。|数�
 
 export const keepAreasToAddWhole = (text: string): string => keepCheckInWhole(text).replace(areasToAddWords, joinCharacters)
 
+// The amounts of the alcohol questions, in buttons half as wide as the screen (alcohol-questions.md 2): a line breaks
+// between these words only, 「1ドリンク / 以下」 and 「4〜5 / ドリンク」.
+const drinkAmountWords = /4〜5|\d?ドリンク|以下|以上|飲んでいない|わかりません/g
+
+export const keepDrinkAmountWhole = (text: string): string => text.replace(drinkAmountWords, joinCharacters)
+
+// The words of an amount as they are drawn. Each must fit on a line of its button.
+export const drinkAmountWordsOf = (text: string): string[] => (text.match(drinkAmountWords) ?? text.split(' ')).map(keepDrinkAmountWhole)
+
+// The titles of our three alcohol questions, on their pages and in their rows (Halimat, 28 Dec 2026): a line breaks between
+// these words only. Only there, for the same reason as above.
+const alcoholTitleWords = /ふだんの|過去4週間で、|1週間で、|1日に|お酒を|お酒の|飲む日は、?|飲んだ|飲みますか？|何日|ありますか？|だいたい|どのくらい|量は、|最大で|ですか？/g
+
+export const keepAlcoholTitleWhole = (text: string): string => text.replace(alcoholTitleWords, joinCharacters)
+
 // The switches in Me → Notifications: the line breaks before お知らせ, not inside it (founder, 26 Dec). Only there, for the
 // same reason.
 export const keepReminderWordWhole = (text: string): string => text.replace(/お知らせ/g, joinCharacters)

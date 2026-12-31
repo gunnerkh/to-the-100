@@ -121,7 +121,11 @@ export const areasToAddTestIds: readonly string[] = [
   'area.add.alcohol',
   'area.add.alcoholCaution',
   'area.add.whyWeAsk',
+  'area.add.answer.yes',
   'area.add.answer.noOrRarely',
+  // Our three questions under "Yes" (docs/design/alcohol-questions.md 3): the row and its page.
+  ...['Days', 'Usual', 'Most'].flatMap((question) => ['', '.screen'].map((part) => `area.add.alcohol${question}${part}`)),
+  'area.add.alcoholUsual.clear',
   'area.add.field',
   'area.add.save',
 ]

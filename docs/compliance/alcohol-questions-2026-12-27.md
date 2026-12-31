@@ -82,18 +82,19 @@ The other two ideas ("Choose a smaller glass", "A glass of water between drinks"
 
 ## 5. Saving and deleting
 
-- With a valid health agreement only: on the phone and in the account, with the date, in the export, and removed with "Delete my health information" and with the account.
+- With a valid health agreement only: on the phone and in the account, with the time they were last saved, in the export, and removed with "Delete my health information" and with the account.
+- **That time isn't the day the person answered.** For someone who was offline, it is the time of the upload, which can be later. Accepted (27 Dec 2026): the app doesn't use the day, so we don't save it. Never show or describe this time as the day of the answer. If a later rule needs the day, for example answers that run out, it needs its own field first.
 - Save the chosen answer, never "heavy day" or any other conclusion. The app works that out when it needs it.
 - Changing "Yes" to "No or rarely" deletes the three answers in the same save, everywhere. The person has seen the note on that screen first, and logged drinks still bring it up on the Alcohol page.
 - **After a sync:** a phone that was offline can upload its three answers later. So if the alcohol answer isn't "Yes" after a complete sync, the app deletes any of the three answers that are still saved, on the phone and in the account. Only after a complete sync: on a new phone, the "Yes" may not have arrived yet.
-- In the export: the question and the chosen answer, nothing more.
+- In the export: the question, the chosen answer and the technical details every saved row has, such as the time it was last saved. Never "heavy day" or any other conclusion.
 - When storage is built, [compliance 3.4](compliance.md) gets a row.
 
 ## 6. Before anyone outside the team
 
 | Who | What |
 |---|---|
-| Physician | The heavy-day limits; 6 or 7 days; the note and where it shows; not showing it on the first setup question; deleting the answers after "No or rarely" |
+| Physician | The heavy-day limits; 6 or 7 days; the note and where it shows; not showing it on the first setup question; deleting the answers after "No or rarely"; **may the answers count without an end date?** Question 3 is about the last 4 weeks, and an old low answer no longer holds the idea back. If they should run out, we save the day of the answer and ask again |
 | Mental-health advisor | The tone of the questions and of the line above them |
 | Counsel | The licence point. **The health agreement says "to calculate my score", but these answers don't do that:** does it need another purpose line? Is each of the three answers necessary? |
 | Native reviewers | All AZ and JA |
