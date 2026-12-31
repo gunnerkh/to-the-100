@@ -60,7 +60,7 @@ type Options = { step?: OnboardingStep; own?: OnboardingAnswers; account?: Recor
 const openInSetup = async ({ step = 'save', own = answers, account = {}, wrap }: Options = {}) => {
   const server = createAccountServer()
   for (const [table, rows] of Object.entries(account)) {
-    await server.rpc('sync_push', { p_table: table, p_records: rows.map((record) => ({ record: { deleted: false, device_id: 'phone-a', ...record } })), p_health_epoch: 0 } as never)
+    await server.rpc('sync_push', { p_table: table, p_records: rows.map((record) => ({ record: { deleted: false, device_id: 'phone-a', ...record } })), p_health_epoch: 0 })
   }
   const phone = await openPhone({ backend: { auth: createSwitchableAuth('user-1'), rpc: server.rpc } })
   await storeHealthDecision(phone.db, { recordedAt: at(6) })
