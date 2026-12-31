@@ -72,9 +72,11 @@ export const tobaccoEditFor = ({ row, shown, answers, setupDay }: TobaccoEdit, c
     const products = isSameSet(answers.products, shown.products) ? current.products : answers.products
     return result({ ...current, products, smokingAtHome })
   }
-  // The same answer keeps its dates, an exact quit date too. One too old to count is answered today.
+  // The same answer keeps its dates, an exact quit date too. One too old to count is answered today, and so is one with a
+  // later day, saved while the phone's clock was ahead.
   if (isSameAnswer(answers, shown)) {
-    return result({ ...current, smokingAtHome, answeredOn: isRowAnswerOld(current, setupDay, today) ? today : current.answeredOn })
+    const isAhead = current.answeredOn !== null && current.answeredOn > today
+    return result({ ...current, smokingAtHome, answeredOn: isAhead || isRowAnswerOld(current, setupDay, today) ? today : current.answeredOn })
   }
   if (!isSameRowAnswer(current, row)) return { outcome: 'changedElsewhere' }
   const next = tobaccoRowFromOnboarding(answers, today)

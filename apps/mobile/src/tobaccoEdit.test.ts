@@ -22,6 +22,9 @@ it.each([
   ['2026-01-31', '2027-02-28', '2026-01-31'],
   ['2026-01-31', '2027-03-01', '2027-03-01'],
   ['2025-12-15', '2027-01-15', '2027-01-15'],
+  // Saved while the phone's clock was ahead (Hirao).
+  ['2026-12-03', '2026-12-02', '2026-12-02'],
+  ['2026-12-02', '2026-12-02', '2026-12-02'],
 ])('the same answer from %s saved again on %s is dated %s', (answeredOn, today, expected) => {
   const row = { ...finished, answeredOn }
   const shown = tobaccoAnswersFrom(row, emptyTobacco, today, null)
