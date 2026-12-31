@@ -59,9 +59,9 @@ Sign-in is Supabase Auth through `@tothe100/platform-auth`; sync is `@tothe100/p
 | File | What it does |
 |---|---|
 | `syncAdapters.ts` | Wraps the storage repositories as platform-sync's `Outbox` and `SyncStore`. Only `checkins` has a local table so far, so only check-ins are pulled. |
-| `syncScheduler.ts` | When a pass runs: app start, foreground, 2 seconds after a check-in save, after sign-in. One pass at a time, retry with back-off (30 s doubling to 15 min, not for signed-out errors). Never blocks the UI. |
+| `syncScheduler.ts` | When a pass runs: app start, foreground, 2 seconds after a check-in save, after sign-in, 2 seconds after the connection returns, and on the way to the background if something waits. One pass at a time, retry with back-off (30 s doubling to 15 min, not for signed-out errors). Never blocks the UI. |
 | `appSync.ts` | Puts it together. **Nothing syncs unless the build has a backend, someone is signed in and the latest health-data consent is a grant**; signing in alone is allowed. Unparks parked changes once per app version, queues `sync_change_parked` (name only, with product-improvement consent only), resets pull cursors when another account signs in. |
-| `components/SyncProvider` | Starts sync on launch and on every return to the foreground; refreshes the session only while the app is in front. |
+| `components/SyncProvider` | Starts sync on launch, on every return to the foreground, when the connection returns (`connection.ts`) and on the way to the background; refreshes the session only while the app is in front. |
 
 Saves go to the encrypted database first and are queued in the same transaction, so a check-in works offline and syncs later. When sync writes check-ins from another phone, the check-in state reloads quietly.
 
