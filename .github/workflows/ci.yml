@@ -152,6 +152,14 @@ jobs:
         env:
           REQUIRE_DATABASE: '1'
 
+      # "Export my data" for two accounts, against the real function and database. Before the AI suite too, which serves the
+      # functions itself. REQUIRE_STACK=1: a skip is a failure.
+      - name: Export integration test (two accounts)
+        working-directory: apps/mobile
+        run: pnpm test:export-integration --ci
+        env:
+          REQUIRE_STACK: '1'
+
       # Every case except those of RF-226, which the next job runs at the same time.
       - name: Sync integration tests (two phones)
         working-directory: apps/mobile
