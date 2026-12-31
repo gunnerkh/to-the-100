@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { AppState, type AppStateStatus } from 'react-native'
 import { checkInDayFor, currentScoringConfig } from '@tothe100/core-scoring'
+import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { calculateCheckInScore, checkInHistoryFor, checkInScoringInputFor, historyDayCount } from './checkInScore'
@@ -216,6 +217,93 @@ describe('after the last day', () => {
     expect(screen.queryByTestId('area.detail.state.error')).toBeNull()
     expect(screen.getByTestId('area.detail.state.notAdded')).toBeOnTheScreen()
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('[storage] checkIn could not load'))
+  })
+
+  // Sync can bring older food answers while the check-in is still loading (CodeRabbit on #615).
+  describe('older answers that arrive during the load', () => {
+    const setUpPull = () => {
+      const listeners = new Set<() => void>()
+      const prepare = (memory: ReturnType<typeof createMemoryCheckInStore>) => {
+        memory.hasFoodBefore = async (day) => memory.records.some((record) => record.day < day && record.goodGroups !== null)
+        memory.onExternalChange = (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        }
+      }
+      const pull = (store: ReturnType<typeof createMemoryCheckInStore>) => {
+        store.records = foodDays('2026-08-10')
+        listeners.forEach((listener) => listener())
+      }
+      return { prepare, pull }
+    }
+    const healthRead = () => {
+      const health = createFakeHealthAdapter('android', { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] })
+      const gate = { isHeld: true, isReading: false, release: () => undefined as void }
+      const released = new Promise<void>((resolve) => {
+        gate.release = resolve
+      })
+      const readDailySteps: typeof health.readDailySteps = async (range) => {
+        if (gate.isHeld) {
+          gate.isReading = true
+          await released
+        }
+        return health.readDailySteps(range)
+      }
+      return { gate, healthAdapter: { ...health, readDailySteps } }
+    }
+    const connected = { onboarding: { ...onboarding, healthConnection: 'connected' } } as const
+
+    it('while Health is read, after the older answers were looked up', async () => {
+      const { prepare, pull } = setUpPull()
+      const { gate, healthAdapter } = healthRead()
+      let memory: ReturnType<typeof createMemoryCheckInStore> | undefined
+      const rendered = renderFood([], { ...connected, services: { region: 'GB', healthAdapter } }, (store) => {
+        memory = store
+        prepare(store)
+      })
+      await waitFor(() => expect(gate.isReading).toBe(true))
+      await act(async () => {
+        pull(memory!)
+        gate.release()
+      })
+      await rendered
+      expect(await screen.findByText('Building · 0 of 3 days')).toBeOnTheScreen()
+      expect(screen.queryByTestId('area.detail.state.notAdded')).toBeNull()
+    })
+
+    it('before they are looked up', async () => {
+      const { prepare, pull } = setUpPull()
+      await renderFood([], {}, (memory) => {
+        prepare(memory)
+        const loadDays = memory.loadDays
+        let isFirst = true
+        memory.loadDays = async (days) => {
+          const loaded = await loadDays(days)
+          if (isFirst) pull(memory)
+          isFirst = false
+          return loaded
+        }
+      })
+      expect(await screen.findByText('Building · 0 of 3 days')).toBeOnTheScreen()
+    })
+
+    it('during the quiet reload of a new day', async () => {
+      const { prepare, pull } = setUpPull()
+      const { gate, healthAdapter } = healthRead()
+      gate.isHeld = false
+      const clock = { now: new Date(2026, 11, 3, 22, 0) }
+      const { store } = await renderFood([], { ...connected, services: { region: 'GB', healthAdapter, now: () => clock.now } }, prepare)
+      expect(screen.getByTestId('area.detail.state.notAdded')).toBeOnTheScreen()
+
+      gate.isHeld = true
+      clock.now = new Date(2026, 11, 4, 4, 0, 1)
+      await act(async () => appStateListeners.forEach((listener) => listener('active')))
+      await waitFor(() => expect(gate.isReading).toBe(true))
+      await act(async () => pull(store))
+      await act(async () => gate.release())
+      expect(await screen.findByText('Building · 0 of 3 days')).toBeOnTheScreen()
+      expect(screen.queryByTestId('area.detail.state.notAdded')).toBeNull()
+    })
   })
 
   it('without any food answer it stays Not added', async () => {

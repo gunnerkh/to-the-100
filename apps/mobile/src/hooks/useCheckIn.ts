@@ -298,6 +298,8 @@ export const useCheckInState = (
   const [firstCheckInDay, setFirstCheckInDay] = useState<string | null>(null)
   const setupDay = setupDayFor(completedAt, firstCheckInDay)
   const [hasFoodBefore, setHasFoodBefore] = useState(false)
+  // Sync changed the check-ins during a load, before `useExternalReload` listened.
+  const hasMissedChange = useRef(false)
   // This phone's first full download (RF-113 2). What it brings is what the account already had, so it marks no past day
   // (scoring spec 8.1). It can end before or after the weekly answers are read again, so `endedPulls` counts each end as it
   // is heard, and `pullsInWeekly` the ends the weekly answers on screen are known to be read after.
@@ -332,6 +334,7 @@ export const useCheckInState = (
     if (!isReadyToLoad) return undefined
     let isActive = true
     let unsubscribeErase: (() => void) | undefined
+    let unsubscribeChanges: (() => void) | undefined
     const isNewDay = loadedDay.current !== null && loadedDay.current !== today
     // A new day reloads quietly, unless the error screen is up: then retry() shows loading (Hirao's #427 review).
     const isQuietReload = isNewDay && statusRef.current !== 'error'
@@ -357,6 +360,10 @@ export const useCheckInState = (
           if (statusRef.current !== 'ready') setStoredScore(null)
           forgetLogs()
           setAttempt((value) => value + 1)
+        })
+        // From before the first read, as in useWeeklyReview: `useExternalReload` takes over once this is ready.
+        unsubscribeChanges = store.onExternalChange?.(() => {
+          hasMissedChange.current = true
         })
         // Build spec 3.4 (RF-119): the last stored score first, before the check-ins and Health are read, so a phone with
         // a stored score never shows the loading card for the whole load. One indexed read; a failure only skips it.
@@ -392,23 +399,27 @@ export const useCheckInState = (
         const keys = checkInHistoryFor(today)
         let now = services.now()
         let loaded: CheckInRecord[] = []
+        let isFoodLoggedBefore = false
         let writes: Promise<void> | null = null
+        // Only while this load is active: a newer one shares `hasMissedChange`.
+        const isOutdated = () => isActive && (localWrites.current !== writes || hasMissedChange.current)
         const readHistory = async () => {
           do {
+            hasMissedChange.current = false
             writes = localWrites.current
             await writes.catch(() => undefined)
             now = services.now()
             loaded = await store.loadDays(keys)
-          } while (isActive && localWrites.current !== writes)
+            // Only the words on the Food page depend on it, so a failed read doesn't stop the check-in.
+            isFoodLoggedBefore =
+              (await store.hasFoodBefore?.(keys[0]!).catch((error: unknown) => {
+                logStorageFailure('checkIn', error)
+                return false
+              })) ?? false
+          } while (isOutdated())
         }
         await readHistory()
         const firstDay = setupDayFor(onboarding.completedAt, null) === null ? ((await store.firstDay?.()) ?? null) : null
-        // Only the words on the Food page depend on it, so a failed read doesn't stop the check-in.
-        const isFoodLoggedBefore =
-          (await store.hasFoodBefore?.(keys[0]!).catch((error: unknown) => {
-            logStorageFailure('checkIn', error)
-            return false
-          })) ?? false
         if (!isActive) return
         let report: HealthCoverageReport | null = null
         if (mayReadHealth) {
@@ -419,8 +430,8 @@ export const useCheckInState = (
             report = null
           }
         }
-        // The Health read is a wait too: an answer given during it means reading the days again (not Health).
-        if (isActive && localWrites.current !== writes) await readHistory()
+        // The Health read is a wait too: an answer given or pulled during it means reading the days again (not Health).
+        if (isOutdated()) await readHistory()
         if (!isActive) return
         storeRef.current = store
         loadedDay.current = today
@@ -444,6 +455,7 @@ export const useCheckInState = (
     return () => {
       isActive = false
       unsubscribeErase?.()
+      unsubscribeChanges?.()
     }
   }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setStored, storeRef, localWrites, today, update])
 
@@ -507,7 +519,7 @@ export const useCheckInState = (
     },
     [dateKeys, setStored, storeRef],
   )
-  useExternalReload({ isReady: status === 'ready', storeRef, localWrites, load: readStored, apply: applyPulled })
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites, hasMissedChange, load: readStored, apply: applyPulled })
 
   // The current day straight away; its records arrive with the quiet reload above.
   const checkInDay = today

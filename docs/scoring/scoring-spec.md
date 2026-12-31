@@ -75,7 +75,7 @@ Within a pillar, unmeasured components are left out of both earned and available
 |---|---|---|
 | Steps, active minutes | Rolling 7 days | Needs at least 4 days with data in the window |
 | Sitting and TV answers | Latest weekly answer | 21 days |
-| Food check-ins | Rolling 7 days | Needs at least 3 logged days in the window; otherwise the last measured value carries for up to 14 days (below) |
+| Food check-ins | Rolling 7 days | Needs at least 3 logged days in the window; otherwise the last measured value carries for up to 14 days (below). A food day counts only when both food questions are answered; a single answer is saved but not scored, and an unanswered question is never read as "No". |
 | Drinks | Rolling 7 days | Needs at least 4 days answered. After "No or rarely", always measured once no day in the window has a drink (6.8) |
 | Sleep | Rolling 7 nights | Needs at least 4 nights |
 | Mood taps | Rolling 30 days | Needs at least 8 taps |

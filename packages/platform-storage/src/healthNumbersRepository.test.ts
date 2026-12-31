@@ -274,8 +274,6 @@ describe('createHealthNumberSettingsRepository', () => {
           bloodSugarLeftOut: true,
           bloodSugarLeftOutOn: '2026-12-05',
           glucoseUnit: 'mg/dL',
-          hba1cUnit: null,
-          cholesterolUnit: null,
         },
       ],
     ])
@@ -309,6 +307,50 @@ describe('createHealthNumberSettingsRepository', () => {
     expect(await settings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-05' }, options(later))).toMatchObject({ bloodSugarLeftOutOn: '2026-12-04' })
     expect(await settings.getSettings()).toMatchObject({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-04' })
     expect(await outbox()).toEqual(before)
+  })
+
+  // RF-251: an old value of another field would undo a newer choice made on another phone.
+  describe('only the changed fields are sent', () => {
+    const syncFields = { id: 'hn-1', updatedAt: later, deleted: false, deviceId: 'device-1' }
+    const leaveOut = { bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-05' } as const
+    const waiting = async () => (await outbox()).map(({ operation, record }) => ({ operation, record }))
+
+    it('the flag goes with its date, also when it is cleared', async () => {
+      const settings = createHealthNumberSettingsRepository(db)
+      await settings.saveSettings(leaveOut, options())
+      await pushed()
+      await settings.saveSettings({ bloodSugarLeftOut: false }, options(later))
+      expect(await waiting()).toEqual([{ operation: 'update', record: { ...syncFields, bloodSugarLeftOut: false, bloodSugarLeftOutOn: null } }])
+    })
+
+    it('what still waits goes along, and the first row stays an insert', async () => {
+      const settings = createHealthNumberSettingsRepository(db)
+      await settings.saveSettings({ glucoseUnit: 'mg/dL' }, options())
+      await settings.saveSettings(leaveOut, options(later))
+      expect(await waiting()).toEqual([{ operation: 'insert', record: { ...syncFields, ...leaveOut, glucoseUnit: 'mg/dL' } }])
+    })
+
+    it('sync reads the same fields while a change waits, and the whole row after it', async () => {
+      const settings = createHealthNumberSettingsRepository(db)
+      await settings.saveSettings({ glucoseUnit: 'mg/dL' }, options(later))
+      expect((await settings.getSyncRecords(['hn-1'])).get('hn-1')).toEqual((await outbox())[0]?.record)
+      await pushed()
+      expect((await settings.getSyncRecords(['hn-1'])).get('hn-1')).toEqual({ ...syncFields, ...defaultHealthNumberSettings, glucoseUnit: 'mg/dL' })
+    })
+
+    it('after a restore of the server the whole row goes, also when a change waited', async () => {
+      const settings = createHealthNumberSettingsRepository(db)
+      const restore = (id: string) => followServerRestore(db, { current: id, restores: [{ id, since: '2026-12-01T00:00:00.000000+00:00' }] })
+      await settings.saveSettings(leaveOut, options())
+      await pushed()
+      await settings.saveSettings({ glucoseUnit: 'mg/dL' }, options(later))
+      const whole = { ...syncFields, ...defaultHealthNumberSettings, ...leaveOut, glucoseUnit: 'mg/dL' }
+      expect(await restore('r1')).toBe(true)
+      expect(await waiting()).toEqual([{ operation: 'insert', record: whole }])
+      await pushed()
+      expect(await restore('r2')).toBe(true)
+      expect(await waiting()).toEqual([{ operation: 'insert', record: whole }])
+    })
   })
 
   it('a pulled row from another phone replaces the local one that has nothing unpushed', async () => {
