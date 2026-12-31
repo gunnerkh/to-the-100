@@ -93,16 +93,16 @@ const signIn = async ({ name, email }: Account) => {
 }
 type Session = Awaited<ReturnType<typeof signIn>>
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isRecordList = (value: unknown): value is Record<string, unknown>[] => Array.isArray(value) && value.every(isRecord)
+
 // The way the app writes: sync_push as the signed-in person.
 const push = async ({ client }: Session, table: string, rows: Row[]) => {
   const { data, error } = await step(`push ${table}`, client.rpc('sync_push', { p_table: table, p_records: rows.map((record) => ({ op: 'insert', record })) }))
-  const { accepted = [], rejected = [] } = (data ?? {}) as { accepted?: unknown[]; rejected?: { reason: string }[] }
-  expect({ table, error: error?.code ?? null, accepted: accepted.length, rejected: rejected.map(({ reason }) => reason) }).toEqual({
-    table,
-    error: null,
-    accepted: rows.length,
-    rejected: [],
-  })
+  expect({ table, error: error?.code ?? null }).toEqual({ table, error: null })
+  const answer: unknown = data
+  if (!isRecord(answer) || !isRecordList(answer.accepted) || !isRecordList(answer.rejected)) throw new Error(`sync_push of ${table} gave an answer of another shape`)
+  expect({ table, accepted: answer.accepted.length, rejected: answer.rejected.map(({ reason }) => reason) }).toEqual({ table, accepted: rows.length, rejected: [] })
 }
 
 const fillAccount = async (session: Session, { rows, deletedCheckInId }: Account) => {
@@ -110,12 +110,15 @@ const fillAccount = async (session: Session, { rows, deletedCheckInId }: Account
   await push(session, 'checkins', [{ id: deletedCheckInId, day: deletedDay, deleted: true }])
 }
 
-type ExportFile = { format: string; userId: string; account: { email: string }; healthErase: { erasedAt: string | null }; tables: Record<string, Row[]> }
+// The rest of the file is compared as it is; the tables are read one by one.
+type ExportFile = Record<string, unknown> & { tables: Record<string, Record<string, unknown>[]> }
+const isExportFile = (value: unknown): value is ExportFile => isRecord(value) && isRecord(value.tables) && Object.values(value.tables).every(isRecordList)
 
 const exportOf = async ({ call }: Session): Promise<ExportFile> => {
   const reply = await step('export', call('export-data', {}), functionTimeoutMs + 5_000)
   expect({ ...reply, body: null }).toEqual({ status: 'answered', httpStatus: 200, body: null })
-  return (reply as { body: ExportFile }).body
+  if (reply.status !== 'answered' || !isExportFile(reply.body)) throw new Error('The export has another shape')
+  return reply.body
 }
 
 describeIfStack('Export my data, two accounts on the local stack', () => {
@@ -161,7 +164,7 @@ describeIfStack('Export my data, two accounts on the local stack', () => {
     for (const table of syncTables) {
       const exported = file.tables[table] ?? []
       const expected = table === 'user_settings' ? [{ consent_market: 'ww' }] : account.rows[table]
-      const byId = (a: Partial<Row>, b: Partial<Row>) => String(a.id).localeCompare(String(b.id))
+      const byId = (a: { id?: unknown }, b: { id?: unknown }) => String(a.id).localeCompare(String(b.id))
       // The table's name is in the comparison, so a failure says which table it is. The deleted check-in is not expected.
       expect({ table, rows: [...exported].sort(byId) }).toEqual({
         table,
