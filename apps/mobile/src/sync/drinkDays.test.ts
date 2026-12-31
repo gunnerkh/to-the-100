@@ -219,6 +219,31 @@ describe('finding out about the other phone', () => {
     expect(await readOtherPhoneSeen(phoneB.db)).toBe(true)
   })
 
+  it.each([
+    ['food_days', true, 'pull', true],
+    ['food_days', true, 'push', true],
+    ['food_days', false, 'pull', false],
+    ['checkins', true, 'pull', false],
+  ] as const)('from a row of %s where the server says several phones: %s (%s), with only this phone\'s name on it', async (table, severalPhones, way, seen) => {
+    const { addPhone } = createAccount()
+    const { db, sync } = await addPhone()
+    const drinkDays = createDrinkDays({
+      db,
+      deviceId: sync.deviceId,
+      checkInDay: () => today,
+      account: async () => 'user-1',
+      firstFullPullOf: async () => 'user-1',
+      waitingIds: async () => new Set(),
+    })
+    const records = [{ deviceId: sync.deviceId, severalPhones }]
+    const transport = drinkDays.watch({
+      pull: async () => ({ records, nextCursor: null, hasMore: false }),
+      push: async () => ({ accepted: records, rejected: [], dropped: [], rekeyed: [] }),
+    } as unknown as SyncTransport)
+    await (way === 'pull' ? transport.pull(table, null, 100) : transport.push(table, []))
+    expect(await readOtherPhoneSeen(db)).toBe(seen)
+  })
+
   it('a reinstalled app takes its older self for another phone', async () => {
     const { phoneB, addPhone } = await twoPhones()
     const reinstalled = await addPhone()

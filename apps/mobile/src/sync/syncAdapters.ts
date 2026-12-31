@@ -180,6 +180,8 @@ export const toFoodDaySyncRecord = (record: SyncRecord): FoodDaySyncRecord | nul
     goodGroups: listOrNull(fields.goodGroups) ?? [],
     limitGroups: listOrNull(fields.limitGroups) ?? [],
     source,
+    // RF-267. A server without the column sends nothing, which isn't "no".
+    ...(typeof fields.severalPhones === 'boolean' ? { severalPhones: fields.severalPhones } : {}),
   }
 }
 
