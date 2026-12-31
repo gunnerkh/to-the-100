@@ -90,6 +90,13 @@ const serverRow = (id: string, overrides: Record<string, unknown> = {}) => ({
 
 type PushArgs = { p_table: string; p_records: { op: string; record: { id: string } & Record<string, unknown> }[] }
 
+const isRow = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+// The rows in the answer to a push.
+const acceptedRows = (data: unknown): readonly Record<string, unknown>[] => {
+  if (!isRow(data) || !Array.isArray(data.accepted) || !data.accepted.every(isRow)) throw new Error('No accepted rows')
+  return data.accepted
+}
+
 // Accepts every push and answers pulls with the given pages.
 const fakeRpc = ({ reject = false, pulls = [] as unknown[] } = {}) => {
   const pushes: PushArgs[] = []
@@ -574,8 +581,7 @@ describe('createAppSync', () => {
     const rpc: RpcCaller = async (fn, args) => {
       const answer = await server.rpc(fn, args)
       if (fn !== 'sync_push' || args.p_table !== 'health_daily') return answer
-      const { accepted } = answer.data as { accepted: Record<string, unknown>[] }
-      return { data: { accepted: accepted.map((record) => ({ ...record, weight_kg: null, weight_deleted: true, steps: null })) }, error: null }
+      return { data: { accepted: acceptedRows(answer.data).map((record) => ({ ...record, weight_kg: null, weight_deleted: true, steps: null })) }, error: null }
     }
     const sync = await open({ backend: { auth: fakeAuth(), rpc } })
     const reading = { weights: [{ day, kg: 71.44 }], fromDay: '2026-11-01', toDay: day, isAllowed: true }

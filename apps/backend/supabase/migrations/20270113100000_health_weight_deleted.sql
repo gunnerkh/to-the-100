@@ -5,7 +5,10 @@
 -- weight in our app. The health app may still have it, so without the mark another phone would send it again.
 -- - The phone sets it. Once true it stays true, whatever a phone sends, and that day never has a weight again. A trigger does
 --   that under the row's lock, so a phone that hadn't heard of the delete can't undo it. The row stays live; only the health
---   erase and the account deletion remove it. Its other columns (steps and so on) are not touched.
+--   erase and the account deletion remove it. Its other columns (steps and so on) are not touched. No phone deletes such a
+--   row; if one asks for it, everything but the day and the mark goes. As a deleted row it would lose the mark, and the day
+--   could then have a weight again under a new id. The answer shows the phone the live row with the mark.
+--   A marked row also keeps its day, or the mark would move away with it.
 -- - The deleted number is not kept, only the day. The mark is left out of the export (only sync needs it, like sleep_cleared).
 -- - A phone names only the weight columns, so sync_push leaves the others as they are. An older app never names the mark.
 -- - Everything health_daily already has covers it: row-level security (own rows only), the health agreement, both deletes, the
@@ -21,14 +24,25 @@ alter table public.health_daily
 comment on column public.health_daily.weight_deleted is
   'True = the person deleted this day''s weight in the app: no weight comes back for the day. Otherwise null. Not in the export.';
 
--- The name sorts before tombstone_clear, which then still empties a deleted row.
+-- The name sorts before tombstone_clear, which then still empties a deleted row without the mark. An update of a row that is
+-- already deleted is still ignored (tombstone_wins). Security definer, because
+-- the writing role may not run private.tombstone_content_columns. It only reads NEW, OLD and that fixed column list.
 create function private.keep_weight_deleted()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
   if new.weight_deleted or (tg_op = 'UPDATE' and old.weight_deleted) then
+    if new.deleted then
+      new := jsonb_populate_record(new, private.tombstone_content_columns('health_daily'));
+      new.deleted := false;
+    end if;
+    -- sync_push lets an update name another day. The mark is the day's, so a marked row keeps its day.
+    if tg_op = 'UPDATE' and old.weight_deleted then
+      new.day := old.day;
+    end if;
     new.weight_deleted := true;
     new.weight_kg := null;
   else

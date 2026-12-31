@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react-native'
-import type { DailyWeight, HealthAdapter } from '@tothe100/platform-health'
+import type { DailyWeight } from '@tothe100/platform-health'
 import {
   createHealthWeightRepository,
   createScoreSnapshotRepository,
@@ -49,10 +49,27 @@ let ids = 0
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((listener) => listener())
 
-const loadWeekly = async () => {
+const nothingSaved = async () => false
+const loadWeekly = async (): Promise<WeeklyReviewContextValue> => {
   const saved = await weights.load()
   const data = { ...emptySnapshot, weeks, healthWeights: saved.weights, replacedHealthWeightDays: saved.replacedDays, deletedHealthWeightDays: saved.deletedDays }
-  return { status: 'ready', data } as unknown as WeeklyReviewContextValue
+  return {
+    status: 'ready',
+    data,
+    saveError: false,
+    saveErrorNotice: null,
+    answerWeek: nothingSaved,
+    savePeriodic: nothingSaved,
+    deletePeriodic: nothingSaved,
+    reload: async () => undefined,
+    answerItem: () => undefined,
+    saveFocus: async () => undefined,
+    eraseCountNow: () => undefined,
+    saveWeek: nothingSaved,
+    updateState: () => undefined,
+    setTypicalDay: () => undefined,
+    retry: () => undefined,
+  }
 }
 
 // The weekly review's data, read again after each change, as useWeeklyReviewState does.
@@ -76,7 +93,7 @@ const settle = async (ticks = 15) => {
 
 const start = async ({ isConnected = true }: { isConnected?: boolean } = {}) => {
   const service = createHealthWeightService({
-    adapter: { platform: 'android', canReadWeights: async () => true, readWeights: async () => phone.weights } as unknown as HealthAdapter,
+    adapter: { ...createFakeHealthAdapter('android'), canReadWeights: async () => true, readWeights: async () => phone.weights },
     readFloor: async () => ({ canReadHealth: true, healthImportSince: null }),
     hasHealthConsent: async () => true,
     readHealthEraseCount: () => readHealthEraseCount(db),

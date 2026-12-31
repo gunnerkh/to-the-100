@@ -14,7 +14,7 @@ import {
 } from '@tothe100/platform-auth'
 import { backendConfigWarning } from './backendConfigWarning'
 import { appCrashReports } from './crashReportServices'
-import { createHealthAdapter, type HealthAdapter } from '@tothe100/platform-health'
+import { createHealthAdapter } from '@tothe100/platform-health'
 import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
   clearHealthEmptyLoads,
@@ -310,8 +310,8 @@ export const createAppOnboardingServices = (): OnboardingServices => {
   )
   return {
     healthAdapter,
-    readLatestWeight: async (options) => (await openAppHealthWeightService(healthAdapter)).readLatest(options),
-    deleteHealthWeight: async (day) => (await openAppHealthWeightService(healthAdapter)).deleteWeight(day),
+    readLatestWeight: async (options) => (await openAppHealthWeightService()).readLatest(options),
+    deleteHealthWeight: async (day) => (await openAppHealthWeightService()).deleteWeight(day),
     healthReader: (isWanted) =>
       gateHealthAdapter(createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, isWanted), (work) => appAccountGate().run(work)),
     healthImportFloor: () => appAccountGate().run(healthImportFloor),
@@ -833,12 +833,13 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
 // The weight from the health app was saved, replaced or deleted on this phone: the weekly review's data is read again.
 const appHealthWeightChanges = createChangeSignal()
 
-/** Reads and deletes the weight from the health app (healthWeight.ts). `adapter`: the services' `healthAdapter`. */
-export const openAppHealthWeightService = async (adapter: HealthAdapter): Promise<HealthWeightService> => {
+/** Reads and deletes the weight from the health app (healthWeight.ts). */
+export const openAppHealthWeightService = async (): Promise<HealthWeightService> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
   return createHealthWeightService({
-    adapter,
+    adapter: createHealthAdapter(),
+    gate: (adapter) => gateHealthAdapter(adapter, (work) => appAccountGate().run(work)),
     readFloor: healthImportFloor,
     hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent(),
     readHealthEraseCount: () => readHealthEraseCount(db),

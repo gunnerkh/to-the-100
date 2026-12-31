@@ -3,6 +3,7 @@ import { coverageDayCount, createLocalDayRange, toLocalDateKey, type HealthAdapt
 import type { HealthWeightReading, HealthWeightRepository, HealthWeightSettled } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays } from './checkInAnswers'
+import { createFlooredHealthAdapter } from './healthImportFloor'
 
 /**
  * The weight from Apple Health or Health Connect (architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5). It asks for
@@ -24,8 +25,10 @@ export type HealthWeightService = {
 }
 
 export type HealthWeightDependencies = {
-  /** The app's adapter, behind the Health import floor. */
+  /** The phone's health app. Read only behind the floor and the agreement, which are added here. */
   adapter: HealthAdapter
+  /** Around the adapter with its floor: the account gate in the app. */
+  gate?: (adapter: HealthAdapter) => HealthAdapter
   readFloor: () => Promise<HealthImportFloor>
   /** A valid health agreement, as for sync. */
   hasHealthConsent: () => Promise<boolean>
@@ -44,8 +47,9 @@ const nothingSettled: HealthWeightSettled = { isChanged: false, goneDays: [] }
 const dayCountFor = ({ platform }: HealthAdapter): number => (platform === 'android' ? coverageDayCount : currentScoringConfig.freshness.weightDays + 1)
 
 export const createHealthWeightService = ({
-  adapter,
-  readFloor,
+  adapter: phoneAdapter,
+  gate = (adapter) => adapter,
+  readFloor: readImportFloor,
   hasHealthConsent,
   readHealthEraseCount,
   repository,
@@ -54,6 +58,15 @@ export const createHealthWeightService = ({
   deviceId,
   onChanged,
 }: HealthWeightDependencies): HealthWeightService => {
+  // The agreement last: the adapter asks for this right before it reads, so one withdrawn during any wait before that stops
+  // the reading itself, not only the saving.
+  const readFloor = async (): Promise<HealthImportFloor> => {
+    const floor = await readImportFloor()
+    return (await hasHealthConsent()) ? floor : { canReadHealth: false, reason: 'offline' }
+  }
+  // `isWanted`: closed, or a check that failed, rejects. As an empty list it would say that the weight was deleted.
+  const adapter = gate(createFlooredHealthAdapter(phoneAdapter, readFloor, () => true))
+
   // Null: nothing may be read, or the reading can't be trusted. An empty list from a closed floor never means "deleted".
   const read = async (at: Date): Promise<HealthWeightReading | null> => {
     const before = await readFloor()

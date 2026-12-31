@@ -5,7 +5,7 @@
 -- phones after a restore).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(39);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -84,6 +84,18 @@ insert into pushes values ('old_app', public.sync_push('health_daily', $$[{"op":
 select results_eq(
   $$ select weight_kg, weight_deleted from public.health_daily where day = '2026-12-22' $$,
   $$ values (null::numeric, true) $$, 'a push that does not name the mark changes nothing either');
+insert into pushes values ('other_day', public.sync_push('health_daily', $$[{"op": "update", "record": {
+  "id": "f6000000-0000-0000-0000-0000000000a2", "day": "2026-12-21", "deleted": false, "weight_kg": 70.4, "weight_deleted": false}}]$$));
+select results_eq(
+  $$ select r ->> 'day', r -> 'weight_kg', r -> 'weight_deleted' from (select result -> 'accepted' -> 0 as r from pushes where name = 'other_day') a $$,
+  $$ values ('2026-12-22', 'null'::jsonb, 'true'::jsonb) $$,
+  'the marked row cannot move to another day, and the answer says so');
+insert into pushes values ('after_other_day', public.sync_push('health_daily', $$[{"op": "insert", "record": {
+  "id": "f6000000-0000-0000-0000-0000000000ab", "day": "2026-12-22", "deleted": false, "weight_kg": 70.4, "weight_deleted": false}}]$$));
+select results_eq(
+  $$ select id::text, day, weight_kg, weight_deleted from public.health_daily where day in ('2026-12-21', '2026-12-22') $$,
+  $$ values ('f6000000-0000-0000-0000-0000000000a2', '2026-12-22'::date, null::numeric, true) $$,
+  'so its own day still takes no weight, also under a new id');
 insert into pushes values ('new_marked', public.sync_push('health_daily', $$[{"op": "insert", "record": {
   "id": "f6000000-0000-0000-0000-0000000000a4", "day": "2026-12-23", "deleted": false, "weight_kg": 70.1, "weight_deleted": true}}]$$));
 select results_eq(
@@ -96,11 +108,35 @@ insert into pushes values ('range', public.sync_push('health_daily', $$[{"op": "
   "id": "f6000000-0000-0000-0000-0000000000a6", "day": "2026-12-25", "deleted": false, "weight_kg": 19.9, "weight_deleted": false}}]$$));
 select is((select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'range'), 'invalid', 'a weight under 20 kg is refused');
 
+-- A deleted row would lose the mark, and its day would be free for a new row (CodeRabbit on #603).
+reset role;
+update public.health_daily set steps = 5000 where id = 'f6000000-0000-0000-0000-0000000000a4';
+set local role authenticated;
 insert into pushes values ('tombstone', public.sync_push('health_daily', $$[{"op": "update", "record": {
   "id": "f6000000-0000-0000-0000-0000000000a4", "deleted": true}}]$$));
 select results_eq(
-  $$ select deleted, weight_kg, weight_deleted from public.health_daily where day = '2026-12-23' $$,
-  $$ values (true, null::numeric, null::boolean) $$, 'a deleted row keeps no mark');
+  $$ select r -> 'deleted', r -> 'weight_deleted', r -> 'weight_kg', r -> 'steps' from (select result -> 'accepted' -> 0 as r from pushes where name = 'tombstone') a $$,
+  $$ values ('false'::jsonb, 'true'::jsonb, 'null'::jsonb, 'null'::jsonb) $$,
+  'a phone deletes the marked row: its content goes, the row and the mark stay, and the answer says so');
+insert into pushes values ('after_tombstone', public.sync_push('health_daily', $$[{"op": "insert", "record": {
+  "id": "f6000000-0000-0000-0000-0000000000a7", "day": "2026-12-23", "deleted": false, "weight_kg": 70.5, "weight_deleted": false}}]$$));
+select results_eq(
+  $$ select id::text, deleted, weight_kg, weight_deleted from public.health_daily where day = '2026-12-23' $$,
+  $$ values ('f6000000-0000-0000-0000-0000000000a4', false, null::numeric, true) $$,
+  'so a weight under a new id is not taken for that day either');
+insert into pushes values ('marked_tombstone', public.sync_push('health_daily', $$[
+  {"op": "insert", "record": {"id": "f6000000-0000-0000-0000-0000000000a8", "day": "2026-12-19", "deleted": true, "weight_deleted": true}},
+  {"op": "insert", "record": {"id": "f6000000-0000-0000-0000-0000000000a9", "day": "2026-12-19", "deleted": false, "weight_kg": 70.6}}]$$));
+select results_eq(
+  $$ select id::text, deleted, weight_kg, weight_deleted from public.health_daily where day = '2026-12-19' $$,
+  $$ values ('f6000000-0000-0000-0000-0000000000a8', false, null::numeric, true) $$,
+  'nor when a new row comes with the mark and deleted at once');
+insert into pushes values ('plain_tombstone', public.sync_push('health_daily', $$[
+  {"op": "insert", "record": {"id": "f6000000-0000-0000-0000-0000000000aa", "day": "2026-12-18", "deleted": false, "weight_kg": 70.7}},
+  {"op": "update", "record": {"id": "f6000000-0000-0000-0000-0000000000aa", "deleted": true}}]$$));
+select results_eq(
+  $$ select deleted, weight_kg, weight_deleted from public.health_daily where day = '2026-12-18' $$,
+  $$ values (true, null::numeric, null::boolean) $$, 'a row without the mark is deleted as before');
 
 -- Own rows only -----------------------------------------------------------------------------------------------------------
 
@@ -118,7 +154,8 @@ set local role authenticated;
 select set_eq(
   $$ select r ->> 'day' as day, (r ->> 'weight_kg')::numeric as kg, (r ->> 'weight_deleted')::boolean as gone
      from jsonb_array_elements(public.sync_pull('health_daily', null, 100) -> 'records') as r $$,
-  $$ values ('2026-12-20', 71.4, null::boolean), ('2026-12-22', null, true), ('2026-12-23', null, null), ('2026-12-24', 70.2, null) $$,
+  $$ values ('2026-12-18', null::numeric, null::boolean), ('2026-12-19', null, true), ('2026-12-20', 71.4, null), ('2026-12-22', null, true),
+            ('2026-12-23', null, true), ('2026-12-24', 70.2, null) $$,
   'a new phone gets A''s weights and the mark, nothing of B');
 reset role;
 
@@ -143,7 +180,7 @@ set local role service_role;
 select set_eq(
   $$ select r ->> 'day' as day, (r ->> 'weight_kg')::numeric as kg
      from jsonb_array_elements(public.export_user_data('11111111-1111-1111-1111-111111111111') -> 'tables' -> 'health_daily') as r $$,
-  $$ values ('2026-12-20', 71.4), ('2026-12-22', null), ('2026-12-24', 70.2) $$,
+  $$ values ('2026-12-19', null::numeric), ('2026-12-20', 71.4), ('2026-12-22', null), ('2026-12-23', null), ('2026-12-24', 70.2) $$,
   'the export has A''s weights; a day whose weight was deleted has no number');
 select is_empty(
   $$ select 1 from jsonb_each(public.export_user_data('11111111-1111-1111-1111-111111111111') -> 'tables') as t,

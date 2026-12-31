@@ -317,8 +317,12 @@ on every row (every value written since #284 is 0) and puts back the older check
 `health_daily` syncs only its weight columns for now (architecture 5.3.4, H4): the phone names `weight_kg` and
 `weight_deleted`, so the other columns stay as they are. `weight_deleted` = the person deleted that day's weight in the
 app. Migration `20270113100000_health_weight_deleted.sql` keeps it true whatever a phone sends, and the day never has a
-weight again; the health erase and the account deletion remove it. Not in the export, not for buddies. The server goes
+weight again, also when a phone deletes the whole row; the health erase and the account deletion remove it. Not in the export, not for buddies. The server goes
 live before phone migration 24. Test `48_health_weight_deleted.test.sql`.
+
+**Rollback:** it refuses while the server has a mark. Once any phone has phone migration 24, a passed check isn't enough: a
+phone that deleted a weight while offline still holds its mark, and after the rollback the weight can return. From then on,
+write a new migration instead.
 
 ## The day a reading got its date
 
@@ -1110,7 +1114,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f supabase/rollbacks/<version>_<name
 ```
 
 Each script also removes its row from `supabase_migrations.schema_migrations`. `20270108200000` refuses while
-there are confirmed sleep times (see the file). Scripts that drop
+there are confirmed sleep times, and `20270113100000` while there are deleted weights (see the files; once any phone has
+phone migration 24, don't run `20270113100000` at all, also when its check passes). Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
 pushed again by the phones, but consent history cannot, so dump `consents` first on any
 environment with real users.

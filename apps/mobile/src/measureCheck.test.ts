@@ -65,6 +65,15 @@ describe('the last weight on this phone', () => {
     expect(lastWeightFor('2026-12-05', { ...setup, setupWeightKg: null, periodic: [], healthWeights })).toEqual({ value: 72.4, ageDays: 2 })
   })
 
+  // The clock or the time zone changed since. Without a comparison, pounds typed as kg would be saved without a question.
+  it('is never one from the health app dated after today: 100 is asked about, next to 70 typed yesterday', () => {
+    const last = lastWeightFor('2026-12-15', { ...setup, periodic: [weight('2026-12-14', 70)], healthWeights: [{ day: '2026-12-16', kg: 70 }] })
+    expect(last).toEqual({ value: 70, ageDays: 1 })
+    expect(outcome('weight', 100, last)).toBe('ask')
+    const healthWeights = [{ day: '2026-12-16', kg: 71 }, { day: '2026-12-15', kg: 72 }]
+    expect(lastWeightFor('2026-12-15', { ...setup, periodic: [weight('2026-12-14', 70)], healthWeights })).toEqual({ value: 72, ageDays: 0 })
+  })
+
   it('is never one from the health app without a valid health agreement', () => {
     const healthWeights = [{ day: '2026-12-03', kg: 72.4 }]
     expect(lastWeightFor('2026-12-05', { ...setup, periodic: [], healthWeights, isHealthOn: false })).toEqual({ value: 80, ageDays: 5 })
