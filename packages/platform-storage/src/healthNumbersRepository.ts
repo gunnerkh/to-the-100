@@ -287,8 +287,9 @@ export type HealthNumbersRepository = SyncedTable<HealthNumberRowSyncRecord> & {
   /**
    * Tombstones the reading and queues the delete (delete wins; the row keeps no content). Unknown ids are skipped. Past scores
    * follow it. For one from the health app the tombstone keeps its time, so no phone copies it again, and another saved
-   * reading measured less than a minute from it goes too. */
-  deleteReading: (id: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
+   * reading measured less than a minute from it goes too. False when it was gone already, deleted or replaced: nothing changed.
+   */
+  deleteReading: (id: string, options: Omit<WriteOptions, 'newId'>) => Promise<boolean>
 }
 
 const liveReading = async (db: SqlDatabase, id: string) => {
@@ -393,7 +394,7 @@ type BloodPressure = Parameters<typeof isLaterReading>[0]
  * Two from the health app go by the moment they were measured, then the id: the same on every phone, in any time zone.
  * Otherwise the order of the score.
  */
-const isLater = (a: BloodPressure, b: BloodPressure): boolean => {
+export const isLaterBloodPressure = (a: BloodPressure, b: BloodPressure): boolean => {
   if (!a.measuredAt || !b.measuredAt) return isLaterReading(a, b)
   const difference = Date.parse(a.measuredAt) - Date.parse(b.measuredAt)
   return difference === 0 ? a.id > b.id : difference > 0
@@ -421,7 +422,7 @@ const settleSaved = async (write: ImportWrite, openReadingId?: string) => {
     const own = others.find(({ id }) => id === row.id)
     return (
       saved.some((other) => other.in_target_range !== null && isSameReading(other.measured_at, row.measured_at)) ||
-      (own !== undefined && others.some((other) => isLater(other, own)))
+      (own !== undefined && others.some((other) => isLaterBloodPressure(other, own)))
     )
   }
   const gone = saved.filter(mustGo)
@@ -469,7 +470,7 @@ const saveNewest = async ({ transaction, stamp, onRecordChanged }: ImportWrite, 
   const { updatedAt, deviceId } = stamp
   const measuredAt = new Date(newest.measuredAt).toISOString()
   const reading = { id, measuredOn: newest.measuredOn, measuredAt, savedAt: updatedAt }
-  if (saved.some((other) => !isLater(reading, other))) return false
+  if (saved.some((other) => !isLaterBloodPressure(reading, other))) return false
   // `date_set_on` stays empty: the account gets the time, the answer and the source only (Dr. Fatima, rulings 6.1 point 6).
   await transaction.run(
     `INSERT INTO health_numbers (id, number_type, unit, measured_on, measured_at, source, imported_value, imported_value_secondary, saved_at, updated_at, device_id)
@@ -581,7 +582,7 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
       const isReplaced =
         row !== null &&
         row.measured_at === null &&
-        (await bloodPressures(transaction)).some((other) => isLater(other, gone) || (other.measuredAt !== null && isSameReading(other.measuredAt, measuredAt)))
+        (await bloodPressures(transaction)).some((other) => isLaterBloodPressure(other, gone) || (other.measuredAt !== null && isSameReading(other.measuredAt, measuredAt)))
       outcome = isReplaced ? 'replaced' : 'deleted'
     })
     return outcome
@@ -624,12 +625,14 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
   },
 
   deleteReading: async (id, options) => {
+    let isDeleted = false
     await db.transaction((transaction) =>
       withScoreChanges(transaction, async () => {
         // `measured_at` stays on the tombstone: the mark.
-        await tombstoneRow(transaction, spec, id, options, onRecordChanged)
+        isDeleted = await tombstoneRow(transaction, spec, id, options, onRecordChanged)
         await settleSaved({ transaction, stamp: options, onRecordChanged })
       }),
     )
+    return isDeleted
   },
 })

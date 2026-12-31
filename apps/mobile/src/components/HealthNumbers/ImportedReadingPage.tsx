@@ -153,9 +153,11 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
     setDeleteError(null)
     setDeleting(true)
     try {
-      // Replaced or deleted a moment ago: "Reading deleted." wouldn't be true.
-      if (await leaveIfGone({ isKnownGone: isGone })) return
-      await services.deleteReading(id)
+      if (!(await services.deleteReading(id))) {
+        // Replaced or deleted a moment ago: "Reading deleted." wouldn't be true.
+        if (await leaveIfGone({ isKnownGone: true })) return
+        throw new Error('The reading was not deleted')
+      }
     } catch {
       isBusy.current = false
       setDeleting(false)
@@ -193,6 +195,10 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
     backRef.current = null
     setDiscardOpen(false)
     requestAnimationFrame(() => leave(onClose))
+  }
+  // Not while it is being deleted: a failure has to find the window open.
+  const keepReading = () => {
+    if (!isBusy.current) setDeleteOpen(false)
   }
   const openDelete = () => {
     if (isBusy.current) return
@@ -288,11 +294,11 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
         <PrimaryButton label={t('healthNumbers.discard.keep')} onPress={() => setDiscardOpen(false)} testID="healthNumbers.discard.button.keep" />
         <SecondaryButton label={t('healthNumbers.discard.confirm')} onPress={discard} testID="healthNumbers.discard.button.confirm" />
       </ConfirmDialog>
-      <ConfirmDialog visible={isDeleteOpen && isOpen} onCancel={() => setDeleteOpen(false)} returnFocusRef={deleteRef} testID="healthNumbers.delete">
+      <ConfirmDialog visible={isDeleteOpen && isOpen} onCancel={keepReading} returnFocusRef={deleteRef} testID="healthNumbers.delete">
         <AppText variant="question">{t('healthNumbers.delete.title')}</AppText>
         <AppText>{t('healthNumbers.delete.bodyHealthApp')}</AppText>
         {deleteError ? <StatusMessage text={t('profile.weights.deleteError')} notice={deleteError} testID="healthNumbers.delete.state.error" /> : null}
-        <PrimaryButton label={t('healthNumbers.delete.keep')} onPress={() => setDeleteOpen(false)} testID="healthNumbers.delete.button.keep" />
+        <PrimaryButton label={t('healthNumbers.delete.keep')} onPress={keepReading} testID="healthNumbers.delete.button.keep" />
         <SecondaryButton label={t('healthNumbers.delete.confirm')} onPress={() => void remove()} testID="healthNumbers.delete.button.confirm" />
       </ConfirmDialog>
     </>

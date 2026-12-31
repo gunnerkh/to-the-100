@@ -44,7 +44,7 @@ const createFakeServices = (lastTypes: Partial<Record<HealthNumberId, HealthNumb
     },
     changeReading: async () => true,
     answerImported: async () => true,
-    deleteReading: async () => undefined,
+    deleteReading: async () => true,
     rememberUnit: async (change) => {
       fake.units.push(change)
     },

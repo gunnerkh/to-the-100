@@ -66,8 +66,9 @@ export const createHealthNumberEntryServices = ({
     return answered !== null
   },
   deleteReading: async (id) => {
-    await readings.deleteReading(id, { updatedAt: now().toISOString(), deviceId })
+    const isDeleted = await readings.deleteReading(id, { updatedAt: now().toISOString(), deviceId })
     onSaved?.()
+    return isDeleted
   },
   rememberUnit: async (change) => {
     await settings.saveSettings(change, { updatedAt: now().toISOString(), newId, deviceId })

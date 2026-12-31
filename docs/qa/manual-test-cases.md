@@ -2921,7 +2921,7 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| health-numbers 7.1 and 13 cases 28c, 28d, 28g, 28h; rulings of 27 Dec, 6.1; architecture 5.3.7 | **Switched off:** nothing reads blood pressure from the phone yet, and only the seed link shows these readings. A backend build that is also a debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`, with 2b D2, on both phones. Phones A and B on one test account, same time zone, health information on, everything sent. After 08:40 in the morning. Open the seed links only where a step says so | AZ, JA | No |
+| health-numbers 7.1 and 13 cases 28c, 28d, 28g, 28h; rulings of 27 Dec, 6.1; architecture 5.3.7 | **Switched off:** nothing reads blood pressure from the phone yet, and only the seed link shows these readings. A backend build that is also a debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`, with 2b D2, on both phones. Start both phones fresh before each scenario: a link opened on one phone doesn't remove the other phone's readings. Phones A and B on one test account, same time zone, health information on, everything sent. After 08:40 in the morning. Open the seed links only where a step says so | AZ, JA | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|

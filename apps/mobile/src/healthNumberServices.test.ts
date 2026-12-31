@@ -38,6 +38,7 @@ const setUp = (rows: HealthNumberRecord[] = [], { stored = defaultHealthNumberSe
       },
       deleteReading: async (id, options) => {
         calls.deletes.push([id, options.updatedAt, options.deviceId])
+        return rows.some((row) => row.id === id)
       },
     },
     settings: {
@@ -74,7 +75,7 @@ describe('createHealthNumberEntryServices', () => {
     const { services, calls } = setUp([record({ id: 'a' })])
     expect(await services.changeReading('a', reading)).toBe(true)
     expect(await services.changeReading('gone', reading)).toBe(false)
-    await services.deleteReading('a')
+    expect(await services.deleteReading('a')).toBe(true)
     expect(calls.updates).toEqual([
       ['a', reading, '2026-11-30T14:00:00.000Z', 'device'],
       ['gone', reading, '2026-11-30T14:00:00.000Z', 'device'],
@@ -104,7 +105,7 @@ describe('createHealthNumberEntryServices', () => {
         insertReading: async () => Promise.reject(new Error('disk')),
         updateReading: async () => null,
         answerImported: async () => null,
-        deleteReading: async () => undefined,
+        deleteReading: async () => true,
       },
       settings: { getSettings: async () => defaultHealthNumberSettings, saveSettings: async () => defaultHealthNumberSettings },
       now: () => new Date(),

@@ -42,6 +42,8 @@ let mockFails: { answer: boolean; remove: boolean; fate: boolean; read: boolean 
 let mockEraseCount: number
 // Set: an answer is written only when it resolves.
 let mockHold: Promise<void> | null
+// Runs just before a delete is written.
+let mockBeforeRemove: () => Promise<void>
 
 const mockReadings = (): App['readings'] => ({
   ...mockApp.readings,
@@ -50,7 +52,10 @@ const mockReadings = (): App['readings'] => ({
     await mockHold
     return mockFails.answer ? Promise.reject(new Error('disk')) : mockApp.readings.answerImported(...values)
   },
-  deleteReading: async (...values) => (mockFails.remove ? Promise.reject(new Error('disk')) : mockApp.readings.deleteReading(...values)),
+  deleteReading: async (...values) => {
+    await mockBeforeRemove()
+    return mockFails.remove ? Promise.reject(new Error('disk')) : mockApp.readings.deleteReading(...values)
+  },
   whatBecameOf: async (...values) => (mockFails.fate ? Promise.reject(new Error('disk')) : mockApp.readings.whatBecameOf(...values)),
 })
 const mockOpenStore = async () => createPastReadingsStore(mockReadings(), { onExternalChange: mockApp.readingChanges.subscribe, readHealthEraseCount: async () => mockEraseCount })
@@ -74,6 +79,7 @@ beforeEach(() => {
   mockFails = { answer: false, remove: false, fate: false, read: false }
   mockEraseCount = 0
   mockHold = null
+  mockBeforeRemove = async () => undefined
   backListeners = []
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
     backListeners.push(listener)
@@ -254,7 +260,7 @@ describe('the page of one reading', () => {
     await press(row(1))
     expect(screen.getByTestId('healthNumbers.imported.title')).toHaveTextContent('Blood pressure')
     for (const option of ['yes', 'no', 'notSure']) expect(screen.getByTestId(`healthNumbers.imported.${option}`)).not.toBeSelected()
-    expect(screen.getByTestId('healthNumbers.imported.save')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(screen.getByTestId('healthNumbers.imported.state.needAnswer', { includeHiddenElements: true })).toHaveTextContent('Choose an answer to save.')
     await press(`healthNumbers.imported.${button}`)
     await press('healthNumbers.imported.save')
@@ -386,12 +392,6 @@ describe('the page of one reading', () => {
     await press('healthNumbers.delete.button.confirm')
     expect(screen.getByTestId('healthNumbers.delete.state.error')).toBeTruthy()
     mockFails.remove = false
-    // Not known whether it is still there: nothing is said to be deleted.
-    mockFails.fate = true
-    await press('healthNumbers.delete.button.confirm')
-    expect(screen.getByTestId('healthNumbers.delete.state.error')).toBeTruthy()
-    expect(await answers()).toEqual([null])
-    mockFails.fate = false
     await press('healthNumbers.delete.button.confirm')
     expect(path()).toBe('/health-numbers')
     expect(screen.getByText('Reading deleted.')).toBeTruthy()
@@ -474,6 +474,45 @@ describe('the reading goes while its page is open', () => {
     expect(path()).toBe('/health-numbers')
     noToast()
     expect(await answers()).toEqual([null])
+  })
+
+  it('replaced while the delete is on its way: nothing says "deleted", and the new one stays', async () => {
+    const { path, open } = await openWithYes()
+    mockBeforeRemove = () => mockApp.readings.putSyncRecords([goneRow(open, null), fromOtherPhone(otherId, at(2, 9, 30))])
+    await press('healthNumbers.imported.button.delete')
+    await press('healthNumbers.delete.button.confirm')
+    expect(path()).toBe('/health-numbers')
+    noToast()
+    expect((await mockApp.readings.listImportedReadings()).map(({ id }) => id)).toEqual([otherId])
+  })
+
+  it('all health information deleted while the delete is on its way: Home, without a word', async () => {
+    const { path } = await openWithYes()
+    mockBeforeRemove = async () => {
+      await mockApp.db.run('DELETE FROM health_numbers')
+      mockEraseCount = 1
+    }
+    await press('healthNumbers.imported.button.delete')
+    await press('healthNumbers.delete.button.confirm')
+    expect(path()).toBe('/')
+    noToast()
+  })
+
+  it('"Keep it" while it is being deleted does nothing, so a failure shows in the open window', async () => {
+    const { path } = await openWithYes()
+    let fail: () => void = () => undefined
+    mockBeforeRemove = () => new Promise((_resolve, reject) => (fail = () => reject(new Error('disk'))))
+    await press('healthNumbers.imported.button.delete')
+    await press('healthNumbers.delete.button.confirm')
+    await press('healthNumbers.delete.button.keep')
+    await fireEvent(screen.getByTestId('healthNumbers.delete'), 'requestClose')
+    expect(screen.getByTestId('healthNumbers.delete')).toBeTruthy()
+    await act(async () => fail())
+    await settle()
+    expect(screen.getByTestId('healthNumbers.delete.state.error')).toBeTruthy()
+    await press('healthNumbers.delete.button.keep')
+    expect(screen.queryByTestId('healthNumbers.delete')).toBeNull()
+    expect(path()).toMatch(/^\/health-numbers\//)
   })
 
   it('deleted just before Save is tapped: "This reading was deleted."', async () => {
