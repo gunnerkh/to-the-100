@@ -104,6 +104,27 @@ export const emailCode = async (label: string, email: string): Promise<string> =
   return data.properties.email_otp
 }
 
+/**
+ * The app's own passes, which a test can switch off so that every pass is one it started with `syncNow`. Not `sync.stop()`:
+ * that is final, and nothing is sent after it (RF-270).
+ */
+const createAutomaticPasses = () => {
+  let isOn = true
+  return {
+    timers: {
+      setTimeout: (callback: () => void, milliseconds: number) =>
+        setTimeout(() => {
+          if (isOn) callback()
+        }, milliseconds),
+      clearTimeout: (handle: ReturnType<typeof setTimeout>) => clearTimeout(handle),
+    },
+    switchOff: ({ scheduler }: Pick<AppSync, 'scheduler'>) => {
+      isOn = false
+      scheduler.request = () => undefined
+    },
+  }
+}
+
 // Every phone a test opens, closed after the test so nothing of one test runs into the next.
 const openedPhones: Phone[] = []
 
@@ -181,6 +202,7 @@ export const openPhone = async (
     await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: healthVersion, granted: true, recordedAt: new Date().toISOString() })
   }
   if (setupBeforeSignIn) await setupBeforeSignIn({ db, now })
+  const automaticPasses = createAutomaticPasses()
   const sync = await step(
     `${name}: start sync`,
     createAppSync({
@@ -193,13 +215,14 @@ export const openPhone = async (
       appVersion: 'test',
       newId: randomUUID,
       now,
+      scheduler: { timers: automaticPasses.timers },
     }),
   )
   if (readsAccountFirst) {
     sync.request('foreground')
     await step(`${name}: the pass after sign-in`, sync.scheduler.settled())
   }
-  sync.stop()
+  automaticPasses.switchOff(sync)
   const checkIns = createCheckInStore(sync.checkIns, { ...noCheckInSafeguards, now, newId: randomUUID, deviceId: sync.deviceId })
   const phone: Phone = { name, client, db, sync, checkIns, auth, clock: phoneClock, now }
   openedPhones.push(phone)
