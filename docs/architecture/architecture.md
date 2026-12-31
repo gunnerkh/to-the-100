@@ -883,7 +883,7 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 - Sulaman, about 3 days: the entry screens and the lab confirm cards on `validateHealthReading`, the confirm sheet with `confirm.lines`, the leave-out switch, default units from `defaultUnitsByMarket`.
 - Malik, about 0.5 day: pgTAP `35_health_numbers_entry` in CI; the export and delete check of ruling 6 on two phones.
 
-#### Blood pressure from the health app: the storage rule (2b, RF-39; 27 Dec 2026, Hirao; not built)
+#### Blood pressure from the health app: the storage rule (2b, RF-39; 27 Dec 2026, Hirao; phone storage built 31 Dec 2026, Gunduz; not switched on)
 
 Built on Dr. Fatima's [rulings, sections 5 and 6](../compliance/rulings-2026-12-27.md). **Decision: the same `health_numbers` table with a third source, `health`. The numbers stay on the phone that read them; the account gets only the time, the answer and the source.** The score needs no value (spec 6.5), and raw Health samples never go to the server (5.2, review HC4). Trade-off: a second phone, or a new one, shows the reading without its numbers unless its own health app has it from the last 30 days. Confirmed by Dr. Fatima, 27 Dec 2026 ([rulings 6.1](../compliance/rulings-2026-12-27.md#61-hiraos-storage-rule-accepted-27-dec-2026)).
 
