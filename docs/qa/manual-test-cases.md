@@ -1410,7 +1410,7 @@ Coverage: setting the quit date, day 1, the daily Smoke-free or Vape-free card, 
 | 3 | "Stop the quit plan", "Yes, keep my quit date" | The window stays, with the same one line. The plan still runs | |
 | 4 | "Yes, keep my quit date" again, with TalkBack | The line is read again, once for each tap | |
 | 5 | "Keep my plan", open the window again | The line isn't there | |
-| 6 | "Keep my plan". Then steps 1 and 3 again at 200%, in all three languages. The plan still runs, so nothing has to be set up again | The whole line can be read, no word breaks inside, and every button can be reached | |
+| 6 | "Keep my plan". Then steps 1 to 3 again at 200%, in all three languages. The plan still runs, so nothing has to be set up again | The whole line can be read, no word breaks inside, and every button can be reached | |
 | 7 | "Keep my plan", back to normal text. "Stop the quit plan", "No, not right now" | "Quit plan stopped." (`stop.toast`), and the plan closes. No line about health information | |
 | 8 | Force-stop the app, open it, then turn health information on in Me | No plan runs, no quit date, and no Smoke-free question in the check-in. The date from step 1 is nowhere | |
 
@@ -2951,7 +2951,7 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| health-numbers 7.1 and 13 cases 28c, 28d, 28g, 28h; rulings of 27 Dec, 6.1; architecture 5.3.7 | **Switched off:** nothing reads blood pressure from the phone yet, and only the seed link shows these readings. A backend build that is also a debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`, with 2b D2, on both phones. Phones A and B on one test account, same time zone, health information on, everything sent. After 08:40 in the morning. Open the seed links only where a step says so | AZ, JA | No |
+| health-numbers 7.1 and 13 cases 28c, 28d, 28g, 28h; rulings of 27 Dec, 6.1; architecture 5.3.7 | **Switched off:** nothing reads blood pressure from the phone yet, and only the seed link shows these readings. A backend build that is also a debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`, with 2b D2, on both phones. Start both phones fresh before each scenario: a link opened on one phone doesn't remove the other phone's readings. Phones A and B on one test account, same time zone, health information on, everything sent. After 08:40 in the morning. Open the seed links only where a step says so | AZ, JA | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|

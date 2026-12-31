@@ -18,7 +18,8 @@ export type HealthNumberEntryServices = {
   /** Saves the answer for a blood pressure from the health app. False when it is gone. Rejects on a failed write. */
   answerImported: (id: string, answer: TargetRangeRowAnswer) => Promise<boolean>
   /** Deletes a reading here and, with sync, on every phone. Rejects on a failed write. */
-  deleteReading: (id: string) => Promise<void>
+  // False: it was gone already.
+  deleteReading: (id: string) => Promise<boolean>
   /** Remembers the unit chosen for a number (design 4.5). */
   rememberUnit: (change: HealthNumberSettingsChange) => Promise<void>
   /** "Leave blood sugar out of my score", on or off (design 5.2). Rejects on a failed write. */

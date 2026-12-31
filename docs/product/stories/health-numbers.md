@@ -136,7 +136,7 @@ Acceptance criteria (in Version 1, confirmed by Dr. Fatima, ruling 9; closes Ope
 
 ## Analytics events
 
-Our own `events` table only, pseudonymous. **One event, with no fields** (ruling 6; design rule 8): no value, unit, marker, number type, target answer, date, source or "from a lab report" fact.
+Our own `events` table only, linked to the account by user id. **One event, with no fields** (ruling 6; design rule 8): no value, unit, marker, number type, target answer, date, source or "from a lab report" fact.
 
 | Event | Properties | For |
 |---|---|---|

@@ -1,7 +1,9 @@
-import { sameImportedReadingMs, type HealthNumberRecord, type HealthNumbersRepository, type ImportedReadingRecord } from '@tothe100/platform-storage'
+import { isLaterBloodPressure, sameImportedReadingMs, type HealthNumberRecord, type HealthNumbersRepository, type ImportedReadingRecord } from '@tothe100/platform-storage'
 import type { HealthNumberId } from './areaDetail'
+import { dateKey } from './checkInAnswers'
 import { healthNumberIds, numberForType } from './healthNumberEntry'
 import type { ReadableStore } from './hooks'
+import { toImportedReading, toStoredReading } from './savedReadings'
 
 // Every saved health reading with its value, for the past readings list, the change page and the Health
 // numbers page only (health-numbers 6 and 7, pillar-detail 10).
@@ -26,15 +28,24 @@ export type PastReadingsStore = ReadableStore<PastReadings> & {
   fateOf: (reading: ImportedReadingRecord) => Promise<ReadingFate>
 }
 
-// Measured later first: by date, then by the time measured or, for a typed one, saved. The ID last, as in `listReadings`.
+// The date its row shows: one from the health app in this phone's time zone of now, wherever it was saved.
+const shownDay = (reading: PastReading): string => (isImportedReading(reading) ? dateKey(new Date(reading.measuredAt)) : reading.measuredOn)
+// Measured later first: by that date, then by the time measured or, for a typed one, saved. The ID last, as in `listReadings`.
 const timeOf = (reading: PastReading): number => Date.parse(isImportedReading(reading) ? reading.measuredAt : (reading.savedAt ?? reading.updatedAt))
 const newestFirst = (a: PastReading, b: PastReading): number => {
-  if (a.measuredOn !== b.measuredOn) return a.measuredOn < b.measuredOn ? 1 : -1
+  const [dayA, dayB] = [shownDay(a), shownDay(b)]
+  if (dayA !== dayB) return dayA < dayB ? 1 : -1
   return timeOf(b) - timeOf(a) || (a.id < b.id ? 1 : -1)
 }
 
 const bloodPressuresOf = ({ records, imported }: Pick<PastReadings, 'records' | 'imported'>): PastReading[] =>
   [...records.filter(({ numberType }) => numberType === 'blood_pressure'), ...imported].sort(newestFirst)
+
+// The one that is left when the others are replaced: storage's order, which is not always the list's (health-numbers 6).
+const latestOf = (readings: readonly PastReading[]): PastReading | undefined => {
+  const stored = (reading: PastReading) => (isImportedReading(reading) ? toImportedReading(reading) : toStoredReading(reading))
+  return readings.reduce<PastReading | undefined>((latest, reading) => (latest && isLaterBloodPressure(stored(latest), stored(reading)) ? latest : reading), undefined)
+}
 
 export type PastReadingsStoreOptions = {
   onExternalChange: PastReadingsStore['onExternalChange']
@@ -60,7 +71,7 @@ export const createPastReadingsStore = (
       if (outcome === 'deleted' || reading.inTargetRange !== null) return { kind: 'deleted' }
       const saved = bloodPressuresOf(await list())
       const same = saved.find((other) => isImportedReading(other) && Math.abs(timeOf(other) - timeOf(reading)) < sameImportedReadingMs)
-      return { kind: 'replaced', by: (same ?? saved[0])?.id ?? null }
+      return { kind: 'replaced', by: (same ?? latestOf(saved))?.id ?? null }
     },
     onExternalChange,
     readHealthEraseCount,
