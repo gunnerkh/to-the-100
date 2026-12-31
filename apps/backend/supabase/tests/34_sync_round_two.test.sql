@@ -109,8 +109,8 @@ select is(
 select results_eq(
   $$ select id::text, mood::int, drinks::int, good_groups, device_id from public.checkins
      where day = '2026-11-20' and not deleted $$,
-  $$ values ('a0000000-0000-0000-0000-000000000001', 4, null::int, '{fruit,nutsSeeds}'::text[], 'phone-b') $$,
-  'decision 1: the whole record is written over the live row, so the last copy wins');
+  $$ values ('a0000000-0000-0000-0000-000000000001', 4, 1, '{fruit,nutsSeeds}'::text[], 'phone-b') $$,
+  'decision 1: the whole record is written over the live row, so the last copy wins; only a number of drinks it had not seen stays (54)');
 select is(
   (select (result -> 'rekeyed' -> 0 -> 'record' ->> 'updated_at')::timestamptz from pushes where name = 'day_b'),
   now(),
