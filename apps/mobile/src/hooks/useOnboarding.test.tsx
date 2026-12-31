@@ -21,8 +21,9 @@ const createErasableStore = (answers: OnboardingAnswers) => {
     completedAt: null,
     healthEraseCount: 0,
   }
-  const refuse = (guard?: { unlessHealthErasedSince?: number }) => {
+  const refuse = (guard?: { unlessHealthErasedSince?: number; needsHealthConsent?: boolean }) => {
     if (guard?.unlessHealthErasedSince !== stored.healthEraseCount) throw healthErased()
+    if (guard?.needsHealthConsent && stored.healthConsent !== 'granted') throw new StorageError('healthConsentRequired', 'off')
   }
   let onChange: () => void = () => undefined
   const store: OnboardingStore = {
@@ -185,5 +186,38 @@ describe('Health Connect answers after a delete, when a tap was refused first (R
     await act(async () => answerPhone[1]?.(allowed))
     expect(await second).toBe('connected')
     expect(stored.answers.healthConnection).toBe('connected')
+  })
+})
+
+describe('health answers of setup after the agreement stopped (RF-248)', () => {
+  const setAlcohol = (alcohol: OnboardingAnswers['alcohol']) => (current: OnboardingAnswers) => ({ ...current, alcohol })
+
+  it('with the agreement on, each answer is saved', async () => {
+    const { stored, result } = await openHook(old)
+    await act(async () => result.current.updateHealthAnswer(setAlcohol('noOrRarely')))
+    expect(stored.answers).toEqual({ ...old, alcohol: 'noOrRarely' })
+  })
+
+  it('nothing is saved, also not with a page change or another answer that waited behind it', async () => {
+    const { stored, result } = await openHook(old)
+    stored.healthConsent = 'askAgain'
+    await act(async () => {
+      result.current.updateHealthAnswer(setAlcohol('noOrRarely'))
+      result.current.goToStep('baseline')
+      result.current.updateHealthAnswer((current) => ({ ...current, baseline: { ...current.baseline, closePeople: '3-5' } }))
+      result.current.update((current) => ({ ...current, mainFocus: 'sleep' }))
+    })
+    const kept = { ...old, mainFocus: 'sleep' }
+    expect(stored).toMatchObject({ answers: kept, currentStep: 'baseline' })
+    expect(result.current).toMatchObject({ answers: kept, healthConsent: 'askAgain', saveError: false })
+  })
+
+  it('erased and stopped at once: the answer is not saved on the emptied answers either', async () => {
+    const { erase, stored, result } = await openHook(old)
+    erase()
+    stored.healthConsent = 'declined'
+    await act(async () => result.current.updateHealthAnswer(setAlcohol('noOrRarely')))
+    expect(stored.answers).toEqual(emptyAnswers)
+    expect(result.current).toMatchObject({ answers: emptyAnswers, healthConsent: 'declined', saveError: false })
   })
 })

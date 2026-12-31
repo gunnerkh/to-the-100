@@ -5,7 +5,7 @@ import { drinkAmountWordsOf, keepDrinkAmountWhole } from '../../japaneseBreaks'
 import type { DrinkingAnswer, DrinkingQuestion } from '../../onboardingAnswers'
 import { DrinkSizes } from '../DrinkSizes'
 import { AnswerGrid, AppText } from '../OnboardingParts'
-import { alcoholQuestionTitleKeys, drinkingAnswerText, drinkingAnswerValues } from './answers'
+import { alcoholQuestionTitleKeys, drinkingAnswerOptions, drinkingAnswerText } from './answers'
 
 export type AlcoholQuestionBodyProps = {
   question: DrinkingQuestion
@@ -22,8 +22,9 @@ export type AlcoholQuestionBodyProps = {
 export const AlcoholQuestionBody = ({ question, value, onSelect, showsIntro, testID }: AlcoholQuestionBodyProps) => {
   const { t, i18n } = useTranslation()
   const isAmount = question !== 'days'
-  const options = drinkingAnswerValues[question].map((answer) => {
-    const label = drinkingAnswerText(t, i18n.language, question, answer)
+  const options = drinkingAnswerOptions[question].map((given) => {
+    const { answer } = given
+    const label = drinkingAnswerText(t, i18n.language, given)
     const base = { value: answer, label, testID: `${testID}.answer.${answer}` }
     return isAmount
       ? { ...base, drawnLabel: keepDrinkAmountWhole(label), words: drinkAmountWordsOf(label) }

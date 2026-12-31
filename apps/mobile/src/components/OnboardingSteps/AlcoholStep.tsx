@@ -13,7 +13,7 @@ export const alcoholOptions: readonly { value: AlcoholAnswer; labelKey: 'onboard
 // "why" (compliance 6.4).
 export const AlcoholStep = () => {
   const { t } = useTranslation()
-  const { answers, update } = useOnboarding()
+  const { answers, updateHealthAnswer } = useOnboarding()
   const { goNext } = useOnboardingNavigation('alcohol')
 
   return (
@@ -33,7 +33,7 @@ export const AlcoholStep = () => {
           testID: `onboarding.alcohol.answer.${option.value}`,
         }))}
         selected={answers.alcohol}
-        onSelect={(alcohol) => update((current) => setAlcohol(current, alcohol))}
+        onSelect={(alcohol) => updateHealthAnswer((current) => setAlcohol(current, alcohol))}
       />
     </OnboardingScreen>
   )

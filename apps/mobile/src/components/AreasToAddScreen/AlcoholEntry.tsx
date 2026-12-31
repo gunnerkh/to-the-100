@@ -8,7 +8,7 @@ import { drinkingOf, drinkingQuestions } from '../../drinking'
 import { useAreasToAdd, useFocusOffer, useOnboarding, useThemeColors } from '../../hooks'
 import { keepAlcoholTitleWhole } from '../../japaneseBreaks'
 import type { AlcoholAnswer, DrinkingQuestion } from '../../onboardingAnswers'
-import { alcoholQuestionTitleKeys, drinkingAnswerText } from '../AlcoholQuestions'
+import { alcoholQuestionTitleKeys, drinkingAnswerText, givenDrinkingAnswer } from '../AlcoholQuestions'
 import { CardRowButton } from '../CardRow'
 import { AppText, Disclosure, DividedCard, SingleChoice } from '../OnboardingParts'
 import { alcoholOptions } from '../OnboardingSteps'
@@ -114,8 +114,8 @@ const DrinkingRows = ({ onOpen, testIDs: rowTestIDs }: { onOpen: AlcoholEntryPro
     <DividedCard>
       {drinkingQuestions.map((question) => {
         const label = t(alcoholQuestionTitleKeys[question])
-        const answer = drinking[question]
-        const value = answer === null ? null : drinkingAnswerText(t, i18n.language, question, answer)
+        const given = givenDrinkingAnswer(drinking, question)
+        const value = given && drinkingAnswerText(t, i18n.language, given)
         return (
           <CardRowButton
             key={question}

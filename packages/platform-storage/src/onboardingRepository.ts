@@ -14,6 +14,7 @@ import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { deleteCopiedSetupWeightIn } from './periodicAnswersRepository'
 import { saveOnboardingProfileIn } from './profileRepository'
 import { applySetupChoicesIn, type SetupChoiceChanges } from './setupAnswersRepository'
+import { StorageError } from './StorageError'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase, WriteOptions } from './types'
 import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -29,6 +30,8 @@ type OnboardingStateRow = {
 
 export type SaveStateOptions = {
   unlessHealthErasedSince?: number
+  // A health answer of setup is among the changes (RF-248).
+  needsHealthConsent?: boolean
   setupChoices?: { choices: SetupChoiceChanges } & Pick<WriteOptions, 'newId' | 'deviceId'>
   // The person deleted the weight from setup, and the state saved here is without it (`deleteCopiedSetupWeightIn`).
   deletedSetupWeight?: { weightKg: number } & Pick<WriteOptions, 'deviceId'>
@@ -38,6 +41,7 @@ export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
   // With `unlessHealthErasedSince` (RF-134, RF-160): after a health erase since that count nothing is written, and it
   // throws `healthErased` (`isHealthErasedError`).
+  // With `needsHealthConsent`: with the health-data consent off nothing is written, and it throws 'healthConsentRequired'.
   // `setupChoices`: the setup answers the person gave or removed now, with what a new row needs (RF-210,
   // setupAnswersRepository.ts).
   saveState: (state: OnboardingState, options?: SaveStateOptions) => Promise<void>
@@ -93,9 +97,10 @@ export const createOnboardingRepository = (
     }
   },
 
-  saveState: (state, { unlessHealthErasedSince, setupChoices, deletedSetupWeight } = {}) =>
+  saveState: (state, { unlessHealthErasedSince, needsHealthConsent = false, setupChoices, deletedSetupWeight } = {}) =>
     db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
+      if (needsHealthConsent && !(await isHealthConsentOn(transaction))) throw new StorageError('healthConsentRequired', 'A health answer of setup needs the health-data consent; nothing was written.')
       await transaction.run(
         `INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET current_step = excluded.current_step, answers = excluded.answers,

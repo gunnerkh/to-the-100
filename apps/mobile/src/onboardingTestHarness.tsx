@@ -2,6 +2,7 @@
 import { createI18n } from '@tothe100/core-i18n'
 import type { HealthAdapter, HealthPermissionStatus, HealthPlatform } from '@tothe100/platform-health'
 import type { ConsentFloors, ConsentMarketSetting, ConsentRecord, OnboardingRepository, OnboardingState, ProfileInput } from '@tothe100/platform-storage'
+import { StorageError } from '@tothe100/platform-storage'
 import { Stack } from 'expo-router'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -48,7 +49,8 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
     floors: {},
     profile: null,
     loadState: async () => repository.state,
-    saveState: async (state) => {
+    saveState: async (state, options) => {
+      if (options?.needsHealthConsent && !(await repository.hasHealthConsent())) throw new StorageError('healthConsentRequired', 'RF-248')
       repository.state = state
     },
     recordConsent: async (consent) => {
