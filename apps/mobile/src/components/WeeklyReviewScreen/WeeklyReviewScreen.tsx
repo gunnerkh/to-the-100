@@ -47,6 +47,7 @@ import {
   monthOf,
   quitOfferFor,
   reviewMinutesFor,
+  runningFocusRows,
   stepLineFor,
   type ReviewWeek,
   type ScreenId,
@@ -412,7 +413,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const pickerInput: FocusPickerInput | null = result
     ? {
         result,
-        current: currentFocusFor(weekly.data.focus, week.reviewDay),
+        current: currentFocusFor(runningFocusRows(weekly.data, week.reviewDay), week.reviewDay),
         focusWeekStart: week.focusWeekStart,
         dismissed: dismissedPillarsFor(weekly.data.focus, week.focusWeekStart),
         fallbackPillar: fallbackFocusPillar(answers),

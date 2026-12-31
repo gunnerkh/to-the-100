@@ -20,6 +20,7 @@ import {
   otherDaysFor,
   planReview,
   quarterlyDueFor,
+  runningFocusRows,
   wentWellLines,
   type ReviewLocalState,
   type ReviewWeek,
@@ -141,7 +142,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     quitMode: input.quitMode,
     isDrinker,
   }
-  const currentFocus = currentFocusFor(data.focus, week.reviewDay)
+  const currentFocus = currentFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
   const onboardingFocus = !currentFocus && answers.focusPillar ? answers.focusPillar : null
   const focusPillar = currentFocus ? currentFocus.pillar : onboardingFocus

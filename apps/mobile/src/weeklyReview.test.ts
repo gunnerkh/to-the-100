@@ -303,6 +303,57 @@ describe('focus (section 8, H8)', () => {
     expect(runningFocusRows({ focus: [newOnReviewDay], weeks: saved }, '2026-11-30')).toEqual([newOnReviewDay])
   })
 
+  describe('the focus on the day after a review, from what "Save my week" writes', () => {
+    const monday = '2026-11-30'
+    const reviewed = [weekRow('2026-11-23', { completedAt: 't' })]
+    const focusAfter = (current: FocusRecord, choice: FocusChoice, options: { hasActiveQuitPlan?: boolean; offer?: IdeaOffer } = {}) => {
+      const next = focusToSave(choice, { focusWeekStart: monday, current, suggested: null, ...options })
+      const rows = next ? [current, focusRow(monday, next)] : [current]
+      const focus = currentFocusFor(runningFocusRows({ focus: rows, weeks: reviewed }, monday), monday)
+      return focus && { weekStart: focus.weekStart, action: focus.action }
+    }
+    const walk = focusRow('2026-11-23')
+    const oneOff = focusRow('2026-11-23', { pillar: 'familyFriends', action: 'familyFriends.trySomething' })
+    const smokeFree = focusRow('2026-11-23', { pillar: 'smokeFree', action: 'smokeFree.cravingPlan' })
+
+    it.each<[string, FocusChoice]>([['"Keep"', { kind: 'keep' }], ['nothing ticked', { kind: 'none' }]])('%s: a normal focus is carried on', (_name, choice) => {
+      expect(focusAfter(walk, choice)).toEqual({ weekStart: monday, action: walk.action })
+    })
+
+    it('a one-off that was done ends; one that was not done is carried on', () => {
+      expect(focusAfter(oneOff, { kind: 'none' }, { offer: { ...plainOffer, heldBackIdeas: [oneOff.action] } })).toBeNull()
+      expect(focusAfter(oneOff, { kind: 'none' }, { offer: plainOffer })).toEqual({ weekStart: monday, action: oneOff.action })
+    })
+
+    it('with a quit plan only a Smoke-free focus ends', () => {
+      expect(focusAfter(smokeFree, { kind: 'none' }, { hasActiveQuitPlan: true })).toBeNull()
+      expect(focusAfter(walk, { kind: 'none' }, { hasActiveQuitPlan: true })).toEqual({ weekStart: monday, action: walk.action })
+      expect(focusAfter(smokeFree, { kind: 'none' })).toEqual({ weekStart: monday, action: smokeFree.action })
+    })
+  })
+
+  it('a skipped review: the focus stays up to day 10', () => {
+    const running = focusRow('2026-11-23')
+    const skipped = { focus: [running], weeks: [weekRow('2026-11-23', { socialDays: 2 })] }
+    expect(currentFocusFor(runningFocusRows(skipped, '2026-12-02'), '2026-12-02')).toEqual(running)
+    expect(currentFocusFor(runningFocusRows(skipped, '2026-12-03'), '2026-12-03')).toBeNull()
+  })
+
+  it('a changed review day: the focus ends the day after the review that was saved, not after the old day', () => {
+    // Started after the review of Sunday 22 November, which must not end it.
+    const running = focusRow('2026-11-23')
+    const sundayBefore = weekRow('2026-11-16', { completedAt: 't' })
+    const focusOn = (day: string, reviewWeekStart: string) =>
+      currentFocusFor(runningFocusRows({ focus: [running], weeks: [sundayBefore, weekRow(reviewWeekStart, { completedAt: 't' })] }, day), day)
+    // Earlier: Friday 27 November.
+    expect(focusOn('2026-11-27', '2026-11-21')).toEqual(running)
+    expect(focusOn('2026-11-28', '2026-11-21')).toBeNull()
+    // Later: Tuesday 1 December, so Monday still has it.
+    expect(focusOn('2026-11-30', '2026-11-25')).toEqual(running)
+    expect(focusOn('2026-12-01', '2026-11-25')).toEqual(running)
+    expect(focusOn('2026-12-02', '2026-11-25')).toBeNull()
+  })
+
   it('test 21: nothing ticked keeps this week\'s focus as a copy with progress 0', () => {
     const current = focusRow('2026-11-23', { progressDays: 4 })
     expect(focusToSave({ kind: 'none' }, { focusWeekStart: '2026-11-30', current, suggested: 'activity' })).toEqual({

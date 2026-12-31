@@ -455,7 +455,7 @@ export const currentFocusFor = (rows: readonly FocusRecord[], today: string): Fo
  * or none when nothing is carried on; then there is no focus from the day after it (Halimat, RF-267). A focus chosen on
  * review day itself goes on. After a skipped review `currentFocusFor` decides alone (H8).
  */
-export const runningFocusRows = ({ focus, weeks }: { focus: readonly FocusRecord[]; weeks: readonly WeeklyAnswersRecord[] }, today: string): FocusRecord[] => {
+export const runningFocusRows = ({ focus, weeks }: { focus: readonly FocusRecord[]; weeks: readonly Pick<WeeklyAnswersRecord, 'weekStart' | 'completedAt'>[] }, today: string): FocusRecord[] => {
   const savedReviewDays = weeks.filter((week) => week.completedAt).map((week) => addDays(week.weekStart, 6))
   return focus.filter((row) => !savedReviewDays.some((reviewDay) => (row.countsFrom ?? row.weekStart) < reviewDay && reviewDay < today))
 }

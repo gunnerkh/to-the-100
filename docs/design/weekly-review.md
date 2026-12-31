@@ -31,7 +31,7 @@
 | Focus week | The 7 days after the review day: review day + 1 to the next review day. `focus.week_start` = **review day + 1**. So the focus chosen in a review has the same `week_start` as the weekly answers of the review that will look back on it |
 | Check-in day (for "fewer than 4 check-ins") | A local day in the review week with at least one stored check-in answer (any card) |
 
-**Changing the review day** (Me → Notifications): the new day applies from the first one at least 4 days after the last review day, so a review week is never shorter than 4 days of new data. The focus week in between may be 4 to 10 days long; the focus row stays until the next review writes a new one.
+**Changing the review day** (Me → Notifications): the new day applies from the first one at least 4 days after the last review day, so a review week is never shorter than 4 days of new data. The focus week in between may be 4 to 10 days long; the focus row stays until the next review is saved, whether that review writes a new one or none. Without a saved review it ends after day 10.
 
 **If that first new review day has already passed (26 Dec 2026, Hirao and Halimat):** the coming review stays on the old day, and the new day applies from the first one at least 4 days after it. A change never makes a review disappear. "Passed" means before today's check-in day; if it is today, the review is today. Example: the last review day was Monday 21 December, and on Sunday 27 the person changes Monday to Saturday. Saturday 26 has passed, so the next review is Monday 28 December, and the one after it is Saturday 2 January.
 

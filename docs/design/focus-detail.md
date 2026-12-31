@@ -25,7 +25,7 @@
 |---|---|
 | Check-in day | 04:00 to 03:59 local (`checkIn.dayStartsAt`), from `checkInDayFor(now)`. "Today" and "yesterday" always mean check-in days |
 | Morning window | 04:00 to 11:59 (`checkIn.morningUntil`, default 12:00). The only time "yesterday" can be marked or undone |
-| Focus | The latest live `focus` row with `week_start` on or before today (architecture H8). The exception is review day after "Save my week": see state S7 |
+| Focus | The latest live `focus` row with `week_start` on or before today, unless a saved review ended it (weekly review 8) (architecture H8). The exception is review day after "Save my week": see state S7 |
 | Focus range | From the row's `week_start` (its start day) to the day before the next live row's `week_start`; with no next row, to the next review day. Interim reading; Hirao confirms (Q-H5) |
 | Target | The idea's `targetDays` from the library (1 to 7). One-off idea = target 1 and check `tap`, from the list in section 10.2 (weekly review 8.1) |
 | Check type | The idea's `check` (Hirao's `FocusCheck`, section 10.1). `tap`: counts only by "Done today". `automatic`: also counts by itself when the day's steps reach `measure.atLeast` (K6; in v1 only the steps idea, section 10) |
