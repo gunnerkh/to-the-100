@@ -4,7 +4,7 @@ import { useOnboardingState } from './hooks'
 import { defaultRhythm, emptyAnswers, emptyDrinking, type DrinkingAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { setAlcohol, setDrinking, skipStep, withoutHealthAnswers } from './onboardingFlow'
 import { changedSetupChoices, createOnboardingStore } from './onboardingStore'
-import { createFakeServices, createMemoryRepository } from './onboardingTestHarness'
+import { createFakeServices, createMemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 import type { ReviewDayEntry } from './reviewDays'
 
 // RF-210 part A: the alcohol answer and the main focus on the screens. The account's rows are what they show once setup is
@@ -25,10 +25,12 @@ const setUp = async ({ answers = {}, completed = true, rows = {}, isCopied = fal
     completedAt: completed ? '2026-12-01T10:00:00.000Z' : null,
     updatedAt: 't',
   })
+  storeMemoryHealthDecision(repository)
   const { saveState } = repository
   repository.saveState = async (state: OnboardingState, options) => {
     if (failing) throw new Error('disk')
     if (options?.setupChoices) sent.push(options.setupChoices.choices)
+    if (options?.reviewDay) reviewDayChanges.push(options.reviewDay.entry)
     await saveState(state)
   }
   const store = createOnboardingStore(repository, {
@@ -46,7 +48,9 @@ const setUp = async ({ answers = {}, completed = true, rows = {}, isCopied = fal
     onSetupFinished,
     reviewDays: {
       load: async () => [{ fromDay: '2026-12-01', day: 'sat' }],
-      change: async (entry) => void reviewDayChanges.push(entry),
+      change: async () => {
+        throw new Error('In setup the review day goes with the save')
+      },
     },
   })
   const openStore = async () => store
@@ -70,6 +74,7 @@ const setUp = async ({ answers = {}, completed = true, rows = {}, isCopied = fal
     // Every change is made before the first save has run, like quick taps.
     tap: (...changes: ((answers: OnboardingAnswers) => OnboardingAnswers)[]) => act(async () => changes.forEach((change) => hook.result.current.update(change))),
     change: (next: Partial<OnboardingAnswers>) => act(async () => hook.result.current.update((stored) => ({ ...stored, ...next }))),
+    declineOnAnotherPhone: () => storeMemoryHealthDecision(repository, false),
     fail: (isFailing: boolean) => {
       failing = isFailing
     },
@@ -224,6 +229,17 @@ describe('the three alcohol questions', () => {
       await act(async () => app.hook.result.current.complete())
       expect(sentInAll(app.sent)).toEqual({ alcohol: 'yes', ...allDeleted })
       expect(app.drinking()).toEqual(emptyDrinking)
+    })
+
+    it('after a failed save and a "no" on another phone, when setup finishes: only the main focus goes to the account (RF-248)', async () => {
+      const app = await setUp({ completed: false })
+      app.fail(true)
+      await app.tap(sayYes, (answers) => setDrinking(answers, 'days', '2'), (answers) => ({ ...answers, mainFocus: 'stress' }))
+      app.fail(false)
+      app.declineOnAnotherPhone()
+      await act(async () => app.hook.result.current.complete())
+      expect(sentInAll(app.sent)).toEqual({ main_focus: 'stress' })
+      expect(app.shown()).toEqual({ alcohol: null, mainFocus: 'stress' })
     })
   })
 

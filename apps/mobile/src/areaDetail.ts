@@ -11,7 +11,7 @@ import {
   currentScoringConfig,
 } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
-import { entryFor, type AreaAnswers, type EntryQuestion } from './areasToAdd'
+import { entryFor, isActivityWithoutSteps, type AreaAnswers, type EntryQuestion } from './areasToAdd'
 import { isCardAnswered, type CheckInCardId, type CheckInPlan } from './checkInAnswers'
 import type { FocusIdea, TypicalDay } from './consts'
 import type { QuitPhase, QuitProduct } from './quitPlan'
@@ -20,7 +20,8 @@ import { firstIdeaForArea, type IdeaOffer } from './weeklyReview'
 // Area detail (docs/design/pillar-detail.md): which state, next step, parts and points an area shows.
 // Display rules only: levels, points and progress all come from the stored ScoreResult (build note 20.2).
 
-export type AreaState = 'loading' | 'error' | 'scoreOff' | 'quitPlan' | 'notAdded' | 'building' | 'partial' | 'full'
+// `notMeasured`: Activity while steps don't count for this person (4.4).
+export type AreaState = 'loading' | 'error' | 'scoreOff' | 'quitPlan' | 'notMeasured' | 'notAdded' | 'building' | 'partial' | 'full'
 
 export type ScoreSource = { status: 'loading' } | { status: 'error' } | { status: 'noConsent' } | { status: 'ready'; pillar: PillarResult }
 
@@ -30,6 +31,7 @@ export const areaStateFor = (source: ScoreSource, shown: readonly ComponentResul
   if (source.status === 'loading' || source.status === 'error') return source.status
   const { pillar } = source
   if (pillar.level === 'quitPlan') return 'quitPlan'
+  if (isActivityWithoutSteps(pillar)) return 'notMeasured'
   if (!pillar.measured) return isBuilding(pillar) ? 'building' : 'notAdded'
   return shown.some((part) => part.earned === null) ? 'partial' : 'full'
 }
@@ -145,7 +147,7 @@ export type NextStepContext = {
   smokeAtHome: boolean | null
   // The low-weight protection (`hasLowWeight`), as in `IdeaOffer`.
   lowBmi: boolean
-  wheelchair: boolean
+  wheelchair: boolean | null
   typicalDay: TypicalDay | null
   // focus-detail 10.3: a Health step total in the last 7 check-in days (the steps idea needs one).
   hasRecentSteps: boolean
@@ -278,7 +280,8 @@ const measuredStepFor = (context: NextStepContext): NextStep | null => {
 
 export const nextStepFor = (context: NextStepContext): NextStep | null => {
   const { pillar, state } = context
-  if (state === 'loading' || state === 'error') return null
+  // The Activity page has its own card for `notMeasured`.
+  if (state === 'loading' || state === 'error' || state === 'notMeasured') return null
   if (state === 'scoreOff') return { kind: 'scoreOff' }
   if (pillar.id === 'smokeFree') {
     const smoker = smokeFreeStepFor(context)
@@ -330,8 +333,7 @@ export type Formatters = {
 
 const keyOf = (pillar: PillarId, part: string, leaf: string): TranslationKey => `pillar.${pillar}.${part}.${leaf}` as TranslationKey
 
-export const partNameKey = (pillar: PillarId, part: string, wheelchair: boolean): TranslationKey =>
-  pillar === 'activity' && part === 'steps' && wheelchair ? 'pillar.activity.pushes.name' : keyOf(pillar, part, 'name')
+export const partNameKey = (pillar: PillarId, part: string): TranslationKey => keyOf(pillar, part, 'name')
 
 // Parts with a help line (section 9). Sitting and strength reuse the weekly review helpers.
 const helpKeys: Partial<Record<string, TranslationKey>> = {
@@ -355,7 +357,7 @@ const present = (value: number | null | undefined): value is number => typeof va
 
 // The status line of a measured part, from the same input the score used. Null where the screen has no value to
 // quote yet (dates of weight, waist, VO2 max, WHO-5 and purpose answers are not stored with the input).
-export const partStatusFor = (pillar: PillarId, part: string, input: ScoringInput | null, format: Formatters, wheelchair: boolean): Message | null => {
+export const partStatusFor = (pillar: PillarId, part: string, input: ScoringInput | null, format: Formatters): Message | null => {
   if (!input) return null
   const activity = input.activity
   const food = input.food
@@ -363,7 +365,6 @@ export const partStatusFor = (pillar: PillarId, part: string, input: ScoringInpu
   const family = input.familyFriends
   switch (`${pillar}.${part}`) {
     case 'activity.steps':
-      if (wheelchair) return present(activity?.avgDailyPushes) ? { key: 'pillar.activity.pushes.status', params: { pushes: format.integer(activity.avgDailyPushes) } } : null
       return present(activity?.avgDailySteps) ? { key: 'pillar.activity.steps.status', params: { steps: format.integer(activity.avgDailySteps) } } : null
     case 'activity.activeMinutes':
       return present(activity?.activeMinutesWeek) ? { key: 'pillar.activity.activeMinutes.status', params: { minutes: Math.round(activity.activeMinutesWeek) } } : null

@@ -923,6 +923,14 @@ describe('waiting for a signature (RF-193)', () => {
     expect(pendingSignOffs.find(({ what }) => what === 'Leave blood sugar out of my score (advisor item 8)')?.waitingFor).toEqual(['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
   })
 
+  it('the wheelchair rule for Activity waits for the physician and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-249'))?.waitingFor).toEqual(['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
+  it('Food in a break waits for the physician and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('SCO-003'))?.waitingFor).toEqual(['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
   it('RF-246 is not solved yet: the signatures for 2f do not take it away, only the fix does', () => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-246'))?.waitingFor).toEqual(['the fix'])
   })

@@ -128,6 +128,20 @@ const signedSugarStrings = {
   'healthNumbers.sugar.addBack': 'Count it again',
 }
 
+// Rulings of 31 Dec 2026 (PRD-002, RF-249; docs/product/decisions-log.md 103).
+const signedActivityStrings = {
+  'pillar.detail.notMeasured': 'Not measured',
+  'pillar.activity.wheelchair.notMeasured': "The app can't measure Activity yet for people who use a wheelchair. It isn't counted as 0. Any 6 other areas are enough for a score.",
+  'pillar.activity.wheelchair.line': "Activity isn't counted until this question is answered. Your answer tells the app if it can measure Activity for you.",
+  'pillar.activity.wheelchair.change': 'Change answer',
+  'pillar.activity.wheelchair.changeA11y': 'Change answer: Do you use a wheelchair?',
+  'pillar.activity.whyGeneral': 'Moving more during the day is linked to a longer, healthier life.',
+  'pillar.activity.addQuestion': 'Answer one question about using a wheelchair.',
+  'home.areas.notMeasuredNowA11yLabel': '{area}, not measured',
+  'scoreInfo.change.pausedActivityQuestion': "Not counted in your score right now: Activity. There's one question about it.",
+  'scoreInfo.change.answerQuestion': 'Answer the question',
+}
+
 const signedNotificationSettings = {
   'settings.notifications.showDetails': 'Show details in notifications',
   'settings.notifications.detailsHelper':
@@ -185,6 +199,16 @@ describe('signed English for the calendar (2d)', () => {
 describe('signed English for leaving blood sugar out of the score (2d)', () => {
   it.each(Object.entries(signedSugarStrings))('%s', (key, english) => {
     expect(messages.en.get(key)).toBe(english)
+  })
+})
+
+describe('signed texts about Activity and the wheelchair question', () => {
+  it.each(Object.entries(signedActivityStrings))('%s', (key, english) => {
+    expect(messages.en.get(key)).toBe(english)
+  })
+
+  it('no text calls a wheelchair "əlil arabası": it labels the person', () => {
+    expect([...messages.az].filter(([, text]) => /əlil araba/i.test(text))).toEqual([])
   })
 })
 

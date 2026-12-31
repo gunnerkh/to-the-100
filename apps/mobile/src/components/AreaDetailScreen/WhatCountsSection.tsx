@@ -34,7 +34,6 @@ export type WhatCountsSectionProps = {
   parts: readonly ComponentResult[]
   input: ScoringInput | null
   format: Formatters
-  wheelchair: boolean
   smokeAtHome: boolean | null
   // Local date of today's check-in day, for the Health numbers "Measured" line.
   measuredDate: (daysAgo: number) => string
@@ -105,7 +104,7 @@ const GapLink = ({ action, question, part, onOpen, onOpenHealth, testID }: GapLi
 const notAPartToAdd: ReadonlySet<TranslationKey> = new Set<TranslationKey>(['pillar.detail.savedNotMeasured', 'pillar.detail.gapCheckIn'])
 
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
-export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], imported = [], onOpenHealth, onLeaveOutSugar }: WhatCountsSectionProps) => {
+export const WhatCountsSection = ({ pillar, state, parts, input, format, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], imported = [], onOpenHealth, onLeaveOutSugar }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
@@ -113,7 +112,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
   let hasGap = false
 
   const rows = parts.map((part) => {
-    const name = t(partNameKey(pillar, part.id, wheelchair))
+    const name = t(partNameKey(pillar, part.id))
     const helpKey = partHelpKey(pillar, part.id)
     const help = helpKey ? t(helpKey) : null
     if (pillar === 'healthNumbers') {
@@ -152,7 +151,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
     }
     if (!showStatus) return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />
     if (part.earned !== null) {
-      const status = text(partStatusFor(pillar, part.id, input, format, wheelchair))
+      const status = text(partStatusFor(pillar, part.id, input, format))
       return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={status} />
     }
     const gap = partGapFor(pillar, part.id, gapContext)

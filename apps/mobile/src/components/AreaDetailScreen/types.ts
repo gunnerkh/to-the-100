@@ -19,6 +19,8 @@ export type AreaLink =
   | { to: 'pastReading'; id: string }
   // One question of Areas to add; the page of the list is only opened from Home.
   | { to: 'addQuestion'; question: EntryQuestion }
+  // The Profile question whose answer Activity depends on (4.4).
+  | { to: 'wheelchairQuestion' }
   | { to: 'scoreConsent' }
   | { to: 'quitSetup' }
   | { to: 'quitPlan' }

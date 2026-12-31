@@ -88,9 +88,13 @@ export const hasNewerHealthGrant = (facts: HealthConsentFacts, market: ConsentMa
 export const needsAppUpdate = (facts: HealthConsentFacts, region: string | null, text?: HealthConsentText): boolean =>
   healthConsentStatusOf(facts, text).status !== 'granted' && !acceptsHealthText(facts, consentMarketToShow(facts, region), text)
 
+/** Whether the health-data consent counts now, asked inside a write's own transaction. */
+export const isHealthConsentOnIn = async (db: SqlDatabase, text?: HealthConsentText): Promise<boolean> =>
+  healthConsentStatusOf(await readHealthConsentFacts(db), text).status === 'granted'
+
 /** The app's onboarding repository. Use this, not `createOnboardingRepository`, whose own rule knows no versions. */
 export const openOnboardingRepository = (db: SqlDatabase, hooks: RepositoryHooks = {}, text?: HealthConsentText): OnboardingRepository =>
   createOnboardingRepository(db, {
     ...hooks,
-    isHealthConsentOn: async (database) => healthConsentStatusOf(await readHealthConsentFacts(database), text).status === 'granted',
+    isHealthConsentOn: (database) => isHealthConsentOnIn(database, text),
   })

@@ -1,5 +1,5 @@
 export { migrations } from './consts/migrations'
-export { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey, isDatabaseKeyMissing } from './databaseKey'
+export { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from './databaseKey'
 export { checkInSyncTable, createCheckInRepository } from './checkInRepository'
 export type { CheckInRepository, SaveCheckInOptions } from './checkInRepository'
 export { createSyncOutboxRepository } from './syncOutboxRepository'
@@ -38,9 +38,9 @@ export { healthAnswersDifferSeenKey, readHealthAnswersDiffer, storeHealthAnswers
 export { consentFloorKeyPrefix, readHealthConsentFacts, storeConsentFloors } from './healthConsentFacts'
 export type { ConsentFloors, HealthConsentFacts } from './healthConsentFacts'
 export type { OnboardingRepository } from './onboardingRepository'
-export { databaseFolderUri, defaultDatabaseName, deleteEncryptedDatabase, openEncryptedDatabase } from './openEncryptedDatabase'
+export { databaseFolderUri, defaultDatabaseName, deleteEncryptedDatabase, isDatabaseUnopenable, openEncryptedDatabase } from './openEncryptedDatabase'
 export { expoSecureKeyStore, readSecureItemNow } from './secureStore'
-export type { DeleteEncryptedDatabaseOptions, OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
+export type { DeleteEncryptedDatabaseOptions, IsDatabaseUnopenableOptions, OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
 export {
   createHealthEraseStore,
   eraseHealthData,
@@ -99,7 +99,7 @@ export {
 } from './userSettingsRepository'
 export type { ConsentMarketSetting, UserSettingsRepository, UserSettingsSyncRecord } from './userSettingsRepository'
 export { createProfileRepository, profileCopyEditedKey, profileCopyPendingKey, profileSyncTable, toProfileRowSyncRecord } from './profileRepository'
-export type { ProfileFields, ProfileRecord, ProfileRepository, ProfileRowSyncRecord, SettleOnboardingCopyOutcome } from './profileRepository'
+export type { ProfileFields, ProfileRecord, ProfileRepository, ProfileRowSyncRecord, ProfileSentRecord, SettleOnboardingCopyOutcome } from './profileRepository'
 export { createTobaccoRepository, toTobaccoRowSyncRecord, tobaccoCopyPendingKey, tobaccoSyncTable } from './tobaccoRepository'
 export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, TobaccoRowSyncRecord } from './tobaccoRepository'
 export {
