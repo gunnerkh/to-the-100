@@ -84,7 +84,9 @@ select is(
     'value_secondary', 82, 'unit', 'mmHg', 'measured_on', (select measured_on from fixture),
     'in_target_range', 'not_sure', 'source', 'manual', 'deleted', false, 'device_id', 'phone-a',
     -- The day it got its date (RF-238): none, as from an app that doesn't send it.
-    'date_set_on', null),
+    'date_set_on', null,
+    -- Only a reading from the health app has the moment it was measured (2b).
+    'measured_at', null),
   'phone B pulls the reading as entered, in its unit, with no user_id');
 select is(
   (public.sync_pull('health_numbers', null, 100, 0) -> 'records' -> 0 ->> 'saved_at')::timestamptz,
