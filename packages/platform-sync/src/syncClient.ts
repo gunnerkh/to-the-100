@@ -213,7 +213,8 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     if (winnerReplacesDelete) await store.putRecords(table, [record])
     await outbox.discard([{ table, id: fromId }])
     if (moved) {
-      await store.putRecords(table, [moved])
+      // Over the server's record: a table that sends only changed fields (health_number_settings, RF-251) names no others here.
+      await store.putRecords(table, [{ ...record, ...moved }])
     } else if (!pending.has(record.id)) {
       await store.putRecords(table, [record])
     }
