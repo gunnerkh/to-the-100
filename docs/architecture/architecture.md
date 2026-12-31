@@ -1265,7 +1265,7 @@ It needs a **deletions log outside the database**: account deletions, health era
 
 **PR 3, rehearsal with phones:** `apps/backend/scripts/test-server-restore.sh` (`pnpm --filter @tothe100/backend test:restore`), `apps/mobile/src/sync/serverRestore.integration.test.ts` and the CI job `restore-rehearsal`. Shared with the older tests: `apps/backend/scripts/lib/restore-runbook.sh` and `apps/mobile/src/sync/simulatedPhonesTestHarness.ts`. The script empties a database, so it works only on a stack it started itself, on this machine, with a project id nothing else uses; `test-server-restore-refusals.sh` proves what it refuses. **Two runs of the same stories, each on a stack of its own** (Hirao, 27 Dec 2026): `complete`, with the whole old database, and `left-out`, where none of the tables with answers could be read and the phones fill the gaps. **MOB-001 closes only when it passes.**
 
-MOB-003 is a separate fix and must be merged before any restore: its race can also hit the clean-up. MOB-002 is separate too.
+MOB-003 (an answer saved while a pass handles what the server sent could be lost, also in the clean-up) is fixed: since #587 each step is one transaction. Tests: `answerDuringCleanUp.test.ts` and `sleepTimesSync.test.ts`. MOB-002 is separate.
 
 **Choices made while building PR 1** (accepted in Hirao's code review)
 
