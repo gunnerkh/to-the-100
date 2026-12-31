@@ -21,6 +21,7 @@ import {
   otherDaysFor,
   planReview,
   quarterlyDueFor,
+  runningFocusRows,
   wentWellLines,
   type ReviewLocalState,
   type ReviewWeek,
@@ -155,11 +156,9 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     quitMode: input.quitMode,
     isDrinker,
   }
-  const savedFocus = currentFocusFor(data.focus, week.reviewDay)
-  const currentFocus = savedFocus && isFocusShown(savedFocus, answers.profile.wheelchair) ? savedFocus : null
+  const runningFocus = currentFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
+  const currentFocus = runningFocus && isFocusShown(runningFocus, answers.profile.wheelchair) ? runningFocus : null
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
-  const onboardingFocus = !savedFocus && (isActivityPossible || answers.focusPillar !== 'activity') ? answers.focusPillar : null
-  const focusPillar = currentFocus ? currentFocus.pillar : onboardingFocus
   // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.
   const focusDone =
     currentFocus && focusIdea
@@ -184,9 +183,9 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
       wentWell: wentWellLines(facts),
       isQuiet: isQuietWeek(facts),
       showsTeaser,
-      focus: focusPillar
+      focus: currentFocus
         ? {
-            pillar: focusPillar as PillarId,
+            pillar: currentFocus.pillar as PillarId,
             actionKey: focusIdea ? focusIdea.labelKey : null,
             done: focusDone,
             target: focusIdea?.targetDays ?? 5,

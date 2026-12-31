@@ -117,6 +117,7 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 51 | `common.other` | Other | Chip lists (mood, triggers) | 10 | — | — | — |
 | 52 | `common.addReading` | Add a reading | Areas to add card, Health numbers detail | 20 | — | — | HW |
 | 53 | `common.makeItMyFocus` | Make it my focus | First score reveal, pillar detail | 20 | — | — | GL G41 |
+| 53a | `common.actionError` | That didn't go through. Check your internet connection, then try again. | Under "Make it my focus" and the picker's Save, when an idea can't be saved now (RF-267); Family actions. Was `family.actionError` | 90 | — | — | NR |
 
 ---
 

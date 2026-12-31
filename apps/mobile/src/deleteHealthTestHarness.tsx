@@ -165,6 +165,12 @@ export const openPhone = async ({ backend = null, healthAdapter = createFakeHeal
   return { db, sync: await openPhoneSync(db, backend), healthAdapter }
 }
 
+/** The app closed and opened again on this phone: what sync held in memory is gone, the database stays. */
+export const reopenPhone = async (phone: Phone, backend: AppSyncDependencies['backend']): Promise<Phone> => {
+  phone.sync.stop()
+  return { ...phone, sync: await openPhoneSync(phone.db, backend) }
+}
+
 // A test may put a stand-in around the weekly review store (for example to hold its first load).
 export type AppOptions = {
   wrapWeeklyReviewStore?: (store: WeeklyReviewStore) => WeeklyReviewStore
@@ -283,7 +289,7 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
                 openStore={async () => createFocusDaysStore(sync.focusDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, ['focus_days']) })}
               >
                 <MealLogProvider
-                  openStore={async () => createMealLogStore(sync.foodDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables), readHealthEraseCount: () => readHealthEraseCount(db) })}
+                  openStore={async () => createMealLogStore(sync.foodDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables), drinkDays: sync.drinkDays, loadCheckIns: (fromDay, toDay) => sync.checkIns.listDays(fromDay, toDay), readHealthEraseCount: () => readHealthEraseCount(db) })}
                 >
                   {children}
                 </MealLogProvider>

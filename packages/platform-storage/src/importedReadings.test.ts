@@ -13,7 +13,7 @@ import { clearScoreChanges, readScoreChanges } from './scoreChanges'
 import { followServerRestore } from './serverRestore'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
 import { createSyncStateRepository } from './syncStateRepository'
-import type { SqlDatabase } from './types'
+import type { SqlDatabase, SqlParams } from './types'
 
 // Blood pressure from the health app on the phone (architecture 5.3.7, "the storage rule"; 2b, RF-39).
 
@@ -338,10 +338,56 @@ describe('the same reading saved by two phones', () => {
     expect(await live()).toEqual([['z-1', 128, 'no']])
   })
 
-  it.each([['a-1', 'a-1'], ['z-1', 'hn-1']])('two without an answer: the lower id stays (%s came)', async (id, kept) => {
+  it.each([[20, 'a-1'], [-20, 'hn-1']])('two without an answer: the one measured later stays (%i seconds after this one)', async (seconds, kept) => {
     await settle([measured(20, 8)])
-    await readings().putSyncRecords([{ ...fromServer(id, 20, 8), measuredAt: time(20, 8, 0, 20) }])
+    await readings().putSyncRecords([{ ...fromServer('a-1', 20, 8), measuredAt: time(20, 8, 0, seconds) }])
     expect(await live()).toEqual([[kept, 128, null]])
+  })
+
+  // The date is the one of the phone that read it. On a flight it differs, and must not change which one stays.
+  it.each([['a-1', 'hn-1'], ['z-1', 'z-1']])('at the same moment the higher id stays, whatever the dates (%s came)', async (id, kept) => {
+    await settle([measured(20, 8)])
+    await readings().putSyncRecords([{ ...fromServer(id, 20, 8), measuredOn: dayKey(id === 'a-1' ? 21 : 19) }])
+    expect(await live()).toEqual([[kept, 128, null]])
+  })
+
+  it.each([
+    ['the earliest', [128, null, null]],
+    ['the middle one', [null, 128, null]],
+    ['the last', [null, null, 128]],
+  ])('three copies: the one that stays gets the numbers of %s', async (_name, numbers) => {
+    // Written past the rule, as three phones could leave them.
+    for (const [index, value] of numbers.entries()) {
+      await db.run(
+        `INSERT INTO health_numbers (id, number_type, unit, measured_on, measured_at, source, imported_value, imported_value_secondary, saved_at, updated_at)
+         VALUES (?, 'blood_pressure', 'mmHg', ?, ?, 'health', ?, ?, ?, ?)`,
+        [`copy-${index}`, dayKey(20), time(20, 8, 0, index * 20), value, value === null ? null : 82, now, now],
+      )
+    }
+    await readings().putSyncRecords([])
+    expect(await live()).toEqual([['copy-2', 128, null]])
+  })
+
+  // a, b and c, 50 seconds apart: a is the same reading as b, and b as c, but not a as c.
+  it.each([['a', 'b', 'c'], ['c', 'b', 'a'], ['b', 'c', 'a'], ['b', 'a', 'c']])('phones with only a part of the readings never empty each other (ids %s, %s, %s)', async (...ids) => {
+    const all = ids.map((id, index) => ({ ...fromServer(id, 20, 9), measuredAt: time(20, 9, 0, index * 50) }))
+    const [first, second, third] = all
+    const parts = [[first, third], all, [first, second], [second, third], [first], [third]].map((part) => part.filter((record) => record !== undefined))
+    const phones = []
+    for (const part of parts) {
+      db = await openMemoryDatabase()
+      await runMigrations(db, migrations)
+      await readings().putSyncRecords(part)
+      const kept = (await live()).map(([id]) => id)
+      phones.push({ db, dropped: part.filter(({ id }) => !kept.includes(id)).map(({ id }) => id) })
+    }
+    // Then each gets everything, and what the others dropped.
+    const dropped = new Set(phones.flatMap((phone) => phone.dropped))
+    for (const phone of phones) {
+      db = phone.db
+      await readings().putSyncRecords(all.map((record) => (dropped.has(record.id) ? goneOnServer(record.id, null) : record)))
+      expect(await live()).toEqual([[third?.id, null, null]])
+    }
   })
 })
 
@@ -475,7 +521,7 @@ describe('the migration', () => {
     db = await openMemoryDatabase()
     await runMigrations(db, migrations.slice(0, isBefore))
     const columns = 'id, number_type, value, value_secondary, unit, measured_on, in_target_range, source, saved_at, updated_at, deleted, device_id, date_set_on'
-    const insert = (values: unknown[]) => db.run(`INSERT INTO health_numbers (${columns}) VALUES (${values.map(() => '?').join(', ')})`, values as string[])
+    const insert = (values: SqlParams) => db.run(`INSERT INTO health_numbers (${columns}) VALUES (${values.map(() => '?').join(', ')})`, values)
     await insert(['n-1', 'blood_pressure', 128, 82, 'mmHg', dayKey(1), 'yes', 'manual', time(1, 9), time(1, 9), 0, 'phone-a', dayKey(1)])
     await insert(['n-2', 'hba1c', 5.4, null, 'percent', dayKey(2), 'not_sure', 'lab_photo', time(2, 9), time(2, 9), 0, null, null])
     await insert(['n-3', null, null, null, null, null, null, null, null, time(3, 9), 1, 'phone-b', null])

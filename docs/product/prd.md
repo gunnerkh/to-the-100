@@ -184,7 +184,7 @@ Acceptance criteria:
   - what the app works out from them: the daily score, the result for each area and the days that count for the weekly focus;
   - the sleep times the person confirms in the check-in, and the profile details the person accepts;
   - the latest weight with its date (for a short time also the one before it). When a weight is replaced or deleted, its number goes and its date stays;
-  - for blood pressure the time, the person's answer and the source, never the numbers;
+  - for blood pressure the times, the person's answer, the source and technical details, never the numbers;
   - for a weight or blood pressure reading deleted in the app, a mark with its date or time, so that it isn't copied again.
 
 ### F7. Health numbers and lab report import (P0)
