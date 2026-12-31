@@ -260,7 +260,7 @@ Area exceptions:
 - One row per part that can be added for this user (4.1), in the order of section 9. Each row:
   1. **Part name**, body bold (`pillar.<pillarId>.<componentId>.name`).
   2. **Help line**, secondary, where section 9 has one (`….help`): what the part is, in plain words.
-  3. **Status line**, body (`….status`), from the user's data, or the **progress line** (S4, required part), or a **gap line** (6.2).
+  3. **Status line**, body (`….status`), from the user's data, or a **gap line** (6.2). In S4 the count ("1 of 3 days") is only in the level line and the card: it belongs to the area, not to one part. *(Halimat, 31 Dec 2026; replaces a progress line on the required part.)*
 - A row is one screen-reader element (section 16); the "Add" link is a separate button.
 - Values use the user's number format and units ("6,240"; AZ "6.240", provisional, [glossary RF-59](../process/glossary.md#number-format-note-rf-59-halimat-14-dec-2026-provisional); JA 「6,240」; kg or lb; cm or in; mmol/L or mg/dL).
 - A real answer of 0 shows as the answer ("0 days a week on average"), never hidden and never styled differently.
@@ -270,12 +270,14 @@ Area exceptions:
 | Gap | Line | Link |
 |---|---|---|
 | Never added, can add now | "Not added yet" (`pillar.detail.notAddedYet`) | "Add" (`pillar.detail.addPart`), to the same target as 5.1 for that part |
+| **Area is Building (S4)**, on the parts the daily check-in fills: both Food parts, Alcohol `pattern`, Mood `trend` (Halimat, 31 Dec 2026) | "Asked in your daily check-in" (`pillar.detail.gapCheckIn`) | None (the card has "Start check-in" when there is something to answer) |
 | Comes from the weekly review | "Asked in your weekly review" (`pillar.detail.gapWeeklyReview`) | None (review day brings it) |
 | Comes from Health and nothing arrived | "Comes from your phone or watch" (`pillar.detail.gapDevice`) | "Check settings" (`home.checkSettings`), or the Connect text while this phone isn't connected (5.1). **Known gap, for a later text round (27 Dec 2026):** a screen reader reads this link without the name of the part, unlike "Add". It needs a new text in three languages |
 | Expired (scoring spec 5) | "Last added {monthYear}. You can add a new one." (`pillar.detail.gapExpired`, changed and signed by Dr. Fatima, 26 Dec 2026) | "Add" |
 | Optional part the user didn't use | Section 9 line for that part | As listed |
 
 - **Under the last row of E, when any gap shows:** "Parts you haven't added don't lower this area." (`pillar.detail.gapHelper`), secondary.
+  - It doesn't show for the lines "Asked in your daily check-in" and "Saved, not measured right now" alone: those parts have answers.
 - Gap lines never use "missing", "incomplete", "expired" or a warning icon. The expired line names the month only ("Last added August 2025").
 
 ## 7. Your data (slot F)
@@ -340,7 +342,7 @@ Every row: key prefix `pillar.<pillarId>.<componentId>`; `.name`, `.help`, `.sta
 | `limitFoods` (5) | Limit foods (G51) | "Processed meat, sugary drinks, fried or fast food, sweets and pastries, very salty foods" | Same pattern as good groups |
 
 - `{avg}` has one decimal ("2.5"; AZ "2,5"). We count food groups, never portions or calories (compliance 6.3).
-- Only one food half answered on a day (PRD F3): that day counts for its half only; the other status may still show "Not added yet".
+- Only one food half answered on a day (PRD F3): that day counts for its half only; it isn't a logged day. While the area is Building both parts say "Asked in your daily check-in" (6.2).
 
 ### 9.3 Smoke-free (`smokeFree`, 13)
 
@@ -750,6 +752,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.addPart` | Add | N | — |
 | `pillar.detail.addPartA11y` | Add {part} | N | PZ |
 | `pillar.detail.gapWeeklyReview` | Asked in your weekly review | N | GL G40 |
+| `pillar.detail.gapCheckIn` | Asked in your daily check-in | N (Halimat, 31 Dec 2026) | GL G39 |
 | `pillar.detail.gapDevice` | Comes from your phone or watch | N | — |
 | `pillar.detail.gapExpired` | Last added {monthYear}. You can add a new one. | C (signed 26 Dec) | PZ |
 | `pillar.detail.buildingWeekly` | Your weekly review asks about this every week. | N, signed 26 Dec | GL G40 |

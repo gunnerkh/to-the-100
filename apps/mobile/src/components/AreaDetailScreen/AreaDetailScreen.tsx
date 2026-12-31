@@ -153,6 +153,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     answers: areaAnswers,
     isWeekAnswered: areaAnswers.isWeekAnswered(pillarId),
     savedLineKey,
+    isAreaBuilding: state === 'building',
   }
 
   const step = pillar

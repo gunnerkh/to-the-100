@@ -215,6 +215,28 @@ describe('Area detail: the Morning Garden look', () => {
   })
 })
 
+describe('Area detail: Building, the parts the daily check-in fills', () => {
+  it('Food: each row is one element that says so, no "Add", no line about parts not added', async () => {
+    await renderArea('food', { records: [checkInRecord(addDays(today, -1), foodAnswers)] })
+    await screen.findByTestId('area.detail.state.building')
+    expect(screen.getByTestId('area.detail.part.goodGroups').props.accessibilityLabel).toBe(
+      'Good food groups. Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, healthy oils. Asked in your daily check-in',
+    )
+    expect(screen.getByTestId('area.detail.part.limitFoods').props.accessibilityLabel).toMatch(/Asked in your daily check-in$/)
+    expect(screen.queryByTestId(/^area\.detail\.addPart\./)).toBeNull()
+    expect(screen.queryByTestId('area.detail.gapHelper')).toBeNull()
+    expect(screen.queryByText('Not added yet')).toBeNull()
+  })
+
+  it('Not added stays as it was', async () => {
+    await renderArea('food')
+    await screen.findByTestId('area.detail.state.notAdded')
+    expect(screen.queryByText('Asked in your daily check-in')).toBeNull()
+    expect(screen.getByTestId('area.detail.addPart.goodGroups')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.gapHelper')).toBeOnTheScreen()
+  })
+})
+
 describe('Area detail: measured', () => {
   it('Food on 3 days: level, status lines, a focus idea and the points', async () => {
     await renderArea('food', { records: [-2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), foodAnswers)) })

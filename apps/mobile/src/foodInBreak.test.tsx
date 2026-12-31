@@ -205,6 +205,7 @@ describe('after the last day', () => {
     expect(screen.getByText('0 of 3 days so far. Food joins your score at 3.')).toBeOnTheScreen()
     expect(screen.queryByTestId('area.detail.state.notAdded')).toBeNull()
     expect(screen.getByTestId('area.detail.nextStep.startCheckIn')).toBeOnTheScreen()
+    expect(screen.queryByText('Not added yet')).toBeNull()
   })
 
   it('a failed read of the older answers leaves the check-in working, as if there were none', async () => {

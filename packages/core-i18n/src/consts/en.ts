@@ -885,6 +885,7 @@ export const en = {
       addPart: 'Add',
       addPartA11y: 'Add {part}',
       gapWeeklyReview: 'Asked in your weekly review',
+      gapCheckIn: 'Asked in your daily check-in',
       gapDevice: 'Comes from your phone or watch',
       gapHelper: "Parts you haven't added don't lower this area.",
       yourData: 'Your data',

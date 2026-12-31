@@ -904,6 +904,8 @@ export const az: TranslationResource = {
       addPart: 'Əlavə edin',
       addPartA11y: 'Əlavə edin: {part}',
       gapWeeklyReview: 'Həftəlik icmalda soruşulur',
+      // NEEDS NATIVE REVIEW (batch 36).
+      gapCheckIn: 'Gündəlik qeyddə soruşulur',
       gapDevice: 'Telefonunuzdan və ya ağıllı saatınızdan gəlir',
       gapHelper: 'Əlavə etmədiyiniz hissələr bu sahənin xalını aşağı salmır.',
       yourData: 'Məlumatlarınız',
@@ -961,7 +963,7 @@ export const az: TranslationResource = {
       add: 'Bugünkü gündəlik qeyddə yemək sualına cavab verin.',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingLater: 'Yemək sualı saat {time} olanda yenidən görünəcək.',
-      // NEEDS NATIVE REVIEW (food in a break, no batch yet). Flags HW, LEN.
+      // NEEDS NATIVE REVIEW (batch 36). Flags HW, LEN.
       stillCounts: 'Yeməklə bağlı son cavablarınız hələ də nəzərə alınır: {date} tarixinədək, o gün də daxil olmaqla. Bir həftə ərzində 3\u00A0gün cavab verəndən sonra “Yemək” sahəsi yenilənəcək.',
       data: 'Yemək, son 7 gün',
       dataRow: '{good, plural, other {# faydalı qrup}} · {limit, plural, other {# azaltmağa dəyər qida}}',

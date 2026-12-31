@@ -905,6 +905,8 @@ export const ja: TranslationResource = {
       addPart: '追加',
       addPartA11y: '{part}を追加',
       gapWeeklyReview: '週のふりかえりでおたずねします',
+      // NEEDS NATIVE REVIEW (batch 36).
+      gapCheckIn: '今日のチェックでおたずねします',
       gapDevice: 'スマートフォンやスマートウォッチから記録されます',
       gapHelper: '追加していない要素があっても、この項目の点数は下がりません。',
       yourData: 'これまでの記録',
@@ -962,7 +964,7 @@ export const ja: TranslationResource = {
       add: '今日のチェックで、食事の質問に答えてください。',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingLater: '食事の質問は、{time}にまた表示されます。',
-      // NEEDS NATIVE REVIEW (food in a break, no batch yet). Flags HW, LEN.
+      // NEEDS NATIVE REVIEW (batch 36). Flags HW, LEN.
       stillCounts: '直近の食事の回答は、{date}\u2060まで（当日を含む）、引き続きスコアに使われます。1\u2060週間のうち3\u2060日分の回答がそろうと、食事の項目が更新されます。',
       data: '食事（直近7日）',
       dataRow: '{good, plural, other {良い食品グループ#つ}}・{limit, plural, other {控えたいもの#つ}}',
