@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { AlcoholDays, AlcoholMost, AlcoholUsual, DrinkingAnswer, DrinkingQuestion } from '../../onboardingAnswers'
+import type { AlcoholDays, AlcoholMost, AlcoholUsual, DrinkingAnswer, DrinkingAnswers, DrinkingQuestion } from '../../onboardingAnswers'
 
 export const alcoholQuestionTitleKeys = {
   days: 'alcoholQuestions.days.title',
@@ -27,12 +27,22 @@ const amountKeys = {
   notSure: 'common.notSure',
 } as const satisfies Record<AlcoholMost, string>
 
-const daysText = (t: TFunction, answer: AlcoholDays, language: string): string => {
+type AnswerOf<Question extends DrinkingQuestion> = NonNullable<DrinkingAnswers[Question]>
+
+const daysText = (t: TFunction, language: string, answer: AlcoholDays): string => {
   if (answer === 'lessThan1') return t('alcoholQuestions.answer.lessThan1')
   if (answer === 'notSure') return t('common.notSure')
   return new Intl.NumberFormat(language).format(Number(answer))
 }
 
+const amountText = (t: TFunction, _language: string, answer: AlcoholMost): string => t(amountKeys[answer])
+
+const answerTexts: { [Question in DrinkingQuestion]: (t: TFunction, language: string, answer: AnswerOf<Question>) => string } = {
+  days: daysText,
+  usual: amountText,
+  most: amountText,
+}
+
 /** The answer in words, on its button and in its row of the Alcohol page. */
-export const drinkingAnswerText = (t: TFunction, language: string, question: DrinkingQuestion, answer: DrinkingAnswer): string =>
-  question === 'days' ? daysText(t, answer as AlcoholDays, language) : t(amountKeys[answer as AlcoholMost])
+export const drinkingAnswerText = <Question extends DrinkingQuestion>(t: TFunction, language: string, question: Question, answer: AnswerOf<Question>): string =>
+  answerTexts[question](t, language, answer)

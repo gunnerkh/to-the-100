@@ -110,7 +110,7 @@ describe('"Delete my health information" and Health Connect (RF-155, Dr. Fatima)
 describe('"Delete my health information" and our three alcohol questions (alcohol-questions.md 3)', () => {
   it('takes them away with the alcohol answer, also after a restart', async () => {
     const phone = await startDrinker()
-    const saved = async () => JSON.parse((await createOnboardingRepository(phone.db).loadState())?.answers ?? '{}') as Record<string, unknown>
+    const saved = async (): Promise<unknown> => JSON.parse((await createOnboardingRepository(phone.db).loadState())?.answers ?? '{}')
     expect(await saved()).toMatchObject({ alcohol: 'yes', drinking: { days: '6', usual: null, most: null } })
 
     await deleteHealthInformation()

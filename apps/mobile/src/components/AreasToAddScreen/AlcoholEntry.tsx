@@ -47,7 +47,8 @@ export type AlcoholEntryPlace = keyof typeof testIDs
 
 export type AlcoholEntryProps = EntryProps & {
   place?: AlcoholEntryPlace
-  onOpenQuestion: (question: DrinkingQuestion) => void
+  // False: the tap was ignored, as another question is opening already.
+  onOpenQuestion: (question: DrinkingQuestion) => boolean
 }
 
 export const AlcoholEntry = ({ place = 'areasToAdd', onOpenQuestion, onSaved, onBack }: AlcoholEntryProps) => {
@@ -91,7 +92,7 @@ export const AlcoholEntry = ({ place = 'areasToAdd', onOpenQuestion, onSaved, on
 }
 
 // Our three questions with their saved answers (alcohol-questions.md 3).
-const DrinkingRows = ({ onOpen, testIDs: rowTestIDs }: { onOpen: (question: DrinkingQuestion) => void; testIDs: Record<DrinkingQuestion, string> }) => {
+const DrinkingRows = ({ onOpen, testIDs: rowTestIDs }: { onOpen: AlcoholEntryProps['onOpenQuestion']; testIDs: Record<DrinkingQuestion, string> }) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const drinking = drinkingOf(useOnboarding().answers)
@@ -124,8 +125,7 @@ const DrinkingRows = ({ onOpen, testIDs: rowTestIDs }: { onOpen: (question: Drin
             accessibilityRole="button"
             accessibilityLabel={value === null ? t('profile.rowEmptyA11y', { label }) : `${label}, ${value}`}
             onPress={() => {
-              opened.current = question
-              onOpen(question)
+              if (onOpen(question)) opened.current = question
             }}
             testID={rowTestIDs[question]}
           >

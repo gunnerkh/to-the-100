@@ -177,6 +177,28 @@ describe('Me → Profile → Alcohol', () => {
     expect((await app.storedAnswers()).drinking).toEqual(light)
   })
 
+  it.each([
+    { place: 'Profile', url: '/profile/alcohol', rows: 'me.alcohol.', answer: 'me.alcohol.days.answer.4' },
+    { place: 'Areas to add', url: '/add/alcohol', rows: 'area.add.alcohol', answer: 'area.add.alcoholDays.answer.4' },
+  ])('two quick taps on questions in $place open the first only, once; its row gets the focus back, and the rows still work', async ({ url, rows, answer }) => {
+    const app = await start({ url })
+    const row = (question: 'days' | 'usual') => screen.getByTestId(rows.endsWith('.') ? `${rows}${question}` : `${rows}${question === 'days' ? 'Days' : 'Usual'}`)
+    for (const other of ['days', 'usual'] as const) {
+      const [first, second] = [row('days'), row(other)]
+      await fireEvent.press(first)
+      await fireEvent.press(second)
+      await settle()
+      expect(app.path()).toBe(`${url}/days`)
+      jest.mocked(focusOn).mockClear()
+      await press(answer)
+      expect(app.path()).toBe(url)
+      expect(jest.mocked(focusOn).mock.calls.map(([ref]) => ref.current)).toEqual([expect.objectContaining({ props: expect.objectContaining({ testID: row('days').props.testID }) })])
+    }
+    await fireEvent.press(row('usual'))
+    await settle()
+    expect(app.path()).toBe(`${url}/usual`)
+  })
+
   it('two quick taps on answers save the first and close one page only', async () => {
     const app = await start({ url: '/profile' })
     await press('me.profile.alcohol')

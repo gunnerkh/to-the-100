@@ -38,5 +38,5 @@ export const signOffReleaseProblem = (variant: AppVariant, pending: readonly Pen
   if (variant === 'local' || variant === 'development') return null
   if (pending.length === 0) return null
   const named = pending.map(({ what, waitingFor }) => `${what} (${waitingFor.join(', ')})`).join('; ')
-  return `Not signed yet (pendingSignOffs in apps/mobile/release/signOffGate.ts): ${named}. A ${variant} build needs every signature first.`
+  return `Not signed or fixed yet (pendingSignOffs in apps/mobile/release/signOffGate.ts): ${named}. A ${variant} build needs every signature and fix first.`
 }

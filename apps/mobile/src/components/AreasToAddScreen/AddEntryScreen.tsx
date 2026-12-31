@@ -44,7 +44,7 @@ export const AddEntryScreen = (props: AddEntryScreenProps) => {
 
 const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }: AddEntryScreenProps) => {
   const hasConsent = canCalculateScore(useOnboarding().healthConsent)
-  const { leave, openOnTop } = useLeaveInFront()
+  const { leave, openOnTop, isInFront } = useLeaveInFront()
   const close = useCallback(() => leave(onClose), [leave, onClose])
 
   useEffect(() => {
@@ -53,6 +53,13 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }
     const frame = requestAnimationFrame(() => leave(onHome))
     return () => cancelAnimationFrame(frame)
   }, [hasConsent, leave, onHome])
+
+  // A second quick tap opens nothing: the question would be there twice.
+  const openAlcoholQuestion = (opened: DrinkingQuestion): boolean => {
+    if (!isInFront()) return false
+    openOnTop(() => onOpenAlcoholQuestion(opened))
+    return true
+  }
 
   const entryProps = { onSaved: close, onBack: close }
   switch (question) {
@@ -70,7 +77,7 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }
     case 'purpose':
       return hasConsent ? <PurposeEntry {...entryProps} /> : null
     case 'alcohol':
-      return hasConsent ? <AlcoholEntry place={place} onOpenQuestion={(opened) => openOnTop(() => onOpenAlcoholQuestion(opened))} {...entryProps} /> : null
+      return hasConsent ? <AlcoholEntry place={place} onOpenQuestion={openAlcoholQuestion} {...entryProps} /> : null
     case 'tobacco':
       return hasConsent ? <TobaccoEntry {...entryProps} /> : null
   }

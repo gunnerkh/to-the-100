@@ -150,6 +150,21 @@ it.each(['noOrRarely', null] as const)('a link to a question after %s: "Do you d
   expect(screen.queryByTestId('onboarding.alcohol.usual')).toBeNull()
 })
 
+// A "Yes" to another text, or none at all. As where setup reopens: screen 3 first, and the saved answers stay.
+it.each(['askAgain', 'neverAsked'] as const)('a link to a question without an agreement that counts (%s): the agreement instead, and nothing is lost', async (agreement) => {
+  const drinking: DrinkingAnswers = { days: '3', usual: '2', most: null }
+  const repository = createMemoryRepository({ currentStep: 'alcoholUsual', answers: serializeAnswers({ ...emptyAnswers, alcohol: 'yes', drinking }), completedAt: null, updatedAt: 't0' })
+  if (agreement === 'askAgain') {
+    storeMemoryHealthDecision(repository, true, 'uk')
+    repository.market = 'eu'
+  }
+  const view = await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding/alcohol-usual' })
+  await screen.findByTestId('onboarding.progress')
+  await waitFor(() => expect(view.getPathname()).toBe('/onboarding/consent'))
+  expect(screen.queryByTestId('onboarding.alcohol.usual')).toBeNull()
+  expect(parseAnswers(repository.state?.answers)).toMatchObject({ alcohol: 'yes', drinking })
+})
+
 it('Skip on all three: screen 7, and three times no answer', async () => {
   const app = await start('alcoholDays', { alcohol: 'yes', drinking: { days: '6', usual: '3', most: '6plus' } })
   for (const question of pages) {
