@@ -38,7 +38,7 @@ describe('the day an answer of the score changed (RF-219)', () => {
     const changed = { ...answers, birthYear: '1956' }
     expect(await noteScoringAnswers(db, changed, { day: '2026-12-21' })).toEqual({ birthYear: '2026-12-21' })
     expect(await noteScoringAnswers(db, changed, { day: '2026-12-22' })).toEqual({ birthYear: '2026-12-21' })
-    // A flight west, or a clock moved back: the day stays.
+    // A long flight to an earlier time zone, or a clock moved back: the day stays.
     expect(await noteScoringAnswers(db, changed, { day: '2026-12-20' })).toEqual({ birthYear: '2026-12-21' })
     expect(await noteScoringAnswers(db, { ...changed, birthYear: '1957' }, { day: '2026-12-20' })).toEqual({ birthYear: '2026-12-21' })
   })
