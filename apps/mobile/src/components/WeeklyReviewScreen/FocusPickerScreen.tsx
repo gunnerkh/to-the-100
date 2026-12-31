@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { largeTextFontScale, spacing } from '../../consts'
-import { focusSlotFor, isFocusWeekSaved } from '../../focusDays'
-import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useRecentFocusDaysLoaded, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
-import { dismissedPillarsFor } from '../../weeklyReview'
+import { focusSlotFor, isPickForNextWeek } from '../../focusDays'
+import { useActionError, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useRecentFocusDaysLoaded, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
+import { dismissedPillarsFor, runningFocusRows } from '../../weeklyReview'
 import { AppText } from '../OnboardingParts'
-import { FocusScreen, type FocusPicker } from './FocusStep'
+import { checkFocusToSave, FocusScreen, type FocusPicker } from './FocusStep'
 import { ReviewFrame } from './ReviewFrame'
 import { fallbackFocusPillar } from './reviewSession'
 
@@ -39,10 +39,10 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   // Held-back one-offs (8.1) are read before the ideas show, as the review does.
   const recentLoaded = useRecentFocusDaysLoaded()
   const rows = weekly.data.focus
-  const isForNextWeek = isFocusWeekSaved(rows, today)
+  const isForNextWeek = isPickForNextWeek(weekly.data, today)
   // "Choose a focus" for next week has the review's title, "Next week's focus".
   const variant = pickerMode === 'choose' ? (isForNextWeek ? 'review' : 'choose') : isForNextWeek ? 'changeNext' : 'change'
-  const slot = focusSlotFor(rows, today, isForNextWeek)
+  const slot = focusSlotFor(runningFocusRows(weekly.data, today), today, isForNextWeek)
   const offer = useFocusOffer(slot.weekStart)
   const isReady = weekly.status === 'ready' && result !== null && recentLoaded && !offer.isLoadingAlcoholLogs
 
@@ -59,8 +59,20 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
     return () => subscription.remove()
   })
 
+  const actionError = useActionError()
+  const { clear: clearActionError } = actionError
+  const isChecking = useRef(false)
   const save = async () => {
-    const focus = handle.current?.toSave() ?? null
+    if (isChecking.current || handle.current?.isMeantForOldIdea()) return
+    isChecking.current = true
+    actionError.tryAgain()
+    const checked = await checkFocusToSave(handle, offer.checkIdea).finally(() => {
+      isChecking.current = false
+    })
+    if (checked === 'notYet') actionError.show()
+    else clearActionError()
+    if (typeof checked === 'string') return
+    const { focus } = checked
     if (!focus) {
       onClose(false)
       return
@@ -97,6 +109,7 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
       footer={mode === 'areas' ? null : { label: t('weeklyReview.focus.saveFocus'), onPress: () => void save(), testID: 'weeklyReview.focus.save' }}
       saveError={weekly.saveError}
       saveErrorNotice={weekly.saveErrorNotice}
+      actionError={actionError.message}
     >
       <View style={styles.body}>
         <FocusScreen
@@ -109,11 +122,13 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
             fallbackPillar: fallbackFocusPillar(answers),
             typicalDay: weekly.data.typicalDay,
             offer,
+            ideaCanGo: offer.ideaCanGo,
             hasActiveQuitPlan,
             variant,
           }}
           handle={handle}
           onModeChange={setMode}
+          onChoiceChange={clearActionError}
         />
       </View>
     </ReviewFrame>

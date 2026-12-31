@@ -91,7 +91,7 @@ export const usePastWeeks = (refreshKey = 0): { state: PastWeeksState; retry: ()
       eraseFloorDay: earliestScoreDay.eraseFloorDay,
       onboardingDay: completedAt ? checkInDayFor(new Date(completedAt)) : null,
     })
-    return { status: 'ready', weeks: pastWeeksFor({ today, history, startDay, scores: read.scores, focus: weekly?.data.focus ?? [] }) }
+    return { status: 'ready', weeks: pastWeeksFor({ today, history, startDay, scores: read.scores, focus: weekly?.data.focus ?? [], reviews: weekly?.data.weeks ?? [] }) }
   }
 
   return { state: stateNow(), retry }

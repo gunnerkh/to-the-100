@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { KeyboardAvoidingView, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { minTapTarget, spacing } from '../../consts'
-import { useThemeColors, type Notice, type SecondQuestionPage } from '../../hooks'
+import { useThemeColors, type ActionError, type Notice, type SecondQuestionPage } from '../../hooks'
+import { ActionErrorMessage } from '../ActionErrorMessage'
 import { FieldScrollView } from '../FieldScrollView'
 import { AppText, PrimaryButton, ProgressBar, StatusMessage, TextLink } from '../OnboardingParts'
 import { BackButton } from '../TopBar'
@@ -35,6 +36,8 @@ export type ReviewFrameProps = {
   answerCount?: number
   saveError: boolean
   saveErrorNotice?: Notice | null
+  // Under the footer's button: the idea couldn't be saved now.
+  actionError?: ActionError['message']
   children: ReactNode
   testID: string
 }
@@ -63,6 +66,7 @@ export const ReviewFrame = ({
   answerCount,
   saveError,
   saveErrorNotice,
+  actionError = null,
   children,
   testID,
 }: ReviewFrameProps) => {
@@ -174,6 +178,7 @@ export const ReviewFrame = ({
         <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider }]}>
           {saveError ? <StatusMessage text={t('weeklyReview.saveError')} notice={saveErrorNotice} testID="weeklyReview.saveError" /> : null}
           {footer ? <PrimaryButton ref={footerRef} label={footer.label} onPress={footer.onPress} testID={footer.testID} /> : null}
+          {footer ? <ActionErrorMessage message={actionError} testID="weeklyReview.actionError" /> : null}
         </View>
       ) : (
         <View style={{ height: insets.bottom + spacing.card }} />
