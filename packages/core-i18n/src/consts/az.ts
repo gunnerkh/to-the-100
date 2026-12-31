@@ -1375,9 +1375,10 @@ export const az: TranslationResource = {
   onboarding: {
     progress: 'Addım {step}/{total}',
     progressA11yLabel: 'Addım {step}, cəmi {total}',
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 rows 7-8). NEEDS NATIVE REVIEW.
     storageError: {
-      title: 'Cavablarınızı indi açmaq mümkün olmadı',
-      body: 'Cavablarınız hələ də bu telefondadır. Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın.',
+      title: 'Bu telefonda saxlanılanları hazırda açmaq mümkün deyil',
+      body: 'Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın. Kömək etməsə, telefonda boş yer olub-olmadığını yoxlayın. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
     },
     saveError: 'Son cavabınız yadda saxlanılmadı. Yenidən cəhd edin.',
     welcome: {
@@ -2331,7 +2332,9 @@ export const az: TranslationResource = {
         'Bu, {app} tətbiqinin bu telefonda saxladığı hər şeyi silir. Əvvəlki hesabda olanlar orada, serverlərimizdə qalır. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
     },
     // RF-126 (Seima, 22 Dec 2026; batch 16 rows 4-5). NEEDS NATIVE REVIEW. No "məlumatlarınız" (a stranger may hold the
-    // phone) and no "itə bilər" (lost, W3). Second sentence of `body` = `onboarding.storageError.body`.
+    // phone) and no "itə bilər" (lost, W3). Second sentence of `body` = the first of
+    // `onboarding.storageError.body`. Its last sentence also ends `storageError`, `needsUpdate` and `phoneFull` (there
+    // "Bu tətbiqi"): change them together.
     unreadable: {
       title: '{app} tətbiqi hazırda açılmır',
       body: 'Tətbiq bu telefonda saxlanılanları oxuya bilmədi. Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
@@ -2343,10 +2346,24 @@ export const az: TranslationResource = {
       startOver: 'Əvvəldən başlayın',
       confirmTitle: 'Burada saxlanılanları silib əvvəldən başlamaq istəyirsiniz?',
       confirmBody: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir. Bunu geri qaytarmaq mümkün deyil.',
-      // The build where people can sign in. A blank line starts a new paragraph.
-      confirmBodyWithAccounts: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir.\n\nHesabınız varsa, artıq orada olanlar serverlərimizdə qalır və hesabınıza daxil olub onları geri ala bilərsiniz. Hesabda saxlanılmayan hər şey itəcək. Bunu geri qaytarmaq mümkün deyil.\n\nSon vaxtlar sağlamlıq məlumatlarınızın silinməsini istəmisinizsə, hesabınıza daxil olandan sonra yoxlayın. Bu məlumatlar hələ də oradadırsa, onları yenidən silin.',
+      // The build where people can sign in. A blank line starts a new paragraph. The last one: MOB-006 (Seima, 31 Dec 2026;
+      // batch 38 row 2).
+      confirmBodyWithAccounts: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir.\n\nHesabınız varsa, artıq orada olanlar serverlərimizdə qalır və hesabınıza daxil olub onları geri ala bilərsiniz. Hesabda saxlanılmayan hər şey itəcək. Bunu geri qaytarmaq mümkün deyil.\n\nSon vaxtlar sağlamlıq məlumatlarınızın silinməsini istəmisinizsə, hesabınıza daxil olandan sonra yoxlayın. Bu məlumatlar hələ də oradadırsa, onları yenidən silin.\n\nSon vaxtlar hesabınızın silinməsini istəmisinizsə, tətbiq bunun başa çatıb-çatmadığını sizə sonradan deyə bilməyəcək. Əmin olmaq üçün yeni bir şey əlavə etməzdən əvvəl əvvəlki üsulla daxil olun və hesabınızı yenidən silin. Hesab artıq silinibsə, daxil olanda yeni, boş hesab yaranacaq. Onu da silə bilərsiniz.',
       confirm: 'Silin və əvvəldən başlayın',
       wipeFailed: 'Bu telefonda saxlanılan məlumatların bir hissəsi hələ də buradadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək.',
+    },
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 row 1). NEEDS NATIVE REVIEW; LEGAL until counsel.
+    damaged: {
+      body: 'Tətbiq onları oxuya bilmir. Yenidən cəhd edə bilərsiniz, amma bunun kömək edəcəyi az ehtimaldır. Tətbiqdən burada istifadə etmək üçün əvvəldən başlamalısınız. Bu halda tətbiqin bu telefonda saxladıqları silinəcək. Hər hansı bir şey silinməzdən əvvəl sizdən bir daha soruşacağıq.',
+    },
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 rows 3-6). NEEDS NATIVE REVIEW.
+    needsUpdate: {
+      title: '{app} tətbiqinin bu versiyası burada saxlanılanları aça bilmir',
+      body: 'Tətbiq üçün yeniləmə olub-olmadığını yoxlayın. Varsa, onu quraşdırın və tətbiqi yenidən açın. Yoxdursa, daha sonra yenidən cəhd edin. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
+    },
+    phoneFull: {
+      title: 'Bu telefonda kifayət qədər boş yer yoxdur',
+      body: '{app} tətbiqinin açılması üçün bir qədər boş yer lazımdır. Artıq lazım olmayan şeyləri, məsələn, köhnə videoları silin, sonra “Yenidən cəhd edin” düyməsinə toxunun. Bu tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).

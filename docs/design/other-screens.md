@@ -989,7 +989,7 @@ Rulings: [RF-210, section 4](../compliance/rf210-answers-ruling-2026-12-26.md). 
 | Link | `common.tryAgain` | Try again |
 | Step 2: title | `account.keyMissing.confirmTitle` | Delete what is saved here and start again? |
 | Step 2: body, build without accounts | `account.keyMissing.confirmBody` | This deletes everything the app has saved on this phone. This can't be undone. |
-| Step 2: body, build with accounts | `account.keyMissing.confirmBodyWithAccounts` | This deletes everything the app has saved on this phone.<br><br>If you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.<br><br>If you recently asked to delete your health information, check after you sign in. If it's still there, delete it again. |
+| Step 2: body, build with accounts | `account.keyMissing.confirmBodyWithAccounts` | This deletes everything the app has saved on this phone.<br><br>If you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.<br><br>If you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.<br><br>If you recently asked to delete your account, the app can't tell you later if that was finished. To be sure, sign in the same way as before and delete your account again, before you add anything new. If it was already deleted, signing in makes a new, empty account, and you can delete that one too. |
 | Step 2: primary, first | `account.signOut.cancel` | Cancel |
 | Step 2: secondary button, below it, full size | `account.keyMissing.confirm` | Delete and start again |
 | The deletion fails | `account.keyMissing.wipeFailed`, under `account.unreadable.title` | Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it. |
@@ -999,6 +999,27 @@ Rulings: [RF-210, section 4](../compliance/rf210-answers-ruling-2026-12-26.md). 
 - **After it:** the welcome screen, without a line about what was deleted. Signed out, also when a session was still there.
 - **Screen reader:** the first step announces its title; the second its title and the first paragraph. Only the title is a header, and each paragraph can be read separately. On opening, focus is on the title; after Cancel or Android Back, on the title of the first step.
 - Test IDs: `me.keyMissing`, `me.keyMissing.confirm`.
+
+**When what is saved here doesn't open for another reason (MOB-006). English by Halimat, signed by Dr. Fatima, 31 Dec 2026; step 2 (both versions) and the damaged body also wait for counsel. AZ and JA by Seima, waiting for native review (batch 38).** Never "your answers", "still on this phone", "nothing was deleted" or "safe": the app can't know.
+
+| State | Part | Key | English |
+|---|---|---|---|
+| `damaged`: it can't be read | Body; all else as `keyMissing`, both steps | `account.damaged.body` | The app can't read it. You can try again, but that is unlikely to help. To use the app here, you need to start again. That deletes what the app has saved on this phone. We'll ask you once more before anything is deleted. |
+| `needsUpdate`: a newer app made it, or its update failed | Title | `account.needsUpdate.title` | This version of {app} can't open what is saved here |
+| | Body | `account.needsUpdate.body` | Look for an update to the app. If there is one, install it and open the app again. If not, try again later. Keep the app installed: deleting it can remove information that isn't saved anywhere else. |
+| | Primary, only in a build with a store page | `healthConsent.updateApp.open` | Open {store} |
+| | Link; without a store page the primary button | `common.tryAgain` | Try again |
+| `phoneFull`: no space left | Title | `account.phoneFull.title` | There isn't enough free space on this phone |
+| | Body | `account.phoneFull.body` | {app} needs some free space to open. Remove things you no longer need, such as old videos, then tap Try again. Keep this app installed: deleting it can remove information that isn't saved anywhere else. |
+| | Primary | `common.tryAgain` | Try again |
+| Anything else: the general error view, also inside the open app | Title | `onboarding.storageError.title` | What is saved on this phone can't be opened right now |
+| | Body | `onboarding.storageError.body` | Try again, or close the app and open it again. If that doesn't help, check that your phone has free space. Keep the app installed: deleting it can remove information that isn't saved anywhere else. |
+| | Primary | `common.tryAgain` | Try again |
+
+- **Only `damaged` offers a deletion,** and the app checks once more before it deletes. If what is saved can be read then, the app opens and nothing is deleted.
+- **`damaged`, `needsUpdate` and `phoneFull`:** layout, Need help?, Android Back, 200% text and screen reader as on `keyMissing`. Reminders are cancelled until the app opens. An unfinished deletion keeps its own screen.
+- **The general error view:** scrolls at 200%. Its title is a header, gets focus and is said first. It stays silent under another cover. It has no Need help? yet (RF-257).
+- Test IDs: `me.keyMissing` (also `damaged`), `me.needsUpdate`, `me.needsUpdate.openStore`, `me.phoneFull`, `onboarding.storageError`.
 
 **While someone signs in (`switching`).** It has no screen of its own: the sign-in screen stays and shows that it is busy. The same rules hold wherever these buttons show: onboarding's sign-in, onboarding's save step and the sign-in screen outside onboarding.
 - **From the tap until the answer:** the buttons keep their place and size but are dimmed. All of them, Back and Android Back ignore taps, so nobody starts two sign-ins or leaves half way.

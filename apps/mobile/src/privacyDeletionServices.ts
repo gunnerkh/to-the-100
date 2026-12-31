@@ -3,6 +3,7 @@ import { AccountDataError, deleteAccountOnServerResult, deleteHealthData } from 
 import type { DeleteAccountContext, DeleteAccountOnServer, KeepAccountOutcome, SignedInAccount } from './deleteAccountFlow'
 import type { DeleteHealthData } from './deleteHealthFlow'
 import { clearExportFolder } from './exportServices'
+import { isStartFault } from './failedStart'
 import { clearPhotoFiles } from './photoFiles'
 import { appScreenLinks } from './screenLinks'
 import type { SignOutSync } from './signOutFlow'
@@ -121,7 +122,7 @@ export const createAppRetryWipe =
     const { failedMode, isRetrying } = appWipeState.snapshot()
     if (failedMode === null || isRetrying) return
     appWipeState.retry()
-    if (failedMode === 'unknown' || failedMode === 'keyMissing' || appWipeState.isFromStart()) {
+    if (failedMode === 'unknown' || isStartFault(failedMode) || appWipeState.isFromStart()) {
       // There is no sync yet. The start finishes the wipe, and reports how it ended by itself.
       await openDatabase().catch(() => undefined)
       return
