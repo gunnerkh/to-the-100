@@ -24,7 +24,7 @@ let repository: HealthWeightRepository
 const saved = async () => (await repository.load()).weights
 
 const setUp = (platform: 'ios' | 'android' = 'ios') => {
-  const phone = { weights: [] as DailyWeight[], isAllowed: (platform === 'ios' ? null : true) as boolean | null, floor: allowed as HealthImportFloor, consent: true, now }
+  const phone = { weights: [] as DailyWeight[], isAllowed: (platform === 'ios' ? null : true) as boolean | null, floor: allowed as HealthImportFloor, consent: true }
   const readWeights = jest.fn(async ({ dateKeys }: LocalDayRange) => phone.weights.filter(({ date }) => dateKeys.includes(date)))
   const canReadWeights = jest.fn(async () => phone.isAllowed)
   const adapter: HealthAdapter = { ...createFakeHealthAdapter(platform), canReadWeights, readWeights }
@@ -40,7 +40,7 @@ const setUp = (platform: 'ios' | 'android' = 'ios') => {
     hasHealthConsent,
     readHealthEraseCount: () => readHealthEraseCount(db),
     repository,
-    now: () => phone.now,
+    now: () => now,
     newId: () => `w-${(ids += 1)}`,
     deviceId: 'phone-a',
     onChanged,
@@ -227,10 +227,6 @@ describe('what it is used for', () => {
     phone.weights = [weightOn('2026-12-10', 65), weightOn('2026-12-27', 64)]
     await readLatest({ arePastDaysSaved: false })
     expect(bodyOn('2026-12-24', await saved())).toBe(true)
-    // One of today leaves the one before it until tomorrow, for a phone that is a day behind (RF-277).
-    await readLatest({ arePastDaysSaved: true })
-    expect(await saved()).toHaveLength(2)
-    phone.now = new Date(2026, 11, 28, 10)
     await readLatest({ arePastDaysSaved: true })
     expect(bodyOn('2026-12-24', await saved())).toBe(false)
     expect(bodyOn(today, await saved())).toBe(true)

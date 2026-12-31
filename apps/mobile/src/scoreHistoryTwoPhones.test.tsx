@@ -10,7 +10,6 @@ import {
   openApp,
   orders,
   pastScoresOn,
-  replaceOlderWeight,
   reviewDay,
   seed,
   setupDay,
@@ -68,7 +67,6 @@ describe('a weight is only replaced by a newer one', () => {
     const { a, b, server, before } = await seed({ measure: 'healthAppWeight' })
     a.healthApp.weights = [...a.healthApp.weights, { day: today, kg: 70 }]
     await openAndSync(a)
-    await replaceOlderWeight(a)
     expect(server.liveWeights()).toEqual([today])
     const other = await openAndSync(b)
     await other.answer(yesterday, { mood: 5 })

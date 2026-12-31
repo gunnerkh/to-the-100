@@ -525,14 +525,6 @@ export const scoresOn = async ({ db }: Phone, { untilDay = '2026-12-31' } = {}):
   Object.fromEntries(
     (await createScoreSnapshotRepository(db).listScoreSnapshots('2026-01-01', untilDay)).map(({ day, score, measuredCount, pillarFractions }) => [day, { score, measuredCount, pillarFractions }]),
   )
-/** The weight before one of today goes the day after (RF-277): a start on that day, and back, as after a flight. */
-export const replaceOlderWeight = async (phone: Phone) => {
-  goTo(addDays(today, 1))
-  await openAndSync(phone)
-  await closeApp()
-  goTo(today)
-}
-
 export const pastScoresOn = (phone: Phone) => scoresOn(phone, { untilDay: addDays(today, -1) })
 export const areasOn = async (phone: Phone, day: string): Promise<PillarId[]> => Object.keys((await scoresOn(phone))[day]?.pillarFractions ?? {}) as PillarId[]
 

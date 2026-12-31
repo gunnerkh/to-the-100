@@ -1510,7 +1510,7 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     expect(tokensOf('quota')).toEqual(['token-user-a', 'token-user-b'])
   })
 
-  // Dr. Fatima, 1 Jan 2027 (RF-277): the one or two numbers this phone remembers go with a sign-out.
+  // Dr. Fatima, 1 Jan 2027 (RF-277): the number, or two, that this phone remembers go with a sign-out.
   it('a sign-out leaves neither of the weights this phone copied, nor what it remembers of them', async () => {
     await openAsOwner()
     const sync = await app.services.openAppSync()
