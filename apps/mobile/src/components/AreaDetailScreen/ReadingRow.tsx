@@ -94,6 +94,8 @@ export const ReadingRow = ({ record, answered, unanswered, unansweredRecord, par
 
   // "Add a reading" beside "Not added yet".
   const isLinkBeside = !reading && !waiting
+  // The target line of a reading from the health app is a link, without the 10 under it that a text has.
+  const isUnderLink = imported !== null && !afterTarget.some(Boolean)
   return (
     <View style={isLinkBeside ? styles.notAdded : null}>
       <View ref={rowRef} accessible accessibilityLabel={spokenLines([name, spokenValue, ...lines])} testID={`area.detail.reading.${id}`} style={[styles.row, isLinkBeside && styles.besideLink]}>
@@ -112,7 +114,7 @@ export const ReadingRow = ({ record, answered, unanswered, unansweredRecord, par
         </>
       ) : null}
       {waiting && waitingLines ? (
-        <View style={reading || savedLine ? styles.second : null}>
+        <View style={reading || savedLine ? [styles.second, isUnderLink && styles.underLink] : null}>
           <View ref={unansweredRef} accessible accessibilityLabel={spokenLines([waitingValue?.spoken, waitingFirst, ...waitingTexts])} testID={`area.detail.reading.${id}.unanswered`} style={styles.unanswered}>
             {waitingValue ? <AppText variant="quiet">{waitingValue.shown}</AppText> : null}
             <Lines lines={[waitingFirst, ...waitingTexts]} />
@@ -158,6 +160,9 @@ const styles = StyleSheet.create({
   // 12 below the reading above, with the 10 under its last line.
   second: {
     marginTop: 2,
+  },
+  underLink: {
+    marginTop: 12,
   },
   // "Add a reading" beside "Not added yet" when both fit, else under it, at the end side (looks-2026-12-25, notes.md 27).
   notAdded: {
