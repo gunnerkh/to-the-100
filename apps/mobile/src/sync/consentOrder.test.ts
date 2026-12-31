@@ -56,6 +56,9 @@ const otherPhonesNo: Row = {
   order_unknown_with: null,
 }
 
+// The third part (up to when deletes are known, RF-261) is later than the "no": a decision made here must never claim it.
+const afterTheNo = `${lastNoAt}Z,${otherPhonesNo.id},2026-12-27T09:59:59.654321Z`
+
 /** `mark`: what the server answers about a pushed decision; left out, as the server's rule says for `otherPhonesNo`. */
 const createServer = ({ rows = [otherPhonesNo], mark }: { rows?: Row[]; mark?: Record<string, unknown> } = {}) => {
   const server = { isDown: false, breaksAfterFirstPage: false, pushed: [] as Row[], calls: [] as string[] }
@@ -74,9 +77,9 @@ const createServer = ({ rows = [otherPhonesNo], mark }: { rows?: Row[]; mark?: R
     const isFirst = args.p_table === 'consents' && args.p_cursor === null
     if (server.breaksAfterFirstPage && args.p_table === 'consents') {
       if (!isFirst) return { data: null, error: { code: 'XX000', message: 'down' } }
-      return { data: { records: rows, next_cursor: `${lastNoAt}Z,${otherPhonesNo.id}`, has_more: true }, error: null }
+      return { data: { records: rows, next_cursor: afterTheNo, has_more: true }, error: null }
     }
-    return { data: { records: isFirst ? rows : [], next_cursor: isFirst && rows.length > 0 ? `${lastNoAt}Z,${otherPhonesNo.id}` : (args.p_cursor ?? null), has_more: false }, error: null }
+    return { data: { records: isFirst ? rows : [], next_cursor: isFirst && rows.length > 0 ? afterTheNo : (args.p_cursor ?? null), has_more: false }, error: null }
   }
   return Object.assign(server, { rpc })
 }

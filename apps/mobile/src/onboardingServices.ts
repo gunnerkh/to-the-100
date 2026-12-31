@@ -592,6 +592,7 @@ export const openAppSync = (): Promise<AppSync> => {
       region: deviceRegion(),
       allowsProductEvents: async () => (await consents.latestConsent(productEventsConsentPurpose))?.granted === true,
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
+      buildCommit: Constants.expoConfig?.extra?.buildCommit,
       newId: randomUUID,
       now: () => new Date(),
       endExport,
