@@ -3,7 +3,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { exportLocalData } from './exportLocalData'
 import { eraseHealthData, healthEraseStateKeys, readHealthEraseCount, takeOverHealthErase } from './healthErase'
-import { healthWeightSavedHereKey } from './healthWeightKey'
+import { healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
 import { createHealthWeightRepository, type HealthWeight, type HealthWeightReading, type HealthWeightRepository, type SettleHealthWeightOptions } from './healthWeightRepository'
 import { runMigrations } from './runMigrations'
 import type { SqlDatabase } from './types'
@@ -107,6 +107,95 @@ describe('saving the latest weight', () => {
     await db.run("UPDATE health_daily SET weight_kg = 69.9 WHERE day = '2026-12-27'")
     expect(await settle(reading([['2026-12-27', 70.5]]))).toBe(false)
     expect(await kept()).toEqual([{ day: '2026-12-27', kg: 69.9 }])
+  })
+})
+
+// RF-277: a weight dated after today never counts as the newest, never keeps a newer one from being copied and never
+// clears an older one (Dr. Fatima).
+describe('a weight of a day that has not come yet', () => {
+  const ahead = '2027-01-05'
+  const aheadMark = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthWeightSavedAheadKey]))?.value ?? null
+  // The clock was ahead: this phone copied a weight for a day that is still to come.
+  const copyAhead = () => settle(reading([[ahead, 80]], { toDay: ahead }), { today: ahead })
+  const onDay = (day: string, list: readonly [string, number][], over: Partial<HealthWeightReading> = {}) => settleWhole(reading(list, { toDay: day, ...over }), { today: day })
+
+  it('the clock is right again: a newer real weight is copied, and later ones too', async () => {
+    await copyAhead()
+    expect(await settle(reading([['2026-12-26', 50]]))).toBe(true)
+    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-26', kg: 50 }])
+    await settle(reading([['2026-12-26', 50], ['2026-12-27', 49.5]]))
+    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-27', kg: 49.5 }])
+    expect(await settle(reading([['2026-12-26', 50], ['2026-12-27', 49.4]]))).toBe(true)
+    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-27', kg: 49.4 }])
+  })
+
+  it('an older right weight is not cleared, with or without a reading that has it', async () => {
+    await settle(reading([['2026-12-20', 50]]))
+    await fromOtherPhone(ahead, 80)
+    expect(await settle(reading([['2026-12-20', 50]]))).toBe(false)
+    expect(await settle(reading([], { isAllowed: null }))).toBe(false)
+    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-20', kg: 50 }])
+  })
+
+  it('an older right weight that was cleared while the clock was ahead comes back', async () => {
+    await settle(reading([['2026-12-20', 50]]))
+    await copyAhead()
+    expect(await kept()).toEqual([{ day: ahead, kg: 80 }])
+    await settle(reading([['2026-12-20', 50]]))
+    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-20', kg: 50 }])
+  })
+
+  it('another phone is a day ahead over the date line: its weight waits, and counts the next day', async () => {
+    await fromOtherPhone('2026-12-28', 70)
+    await settle(reading([['2026-12-27', 71]]))
+    expect(await kept()).toEqual([{ day: '2026-12-28', kg: 70 }, { day: '2026-12-27', kg: 71 }])
+    // This phone's health app never had it, so its own reading says nothing about it.
+    await onDay('2026-12-28', [['2026-12-27', 71]])
+    expect(await kept()).toEqual([{ day: '2026-12-28', kg: 70 }])
+  })
+
+  describe('its day comes', () => {
+    beforeEach(async () => {
+      await copyAhead()
+      await settle(reading([['2026-12-26', 50]]))
+    })
+
+    it('and the health app has no weight for it: it goes, and the real one stays', async () => {
+      const settled = await onDay(ahead, [['2026-12-26', 50]], { isAllowed: null })
+      expect(settled).toEqual({ isChanged: true, goneDays: [ahead] })
+      expect(await kept()).toEqual([{ day: '2026-12-26', kg: 50 }])
+      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: '2026-12-26', kg: 50 }), null])
+    })
+
+    it('and the health app has another number for it: that one is taken over', async () => {
+      await onDay(ahead, [['2026-12-26', 50], [ahead, 51]])
+      expect(await kept()).toEqual([{ day: ahead, kg: 51 }])
+      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: ahead, kg: 51 }), null])
+    })
+
+    it('and the health app still has it: it counts as any weight, and goes once it is deleted there', async () => {
+      await onDay(ahead, [['2026-12-26', 50], [ahead, 80]])
+      expect(await kept()).toEqual([{ day: ahead, kg: 80 }])
+      expect((await onDay('2027-01-06', [['2026-12-26', 50]])).goneDays).toEqual([ahead])
+      expect(await kept()).toEqual([{ day: '2026-12-26', kg: 50 }])
+    })
+
+    it('not yet: it stays, whatever the health app has', async () => {
+      expect((await onDay('2027-01-04', [['2026-12-26', 50]])).goneDays).toEqual([])
+      expect(await kept()).toHaveLength(2)
+    })
+  })
+
+  it.each([
+    ['deleted in our app', () => weights.deleteWeight(ahead, { updatedAt: at, deviceId: 'phone-a' })],
+    ['deleted on another phone', () => fromOtherPhone(ahead, null, true, 'new-1')],
+    ['deleted with all health information', () => eraseHealthData(db, { at, serverErasePending: false })],
+  ])('%s: its number is not kept in the mark either', async (_name, remove) => {
+    await copyAhead()
+    await settle(reading([['2026-12-26', 50]]))
+    expect(await aheadMark()).toBe(JSON.stringify({ day: ahead, kg: 80 }))
+    await remove()
+    expect(await aheadMark()).toBeNull()
   })
 })
 

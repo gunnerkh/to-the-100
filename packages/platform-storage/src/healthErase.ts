@@ -4,7 +4,7 @@ import { firstScoreMarkKey } from './firstScoreMark'
 import { healthEmptyLoadsKey } from './consts/healthEmptyLoadsKey'
 import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
-import { dropOrphanedSavedHere, healthWeightSavedHereKey } from './healthWeightKey'
+import { dropOrphanedSavedHere, healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
 import { otherPhoneSeenKey } from './otherPhoneKey'
 import { scoringAnswersKey } from './scoringAnswersKey'
 import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupHealthDecisionKey } from './setupAnswersKeys'
@@ -72,6 +72,7 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  * - `scoreSnapshots.changes`: the deletions and late readings past scores still have to follow, with their days
  *   (scoreChanges.ts).
  * - `healthWeight.savedHere`: the day and number of the weight this phone copied from its health app (healthWeightRepository.ts).
+ * - `healthWeight.savedAhead`: the same for a copied weight whose day has not come yet (RF-277).
  * - `setupAnswers.copied`: the one-time copy of the setup answers is done (RF-210); kept, so it never runs again.
  * - `setupAnswers.healthDecision`: the health agreement answer the setup answers have followed (setupHealthAnswers.ts); kept,
  *   it says nothing about health.
@@ -90,6 +91,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [scoringAnswersKey]: 'health',
   [scoreChangesKey]: 'health',
   [healthWeightSavedHereKey]: 'health',
+  [healthWeightSavedAheadKey]: 'health',
   [setupAnswersCopiedKey]: 'setting',
   [setupHealthDecisionKey]: 'setting',
   [reviewDayCopiedKey]: 'setting',
