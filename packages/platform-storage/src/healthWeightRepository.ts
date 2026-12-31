@@ -74,7 +74,9 @@ export type SettleHealthWeightOptions = WriteOptions & {
  * One weight, no history: a newer one replaces it, and the older day's row stays without a number. The row of a weight that is
  * gone from the health app becomes a tombstone, so every phone can tell the two apart. A typed weight is in
  * `periodic_answers`. A weight of a day after today (the clock was ahead, or another phone is a day ahead) waits for its day:
- * it stays, keeps no newer one away and clears no older one (RF-277). Each deleted weight, here or on another phone, goes on the list the past scores follow (scoreChanges.ts).
+ * it stays, keeps no newer one away and clears no older one (RF-277). When a third weight is copied next to two such copies of
+ * this phone, the one furthest ahead loses its number. Each deleted weight, here or on another phone, goes on the list the past
+ * scores follow (scoreChanges.ts).
  *
  * `putSyncRecords` has one exception to "queues nothing": when the server's tombstone lands on a day that is marked as deleted
  * here, the mark goes on a live row for that day, and that row is queued (`keepMarks`).
@@ -132,6 +134,8 @@ const roundedWeights = (weights: readonly HealthWeight[], today: string): Health
 
 const liveWeights = (db: SqlDatabase) =>
   db.getAll<{ id: string; day: string; kg: number; deviceId: string | null }>('SELECT id, day, weight_kg AS kg, device_id AS deviceId FROM health_daily WHERE deleted = 0 AND weight_kg IS NOT NULL ORDER BY day DESC')
+
+const isFromOtherPhone = (row: { deviceId: string | null }, { deviceId }: Pick<WriteOptions, 'deviceId'>): boolean => row.deviceId !== null && row.deviceId !== deviceId
 
 const loadSaved = async (db: SqlDatabase): Promise<SavedHealthWeights> => {
   const rows = await db.getAll<{ day: string; kg: number | null; isDeletedHere: 0 | 1 }>(
@@ -238,10 +242,16 @@ const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, o
     await transaction.run('INSERT INTO health_daily (id, day, weight_kg, updated_at, device_id) VALUES (?, ?, ?, ?, ?)', [id, day, kg, options.updatedAt, options.deviceId ?? null])
     await queueRow(transaction, spec, id, 'insert')
   }
-  for (const copy of await readCopies(transaction)) {
-    if (copy.day === day) await forgetCopy(transaction, copy.key)
-    // Its day still comes: only this phone can tell then whether the health app has it.
-    else if (copy.day > options.today) await markCopy(transaction, { ...copy, key: healthWeightSavedAheadKey })
+  const copies = await readCopies(transaction)
+  for (const copy of copies.filter((other) => other.day === day)) await forgetCopy(transaction, copy.key)
+  // Their days still come: only this phone can tell then whether the health app has them.
+  const [nearest, ...further] = copies.filter((copy) => copy.day !== day && copy.day > options.today).sort((a, b) => a.day.localeCompare(b.day))
+  if (nearest) await markCopy(transaction, { ...nearest, key: healthWeightSavedAheadKey })
+  // The clock went back twice, and there is no third place. Without its mark nobody would notice that it was deleted in the
+  // health app, so its number goes; if the health app still has it, it is copied again on its day.
+  for (const copy of further) {
+    const own = (await liveWeights(transaction)).find((saved) => saved.day === copy.day && saved.kg === copy.kg && !isFromOtherPhone(saved, options))
+    if (own) await updateRow(transaction, own.id, null, options)
   }
   await markCopy(transaction, { key: healthWeightSavedHereKey, day, kg })
 }
@@ -299,7 +309,7 @@ export const createHealthWeightRepository = (
       const isOlderNeeded = !options.arePastDaysSaved && kept !== undefined && kept.day > daysBefore(today, pastScoreDays)
       // Another phone can still be in the day before, where its older weight is the newest: cleared here, it would copy it
       // again, at every round. This phone's own row goes at once (RF-277).
-      const isOtherPhones = older[0] !== undefined && older[0].deviceId !== null && older[0].deviceId !== options.deviceId
+      const isOtherPhones = older[0] !== undefined && isFromOtherPhone(older[0], options)
       const replaced = kept?.day === today && isOtherPhones ? older.slice(1) : older
       for (const { id } of isOlderNeeded ? [] : replaced) {
         await updateRow(transaction, id, null, options)

@@ -190,6 +190,63 @@ describe('a weight of a day that has not come yet', () => {
     })
   })
 
+  describe('the clock goes back twice', () => {
+    const [first, second, third] = ['2027-01-05', '2027-01-04', '2027-01-03']
+    const inHealthApp: [string, number][] = [[third, 49], [second, 50]]
+    const goBackTwice = async () => {
+      await onDay(first, [[first, 80]])
+      await onDay(second, [[second, 50], [first, 80]])
+      await onDay(third, [...inHealthApp, [first, 80]])
+    }
+
+    it("only the nearest day to come keeps its number, and both numbers have their mark: tomorrow's stays", async () => {
+      await goBackTwice()
+      expect(await kept()).toEqual([{ day: second, kg: 50 }, { day: third, kg: 49 }])
+      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: third, kg: 49 }), JSON.stringify({ day: second, kg: 50 })])
+      // The other phones get the emptied day, not a deletion.
+      expect((await queued()).filter(({ day }) => day === first).at(-1)).toMatchObject({ weightKg: null, weightDeleted: false })
+      expect(await db.getAll("SELECT key FROM sync_state WHERE key = 'scoreSnapshots.changes'")).toEqual([])
+      expect(await settle(reading([...inHealthApp, [first, 80]], { toDay: third }), { today: third })).toBe(false)
+    })
+
+    it('80 kg is deleted in the health app: it is not there on its day, and the real weight stays', async () => {
+      await goBackTwice()
+      await onDay(second, inHealthApp)
+      await onDay(first, inHealthApp)
+      expect(await kept()).toEqual([{ day: second, kg: 50 }])
+    })
+
+    it('80 kg is still in the health app: it is copied again on its day', async () => {
+      await goBackTwice()
+      await onDay(second, [...inHealthApp, [first, 80]])
+      await onDay(first, [...inHealthApp, [first, 80]])
+      expect(await kept()).toEqual([{ day: first, kg: 80 }])
+      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: first, kg: 80 }), null])
+    })
+
+    it('the person deleted 80 kg in our app before: it stays deleted, also on its day', async () => {
+      await onDay(first, [[first, 80]])
+      await onDay(second, [[second, 50], [first, 80]])
+      await weights.deleteWeight(first, { updatedAt: at, deviceId: 'phone-a' })
+      await onDay(third, [...inHealthApp, [first, 80]])
+      await onDay(first, [...inHealthApp, [first, 80]])
+      expect((await kept()).filter(({ day }) => day === first)).toEqual([])
+      expect((await queued()).filter(({ day }) => day === first).at(-1)).toMatchObject({ weightKg: null, weightDeleted: true })
+    })
+
+    it.each([
+      ['another number', 70],
+      ['the same number', 80],
+    ])('another phone wrote the day furthest ahead last, with %s: its row stays, and that phone checks it', async (_name, kg) => {
+      await onDay(first, [[first, 80]])
+      await onDay(second, [[second, 50]])
+      await fromOtherPhone(first, kg, false, 'new-1')
+      await onDay(third, inHealthApp)
+      expect(await kept()).toEqual([{ day: first, kg }, { day: second, kg: 50 }, { day: third, kg: 49 }])
+      expect(await aheadMark()).toBe(JSON.stringify({ day: second, kg: 50 }))
+    })
+  })
+
   it.each([
     ['deleted in our app', () => weights.deleteWeight(ahead, { updatedAt: at, deviceId: 'phone-a' })],
     ['deleted on another phone', () => fromOtherPhone(ahead, null, true, 'new-1')],
