@@ -1,7 +1,7 @@
 /** Which stored reading scores (scoring spec 6.5 and section 12 cases 20-22; Dr. Fatima's RF-27 ruling, section 3). */
 import { describe, expect, it } from 'vitest'
 import { calculateScore } from './calculateScore'
-import { latestHealthNumbers, latestReadingFor, readingDayFor, type StoredHealthReading } from './latestHealthNumbers'
+import { isLaterReading, latestHealthNumbers, latestReadingFor, readingDayFor, type StoredHealthReading } from './latestHealthNumbers'
 import { baseInput, componentEarned, pillar } from './testing'
 
 const today = '2026-12-06'
@@ -371,5 +371,18 @@ describe('latestHealthNumbers', () => {
     const result = scoreReadings([reading({ id: 'a', marker: 'hba1c' }), reading({ id: 'b', marker: 'blood_pressure' })], true)
     expect(componentEarned(result, 'healthNumbers', 'bloodSugar')).toBeNull()
     expect(componentEarned(result, 'healthNumbers', 'bloodPressure')).toBe(4)
+  })
+})
+
+describe('isLaterReading: the order of two readings, with or without an answer', () => {
+  const typed = { id: 'a', measuredOn: '2026-12-20', savedAt: '2026-12-20T18:00:00.000Z' }
+
+  it('the day first, then the time it was measured (or saved), then the id', () => {
+    expect(isLaterReading({ ...typed, measuredOn: '2026-12-21', savedAt: '2026-12-19T00:00:00.000Z' }, typed)).toBe(true)
+    const imported = { ...typed, id: 'b', savedAt: '2026-12-27T09:00:00.000Z' }
+    expect(isLaterReading({ ...imported, measuredAt: '2026-12-20T17:59:00.000Z' }, typed)).toBe(false)
+    expect(isLaterReading({ ...imported, measuredAt: '2026-12-20T18:01:00.000Z' }, typed)).toBe(true)
+    expect(isLaterReading({ ...typed, id: 'b' }, typed)).toBe(true)
+    expect(isLaterReading(typed, { ...typed, id: 'b' })).toBe(false)
   })
 })

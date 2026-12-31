@@ -418,6 +418,18 @@ describe('createHealthConnectAdapter workouts and weight', () => {
     expect(healthConnect.readRecords.mock.calls[0]?.[0]).toBe('BloodPressure')
   })
 
+  it('blood pressure with pages left unread is a failed read, not a short list', async () => {
+    healthConnect.readRecords.mockResolvedValue({ records: [], pageToken: 'next' })
+    await expect(createHealthConnectAdapter().readBloodPressure(range)).rejects.toThrow('more records than were read')
+
+    // The last page that is read may be the last one there is.
+    const pages = healthConnect.readRecords.mock.calls.length
+    healthConnect.readRecords.mockReset()
+    for (let page = 1; page < pages; page += 1) healthConnect.readRecords.mockResolvedValueOnce({ records: [], pageToken: 'next' })
+    healthConnect.readRecords.mockResolvedValueOnce({ records: [] })
+    expect(await createHealthConnectAdapter().readBloodPressure(range)).toEqual([])
+  })
+
   it('blood pressure from two apps within a minute, one before the deletion and one after: the one after stays', async () => {
     const deletedAt = new Date(2026, 10, 2, 7)
     const at = (seconds: number, dataOrigin: string) => ({
