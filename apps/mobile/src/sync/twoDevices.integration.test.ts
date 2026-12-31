@@ -13,7 +13,7 @@ import {
   readHealthAnswersDiffer,
   storeHealthAnswersDifferSeen,
   type HealthNumberInput,
-  type SetupChoices,
+  type SetupChoiceChanges,
 } from '@tothe100/platform-storage'
 import { maxRejections } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
@@ -22,7 +22,7 @@ import { addDays } from '../checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor } from '../checkInScore'
 import { aiLoggingConsentPurpose, healthConsentPurpose } from '../consts'
 import { openOnboardingRepository } from '../healthConsent'
-import type { OnboardingAnswers } from '../onboardingAnswers'
+import { emptyDrinking, type OnboardingAnswers } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { reviewDayOn } from '../reviewDays'
 import { toPeriodicAnswerInput } from '../weeklyReviewScore'
@@ -74,7 +74,7 @@ const setupStoreOn = ({ db, sync }: Phone) =>
   createOnboardingStore(openOnboardingRepository(db), { now: () => new Date(), newId: randomUUID, region: 'GB', language: () => 'en', deviceId: sync.deviceId, setupAnswers: sync.setupAnswers })
 
 // The person picks another answer on this phone.
-const chooseAnswer = async (phone: Phone, setupChoices: SetupChoices, change: Partial<OnboardingAnswers>) => {
+const chooseAnswer = async (phone: Phone, setupChoices: SetupChoiceChanges, change: Partial<OnboardingAnswers>) => {
   const store = setupStoreOn(phone)
   const { answers } = await store.load()
   await store.save({ answers: { ...answers, ...change }, currentStep: 'save', completed: true }, { setupChoices })
@@ -166,7 +166,8 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       const pushAsOlderApp = async (value: number, measuredOn: string) => {
         const record = { id, number_type: 'blood_pressure', value, value_secondary: 82, unit: 'mmHg', measured_on: measuredOn, in_target_range: 'yes', source: 'manual', saved_at: local(1, 9), deleted: false }
         const { data, error } = await step('push as an older app', phoneB.client.rpc('sync_push', { p_table: 'health_numbers', p_records: [{ op: 'update', record }] }))
-        expect({ error, accepted: (data as { accepted: unknown[] } | null)?.accepted.length }).toEqual({ error: null, accepted: 1 })
+        expect(error).toBeNull()
+        expect(data).toMatchObject({ accepted: [expect.objectContaining({ id })] })
       }
       await pushAsOlderApp(133, '2026-12-07')
       await reaches(phoneA, { value: 133, measuredOn: '2026-12-07', dateSetOn: '2026-12-06' })
@@ -921,6 +922,79 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       expect(await serverSetupAnswers(accountId)).toEqual([
         { ...alcohol, answer: 'noOrRarely' },
         { ...mainFocus, answer: 'stress' },
+      ])
+    }))
+
+  // docs/design/alcohol-questions.md 8, test 7.
+  it('2f: phone A says "No or rarely" while B is offline with three alcohol answers: gone from both phones and the account', () =>
+    withAccount('alcohol-questions', async (address, accountId) => {
+      const phoneA = await openPhone('A', address, { beforeFirstSync: (_, db) => finishSetup(db, { alcohol: 'yes' }) })
+      expect((await syncOk(phoneA)).parked).toEqual([])
+      // B finished setup too, so its answers become rows at once.
+      const phoneB = await openPhone('B', address, { beforeFirstSync: (_, db) => finishSetup(db, {}) })
+      await syncUntil(phoneB, async () => (await phoneB.sync.setupAnswers.load()).alcohol === 'yes' && (await phoneB.sync.setupAnswers.isCopied()))
+      await syncUntil(phoneB, async () => (await phoneB.sync.outbox.size()) === 0)
+
+      // B is offline: its answers wait.
+      await chooseAnswer(phoneB, { alcohol_days: '6', alcohol_usual: '2', alcohol_most: '4to5' }, { drinking: { days: '6', usual: '2', most: '4to5' } })
+      expect(await phoneB.sync.setupAnswers.load()).toEqual({ alcohol: 'yes', alcohol_days: '6', alcohol_usual: '2', alcohol_most: '4to5' })
+      expect(
+        await phoneB.db.getAll("SELECT json_extract(record, '$.question') AS question FROM sync_outbox WHERE table_name = 'setup_answers' ORDER BY sequence"),
+      ).toEqual([{ question: 'alcohol_days' }, { question: 'alcohol_usual' }, { question: 'alcohol_most' }])
+      await chooseAnswer(phoneA, { alcohol: 'noOrRarely' }, { alcohol: 'noOrRarely', drinking: emptyDrinking })
+      await syncOk(phoneA)
+      const first = await syncOk(phoneB)
+      expect(first.parked).toEqual([])
+
+      const isClean = async (phone: Phone) => {
+        const choices = await phone.sync.setupAnswers.load()
+        return choices.alcohol === 'noOrRarely' && Object.keys(choices).length === 1 && (await phone.sync.outbox.size()) === 0
+      }
+      await syncUntil(phoneB, () => isClean(phoneB))
+      await waitForSettleWindow()
+      await syncUntil(phoneA, () => isClean(phoneA))
+      await syncUntil(phoneB, () => isClean(phoneB))
+      // B's three reached the account, and the clean-up deleted them there.
+      expect(await serverSetupAnswers(accountId)).toMatchObject([
+        { question: 'alcohol', answer: 'noOrRarely', deleted: false },
+        { question: 'alcohol_days', answer: null, deleted: true },
+        { question: 'alcohol_most', answer: null, deleted: true },
+        { question: 'alcohol_usual', answer: null, deleted: true },
+      ])
+      for (const phone of [phoneA, phoneB]) expect((await setupStoreOn(phone).load()).answers).toMatchObject({ alcohol: 'noOrRarely', drinking: emptyDrinking })
+    }))
+
+  it('2f: phone A clears an answer that phone B, still in setup, had taken over: it stays gone when B finishes setup', () =>
+    withAccount('alcohol-clear', async (address, accountId) => {
+      const three: OnboardingAnswers['drinking'] = { days: '6', usual: '2', most: '4to5' }
+      const cleared = { ...three, days: null }
+      const phoneA = await openPhone('A', address, { beforeFirstSync: (_, db) => finishSetup(db, { alcohol: 'yes', drinking: three }) })
+      expect((await syncOk(phoneA)).parked).toEqual([])
+      const phoneB = await openPhone('B', address)
+      await syncUntil(phoneB, async () => Object.keys(await phoneB.sync.setupAnswers.load()).length === 4)
+      const storeB = setupStoreOn(phoneB)
+      const inSetup = (await storeB.load()).answers
+      expect(inSetup.drinking).toEqual(three)
+      await storeB.save({ answers: inSetup, currentStep: 'alcohol', completed: false })
+
+      await chooseAnswer(phoneA, { alcohol_days: null }, { drinking: cleared })
+      expect((await syncOk(phoneA)).pushed).toBe(1)
+      await syncUntil(phoneB, async () => (await phoneB.sync.setupAnswers.load()).alcohol_days === undefined)
+      const { answers } = await storeB.load()
+      expect(answers.drinking).toEqual(cleared)
+      await storeB.save({ answers, currentStep: 'save', completed: true })
+      await syncUntil(phoneB, async () => (await phoneB.sync.setupAnswers.isCopied()) && (await phoneB.sync.outbox.size()) === 0)
+
+      await waitForSettleWindow()
+      for (const phone of [phoneA, phoneB]) {
+        await syncOk(phone)
+        expect((await setupStoreOn(phone).load()).answers).toMatchObject({ alcohol: 'yes', drinking: cleared })
+      }
+      expect(await serverSetupAnswers(accountId)).toMatchObject([
+        { question: 'alcohol', answer: 'yes', deleted: false },
+        { question: 'alcohol_days', answer: null, deleted: true },
+        { question: 'alcohol_most', answer: '4to5', deleted: false },
+        { question: 'alcohol_usual', answer: '2', deleted: false },
       ])
     }))
 

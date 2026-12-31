@@ -1,21 +1,31 @@
 import type { AppVariant } from './appIdentity'
 
-/** A rule or text the team may use before the people who must approve it have signed. */
+/** A rule or text the team may use before the people who must approve it have signed, or before a known limit is solved. */
 export type PendingSignOff = {
   /** What waits, with its register or plan ID. */
   what: string
-  /** Who still has to sign. */
+  /** Who still has to sign, or which fix must come first. */
   waitingFor: readonly string[]
 }
 
 /**
- * Everything still waiting for a signature. Only a PR that links the signed record takes an entry, or a name in it, away.
- * Feature plan step 2: 2g (RF-193); 2f adds its entry here.
+ * Everything still waiting for a signature or a fix. Only a PR that links the signed record, or that makes the fix, takes an
+ * entry, or a name in it, away.
+ * Feature plan step 2: 2g (RF-193) and 2f.
  */
 export const pendingSignOffs: readonly PendingSignOff[] = [
   {
     what: 'RF-193: a reading of blood pressure, blood sugar or cholesterol answered "No" or "Not sure" is left out of the score',
     waitingFor: ['physician'],
+  },
+  {
+    what: '2f: our three alcohol questions and what their answers do (docs/compliance/alcohol-questions-2026-12-27.md 6)',
+    waitingFor: ['physician', 'mental-health advisor', 'counsel', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'],
+  },
+  // The signatures for 2f don't solve this one, so it stands on its own (Dr. Fatima, 31 Dec 2026).
+  {
+    what: 'RF-246: alcohol answers from before the latest "No or rarely" can count again when another phone sends them late',
+    waitingFor: ['the fix'],
   },
 ]
 
@@ -28,5 +38,5 @@ export const signOffReleaseProblem = (variant: AppVariant, pending: readonly Pen
   if (variant === 'local' || variant === 'development') return null
   if (pending.length === 0) return null
   const named = pending.map(({ what, waitingFor }) => `${what} (${waitingFor.join(', ')})`).join('; ')
-  return `Not signed yet (pendingSignOffs in apps/mobile/release/signOffGate.ts): ${named}. A ${variant} build needs every signature first.`
+  return `Not signed or fixed yet (pendingSignOffs in apps/mobile/release/signOffGate.ts): ${named}. A ${variant} build needs every signature and fix first.`
 }

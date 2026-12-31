@@ -349,7 +349,7 @@ describe('migration 15 (profile_sync)', () => {
     await runMigrations(old, throughVersion14)
     await old.run("INSERT INTO profile (id, birth_year, wheelchair, updated_at) VALUES ('local-profile', 1960, 1, 't')")
 
-    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 14, applied: ['profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 14, applied: ['profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on', 'setup_answers_alcohol_questions'] })
 
     const row = await old.getFirst<{ id: string; birth_year: number; wheelchair: number }>('SELECT id, birth_year, wheelchair FROM profile')
     expect(row?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)

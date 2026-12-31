@@ -137,17 +137,20 @@ export const ja: TranslationResource = {
       titleYesterday: '昨日のお酒',
       none: 'なし',
       threeOrMore: '3ドリンク以上',
-      // HW: every "1 drink" size is 10 g of pure alcohol (glossary G52); sizes (verify)
-      helper: '1ドリンク＝純アルコール10g（ビール250ml・日本酒80ml・焼酎（25%）50ml）',
+      // HW: every "1 drink" size is 10 g of pure alcohol (glossary G52). Meaning approved by Dr. Fatima, 27 Dec
+      // 2026 (step2-alcohol-strings.md 3). NEEDS NATIVE REVIEW: this text, both lists and `strongerDrinks`.
+      helper: '1ドリンクの目安は、ビール250ml、日本酒80ml、焼酎（25%）50mlのいずれかです。',
       countLabel: 'ドリンク数',
       voiceA11yLabel: 'お酒を声で記録',
       fromLogs: '記録から：約{count, plural, other {#ドリンク}}',
       sizesLink: 'お酒の量の目安を見る',
       oneDrinkTitle: '1ドリンク（純アルコール約10g）',
-      // HW: 10 g each (glossary G52); placeholder text until the drink pictures exist
-      oneDrinkExamples: 'ビール 5% 250ml・日本酒 15% 80ml・焼酎 25% 50ml・ウイスキー 40% 30ml（ハイボール1杯）',
+      // HW: 10 g each (glossary G52). One size per line, "|" between the drink and its amount: the app never shows the "|"
+      // (alcohol-questions.md 5). Each language has its own drinks, so the lists have different lengths.
+      oneDrinkExamples: 'ビール（5%） | 250ml\n日本酒（15%） | 80ml\n焼酎（25%） | 50ml\nウイスキー（40%） | 30ml（シングル）\nワイン（12%） | 100ml',
       containersTitle: 'よくある量',
-      containerCounts: '350ml缶ビール 約1.4・500ml缶ビール 約2・日本酒1合（180ml）約2・チューハイ350ml缶：5%で約1.4、7%で約2、9%で約2.5',
+      containerCounts: '缶ビール（350ml） | 約1.4ドリンク\n缶ビール（500ml） | 約2ドリンク\n日本酒1合（180ml） | 約2ドリンク\n缶チューハイ（5%、350ml） | 約1.4ドリンク\n缶チューハイ（7%、350ml） | 約2ドリンク\n缶チューハイ（9%、350ml） | 約2.5ドリンク\nグラスワイン（150ml） | 約1.4ドリンク',
+      strongerDrinks: 'アルコール度数が高いお酒ほど、ドリンク数は多くなります。カクテルは、1杯で1ドリンクを超えることがあります。',
     },
     food: {
       question: '今日は何を食べましたか？',
@@ -678,6 +681,24 @@ export const ja: TranslationResource = {
       sittingHours: '先週のふだんの日、仕事中を除いて何時間座っていましたか？',
       screenHours: 'テレビや動画は1日に何時間見ましたか？',
       cigarettes: '先週は1日に何本くらい吸いましたか？',
+    },
+  },
+  // Our three alcohol questions (2f, alcohol-questions.md). Meaning approved by Dr. Fatima, 27 Dec 2026.
+  // NEEDS NATIVE REVIEW. Change step2-alcohol-strings.md first.
+  alcoholQuestions: {
+    intro: 'この回答でスコアが変わることはありません。合わないかもしれない提案を表示しないために使います。どの質問もスキップできます。',
+    chooseHigher: '2つの答えで迷ったときは、多いほうを選んでください。',
+    days: { title: 'ふだんの1週間で、お酒を飲む日は何日ありますか？' },
+    usual: { title: 'お酒を飲む日は、だいたいどのくらい飲みますか？' },
+    most: { title: '過去4週間で、1日に飲んだお酒の量は、最大でどのくらいですか？' },
+    answer: {
+      lessThan1: '週に1日未満',
+      none: '飲んでいない',
+      upTo1: '1ドリンク以下',
+      two: '2ドリンク',
+      three: '3ドリンク',
+      fourTo5: '4〜5ドリンク',
+      sixPlus: '6ドリンク以上',
     },
   },
   // Seima's batch 8 rows 10-29 (applied 6 Dec 2026, RF-46). NEEDS NATIVE REVIEW; row 21 (`howSteps`) also needs Dr.

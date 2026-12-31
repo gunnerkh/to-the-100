@@ -41,7 +41,7 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   score_snapshots: 'health',
   // The latest weight from Apple Health or Health Connect (migration 24), exported only while there is a weight.
   health_daily: 'health',
-  // The alcohol answer and the main focus (RF-210, migration 20).
+  // The alcohol answer, the main focus (RF-210, migration 20) and the three alcohol questions (migration 26).
   setup_answers: 'health',
   // The weekly review day (RF-210): kept by the erase, as on the server.
   review_days: 'setting',
@@ -88,6 +88,9 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [reviewDayUnknownKey]: 'setting',
   [setupAnswerUnknownKey('alcohol')]: 'health',
   [setupAnswerUnknownKey('main_focus')]: 'health',
+  [setupAnswerUnknownKey('alcohol_days')]: 'health',
+  [setupAnswerUnknownKey('alcohol_usual')]: 'health',
+  [setupAnswerUnknownKey('alcohol_most')]: 'health',
 }
 
 const healthStateMarks = Object.entries(syncStateMarkClasses)
@@ -173,6 +176,7 @@ const clearOnboardingHealthAnswers = `UPDATE onboarding_state SET answers = json
     '$.focusAction', NULL,
     '$.tobacco', json('{"status":null,"stoppedAgo":null,"products":[],"perDay":null,"wantsQuitPlan":null,"smokeAtHome":null}'),
     '$.alcohol', NULL,
+    '$.drinking', json('{"days":null,"usual":null,"most":null}'),
     '$.baseline', json('{"vegDays":null,"closePeople":null,"strengthDays":null,"bloodPressure":null}'),
     '$.checkIn', json('{"mood":null,"drinksToday":null}'),
     '$.profile.weightKg', NULL,

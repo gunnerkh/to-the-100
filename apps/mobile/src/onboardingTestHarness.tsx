@@ -9,6 +9,9 @@ import { Text } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import OnboardingLayout from './app/onboarding/_layout'
 import AlcoholRoute from './app/onboarding/alcohol'
+import AlcoholDaysRoute from './app/onboarding/alcohol-days'
+import AlcoholMostRoute from './app/onboarding/alcohol-most'
+import AlcoholUsualRoute from './app/onboarding/alcohol-usual'
 import BaselineRoute from './app/onboarding/baseline'
 import CheckInRoute from './app/onboarding/check-in'
 import ConsentRoute from './app/onboarding/consent'
@@ -206,6 +209,9 @@ export const createRouteMap = (
     'onboarding/profile': ProfileRoute,
     'onboarding/tobacco': TobaccoRoute,
     'onboarding/alcohol': AlcoholRoute,
+    'onboarding/alcohol-days': AlcoholDaysRoute,
+    'onboarding/alcohol-usual': AlcoholUsualRoute,
+    'onboarding/alcohol-most': AlcoholMostRoute,
     'onboarding/baseline': BaselineRoute,
     'onboarding/check-in': CheckInRoute,
     'onboarding/score': FirstScoreRoute,

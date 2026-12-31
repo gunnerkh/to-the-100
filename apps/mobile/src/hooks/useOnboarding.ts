@@ -1,7 +1,7 @@
 import type { SendEmailCodeResult, VerifyEmailCodeResult } from '@tothe100/platform-auth'
 import type { HealthAdapter, HealthPermissionStatus } from '@tothe100/platform-health'
 import type { ScoringConfig } from '@tothe100/core-scoring'
-import { isHealthErasedError, type SetupChoices } from '@tothe100/platform-storage'
+import { isHealthErasedError } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
@@ -12,7 +12,7 @@ import type { HealthWeightService } from '../healthWeight'
 import type { LanguageSetting } from '../languageChoice'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
-import { changedSetupChoices, firstStep, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SaveSnapshotOptions, type SyncedProfile } from '../onboardingStore'
+import { choicesNotIn, choicesStillIn, firstStep, withChangedChoices, withGivenChoices, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SaveSnapshotOptions, type SyncedProfile, type SyncedSetupAnswers } from '../onboardingStore'
 import type { ProfileChange, SaveProfile } from '../profileFields'
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
@@ -194,7 +194,7 @@ const readSyncedProfile = async (store: OnboardingStore | null): Promise<SyncedP
   (await store?.loadProfile?.().catch(() => null)) ?? null
 
 // The synced setup answers, or null without them, as for the profile.
-const readSetupChoices = async (store: OnboardingStore | null): Promise<SetupChoices | null> =>
+const readSetupChoices = async (store: OnboardingStore | null): Promise<SyncedSetupAnswers | null> =>
   (await store?.loadSetupChoices?.().catch(() => null)) ?? null
 
 type EraseGuard = { unlessHealthErasedSince?: number }
@@ -222,7 +222,7 @@ export const useOnboardingState = (
   const eraseCountRef = useRef<number | undefined>(undefined)
   // Changes in `snapshotRef` that are not stored yet, oldest first.
   const unsavedChanges = useRef<SnapshotChange[]>([])
-  // The alcohol answer, main focus and review day the person gave and that no save has stored yet (RF-210): a failed save
+  // The setup answers and review day the person gave or removed and that no save has stored yet (RF-210): a failed save
   // keeps them for the next one.
   const unsavedChoices = useRef<GivenChoices>({})
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
@@ -301,10 +301,15 @@ export const useOnboardingState = (
   const readAfterErase = useCallback(async (store: OnboardingStore): Promise<OnboardingSnapshot> => {
     const { answers, currentStep, completed, healthEraseCount } = await store.load()
     const stored = { answers, currentStep, completed }
-    snapshotRef.current = unsavedChanges.current
-      .filter(({ guard }) => guard === undefined || guard.unlessHealthErasedSince === healthEraseCount)
-      .reduce((current, { change }) => change(current), stored)
-    unsavedChoices.current = changedSetupChoices(answers, snapshotRef.current.answers)
+    snapshotRef.current = stored
+    unsavedChoices.current = {}
+    for (const { change, guard } of unsavedChanges.current) {
+      if (guard !== undefined && guard.unlessHealthErasedSince !== healthEraseCount) continue
+      const before = snapshotRef.current
+      snapshotRef.current = change(before)
+      // Change by change: "No or rarely" and then "Yes" still removes the three alcohol answers.
+      unsavedChoices.current = withChangedChoices(unsavedChoices.current, before.answers, snapshotRef.current.answers, before.completed)
+    }
     eraseCountRef.current = healthEraseCount
     setSnapshot(snapshotRef.current)
     setAnswersHealthEraseCount(healthEraseCount)
@@ -312,21 +317,11 @@ export const useOnboardingState = (
   }, [])
 
   // Only an answer that is still the one in memory goes: one emptied since (declined, skipped) isn't the person's any more.
+  // A removed one goes with the first save that is without it, also when the person answered again since.
   const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, guard?: EraseGuard & Pick<SaveSnapshotOptions, 'deletedSetupWeightKg'>): Promise<void> => {
-    const { alcohol, mainFocus } = toSave.answers
-    const { reviewDay } = toSave.answers.rhythm
-    const waiting = unsavedChoices.current
-    const setupChoices: GivenChoices = {
-      ...(waiting.alcohol !== undefined && waiting.alcohol === alcohol ? { alcohol } : {}),
-      ...(waiting.main_focus !== undefined && waiting.main_focus === mainFocus ? { main_focus: mainFocus } : {}),
-      ...(waiting.reviewDay !== undefined && waiting.reviewDay === reviewDay ? { reviewDay } : {}),
-    }
+    const setupChoices = choicesStillIn(unsavedChoices.current, toSave.answers)
     await store.save(toSave, Object.keys(setupChoices).length > 0 ? { ...guard, setupChoices } : guard)
-    unsavedChoices.current = {
-      ...(unsavedChoices.current.alcohol === setupChoices.alcohol ? {} : { alcohol: unsavedChoices.current.alcohol }),
-      ...(unsavedChoices.current.main_focus === setupChoices.main_focus ? {} : { main_focus: unsavedChoices.current.main_focus }),
-      ...(unsavedChoices.current.reviewDay === setupChoices.reviewDay ? {} : { reviewDay: unsavedChoices.current.reviewDay }),
-    }
+    unsavedChoices.current = choicesNotIn(unsavedChoices.current, setupChoices)
   }, [])
 
   const commitStrict = useCallback(
@@ -334,7 +329,7 @@ export const useOnboardingState = (
       const unsaved: SnapshotChange = { change, guard }
       const next = change(snapshotRef.current)
       const savedFrom = guard ?? { unlessHealthErasedSince: eraseCountRef.current }
-      unsavedChoices.current = { ...unsavedChoices.current, ...changedSetupChoices(snapshotRef.current.answers, next.answers) }
+      unsavedChoices.current = withChangedChoices(unsavedChoices.current, snapshotRef.current.answers, next.answers, snapshotRef.current.completed)
       snapshotRef.current = next
       unsavedChanges.current = [...unsavedChanges.current, unsaved]
       setSnapshot(next)
@@ -462,9 +457,11 @@ export const useOnboardingState = (
       const guard = { unlessHealthErasedSince: eraseCountRef.current }
       await store.saveProfile(snapshotRef.current.answers, guard)
       const [synced, choices] = [await readSyncedProfile(store), await readSetupChoices(store)]
+      // From a save that failed: newer than the account's.
+      const waiting = choicesStillIn(unsavedChoices.current, snapshotRef.current.answers)
       const asFinished = (current: OnboardingSnapshot) => ({
         ...current,
-        answers: withSetupChoices(withSyncedProfile(current.answers, synced, true), choices, true),
+        answers: withSetupChoices(withSyncedProfile(current.answers, synced, true), withGivenChoices(choices, waiting), true),
         completed: true,
       })
       await saveWithChoices(store, asFinished(snapshotRef.current), guard)
@@ -503,6 +500,9 @@ export const useOnboardingState = (
     const current = snapshotRef.current
     if (JSON.stringify(stored) === JSON.stringify(current.answers)) return
     snapshotRef.current = { ...current, answers: stored }
+    // No save is running here, so what waits is from a failed one. An answer that is gone from the screen with it doesn't come
+    // back later, and a removed one isn't deleted after all when Skip leaves its question empty.
+    unsavedChoices.current = choicesStillIn(unsavedChoices.current, stored)
     setSnapshot(snapshotRef.current)
   }, [dropPendingAnswers])
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, hasMissedChange, load: loadExternal, apply: applyExternal })

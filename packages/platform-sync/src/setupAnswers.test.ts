@@ -11,10 +11,10 @@ const metadata = { id: 'r-1', updatedAt: '2026-12-26T19:00:00.000Z', deleted: fa
 const wireMetadata = { id: 'r-1', updated_at: '2026-12-26T19:00:00.000Z', deleted: false, device_id: 'device-1' }
 const recordOf = (fields: Record<string, unknown>): SyncRecord => ({ ...metadata, ...fields }) as SyncRecord
 
-const migration = readFileSync(
-  fileURLToPath(new URL('../../../apps/backend/supabase/migrations/20270106100000_setup_answers_and_review_days.sql', import.meta.url)),
-  'utf8',
-)
+const readMigration = (name: string) => readFileSync(fileURLToPath(new URL(`../../../apps/backend/supabase/migrations/${name}.sql`, import.meta.url)), 'utf8')
+const migration = readMigration('20270106100000_setup_answers_and_review_days')
+// Replaces the check of the first one.
+const choicesMigration = readMigration('20270117100000_alcohol_questions')
 const sqlList = (values: readonly string[]) => `(${values.map((value) => `'${value}'`).join(', ')})`
 
 describe('setup_answers wire record (RF-210)', () => {
@@ -24,9 +24,8 @@ describe('setup_answers wire record (RF-210)', () => {
   })
 
   it('accepts the same questions and answers as the server', () => {
-    for (const [question, answers] of Object.entries(setupAnswerChoices)) {
-      expect(migration).toContain(`when '${question}' then answer in ${sqlList(answers)}`)
-    }
+    const lines = Object.entries(setupAnswerChoices).map(([question, answers]) => `when '${question}' then answer in ${sqlList(answers)}`)
+    expect(choicesMigration.match(/when '.*' then answer in \(.*\)/g)).toEqual(lines)
   })
 
   it('maps to the server columns and back', () => {
@@ -43,6 +42,8 @@ describe('setup_answers wire record (RF-210)', () => {
     ['an answer of the other question', { question: 'alcohol', answer: 'sleep' }],
     ['free text', { question: 'main_focus', answer: 'my back hurts' }],
     ['no answer', { question: 'alcohol', answer: null }],
+    ['the "none" of another alcohol question', { question: 'alcohol_usual', answer: 'none' }],
+    ['a number that is not text', { question: 'alcohol_days', answer: 3 }],
   ])('drops a live row with %s', (_case, fields) => {
     expect(toSetupAnswerSyncRecord(recordOf(fields))).toBeNull()
   })

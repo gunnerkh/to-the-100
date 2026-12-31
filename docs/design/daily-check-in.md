@@ -96,6 +96,8 @@ English is final for build. Azerbaijani and Japanese come from the glossary wher
 | Microphone in the card | (icon) screen reader "Say your drinks" | `checkIn.drinks.voiceA11yLabel` |
 | Note when drinks were logged by photo or voice today | From your logs: about 2.6 drinks | `checkIn.drinks.fromLogs` |
 
+**Changed with step 2 (2f, 27 Dec 2026):** the helper line and the sizes below have [new words and one size per line](alcohol-questions.md#5-drink-sizes).
+
 **Every picture labelled "1 drink" must contain 10 g of pure alcohol** ([scoring spec 6.8](../scoring/scoring-spec.md), glossary G52). Larger common containers are shown with their drink count so users don't under-count. All sizes **(verify)**:
 
 | Language | Helper line | "1 drink" pictures (about 10 g) | Common containers shown with their count |

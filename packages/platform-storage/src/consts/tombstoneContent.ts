@@ -535,6 +535,40 @@ export const setupAnswersStatements = (): string[] => [
   ...tombstoneContentStatements(setupAnswersContent),
 ]
 
+// Migration 26 (2f): setup_answers takes the three alcohol questions, with the server's lists (20270117100000). SQLite can't
+// change a CHECK, so the table is rebuilt as in migration 17, with its own index and triggers only: those of review_days
+// are still there. An older app left out rows of the three questions, so the setup answers are downloaded again once.
+// `fullPull.setup_answers` marks that download as a complete one, so it also removes what the server no longer has.
+export const alcoholQuestionsStatements = (): string[] => [
+  `CREATE TABLE setup_answers_rebuild (
+     id TEXT PRIMARY KEY NOT NULL,
+     question TEXT NOT NULL CHECK (question IN ('alcohol', 'main_focus', 'alcohol_days', 'alcohol_usual', 'alcohol_most')),
+     answer TEXT,
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR answer IS NOT NULL),
+     CHECK (CASE question
+       WHEN 'alcohol' THEN answer IN ('noOrRarely', 'yes')
+       WHEN 'main_focus' THEN answer IN ('energy', 'sleep', 'stress', 'fitness', 'eating', 'quitSmoking', 'drinkLess', 'notSure')
+       WHEN 'alcohol_days' THEN answer IN ('lessThan1', '1', '2', '3', '4', '5', '6', '7', 'notSure')
+       WHEN 'alcohol_usual' THEN answer IN ('upTo1', '2', '3', '4to5', '6plus', 'notSure')
+       WHEN 'alcohol_most' THEN answer IN ('none', 'upTo1', '2', '3', '4to5', '6plus', 'notSure')
+     END)
+   ) STRICT`,
+  `INSERT INTO setup_answers_rebuild (id, question, answer, updated_at, deleted, device_id)
+   SELECT id, question, answer, updated_at, deleted, device_id FROM setup_answers`,
+  'DROP TABLE setup_answers',
+  'ALTER TABLE setup_answers_rebuild RENAME TO setup_answers',
+  'CREATE UNIQUE INDEX setup_answers_question_live ON setup_answers (question) WHERE deleted = 0',
+  ...tombstoneContentStatements({ setup_answers: setupAnswersContent.setup_answers ?? {} }),
+  // The mark first: it is only for a phone that has a position.
+  `INSERT INTO sync_state (key, value)
+   SELECT 'fullPull.setup_answers', '[]' FROM sync_state WHERE key = 'cursor.setup_answers'
+   ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+  "DELETE FROM sync_state WHERE key = 'cursor.setup_answers'",
+]
+
 // Migration 21 (RF-210 part S): how the sleep times of a check-in stand against the account's (checkInRepository.ts,
 // `sleepSync`). Times confirmed before this are marked 2: the account may not have them. Clearing the download position
 // brings every check-in again once, now with the account's times.

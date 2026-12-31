@@ -6,6 +6,7 @@ import { SelectionMark, selectionFrame } from './SelectionMark'
 
 // Setup's answers are a little taller than the ones in the check-in and the review (looks-2026-12-25, notes.md 28).
 export const AnswerHeightContext = createContext<number>(minTapTarget)
+export const setupAnswerHeight = 52
 
 export type AnswerButtonProps = {
   label: string
@@ -17,8 +18,10 @@ export type AnswerButtonProps = {
   // The label's language, when it isn't the app's: VoiceOver then uses that voice (iPhone only).
   accessibilityLanguage?: string
   // Chips sit side by side and wrap; answer buttons fill the width. `compact`: a chip with less room at the sides, for a
-  // row that must fit on one line.
-  layout?: 'fill' | 'chip' | 'compact'
+  // row that must fit on one line. `cell`: one place of an `AnswerGrid`, as high as the others in its row.
+  layout?: 'fill' | 'chip' | 'compact' | 'cell'
+  // False for a button that is only measured, so a keyboard on Android can't reach it.
+  isFocusable?: boolean
   testID?: string
   // Lets a screen move screen-reader focus back to this answer.
   ref?: Ref<ViewInstance>
@@ -35,6 +38,7 @@ export const AnswerButton = ({
   accessibilityLabel,
   accessibilityLanguage,
   layout = 'fill',
+  isFocusable = true,
   testID,
   ref,
 }: AnswerButtonProps) => {
@@ -50,11 +54,13 @@ export const AnswerButton = ({
       accessibilityState={kind === 'radio' ? { selected: isSelected } : { selected: isSelected, checked: isSelected }}
       testID={testID}
       onPress={onPress}
+      focusable={isFocusable}
       style={({ pressed }) => [
         styles.button,
-        layout === 'fill' ? styles.fill : styles.chip,
-        selectionFrame(isSelected, layout === 'compact' ? compactFramePadding : framePadding),
+        layout === 'fill' || layout === 'cell' ? styles.fill : styles.chip,
+        selectionFrame(isSelected, framePaddings[layout]),
         layout === 'compact' && styles.compact,
+        layout === 'cell' && styles.cell,
         {
           minHeight,
           borderColor: isSelected ? themeColors.accent : themeColors.border,
@@ -63,7 +69,7 @@ export const AnswerButton = ({
         },
       ]}
     >
-      <SelectionMark kind={kind} isSelected={isSelected} testID={testID} />
+      <SelectionMark kind={kind} isSelected={isSelected} size={layout === 'cell' ? cellMarkSize : undefined} testID={testID} />
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
         {label}
       </Text>
@@ -72,7 +78,13 @@ export const AnswerButton = ({
 }
 
 const framePadding = { horizontal: spacing.card, vertical: spacing.item }
-const compactFramePadding = { horizontal: spacing.item, vertical: spacing.item }
+const framePaddings = {
+  fill: framePadding,
+  chip: framePadding,
+  compact: { horizontal: spacing.item, vertical: spacing.item },
+  cell: { horizontal: spacing.cardGap, vertical: spacing.item / 2 },
+} as const
+const cellMarkSize = 20
 
 const styles = StyleSheet.create({
   button: {
@@ -91,6 +103,9 @@ const styles = StyleSheet.create({
   compact: {
     justifyContent: 'center',
     gap: spacing.item / 2,
+  },
+  cell: {
+    flexGrow: 1,
   },
   label: {
     flexShrink: 1,

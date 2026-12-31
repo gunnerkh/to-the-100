@@ -3,8 +3,8 @@ import { useCallback, useMemo } from 'react'
 import { areasToAdd, suggestedItem, withItemPutOff, type AreaItem, type AreaItemId, type AreasToAddGroups } from '../areasToAdd'
 import type { MeasureKind } from '../consts'
 import { checkMeasure, lastWeightFor } from '../measureCheck'
-import type { AlcoholAnswer, TobaccoAnswers } from '../onboardingAnswers'
-import { canCalculateScore } from '../onboardingFlow'
+import type { AlcoholAnswer, DrinkingAnswer, DrinkingQuestion, TobaccoAnswers } from '../onboardingAnswers'
+import { canCalculateScore, setAlcohol, setDrinking } from '../onboardingFlow'
 import { purposeAnswer } from '../weeklyReview'
 import { useAreaAnswers, type StoredAreaAnswers } from './useAreaAnswers'
 import { useCheckIn } from './useCheckIn'
@@ -31,6 +31,8 @@ export type SaveAreaAnswer = {
   groups: (isInGroup: boolean) => Promise<boolean>
   purpose: (statements: readonly [number, number]) => Promise<boolean>
   alcohol: (answer: AlcoholAnswer) => Promise<boolean>
+  // One of our three alcohol questions; null clears it.
+  drinking: (question: DrinkingQuestion, answer: DrinkingAnswer | null) => Promise<boolean>
   tobacco: (tobacco: TobaccoAnswers) => Promise<boolean>
   // In kg or cm.
   measure: (kind: MeasureKind, typed: number, options?: SaveMeasureOptions) => Promise<SaveMeasureResult>
@@ -96,7 +98,8 @@ export const useAreasToAdd = (): AreasToAdd => {
       closePeople: (answer) => savePeriodic({ answerType: 'close_people', answeredOn: todayNow(), value: closePeopleValueFor(answer), itemAnswers: null }),
       groups: (isInGroup) => savePeriodic({ answerType: 'groups', answeredOn: todayNow(), value: isInGroup ? 1 : 0, itemAnswers: null }),
       purpose: (statements) => savePeriodic(purposeAnswer(statements, todayNow())),
-      alcohol: (alcohol) => saveAnswer((current) => ({ ...current, alcohol })),
+      alcohol: (alcohol) => saveAnswer((current) => setAlcohol(current, alcohol)),
+      drinking: (question, answer) => saveAnswer((current) => setDrinking(current, question, answer)),
       tobacco: saveFirstAnswer,
       measure: saveMeasure,
     }),
