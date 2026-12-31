@@ -300,6 +300,20 @@ describe('the Alcohol page', () => {
     },
   )
 
+  it.each([['and the other phone\'s review comes in', true], ['and nothing else happens', false]])(
+    'the page is closed while the tap is still checked, %s: nothing is saved',
+    async (_name, isReviewed) => {
+      const { Providers, drinkDays, reviewFromOtherPhone, saved } = await open(area, 'known', { now: new Date(2026, 10, 29, 15, 0), lastDay: '2026-11-29' })
+      await expectIdea(freeDay)
+      const release = drinkDays.hold()
+      await fireEvent.press(makeFocus())
+      await screen.rerender(<Providers>{null}</Providers>)
+      if (isReviewed) await reviewFromOtherPhone()
+      await release()
+      expect(await saved()).toEqual([])
+    },
+  )
+
   it('one phone: saved at once, also when the account can\'t be reached', async () => {
     const { saved } = await open(area, 'onePhone')
     await expectIdea(freeDay)
