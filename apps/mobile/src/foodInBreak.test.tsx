@@ -287,6 +287,38 @@ describe('after the last day', () => {
       expect(await screen.findByText('Building · 0 of 3 days')).toBeOnTheScreen()
     })
 
+    // Food only on the first loaded day: from the next day on it lies before the loaded days (CodeRabbit on #615).
+    it('a lookup from before a new day never replaces the new day\'s', async () => {
+      const { prepare } = setUpPull()
+      const firstDay = checkInHistoryFor(today)[0]!
+      const clock = { now: new Date(2026, 11, 3, 22, 0) }
+      let isHeld = false
+      let release = () => undefined as void
+      let pulled: (() => void) | undefined
+      await renderFood([checkInRecord(firstDay, food)], { services: { region: 'GB', now: () => clock.now } }, (memory) => {
+        prepare(memory)
+        memory.onExternalChange = (listener) => {
+          pulled = listener
+          return () => undefined
+        }
+        const { hasFoodBefore } = memory
+        memory.hasFoodBefore = async (day) => {
+          const result = await hasFoodBefore!(day)
+          if (isHeld && day === firstDay) await new Promise<void>((resolve) => (release = resolve))
+          return result
+        }
+      })
+      isHeld = true
+      await act(async () => pulled?.())
+      clock.now = new Date(2026, 11, 4, 4, 0, 1)
+      await act(async () => appStateListeners.forEach((listener) => listener('active')))
+      expect(await screen.findByText('Building · 0 of 3 days')).toBeOnTheScreen()
+
+      await act(async () => release())
+      expect(screen.getByText('Building · 0 of 3 days')).toBeOnTheScreen()
+      expect(screen.queryByTestId('area.detail.state.notAdded')).toBeNull()
+    })
+
     it('during the quiet reload of a new day', async () => {
       const { prepare, pull } = setUpPull()
       const { gate, healthAdapter } = healthRead()

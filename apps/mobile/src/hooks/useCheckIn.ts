@@ -298,6 +298,8 @@ export const useCheckInState = (
   const [firstCheckInDay, setFirstCheckInDay] = useState<string | null>(null)
   const setupDay = setupDayFor(completedAt, firstCheckInDay)
   const [hasFoodBefore, setHasFoodBefore] = useState(false)
+  // The newest lookup of `hasFoodBefore`, and the first loaded day it is for. An older one that ends later is dropped.
+  const foodLookup = useRef<{ before: string | undefined }>({ before: undefined })
   // Sync changed the check-ins during a load, before `useExternalReload` listened.
   const hasMissedChange = useRef(false)
   // This phone's first full download (RF-113 2). What it brings is what the account already had, so it marks no past day
@@ -437,6 +439,7 @@ export const useCheckInState = (
         loadedDay.current = today
         setLoadedAt(now)
         setFirstCheckInDay(firstDay)
+        foodLookup.current = { before: keys[0] }
         setHasFoodBefore(isFoodLoggedBefore)
         setLoadCount((count) => count + 1)
         // The count from before the days were read.
@@ -510,14 +513,18 @@ export const useCheckInState = (
       answerTick.current += 1
       setStored(loaded)
       // A first download brings the days before the loaded ones too.
-      const firstLoadedDay = dateKeys[0]
-      if (firstLoadedDay === undefined) return
+      const { before } = foodLookup.current
+      if (before === undefined) return
+      const lookup = { before }
+      foodLookup.current = lookup
       void storeRef.current
-        ?.hasFoodBefore?.(firstLoadedDay)
-        .then(setHasFoodBefore)
+        ?.hasFoodBefore?.(before)
+        .then((isLoggedBefore) => {
+          if (foodLookup.current === lookup) setHasFoodBefore(isLoggedBefore)
+        })
         .catch((error: unknown) => logStorageFailure('checkIn', error))
     },
-    [dateKeys, setStored, storeRef],
+    [setStored, storeRef],
   )
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites, hasMissedChange, load: readStored, apply: applyPulled })
 
