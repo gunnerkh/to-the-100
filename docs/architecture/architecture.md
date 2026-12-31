@@ -223,7 +223,7 @@ Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 1
 | `sync_outbox` | Changes waiting to push: table, record, sequence, rejections, parked (5.3.2) |
 | `sync_state` | Key and value: pull cursors, full-pull marks, the bound account (5.3.3) |
 
-Raw Health samples are not copied into the database; the app stores only daily totals it needs.
+Raw Health samples are not copied into the database; the app stores only daily totals it needs. One exception: blood pressure readings from the health app are stored one by one, with their time and, on the phone that read them, their numbers (5.3.7).
 
 ### 5.2 What syncs to the server
 
@@ -854,9 +854,9 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 **Decision: keep the server's existing `health_numbers` table and fit it to the ruling; add one small table, `health_number_settings`.** `health_numbers` has existed since the first migration with RLS, sync, tombstones, export and both deletes, and no phone ever wrote it, so it holds no rows. Renaming it to "readings" would touch every registry function and guard test for no gain. Trade-off: the table keeps the older name; the code and docs call a row "a reading".
 
 **`health_numbers`** (server migration `20261217100000_health_numbers_entry.sql`, phone migration `create_health_numbers`):
-- Columns: `number_type` (`blood_pressure`, `hba1c`, `fasting_glucose`, `ldl_cholesterol`, `non_hdl_cholesterol`), `value`, `value_secondary` (diastolic, blood pressure only), `unit`, `measured_on`, `in_target_range` (`yes`, `no`, `not_sure`), `source` (`manual` or `lab_photo`), `saved_at`, plus the sync columns. **No photo, file, extraction or confidence column** (decision 67, ruling 6).
+- Columns: `number_type` (`blood_pressure`, `hba1c`, `fasting_glucose`, `ldl_cholesterol`, `non_hdl_cholesterol`), `value`, `value_secondary` (diastolic, blood pressure only), `unit`, `measured_on`, `in_target_range` (`yes`, `no`, `not_sure`), `source` (`manual` or `lab_photo`; `health` for blood pressure from the health app, below), `saved_at`, plus the sync columns. **No photo, file, extraction or confidence column** (decision 67, ruling 6).
 - **Stored as entered, in the person's unit.** Never converted on save; display as entered (ruling 1). Keyboard dictation is `manual`.
-- Server and phone refuse the structural mistakes: a unit that doesn't belong to the type, a diastolic not below the systolic, a future date (server: `measured_on <= current_date + 1`, for phones ahead of UTC), a live reading without the target answer (ruling 5: asked with every reading).
+- Server and phone refuse the structural mistakes: a unit that doesn't belong to the type, a diastolic not below the systolic, a future date (server: `measured_on <= current_date + 1`, for phones ahead of UTC), a live reading without the target answer (ruling 5: asked with every reading; one from the health app may wait for it).
 - `saved_at`: the phone's save time, for the export's "date saved" (ruling 6). `updated_at` can't serve, it moves on every edit. Required on a live reading, null only on a tombstone (RF-72: server `20261231100000_health_numbers_saved_at_live.sql`, phone migration `health_numbers_saved_at_live`; a pushed live reading without it is rejected as `invalid`, and the pull check drops one).
 - `date_set_on` (RF-238, 28 Dec 2026; server `20270115100000_health_numbers_date_set_on.sql`, phone migration `health_numbers_date_set_on`): the check-in day in which the reading got its `measured_on`, so `readingDayFor` no longer depends on the phone's time zone of now or on a later upload or edit.
   - **The phone sets it**, in `healthNumbersRepository`: at the save, and when an edit really changes `measured_on`. Every other edit and sync keep it.
