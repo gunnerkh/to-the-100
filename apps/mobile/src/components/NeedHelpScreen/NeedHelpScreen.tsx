@@ -20,12 +20,13 @@ import {
   type ClockReading,
   type HelpContent,
 } from '../../needHelp'
+import type { NeedHelpServices } from '../../needHelpServiceTypes'
 import { AppText, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { BackButton } from '../TopBar'
 import { CopyNumberButton } from './CopyNumberButton'
 import { CrisisLineCard } from './CrisisLineCard'
 import { PhoneNumber } from './PhoneNumber'
-import type { AutoHelpKind, NeedHelpPresentation, NeedHelpServices } from './types'
+import type { AutoHelpKind, NeedHelpPresentation } from './types'
 
 export type NeedHelpScreenProps = {
   services: NeedHelpServices

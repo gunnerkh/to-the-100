@@ -1,6 +1,6 @@
 import { useNavigation, useRouter } from 'expo-router'
+import type { AreaLink } from '../areaLink'
 import { hrefForAreaLink } from '../areaRoutes'
-import type { AreaLink } from '../components'
 
 const scoreInfoRoute = 'how-score-works'
 

@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router'
-import type { AreaLink } from './components'
+import type { AreaLink } from './areaLink'
 import { connectStepHref } from './connectStepReturn'
 
 // Where each area detail link goes (pillar-detail 2).
