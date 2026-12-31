@@ -57,6 +57,7 @@ export { scoreChangesKey } from './consts/scoreChangesKey'
 export {
   addScoreChange,
   clearScoreChanges,
+  isChangeOnDay,
   isDeletionOnDay,
   keepStoredScoreChanges,
   readScoreChanges,

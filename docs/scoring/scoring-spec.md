@@ -362,7 +362,7 @@ When a past day is scored again, these areas stay as its row has them. All other
 
 - Someone who deletes something doesn't want it used. A deletion wins over every reason in the table above, also when both happen together.
 - **A deleted weight or waist:** Body is worked out again without it, on each of the last 7 days that has a row and could count it. This includes a weight deleted in the health app, and one deleted on another phone.
-- **Sleep times the person cleared in the check-in:** Sleep doesn't stay from the row when one of the 7 nights that day counts was cleared, also without any sleep from Health. It is worked out again from the nights that are left. The same holds for keeping today's row.
+- **Sleep times the person cleared in the check-in:** Sleep doesn't stay from the row when one of the 7 nights that day counts was cleared, also without any sleep from Health. It is worked out again from the nights that are left, on each of those days that has a row, also when they were cleared on another phone or the whole check-in was deleted. The same holds for keeping today's row.
 - **A deleted reading (Readings step):** Health numbers is worked out with the readings that are left, from the day the deleted reading was saved to yesterday. The area can go, or an older "Yes" can count in its place. This includes imported readings and readings deleted on another phone.
 - **If the day then has fewer than 6 areas,** its row is removed.
 - To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).

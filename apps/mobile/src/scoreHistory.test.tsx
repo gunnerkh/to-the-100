@@ -551,6 +551,107 @@ describe('sleep times the person cleared', () => {
     await start()
     expect((await rowOf(yesterday)).pillarFractions.sleep).toBe(sleep)
   })
+
+  describe('older days, the other phone, and after the app closed', () => {
+    const older = addDays(today, -3)
+    const cleared = { ...noTimes, sleepCleared: true }
+    // Without the alcohol answer and any drinks Sleep is the sixth area, so a day without it has no score.
+    const setUpSixWithSleep = async () => {
+      await setUp({ answers: { ...six, alcohol: null }, seed: saveNight(fourNightsTo(older), night) })
+      await db.run('UPDATE checkins SET drinks = NULL')
+    }
+
+    it('a night 3 days ago: every day since loses Sleep and nothing else, and the list is empty again', async () => {
+      await setUp({ seed: saveNight([addDays(older, -3), addDays(older, -2), addDays(older, -1), older, addDays(older, 1)], night) })
+      for (const day of [addDays(older, -1), older, addDays(older, 1), yesterday]) await start({ day })
+      const before = await rowOf(older)
+      const dayBefore = await rowOf(addDays(older, -1))
+      expect(before.pillarFractions.sleep).toEqual(expect.any(Number))
+      for (const day of [older, addDays(older, 1)]) await pullNight(day, cleared)
+      expect(await list()).toEqual([`sleepCleared ${older}`, `sleepCleared ${addDays(older, 1)}`])
+      await start()
+      const { sleep: _cleared, ...others } = before.pillarFractions
+      expect((await rowOf(older)).pillarFractions).toEqual(others)
+      expect(await areasOf(addDays(older, 1))).not.toContain('sleep')
+      expect(await rowOf(addDays(older, -1))).toEqual(dayBefore)
+      expect(await list()).toEqual([])
+    })
+
+    it('pulled after that day was scored, app opened a day later: the day is scored again', async () => {
+      const dayBefore = addDays(yesterday, -1)
+      await setUp({ seed: saveNight(fourNightsTo(dayBefore), night) })
+      await start({ day: dayBefore })
+      await start({ day: yesterday })
+      expect(await areasOf(dayBefore)).toContain('sleep')
+      await pullNight(dayBefore, cleared)
+      await start()
+      expect(await areasOf(dayBefore)).not.toContain('sleep')
+    })
+
+    it('pulled while the app is open: older days, yesterday and today follow at once', async () => {
+      await setUp({ seed: saveNight(fourNightsTo(older), night) })
+      await start({ day: older })
+      await start({ day: yesterday })
+      const app = await start()
+      for (const day of [older, yesterday, today]) expect(await areasOf(day)).toContain('sleep')
+      await pullNight(older, cleared)
+      // A score worked out before the check-ins are read again doesn't take it off the list.
+      await act(async () => latest!.answer(today, { mood: 5 }))
+      await settle()
+      expect(await list()).toEqual([`sleepCleared ${older}`])
+      await act(async () => app.checkInChanges.notify())
+      await settle()
+      for (const day of [older, yesterday, today]) expect(await areasOf(day)).not.toContain('sleep')
+      expect(await list()).toEqual([])
+    })
+
+    it("another phone's rows below 6 areas go, an older one stays", async () => {
+      await setUpSixWithSleep()
+      const eighth = addDays(older, -1)
+      for (const day of [eighth, older, yesterday, today]) await rowFromPhoneB(day)
+      await start()
+      expect(await daysWithRow()).toEqual([eighth, older, yesterday, today])
+      await pullNight(older, cleared)
+      await start()
+      expect(await daysWithRow()).toEqual([eighth])
+      expect(await list()).toEqual([])
+    })
+
+    it('the whole check-in deleted on the other phone, with Health turned off: Sleep goes', async () => {
+      const dayBefore = addDays(yesterday, -1)
+      await disconnectAfterYesterday(saveNight([dayBefore], night))
+      expect(await areasOf(yesterday)).toContain('sleep')
+      await pullNight(dayBefore, { ...noTimes, deleted: true })
+      await start()
+      expect(await areasOf(yesterday)).not.toContain('sleep')
+    })
+
+    it('cleared and then confirmed with other times: Sleep comes from the new ones', async () => {
+      await setUp({ seed: saveNight(fourNightsTo(older), night) })
+      await start({ day: older })
+      const before = (await rowOf(older)).pillarFractions
+      await pullNight(older, cleared)
+      await pullNight(older, { ...night(older), sleepEnd: new Date(`${older}T00:30:00`).toISOString() })
+      await start()
+      const { sleep, ...others } = (await rowOf(older)).pillarFractions
+      expect(sleep).toEqual(expect.any(Number))
+      expect(sleep).not.toBe(before.sleep)
+      expect({ ...others, sleep: before.sleep }).toEqual(before)
+      expect(await list()).toEqual([])
+    })
+
+    it("cleared and then confirmed again: no proof against another phone's row", async () => {
+      await setUp({ answers: withoutHeight, seed: saveNight(fourNightsTo(older), night) })
+      await db.run('UPDATE checkins SET drinks = NULL')
+      await changeAnswers({ alcohol: null })
+      for (const day of [older, today]) await rowFromPhoneB(day)
+      await pullNight(older, cleared)
+      await pullNight(older, night(older))
+      await start()
+      expect(await daysWithRow()).toEqual([older, today])
+      expect(await list()).toEqual([])
+    })
+  })
 })
 
 describe('the list of changes to follow', () => {
@@ -737,7 +838,21 @@ describe('the list of changes to follow', () => {
       expect(await daysWithRow()).toEqual([old, own, addDays(today, -2), yesterday, today])
       // Every start scores yesterday again; the unreadable list alone may not take its row.
       expect((await rowOf(yesterday)).score).toEqual(expect.any(Number))
-      expect((await list()).filter((entry) => entry.startsWith('weight') || entry.startsWith('waist'))).toEqual([])
+      expect((await list()).filter((entry) => !entry.startsWith('reading'))).toEqual([])
+    })
+
+    it("a night may have been cleared: with Health turned off, only this phone's own rows lose Sleep", async () => {
+      await setUp({ answers: withHealth })
+      const own = addDays(today, -3)
+      const other = addDays(today, -2)
+      await start({ day: own })
+      await rowFromPhoneB(other)
+      const before = await rowOf(other)
+      await changeAnswers({ healthConnection: null })
+      await breakList()
+      await start()
+      expect(await areasOf(own)).not.toContain('sleep')
+      expect(await rowOf(other)).toEqual(before)
     })
   })
 })

@@ -108,7 +108,7 @@ describe('clearing', () => {
 })
 
 describe('a value that cannot be read', () => {
-  const everything = ['readingArrived', 'readingDeleted', 'weightDeleted', 'waistDeleted'].map((kind) => ({ kind, day: '2000-01-01' }))
+  const everything = ['readingArrived', 'readingDeleted', 'weightDeleted', 'waistDeleted', 'sleepCleared'].map((kind) => ({ kind, day: '2000-01-01' }))
 
   it.each([
     ['no JSON', '[{"kind":'],
@@ -140,10 +140,16 @@ describe('a value that cannot be read', () => {
 describe('a deletion covers a day', () => {
   const deleted = (kind: ScoreChange['kind']): ScoreChange[] => [{ kind, day: '2026-12-10', token: 'a' }]
 
-  it.each(['readingDeleted', 'weightDeleted', 'waistDeleted'] as const)('from the day of the entry on: %s', (kind) => {
+  it.each(['readingDeleted', 'weightDeleted', 'waistDeleted', 'sleepCleared'] as const)('from the day of the entry on: %s', (kind) => {
     expect(isDeletionOnDay(deleted(kind), '2026-12-09')).toBe(false)
     expect(isDeletionOnDay(deleted(kind), '2026-12-10')).toBe(true)
     expect(isDeletionOnDay(deleted(kind), '2026-12-11')).toBe(true)
+  })
+
+  it('a cleared night covers only the 7 days that count it', () => {
+    expect(isDeletionOnDay(deleted('sleepCleared'), '2026-12-16')).toBe(true)
+    expect(isDeletionOnDay(deleted('sleepCleared'), '2026-12-17')).toBe(false)
+    expect(isDeletionOnDay(deleted('weightDeleted'), '2026-12-17')).toBe(true)
   })
 
   it('but a reading that arrived is no deletion, and an unreadable list proves none', async () => {
