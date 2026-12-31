@@ -1,8 +1,8 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
-import { createCheckInRepository, createScoreSnapshotRepository, createSetupAnswersRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createCheckInRepository, createHealthWeightRepository, createScoreSnapshotRepository, createSetupAnswersRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
-import { AccessibilityInfo, Text } from 'react-native'
+import { AccessibilityInfo, StyleSheet, Text } from 'react-native'
 import AreaRoute from './app/area/[pillar]/index'
 import AddEntryRoute from './app/add/[question]'
 import ProfileEntryRoute from './app/profile/[field]'
@@ -16,6 +16,7 @@ import { HealthNumbersToastHost, healthNumbersToast } from './components'
 import { spacing } from './consts'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { useCheckIn, useFocusOffer, useOnboarding } from './hooks'
+import { joinCharacters } from './japaneseBreaks'
 import { emptyAnswers, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
 import { createFakeHealthAdapter, safeAreaMetrics } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
@@ -60,6 +61,8 @@ type Setup = {
   profile?: Partial<ProfileAnswers>
   onboarding?: Partial<OnboardingAnswers>
   measures?: Measure[]
+  // From the health app, oldest first.
+  healthWeights?: [day: string, kg: number][]
   drinkDays?: number
   url?: string
   region?: string
@@ -72,7 +75,14 @@ const known = { ...emptyAnswers.profile, birthYear: 1965, sex: 'male', heightCm:
 const insert = (db: SqlDatabase, [kind, day, value]: Measure) =>
   db.run('INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES (?, ?, ?, ?, ?)', [newTestId(), kind, day, value, `${day}T10:00:00.000Z`])
 
-const start = async ({ profile = {}, onboarding = {}, measures = [], drinkDays = 0, url = '/profile', region = 'GB', consent, language }: Setup = {}) => {
+// As the app does after a reading of the health app. Without `arePastDaysSaved` an older weight stays next to the newest.
+const readWeights = (db: SqlDatabase, weights: readonly [day: string, kg: number][], arePastDaysSaved = false) =>
+  createHealthWeightRepository(db).settleReading(
+    { weights: weights.map(([day, kg]) => ({ day, kg })), fromDay: '2026-08-01', toDay: '2026-12-02', isAllowed: true },
+    { today: '2026-12-02', arePastDaysSaved, updatedAt: '2026-12-02T09:00:00.000Z', newId: newTestId },
+  )
+
+const start = async ({ profile = {}, onboarding = {}, measures = [], healthWeights = [], drinkDays = 0, url = '/profile', region = 'GB', consent, language }: Setup = {}) => {
   const units = createMemoryUnits(region)
   const app = await setUpAreasToAdd({
     onboarding: { ...onboarding, profile: { ...known, ...profile } },
@@ -81,6 +91,7 @@ const start = async ({ profile = {}, onboarding = {}, measures = [], drinkDays =
     services: { units: units.setting },
     seed: async (db) => {
       for (const measure of measures) await insert(db, measure)
+      for (let count = 1; count <= healthWeights.length; count += 1) await readWeights(db, healthWeights.slice(0, count))
       for (let back = 0; back < drinkDays; back += 1) await createCheckInRepository(db).saveAnswers(addDays('2026-12-02', -back), { drinks: 2 }, { updatedAt: 't', newId: newTestId })
     },
   })
@@ -441,6 +452,258 @@ describe('the weight from setup', () => {
     expect(listed('me.weights')).toEqual(['73 kg | From setup'])
     expect((await app.storedAnswers()).profile.weightKg).toBe(73)
     expect(app.body()?.measured).toBe(true)
+  })
+})
+
+// Profile 6 and 6.1; tests 11h to 11k.
+describe('a weight from the health app', () => {
+  const note = 'This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too.'
+  const windowText =
+    "This deletes the weight in this app, on all your phones. It isn't deleted from the health app it came from. The app won't copy a weight from that day again, but you can type one. Your score will be worked out again without the deleted weight."
+  const usualText = 'Your score will be worked out again without it.'
+  const two: [string, number][] = [['2026-11-28', 72.8], ['2026-12-01', 72.4]]
+  const typed: Measure[] = [['weight', '2026-11-15', 73]]
+  const url = '/profile/weights'
+
+  const rowTexts = () =>
+    screen.queryAllByTestId(/^me\.weights\.row\d+$/).map((row) =>
+      within(row).getAllByText(/./, { includeHiddenElements: true }).map((text) => plain(String(text.props.children))),
+    )
+  // The one element with number, date and text.
+  const said = (index: number) => plain(screen.getByTestId(`me.weights.row${index}.fromHealthApp`).props.accessibilityLabel)
+  const deleteRow = async (index: number) => {
+    await press(`me.weights.row${index}.delete`)
+    await press('me.weights.confirm')
+  }
+  const saved = (app: Awaited<ReturnType<typeof start>>) => app.db.getAll('SELECT day, weight_kg AS kg FROM health_daily WHERE weight_kg IS NOT NULL ORDER BY day DESC')
+  const readAgain = async (app: Awaited<ReturnType<typeof start>>, weights: [string, number][], arePastDaysSaved = false) => {
+    app.healthApp.weights = weights.map(([day, kg]) => ({ day, kg }))
+    await act(async () => void (await app.healthWeight.readLatest({ arePastDaysSaved })))
+    await settle()
+  }
+
+  it('test 11h: by date with the typed one, the text in its rows only; deleted, a new reading does not bring it back', async () => {
+    const app = await start({ measures: typed, healthWeights: two })
+    expect(rowLabel('weight')).toBe('Weight, 72.4 kg')
+    const before = app.body()?.earned
+    await press('me.profile.weight')
+    expect(rowTexts()).toEqual([
+      ['72.4 kg', 'Tuesday 1 December', 'Delete', note],
+      ['72.8 kg', 'Saturday 28 November', 'Delete', note],
+      ['73 kg', 'Sunday 15 November', 'Delete'],
+    ])
+    expect(screen.queryByTestId('me.weights.row2.fromHealthApp')).toBeNull()
+
+    await deleteRow(0)
+    expect(screen.queryByTestId('me.weights.delete')).toBeNull()
+    expect(screen.getByTestId('home.toast.healthNumbers')).toHaveTextContent(/Weight deleted\.$/)
+    expect(rowTexts().map(([number]) => number)).toEqual(['72.8 kg', '73 kg'])
+    expect(await saved(app)).toEqual([{ day: '2026-11-28', kg: 72.8 }])
+    expect(await app.live('weight')).toEqual([73])
+    expect(await app.queued()).toEqual(['health_daily'])
+    expect(app.requestSync).toHaveBeenCalled()
+    await readAgain(app, [...two, ['2026-12-01', 72.6]])
+    await press('me.weights.back')
+    expect(rowLabel('weight')).toBe('Weight, 72.8 kg')
+    expect(app.body()?.earned).toBe(before)
+    expect(await saved(app)).toEqual([{ day: '2026-11-28', kg: 72.8 }])
+  })
+
+  it('test 11i: on one day the typed one is first, and Profile shows it; the one from setup too', async () => {
+    await start({ measures: [['weight', '2026-12-01', 73]], healthWeights: [['2026-12-01', 72.4]] })
+    expect(rowLabel('weight')).toBe('Weight, 73 kg')
+    await press('me.profile.weight')
+    expect(rowTexts().map(([number]) => number)).toEqual(['73 kg', '72.4 kg'])
+  })
+
+  it.each(['en', 'az', 'ja'] as const)('test 11j: hidden, no number in Profile, the list, the window or for a screen reader (%s)', async (language) => {
+    const numbers = /72[.,][48]|\b73\b/
+    const app = await start({ language, profile: { hideWeight: true }, measures: typed, healthWeights: two })
+    const t = app.i18n.getFixedT(language)
+    expect(everythingSaid()).not.toMatch(numbers)
+    await press('me.profile.weight')
+    expect(everythingSaid()).not.toMatch(numbers)
+    for (const index of [0, 1]) {
+      expect(said(index)).toContain(plain(t('profile.weights.fromHealthApp')))
+      await press(`me.weights.row${index}.delete`)
+      expect(everythingSaid()).not.toMatch(numbers)
+      expect(screen.getByText(t('profile.weights.deleteBodyHealthApp'))).toBeOnTheScreen()
+      await press('me.weights.keep')
+    }
+  })
+
+  it('test 11j: hidden, Profile says the date alone, not "Added"; the labels start with the date', async () => {
+    await start({ profile: { hideWeight: true }, measures: typed, healthWeights: two })
+    expect(rowLabel('weight')).toBe('Weight, 1 December')
+    await press('me.profile.weight')
+    expect(said(0)).toBe(`Tuesday 1 December. ${note}`)
+    expect(screen.getByTestId('me.weights.row0.delete').props.accessibilityLabel).toBe('Delete weight from Tuesday 1 December')
+    await press('me.weights.row0.delete')
+    expect(screen.getByTestId('me.weights.delete.detail')).toHaveTextContent('Tuesday 1 December')
+  })
+
+  it('test 11k: the only one, deleted: "Not added yet", "—", and Body is not measured', async () => {
+    const app = await start({ healthWeights: [['2026-12-01', 72.4]] })
+    expect(app.body()?.measured).toBe(true)
+    await press('me.profile.weight')
+    await deleteRow(0)
+    expect(screen.getByTestId('me.weights.empty')).toHaveTextContent('Not added yet')
+    expect(app.body()?.measured).toBe(false)
+    expect(app.body()?.fraction ?? null).toBeNull()
+    await press('me.weights.back')
+    expect(rowLabel('weight')).toMatch(/not added yet$/)
+  })
+
+  it('deleted with a waist there: Body counts from the waist alone', async () => {
+    const app = await start({ url, measures: [['waist', '2026-11-28', 90]], healthWeights: [['2026-12-01', 72.4]] })
+    await deleteRow(0)
+    expect(app.body()?.measured).toBe(true)
+    expect(app.body()?.components.filter(({ earned }) => earned !== null).map(({ id }) => id)).toEqual(['waistToHeight'])
+  })
+
+  it('a screen reader hears number, date and text as one, before "Delete"', async () => {
+    await start({ url, healthWeights: two })
+    expect(said(0)).toBe(`72.4 kg, Tuesday 1 December. ${note}`)
+    // Drawn under "Delete", and not read a second time there.
+    expect(within(screen.getByTestId('me.weights.row0')).getAllByText(note, { includeHiddenElements: true })).toHaveLength(1)
+    expect(screen.queryAllByText(note)).toHaveLength(0)
+    expect(plain(screen.getByTestId('me.weights.row0.delete').props.accessibilityLabel)).toBe('Delete 72.4 kg, Tuesday 1 December')
+  })
+
+  it('from 150% text one column: number, date, the text, then "Delete"', async () => {
+    mockFontScale = 1.95
+    await start({ url, healthWeights: two })
+    expect(rowTexts()[0]).toEqual(['72.4 kg', 'Tuesday 1 December', note, 'Delete'])
+    expect(said(0)).toBe(`72.4 kg, Tuesday 1 December. ${note}`)
+  })
+
+  it.each([1, 1.95])('4 pt between the date and the text, with text at %s times the size', async (fontScale) => {
+    mockFontScale = fontScale
+    await start({ url, healthWeights: two })
+    const text = within(screen.getByTestId('me.weights.row0')).getByText(note, { includeHiddenElements: true })
+    const { paddingTop, paddingVertical } = StyleSheet.flatten(text.parent?.props.style) ?? {}
+    expect(paddingTop ?? paddingVertical).toBe(4)
+  })
+
+  describe('Japanese: the weekday stays in one piece where it is drawn, and a screen reader gets the plain text', () => {
+    const joiner = '\u2060'
+    const isDrawn = (text: string) => expect(screen.getByText(text, { includeHiddenElements: true })).toBeOnTheScreen()
+
+    it.each([
+      ['2026-11-23', '11月23日', '月曜日'],
+      ['2026-11-24', '11月24日', '火曜日'],
+      ['2026-11-25', '11月25日', '水曜日'],
+      ['2026-11-26', '11月26日', '木曜日'],
+      ['2026-11-27', '11月27日', '金曜日'],
+      ['2026-11-28', '11月28日', '土曜日'],
+      ['2026-11-29', '11月29日', '日曜日'],
+    ])('%s, in the row and the window', async (day, date, weekday) => {
+      await start({ url, language: 'ja', healthWeights: [[day, 72.4]] })
+      isDrawn(`${date}${joinCharacters(weekday)}`)
+      expect(said(0)).toContain(`72.4 kg, ${date}${weekday}. `)
+      expect(screen.getByTestId('me.weights.row0.delete').props.accessibilityLabel).not.toContain(joiner)
+      await press('me.weights.row0.delete')
+      const detail = screen.getByTestId('me.weights.delete.detail')
+      expect(plain(String(detail.props.children))).toBe(`72.4 kg · ${date}${joinCharacters(weekday)}`)
+      expect(plain(detail.props.accessibilityLabel)).toBe(`72.4 kg · ${date}${weekday}`)
+    })
+
+    it('a typed weight, numbers hidden: the same', async () => {
+      await start({ url, language: 'ja', profile: { hideWeight: true }, measures: typed })
+      const drawn = `11月15日${joinCharacters('日曜日')}`
+      expect(screen.getByText(drawn)).toHaveProp('accessibilityLabel', '11月15日日曜日')
+      await press('me.weights.row0.delete')
+      expect(screen.getByTestId('me.weights.delete.detail')).toHaveTextContent(drawn)
+      expect(screen.getByTestId('me.weights.delete.detail')).toHaveProp('accessibilityLabel', '11月15日日曜日')
+    })
+  })
+
+  it('the window has its own text for it, once, and the usual one for a typed weight', async () => {
+    await start({ url, measures: typed, healthWeights: two })
+    await press('me.weights.row0.delete')
+    expect(plain(String(screen.getByTestId('me.weights.delete.detail').props.children))).toBe('72.4 kg · Tuesday 1 December')
+    expect(screen.getByText(windowText)).toBeOnTheScreen()
+    expect(screen.queryByText(usualText)).toBeNull()
+    await press('me.weights.keep')
+    await press('me.weights.row2.delete')
+    expect(screen.getByText(usualText)).toBeOnTheScreen()
+    expect(screen.queryByText(windowText)).toBeNull()
+  })
+
+  it('not deleted: the window stays open and says so', async () => {
+    const app = await start({ url, healthWeights: two })
+    await press('me.weights.row0.delete')
+    const write = jest.spyOn(app.db, 'transaction').mockRejectedValue(new Error('disk'))
+    await press('me.weights.confirm')
+    write.mockRestore()
+    expect(screen.getByTestId('me.weights.delete.error')).toHaveTextContent(/Couldn't delete it\. Try again\.$/)
+    await press('me.weights.keep')
+    expect(rowTexts()).toHaveLength(2)
+    expect(await saved(app)).toHaveLength(2)
+  })
+
+  describe('the older one goes by itself while its window is open', () => {
+    const openAndLose = async () => {
+      const app = await start({ url, healthWeights: two })
+      await press('me.weights.row1.delete')
+      await readAgain(app, two, true)
+      expect(rowTexts()).toHaveLength(1)
+      expect(plain(String(screen.getByTestId('me.weights.delete.detail').props.children))).toBe('72.8 kg · Saturday 28 November')
+      return app
+    }
+
+    it('"Delete" ends as usual, and that day is not copied again', async () => {
+      const app = await openAndLose()
+      await press('me.weights.confirm')
+      expect(screen.queryByTestId('me.weights.delete')).toBeNull()
+      expect(screen.getByTestId('home.toast.healthNumbers')).toHaveTextContent(/Weight deleted\.$/)
+      await deleteRow(0)
+      await readAgain(app, two)
+      expect(await saved(app)).toEqual([])
+      expect(screen.getByTestId('me.weights.empty')).toBeOnTheScreen()
+    })
+
+    it('"Keep it": its row is gone, so the title gets the focus', async () => {
+      const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+      await openAndLose()
+      const { onDismiss } = screen.getByTestId('me.weights.delete').parent?.parent?.props ?? {}
+      await press('me.weights.keep')
+      await act(async () => void onDismiss?.())
+      expect(focus.mock.calls.at(-1)?.[0]).toBe('Weight')
+    })
+  })
+
+  it('deleted on another phone while its window is open: "Delete" ends as usual here too', async () => {
+    const app = await start({ url, healthWeights: [['2026-12-01', 72.4]] })
+    await press('me.weights.row0.delete')
+    expect(await app.healthWeights.deleteWeight('2026-12-01', { updatedAt: '2026-12-02T10:00:00.000Z' })).toBe(true)
+    await press('me.weights.confirm')
+    expect(screen.queryByTestId('me.weights.delete')).toBeNull()
+    expect(screen.getByTestId('home.toast.healthNumbers')).toHaveTextContent(/Weight deleted\.$/)
+    expect(screen.getByTestId('me.weights.empty')).toBeOnTheScreen()
+  })
+
+  it('older than 90 days: "—" in Profile, and still in the list with its text', async () => {
+    await start({ healthWeights: [['2026-08-20', 72.4]] })
+    expect(rowLabel('weight')).toMatch(/not added yet$/)
+    await press('me.profile.weight')
+    expect(rowTexts()).toEqual([['72.4 kg', expect.stringMatching(/^Thursday 20 August$/), 'Delete', note]])
+  })
+
+  describe('"From your answers" on the Body page', () => {
+    it.each([
+      ['is left out while it is the weight that counts', typed, [['2026-12-01', 72.4]], false],
+      ['also with a waist', [['waist', '2026-11-28', 90]], [['2026-12-01', 72.4]], false],
+      ['is there with a newer typed weight', [['weight', '2026-12-02', 73]], [['2026-12-01', 72.4]], true],
+      ['and with only a waist once that weight is too old', [['waist', '2026-11-28', 90]], [['2026-08-20', 72.4]], true],
+    ] as [string, Measure[], [string, number][], boolean][])('%s', async (_name, measures, healthWeights, isThere) => {
+      const app = await start({ url: '/area/body', measures, healthWeights })
+      expect(app.body()?.measured).toBe(true)
+      expect(screen.getByTestId('area.detail.points')).toBeOnTheScreen()
+      if (isThere) expect(screen.getByTestId('area.detail.source')).toHaveTextContent('From your answers')
+      else expect(screen.queryByTestId('area.detail.source')).toBeNull()
+      expect(screen.queryByText(/Apple Health/)).toBeNull()
+    })
   })
 })
 

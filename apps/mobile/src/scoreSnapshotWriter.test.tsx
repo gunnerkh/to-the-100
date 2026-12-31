@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { useState, type ReactNode } from 'react'
 import {
   clearHealthEmptyLoads,
+  createHealthWeightRepository,
   createScoreSnapshotRepository,
   createSyncOutboxRepository,
   readHealthEraseCount,
@@ -88,7 +89,7 @@ const WeeklyHost = ({ initial, children }: { initial: WeeklyReviewContextValue |
   return value ? <WeeklyReviewContext.Provider value={value}>{children}</WeeklyReviewContext.Provider> : <>{children}</>
 }
 const weeklyValue = (status: WeeklyReviewContextValue['status'], data: WeeklyScoringData) =>
-  ({ status, data: { ...emptySnapshot, weeks: data.weeks, periodic: data.periodic } }) as unknown as WeeklyReviewContextValue
+  ({ status, data: { ...emptySnapshot, weeks: data.weeks, periodic: data.periodic, healthWeights: data.healthWeights ?? [] } }) as unknown as WeeklyReviewContextValue
 
 // The onboarding answers' own erase count, which a test can keep behind the check-in's.
 const AnswersEraseCount = ({ count, children }: { count: number | undefined; children: ReactNode }) => {
@@ -202,6 +203,35 @@ beforeEach(async () => {
     },
   })
   repository = createScoreSnapshotRepository(db)
+})
+
+describe('a weight from the health app that was deleted (2i)', () => {
+  it("closed before the score was worked out again: the next start takes Body out of today's row", async () => {
+    // No weight typed in setup, so Body comes from the health app's weight only.
+    const setup: CheckInSetup = { onboarding: { ...onboarding, profile: { ...onboarding.profile!, weightKg: null } } }
+    const weights = createHealthWeightRepository(db)
+    // Two weeks with strength days: a seventh area, so there is still a score without Body (RF-223: none leaves the old row).
+    const weeks = [-20, -13].map((back) => ({
+      id: `week${back}`, weekStart: addDays(today, back), socialDays: null, callShare: null, strengthDays: 2, sittingHours: null, tvHours: null, cigarettes: null, completedAt: 't', updatedAt: 't',
+    }))
+    const weekly = async () => weeklyValue('ready', { weeks, periodic: [], healthWeights: (await weights.load()).weights })
+    const bodyToday = async () => (await rowsFrom(today))[0]?.pillarFractions.body
+    const day = addDays(today, -10)
+    const reading = { weights: [{ day, kg: 70 }], fromDay: addDays(today, -29), toDay: today, isAllowed: true }
+    await weights.settleReading(reading, { today, arePastDaysSaved: true, updatedAt: '2026-11-30T14:00:00.000Z', newId: () => 'w-1' })
+
+    const first = await mount(setup, { weekly: await weekly() })
+    await until(async () => typeof (await bodyToday()) === 'number')
+    await first.view.unmount()
+
+    expect(await weights.deleteWeight(day, { updatedAt: '2026-11-30T14:30:00.000Z' })).toBe(true)
+    // The app closed here: the saved row still has Body.
+    expect(typeof (await bodyToday())).toBe('number')
+
+    await mount(setup, { weekly: await weekly() })
+    await until(async () => typeof (await bodyToday()) !== 'number')
+    expect((await rowsFrom(today))[0]?.measuredCount).toBe(6)
+  })
 })
 
 describe('the score writer in the check-in', () => {

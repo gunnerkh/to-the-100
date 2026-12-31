@@ -3,6 +3,7 @@ import { createI18n } from '@tothe100/core-i18n'
 import { currentScoringConfig } from '@tothe100/core-scoring'
 import {
   createFocusRepository,
+  createHealthWeightRepository,
   createPeriodicAnswersRepository,
   createScoreSnapshotRepository,
   createWeeklyAnswersRepository,
@@ -584,7 +585,7 @@ describe('pastWeeksFor', () => {
       { updatedAt: 't', newId: () => 'oldest-focus' },
     )
     const store = createWeeklyReviewStore(
-      { weeklyAnswers: createWeeklyAnswersRepository(db), periodicAnswers: createPeriodicAnswersRepository(db), focus, state: createWeeklyReviewStateRepository(db) },
+      { weeklyAnswers: createWeeklyAnswersRepository(db), periodicAnswers: createPeriodicAnswersRepository(db), healthWeights: createHealthWeightRepository(db), focus, state: createWeeklyReviewStateRepository(db) },
       { now: () => now, newId: () => 'x' },
     )
 

@@ -102,6 +102,7 @@ describe('Home and Need help flows', () => {
       }
     }
     expect([...used].sort()).toEqual([
+      'healthWeights',
       'reviewDay',
       'reviewDayAreaAdded',
       'reviewDayTrendDown',

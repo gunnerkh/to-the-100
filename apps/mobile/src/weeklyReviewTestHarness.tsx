@@ -3,6 +3,7 @@ import {
   createFocusDaysRepository,
   createFocusRepository,
   createFoodDayRepository,
+  createHealthWeightRepository,
   createPeriodicAnswersRepository,
   createWeeklyAnswersRepository,
   createWeeklyReviewStateRepository,
@@ -87,6 +88,7 @@ export const setUpWeeklyReview = async ({
   const repositories = {
     weeklyAnswers: createWeeklyAnswersRepository(db),
     periodicAnswers: createPeriodicAnswersRepository(db),
+    healthWeights: createHealthWeightRepository(db),
     focus: createFocusRepository(db),
     state: createWeeklyReviewStateRepository(db),
   }

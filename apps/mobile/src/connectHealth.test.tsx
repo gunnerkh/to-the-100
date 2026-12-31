@@ -49,7 +49,7 @@ jest.mock('./onboardingServices', () => ({ appAccountGate: () => undefined, canS
 
 // Profile lists weights and waists, which are read by the weekly review: here there are none.
 const ProfileWithNoMeasures = () => (
-  <WeeklyReviewContext.Provider value={{ status: 'ready', data: { periodic: [] } } as unknown as WeeklyReviewContextValue}>
+  <WeeklyReviewContext.Provider value={{ status: 'ready', data: { periodic: [], healthWeights: [] } } as unknown as WeeklyReviewContextValue}>
     <ProfileRoute />
   </WeeklyReviewContext.Provider>
 )

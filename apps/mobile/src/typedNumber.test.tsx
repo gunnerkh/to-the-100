@@ -66,9 +66,9 @@ afterEach(() => {
 })
 
 type Row = Record<string, number | string>
-type Seed = { screens?: ScreenId[]; week?: Row; lastWeek?: Row; hideWeight?: boolean }
+type Seed = { screens?: ScreenId[]; week?: Row; lastWeek?: Row; hideWeight?: boolean; healthWeightKg?: number }
 
-const setUp = ({ screens, week, lastWeek, hideWeight = false }: Seed, extra: Partial<WeeklyReviewSetup> = {}) =>
+const setUp = ({ screens, week, lastWeek, hideWeight = false, healthWeightKg }: Seed, extra: Partial<WeeklyReviewSetup> = {}) =>
   setUpWeeklyReview({
     onboarding: {
       tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
@@ -82,6 +82,7 @@ const setUp = ({ screens, week, lastWeek, hideWeight = false }: Seed, extra: Par
         const state = { plan: { weekStart, screens }, reached: { weekStart, screen: screens[1] } }
         await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', ?, 't')", [JSON.stringify(state)])
       }
+      if (healthWeightKg !== undefined) await db.run("INSERT INTO health_daily (id, day, weight_kg, updated_at) VALUES ('h-1', '2026-11-28', ?, 't')", [healthWeightKg])
       for (const [start, answers] of [[weekStart, week], [lastWeekStart, lastWeek]] as const) {
         if (!answers) continue
         const columns = Object.keys(answers)
@@ -445,6 +446,16 @@ describe('weight and waist', () => {
     await press('valueCheck.window.confirm')
     expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
     expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 172 }])
+  })
+
+  it('Continue also compares with the weight from the health app, and says nothing about it', async () => {
+    const harness = await renderReview({ screens: ['week', 'weight', 'focus'], healthWeightKg: 60 })
+    await fireEvent.changeText(await screen.findByTestId('weeklyReview.weight.field'), '80')
+    await press('weeklyReview.continue')
+    const asked = within(screen.getByTestId('valueCheck.window'))
+    expect(asked.getByText('You entered 80 kg.')).toBeOnTheScreen()
+    expect(asked.queryByText(/60/)).toBeNull()
+    expect(await loadMeasures(harness)).toEqual([])
   })
 
   it('Continue refuses a number that cannot be right, with a line; Skip still leaves', async () => {

@@ -1,0 +1,375 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { openMemoryDatabase } from '../testing/testDatabase'
+import { migrations } from './consts/migrations'
+import { exportLocalData } from './exportLocalData'
+import { eraseHealthData, healthEraseStateKeys, readHealthEraseCount, takeOverHealthErase } from './healthErase'
+import { healthWeightSavedHereKey } from './healthWeightKey'
+import { createHealthWeightRepository, type HealthWeight, type HealthWeightReading, type HealthWeightRepository, type SettleHealthWeightOptions } from './healthWeightRepository'
+import { runMigrations } from './runMigrations'
+import type { SqlDatabase } from './types'
+
+// The latest weight from Apple Health or Health Connect (architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5).
+
+let db: SqlDatabase
+let weights: HealthWeightRepository
+let ids = 0
+
+const today = '2026-12-27'
+const at = '2026-12-27T09:00:00.000Z'
+
+const reading = (list: readonly [string, number][], over: Partial<HealthWeightReading> = {}): HealthWeightReading => ({
+  weights: list.map(([day, kg]) => ({ day, kg })),
+  fromDay: '2026-11-28',
+  toDay: today,
+  isAllowed: true,
+  ...over,
+})
+const settleWhole = (read: HealthWeightReading, over: Partial<SettleHealthWeightOptions> = {}, repository = weights) =>
+  repository.settleReading(read, { today, arePastDaysSaved: true, updatedAt: at, newId: () => `new-${(ids += 1)}`, deviceId: 'phone-a', ...over })
+const settle = async (...args: Parameters<typeof settleWhole>) => (await settleWhole(...args)).isChanged
+const kept = async () => (await weights.load()).weights
+const rows = () => db.getAll('SELECT day, weight_kg AS kg, weight_deleted AS gone FROM health_daily WHERE deleted = 0 ORDER BY day')
+const mark = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthWeightSavedHereKey]))?.value ?? null
+const queued = async () =>
+  (await db.getAll<{ operation: string; record: string }>("SELECT operation, record FROM sync_outbox WHERE table_name = 'health_daily' ORDER BY sequence")).map(({ operation, record }) => {
+    const parsed: unknown = JSON.parse(record)
+    if (typeof parsed !== 'object' || parsed === null || !('day' in parsed && 'weightKg' in parsed && 'weightDeleted' in parsed)) throw new Error(`Not a weight record: ${record}`)
+    return { operation, day: parsed.day, weightKg: parsed.weightKg, weightDeleted: parsed.weightDeleted }
+  })
+const fromOtherPhone = (day: string, weightKg: number | null, weightDeleted = false, id = `other-${day}`) =>
+  weights.putSyncRecords([{ id, updatedAt: at, deleted: false, deviceId: 'phone-b', day, weightKg, weightDeleted }])
+
+const openDatabase = async () => {
+  const opened = await openMemoryDatabase()
+  await runMigrations(opened, migrations)
+  return opened
+}
+
+beforeEach(async () => {
+  ids = 0
+  db = await openDatabase()
+  weights = createHealthWeightRepository(db)
+})
+
+describe('saving the latest weight', () => {
+  it('saves only the newest, rounded to one decimal, and queues it', async () => {
+    expect(await settle(reading([['2026-12-01', 73], ['2026-12-20', 71.449], ['2026-12-10', 72]]))).toBe(true)
+    expect(await kept()).toEqual([{ day: '2026-12-20', kg: 71.4 }])
+    expect(await queued()).toEqual([{ operation: 'insert', day: '2026-12-20', weightKg: 71.4, weightDeleted: false }])
+  })
+
+  it('the same reading again writes nothing, also with more decimals', async () => {
+    await settle(reading([['2026-12-20', 71.44]]))
+    await db.run('DELETE FROM sync_outbox')
+    expect(await settle(reading([['2026-12-20', 71.44]]))).toBe(false)
+    expect(await queued()).toEqual([])
+  })
+
+  it('leaves out a day that has not begun and a number the server refuses', async () => {
+    expect(await settle(reading([['2026-12-28', 70], ['2026-12-26', 19.9], ['2026-12-25', 400.1]]))).toBe(false)
+    expect(await rows()).toEqual([])
+  })
+
+  it('a newer one replaces it: the older day keeps no number', async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    await settle(reading([['2026-12-20', 71.4], ['2026-12-26', 70.9]]))
+    expect(await rows()).toEqual([{ day: '2026-12-20', kg: null, gone: 0 }, { day: '2026-12-26', kg: 70.9, gone: 0 }])
+    expect(await kept()).toEqual([{ day: '2026-12-26', kg: 70.9 }])
+  })
+
+  it('keeps the older one until the past days are saved, or those days would lose Body', async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    const both = reading([['2026-12-20', 71.4], ['2026-12-26', 70.9]])
+    await settle(both, { arePastDaysSaved: false })
+    expect(await kept()).toEqual([{ day: '2026-12-26', kg: 70.9 }, { day: '2026-12-20', kg: 71.4 }])
+    // The scores of the past days are saved now.
+    expect(await settle(both, { arePastDaysSaved: true })).toBe(true)
+    expect(await kept()).toEqual([{ day: '2026-12-26', kg: 70.9 }])
+  })
+
+  it.each([['2026-12-20', 1], ['2026-12-21', 2]])('a newest weight of %s: %i kept, as each past day it does not cover needs the older one', async (day, count) => {
+    await settle(reading([['2026-12-05', 71.4]]))
+    await settle(reading([['2026-12-05', 71.4], [day, 70.9]]), { arePastDaysSaved: false })
+    expect(await kept()).toHaveLength(count)
+  })
+
+  it('a corrected number of the same day is taken over', async () => {
+    await settle(reading([['2026-12-26', 17.1 + 60]]))
+    expect(await settle(reading([['2026-12-26', 71.7]]))).toBe(true)
+    expect(await kept()).toEqual([{ day: '2026-12-26', kg: 71.7 }])
+  })
+
+  it('a weight another phone saved for the day is not overwritten, so two phones never take turns', async () => {
+    await fromOtherPhone('2026-12-26', 70.2)
+    expect(await settle(reading([['2026-12-26', 70.9]]))).toBe(false)
+    // Both had saved the day, and the other phone's number won.
+    await settle(reading([['2026-12-27', 70.5]]))
+    await db.run("UPDATE health_daily SET weight_kg = 69.9 WHERE day = '2026-12-27'")
+    expect(await settle(reading([['2026-12-27', 70.5]]))).toBe(false)
+    expect(await kept()).toEqual([{ day: '2026-12-27', kg: 69.9 }])
+  })
+})
+
+describe('deleted in the health app', () => {
+  beforeEach(async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+  })
+
+  it('goes here too, and the newest that is left takes its place', async () => {
+    expect(await settle(reading([['2026-12-10', 72]], { isAllowed: null }))).toBe(true)
+    expect(await rows()).toEqual([{ day: '2026-12-10', kg: 72, gone: 0 }, { day: '2026-12-20', kg: null, gone: 0 }])
+  })
+
+  it('is not told by the number: another number that day keeps the day', async () => {
+    await settle(reading([['2026-12-20', 80]]))
+    expect(await kept()).toEqual([{ day: '2026-12-20', kg: 80 }])
+  })
+
+  // Only the phone that copied that number can tell that it is gone (CodeRabbit on #603).
+  it('a number of another phone for that day stays, and this phone forgets its own copy', async () => {
+    const own = [...(await weights.getSyncRecords(['new-1'])).values()]
+    await weights.putSyncRecords(own.map((record) => ({ ...record, deviceId: 'phone-b', weightKg: 70 })))
+    await db.run('DELETE FROM sync_outbox')
+    // Apple hides a refused permission: nothing is known, so the copy stays too.
+    expect(await settleWhole(reading([], { isAllowed: null }))).toEqual({ isChanged: false, goneDays: [] })
+    expect(await mark()).toBe('{"day":"2026-12-20","kg":71.4}')
+
+    expect(await settleWhole(reading([]))).toEqual({ isChanged: false, goneDays: [] })
+    expect(await kept()).toEqual([{ day: '2026-12-20', kg: 70 }])
+    expect(await queued()).toEqual([])
+    expect(await mark()).toBeNull()
+  })
+
+  it('its own number that came back from the server, rounded, still goes', async () => {
+    await settle(reading([['2026-12-26', 70.94]]))
+    const own = [...(await weights.getSyncRecords(await weights.listIds())).values()]
+    await weights.putSyncRecords(own.map((record) => ({ ...record, updatedAt: '2026-12-27T09:00:01.000000+00:00' })))
+    expect(await settleWhole(reading([['2026-12-10', 72]]))).toEqual({ isChanged: true, goneDays: ['2026-12-26'] })
+  })
+
+  it('iPhone, an empty reading: it stays, because access may be off', async () => {
+    expect(await settle(reading([], { isAllowed: null }))).toBe(false)
+    expect(await kept()).toEqual([{ day: '2026-12-20', kg: 71.4 }])
+  })
+
+  it('Android with the permission, an empty reading: it goes, and the mark with it', async () => {
+    expect(await settle(reading([]))).toBe(true)
+    expect(await kept()).toEqual([])
+    expect(await mark()).toBeNull()
+  })
+
+  it('stays when the reading was not allowed, or its day was not read', async () => {
+    const other: [string, number][] = [['2026-12-10', 72]]
+    expect(await settle(reading(other, { isAllowed: false }))).toBe(false)
+    expect(await settle(reading(other, { fromDay: '2026-12-21' }))).toBe(false)
+    expect(await settle(reading(other, { toDay: '2026-12-19' }))).toBe(false)
+    expect(await kept()).toEqual([{ day: '2026-12-20', kg: 71.4 }])
+  })
+
+  it('only the phone that saved it removes it', async () => {
+    await fromOtherPhone('2026-12-26', 70.2)
+    expect(await settle(reading([['2026-12-20', 71.4]], { isAllowed: null }), { arePastDaysSaved: false })).toBe(false)
+    expect((await kept())[0]).toEqual({ day: '2026-12-26', kg: 70.2 })
+  })
+
+  it('comes back when it is in the health app again', async () => {
+    await settle(reading([]))
+    await settle(reading([['2026-12-20', 71.4]]))
+    expect(await kept()).toEqual([{ day: '2026-12-20', kg: 71.4 }])
+  })
+})
+
+describe('the copied number (savedHere) goes with the weight (Dr. Fatima, section 5, condition 5)', () => {
+  const saved = '{"day":"2026-12-20","kg":71.4}'
+
+  beforeEach(async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    expect(await mark()).toBe(saved)
+  })
+
+  // The other phone's change of the same row, as a pull stores it.
+  const pull = async (over: Partial<{ weightKg: number | null; weightDeleted: boolean; deleted: boolean }>) => {
+    const own = [...(await weights.getSyncRecords(['new-1'])).values()]
+    await weights.putSyncRecords(own.map((record) => ({ ...record, deviceId: 'phone-b', ...over })))
+  }
+
+  it.each([
+    ['deleted in our app', { weightKg: null, weightDeleted: true }],
+    ['replaced', { weightKg: null }],
+    ['removed with its row', { deleted: true, weightKg: null }],
+  ])('%s on another phone', async (_, change) => {
+    await pull(change)
+    expect(await mark()).toBeNull()
+  })
+
+  it('stays when the pull has another number for the day, or only another day', async () => {
+    await pull({ weightKg: 70 })
+    await fromOtherPhone('2026-12-26', 70.2)
+    expect(await mark()).toBe(saved)
+  })
+
+  it('a newer weight of another phone: it goes when this phone empties the older day', async () => {
+    await fromOtherPhone('2026-12-26', 70.2)
+    await settle(reading([['2026-12-20', 71.4]]))
+    expect(await mark()).toBeNull()
+  })
+
+  it('the server no longer has the row', async () => {
+    await weights.markDeleted(['new-1'])
+    expect(await mark()).toBeNull()
+  })
+
+  it('a rekey keeps it: the row is gone only until the server\'s record is stored', async () => {
+    await db.transaction(async (transaction) => {
+      const inside = createHealthWeightRepository(transaction)
+      await inside.removeRecords(['new-1'])
+      await inside.putSyncRecords([{ id: 'server-1', updatedAt: at, deleted: false, deviceId: 'phone-a', day: '2026-12-20', weightKg: 71.4, weightDeleted: false }])
+    })
+    expect(await mark()).toBe(saved)
+    // So this phone can still tell that it was deleted in the health app.
+    expect(await settleWhole(reading([]))).toEqual({ isChanged: true, goneDays: ['2026-12-20'] })
+  })
+
+  it('an earlier erase of the account takes it with the weight', async () => {
+    await db.run("INSERT INTO sync_state (key, value) VALUES (?, '1')", [healthEraseStateKeys.takeOverPending])
+    await takeOverHealthErase(db, { healthEpoch: 1, erasedAt: new Date(2026, 11, 20, 12).toISOString() })
+    expect(await rows()).toEqual([])
+    expect(await mark()).toBeNull()
+  })
+
+  it('two phones: a weight deleted on one leaves no number on the other', async () => {
+    const otherDb = await openDatabase()
+    const other = createHealthWeightRepository(otherDb)
+    const copy = async (from: HealthWeightRepository, to: HealthWeightRepository) => to.putSyncRecords([...(await from.getSyncRecords(await from.listIds())).values()])
+    await copy(weights, other)
+    expect(await other.deleteWeight('2026-12-20', { updatedAt: at, deviceId: 'phone-b' })).toBe(true)
+    await copy(other, weights)
+    expect(await kept()).toEqual([])
+    expect(await db.getAll("SELECT key FROM sync_state WHERE value LIKE '%71.4%'")).toEqual([])
+  })
+})
+
+describe('replaced or deleted (RF-234)', () => {
+  const replaced = async () => (await weights.load()).replacedDays
+
+  it('a day is replaced once a later day has a weight', async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    await settle(reading([['2026-12-22', 71.2]]))
+    await settle(reading([['2026-12-26', 70.9]]))
+    expect(await weights.load()).toEqual({ weights: [{ day: '2026-12-26', kg: 70.9 }], replacedDays: ['2026-12-22', '2026-12-20'], deletedDays: [] })
+  })
+
+  it('it stays replaced when the later weight is deleted in our app; the deleted day is not', async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    await settle(reading([['2026-12-20', 71.4], ['2026-12-26', 70.9]]))
+    await weights.deleteWeight('2026-12-26', { updatedAt: at })
+    // The deleted day is named, so a score that used its weight isn't taken for a replaced one.
+    expect(await weights.load()).toEqual({ weights: [], replacedDays: ['2026-12-20'], deletedDays: ['2026-12-26'] })
+  })
+
+  it('a day without a number and nothing later is not replaced', async () => {
+    await fromOtherPhone('2026-12-10', 72)
+    await fromOtherPhone('2026-12-20', null)
+    expect(await replaced()).toEqual([])
+  })
+
+  it('a removed row counts neither as replaced nor as the later day', async () => {
+    await fromOtherPhone('2026-12-20', null)
+    await fromOtherPhone('2026-12-26', 70)
+    await weights.markDeleted(['other-2026-12-26'])
+    expect(await replaced()).toEqual([])
+  })
+
+  it('a reading names the day that was gone from the health app, and only that one', async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    expect(await settleWhole(reading([['2026-12-20', 71.4]]))).toEqual({ isChanged: false, goneDays: [] })
+    expect(await settleWhole(reading([['2026-12-26', 70.9]], { fromDay: '2026-12-21' }))).toEqual({ isChanged: true, goneDays: [] })
+    expect(await settleWhole(reading([['2026-12-10', 72]]))).toEqual({ isChanged: true, goneDays: ['2026-12-26'] })
+  })
+})
+
+describe('deleted in our app', () => {
+  it('keeps the day and never the number; nothing comes back for that day, and the next older one takes its place', async () => {
+    const both = reading([['2026-12-10', 72], ['2026-12-20', 71.4]])
+    await settle(both)
+    expect(await weights.deleteWeight('2026-12-20', { updatedAt: at, deviceId: 'phone-a' })).toBe(true)
+    expect(await kept()).toEqual([])
+    expect(await mark()).toBeNull()
+    expect(await queued()).toEqual([{ operation: 'insert', day: '2026-12-20', weightKg: null, weightDeleted: true }])
+
+    await settle(both)
+    await settle(reading([['2026-12-10', 72], ['2026-12-20', 68]]))
+    expect(await rows()).toEqual([{ day: '2026-12-10', kg: 72, gone: 0 }, { day: '2026-12-20', kg: null, gone: 1 }])
+  })
+
+  it('a delete on another phone counts here', async () => {
+    await fromOtherPhone('2026-12-20', null, true)
+    expect(await settle(reading([['2026-12-20', 71.4]]))).toBe(false)
+  })
+
+  // The window was open on it when its number went by itself (profile 6.1). The person was told that no weight from that day
+  // is copied again.
+  it('a day that was just replaced, or gone from the health app: marked all the same, once', async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    await settle(reading([['2026-12-20', 71.4], ['2026-12-26', 70.9]]))
+    expect(await weights.deleteWeight('2026-12-20', { updatedAt: at })).toBe(true)
+    expect(await weights.deleteWeight('2026-12-20', { updatedAt: at })).toBe(false)
+    expect(await weights.load()).toEqual({ weights: [{ day: '2026-12-26', kg: 70.9 }], replacedDays: [], deletedDays: ['2026-12-20'] })
+    await weights.deleteWeight('2026-12-26', { updatedAt: at })
+    await settle(reading([['2026-12-20', 71.4], ['2026-12-26', 70.9]]))
+    expect(await kept()).toEqual([])
+  })
+
+  it('a day without a weight: nothing', async () => {
+    expect(await weights.deleteWeight('2026-12-20', { updatedAt: at })).toBe(false)
+    expect(await queued()).toEqual([])
+  })
+})
+
+describe('export and both deletions', () => {
+  it('the export has the weight and its day, not the emptied days and not the mark', async () => {
+    await settle(reading([['2026-12-10', 72]]))
+    await settle(reading([['2026-12-20', 71.4]]))
+    await settle(reading([['2026-12-26', 71]]))
+    await weights.deleteWeight('2026-12-26', { updatedAt: at })
+    await settle(reading([['2026-12-20', 71.4]]))
+    const exported = (await exportLocalData(db)).health_daily
+    expect(exported).toMatchObject([{ day: '2026-12-20', weight_kg: 71.4 }])
+    expect(Object.keys(exported?.[0] ?? {})).not.toContain('weight_deleted')
+  })
+
+  it('"Delete my health information" removes the weight, the mark and what waits; a reading from before it writes nothing', async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    const before = await readHealthEraseCount(db)
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await db.getAll('SELECT * FROM health_daily')).toEqual([])
+    expect(await mark()).toBeNull()
+    expect(await queued()).toEqual([])
+    expect(await settle(reading([['2026-12-20', 71.4]]), { unlessHealthErasedSince: before })).toBe(false)
+    expect(await rows()).toEqual([])
+  })
+
+  it('an earlier erase of the account takes the weights up to its day, never a later one', async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    await settle(reading([['2026-12-26', 70.9]]), { arePastDaysSaved: false })
+    await db.run("INSERT INTO sync_state (key, value) VALUES (?, '1')", [healthEraseStateKeys.takeOverPending])
+    await takeOverHealthErase(db, { healthEpoch: 1, erasedAt: new Date(2026, 11, 20, 12).toISOString() })
+    expect(await rows()).toEqual([{ day: '2026-12-26', kg: 70.9, gone: 0 }])
+    expect((await queued()).map(({ day }) => day)).toEqual(['2026-12-26'])
+  })
+})
+
+describe('sync', () => {
+  it('a deleted row keeps only its day', async () => {
+    await fromOtherPhone('2026-12-20', 71.4)
+    await weights.markDeleted(['other-2026-12-20'])
+    expect(await db.getAll('SELECT day, weight_kg, weight_deleted FROM health_daily')).toEqual([{ day: '2026-12-20', weight_kg: null, weight_deleted: 0 }])
+  })
+
+  it('the other phone empties the older day after it pulled a newer one', async () => {
+    await settle(reading([['2026-12-20', 71.4]]))
+    await fromOtherPhone('2026-12-26', 70.2)
+    expect(await settle(reading([['2026-12-20', 71.4]]))).toBe(true)
+    expect(await kept()).toEqual<HealthWeight[]>([{ day: '2026-12-26', kg: 70.2 }])
+  })
+})

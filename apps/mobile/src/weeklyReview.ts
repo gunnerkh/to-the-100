@@ -1,6 +1,6 @@
 import { focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
-import type { CheckInAnswers, CheckInRecord, FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import type { CheckInAnswers, CheckInRecord, FocusInput, FocusRecord, HealthWeight, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays, isLimitAnswered } from './checkInAnswers'
 import {
   alcoholCaution,
@@ -248,9 +248,16 @@ export type MonthlyDueInput = {
   state: ReviewLocalState
   // Onboarding day, when onboarding had a weight.
   onboardingWeightDay: string | null
-  // A weight from Apple Health or Health Connect in the smart-scale window. Not read yet (platform-health has no weight).
+  // `hasSmartScaleFor`.
   hasSmartScale: boolean
 }
+
+/**
+ * Section 6.2: a saved weight from the health app in the smart-scale window, so the review doesn't ask for one. A deleted one
+ * isn't in `healthWeights`; without a valid health agreement none is used.
+ */
+export const hasSmartScaleFor = (healthWeights: readonly HealthWeight[], reviewDay: string, isHealthOn: boolean): boolean =>
+  isHealthOn && healthWeights.some(({ day }) => daysBetween(day, reviewDay) <= weeklyReviewConfig.smartScaleWindowDays)
 
 // Section 6: WHO-5 once a calendar month (behind the per-language flag), weight when no smart scale and older than 28 days.
 export const monthlyDueFor = ({ isFirstReview, reviewDay, language, periodic, state, onboardingWeightDay, hasSmartScale }: MonthlyDueInput) => {

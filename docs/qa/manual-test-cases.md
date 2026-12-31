@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 180 cases: 72 P0, 101 P1, 7 P2. 153 run on the take-home APK, whole or in part (recounted 27 Dec: at least one step runs there; the steps for another build are marked). The other 27: 6 only on an in-room build (MT-WR-08, MT-WR-09, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 19 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 182 cases: 72 P0, 103 P1, 7 P2. 153 run on the take-home APK, whole or in part (recounted 27 Dec: at least one step runs there; the steps for another build are marked). The other 29: 8 only on an in-room build (MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 19 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1100,6 +1100,21 @@ Always tap the button **straight away**, without closing the keyboard first.
 | 4 | The same up to "Continue", then "Change it" and close the review | Back in the field with 80. The export has 80 kg, and nothing is said about the 80 lb | |
 | 5 | With weights hidden (seed `monthlyReviewDueHideWeight`): type 80, leave the field, tap "lb" | "Saved" shows after leaving the field and goes away at the tap on "lb". It comes back only after the new number is saved | |
 
+#### MT-WR-13 · No weight question with a recent weight from the health app · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| weekly-review.md 6.2; `hasSmartScaleFor` in `weeklyReview.ts` (35 days) | From the build with 2i. **In-room debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`**, fresh install, Health never connected. Clock moves (section 0.6): set the phone to a **Monday**, then open `tothe100://debug/seed-home?scenario=healthWeights`. The newest weight is then from Sunday, and the review day is Sunday. Don't type a weight: a typed one also stops the question for 28 days | AZ, JA | No (clock) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Move the clock to the second Sunday (13 days on) and go through the review | No "Your weight" (`weeklyReview.weight.title`) and no "Monthly questions". The first Sunday is the first review, which never asks | |
+| 2 | Move the clock to the Sunday 35 days after the newest weight (34 days after the seed) and go through the review | Still no "Your weight": 35 days counts | |
+| 3 | Move the clock one more week and go through the review | "Your weight" is asked, under "Monthly questions". Skip it | |
+| 4 | Fresh install on a later Monday, the same seed. Delete both weights in Me → Profile → Weight, then repeat step 1 | "Your weight" is asked: a deleted weight doesn't count | |
+
+By unit test, not by hand: day 36, and health information off (`weeklyReview.test.ts`, `weeklyReviewFlow.test.tsx`).
+
 ---
 
 ## 7. Focus days (MT-FOC)
@@ -1997,6 +2012,28 @@ This version has two rows, Steps and Sleep. No step may show a number of steps o
 
 By unit test, not by hand: health information turned off while the page is open closes it, a phone that can't share health data, a reading that fails (`connectedDataScreen.test.tsx`, `connectedDataSync.test.tsx`).
 
+#### MT-ME-32 · Me → Profile → Weight: weights from the health app · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| profile.md 6, 6.1 and 9 tests 11h to 11k; Dr. Fatima, 27 Dec 2026, ruling 5 | From the build with 2i. **In-room debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`**, because no build may read weights from the phone yet. Fresh install, Health never connected, then `tothe100://debug/seed-home?scenario=healthWeights`: 74.6 kg from yesterday and 75.2 kg from 4 days ago, no weight from setup | AZ, JA, 200%, TalkBack, VoiceOver, Dark | Partly: `profile-weights-health-app.yaml` (steps 1, 2, 4, 5 and 6) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Me → Profile, then Weight | The Profile row says "74.6 kg". Two rows, newest first: number, weekday and date, "Delete", and in each row "This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too." (`profile.weights.fromHealthApp`). No health app is named. No "From setup", arrow, chart or colour | |
+| 2 | "Hide my weight numbers" on. Look at the Profile row, the list and the window of one "Delete" | Profile: the date alone ("27 December"), without "Added". The list and the window: the date and the text, no number | |
+| 3 | Still hidden, with VoiceOver, then TalkBack: the Profile row, a row in the list, its "Delete". Turn hide off and listen again | Hidden, no number is ever said: "Weight, 27 December"; the weekday and date, then the health app text, as one element before "Delete"; "Delete weight from Sunday 27 December". Not hidden: the same, with the number first | |
+| 4 | "Delete" on 74.6 kg, then "Keep it" | "Delete this weight?", "74.6 kg" with its date, and "This deletes the weight in this app, on all your phones. It isn't deleted from the health app it came from. …" (`profile.weights.deleteBodyHealthApp`) in place of the usual text; "Keep it" first. Both rows stay; a screen reader is back on "Delete" | |
+| 5 | "Delete" again, then "Delete" in the window | "Weight deleted.", read aloud. Only 75.2 kg is left, and the Profile row says "75.2 kg" | |
+| 6 | Close the app and open it, then open the seed link again (it copies the same two weights as a reading would) | 74.6 kg doesn't come back: no weight from the health app for that day is copied again | |
+| 7 | "Add weight", 73, save | 73 kg first with today's date and without the health app text, then 75.2 kg with it. The Profile row says "73 kg" | |
+| 8 | Delete 73 kg | The window has the usual text, not the one about the health app. 75.2 kg stays | |
+| 9 | Open Body, then delete 75.2 kg and open Body again | Before: "Weight and height" is measured, and "From your answers" isn't there. After: the list says "Not added yet", the Profile row and Body show "—", never 0 | |
+| 10 | Fresh install and seed. "Add weight", 73, today. Move the clock (section 0.6) one day on and open the seed link again | The first two rows have the same day: 73 kg, typed, without the text, then 74.6 kg with it. The older weights from the health app may still stand under them. The Profile row says "73 kg" | |
+| 11 | At 200%, in all three languages, on 360 x 800: the list and the window | One column: number, date, text, then "Delete". Nothing is cut, and "Keep it" and "Delete" can be reached. In Japanese the weekday doesn't break (土曜日) | |
+
+By unit test, not by hand: a real reading, a weight that goes by itself after a delete in the health app, one older than 90 days, two phones and the restore from the server.
+
 ---
 
 ## 13. Export and deletion (MT-PRIV)
@@ -2753,19 +2790,19 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-CHK | 3 | 8 | 0 | 11 |
 | MT-AREA | 2 | 11 | 0 | 13 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
-| MT-WR | 1 | 10 | 1 | 12 |
+| MT-WR | 1 | 11 | 1 | 13 |
 | MT-FOC | 1 | 4 | 0 | 5 |
 | MT-QP | 3 | 3 | 0 | 6 |
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 12 | 17 | 1 | 30 |
+| MT-ME | 12 | 18 | 1 | 31 |
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 12 | 7 | 0 | 19 |
-| **All** | **72** | **101** | **7** | **180** |
+| **All** | **72** | **103** | **7** | **182** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2777,8 +2814,8 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F2 Home | MT-HOME-01 to 08 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
-| PRD F5 Weekly review and focus | MT-WR-01 to 12, MT-FOC-01 to 05, MT-AREA-04 |
-| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30 |
+| PRD F5 Weekly review and focus | MT-WR-01 to 13, MT-FOC-01 to 05, MT-AREA-04 |
+| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30; MT-ME-32, MT-WR-13 (weight) |
 | PRD F7 Health numbers | MT-AREA-13; MT-AREA-06 step 4 (the area page), MT-AREA-08 step 4. The lab photo isn't built |
 | PRD F8 Area detail, How your score works | MT-AREA-01 to 13, MT-SCORE-01, 02 |
 | PRD F9 Quit-smoking mode | MT-QP-01 to 06, MT-AREA-06, MT-CHK-06, MT-WR-05 |
@@ -2795,7 +2832,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | Two different answers on health information (RF-226) | MT-BE-19 |
 | PRD F16 Notifications | MT-NOT-01 to 15 (10 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
-| Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, 26, 27, MT-WR-12 |
+| Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, 26, 27, MT-WR-12; weights from the health app (2i): MT-ME-32 |
 | Help and contact in Me (feature plan 1f) | MT-ME-25 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
@@ -2814,7 +2851,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | WR2 See my week | MT-WR-01 |
 | WR3 One personal insight (Plus) | **none**: needs the paywall; MT-WR-01 step 2 checks that its line is hidden |
 | WR4 Answer this week's questions | MT-WR-01, 04, 05, 10 |
-| WR5 Monthly questions (WHO-5 and weight) | MT-WR-08 (weight, in-room debug build with the `monthlyReviewDue` seeds, built in #277); **WHO-5: none**, off until the licence |
+| WR5 Monthly questions (WHO-5 and weight) | MT-WR-08 (weight, in-room debug build with the `monthlyReviewDue` seeds, built in #277), MT-WR-13 (not asked with a recent weight from the health app); **WHO-5: none**, off until the licence |
 | WR6 Quarterly questions | MT-WR-09 (P1, due before the 15 Feb store submission) |
 | WR7 Choose next week's focus | MT-WR-01, 06, MT-AREA-04 |
 | WR8 Stop and come back, or skip it | MT-WR-02, 07 |

@@ -52,7 +52,7 @@ export const useFirstScore = (): FirstScoreState => {
         drinksAlcohol: answers.alcohol === 'yes',
         // Day 1: how much the person drinks isn't known yet (RF-146).
         canOfferAlcoholFreeDay: false,
-        lowBmi: hasLowWeight(answers, { periodic: [], setupDay: null, now }),
+        lowBmi: hasLowWeight(answers, { periodic: [], healthWeights: [], setupDay: null, now }),
         tobaccoStatus: input.tobacco?.status ?? null,
         // Onboarding: no focus week has been counted yet.
         heldBackIdeas: [],

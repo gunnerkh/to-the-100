@@ -820,6 +820,10 @@ export const ja: TranslationResource = {
       deleteSetupHiddenA11y: 'はじめの設定で入力した体重を削除',
       deleteTitle: 'この体重を削除しますか？',
       deleteBody: 'この数値を除いて、スコアを計算しなおします。',
+      // Step 2 (2i), signed: never the health app's name (rulings of 27 Dec 2026, section 5).
+      fromHealthApp: 'この体重は、別の健康管理アプリから取り込んだものです。そちらで削除しても、ここには残ることがあります。ここでも削除できます。',
+      deleteBodyHealthApp:
+        'この体重1件だけが、お使いのすべてのスマートフォンで、このアプリから削除されます。取り込み元の健康管理アプリからは削除されません。この日の体重がもう一度取り込まれることはありませんが、自分で入力できます。削除した体重を除いて、スコアを計算しなおします。',
       keep: '残しておく',
       delete: '削除する',
       deleted: '体重を削除しました。',
