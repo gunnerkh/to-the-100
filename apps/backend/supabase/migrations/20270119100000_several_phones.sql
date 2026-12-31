@@ -58,7 +58,9 @@ begin
   if tg_op = 'INSERT' then
     new.several_phones := false;
   else
-    new.several_phones := old.several_phones or new.device_id is distinct from old.device_id;
+    -- A row that names no phone counts as another phone.
+    new.several_phones := old.several_phones or old.device_id is null or new.device_id is null
+      or new.device_id is distinct from old.device_id;
   end if;
   return new;
 end;

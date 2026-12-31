@@ -4,7 +4,7 @@
 -- Tombstone guard: 19. The exact record of a check-in: 06. A = 1111..., B = 2222... (another person).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(71);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -105,6 +105,9 @@ insert into food_cases values
      {"device_id": "phone-a", "good_groups": [], "limit_groups": [], "several_phones": true}]', false, '[]', '[]'),
   (7, 'a row that names no phone, after one that does: yes',
    '[{"device_id": "phone-a", "good_groups": [], "limit_groups": []}, {"device_id": null, "good_groups": [], "limit_groups": []}]',
+   true, '[]', '[]'),
+  (8, 'two rows that name no phone: yes, because nobody knows',
+   '[{"device_id": null, "good_groups": [], "limit_groups": []}, {"device_id": null, "good_groups": [], "limit_groups": []}]',
    true, '[]', '[]');
 select is(
   (select jsonb_build_array(r -> 'several_phones', r -> 'good_groups', r -> 'limit_groups')
