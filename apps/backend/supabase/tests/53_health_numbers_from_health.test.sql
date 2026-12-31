@@ -4,7 +4,7 @@
 -- F = 6666... (consent, pushes, erases), G = 7777... (other user).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(38);
 
 insert into auth.users (id, email) values
   ('66666666-6666-6666-6666-666666666666', 'f@example.test'),
@@ -157,6 +157,8 @@ select pg_temp.push('two_1', 'insert', pg_temp.reading(41));
 select pg_temp.push('two_2', 'update', pg_temp.reading(41, '{"measured_at": null, "deleted": true}'));
 select pg_temp.push('late_1', 'insert', pg_temp.reading(42));
 select pg_temp.push('late_2', 'update', pg_temp.reading(42, '{"measured_at": null, "deleted": true}'));
+select pg_temp.push('again_1', 'insert', pg_temp.reading(43));
+select pg_temp.push('again_2', 'update', pg_temp.reading(43, '{"measured_at": null, "deleted": true}'));
 reset role;
 
 select pg_temp.age(41);
@@ -190,6 +192,16 @@ reset role;
 select is(pg_temp.stored(42),
   '{"deleted": true, "device_id": "phone-a", "mark": null, "moved": false}'::jsonb,
   'replaced, then a late live change: still deleted, and no mark');
+
+-- After a server restore a phone sends its marks again as inserts, without original_stamp: with one, sync_push would give
+-- back the stored tombstone and lose the mark.
+select pg_temp.age(43);
+set local role authenticated;
+select pg_temp.push('again_3', 'insert', pg_temp.reading(43, '{"deleted": true, "device_id": "phone-b"}'));
+reset role;
+select is(pg_temp.stored(43),
+  '{"deleted": true, "device_id": "phone-a", "mark": "2026-12-20T07:30:00", "moved": true}'::jsonb,
+  'replaced, then the mark sent again as an insert: the mark is added');
 
 -- The other phone, the other user, the export -------------------------------------------------------------------------
 
