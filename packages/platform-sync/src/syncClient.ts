@@ -385,7 +385,8 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const pullTable = async (table: SyncTable, totals: RunTotals): Promise<Failure | undefined> => {
     let cursor: SyncCursor | null = await store.getCursor(table)
     const fullPull = await store.getFullPull(table)
-    let seenIds: Set<string> | undefined = fullPull ? new Set(fullPull.seenIds) : undefined
+    // Without a position every row comes again, so ids noted before the app stopped say nothing: one can be deleted since.
+    let seenIds: Set<string> | undefined = fullPull ? new Set(cursor === null ? [] : fullPull.seenIds) : undefined
     let hasStartedOver = false
     for (;;) {
       const from = cursor
