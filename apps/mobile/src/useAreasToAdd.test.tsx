@@ -61,8 +61,8 @@ describe('saving one answer: the phone, the score and the queue for sync', () =>
   it('purpose: both statements at once, no draft; the area is measured and leaves the list', async () => {
     const app = await start()
     expect(itemIds()).toContain('purpose')
-    expect(await save(() => areas.save.purpose([4, 5]))).toBe(true)
-    expect(await app.periodic()).toEqual([{ answer_type: 'purpose', answered_on: today, value: 4.5, item_answers: '[4,5]' }])
+    expect(await save(() => areas.save.purpose([4, 3]))).toBe(true)
+    expect(await app.periodic()).toEqual([{ answer_type: 'purpose', answered_on: today, value: 3.5, item_answers: '[4,3]' }])
     expect(pillar('purpose')?.measured).toBe(true)
     expect(itemIds()).not.toContain('purpose')
     expect(await app.queued()).toEqual(['periodic_answers'])
@@ -186,7 +186,7 @@ describe('when it cannot be saved', () => {
   it('a full disk: false, and the item stays in the list', async () => {
     const app = await start()
     failOnce(app.weekly, 'savePeriodic')
-    expect(await save(() => areas.save.purpose([4, 5]))).toBe(false)
+    expect(await save(() => areas.save.purpose([4, 3]))).toBe(false)
     expect(itemIds()).toContain('purpose')
     failOnce(app.weekly, 'saveWeeklyAnswers')
     expect(await save(() => areas.save.strengthDays('2026-11-30', 2))).toBe(false)
