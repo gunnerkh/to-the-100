@@ -104,7 +104,7 @@ export const createDrinkDays = ({ db, deviceId, checkInDay, account, firstFullPu
     },
     opened: () => {
       openings += 1
-      // Nobody has read an answer before the first look.
+      // Before the first look no answer depends on another phone.
       if (hasOtherPhone) changed()
     },
     watch: (transport) => ({
