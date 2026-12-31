@@ -55,11 +55,11 @@ export type ScoringInput = {
   ageYears: number | null
   sex: Sex
   country: string
-  wheelchair: boolean
+  /** "Do you use a wheelchair?": null when not answered. Only "No" scores steps (scoring spec 6.1, `countsSteps`). */
+  wheelchair: boolean | null
   activity?: {
     stepDays: number
     avgDailySteps?: number | null
-    avgDailyPushes?: number | null
     activeMinutesWeek?: number | null
     sittingHoursPerDay?: number | null
     tvHoursPerDay?: number | null

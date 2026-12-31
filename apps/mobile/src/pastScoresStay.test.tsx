@@ -29,7 +29,7 @@ const smoking: TobaccoInput = { status: 'current', quitDate: null, products: ['c
 const usedTo: TobaccoInput = { ...smoking, status: 'former', products: [], stoppedAgo: 'over15' }
 const quitting: TobaccoInput = { ...smoking, status: 'quitting', quitDate: '2026-11-22' }
 
-const profile = { ...emptyProfile, birthYear: 1950, sex: 'male' as const, heightCm: 175, weightKg: 74 }
+const profile = { ...emptyProfile, birthYear: 1950, sex: 'male' as const, heightCm: 175, weightKg: 74, wheelchair: false }
 const onboarding: Partial<OnboardingAnswers> = {
   profile,
   tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'] },
@@ -116,6 +116,7 @@ const cases: Case[] = [
   ['a quit plan with a new date', { tobacco: quitting }, { tobacco: { ...quitting, quitDate: today } }, ['smokeFree']],
   ['the birth year', {}, { change: { profile: { ...profile, birthYear: 1990 } } }, ['activity']],
   ['wheelchair use', {}, { change: { profile: { ...profile, wheelchair: true } } }, ['activity']],
+  ['a wheelchair answer that is gone', {}, { change: { profile: { ...profile, wheelchair: null } } }, ['activity']],
   ['the height', {}, { change: { profile: { ...profile, heightCm: 150 } } }, ['body']],
   ['the sex', {}, { change: { profile: { ...profile, sex: 'female' } } }, ['alcohol']],
   ['the alcohol answer', {}, { change: { alcohol: null } }, ['alcohol']],

@@ -3009,7 +3009,7 @@ describe('sync starts while "Delete my account" waits for the server', () => {
   }
 
   let sync: Sync.AppSync
-  let changeAppState: (state: string) => void = () => undefined
+  let changeAppState: (state: ReactNative.AppStateStatus) => void = () => undefined
   let closeApp: () => Promise<void> = async () => undefined
   afterEach(() => closeApp())
 
@@ -3019,11 +3019,11 @@ describe('sync starts while "Delete my account" waits for the server', () => {
     const { render } = jest.requireActual('@testing-library/react-native')
     const { AppState } = jest.requireActual<typeof ReactNative>('react-native')
     const { SyncProvider } = jest.requireActual('./components/SyncProvider')
-    const listeners = new Set<(state: string) => void>()
-    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation(((_type: string, listener: (state: string) => void) => {
+    const listeners = new Set<(state: ReactNative.AppStateStatus) => void>()
+    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
       listeners.add(listener)
       return { remove: () => listeners.delete(listener) }
-    }) as never)
+    })
     const { appLifecycle, openAppSync } = app.services
     sync = await openAppSync()
     const view = await render(React.createElement(SyncProvider, { openSync: openAppSync, ...appLifecycle }, null))
