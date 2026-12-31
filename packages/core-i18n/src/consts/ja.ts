@@ -905,6 +905,8 @@ export const ja: TranslationResource = {
       addPart: '追加',
       addPartA11y: '{part}を追加',
       gapWeeklyReview: '週のふりかえりでおたずねします',
+      // NEEDS NATIVE REVIEW (batch 36).
+      gapCheckIn: '今日のチェックでおたずねします',
       gapDevice: 'スマートフォンやスマートウォッチから記録されます',
       gapHelper: '追加していない要素があっても、この項目の点数は下がりません。',
       yourData: 'これまでの記録',
@@ -962,6 +964,8 @@ export const ja: TranslationResource = {
       add: '今日のチェックで、食事の質問に答えてください。',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingLater: '食事の質問は、{time}にまた表示されます。',
+      // NEEDS NATIVE REVIEW (batch 36). Flags HW, LEN.
+      stillCounts: '直近の食事の回答は、{date}\u2060まで（当日を含む）、引き続きスコアに使われます。1\u2060週間のうち3\u2060日分の回答がそろうと、食事の項目が更新されます。',
       data: '食事（直近7日）',
       dataRow: '{good, plural, other {良い食品グループ#つ}}・{limit, plural, other {控えたいもの#つ}}',
       why: '野菜、果物、全粒穀物、豆、ナッツ、魚を多めに、加工食品や塩分の多い食べ物を少なめにすることは、健康で長生きすることと関連しています。数えるのは食品グループで、カロリーや量ではありません。',

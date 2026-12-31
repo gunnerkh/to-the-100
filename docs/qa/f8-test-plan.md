@@ -99,7 +99,7 @@ Levels: **M** Maestro flow (file), **R** RNTL component test, **U** unit test, *
 | A8 | 19 | Health numbers, blood pressure only, answer Not sure | Value, "Measured …", "In the target range your doctor gave you: Not sure", "Ask your doctor what your target is."; next step "Add your blood sugar from a recent test…"; no colour, range, "high", "low", "normal" | R |
 | A9 | 20 | Change the target answer from the row | Sheet with Yes, No, Not sure; Yes saves, closes, points rise, row says Yes | R, H |
 | A10 | 21 | Blood pressure 13 months old | "Last added {month year}. Add a reading from the last 12 months."; not counted | R |
-| A11 | — | Food: one half answered on a day | That day counts for its half; the other status may show "Not added yet" | R |
+| A11 | — | Food: one half answered on a day | Not a logged day. While Food is Building both parts say "Asked in your daily check-in", without "Add" | R |
 | A12 | — | Sleep regularity | "…vary by about {minutes} minutes", rounded to 5; never "irregular" | R |
 | A13 | — | Family and friends answer 0 | "Your answer: 0" in normal style, never hidden | R |
 | A14 | — | Wheelchair user | "Pushes" and "{n} pushes a day on average" | R |

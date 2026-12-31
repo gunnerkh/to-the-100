@@ -20,7 +20,7 @@ import {
 } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays, dateOf } from './checkInAnswers'
-import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
+import { checkInHistoryFor, checkInScoringInputFor, isFoodCarriedOn } from './checkInScore'
 import { daysBetween } from './homeState'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
@@ -139,6 +139,11 @@ export type KeptAreaReason =
   | 'noReadingDeleted'
   /** One was deleted, but another that was saved by then was corrected after that day, which can also explain it. */
   | 'readingCorrected'
+  /**
+   * Its row has no Food, and Food would only be a carried value (SCO-003). The row is from before that rule or from a phone
+   * on an older version, or a late answer made the carried value. The rule adds Food to no day before yesterday.
+   */
+  | 'foodNotCarriedThen'
 
 const newestUpTo = (day: string, days: readonly string[]): string =>
   days.reduce((newest, other) => (other <= day && other > newest ? other : newest), '')
@@ -198,6 +203,13 @@ const hasReadingCorrectedAfter = (day: string, readings: readonly StoredHealthRe
   )
 }
 
+/** What `areasPastDayKeeps` needs to leave a row without Food as it is. */
+export type PastRowContext = {
+  row?: Pick<ScoreSnapshotRecord, 'pillarFractions'>
+  /** Today's check-in day: yesterday does follow the rule. Left out: no day does. */
+  today?: string
+}
+
 /**
  * The areas a past day that has a row keeps exactly as the row has them ("not measured" too), each with its reasons. All
  * other areas are worked out again. A new reason belongs here. `result`: the day's score without them (`scoreForDay`).
@@ -210,11 +222,14 @@ export const areasPastDayKeeps = (
   sources: DayScoringSources,
   answerChanges: ScoringAnswerChanges,
   result: ScoreResult,
+  { row, today }: PastRowContext = {},
 ): ReadonlyMap<PillarId, readonly KeptAreaReason[]> => {
   const kept = new Map<PillarId, readonly KeptAreaReason[]>()
   const keep = (area: PillarId, reason: KeptAreaReason) => kept.set(area, [...(kept.get(area) ?? []), reason])
   for (const area of areasKeptOn(day, answerChanges)) keep(area, 'answerChanged')
   for (const area of areasWithoutHealth(day, sources, result)) keep(area, 'healthTypeEmpty')
+  const isYesterday = today !== undefined && day === addDays(today, -1)
+  if (row && !isYesterday && row.pillarFractions.food === undefined && isFoodCarriedOn(day, sources.records)) keep('food', 'foodNotCarriedThen')
   const { weekly, readings } = sources
   const isReadingDeleted = readings?.justDeletedDays?.some((from) => from <= day) ?? false
   if (isReadingDeleted) kept.delete('healthNumbers')
@@ -239,9 +254,10 @@ export const scoreAgainForDay = (
   sources: DayScoringSources,
   row: Pick<ScoreSnapshotRecord, 'pillarFractions'>,
   answerChanges: ScoringAnswerChanges,
+  today?: string,
 ): ScoreResult => {
   const result = scoreForDay(day, sources)
-  return withStoredAreas(result, row.pillarFractions, new Set(areasPastDayKeeps(day, sources, answerChanges, result).keys()))
+  return withStoredAreas(result, row.pillarFractions, new Set(areasPastDayKeeps(day, sources, answerChanges, result, { row, today }).keys()))
 }
 
 /** Whether the change comes from a list that couldn't be read: it may stand for any change, on any day. */
@@ -587,11 +603,13 @@ export const daysToFollow = async (store: ScoreSnapshotStore, changes: readonly 
 export const writePastScoreSnapshots = async (
   store: ScoreSnapshotStore,
   days: readonly string[],
-  { loadRecords, sources, answerChanges, changes = [], guard, isStillCurrent = () => true, configVersion = currentScoringConfig.version }: {
+  { loadRecords, sources, answerChanges, today, changes = [], guard, isStillCurrent = () => true, configVersion = currentScoringConfig.version }: {
     loadRecords: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
     sources: Omit<DayScoringSources, 'records'>
     /** From `noteAnswers`, with the same sources. */
     answerChanges: ScoringAnswerChanges
+    /** Today's check-in day (`PastRowContext`). */
+    today?: string
     /** The changes to follow (`keepStoredChanges`), already in `sources`. */
     changes?: readonly ScoreChange[]
     /** The erase count read before `sources`: after an erase no day is written from them (RF-131). */
@@ -613,7 +631,7 @@ export const writePastScoreSnapshots = async (
     if (!row || row.configVersion !== configVersion) continue
     const followed = followDeletions(sources, changes, day, await store.isOwnRow(row))
     if (!isStillCurrent()) break
-    const result = scoreAgainForDay(day, { ...followed, records }, row, answerChanges)
+    const result = scoreAgainForDay(day, { ...followed, records }, row, answerChanges, today)
     const outcome = result.score === null ? await store.remove(day, changes, guard) : await store.save(day, result, { ...guard, onlyExisting: true })
     if (outcome !== 'noRow') written.push(day)
   }

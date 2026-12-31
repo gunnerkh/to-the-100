@@ -377,7 +377,7 @@ describe('nextStepFor: the check-in areas follow the open card (5.2, RF-208)', (
 })
 
 describe('partGapFor (6.2)', () => {
-  const gapContext: PartGapContext = { card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }
+  const gapContext: PartGapContext = { card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false }
   const notAdded = { key: 'pillar.detail.notAddedYet' }
 
   it('never says missing: device, weekly review or not added, with the right link', () => {
@@ -415,5 +415,18 @@ describe('partGapFor (6.2)', () => {
     expect(partGapFor('fitness', 'strength', { ...gapContext, isWeekAnswered: true })).toMatchObject({ action: null })
     expect(partGapFor('food', 'goodGroups', gapContext).action).toBeNull()
     expect(partGapFor('food', 'goodGroups', { ...gapContext, card: 'open' }).action).toBe('checkIn')
+  })
+
+  it('Building: the parts the daily check-in fills say so, without a link; the others stay', () => {
+    const building = { ...gapContext, card: 'open' as const, isAreaBuilding: true, answers: { ...noAreaAnswers, alcohol: 'yes' as const } }
+    const checkInLine = { line: { key: 'pillar.detail.gapCheckIn' }, action: null }
+    expect(partGapFor('food', 'goodGroups', building)).toEqual(checkInLine)
+    expect(partGapFor('food', 'limitFoods', building)).toEqual(checkInLine)
+    expect(partGapFor('alcohol', 'pattern', building)).toEqual(checkInLine)
+    expect(partGapFor('mood', 'trend', building)).toEqual(checkInLine)
+    for (const [pillar, part] of [['mood', 'practice'], ['mood', 'who5'], ['sleep', 'duration'], ['sleep', 'rested'], ['fitness', 'strength'], ['activity', 'steps']] as const) {
+      expect(partGapFor(pillar, part, building)).toEqual(partGapFor(pillar, part, { ...building, isAreaBuilding: false }))
+    }
+    expect(partGapFor('alcohol', 'pattern', { ...building, savedLineKey: 'pillar.alcohol.updatesItself' })).toEqual({ line: { key: 'pillar.detail.savedNotMeasured' }, action: null })
   })
 })

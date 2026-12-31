@@ -62,6 +62,9 @@ export const dateWithTime = (at: string, locale: string): string => {
   return [mediumDate(dateKey(time), locale), clockTimeFormat(locale).format(time)].join(locale.startsWith('ja') ? ' ' : ', ')
 }
 
+/** "12 December"; JA 「12月12日」. */
+export const dayAndMonth = (day: string, locale: string): string => dateFormat(locale, { day: 'numeric', month: 'long' }).format(dateOf(day))
+
 // Joined in the app language ("Apple Health and your check-ins"). Hermes may lack ListFormat: then a comma list.
 export const joinList = (items: readonly string[], language: string): string => {
   const ListFormat = (Intl as { ListFormat?: new (locale: string, options: object) => { format: (list: readonly string[]) => string } }).ListFormat

@@ -116,8 +116,8 @@ One scrolling column. Slots, top to bottom:
 | S0 | **Loading** | No stored `ScoreResult` yet on this phone (only on the very first open; normally it opens at once from the stored result) |
 | S1 | **Score off** | Score consent off ([score display rules H1](score-display-rules.md#priority-table)) |
 | S2 | **Quit plan** (Smoke-free only) | `level = quitPlan`: a current tobacco smoker with or without quit mode, or a vaper in quit mode up to the quit date or after 3 slip days in 7 (decision 59; section 11) |
-| S3 | **Not added** | `measured = false` and no progress toward the required part's minimum (section 4.3) |
-| S4 | **Building** | `measured = false` and the required part has some data but not its minimum (for example 2 of 4 days with steps) |
+| S3 | **Not added** | `measured = false` and no progress toward the required part's minimum (section 4.3), except Food that was logged before (S4) |
+| S4 | **Building** | `measured = false` and the required part has some data but not its minimum (for example 2 of 4 days with steps). Food also at 0 of 3, when it was logged before (4.3) |
 | S5 | **Partial** | `measured = true` and at least one part that can be added for this user has `earned = null` |
 | S6 | **Full** | `measured = true` and every part that can be added for this user has a value |
 
@@ -132,7 +132,7 @@ Partial is not worse than Full. Both show the level, the next step and points; t
 | B level line | Nothing under the name | "Not added yet" (`pillar.detail.notAddedYet`, G27; S2 answer), plain text | "Building · 2 of 4 days" (`pillar.detail.levelBuilding`) | Level pill | Level pill |
 | C (Mood) | Need help? | Need help? | Need help? | Need help? | Need help? |
 | D next step | Score-off card (section 5.4) | How to add it (5.1) | Progress and how to continue (5.2) | One small step (5.3) | One small step (5.3) |
-| E what counts | Part names and help lines only, no status | Every part as a gap line | Required part: progress line; others: status or gap | Status lines; gap lines for empty parts | Status lines |
+| E what counts | Part names and help lines only, no status | Every part as a gap line | Status lines; gap lines for empty parts | Status lines; gap lines for empty parts | Status lines |
 | F your data | Hidden | Hidden | Shown if the list has a value | Shown | Shown |
 | G points | Weight line, "Why this matters", "How your score works" only | Weight line + "Not counted yet. Areas you haven't added don't lower your score." (`pillar.detail.notCounted`; not in the saved cases, 5.2) + links | Same as Not added | Everything, plus the counted-parts line | Everything |
 
@@ -145,12 +145,14 @@ The engine returns this count as `PillarResult.progress` (build note 20.3, done)
 | Area | Required part | Progress unit | Need |
 |---|---|---|---|
 | Activity | Steps | days with steps in the last 7 | 4 |
-| Food | Food check-ins | logged days in the last 7 | 3 |
+| Food | Food check-ins | logged days in the last 7. In a break Food stays measured for up to 14 days (5.3; scoring 5) | 3 |
 | Alcohol | Drinks answers | answered days in the last 7 | 4 |
 | Sleep | Sleep length | nights in the last 7 | 4 |
 | Mood | Mood check-ins | mood taps in the last 30 days | 8 |
 | Fitness and strength | Strength days (no watch VO2 max) | weeks answered in the last 4 | 2 |
 | Family and friends | Social days (no close-people answer) | weeks answered in the last 4 | 2 |
+
+**Food at 0 of 3:** someone who logged food before, but has no logged day that counts now, is Building ("Building · 0 of 3 days"), not Not added. Home reads "Food, not measured yet".
 
 Areas made of one answer (Smoke-free, Body, Purpose, Health numbers, and Family and friends with a close-people answer) are never Building: one answer measures them.
 
@@ -219,6 +221,8 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
 
 ### 5.3 Measured (S5, S6): one small step
 
+**Food in a break** (SCO-003, 31 Dec 2026): while the last value counts, one line right under the header says until when (`pillar.food.stillCounts`), with "Start check-in" (`home.startCheckIn`) as a text link while the check-in has an open food card. The card below stays as it is. Only on this page: nothing on Home or in the weekly review. Never "this week" beside it, never blame. Test IDs `area.detail.foodCarried`, `area.detail.foodCarried.startCheckIn`.
+
 Worked out when the screen opens, in this order:
 
 1. **This area is this week's focus:** action line = the focus action; helper = the plain count only (`home.focus.days`, "3 of 5 days", "1 of 1 day"), with no "starts today" or "done for this week" ending; text link "See your focus" (`pillar.detail.seeFocus`) to focus detail. No primary button. Line above the action: "This week's focus" (`home.focus.titleNone`). Test ID `area.detail.nextStep.isFocus`. *(RF-74, 12 Dec 2026: the spec now matches the build. This card only points to the focus; Home and focus detail carry the full line. The count is the same number on all three.)*
@@ -257,7 +261,7 @@ Area exceptions:
 - One row per part that can be added for this user (4.1), in the order of section 9. Each row:
   1. **Part name**, body bold (`pillar.<pillarId>.<componentId>.name`).
   2. **Help line**, secondary, where section 9 has one (`….help`): what the part is, in plain words.
-  3. **Status line**, body (`….status`), from the user's data, or the **progress line** (S4, required part), or a **gap line** (6.2).
+  3. **Status line**, body (`….status`), from the user's data, or a **gap line** (6.2). In S4 the count ("1 of 3 days") is only in the level line and the card: it belongs to the area, not to one part. *(Halimat, 31 Dec 2026; replaces a progress line on the required part.)*
 - A row is one screen-reader element (section 16); the "Add" link is a separate button.
 - Values use the user's number format and units ("6,240"; AZ "6.240", provisional, [glossary RF-59](../process/glossary.md#number-format-note-rf-59-halimat-14-dec-2026-provisional); JA 「6,240」; kg or lb; cm or in; mmol/L or mg/dL).
 - A real answer of 0 shows as the answer ("0 days a week on average"), never hidden and never styled differently.
@@ -267,12 +271,14 @@ Area exceptions:
 | Gap | Line | Link |
 |---|---|---|
 | Never added, can add now | "Not added yet" (`pillar.detail.notAddedYet`) | "Add" (`pillar.detail.addPart`), to the same target as 5.1 for that part |
+| **Area is Building (S4)**, on the parts the daily check-in fills: both Food parts, Alcohol `pattern`, Mood `trend` (Halimat, 31 Dec 2026) | "Asked in your daily check-in" (`pillar.detail.gapCheckIn`) | None (the card has "Start check-in" when there is something to answer) |
 | Comes from the weekly review | "Asked in your weekly review" (`pillar.detail.gapWeeklyReview`) | None (review day brings it) |
 | Comes from Health and nothing arrived | "Comes from your phone or watch" (`pillar.detail.gapDevice`) | "Check settings" (`home.checkSettings`), or the Connect text while this phone isn't connected (5.1). **Known gap, for a later text round (27 Dec 2026):** a screen reader reads this link without the name of the part, unlike "Add". It needs a new text in three languages |
 | Expired (scoring spec 5) | "Last added {monthYear}. You can add a new one." (`pillar.detail.gapExpired`, changed and signed by Dr. Fatima, 26 Dec 2026) | "Add" |
 | Optional part the user didn't use | Section 9 line for that part | As listed |
 
 - **Under the last row of E, when any gap shows:** "Parts you haven't added don't lower this area." (`pillar.detail.gapHelper`), secondary.
+  - It doesn't show for the lines "Asked in your daily check-in" and "Saved, not measured right now" alone: those parts have answers.
 - Gap lines never use "missing", "incomplete", "expired" or a warning icon. The expired line names the month only ("Last added August 2025").
 
 ## 7. Your data (slot F)
@@ -337,7 +343,7 @@ Every row: key prefix `pillar.<pillarId>.<componentId>`; `.name`, `.help`, `.sta
 | `limitFoods` (5) | Limit foods (G51) | "Processed meat, sugary drinks, fried or fast food, sweets and pastries, very salty foods" | Same pattern as good groups |
 
 - `{avg}` has one decimal ("2.5"; AZ "2,5"). We count food groups, never portions or calories (compliance 6.3).
-- Only one food half answered on a day (PRD F3): that day counts for its half only; the other status may still show "Not added yet".
+- Only one food question answered on a day (PRD F3): a food day counts only when both food questions are answered; a single answer is saved but not scored, and an unanswered question is never read as "No". While the area is Building both parts say "Asked in your daily check-in" (6.2).
 
 ### 9.3 Smoke-free (`smokeFree`, 13)
 
@@ -747,10 +753,12 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.addPart` | Add | N | — |
 | `pillar.detail.addPartA11y` | Add {part} | N | PZ |
 | `pillar.detail.gapWeeklyReview` | Asked in your weekly review | N | GL G40 |
+| `pillar.detail.gapCheckIn` | Asked in your daily check-in | N (Halimat, 31 Dec 2026) | GL G39 |
 | `pillar.detail.gapDevice` | Comes from your phone or watch | N | — |
 | `pillar.detail.gapExpired` | Last added {monthYear}. You can add a new one. | C (signed 26 Dec) | PZ |
 | `pillar.detail.buildingWeekly` | Your weekly review asks about this every week. | N, signed 26 Dec | GL G40 |
 | `pillar.food.buildingLater` / `pillar.alcohol.buildingLater` | The food question comes back at {time}. / The drinks question comes back at {time}. | N, signed 26 Dec | PZ |
+| `pillar.food.stillCounts` | Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week. | N (31 Dec 2026, SCO-003) | HW, LEN |
 | `pillar.detail.savedNotMeasured` | Saved, not measured right now | N, signed 26 Dec | HW |
 | `pillar.healthNumbers.savedNotCounted` | Your reading is saved. It doesn't count in your score right now. | N, signed 26 Dec | HW |
 | `pillar.fitness.countsFromReview` | Your answer counts from your review day. This area is measured once you have 2 weekly answers. | N, signed 26 Dec | HW, GL G40 |

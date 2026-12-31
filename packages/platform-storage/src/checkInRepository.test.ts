@@ -29,6 +29,20 @@ describe('check-in repository', () => {
     expect(await repository.firstDay()).toBe('2026-11-20')
   })
 
+  it('knows whether food was logged before a day: both questions, live days only', async () => {
+    const before = () => repository.hasFoodBefore(day)
+    await repository.saveAnswers('2026-08-01', { goodGroups: ['fruit'] }, options())
+    await repository.saveAnswers('2026-08-02', { goodGroups: ['fruit'], limitAnswer: true, limitGroups: [] }, options())
+    await repository.saveAnswers(day, { goodGroups: ['fruit'], limitAnswer: false }, options())
+    expect(await before()).toBe(false)
+    await repository.saveAnswers('2026-08-03', { goodGroups: [], limitAnswer: false }, options())
+    expect(await before()).toBe(true)
+    await repository.deleteDay('2026-08-03', { updatedAt: '2026-11-30T10:00:00.000Z' })
+    expect(await before()).toBe(false)
+    await repository.saveAnswers('2026-08-04', { goodGroups: ['fruit'], limitAnswer: true, limitGroups: ['verySalty'] }, options())
+    expect(await before()).toBe(true)
+  })
+
   it('returns null for a day with nothing saved', async () => {
     expect(await repository.loadDay(day)).toBeNull()
   })

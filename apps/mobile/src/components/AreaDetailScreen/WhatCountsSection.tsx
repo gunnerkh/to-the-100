@@ -1,3 +1,4 @@
+import type { TranslationKey } from '@tothe100/core-i18n'
 import { latestReadingFor, type ComponentResult, type PillarId, type ScoringInput, type StoredHealthReading } from '@tothe100/core-scoring'
 import type { HealthNumberRecord, ImportedReadingRecord } from '@tothe100/platform-storage'
 import { useRef } from 'react'
@@ -100,6 +101,9 @@ const GapLink = ({ action, question, part, onOpen, onOpenHealth, testID }: GapLi
   )
 }
 
+// Lines of parts that have an answer, so "Parts you haven't added" isn't about them (5.2, Alcohol; 6.2, Building).
+const notAPartToAdd: ReadonlySet<TranslationKey> = new Set<TranslationKey>(['pillar.detail.savedNotMeasured', 'pillar.detail.gapCheckIn'])
+
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
 export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], imported = [], onOpenHealth, onLeaveOutSugar }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
@@ -152,8 +156,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={status} />
     }
     const gap = partGapFor(pillar, part.id, gapContext)
-    // A saved answer isn't a part to add (5.2, Alcohol).
-    if (!('key' in gap.line) || gap.line.key !== 'pillar.detail.savedNotMeasured') hasGap = true
+    if (!('key' in gap.line) || !notAPartToAdd.has(gap.line.key)) hasGap = true
     return (
       <View key={part.id}>
         <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={'expiredOn' in gap.line ? expiredLine(gap.line.expiredOn) : text(gap.line)} />
