@@ -41,7 +41,7 @@ it('one from the health app: with the time it was measured, and null while there
   const store = createSavedReadingsStore({
     readings: { listReadings: async () => [], listImportedReadings: async () => [imported, { ...imported, id: 'c', inTargetRange: 'not_sure' }] },
     settings: { getSettings: async () => defaultHealthNumberSettings },
-  })
+  }, noSavedReadingsSafeguards)
   const common = { marker: 'blood_pressure', measuredOn: '2026-12-29', savedAt: imported.savedAt, measuredAt: imported.measuredAt, changedAt: imported.updatedAt }
   expect((await store.load()).readings).toEqual([{ id: 'b', ...common, inTargetRange: null }, { id: 'c', ...common, inTargetRange: 'notSure' }])
 })

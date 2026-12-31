@@ -7,6 +7,7 @@ import { createSyncOutboxRepository, readHealthEraseCount, readScoreChanges } fr
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { createHealthBloodPressureService } from '../healthBloodPressure'
 import { createFakeHealthAdapter } from '../onboardingTestHarness'
+import { noSavedReadingsSafeguards } from '../noSafeguardsTestHarness'
 import { createSavedReadingsStore } from '../savedReadings'
 import { createAppSync } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -133,7 +134,7 @@ const openPhone = async (rpc: RpcCaller, healthApp: BloodPressureReading[]) => {
     remove: async (index = 0) => sync.healthNumbers.deleteReading((await list())[index]!.id, options()),
     waiting: async () => (await createSyncOutboxRepository(db).peek(100)).filter(({ table }) => table === 'health_numbers').length,
     changes: async () => (await readScoreChanges(db)).map(({ kind, day }) => `${kind} ${day}`),
-    score: async () => (await createSavedReadingsStore({ readings: sync.healthNumbers, settings: sync.healthNumberSettings }).load()).readings,
+    score: async () => (await createSavedReadingsStore({ readings: sync.healthNumbers, settings: sync.healthNumberSettings }, noSavedReadingsSafeguards).load()).readings,
   }
 }
 type Phone = Awaited<ReturnType<typeof openPhone>>
