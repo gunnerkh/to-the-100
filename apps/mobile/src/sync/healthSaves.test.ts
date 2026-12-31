@@ -42,9 +42,22 @@ const refused: readonly Save[] = [
   { name: 'tobacco.saveOnboardingCopy', save: (sync) => sync.tobacco.saveOnboardingCopy(smoker, options) },
 ]
 
+const score = { score: 70, measuredCount: 7, configVersion: '1', pillarFractions: { activity: 1 } } as const
+const noScore = { ...score, score: null, measuredCount: 2 }
+const removal = { ...options, changes: [], canRemove: true, deviceId: 'phone-a' }
+const saveScore = (sync: AppSync) => sync.scoreSnapshots.saveScoreSnapshot('2026-12-09', score, { ...options, deviceId: 'phone-a' })
+
+// What the app works out by itself: nobody waits for it, so it says `refused` and doesn't throw.
+const refusedQuietly: readonly Save[] = [
+  { name: 'scoreSnapshots.saveScoreSnapshot', save: saveScore },
+  { name: 'scoreSnapshots.saveShownScore', save: (sync) => sync.scoreSnapshots.saveShownScore('2026-12-09', score, { ...removal, isStillLoading: false }) },
+  { name: 'scoreSnapshots.saveShownScore, no number', prepare: saveScore, save: (sync) => sync.scoreSnapshots.saveShownScore('2026-12-09', noScore, { ...removal, isStillLoading: false }) },
+  { name: 'scoreSnapshots.removeScoreSnapshot', prepare: saveScore, save: (sync) => sync.scoreSnapshots.removeScoreSnapshot('2026-12-09', removal) },
+]
+
 const allowed: readonly Save[] = [{ name: 'tobacco.stopPlan', prepare: (sync) => sync.tobacco.save(plan, options), save: (sync) => sync.tobacco.stopPlan(options) }]
 
-const stored = (db: SqlDatabase) => Promise.all(['tobacco', 'sync_outbox'].map((table) => db.getAll(`SELECT * FROM ${table}`)))
+const stored = (db: SqlDatabase) => Promise.all(['tobacco', 'score_snapshots', 'sync_state', 'sync_outbox'].map((table) => db.getAll(`SELECT * FROM ${table}`)))
 
 const open = async ({ prepare }: Save, change: (db: SqlDatabase) => Promise<unknown>) => {
   const db = await openTestDatabase()
@@ -73,6 +86,13 @@ describe.each(states)('%s', (_state, refusedAs, change) => {
     expect(await stored(db)).toEqual(before)
   })
 
+  it.each(refusedQuietly)('$name is refused quietly and stores nothing', async (save) => {
+    const { db, sync } = await open(save, change)
+    const before = await stored(db)
+    expect(await save.save(sync)).toBe('refused')
+    expect(await stored(db)).toEqual(before)
+  })
+
   it.each(allowed)('$name works', async (save) => {
     const { db, sync } = await open(save, change)
     const before = await stored(db)
@@ -81,7 +101,7 @@ describe.each(states)('%s', (_state, refusedAs, change) => {
   })
 })
 
-it.each([...refused, ...allowed])('with a valid agreement $name works', async (save) => {
+it.each([...refused, ...refusedQuietly, ...allowed])('with a valid agreement $name works', async (save) => {
   const { db, sync } = await open(save, async () => undefined)
   const before = await stored(db)
   await save.save(sync)

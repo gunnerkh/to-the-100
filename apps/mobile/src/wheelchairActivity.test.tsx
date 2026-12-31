@@ -15,7 +15,7 @@ import { useOnboarding, useQuitPlan, useReviewDays } from './hooks'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { historyFromSetup, withReviewDay, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
 import { createScoreSnapshotStore } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // PRD-002 and RF-249: Activity is scored on steps only after "No" to "Do you use a wheelchair?". What each of the three
 // answers shows (pillar-detail 4.5, home-and-pillars, scoring spec 6.1).
@@ -431,7 +431,7 @@ describe('What changed, for someone whose review day still has Activity', () => 
 
   /** The app's first start after the update: the review day's row was saved while no answer counted as "No". */
   const start = async (wheelchair: boolean | null, node: (onOpen: jest.Mock) => React.JSX.Element, { score = 80, setup = {}, around = (app) => app }: { score?: number; setup?: CheckInSetup; around?: (app: ReactNode) => ReactNode } = {}) => {
-    const repository = createScoreSnapshotRepository(await openTestDatabase())
+    const repository = createScoreSnapshotRepository(await openAgreedDatabase())
     const pillarFractions = { activity: 0.9, smokeFree: 1, alcohol: 1, body: 1, mood: 0.75, familyFriends: 0.8 }
     await repository.saveScoreSnapshot(
       reviewDay,

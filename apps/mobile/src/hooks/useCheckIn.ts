@@ -662,6 +662,8 @@ export const useCheckInState = (
   //    belong to the check-ins: `clearedNights`.
   // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written. Writes run
   // in order on their own queue; a failure is logged and never shown, because the check-in answers themselves were saved.
+  // When the health agreement stopped counting (RF-250), the first refused write means that the whole pass isn't finished: the
+  // list, the answered days and the older weights stay as they were, for the first pass after a "yes".
   // 4. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
   // 5. Then the weight is read a second time in this load, once: the past days are saved, so only the newest one stays.
   // None of it runs while the quit plan's read failed (RF-123): a row is never stored without the plan as it is now. The
@@ -796,6 +798,7 @@ export const useCheckInState = (
       }
       // With every score: a changed answer gets today as its day even when no past day is written (RF-219).
       const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
+      if (answerChanges === null) return false
       if (!scoresYesterday && answered.length === 0 && changes.length === 0) return true
       const floor = await snapshotStore.pastDaysFloor()
       if (!floor.canWrite) return false
@@ -805,8 +808,8 @@ export const useCheckInState = (
       if (past.length === 0) return true
       // Past days are scored from the stored check-ins, after any answer still being written.
       await localWrites.current.catch(() => undefined)
-      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, today: day, changes: deletions, guard, isStillCurrent: areReadingsStillCurrent })
-      return areReadingsStillCurrent()
+      const written = await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, today: day, changes: deletions, guard, isStillCurrent: areReadingsStillCurrent })
+      return written !== null && areReadingsStillCurrent()
     }
     // Not while a deleted weight still waits: the past days may need the older one.
     const clearOlderWeights = async () => {
@@ -825,6 +828,12 @@ export const useCheckInState = (
       yesterdayLoad.current = null
       if (isMounted.current && savedNow.current?.status === 'ready' && !areReadingsStillCurrent()) setYesterdayTick((tick) => tick + 1)
     }
+    // The past days were written, then today's score was refused.
+    const reopenPastDays = () => {
+      for (const [answeredDay, tick] of answered) if (!pastDaysAnswered.current.has(answeredDay)) pastDaysAnswered.current.set(answeredDay, tick)
+      if (scoresYesterday && pastDaysSavedLoad.current === loadCount) pastDaysSavedLoad.current = null
+      retryLater()
+    }
     // Read once the weekly answers have loaded (or failed to): the past days wait for them, and a read before they
     // are written could show an old comparison.
     const readWeekly = async () => {
@@ -836,7 +845,8 @@ export const useCheckInState = (
           day: reviewDayBefore,
           configVersion: result.configVersion,
           recalculate: async (pastDay, row) => {
-            const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
+            // Without a valid agreement Home shows no score, so what this comes to isn't seen.
+            const answerChanges = (await snapshotStore.noteAnswers(day, sources, guard)) ?? {}
             const followed = followDeletions(sources, deletions, pastDay, await snapshotStore.isOwnRow(row))
             return scoreAgainForDay(pastDay, { ...followed, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges, day)
           },
@@ -908,6 +918,10 @@ export const useCheckInState = (
           { health: rest.health, records: scored.records, changes: deletions, isStillLoading: !weeklySettled || isBehindCopy, isStillCurrent: areReadingsStillCurrent },
           guard,
         )
+        if (outcome === 'refused') {
+          if (arePastDaysWritten) reopenPastDays()
+          return
+        }
         if (outcome !== null && arePastDaysWritten) await snapshotStore.clearChanges(changes)
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))

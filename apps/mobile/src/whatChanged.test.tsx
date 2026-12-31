@@ -7,7 +7,7 @@ import { ScoreInfoScreen } from './components'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { measuredPillarIds } from './scoreTrend'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // The test renderer has no native views, so findNodeHandle answers null there and nothing would be focused: a fixed
 // node lets the tests see each setAccessibilityFocus call (as needHelpFocus.test.tsx).
@@ -55,7 +55,7 @@ afterAll(() => {
 beforeEach(async () => {
   scrollTo.mockClear()
   focus.mockClear()
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createScoreSnapshotRepository(db)
   ids = 0
 })

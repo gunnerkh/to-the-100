@@ -1,9 +1,9 @@
 import { isHealthErasedSince } from './healthErase'
+import { checkLatestHealthAnswer, type HealthRepositoryOptions } from './healthSave'
 import { isDeletionOnDay, keepStoredScoreChanges, type ScoreChange } from './scoreChanges'
 import { setScoreNumberGone } from './scoreNumberGoneMark'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { RecordChangeHook, SqlDatabase, WriteOptions } from './types'
-import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 // The daily score (RF-23, docs/architecture/rf-23-score-snapshots-plan.md; phone migration 16, server `score_snapshots`).
 // One live row per check-in day (natural key `day`, edit mode: two phones that save the same day end with one row).
@@ -71,11 +71,17 @@ export type SaveScoreSnapshotOptions = WriteOptions & {
   onlyExisting?: boolean
 }
 
+/**
+ * The health agreement doesn't count (RF-250): nothing was written, and whoever scored has to try again after a "yes". Not an
+ * error, because the app works out a score by itself and nobody waits for it.
+ */
+export type RefusedScoreOutcome = 'refused'
+
 /** `stored` and `updated` queued a change; `unchanged`, `noScore` and `noRow` (`onlyExisting`) wrote and queued nothing. */
-export type SaveScoreSnapshotOutcome = 'stored' | 'updated' | 'unchanged' | 'noScore' | 'noRow'
+export type SaveScoreSnapshotOutcome = 'stored' | 'updated' | 'unchanged' | 'noScore' | 'noRow' | RefusedScoreOutcome
 
 /** `removed` queued a tombstone; `kept` left the row, because this phone may not remove it; `noRow`: there was none. */
-export type RemoveScoreSnapshotOutcome = 'removed' | 'kept' | 'noRow'
+export type RemoveScoreSnapshotOutcome = 'removed' | 'kept' | 'noRow' | RefusedScoreOutcome
 
 export type RemoveScoreSnapshotOptions = Omit<WriteOptions, 'newId'> & {
   /** The changes the score was worked out with (`readScoreChanges`, read before its data). Only those still stored count. */
@@ -102,7 +108,7 @@ export type ScoreSnapshotRepository = SyncedTable<ScoreSnapshotRowSyncRecord> & 
    * Writes nothing for a null score (`noScore`) or when the row already holds the same score, measured count, version
    * and fractions (`unchanged`): the score is recalculated on every app open and answer, and each one must not queue a
    * push. With `unlessHealthErasedSince`, also nothing after a health erase: the score was calculated from deleted data
-   * (`unchanged`, RF-131). The caller doesn't call it with the health consent off (no score is calculated then). Throws for fractions
+   * (`unchanged`, RF-131). Without a valid health agreement in the same transaction: `refused`. Throws for fractions
    * that are not a known pillar with a number from 0 to 1.
    */
   saveScoreSnapshot: (day: string, input: ScoreSnapshotInput, options: SaveScoreSnapshotOptions) => Promise<SaveScoreSnapshotOutcome>
@@ -223,7 +229,7 @@ const saveRow = async (
   input: NumberedInput,
   { updatedAt, newId, deviceId, onlyExisting = false }: SaveScoreSnapshotOptions,
   onRecordChanged: RecordChangeHook | undefined,
-): Promise<Exclude<SaveScoreSnapshotOutcome, 'noScore'>> => {
+): Promise<Exclude<SaveScoreSnapshotOutcome, 'noScore' | RefusedScoreOutcome>> => {
   const fractions = canonicalFractions(input.pillarFractions)
   const existing = await liveRowOf(transaction, day)
   if (
@@ -270,7 +276,10 @@ const removeRow = async (
   return 'removed'
 }
 
-export const createScoreSnapshotRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): ScoreSnapshotRepository => ({
+export const createScoreSnapshotRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): ScoreSnapshotRepository => ({
   ...createSyncedTable(db, spec),
 
   saveScoreSnapshot: async (day, input, options) => {
@@ -279,6 +288,10 @@ export const createScoreSnapshotRepository = (db: SqlDatabase, { onRecordChanged
     let outcome: SaveScoreSnapshotOutcome = 'unchanged'
     await db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
+      if ((await checkHealthAgreement(transaction)) !== null) {
+        outcome = 'refused'
+        return
+      }
       outcome = await saveRow(transaction, day, input, options, onRecordChanged)
     })
     return outcome
@@ -289,6 +302,10 @@ export const createScoreSnapshotRepository = (db: SqlDatabase, { onRecordChanged
     let outcome: ShownScoreOutcome = 'unchanged'
     await db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
+      if ((await checkHealthAgreement(transaction)) !== null) {
+        outcome = 'refused'
+        return
+      }
       if (hasNumber(input)) outcome = await saveRow(transaction, day, input, options, onRecordChanged)
       else if (!options.isStillLoading) outcome = await removeRow(transaction, day, options, onRecordChanged)
       if (!options.isStillLoading) await setScoreNumberGone(transaction, !hasNumber(input))
@@ -300,6 +317,10 @@ export const createScoreSnapshotRepository = (db: SqlDatabase, { onRecordChanged
     let outcome: RemoveScoreSnapshotOutcome = 'kept'
     await db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
+      if ((await checkHealthAgreement(transaction)) !== null) {
+        outcome = 'refused'
+        return
+      }
       outcome = await removeRow(transaction, day, options, onRecordChanged)
     })
     return outcome

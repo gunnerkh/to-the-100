@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { eraseHealthData, syncStateMarkClasses } from './healthErase'
@@ -30,6 +31,7 @@ const noonOf = (day: number) => new Date(2026, 11, day, 12, 0).toISOString()
 beforeEach(async () => {
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('the day an answer of the score changed (RF-219)', () => {

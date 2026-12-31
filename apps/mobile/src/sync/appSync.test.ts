@@ -39,7 +39,7 @@ import {
 } from './appSync'
 import { createAiConsentGate } from '../aiConsent'
 import { openOnboardingRepository } from '../healthConsent'
-import { storeHealthDecision } from '../healthConsentTestHarness'
+import { storeHealthDecision, storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { noMealLogSafeguards, noWeeklyReviewSafeguards } from '../noSafeguardsTestHarness'
 import { carriedHealthEraseKey } from './carriedHealthErase'
 import { wipePendingKey } from './localDataWipe'
@@ -798,6 +798,7 @@ describe('createAppSync', () => {
     const listener = jest.fn()
     sync.onTableChanged('score_snapshots', listener)
     const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
+    await storeSyncedHealthYes(db)
     await sync.scoreSnapshots.saveScoreSnapshot('2026-12-15', { score: 64, measuredCount: 7, configVersion: 'v1', pillarFractions: { sleep: 0.75, healthNumbers: 0.5 } }, options)
 
     await sync.syncNow()

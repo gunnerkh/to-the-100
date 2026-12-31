@@ -379,7 +379,7 @@ export type ShownScoreContext = {
 
 /** The writer's view of the `score_snapshots` repository. */
 export type ScoreSnapshotStore = {
-  /** Saves a past day's row from a score; nothing for a null score or an unchanged row (see `saveScoreSnapshot`), or after an erase (`guard`, RF-131). */
+  /** Saves a past day's row from a score; nothing for a null score or an unchanged row (see `saveScoreSnapshot`), or after an erase (`guard`, RF-131). `refused`, as for the two below: without a valid health agreement nothing is written (RF-250). */
   save: (day: string, result: ScoreResult, options?: HealthEraseGuard & Pick<SaveScoreSnapshotOptions, 'onlyExisting'>) => Promise<SaveScoreSnapshotOutcome>
   /**
    * Today's score as Home shows it: the row, and whether there is a number, for `latestRow` on the next start. Without a
@@ -425,9 +425,10 @@ export type ScoreSnapshotStore = {
   /**
    * Notes the answers the score is worked out from on `day`, and returns the day each last changed (RF-219). Called with
    * every score, so a change gets the day it was made, and before any past day is written. Before the first full pull it
-   * notes nothing and returns none: this phone's answers may be older than the account's.
+   * notes nothing and returns none: this phone's answers may be older than the account's. Null: the health agreement doesn't
+   * count, so no past day may be scored now (RF-250).
    */
-  noteAnswers: (day: string, sources: ScoringAnswerSources, guard?: HealthEraseGuard) => Promise<ScoringAnswerChanges>
+  noteAnswers: (day: string, sources: ScoringAnswerSources, guard?: HealthEraseGuard) => Promise<ScoringAnswerChanges | null>
   /** Those of `seen` that past days still have to follow. */
   keepStoredChanges: (seen: readonly ScoreChange[]) => Promise<readonly ScoreChange[]>
   /**
@@ -481,7 +482,7 @@ export type ScoreSnapshotStoreDependencies = {
     clear: (followed: readonly ScoreChange[]) => Promise<void>
   }
   /** platform-storage `noteScoringAnswers` on the phone's database. Left out: no change is seen (tests). */
-  noteScoringAnswers?: (answers: ScoringAnswerValues, options: NoteScoringAnswersOptions) => Promise<ScoringAnswerChanges>
+  noteScoringAnswers?: (answers: ScoringAnswerValues, options: NoteScoringAnswersOptions) => Promise<ScoringAnswerChanges | null>
 }
 
 export const createScoreSnapshotStore = (
@@ -606,7 +607,8 @@ export const daysToFollow = async (store: ScoreSnapshotStore, changes: readonly 
  * Writes past days that have a row: each is scored again (`scoreAgainForDay`) and saved, or its row removed when it has no
  * number any more. A day without a row stays empty, and a row from another scoring config stays as it is (scoring spec 10:
  * old snapshots keep their version; the trend recalculates them in memory and stores nothing).
- * `loadRecords` reads the check-ins for the given days. Returns the days that were scored.
+ * `loadRecords` reads the check-ins for the given days. Returns the days that were scored, or null when the health agreement
+ * stopped counting (RF-250): the rest wasn't written, and all of it has to be done again after a "yes".
  */
 export const writePastScoreSnapshots = async (
   store: ScoreSnapshotStore,
@@ -626,7 +628,7 @@ export const writePastScoreSnapshots = async (
     isStillCurrent?: () => boolean
     configVersion?: string
   },
-): Promise<string[]> => {
+): Promise<string[] | null> => {
   if (days.length === 0) return []
   const first = checkInHistoryFor(days[0]!)[0]!
   const last = days.at(-1)!
@@ -641,6 +643,7 @@ export const writePastScoreSnapshots = async (
     if (!isStillCurrent()) break
     const result = scoreAgainForDay(day, { ...followed, records }, row, answerChanges, today)
     const outcome = result.score === null ? await store.remove(day, changes, guard) : await store.save(day, result, { ...guard, onlyExisting: true })
+    if (outcome === 'refused') return null
     if (outcome !== 'noRow') written.push(day)
   }
   return written

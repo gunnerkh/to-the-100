@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { saveSetupProfile } from '../testing/saveSetupProfile'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { bindAccount } from './accountBinding'
 import { createCheckInRepository } from './checkInRepository'
@@ -44,6 +45,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('the mark', () => {

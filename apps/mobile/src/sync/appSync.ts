@@ -684,7 +684,7 @@ const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChange
   profile: createProfileRepository(db, { onRecordChanged, isHealthConsentOn: isHealthConsentOnIn }),
   healthNumbers: createHealthNumbersRepository(db),
   healthNumberSettings: createHealthNumberSettingsRepository(db),
-  scoreSnapshots: createScoreSnapshotRepository(db),
+  scoreSnapshots: createScoreSnapshotRepository(db, health),
   setupAnswers: createSetupAnswersRepository(db),
   reviewDays: createReviewDaysRepository(db),
   healthWeights: createHealthWeightRepository(db),

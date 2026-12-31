@@ -2,6 +2,7 @@
 import type { HealthDecisionInput, SqlDatabase } from '@tothe100/platform-storage'
 import { healthConsentVersionFor } from './consts'
 import { openOnboardingRepository } from './healthConsent'
+import { openTestDatabase } from './sync/testDatabase'
 
 let ids = 0
 
@@ -23,4 +24,11 @@ export const storeHealthDecision = async (db: SqlDatabase, overrides: Partial<He
 export const storeSyncedHealthYes = async (db: SqlDatabase): Promise<void> => {
   await storeHealthDecision(db)
   await db.run("DELETE FROM sync_outbox WHERE table_name IN ('consents', 'user_settings')")
+}
+
+/** An empty phone database whose person has said "yes" to the health agreement, as far as the account knows too. */
+export const openAgreedDatabase = async (): Promise<SqlDatabase> => {
+  const db = await openTestDatabase()
+  await storeSyncedHealthYes(db)
+  return db
 }

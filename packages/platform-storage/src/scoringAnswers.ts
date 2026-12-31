@@ -1,5 +1,6 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { isHealthErasedSince } from './healthErase'
+import { checkLatestHealthAnswer, type CheckHealthAgreement } from './healthSave'
 import { scoringAnswersKey } from './scoringAnswersKey'
 import { setupAnswersCopiedKey } from './setupAnswersKeys'
 import type { SqlDatabase } from './types'
@@ -24,6 +25,8 @@ export type NoteScoringAnswersOptions = {
   day: string
   /** Nothing is stored after a health erase since this count: the answers were read before it. */
   unlessHealthErasedSince?: number
+  /** The app's own check, with text versions and countries. Left out: the latest answer has to be a "yes". */
+  checkHealthAgreement?: CheckHealthAgreement
 }
 
 type NotedAnswer = { value: string; changedOn: string | null }
@@ -84,15 +87,21 @@ const lastWriteDay = async (db: SqlDatabase, name: ScoringAnswerName): Promise<s
   return answeredOn === null ? writtenOn : noLaterThan(writtenOn, answeredOn)
 }
 
-/** Notes the answers as they are now, and returns the day each last changed. */
+/**
+ * Notes the answers as they are now, and returns the day each last changed. Null, with nothing noted: the health agreement
+ * doesn't count (RF-250), so no score may be worked out.
+ */
 export const noteScoringAnswers = async (
   db: SqlDatabase,
   answers: ScoringAnswerValues,
-  { day, unlessHealthErasedSince }: NoteScoringAnswersOptions,
-): Promise<ScoringAnswerChanges> => {
+  { day, unlessHealthErasedSince, checkHealthAgreement = checkLatestHealthAnswer }: NoteScoringAnswersOptions,
+): Promise<ScoringAnswerChanges | null> => {
   const next: AnswerNotes = {}
+  let isRefused = false
   await db.transaction(async (transaction) => {
     if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
+    isRefused = (await checkHealthAgreement(transaction)) !== null
+    if (isRefused) return
     const stored = await readState(transaction, scoringAnswersKey)
     const known = parsed(stored)
     for (const name of scoringAnswerNames) {
@@ -118,5 +127,6 @@ export const noteScoringAnswers = async (
     if (text === stored) return
     await transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [scoringAnswersKey, text])
   })
+  if (isRefused) return null
   return Object.fromEntries(Object.entries(next).flatMap(([name, { changedOn }]) => (changedOn === null ? [] : [[name, changedOn]])))
 }

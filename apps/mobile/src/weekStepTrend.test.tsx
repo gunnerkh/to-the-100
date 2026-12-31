@@ -9,6 +9,7 @@ import { maxFontSizeMultiplier, weeklyReviewConfig } from './consts'
 import { useCheckIn } from './hooks'
 import { glyph } from './iconTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { storeSyncedHealthYes } from './healthConsentTestHarness'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 
@@ -100,6 +101,7 @@ type RenderOptions = {
 const renderReview = async ({ row, setupOverride = {}, mode = 'review', clock, rowRead, awaitsStep1 = mode === 'review' }: RenderOptions) => {
   const now = () => clock?.now ?? setupOverride.now ?? reviewSunday
   const harness = await setUpWeeklyReview({ ...setup, ...setupOverride, ...(clock ? { services: { now } } : {}) })
+  await storeSyncedHealthYes(harness.db)
   repository = createScoreSnapshotRepository(harness.db)
   if (row) await saveReviewDay(row)
   const store = createScoreSnapshotStore(repository, { now, newId: () => `s-${(ids += 1)}`, readHealthImportFloor: async () => floor })

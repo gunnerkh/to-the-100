@@ -23,7 +23,7 @@ import { noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { pastWeeksFor, weekDatesLabel } from './pastWeeks'
 import { createScoreSnapshotStore, type ScoreSnapshotStore } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 import { createWeeklyReviewStore } from './weeklyReviewStore'
 
 // The Progress tab in Morning Garden (docs/design/looks-2026-12-25, dark-1.html 5; notes.md 1 and 2).
@@ -62,7 +62,7 @@ let ids = 0
 beforeEach(async () => {
   mockFontScale = 1
   mockIsConnected = true
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createScoreSnapshotRepository(db)
   importSince = null
   eraseListeners = new Set()

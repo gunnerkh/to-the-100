@@ -29,7 +29,7 @@ import { useHomeView } from './hooks'
 import { emptyAnswers, parseAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import type { SyncedProfile } from './onboardingStore'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase, storeSyncedHealthYes } from './healthConsentTestHarness'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // Home's route (app/(tabs)/index.tsx) pushes through the router: `mockPush` records the href, and the test's navigator
@@ -87,7 +87,7 @@ let ids = 0
 let seen: string[] = []
 
 beforeEach(async () => {
-  repository = createScoreSnapshotRepository(await openTestDatabase())
+  repository = createScoreSnapshotRepository(await openAgreedDatabase())
   ids = 0
   seen = []
   mockPush.mockReset()
@@ -510,6 +510,7 @@ describe('Weekly review trend seed scenarios', () => {
       const clock = createDevClock({ storage, realNow: () => realNow })
       // A fresh install: onboarding finished on the real today.
       const harness = await setUpWeeklyReview({ onboarding: { ...emptyAnswers }, consent: false, now: movedNow, completedAt: realNow.toISOString(), services: { now: clock.now } })
+      await storeSyncedHealthYes(harness.db)
       repository = createScoreSnapshotRepository(harness.db)
       harness.checkInStore.scoreSnapshots = createScoreSnapshotStore(repository, { now: clock.now, newId: () => `s-${(ids += 1)}` })
       const moveOnboardingFinish = jest.fn(async (completedAt: string) => {

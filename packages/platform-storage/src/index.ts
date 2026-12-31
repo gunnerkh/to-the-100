@@ -149,6 +149,7 @@ export {
 export type {
   PillarFractions,
   RemoveScoreSnapshotOptions,
+  RefusedScoreOutcome,
   RemoveScoreSnapshotOutcome,
   SaveScoreSnapshotOptions,
   SaveScoreSnapshotOutcome,

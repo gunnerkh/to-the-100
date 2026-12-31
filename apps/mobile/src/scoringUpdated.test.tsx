@@ -11,7 +11,7 @@ import { expectFlushLink } from './linkTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { derivationOnlyConfig, historyAfter, olderScoringConfig, sameScoreConfig } from './scoringUpdateTestConfigs'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase, storeSyncedHealthYes } from './healthConsentTestHarness'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // Score display rules row 6, "Scoring updated" (RF-113 item 8), worked out in memory from the versioned configs (Hirao,
@@ -69,7 +69,7 @@ const inWindow = new Date(2026, 11, 3, 15, 0)
 const renderWithCheckIn = async (node: ReactNode, { now = inWindow, services = {}, lastReviewDay = reviewDay }: { now?: Date; services?: Partial<OnboardingServices>; lastReviewDay?: string } = {}) => {
   const today = addDays('2026-12-03', Math.round((now.getTime() - inWindow.getTime()) / 86_400_000))
   const records = recordsUpTo(today)
-  const repository = createScoreSnapshotRepository(await openTestDatabase())
+  const repository = createScoreSnapshotRepository(await openAgreedDatabase())
   await seedReviewDay(repository, records, lastReviewDay)
   const { Providers, store } = setUpCheckIn({ onboarding, records: [...records], now, services })
   store.scoreSnapshots = createScoreSnapshotStore(repository, { now: () => now, newId: () => `s-${(ids += 1)}`, readHealthImportFloor: floor })
@@ -141,6 +141,7 @@ describe('Weekly review step 1 (row 6)', () => {
         await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('typicalDay', 'mostlySitting', 't')")
       },
     })
+    await storeSyncedHealthYes(harness.db)
     const repository = createScoreSnapshotRepository(harness.db)
     await seedReviewDay(repository, records)
     harness.checkInStore.scoreSnapshots = createScoreSnapshotStore(repository, { now: () => reviewSunday, newId: () => `s-${(ids += 1)}`, readHealthImportFloor: floor })

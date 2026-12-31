@@ -10,7 +10,7 @@ import {
   type ScoreSnapshotRecord,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
-import { newTestId, setUpAreasToAdd } from './areasToAddTestHarness'
+import { newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
 import { addDays } from './checkInAnswers'
 import { useCheckIn, useOnboarding, type CheckInContextValue } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyTobacco, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
@@ -74,14 +74,14 @@ const healthApp = () => ({
       : [],
 })
 
-type Start = { day?: string; stores?: Partial<ScoreSnapshotStoreDependencies>; prepare?: (app: App) => void; screens?: React.ReactNode }
+type Start = { day?: string; stores?: Partial<ScoreSnapshotStoreDependencies>; prepare?: (app: App) => void; screens?: React.ReactNode; services?: AreasToAddSetup['services'] }
 
 // One start of the app on the phone's database. The start before it is closed.
-export const start = async ({ day = today, stores = {}, prepare = () => undefined, screens = null }: Start = {}) => {
+export const start = async ({ day = today, stores = {}, prepare = () => undefined, screens = null, services = {} }: Start = {}) => {
   await close()
   latest = null
   offered = []
-  const app = await setUpAreasToAdd({ restartOn: db, now: at(day), storesScores: stores, services: { healthAdapter: healthApp() } })
+  const app = await setUpAreasToAdd({ restartOn: db, now: at(day), storesScores: stores, services: { healthAdapter: healthApp(), ...services } })
   prepare(app)
   const view = await render(<app.Providers><Probe />{screens}</app.Providers>)
   open = async () => void (await view.unmount())

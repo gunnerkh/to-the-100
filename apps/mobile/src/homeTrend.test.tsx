@@ -24,7 +24,7 @@ import { glyph } from './iconTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import type { ReviewDays } from './reviewDays'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 import type { WeeklyScoringData } from './weeklyReviewScore'
 
 // RF-23 reader 1: Home's trend reads the last review day's daily score row (score display rules rows 4b, 7 and 8).
@@ -61,7 +61,7 @@ let eraseListeners = new Set<() => void>()
 let seen: string[] = []
 
 beforeEach(async () => {
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createScoreSnapshotRepository(db)
   floor = { canReadHealth: true, healthImportSince: null }
   firstPullDone = true
