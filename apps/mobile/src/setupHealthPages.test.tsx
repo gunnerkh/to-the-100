@@ -155,8 +155,8 @@ describe('Back after the page made way', () => {
     await goBack()
     await settle()
     expect(app.path()).toBe('/onboarding/profile')
-    // Connected on the way.
-    expect(app.stored()).toEqual({ ...saved, healthConnection: 'connected' })
+    // Connected on the way; the "no" took the health answers of setup.
+    expect(app.stored()).toEqual({ ...keptAtStart('declined'), healthConnection: 'connected' })
     await goBack()
     await settle()
     expect(app.path()).toBe('/onboarding/consent')

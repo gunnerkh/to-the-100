@@ -1,5 +1,5 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
-import type { DrinkingSetupQuestionId, OnboardingRepository, ProfileFields, SetupChoiceChanges, SetupChoices, WriteOptions } from '@tothe100/platform-storage'
+import type { DrinkingSetupQuestionId, OnboardingRepository, ProfileFields, ProfileInput, SetupChoiceChanges, SetupChoices, WriteOptions } from '@tothe100/platform-storage'
 import { setupAnswerChoices } from '@tothe100/platform-sync'
 import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type HealthConsentText } from './consts'
 import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate, pauseReasonFor, type PauseReason } from './healthConsent'
@@ -39,7 +39,7 @@ export type GivenChoices = SetupChoiceChanges & { reviewDay?: ReviewDay }
 // The account's setup answers. `isCopied`: this phone's own were copied there, so only the rows count from then on.
 export type SyncedSetupAnswers = { choices: SetupChoices; isCopied: boolean }
 
-export type SaveSnapshotOptions = { unlessHealthErasedSince?: number; needsHealthConsent?: boolean; unlessHealthRefused?: boolean; setupChoices?: GivenChoices; deletedSetupWeightKg?: number }
+export type SaveSnapshotOptions = { unlessHealthErasedSince?: number; needsHealthConsent?: boolean; setupProfile?: { keepsHealthAnswers: boolean }; setupChoices?: GivenChoices; deletedSetupWeightKg?: number }
 
 // Everything onboarding writes. Local only: nothing here talks to a server.
 export type OnboardingStore = {
@@ -57,7 +57,9 @@ export type OnboardingStore = {
   // `guard`: after a health erase since that count nothing is stored, and it rejects with `healthErased` (RF-134, RF-160).
   // `needsHealthConsent`: with the health-data consent off nothing is stored, and it rejects with `healthConsentRequired`
   // (RF-248).
-  // `unlessHealthRefused`: the same after a "no" or with no answer, but not after a "yes" that no longer counts.
+  // `setupProfile`: setup finishes, and `answers.profile` goes to the profile row in the same step, so both are stored or
+  // neither. With `keepsHealthAnswers` it rejects the same way after a "no" or with no answer, but not after a "yes" that no
+  // longer counts; without it wheelchair use stays out of the row.
   // `setupChoices`: what the person answered, changed or removed now of the setup answers (RF-210). Only that
   // goes to the account's rows, never an answer that is merely in memory. The review day too, when the account has one.
   // `deletedSetupWeightKg`: the person deleted this weight from setup, also when it was copied to the account just now.
@@ -70,10 +72,10 @@ export type OnboardingStore = {
   // At app start: health answers of an unfinished setup go when the latest answer is "no", also from another phone, or when
   // there is none (RF-248). Rejects, with nothing cleared, when that can't be read.
   clearRefusedAnswers: () => Promise<void>
-  // Resolves whether the health answers of this setup may be kept, by the same rule.
-  saveProfile: (answers: OnboardingAnswers, guard?: { unlessHealthErasedSince?: number }) => Promise<boolean>
+  // Whether the health answers of this setup may be kept, by the same rule.
+  keepsHealthAnswers: () => Promise<boolean>
   // Answers given or cleared after setup: only those fields of the synced profile change, queued for sync. Unlike
-  // `saveProfile` it can clear one. Absent without a synced profile (tests): the answers alone then hold them.
+  // finishing setup it can clear one. Absent without a synced profile (tests): the answers alone then hold them.
   // Wheelchair use needs the health-data consent, as in `save` (RF-248).
   editProfile?: (change: ProfileChange) => Promise<void>
 }
@@ -308,6 +310,17 @@ export const createOnboardingStore = (
     if (isChanged) await reviewDays?.change(reviewDayEntryFor(account.length > 0 ? account : historyFromSetup(day), checkInDayFor(now()), day))
   }
 
+  const profileInputFrom = ({ profile }: OnboardingAnswers): ProfileInput => ({
+    id: localProfileId,
+    birthYear: profile.birthYear,
+    sex: profile.sex,
+    heightCm: profile.heightCm,
+    wheelchair: profile.wheelchair,
+    region,
+    language: language(),
+    hideWeight: profile.hideWeight,
+  })
+
   return {
     load: async () => {
       // Before the answers: an erase that commits after this read is then always seen as one since the answers (RF-101).
@@ -333,7 +346,7 @@ export const createOnboardingStore = (
 
     onExternalChange: combineSubscriptions([onHealthConsentChanged, onProfileChanged, onSetupAnswersChanged, reviewDays?.onExternalChange]),
 
-    save: async ({ answers, currentStep, completed }, { unlessHealthErasedSince, needsHealthConsent, unlessHealthRefused, deletedSetupWeightKg, setupChoices: { reviewDay, ...setupChoices } = {} } = {}) => {
+    save: async ({ answers, currentStep, completed }, { unlessHealthErasedSince, needsHealthConsent, setupProfile, deletedSetupWeightKg, setupChoices: { reviewDay, ...setupChoices } = {} } = {}) => {
       const timestamp = now().toISOString()
       const nextCompletedAt = completed ? (completedAt ?? timestamp) : null
       await repository.saveState(
@@ -346,7 +359,7 @@ export const createOnboardingStore = (
         {
           unlessHealthErasedSince,
           needsHealthConsent,
-          unlessHealthRefused,
+          ...(setupProfile ? { setupProfile: { ...setupProfile, profile: profileInputFrom(answers) } } : {}),
           ...(Object.keys(setupChoices).length > 0 ? { setupChoices: { choices: setupChoices, newId, deviceId } } : {}),
           ...(deletedSetupWeightKg === undefined ? {} : { deletedSetupWeight: { weightKg: deletedSetupWeightKg, deviceId } }),
         },
@@ -379,27 +392,7 @@ export const createOnboardingStore = (
 
     clearRefusedAnswers: () => repository.clearRefusedSetupAnswers(clearSetupHealthAnswers),
 
-    // A profile row that already exists (pulled from the account mid-onboarding) keeps its values for what the person
-    // left unanswered: finishing onboarding never blanks the account's profile.
-    // Onboarding only: it fills blanks and can never clear a field. `editProfile` is for
-    // changes in Me: with this merge a field the person clears would be refilled from the account (Kataoka, #273).
-    saveProfile: async (answers, guard) => {
-      const { profile } = withSyncedProfile(answers, await loadProfile?.(), false)
-      return repository.saveProfile(
-        {
-          id: localProfileId,
-          birthYear: profile.birthYear,
-          sex: profile.sex,
-          heightCm: profile.heightCm,
-          wheelchair: profile.wheelchair,
-          region,
-          language: language(),
-          hideWeight: profile.hideWeight,
-        },
-        now().toISOString(),
-        guard,
-      )
-    },
+    keepsHealthAnswers: repository.keepsSetupHealthAnswers,
 
     editProfile: syncedProfile?.save
       ? async (change) => {

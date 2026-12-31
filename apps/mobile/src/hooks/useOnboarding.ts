@@ -354,7 +354,7 @@ export const useOnboardingState = (
   // Only an answer that is still the one in memory goes: one emptied since (declined, skipped) isn't the person's any more.
   // A removed one goes with the first save that is without it, also when the person answered again since.
   // `held`: the newest health answer in `toSave` that wasn't stored when `toSave` was made.
-  const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, held: SnapshotChange | null, guard: EraseGuard & Pick<SaveSnapshotOptions, 'deletedSetupWeightKg' | 'unlessHealthRefused'>): Promise<void> => {
+  const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, held: SnapshotChange | null, guard: EraseGuard & Pick<SaveSnapshotOptions, 'deletedSetupWeightKg' | 'setupProfile'>): Promise<void> => {
     const options = held ? { ...guard, needsHealthConsent: true } : guard
     const setupChoices = choicesStillIn(unsavedChoices.current, toSave.answers)
     await store.save(toSave, Object.keys(setupChoices).length > 0 ? { ...options, setupChoices } : options)
@@ -506,11 +506,15 @@ export const useOnboardingState = (
       let before: HealthConsentState | null = null
       let stored: HealthAgreement | undefined
       let accountWheelchair: boolean | null = null
+      let wasRefused = false
       await enqueueStrict(async (store) => {
         before = (await store.loadHealthAgreement()).healthConsent
+        // Answers from before a "no" never count under a later "yes": when they can't be cleared, the "yes" isn't stored.
+        wasRefused = granted && !(await store.keepsHealthAnswers())
+        if (wasRefused) await store.clearRefusedAnswers()
         await store.recordHealthDecision({ granted, market: consentMarket, language })
         stored = await store.loadHealthAgreement()
-        if (!granted) accountWheelchair = (await readSyncedProfile(store))?.wheelchair ?? null
+        if (!granted || wasRefused) accountWheelchair = (await readSyncedProfile(store))?.wheelchair ?? null
       })
       const now = stored?.healthConsent ?? null
       if (stored) showAgreement(stored)
@@ -523,32 +527,41 @@ export const useOnboardingState = (
       }
       // Without an agreement Profile asked less, so it comes again now (RF-248).
       const isLaterYes = granted && now === 'granted' && (before === 'declined' || before === 'updateApp')
-      if (isLaterYes && !snapshotRef.current.completed) await commit((current) => ({ ...current, answers: withProfileAskedAgain(current.answers) }))
+      if ((wasRefused || isLaterYes) && !snapshotRef.current.completed) {
+        await commit((current) => {
+          // From memory too, or the next save would write them back.
+          const answers = wasRefused ? withoutSetupHealthAnswers(current.answers, accountWheelchair) : current.answers
+          return { ...current, answers: isLaterYes ? withProfileAskedAgain(answers) : answers }
+        })
+      }
       return now
     },
     [commit, consentMarket, dropPendingAnswers, enqueueStrict, showAgreement],
   )
 
-  // Onboarding counts as done only once the profile and the finished state are both stored. From then on the synced
-  // profile row is what the screens show (RF-89): it may have kept the account's values for what was left unanswered.
+  // The profile and the finished state are stored in one step (RF-248). From then on the synced profile row is what the
+  // screens show (RF-89). An answer of this setup replaces the account's; what was left unanswered or skipped keeps the
+  // account's value, so finishing never clears one.
   // After a refused save it finishes once more with the answers read after the erase (RF-160), or without the health
   // answers that may no longer be saved (RF-248); refused again, it rejects. After a "no", also from another phone, or with
   // no answer, none of setup's health answers is stored with it; after a "yes" that no longer counts they are.
   const complete = useCallback(async () => {
     const finish = async (store: OnboardingStore) => {
       const guard = { unlessHealthErasedSince: eraseCountRef.current }
-      const keepsHealthAnswers = await store.saveProfile(snapshotRef.current.answers, guard)
-      const [synced, choices] = [await readSyncedProfile(store), await readSetupChoices(store)]
+      const keepsHealthAnswers = await store.keepsHealthAnswers()
+      // Setup doesn't finish when this can't be read: the account's values would be cleared.
+      const synced = await store.loadProfile?.()
+      const choices = await readSetupChoices(store)
       // The account's wheelchair use comes back with the profile row below.
       const allowed = (answers: OnboardingAnswers) => (keepsHealthAnswers ? answers : withoutSetupHealthAnswers(answers, null))
       // From a save that failed: newer than the account's.
       const waiting = choicesStillIn(unsavedChoices.current, allowed(snapshotRef.current.answers))
       const asFinished = (current: OnboardingSnapshot) => ({
         ...current,
-        answers: withSetupChoices(withSyncedProfile(allowed(current.answers), synced, true), withGivenChoices(choices, waiting), true),
+        answers: withSetupChoices(withSyncedProfile(allowed(current.answers), synced, false), withGivenChoices(choices, waiting), true),
         completed: true,
       })
-      await saveWithChoices(store, asFinished(snapshotRef.current), heldHealthAnswer.current, keepsHealthAnswers ? { ...guard, unlessHealthRefused: true } : guard)
+      await saveWithChoices(store, asFinished(snapshotRef.current), heldHealthAnswer.current, { ...guard, setupProfile: { keepsHealthAnswers } })
       snapshotRef.current = asFinished(snapshotRef.current)
       setSnapshot(snapshotRef.current)
     }
@@ -573,7 +586,11 @@ export const useOnboardingState = (
   // flushed first (useExternalReload), so the stored answers are never older than the ones on screen.
   // `load` lays the synced profile over the stored answers already. Unchanged answers keep their object, so nothing
   // downstream reloads for a consent change alone.
-  const loadExternal = useCallback(async (store: OnboardingStore) => store.load(), [])
+  // A "no" from another phone takes setup's health answers first (RF-248). When that fails, the "no" itself is still read.
+  const loadExternal = useCallback(async (store: OnboardingStore) => {
+    await store.clearRefusedAnswers().catch((error: unknown) => logStorageFailure('onboarding', error))
+    return store.load()
+  }, [])
   const applyExternal = useCallback(({ healthConsent: consent, consentMarket: market, needsAppUpdate: needsUpdate, pauseReason: reason, answers: stored, healthEraseCount }: LoadedOnboarding) => {
     if (consent !== 'granted' || healthEraseCount !== eraseCountRef.current) dropPendingAnswers()
     eraseCountRef.current = healthEraseCount

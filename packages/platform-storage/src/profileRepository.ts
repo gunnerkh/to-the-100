@@ -14,7 +14,7 @@ import type { RepositoryHooks } from './weeklyAnswersRepository'
  *
  * Pull before copying, the tobacco rule (architecture 6.3, Hirao's #167 review), so a second phone or a reinstall gets
  * the account's profile back instead of overwriting it with a fresh onboarding:
- * - The onboarding answers (`OnboardingRepository.saveProfile`) are an untouched copy: stored on the phone, not queued,
+ * - The onboarding answers (`setupProfile` in `OnboardingRepository.saveState`) are an untouched copy: stored on the phone, not queued,
  *   and marked (`profileCopyPendingKey`). A row stored before profile sync (migration 15) is marked the same way.
  * - A real write (`save`, the weekly review's typical day) on the held copy changes the row but keeps the hold and
  *   queues nothing: its values are kept in `profileCopyEditedKey` as JSON `{ field: value }`, the latest value per field
@@ -224,6 +224,9 @@ export const queueProfileWrite = async (
   await queueRow(transaction, spec, id, 'update', onRecordChanged)
 }
 
+const givenOnly = (fields: Partial<ProfileFields>): Partial<ProfileFields> =>
+  Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null))
+
 /**
  * The onboarding answers (birth year, sex, height, wheelchair, region, language, hide weight; never the typical day).
  * No live row: a new held copy, not queued. The held copy: updated, still held. Any other live row (pulled from the
@@ -241,7 +244,8 @@ export const saveOnboardingProfileIn = async (
   if (liveId !== null) {
     // On the held copy an onboarding answer is part of the copy, not an edit: not recorded in `profileCopyEditedKey`.
     const isCopy = (await heldCopyId(transaction)) === liveId
-    const changes = isCopy || keepsHealthAnswers ? answers : others
+    // The account's own row: a question left empty or skipped never clears the account's answer, also one that came just now.
+    const changes = isCopy ? answers : givenOnly(keepsHealthAnswers ? answers : others)
     await updateFields(transaction, liveId, changes, updatedAt)
     if (!isCopy) await queueProfileWrite(transaction, liveId, changes, onRecordChanged)
     return

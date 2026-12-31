@@ -4,7 +4,9 @@ import { createOnboardingRepository, toConsentSyncRecord } from './onboardingRep
 import { createSyncOutboxRepository } from './syncOutboxRepository'
 import { createSyncStateRepository } from './syncStateRepository'
 import type { OnboardingRepository } from './onboardingRepository'
+import { createProfileRepository } from './profileRepository'
 import { runMigrations } from './runMigrations'
+import { saveSetupProfile } from '../testing/saveSetupProfile'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import type { SqlDatabase } from './types'
 
@@ -41,6 +43,17 @@ describe('onboarding state', () => {
     expect((await repository.loadState())?.completedAt).toBe('done-at')
   })
 })
+
+const profile = {
+  id: '0a000000-0000-4000-8000-000000000001',
+  birthYear: 1962,
+  sex: 'female' as const,
+  heightCm: 164,
+  wheelchair: false,
+  region: 'AZ',
+  language: 'az',
+  hideWeight: true,
+}
 
 const healthGrant = (id: string, recordedAt: string) => ({ id, purpose: 'healthProcessing', version: '2026-11-29-eu', granted: true, recordedAt })
 
@@ -100,11 +113,36 @@ describe('a health answer of setup (RF-248)', () => {
       expect(await answers()).toBe(clear())
     })
 
-    it('a save that keeps them is refused as a whole', async () => {
-      await expect(repository.saveState(state, { unlessHealthRefused: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
-      await decide(true, 10)
-      await createOnboardingRepository(db, { isHealthConsentOn: async () => false }).saveState(state, { unlessHealthRefused: true })
-      expect(await repository.loadState()).toEqual(state)
+    describe('finishing setup stores the profile and the finished state together, or neither', () => {
+      const setupProfile = { profile: { ...profile, wheelchair: false }, keepsHealthAnswers: true }
+      const wheelchairs = () => db.getAll('SELECT wheelchair FROM profile')
+
+      it('after a "no" in the meantime: neither', async () => {
+        await expect(repository.saveState(state, { setupProfile })).rejects.toMatchObject({ code: 'healthConsentRequired' })
+        expect(await repository.loadState()).toBeNull()
+        expect(await wheelchairs()).toEqual([])
+      })
+
+      it('after a "yes" that no longer counts: both', async () => {
+        await decide(true, 10)
+        await createOnboardingRepository(db, { isHealthConsentOn: async () => false }).saveState(state, { setupProfile })
+        expect(await repository.loadState()).toEqual(state)
+        expect(await wheelchairs()).toEqual([{ wheelchair: 0 }])
+      })
+
+      it('a failure after the profile takes the profile and its queued upload back too', async () => {
+        await decide(true, 10)
+        await saveSetupProfile(repository, { ...profile, wheelchair: null }, '2026-11-29T09:00:00.000Z')
+        await createProfileRepository(db).settleOnboardingCopy()
+        const before = { state: await repository.loadState(), rows: await db.getAll('SELECT * FROM profile'), queue: await db.getAll('SELECT * FROM sync_outbox') }
+        const failing = createOnboardingRepository(db, {
+          onRecordChanged: () => {
+            throw new Error('not saved')
+          },
+        })
+        await expect(failing.saveState(state, { setupProfile })).rejects.toThrow('not saved')
+        expect({ state: await repository.loadState(), rows: await db.getAll('SELECT * FROM profile'), queue: await db.getAll('SELECT * FROM sync_outbox') }).toEqual(before)
+      })
     })
   })
 })
@@ -194,21 +232,10 @@ describe('consents', () => {
 })
 
 describe('profile', () => {
-  const profile = {
-    id: '0a000000-0000-4000-8000-000000000001',
-    birthYear: 1962,
-    sex: 'female' as const,
-    heightCm: 164,
-    wheelchair: false,
-    region: 'AZ',
-    language: 'az',
-    hideWeight: true,
-  }
-
   it('inserts, then updates the same row', async () => {
     await repository.recordConsent(healthGrant('c1', '2026-11-29T10:00:00.000Z'))
-    await repository.saveProfile(profile, 't1')
-    await repository.saveProfile({ ...profile, birthYear: 1963, wheelchair: null }, 't2')
+    await saveSetupProfile(repository, profile, 't1')
+    await saveSetupProfile(repository, { ...profile, birthYear: 1963, wheelchair: null }, 't2')
 
     expect(await db.getAll('SELECT id, birth_year, sex, height_cm, wheelchair, hide_weight, updated_at FROM profile')).toEqual([
       { id: profile.id, birth_year: 1963, sex: 'female', height_cm: 164, wheelchair: null, hide_weight: 1, updated_at: 't2' },
@@ -216,8 +243,8 @@ describe('profile', () => {
   })
 
   it('gives the old fixed id a uuid the server can take (RF-89), and keeps one row', async () => {
-    await repository.saveProfile({ ...profile, id: 'local-profile' }, 't1')
-    await repository.saveProfile({ ...profile, id: 'local-profile', heightCm: 165 }, 't2')
+    await saveSetupProfile(repository, { ...profile, id: 'local-profile' }, 't1')
+    await saveSetupProfile(repository, { ...profile, id: 'local-profile', heightCm: 165 }, 't2')
 
     const rows = await db.getAll<{ id: string; height_cm: number }>('SELECT id, height_cm FROM profile')
     expect(rows).toHaveLength(1)

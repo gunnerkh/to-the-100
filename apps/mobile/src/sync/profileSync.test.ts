@@ -14,7 +14,7 @@ import {
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { storeHealthDecision } from '../healthConsentTestHarness'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
-import { createOnboardingStore } from '../onboardingStore'
+import { createOnboardingStore, withSyncedProfile } from '../onboardingStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
@@ -172,10 +172,12 @@ const reinstallAnswers: OnboardingAnswers = {
   profile: { birthYear: 1990, sex: 'male', heightCm: 180, weightKg: null, wheelchair: null, hideWeight: false },
 }
 
-// Finishing onboarding, as `useOnboardingState.complete` does: the profile, then the finished state.
+// Finishing onboarding, as `useOnboardingState.complete` does: the profile and the finished state in one step. What was left
+// unanswered keeps the row's value.
 const finishOnboarding = async (store: ReturnType<typeof onboardingStoreOf>, answers: OnboardingAnswers = reinstallAnswers) => {
-  await store.saveProfile(answers)
-  await store.save({ answers, currentStep: 'save', completed: true })
+  const keepsHealthAnswers = await store.keepsHealthAnswers()
+  const merged = withSyncedProfile(answers, await store.loadProfile?.(), false)
+  await store.save({ answers: merged, currentStep: 'save', completed: true }, { setupProfile: { keepsHealthAnswers } })
   await reviewDayIsInAccount()
 }
 
@@ -491,7 +493,8 @@ describe('profile writes ask for a pass (RF-89)', () => {
     await state.setTypicalDay('onFeet', '2026-12-10T09:30:00.000Z')
     expect(request).toHaveBeenCalledWith('recordSaved')
     request.mockClear()
-    await store.saveProfile({ ...reinstallAnswers, profile: { ...reinstallAnswers.profile, heightCm: 181 } })
+    const changed = { ...reinstallAnswers, profile: { ...reinstallAnswers.profile, heightCm: 181 } }
+    await store.save({ answers: changed, currentStep: 'save', completed: true }, { setupProfile: { keepsHealthAnswers: false } })
     expect(request).toHaveBeenCalledWith('recordSaved')
   })
 })

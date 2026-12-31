@@ -301,6 +301,9 @@ export const useCheckInState = (
   // The erase count of the onboarding answers whose screen 8 answers were refused (RF-134), until they are read again.
   const refusedScreen8Count = useRef<number | undefined>(undefined)
 
+  // The agreement the last load started with: setup's mood and drinks move or go once there is a "yes" (onboardingCheckIn.ts).
+  const loadedAgreement = useRef({ hasScoreConsent, mayReadHealth })
+
   const loadsStarted = useRef(0)
   useEffect(() => {
     loadsStarted.current += 1
@@ -309,7 +312,11 @@ export const useCheckInState = (
     let unsubscribeErase: (() => void) | undefined
     const isNewDay = loadedDay.current !== null && loadedDay.current !== today
     // A new day reloads quietly, unless the error screen is up: then retry() shows loading (Hirao's #427 review).
-    const isQuietReload = isNewDay && statusRef.current !== 'error'
+    // So does a new answer to the health agreement, or an open check-in would close while it is being filled in.
+    const before = loadedAgreement.current
+    loadedAgreement.current = { hasScoreConsent, mayReadHealth }
+    const isOnlyNewAgreement = before.hasScoreConsent !== hasScoreConsent && before.mayReadHealth === mayReadHealth
+    const isQuietReload = (isNewDay && statusRef.current !== 'error') || (isOnlyNewAgreement && statusRef.current === 'ready')
     if (!isQuietReload) {
       setStatus('loading')
       // Read again below: an erase may have removed the rows.
@@ -352,13 +359,17 @@ export const useCheckInState = (
         // RF-134: neither the write nor the clearing happens after an erase since these answers were read.
         const onboarding = onboardingRef.current
         const screen8Guard: HealthEraseGuard = { unlessHealthErasedSince: onboarding.answersHealthEraseCount }
-        const movedOnboardingAnswers = await writeOnboardingCheckIn(store, { ...onboarding, now: services.now() }, screen8Guard).catch(
-          (error: unknown) => {
+        // In the queue of this screen's own writes: a check-in may be open, and an answer given there always wins.
+        const moving = localWrites.current
+          .catch(() => undefined)
+          .then(() => writeOnboardingCheckIn(store, { ...onboarding, now: services.now() }, screen8Guard))
+          .catch((error: unknown) => {
             if (isHealthErasedError(error)) refusedScreen8Count.current = onboarding.answersHealthEraseCount
             else logStorageFailure('checkIn', error)
             return false
-          },
-        )
+          })
+        localWrites.current = moving.then(() => undefined)
+        const movedOnboardingAnswers = await moving
         if (movedOnboardingAnswers) update((current) => ({ ...current, checkIn: emptyCheckIn }), screen8Guard)
         // After this screen's own writes, and again if one came in while reading: an answer given during a new day's
         // quiet reload stays on screen (the rule of useExternalReload; Hirao's review of MF-18, 4).
@@ -411,7 +422,7 @@ export const useCheckInState = (
       isActive = false
       unsubscribeErase?.()
     }
-  }, [isReadyToLoad, mayReadHealth, healthAccessVersion, openStore, services, attempt, setStored, storeRef, localWrites, today, update])
+  }, [isReadyToLoad, hasScoreConsent, mayReadHealth, healthAccessVersion, openStore, services, attempt, setStored, storeRef, localWrites, today, update])
 
   // The latest weight from the health app (RF-234). What it saves comes back with the weekly review's data. One reading at
   // a time. `goneWeightDays`: days whose weight was gone from the health app, until that data is here without it.

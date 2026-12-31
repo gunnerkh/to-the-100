@@ -52,7 +52,9 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
     loadState: async () => repository.state,
     saveState: async (state, options) => {
       if (options?.needsHealthConsent && !(await repository.hasHealthConsent())) throw new StorageError('healthConsentRequired', 'RF-248')
-      if (options?.unlessHealthRefused && !(await isLatestYes())) throw new StorageError('healthConsentRequired', 'RF-248')
+      const { profile, keepsHealthAnswers = false } = options?.setupProfile ?? {}
+      if (keepsHealthAnswers && !(await isLatestYes())) throw new StorageError('healthConsentRequired', 'RF-248')
+      if (profile) repository.profile = keepsHealthAnswers ? profile : { ...profile, wheelchair: null }
       repository.state = state
     },
     recordConsent: async (consent) => {
@@ -96,11 +98,7 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       if (ai?.granted) repository.consents.push({ id: newId(), purpose: 'aiLogging', version: ai.version, granted: false, recordedAt })
       return { aiWithdrawn: ai?.granted === true }
     },
-    saveProfile: async (profile) => {
-      const keepsHealthAnswers = await isLatestYes()
-      repository.profile = keepsHealthAnswers ? profile : { ...profile, wheelchair: null }
-      return keepsHealthAnswers
-    },
+    keepsSetupHealthAnswers: isLatestYes,
   }
   return repository
 }

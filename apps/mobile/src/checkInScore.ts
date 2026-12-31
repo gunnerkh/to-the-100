@@ -24,7 +24,7 @@ import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInRecord } from '@tothe100/platform-storage'
 import { addDays, isLimitAnswered } from './checkInAnswers'
 import { toScoringInput } from './firstScore'
-import type { OnboardingAnswers } from './onboardingAnswers'
+import { emptyCheckIn, type OnboardingAnswers } from './onboardingAnswers'
 import type { ReadingsForScore } from './savedReadings'
 import { setupAnswerInputs } from './setupAnswers'
 import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } from './quitPlan'
@@ -130,11 +130,15 @@ const tobaccoFor = (
 const toCheckInScoringInput = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
-  { now, country, dateKeys, health, quitPlan, tobaccoRow }: CheckInScoringContext,
+  { now, country, dateKeys, setupDay, health, quitPlan, tobaccoRow, readingsSavedBy }: CheckInScoringContext,
   config: ScoringConfig = currentScoringConfig,
 ): ScoringInput => {
   const activity = health ? activityFromDailySteps(health.days.map((day) => day.steps), { lastDayIsToday: true }, config) : undefined
-  const base = toScoringInput(answers, { now, country, health: activity ? { activity, sleep: undefined } : null }, config)
+  // Setup's mood and drinks count only while it is still the day setup finished, until they are moved or cleared
+  // (onboardingCheckIn.ts). A past day scored again never uses them.
+  const isStillSetupDay = !readingsSavedBy && (setupDay === null || setupDay === (dateKeys.at(-1) ?? checkInDayFor(now, config)))
+  const counted = isStillSetupDay ? answers : { ...answers, checkIn: emptyCheckIn }
+  const base = toScoringInput(counted, { now, country, health: activity ? { activity, sleep: undefined } : null }, config)
   const days = toCheckInDays(records, dateKeys)
   const sleep = sleepFromNightlyHours(nightlyHours(dateKeys, records, health), config)
   const rested = restedFromCheckIns(days, config)

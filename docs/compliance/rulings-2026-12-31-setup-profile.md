@@ -44,7 +44,7 @@ Found by Gunduz in the review of this part: answers could stay on the phone afte
 | Must be asked again, or the app must be updated first, after an earlier "yes" | Keep, unused and unsent |
 | Valid "yes" | Keep and use |
 
-- **When:** when setup finishes, and at each app start while setup isn't finished.
+- **When:** as soon as this phone learns of the "no" (also one from another phone, while setup is open here), when setup finishes, and at each app start while setup isn't finished. At the latest, before a new "yes" is stored: answers from before a "no" never count again under a later "yes". If that clearing fails, the "yes" isn't stored and the person can try again. This doesn't apply to "must be asked again" without a "no": those answers are kept.
 - **Only after the agreement has really been read.** If reading fails: clear nothing, use nothing, check again next time.
 - **Never touched:** what the account already has, birth year, sex, height, the main focus, "Hide my weight numbers", and a check-in already saved as a normal check-in.
 - **After "must be asked again":** a "yes" copies the answers, dated to the day setup finished, except mood and drinks (next point). A "no" before setup is finished clears them. A "no" after it follows decision 51: what is saved stays, unused, and the person can delete it.

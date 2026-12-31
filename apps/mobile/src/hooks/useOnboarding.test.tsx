@@ -40,10 +40,7 @@ const createErasableStore = (answers: OnboardingAnswers) => {
     }),
     recordHealthDecision: async () => undefined,
     clearRefusedAnswers: async () => undefined,
-    saveProfile: async (_, guard) => {
-      refuse(guard)
-      return stored.healthConsent === 'granted'
-    },
+    keepsHealthAnswers: async () => stored.healthConsent === 'granted',
   }
   return {
     store,

@@ -74,8 +74,8 @@ describe('the onboarding context follows the synced profile (RF-89)', () => {
     await act(async () => hook.result.current.complete())
 
     expect(repository.profile).toMatchObject({ birthYear: 1990, sex: 'female', heightCm: 180, wheelchair: false, hideWeight: true })
-    // The memory repository does not write the row back, so the context shows the row the store reads.
-    expect(hook.result.current.answers.profile).toEqual({ ...pulled, weightKg: 80 })
+    // The same answers as in the row that was stored.
+    expect(hook.result.current.answers.profile).toEqual({ birthYear: 1990, sex: 'female', heightCm: 180, weightKg: 80, wheelchair: false, hideWeight: true })
     expect(hook.result.current.completed).toBe(true)
   })
 })

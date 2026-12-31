@@ -106,6 +106,35 @@ const inAccount = ({ server }: App) => ({
 })
 const withoutHealth = { health: [], profile: [{ birth_year: 1965, height_cm: 175, wheelchair: null, hide_weight: true }], mainFocus: 'eating' }
 
+const sayHere = async (granted: boolean) => {
+  await act(async () => void (await onboarding.recordHealthConsent(granted, 'en')))
+  await settle()
+}
+
+const failingClear = () => {
+  const disk = { isFull: false }
+  const wrap = (store: OnboardingStore): OnboardingStore => ({
+    ...store,
+    clearRefusedAnswers: async () => {
+      if (disk.isFull) throw new Error('disk full')
+      await store.clearRefusedAnswers()
+    },
+  })
+  return { disk, wrap }
+}
+
+// The disk is full for the finished state, the last thing written when setup finishes.
+const failFinishedState = ({ db }: Phone) =>
+  db.execute("CREATE TRIGGER disk_full BEFORE UPDATE ON onboarding_state WHEN NEW.completed_at IS NOT NULL BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+const makeRoom = ({ db }: Phone) => db.execute('DROP TRIGGER disk_full')
+const failToFinish = async (app: App) => {
+  await failFinishedState(app.phone)
+  await act(async () => void (await onboarding.complete().catch(() => undefined)))
+  await settle()
+  expect((await stored(app.phone)).isDone).toBe(false)
+  await makeRoom(app.phone)
+}
+
 // Another phone changed the country, or the server asks for a newer text than this app has.
 const askAgain = async (app: App, how: 'askAgain' | 'updateApp') => {
   if (how === 'askAgain') {
@@ -147,6 +176,56 @@ describe('a "no" while setup is not finished: nothing about health reaches the a
     expect(onboarding.answers).toMatchObject(cleared)
   })
 
+  it('on another phone while setup is open here: cleared at once, and a "yes" here does not bring them back', async () => {
+    const app = await openInSetup()
+    app.server.answerOnAnotherPhone(false, at(7))
+    await app.sync()
+    expect(onboarding.healthConsent).toBe('declined')
+    expect((await stored(app.phone)).answers).toMatchObject(cleared)
+    expect(onboarding.answers).toMatchObject(cleared)
+    await sayHere(true)
+    expect(onboarding.healthConsent).toBe('granted')
+    await app.finish()
+    await app.sync()
+    await app.sync()
+    expect(inAccount(app)).toEqual(withoutHealth)
+  })
+
+  it('on another phone, and they could not be cleared: a "yes" is stored only once they are', async () => {
+    const { disk, wrap } = failingClear()
+    const app = await openInSetup({ wrap })
+    disk.isFull = true
+    app.server.answerOnAnotherPhone(false, at(7))
+    await app.sync()
+    expect(onboarding.healthConsent).toBe('declined')
+    expect((await stored(app.phone)).answers).toMatchObject(health)
+    await act(async () => void (await onboarding.recordHealthConsent(true, 'en').catch(() => undefined)))
+    await settle()
+    expect(onboarding.healthConsent).toBe('declined')
+
+    disk.isFull = false
+    await sayHere(true)
+    expect(onboarding.healthConsent).toBe('granted')
+    expect(onboarding.answers).toMatchObject(cleared)
+    await app.finish()
+    await app.sync()
+    await app.sync()
+    expect(inAccount(app)).toEqual(withoutHealth)
+  })
+
+  it('here, after setup could not finish: nothing of the profile was stored, and a later "yes" sends nothing', async () => {
+    const app = await openInSetup()
+    await failToFinish(app)
+    expect(await app.phone.sync.profile.load()).toBeNull()
+    await sayHere(false)
+    await restart()
+    await sayHere(true)
+    await app.finish()
+    await app.sync()
+    await app.sync()
+    expect(inAccount(app)).toEqual(withoutHealth)
+  })
+
   it('here, and the app closes before anything else is saved', async () => {
     let isClosing = false
     const app = await openInSetup({ step: 'consent', wrap: (store) => ({ ...store, save: (...saved) => (isClosing ? new Promise(() => undefined) : store.save(...saved)) }) })
@@ -161,7 +240,7 @@ describe('a "no" while setup is not finished: nothing about health reaches the a
     expect(inAccount(app)).toEqual(withoutHealth)
   })
 
-  it('arrives between the profile and the finished state', async () => {
+  it('arrives while setup is finishing', async () => {
     let isSent = false
     const phones: Phone[] = []
     const app = await openInSetup({
@@ -259,18 +338,10 @@ describe('the agreement can not be read', () => {
   })
 
   it('at the start, when only the clearing fails: the app opens, and finishing setup clears', async () => {
-    let isFailing = false
-    const app = await openInSetup({
-      wrap: (store) => ({
-        ...store,
-        clearRefusedAnswers: async () => {
-          if (isFailing) throw new Error('disk full')
-          await store.clearRefusedAnswers()
-        },
-      }),
-    })
+    const { disk, wrap } = failingClear()
+    const app = await openInSetup({ wrap })
     await storeHealthDecision(app.phone.db, { granted: false, recordedAt: at(7) })
-    isFailing = true
+    disk.isFull = true
     await restart()
     expect(onboarding).toMatchObject({ status: 'ready', healthConsent: 'declined' })
     expect((await stored(app.phone)).answers).toMatchObject(health)
@@ -333,5 +404,79 @@ describe("the account's answers", () => {
     await app.sync()
     expect(app.server.rows('profile')).toEqual([expect.objectContaining({ wheelchair: false })])
     expect(app.server.rows('periodic_answers').map(({ value }) => value)).toEqual([80])
+  })
+  const wheelchairInAccount = (app: App) => app.server.rows('profile').map(({ wheelchair }) => wheelchair)
+
+  it('a "yes": the wheelchair answer of this setup replaces the one in the account', async () => {
+    const app = await openInSetup({ own, account })
+    await app.finish()
+    await app.sync()
+    expect(wheelchairInAccount(app)).toEqual([true])
+  })
+
+  it('a skipped wheelchair question never replaces or clears the answer in the account', async () => {
+    const app = await openInSetup({ own: { ...own, profile: { ...own.profile, wheelchair: null } }, account })
+    await app.finish()
+    await app.sync()
+    expect(wheelchairInAccount(app)).toEqual([false])
+    expect(onboarding.answers.profile.wheelchair).toBe(false)
+  })
+
+  it('setup could not finish: the account keeps its wheelchair answer, and nothing waits to be sent', async () => {
+    const app = await openInSetup({ own, account })
+    await failToFinish(app)
+    await app.sync()
+    expect(wheelchairInAccount(app)).toEqual([false])
+    expect((await app.phone.sync.profile.load())?.wheelchair).toBe(false)
+  })
+
+  it('a "no" that arrives while setup is finishing: the account keeps its wheelchair answer, also after a later "yes"', async () => {
+    const phones: Phone[] = []
+    const app = await openInSetup({
+      own,
+      account,
+      wrap: (store) => ({
+        ...store,
+        save: async (snapshot, options) => {
+          const phone = snapshot.completed ? phones.pop() : undefined
+          if (phone) await storeHealthDecision(phone.db, { granted: false, recordedAt: at(7) })
+          await store.save(snapshot, options)
+        },
+      }),
+    })
+    phones.push(app.phone)
+    await app.finish()
+    expect(phones).toEqual([])
+    await app.sayYesLater()
+    expect(wheelchairInAccount(app)).toEqual([false])
+  })
+})
+
+describe('mood and drinks, when the "yes" comes after setup is finished', () => {
+  const checkIns = ({ phone }: App) => phone.db.getAll('SELECT day, mood, drinks FROM checkins WHERE deleted = 0')
+
+  it('on the same day with the app open, without Apple Health: they become the check-in of that day', async () => {
+    const app = await openInSetup()
+    await askAgain(app, 'askAgain')
+    await app.finish()
+    expect(await checkIns(app)).toEqual([])
+    await sayHere(true)
+    expect(onboarding.healthConsent).toBe('granted')
+    await eventually(() => expect(onboarding.answers.checkIn).toEqual(emptyCheckIn))
+    expect(await checkIns(app)).toEqual([{ day: '2026-12-12', mood: 4, drinks: 1 }])
+    expect((await stored(app.phone)).answers.checkIn).toEqual(emptyCheckIn)
+  })
+
+  it('on a later day: saved for no day, and cleared', async () => {
+    const app = await openInSetup()
+    await askAgain(app, 'askAgain')
+    await app.finish()
+    await app.phone.db.run('UPDATE onboarding_state SET completed_at = ?', [new Date(2026, 11, 10, 10, 0).toISOString()])
+    await restart()
+    expect((await stored(app.phone)).answers.checkIn).toEqual(answers.checkIn)
+    await sayHere(true)
+    await eventually(() => expect(onboarding.answers.checkIn).toEqual(emptyCheckIn))
+    expect(await checkIns(app)).toEqual([])
+    expect((await stored(app.phone)).answers.checkIn).toEqual(emptyCheckIn)
   })
 })
