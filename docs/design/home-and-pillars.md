@@ -175,7 +175,7 @@ Never show 0 while loading, in any case below.
 | Yes | None |
 | Not answered | Today's number alone, "6,240": no goal, no circle. It opens the Activity page, which has the question. No number today: no row |
 
-**"Check settings" and the Connect text stand under the Sleep row, for everyone** (31 Dec 2026), so someone without a Steps row keeps them. They show after 4 days without steps. After "Yes" and without an answer they show only when no sleep arrives either: missing steps alone are then no reason to look at the settings. After the connect step, focus goes to the Steps row, or to the Sleep row when there is none.
+**"Check settings" and the Connect text stand under the Sleep row, for everyone** (31 Dec 2026), so someone without a Steps row keeps them. They show after 4 days without steps. After "Yes" and without an answer they show only when no sleep arrives either: missing steps alone are then no reason to look at the settings. After the connect step, focus goes back to the link that opened it (after "Not now", for example). If that link is gone, or the step was opened another way, focus goes to the Steps row, or to the Sleep row when there is none.
 
 An empty circle means "not yet today", never "missed". "No circle" means we have nothing to measure. No amber, no badge, no "out of date" anywhere.
 

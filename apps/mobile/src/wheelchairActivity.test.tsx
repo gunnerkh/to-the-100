@@ -161,12 +161,29 @@ describe('the Activity page without an answer', () => {
     // The page with another screen on top of it (or not).
     const renderInStack = async () => {
       const stack = { isInFront: true }
-      const navigation = { isFocused: () => stack.isInFront, addListener: () => () => undefined }
+      const navigation: NonNullable<ContextType<typeof NavigationContext>> = {
+        isFocused: () => stack.isInFront,
+        addListener: () => () => undefined,
+        removeListener: jest.fn(),
+        canGoBack: () => true,
+        dispatch: jest.fn(),
+        dispatchSync: jest.fn(),
+        getId: jest.fn(),
+        getParent: jest.fn(),
+        getState: jest.fn(),
+        goBack: jest.fn(),
+        navigate: jest.fn(),
+        preload: jest.fn(),
+        reset: jest.fn(),
+        setOptions: jest.fn(),
+        setParams: jest.fn(),
+        replaceParams: jest.fn(),
+      }
       const { Providers, profile } = await setUpAreasToAdd({ onboarding: answersWith(null), now, services: { healthAdapter: steppingPhone() } })
       await render(
         <Providers>
           <ProfileProbe />
-          <NavigationContext.Provider value={navigation as unknown as ContextType<typeof NavigationContext>}>
+          <NavigationContext.Provider value={navigation}>
             <AreaDetailScreen pillar="activity" onOpen={jest.fn()} onBack={jest.fn()} />
           </NavigationContext.Provider>
         </Providers>,

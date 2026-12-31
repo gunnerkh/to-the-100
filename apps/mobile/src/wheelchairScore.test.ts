@@ -1,5 +1,5 @@
-import type { HealthCoverageReport } from '@tothe100/platform-health'
-import { createScoreSnapshotRepository, noteScoringAnswers } from '@tothe100/platform-storage'
+import { computeSleepCoverage, computeStepsCoverage, createLocalDayRange, type HealthCoverageReport } from '@tothe100/platform-health'
+import { createProfileRepository, createScoreSnapshotRepository, noteScoringAnswers, scoringAnswersKey } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { calculateCheckInScore, checkInHistoryFor } from './checkInScore'
 import { checkInRecord } from './checkInTestHarness'
@@ -27,7 +27,19 @@ const answersWith = (wheelchair: boolean | null, change: Partial<OnboardingAnswe
 })
 
 const days = Array.from({ length: 30 }, (_, index) => addDays(today, index - 29))
-const health = { days: days.map((date) => ({ date, steps: 9_000 })), nights: [] } as unknown as HealthCoverageReport
+const dailySteps = days.map((date) => ({ date, steps: 9_000 }))
+const health: HealthCoverageReport = {
+  platform: 'ios',
+  generatedAt: now,
+  timeZone: 'Europe/London',
+  range: createLocalDayRange(30, now),
+  permission: { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] },
+  days: dailySteps,
+  nights: [],
+  stepsCoverage: computeStepsCoverage(dailySteps),
+  sleepCoverage: computeSleepCoverage([]),
+  sources: { steps: [], sleep: [] },
+}
 const records = days.map((day) => checkInRecord(day, { mood: 4, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }))
 
 const sourcesWith = (wheelchair: boolean | null, change: Partial<DayScoringSources> = {}): DayScoringSources => ({
@@ -114,6 +126,45 @@ describe('past days', () => {
     await load(yesterday, sourcesWith(wheelchair))
     await load(today, sourcesWith(false))
     for (const day of [older, yesterday]) expect((await rowOf(day))?.pillarFractions).not.toHaveProperty('activity')
+  })
+
+  describe('the first start after the update that keeps "No" and not answered apart', () => {
+    // The older app noted both as "false".
+    const upgrade = async (profileWrittenOn: Date) => {
+      const app = await setUp()
+      const values = scoringAnswerValues({ answers: answersWith(false), quitPlan: null, tobaccoRow: null, readings: null })
+      const notes = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, { value, changedOn: '2026-11-20' }]))
+      await app.db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [scoringAnswersKey, JSON.stringify({ ...notes, wheelchair: { value: 'false', changedOn: '2026-11-20' } })])
+      const { birthYear, sex, heightCm, wheelchair, hideWeight } = answersWith(false).profile
+      await createProfileRepository(app.db).save({ birthYear, sex, heightCm, wheelchair, hideWeight }, { updatedAt: profileWrittenOn.toISOString(), newId: () => 'profile-1' })
+      return app
+    }
+
+    it('a "No" from today, given on another phone, adds Activity to no day before it', async () => {
+      const { rowOf, seed, load } = await upgrade(now)
+      await seed(older, sourcesWith(null))
+      await seed(yesterday, sourcesWith(null))
+      await load(today, sourcesWith(false))
+      for (const day of [older, yesterday]) expect((await rowOf(day))?.pillarFractions).not.toHaveProperty('activity')
+    })
+
+    const lateSteps = { ...health, days: dailySteps.map((entry) => ({ ...entry, steps: 4_000 })) }
+
+    it('a "No" from before: nothing changes, and late steps still count', async () => {
+      const { rowOf, seed, load } = await upgrade(new Date(2026, 10, 20, 9, 0))
+      await seed(yesterday, sourcesWith(false, { health: lateSteps }))
+      const row = await rowOf(yesterday)
+      await load(today, sourcesWith(false))
+      expect((await rowOf(yesterday))?.pillarFractions.activity).toBeGreaterThan(row!.pillarFractions.activity!)
+    })
+
+    it('a "No" from before, with the profile edited today: yesterday keeps the Activity it has', async () => {
+      const { rowOf, seed, load } = await upgrade(now)
+      await seed(yesterday, sourcesWith(false, { health: lateSteps }))
+      const row = await rowOf(yesterday)
+      await load(today, sourcesWith(false))
+      expect((await rowOf(yesterday))?.pillarFractions).toEqual(row?.pillarFractions)
+    })
   })
 
   it('no to yes, and back to no the same day: past days stay as they were', async () => {

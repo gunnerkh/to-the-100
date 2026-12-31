@@ -202,11 +202,11 @@ export const WhyScoreMovedView = ({ view, wheelchair, locale, onOpen, onBack, re
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  // Back from an area detail: focus returns to the line that was opened.
+  // Back from an area detail: focus returns to the line that was opened, or to the title when a new wheelchair answer took it away.
   useEffect(() => {
     if (returnFocusKey === 0 || opened.current === null) return
     const node = lineNodes.current.get(opened.current) ?? null
-    const frame = focusOn({ current: node })
+    const frame = focusOn({ current: node }, title)
     return () => cancelAnimationFrame(frame)
   }, [returnFocusKey])
 

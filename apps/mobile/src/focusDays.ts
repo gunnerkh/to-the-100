@@ -32,7 +32,9 @@ export type FocusToday =
   | { kind: 'none' }
   // S7: next week's row starts tomorrow (review day after "Save my week", or a change for tomorrow).
   | { kind: 'startsTomorrow'; row: FocusRecord; idea: FocusIdea; current: { row: FocusRecord; idea: FocusIdea } | null }
-  | { kind: 'active'; row: FocusRecord; idea: FocusIdea }
+  // `isWeekSaved`: next week's row starts tomorrow, as in S7, but isn't shown to this person. This week is finished: no Done or
+  // Undo by hand, and "Change focus" is for next week.
+  | { kind: 'active'; row: FocusRecord; idea: FocusIdea; isWeekSaved: boolean }
 
 export const focusTodayFor = (rows: readonly FocusRecord[], today: string, wheelchair: boolean | null): FocusToday => {
   const withIdea = (row: FocusRecord | null | undefined) => {
@@ -40,9 +42,10 @@ export const focusTodayFor = (rows: readonly FocusRecord[], today: string, wheel
     return row && idea ? { row, idea } : null
   }
   const current = withIdea(currentFocusFor(rows, today))
-  const tomorrow = withIdea(rows.find((row) => row.weekStart === addDays(today, 1)))
+  const tomorrowRow = rows.find((row) => row.weekStart === addDays(today, 1))
+  const tomorrow = withIdea(tomorrowRow)
   if (tomorrow) return { kind: 'startsTomorrow', ...tomorrow, current }
-  return current ? { kind: 'active', ...current } : { kind: 'none' }
+  return current ? { kind: 'active', ...current, isWeekSaved: tomorrowRow !== undefined } : { kind: 'none' }
 }
 
 /** Step totals per check-in day for the automatic rule: Health's total for date D counts for check-in day D (5.3.6). */

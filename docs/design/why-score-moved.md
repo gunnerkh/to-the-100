@@ -129,7 +129,7 @@ Order: Back · title (heading, focus starts here) · summary as **one element** 
 - **Area line label:** "Activity, 2 points higher. Button." / "Sleep, 1 point lower. Button." (`progress.moved.higherA11y`, `progress.moved.lowerA11y`, **N**, ICU plural on `count`). The "·" is never read.
 - **Score off and paused (RF-156):** the line reads with Home's label, then "link": "Your score is off. Turn it on, link" (`home.score.a11y.off`), "Your score is paused. See why, link" (`home.score.a11y.paused`). The "·" is never read.
 - Part 3 items read as written, each "…, button" when it opens an area.
-- Coming back with Back from an area detail returns focus to the line that was opened.
+- Coming back with Back from an area detail returns focus to the line that was opened, or to the title when a new answer to the wheelchair question took that line away.
 
 ## 7. Large text (150% and up, checked at 200%)
 
