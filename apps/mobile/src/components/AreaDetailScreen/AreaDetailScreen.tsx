@@ -17,12 +17,12 @@ import {
   type ScoreSource,
   type SourceId,
 } from '../../areaDetail'
-import { savedLineFor } from '../../areasToAdd'
+import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
-import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep } from '../../hooks'
+import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
@@ -50,6 +50,8 @@ export type AreaDetailScreenProps = {
   connectStepReturn?: ConnectStepReturn
   // The readings with their values, for Health numbers. Without it the rows show no value.
   openReadingsStore?: () => Promise<PastReadingsStore>
+  // "Leave blood sugar out of my score" and back. Without it the link isn't there.
+  leaveOutBloodSugar?: SaveBloodSugarChoice
 }
 
 const sourceKeys = {
@@ -63,7 +65,7 @@ const levelKeyFor = (pillar: PillarResult) => (pillar.level in levelLabelKeys ? 
 
 // Area detail (docs/design/pillar-detail.md): next step first, numbers last. Everything comes from the stored score
 // the Home card uses, so the two never disagree.
-export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStepReturn = noConnectStepReturn, openReadingsStore }: AreaDetailScreenProps) => {
+export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStepReturn = noConnectStepReturn, openReadingsStore, leaveOutBloodSugar }: AreaDetailScreenProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -145,6 +147,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       }
     : null
 
+  const isSaved = pillar ? isSavedNotMeasured(pillar, areaAnswers) : false
   const savedLineKey = pillar ? savedLineFor(pillar, areaAnswers) : null
   const gapContext = {
     card: areaCardFor(pillarId, checkIn.planNow(), checkIn.answersFor),
@@ -212,7 +215,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
   const levelLine = (() => {
     if (!pillar || state === 'scoreOff') return null
-    if (savedLineKey) return t('pillar.detail.savedNotMeasured')
+    if (isSaved) return t('pillar.detail.savedNotMeasured')
     if (state === 'notAdded') return t('pillar.detail.notAddedYet')
     if (state === 'building' && pillar.progress) return t('pillar.detail.levelBuilding', { progress: t('pillar.detail.progress', { ...pillar.progress }) })
     // The same pill as Home in every phase (quit-plan 4.1): "Quit plan" ahead, "Quit plan · day {day}" from day 1.
@@ -247,6 +250,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     onOpen,
     onOpenReadings: openReadings,
     onOpenHealth: openHealth,
+    onLeaveOutSugar: leaveOutBloodSugar,
   }
 
   return (
@@ -312,7 +316,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
               <PointsSection
                 pillar={pillar}
                 state={state}
-                isSavedNotMeasured={savedLineKey !== null}
+                isSavedNotMeasured={isSaved}
                 area={area}
                 parts={parts}
                 sources={sources.length === 0 ? null : joinList(sources.map(sourceName), language)}

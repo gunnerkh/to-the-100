@@ -1,4 +1,5 @@
 import type { HealthNumberType } from '@tothe100/core-health-numbers'
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { HealthNumberSettingsRepository, HealthNumbersRepository } from '@tothe100/platform-storage'
 import { randomUUID } from 'expo-crypto'
 import { Linking } from 'react-native'
@@ -66,6 +67,16 @@ export const createHealthNumberEntryServices = ({
     await settings.saveSettings(change, { updatedAt: now().toISOString(), newId, deviceId })
     onSaved?.()
   },
+  leaveOutBloodSugar: async (isLeftOut) => {
+    // Already so (a screen that hadn't heard of another phone's choice): its day stays.
+    const { bloodSugarLeftOut } = await settings.getSettings()
+    if (bloodSugarLeftOut !== isLeftOut) {
+      const at = now()
+      // It counts from today's check-in day (scoring spec 6.5).
+      await settings.saveSettings(isLeftOut ? { bloodSugarLeftOut: true, bloodSugarLeftOutOn: checkInDayFor(at) } : { bloodSugarLeftOut: false }, { updatedAt: at.toISOString(), newId, deviceId })
+    }
+    onSaved?.()
+  },
   openDialler: async (phoneNumber) => {
     await openUrl(`tel:${phoneNumber}`)
   },
@@ -95,6 +106,7 @@ export const createAppHealthNumberEntryServices = (): HealthNumberEntryServices 
     changeReading: async (id, reading) => (await withSync()).changeReading(id, reading),
     deleteReading: async (id) => (await withSync()).deleteReading(id),
     rememberUnit: async (change) => (await withSync()).rememberUnit(change),
+    leaveOutBloodSugar: async (isLeftOut) => (await withSync()).leaveOutBloodSugar(isLeftOut),
     openDialler: async (phoneNumber) => {
       await Linking.openURL(`tel:${phoneNumber}`)
     },

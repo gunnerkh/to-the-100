@@ -81,7 +81,7 @@ From the code and specs, not run by me. Updated on 27 December for step 1. "Outs
 Founder, 27 December: "start step 2 after the lawyer files are ready".
 
 **The order (Hirao, 27 December):**
-- **Readings:** 2h as soon as 2g is merged, then 2c, then 2d. 2c comes straight after 2h: otherwise a mistyped reading counts and can't be corrected. 2d also needs 2b.
+- **Readings:** 2h as soon as 2g is merged, then 2c, then 2d. 2c comes straight after 2h: otherwise a mistyped reading counts and can't be corrected. ~~2d also needs 2b.~~ (31 December: only the screen for a blood pressure from the health app needs 2b, see "2d and 2b, the split".)
 - **Active minutes and strength:** after 2h.
 - **Phone database, one at a time:** the restore fix (22), 2i, 2b, 2f. The restore fix is likely merged on Mon 28 December, and 2i waits for it.
 - **Sulaman's screens:** Connected data (2e) first, then the alcohol questions (2f).

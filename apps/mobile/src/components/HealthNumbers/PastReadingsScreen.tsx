@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusNow, focusOn, type FocusTarget } from '../../accessibilityFocus'
 import type { HealthNumberId } from '../../areaDetail'
 import { longTitleMaxFontSizeMultiplier, pillarLabelKeys, spacing } from '../../consts'
-import { useStoreRead, useThemeColors } from '../../hooks'
+import { useSavedReadings, useStoreRead, useThemeColors } from '../../hooks'
 import { pastReadingsSections, type PastReadingsSection, type PastReadingsStore } from '../../pastReadings'
 import { AppText, DividedCard, PrimaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
@@ -49,6 +49,7 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
   const insets = useSafeAreaInsets()
   const hasConsent = useHomeWithoutConsent(onHome)
   const { status, data, retry } = useStoreRead(openStore, 'pastReadings')
+  const isSugarLeftOut = useSavedReadings()?.readings.bloodSugarLeftOut ?? false
   const sections = useMemo(() => (data ? pastReadingsSections(data.records) : null), [data])
   const titleRef = useRef<FocusTarget>(null)
   // The controls that open another screen, by record ID or `add.<number>`.
@@ -131,6 +132,7 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
               <Section
                 key={section.number}
                 {...section}
+                isLeftOut={section.number === 'bloodSugar' && isSugarLeftOut}
                 setTarget={setTarget}
                 onAdd={() => open(`add.${section.number}`, () => onAdd(section.number))}
                 onOpen={(id) => open(id, () => onOpen(id))}
@@ -153,12 +155,14 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
 }
 
 type SectionProps = PastReadingsSection & {
+  // Blood sugar left out of the score (5.2).
+  isLeftOut: boolean
   setTarget: (key: string, target: FocusTarget) => void
   onAdd: () => void
   onOpen: (id: string) => void
 }
 
-const Section = ({ number, records, setTarget, onAdd, onOpen }: SectionProps) => {
+const Section = ({ number, records, isLeftOut, setTarget, onAdd, onOpen }: SectionProps) => {
   const { t } = useTranslation()
   const [isOlderShown, setOlderShown] = useState(false)
   const firstOlder = useRef<FocusTarget>(null)
@@ -185,8 +189,13 @@ const Section = ({ number, records, setTarget, onAdd, onOpen }: SectionProps) =>
 
   return (
     <View testID={`healthNumbers.list.section.${number}`} style={styles.section}>
-      <View style={styles.besideCard}>
+      <View style={[styles.besideCard, styles.heading]}>
         <AppText variant="question">{name}</AppText>
+        {isLeftOut ? (
+          <AppText variant="secondary" testID="healthNumbers.list.sugarLeftOut">
+            {t('healthNumbers.sugar.leftOut')}
+          </AppText>
+        ) : null}
       </View>
       <DividedCard>
         {records.length === 0 ? (
@@ -229,6 +238,9 @@ const styles = StyleSheet.create({
   },
   besideCard: {
     marginHorizontal: 4,
+  },
+  heading: {
+    gap: 2,
   },
   // "Add" beside "Not added yet" when both fit, else under it, at the end side, as on the Health numbers page.
   empty: {
