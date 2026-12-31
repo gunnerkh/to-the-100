@@ -19,6 +19,8 @@ export type HealthNumberEntryServices = {
   deleteReading: (id: string) => Promise<void>
   /** Remembers the unit chosen for a number (design 4.5). */
   rememberUnit: (change: HealthNumberSettingsChange) => Promise<void>
+  /** "Leave blood sugar out of my score", on or off (design 5.2). Rejects on a failed write. */
+  leaveOutBloodSugar: (isLeftOut: boolean) => Promise<void>
   /** Opens the dialler with the number filled in; never dials by itself (ruling 4, 11.6). */
   openDialler: (phoneNumber: string) => Promise<void>
 }

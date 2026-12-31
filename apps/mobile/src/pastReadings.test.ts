@@ -1,4 +1,5 @@
 import type { HealthNumberRecord } from '@tothe100/platform-storage'
+import { noPastReadingsSafeguards } from './noSafeguardsTestHarness'
 import { createPastReadingsStore, pastReadingsSections } from './pastReadings'
 
 const record = (id: string, numberType: HealthNumberRecord['numberType']): HealthNumberRecord => ({
@@ -29,7 +30,7 @@ describe('pastReadings', () => {
     const order: string[] = []
     const store = createPastReadingsStore(
       { listReadings: async () => (order.push('readings'), []) },
-      { readHealthEraseCount: async () => (order.push('count'), 2) },
+      { ...noPastReadingsSafeguards, readHealthEraseCount: async () => (order.push('count'), 2) },
     )
     expect(await store.load()).toEqual({ records: [], healthEraseCount: 2 })
     expect(order).toEqual(['count', 'readings'])

@@ -157,6 +157,13 @@ export const savedLineFor = (pillar: PillarResult, { alcohol, isStrengthAnswered
   return null
 }
 
+/**
+ * True for an area that has something saved but isn't measured right now, for the level line, Points and Home's label.
+ * Wider than `savedLineFor`: with only a left-out blood sugar reading the area stays in Areas to add, with its next step.
+ */
+export const isSavedNotMeasured = (pillar: PillarResult, answers: AreaAnswers & { hasLeftOutReading: boolean }): boolean =>
+  savedLineFor(pillar, answers) !== null || (pillar.id === 'healthNumbers' && !pillar.measured && answers.hasLeftOutReading)
+
 // ---- Lines and questions ------------------------------------------------------------------------------------
 
 export type AreaEntry = { lineKey: TranslationKey; question: EntryQuestion }

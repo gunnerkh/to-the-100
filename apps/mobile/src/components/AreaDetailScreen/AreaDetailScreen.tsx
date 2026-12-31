@@ -17,12 +17,12 @@ import {
   type ScoreSource,
   type SourceId,
 } from '../../areaDetail'
-import { savedLineFor } from '../../areasToAdd'
+import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
-import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep } from '../../hooks'
+import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
@@ -32,8 +32,9 @@ import { hasSavedReadings, noSavedReadings } from '../../savedReadings'
 import { LevelPill, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
-import { dataListFor, formattersFor, joinList, mediumDate } from './areaFormat'
+import { dataListFor, dayAndMonth, formattersFor, joinList, mediumDate } from './areaFormat'
 import { ChangeFocusSheet } from './ChangeFocusSheet'
+import { FoodCarriedLine } from './FoodCarriedLine'
 import { NextStepCard } from './NextStepCard'
 import { PointsSection } from './PointsSection'
 import { AreaPicture } from './AreaPicture'
@@ -50,6 +51,8 @@ export type AreaDetailScreenProps = {
   connectStepReturn?: ConnectStepReturn
   // The readings with their values, for Health numbers. Without it the rows show no value.
   openReadingsStore?: () => Promise<PastReadingsStore>
+  // "Leave blood sugar out of my score" and back. Without it the link isn't there.
+  leaveOutBloodSugar?: SaveBloodSugarChoice
 }
 
 const sourceKeys = {
@@ -63,7 +66,7 @@ const levelKeyFor = (pillar: PillarResult) => (pillar.level in levelLabelKeys ? 
 
 // Area detail (docs/design/pillar-detail.md): next step first, numbers last. Everything comes from the stored score
 // the Home card uses, so the two never disagree.
-export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStepReturn = noConnectStepReturn, openReadingsStore }: AreaDetailScreenProps) => {
+export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStepReturn = noConnectStepReturn, openReadingsStore, leaveOutBloodSugar }: AreaDetailScreenProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -101,6 +104,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const score = checkIn.score
   const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
   const input = score.status === 'ready' ? (score.input ?? null) : null
+  const scoreDay = (score.status === 'ready' ? score.day : undefined) ?? today
   // Also waits for the stored answers, and Alcohol for the logged alcohol: its next step and safety note depend on it
   // (RF-147). Body waits for the weekly answers: until they are read, the low-weight protection hides its idea. After a
   // failed read it doesn't wait.
@@ -145,12 +149,14 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       }
     : null
 
+  const isSaved = pillar ? isSavedNotMeasured(pillar, areaAnswers) : false
   const savedLineKey = pillar ? savedLineFor(pillar, areaAnswers) : null
   const gapContext = {
     card: areaCardFor(pillarId, checkIn.planNow(), checkIn.answersFor),
     answers: areaAnswers,
     isWeekAnswered: areaAnswers.isWeekAnswered(pillarId),
     savedLineKey,
+    isAreaBuilding: state === 'building',
   }
 
   const step = pillar
@@ -177,6 +183,10 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       : null
 
   const openFromStep = useTitleFocusWithoutStep(step !== null, titleRef, onOpen)
+  // Scoring spec 5: in a break Food keeps its last value until this day.
+  const carriedDaysLeft = pillarId === 'food' && pillar?.measured ? input?.food?.carriedDaysLeft : undefined
+  const canCheckInFood = carriedDaysLeft !== undefined && gapContext.card === 'open'
+  const openFromFoodLine = useTitleFocusWithoutStep(canCheckInFood, titleRef, onOpen)
   // The link goes with the last reading.
   const openReadings = useTitleFocusWithoutStep(hasSavedReadings(savedReadings), titleRef, onOpen)
 
@@ -212,7 +222,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
   const levelLine = (() => {
     if (!pillar || state === 'scoreOff') return null
-    if (savedLineKey) return t('pillar.detail.savedNotMeasured')
+    if (isSaved) return t('pillar.detail.savedNotMeasured')
     if (state === 'notAdded') return t('pillar.detail.notAddedYet')
     if (state === 'building' && pillar.progress) return t('pillar.detail.levelBuilding', { progress: t('pillar.detail.progress', { ...pillar.progress }) })
     // The same pill as Home in every phase (quit-plan 4.1): "Quit plan" ahead, "Quit plan · day {day}" from day 1.
@@ -238,15 +248,16 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     format,
     wheelchair: answers.profile.wheelchair === true,
     smokeAtHome: answers.tobacco.smokeAtHome,
-    measuredDate: (daysAgo) => mediumDate(addDays(today, -daysAgo), language, locale),
+    measuredDate: (daysAgo) => mediumDate(addDays(today, -daysAgo), locale),
     gapContext,
     savedReadings,
     today,
-    expiredLine: (day) => t('pillar.detail.gapExpired', { monthYear: monthYear(day, language, locale) }),
-    readingDate: (day) => mediumDate(day, language, locale),
+    expiredLine: (day) => t('pillar.detail.gapExpired', { monthYear: monthYear(day, locale) }),
+    readingDate: (day) => mediumDate(day, locale),
     onOpen,
     onOpenReadings: openReadings,
     onOpenHealth: openHealth,
+    onLeaveOutSugar: leaveOutBloodSugar,
   }
 
   return (
@@ -276,6 +287,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
             </View>
           </View>
         </TopBar>
+        {carriedDaysLeft !== undefined && state !== 'loading' && state !== 'error' ? (
+          <FoodCarriedLine lastDay={dayAndMonth(addDays(scoreDay, carriedDaysLeft), locale)} onStartCheckIn={canCheckInFood ? () => openFromFoodLine({ to: 'checkIn' }) : null} />
+        ) : null}
         {pillarId === 'mood' ? <SecondaryButton label={t('help.link')} onPress={() => onOpen({ to: 'needHelp' })} testID="area.detail.needHelp" /> : null}
 
         {state === 'loading' ? (
@@ -312,7 +326,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
               <PointsSection
                 pillar={pillar}
                 state={state}
-                isSavedNotMeasured={savedLineKey !== null}
+                isSavedNotMeasured={isSaved}
                 area={area}
                 parts={parts}
                 sources={sources.length === 0 ? null : joinList(sources.map(sourceName), language)}

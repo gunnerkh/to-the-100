@@ -12,6 +12,7 @@ import {
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { noWeeklyReviewSafeguards } from '../noSafeguardsTestHarness'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
@@ -251,7 +252,7 @@ describe('screens read the pulled profile (RF-89)', () => {
         focus: sync.focus,
         state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
       },
-      { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]) },
+      { ...noWeeklyReviewSafeguards, now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]) },
     )
     const onboardingListener = jest.fn()
     const weeklyListener = jest.fn()

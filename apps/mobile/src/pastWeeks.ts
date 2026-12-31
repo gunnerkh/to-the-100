@@ -2,7 +2,7 @@ import type { PillarId } from '@tothe100/core-scoring'
 import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { pillarLabelKeys } from './consts'
-import { safeLocale } from './locale'
+import { dateFormat } from './locale'
 import type { ReviewDayHistory } from './reviewDays'
 import { lastReviewDayBefore } from './scoreTrend'
 import { currentFocusFor, firstReviewDayFor } from './weeklyReview'
@@ -63,7 +63,7 @@ export const weekDatesLabel = ({ firstDay, lastDay }: Pick<PastWeek, 'firstDay' 
     const end = isOneMonth ? `${last.getDate()}日` : `${last.getMonth() + 1}月${last.getDate()}日`
     return `${first.getMonth() + 1}月${first.getDate()}日〜${end}`
   }
-  const format = new Intl.DateTimeFormat(safeLocale(locale), { day: 'numeric', month })
+  const format = dateFormat(locale, { day: 'numeric', month })
   if (!isOneMonth) return `${format.format(first)} – ${format.format(last)}`
   return format
     .formatToParts(last)

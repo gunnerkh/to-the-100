@@ -2,7 +2,7 @@ import { checkInDayFor, latestPeriodicValue, latestWeightKg, type PillarId } fro
 import { useMemo } from 'react'
 import { expiringAnswers, type AreaAnswers } from '../areasToAdd'
 import { currentMeasure, measureListFor } from '../measureList'
-import { hasSavedReadingFor, noSavedReadings } from '../savedReadings'
+import { hasLeftOutReadingFor, hasSavedReadingFor, noSavedReadings } from '../savedReadings'
 import { expiredDayFor, setupAnswerInputs } from '../setupAnswers'
 import { currentReviewWeekFor } from '../weeklyReview'
 import { weeklyScoringSources } from '../weeklyReviewScore'
@@ -23,6 +23,8 @@ export type StoredAreaAnswers = AreaAnswers & {
   // True while what is saved for the area isn't known, also after a failed first read: the readings for Health numbers, the
   // weekly answers for the areas they fill in. Such an area is never called not added.
   isUnread: (pillar: PillarId) => boolean
+  // A current blood sugar reading that is left out of the score. Not part of `hasSavedReading`.
+  hasLeftOutReading: boolean
   // The question of the current review week that fills in the area: strength days, or days with a real conversation.
   isWeekAnswered: (pillar: PillarId) => boolean
   // The weight that counts, the one on Profile's row, is from the health app.
@@ -72,6 +74,7 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
       isStrengthAnswered,
       isReviewDay: week.reviewDay === today,
       hasSavedReading: hasSavedReadingFor(readings, today),
+      hasLeftOutReading: hasLeftOutReadingFor(readings, today),
       isWeekAnswered: (pillar) => (pillar === 'fitness' ? isStrengthAnswered : pillar === 'familyFriends' && isSocialAnswered),
       isWeightFromHealthApp: currentMeasure('weight', weights, setupDay, today)?.isFromHealthApp ?? false,
       expiredOn,

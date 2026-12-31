@@ -16,6 +16,7 @@ import { areasNow, newTestId, setUpAreasToAdd, type AreasToAddSetup } from './ar
 import { AreaDetailScreen, HomeScreen, ProgressScreen } from './components'
 import { useCheckIn, type CheckInContextValue } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { purposeAnswer } from './weeklyReview'
 
 // The test renderer has no native views, so here findNodeHandle answers the testID: a test then sees what got focus.
 jest.mock('react-native', () =>
@@ -48,7 +49,7 @@ const onboarding: Partial<OnboardingAnswers> = {
   alcohol: 'noOrRarely',
 }
 const seedSix = async (db: SqlDatabase, savedAt = areasNow) => {
-  await createPeriodicAnswersRepository(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 8, itemAnswers: [4, 4] }, options)
+  await createPeriodicAnswersRepository(db).saveAnswer(purposeAnswer([4, 4], '2026-11-29'), options)
   await createHealthNumbersRepository(db).insertReading(reading('2026-11-30'), { ...options, updatedAt: savedAt.toISOString() })
 }
 // The reading was saved on Monday, so yesterday has 6 areas too.

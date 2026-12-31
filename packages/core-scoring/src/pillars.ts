@@ -71,16 +71,12 @@ const movementFraction = (input: ScoringInput, config: ScoringConfig): number | 
 
 export const scoreFood = (input: ScoringInput, config: ScoringConfig): Components<'food'> => {
   const { scaled } = componentKit('food', config)
-  const food = input.food
-  const measured =
-    !!food &&
-    food.loggedDays >= config.minimumData.foodLoggedDays &&
-    isPresent(food.avgGoodGroups) &&
-    isPresent(food.avgLimitGroups)
+  const { loggedDays = 0, avgGoodGroups, avgLimitGroups } = input.food ?? {}
+  const measured = loggedDays >= config.minimumData.foodLoggedDays && isPresent(avgGoodGroups) && isPresent(avgLimitGroups)
 
   return [
-    scaled('goodGroups', measured ? lerpIn(food.avgGoodGroups, config.food.goodGroups) : null),
-    scaled('limitFoods', measured ? 1 - lerpIn(food.avgLimitGroups, config.food.limitGroups) : null),
+    scaled('goodGroups', measured ? lerpIn(avgGoodGroups, config.food.goodGroups) : null),
+    scaled('limitFoods', measured ? 1 - lerpIn(avgLimitGroups, config.food.limitGroups) : null),
   ]
 }
 

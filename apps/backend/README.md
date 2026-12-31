@@ -341,6 +341,16 @@ and a tombstone keeps none. The migration changes `private.tombstone_content_col
 list out again, so it can't drop another migration's column. Test `50_health_numbers_date_set_on.test.sql`; the exact wire
 record is in 35. The rollback refuses while a reading has a day, unless the loss is accepted. Deploy it before the phone part.
 
+## Health number settings: only what changed
+
+`health_number_settings` is one live row per person: "Leave blood sugar out of my score" with its date, and three units. A
+phone sends only the fields the person changed (RF-251, architecture 5.3.7), so the last write wins per field: `sync_push`
+writes the columns a record names and keeps the others. `20270117200000_health_number_settings_flag_default.sql` gives
+`blood_sugar_left_out` the default false, because a first row with only a unit doesn't name it. The flag and its date always
+go together; one without the other is refused as `invalid`. After a restore the phone sends the whole row. Test
+`52_health_number_settings_flag_default.test.sql`; the rest of the table is in 35. Deploy it before the phone part. The
+rollback drops the default and changes no row.
+
 ## Tobacco and the quit plan over sync
 
 The tobacco answer and the quit plan are one row of `tobacco` (architecture 6.3): `status`

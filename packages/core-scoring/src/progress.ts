@@ -20,7 +20,8 @@ const activityProgress = (input: ScoringInput, config: ScoringConfig): PillarPro
 const foodProgress = (input: ScoringInput, config: ScoringConfig): PillarProgress => {
   const food = input.food
   const hasValue = isPresent(food?.avgGoodGroups) && isPresent(food?.avgLimitGroups)
-  return progressOf(food?.loggedDays, hasValue, config.minimumData.foodLoggedDays, 'days')
+  const progress = progressOf(food?.loggedDays, hasValue, config.minimumData.foodLoggedDays, 'days')
+  return food?.hasEarlierAnswers ? { ...progress, hasEarlierAnswers: true } : progress
 }
 
 /** Non-drinkers are measured from their answer, and without country rules no count can measure it. */
@@ -94,9 +95,9 @@ export const pillarProgress = (
 
 /**
  * Pillar detail state S4: not measured, with some but not enough data for the required part.
- * Not measured with `have = 0` (or no progress) is Not added (S3).
+ * Not measured with `have = 0` (or no progress) is Not added (S3), except Food that was logged before.
  */
 export const isBuilding = (pillar: PillarResult): boolean => {
   const progress = pillar.progress
-  return !pillar.measured && progress !== null && progress.have > 0 && progress.have < progress.need
+  return !pillar.measured && progress !== null && (progress.have > 0 || progress.hasEarlierAnswers === true) && progress.have < progress.need
 }

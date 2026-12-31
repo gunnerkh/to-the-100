@@ -34,22 +34,37 @@ export const areaStateFor = (source: ScoreSource, shown: readonly ComponentResul
   return shown.some((part) => part.earned === null) ? 'partial' : 'full'
 }
 
-// Parts that can't be added for this user are left out (4.1): the coming-soon functional test, and WHO-5 where it
-// is off for the language.
-const canShowPart = (pillar: PillarId, part: string, who5Enabled: boolean): boolean => {
-  if (pillar === 'fitness' && part === 'functional') return false
+// Nothing in the app can fill these parts yet, so no page may say where they come from. Take a name off the list in the
+// change that brings its source.
+const partsWithoutSource: readonly string[] = [
+  // Active minutes from the phone or watch (PR 598).
+  'activity.activeMinutes',
+  // VO2 max from Apple Health or Health Connect.
+  'fitness.cardio',
+  // The functional test (coming soon).
+  'fitness.functional',
+  // How much the time asleep moves from night to night (`midpointSdMinutes`).
+  'sleep.regularity',
+  // A way to choose and log a practice.
+  'mood.practice',
+]
+
+// Parts that can't be added for this user are left out (4.1): those without a source, and WHO-5 where it is off for the
+// language. A part that already has points always has a source, and stays, so the part points add up to the area.
+const canShowPart = (pillar: PillarId, { id: part, earned }: ComponentResult, who5Enabled: boolean): boolean => {
+  if (partsWithoutSource.includes(`${pillar}.${part}`)) return earned !== null
   if (pillar === 'mood' && part === 'who5') return who5Enabled
   return true
 }
 
 export const shownParts = (pillar: PillarResult, who5Enabled: boolean): ComponentResult[] =>
-  pillar.components.filter((part) => canShowPart(pillar.id, part.id, who5Enabled))
+  pillar.components.filter((part) => canShowPart(pillar.id, part, who5Enabled))
 
 // With the score off there is no result, so What counts lists the parts from the scoring config, none earned (4.2).
 export const configParts = (pillar: PillarId, who5Enabled: boolean): ComponentResult[] =>
   Object.entries(currentScoringConfig.components[pillar])
-    .filter(([id]) => canShowPart(pillar, id, who5Enabled))
     .map(([id, max]) => ({ id, max, earned: null }) as ComponentResult)
+    .filter((part) => canShowPart(pillar, part, who5Enabled))
 
 // Area points: half up, never decimals (section 8).
 export const roundHalfUp = (value: number): number => Math.floor(value + 0.5)
@@ -354,9 +369,9 @@ export const partStatusFor = (pillar: PillarId, part: string, input: ScoringInpu
     case 'activity.tv':
       return present(activity?.tvHoursPerDay) ? { key: 'pillar.activity.tv.status', params: { hours: format.decimal(activity.tvHoursPerDay) } } : null
     case 'food.goodGroups':
-      return food ? { key: 'pillar.food.goodGroups.status', params: { avg: format.decimal(food.avgGoodGroups), days: food.loggedDays } } : null
+      return present(food?.avgGoodGroups) ? { key: 'pillar.food.goodGroups.status', params: { avg: format.decimal(food.avgGoodGroups), days: food.loggedDays } } : null
     case 'food.limitFoods':
-      return food ? { key: 'pillar.food.limitFoods.status', params: { avg: format.decimal(food.avgLimitGroups), days: food.loggedDays } } : null
+      return present(food?.avgLimitGroups) ? { key: 'pillar.food.limitFoods.status', params: { avg: format.decimal(food.avgLimitGroups), days: food.loggedDays } } : null
     case 'fitness.strength':
       return present(input.fitness?.strengthDaysPerWeek) ? { key: 'pillar.fitness.strength.status', params: { avg: format.decimal(input.fitness.strengthDaysPerWeek) } } : null
     case 'sleep.duration':
@@ -403,9 +418,13 @@ const tobaccoStatusLine = (tobacco: ScoringInput['tobacco']): Message | null => 
   }
 }
 
-export type PartGapContext = Pick<NextStepContext, 'card' | 'answers' | 'isWeekAnswered' | 'savedLineKey'>
+export type PartGapContext = Pick<NextStepContext, 'card' | 'answers' | 'isWeekAnswered' | 'savedLineKey'> & {
+  /** The page's state is Building: the area has answers, so a part the check-in fills isn't "Not added yet". */
+  isAreaBuilding: boolean
+}
 
 const notAddedLine: Message = { key: 'pillar.detail.notAddedYet' }
+const checkInGap: PartGap = { line: { key: 'pillar.detail.gapCheckIn' }, action: null }
 const weeklyGap: PartGap = { line: { key: 'pillar.detail.gapWeeklyReview' }, action: null }
 
 const askPart = (question: EntryQuestion, expiredOn?: string): PartGap => ({
@@ -416,7 +435,7 @@ const askPart = (question: EntryQuestion, expiredOn?: string): PartGap => ({
 
 // The gap line for a part with no value (6.2, section 9), with a link only when it leads to that part's question. Never
 // "missing", never 0.
-export const partGapFor = (pillar: PillarId, part: string, { card, answers, isWeekAnswered, savedLineKey }: PartGapContext): PartGap => {
+export const partGapFor = (pillar: PillarId, part: string, { card, answers, isWeekAnswered, savedLineKey, isAreaBuilding }: PartGapContext): PartGap => {
   const { expiredOn, hasHeight, hasWeight, hasWaist, alcohol } = answers
   const checkIn = card === 'open' ? 'checkIn' : null
   switch (`${pillar}.${part}`) {
@@ -441,11 +460,11 @@ export const partGapFor = (pillar: PillarId, part: string, { card, answers, isWe
     case 'alcohol.pattern':
       if (alcohol === null) return askPart('alcohol')
       if (savedLineKey) return { line: { key: 'pillar.detail.savedNotMeasured' }, action: null }
-      return { line: notAddedLine, action: checkIn }
+      return isAreaBuilding ? checkInGap : { line: notAddedLine, action: checkIn }
     case 'food.goodGroups':
     case 'food.limitFoods':
     case 'mood.trend':
-      return { line: notAddedLine, action: checkIn }
+      return isAreaBuilding ? checkInGap : { line: notAddedLine, action: checkIn }
     case 'familyFriends.closePeople':
       return askPart('closePeople', expiredOn.close_people)
     case 'familyFriends.groups':

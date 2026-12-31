@@ -338,6 +338,8 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 209 | `checkIn.voice.error` | Didn't catch that. Try again or type it. | Error | wrap | — | We didn't hear that clearly. Try again or type it. | ID ("catch") |
 | 210 | `checkIn.snap.offline` | Needs internet. You can still choose the foods. | Offline state | wrap | — | This needs the internet. You can still choose the foods. | — |
 
+**Rows 196-199 are out of date (31 Dec 2026, Seima).** The app uses `snap.voice.prompt`, `snap.voice.fieldLabel` and `snap.voice.examples`, without activity, other people or alcohol: current texts in [batch 33](native-review-batch-33.md) rows 3 to 5.
+
 ---
 
 ## 6. Home
@@ -483,7 +485,7 @@ Rows 379-575 are new. Rows 253, 255, 257, 259-261, 264-266a, 267-268 and 273 are
 | 383 | `pillar.detail.buildingDoneToday` | Nothing more to do today. | Bu gün başqa heç nə lazım deyil. | 今日やることは、もうありません。 | — | — |
 | 384 | `pillar.detail.buildingAuto` | This fills in by itself from your phone or watch. | Məlumatlar telefonunuzdan və ya ağıllı saatınızdan özü gəlir. | スマートフォンやスマートウォッチから、自動で記録されます。 | G97 | GL G97 |
 | 385 | `pillar.detail.seeFocus` | See your focus | Həftənin hədəfinə baxın | 今週の目標を見る | G41 | GL G41 |
-| 386 | `pillar.detail.allPoints` | You have all {points} points in this area. | Bu sahədəki {points} xalın hamısını toplamısınız. | この項目の{points}点が、すべて入っています。 | JA avoids 満点 (exam word) and 獲得 (game word). **Seima, 1 Dec 2026:** 「得ています」 → 「入っています」, the everyday 「点数が入る」 used in rows 523 and 539 | PZ, GL G03 |
+| 386 | `pillar.detail.allPoints` | You have all {points} points from the parts measured now. | Hazırda ölçülən hissələr üzrə {points} xalın hamısını toplamısınız. | 現在スコアに入っている要素では、{points}点すべてを取れています。 | JA avoids 満点 (exam word) and 獲得 (game word). **Seima, 1 Dec 2026:** 「得ています」 → 「入っています」, the everyday 「点数が入る」 used in rows 523 and 539 | PZ, GL G03 |
 | 387 | `pillar.detail.nothingToChange` | Nothing to change here right now. | Hazırda burada dəyişməli bir şey yoxdur. | 今のところ、ここで変えることはありません。 | — | — |
 | 388 | `pillar.detail.scoreOffTitle` | Your score is off | Balınız söndürülüb | スコアはオフです | Same as `home.score.off` first half (batch 3 row 181) | — |
 | 389 | `pillar.detail.scoreOffBody` | Turn it on to see your level, points and next step for this area. | Bu sahənin səviyyəsini, xallarını və növbəti addımını görmək üçün balı açın. | オンにすると、この項目のレベル、点数、次の一歩が表示されます。 | — | GL G03, G42 |
@@ -491,6 +493,7 @@ Rows 379-575 are new. Rows 253, 255, 257, 259-261, 264-266a, 267-268 and 273 are
 | 391 | `pillar.detail.addPart` | Add | Əlavə edin | 追加 | Text link | — |
 | 392 | `pillar.detail.addPartA11y` | Add {part} | Əlavə edin: {part} | {part}を追加 | Screen reader | PZ |
 | 393 | `pillar.detail.gapWeeklyReview` | Asked in your weekly review | Həftəlik icmalda soruşulur | 週のふりかえりでおたずねします | G40 | GL G40 |
+| 393a | `pillar.detail.gapCheckIn` | Asked in your daily check-in | Gündəlik qeyddə soruşulur | 今日のチェックでおたずねします | **31 Dec 2026 (Halimat; draft, NEEDS NATIVE REVIEW, [batch 36](native-review-batch-36.md) row 2).** Food, Alcohol and Mood while Building. Same pattern as row 393. G39 | GL G39 |
 | 394 | `pillar.detail.gapDevice` | Comes from your phone or watch | Telefonunuzdan və ya ağıllı saatınızdan gəlir | スマートフォンやスマートウォッチから記録されます | G97 | GL G97 |
 | 395 | `pillar.detail.gapExpired` | Last added {monthYear}. Add a new one. | Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edin. | 最後に追加したのは{monthYear}です。新しく追加してください。 | Never "expired" | PZ |
 | 396 | `pillar.detail.gapHelper` | Parts you haven't added don't lower this area. | Əlavə etmədiyiniz hissələr bu sahənin xalını aşağı salmır. | 追加していない要素があっても、この項目の点数は下がりません。 | "lower this area" needs "points" in both languages, because an area itself can't be lowered. G99 | LEN, NR, GL G99 |
@@ -500,7 +503,7 @@ Rows 379-575 are new. Rows 253, 255, 257, 259-261, 264-266a, 267-268 and 273 are
 | 400 | `pillar.detail.daysValue` | {count, plural, one {# day} other {# days}} | {count, plural, other {# gün}} | {count, plural, other {#日}} | — | PZ |
 | 401 | `pillar.detail.nothingA11y` | nothing recorded | qeyd yoxdur | 記録なし | Screen reader, lower case mid-sentence | — |
 | 402 | `pillar.detail.pointsTitle` | Points | Xallar | 点数 | G03 | GL G03 |
-| 403 | `pillar.detail.pointsCounted` | Counted from the parts you've added. Parts not added don't lower this area. | Əlavə etdiyiniz hissələrə əsasən hesablanıb. Əlavə olunmayan hissələr bu sahənin xalını aşağı salmır. | 追加した要素だけで計算しています。追加していない要素があっても、この項目の点数は下がりません。 | G99 | LEN, GL G99 |
+| 403 | `pillar.detail.pointsCounted` | Counted from the parts measured now. Parts not measured don't lower this area. | Hazırda ölçülən hissələrə əsasən hesablanıb. Ölçülməyən hissələr bu sahənin xalını aşağı salmır. | 現在スコアに入っている要素だけで計算しています。入っていない要素があっても、この項目の点数は下がりません。 | G99 | LEN, GL G99 |
 | 404 | `pillar.detail.partPoints` | {part}: {points} of {max} | {part}: {max} xaldan {points} | {part}：{max}点中{points}点 | — | PZ, GL G03 |
 | 405 | `pillar.detail.weight` | {area} is worth up to {weight} of the 100 points in your score. | {area} sahəsi balınızı təşkil edən 100 xaldan ən çox {weight} xal verir. | {area}は、スコア100点のうち最大{weight}点です。 | **AZ "bal" vs "xal":** the score is "bal" (G02), area and group points are "xal" (G03, pillar-detail 17). This line bridges them: "the 100 points (xal) that make up your score (bal)". Native to confirm it doesn't confuse | PZ, LEN, NR |
 | 406 | `pillar.detail.notCounted` | Not counted yet. Areas you haven't added don't lower your score. | Hələ hesablanmır. Əlavə etmədiyiniz sahələr balınızı aşağı salmır. | まだスコアに入っていません。追加していない項目があっても、スコアは下がりません。 | — | GL G43 |
@@ -526,6 +529,7 @@ Rows 379-575 are new. Rows 253, 255, 257, 259-261, 264-266a, 267-268 and 273 are
 |---|---|---|---|---|---|---|
 | 422 | `pillar.activity.add` | Steps come from your phone or watch. None have arrived yet. | Addımlar telefonunuzdan və ya ağıllı saatınızdan gəlir. Hələ heç bir məlumat gəlməyib. | 歩数はスマートフォンやスマートウォッチから記録されます。まだ届いていません。 | Never "denied" (5.1) | GL G97 |
 | 423 | `pillar.food.add` | Answer the food question in today's check-in. | Bugünkü gündəlik qeyddə yemək sualına cavab verin. | 今日のチェックで、食事の質問に答えてください。 | — | GL G39 |
+| 423a | `pillar.food.stillCounts` | Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week. | Yeməklə bağlı son cavablarınız hələ də nəzərə alınır: {date} tarixinədək, o gün də daxil olmaqla. Bir həftə ərzində 3 gün cavab verəndən sonra “Yemək” sahəsi yenilənəcək. | 直近の食事の回答は、{date}まで（当日を含む）、引き続きスコアに使われます。1週間のうち3日分の回答がそろうと、食事の項目が更新されます。 | **31 Dec 2026 (SCO-003; draft, NEEDS NATIVE REVIEW, [batch 36](native-review-batch-36.md) row 1).** `{date}`: day and month, the last day the answers count | HW, LEN |
 | 424 | `pillar.alcohol.add` | Answer the drinks question in today's check-in. | Bugünkü gündəlik qeyddə spirtli içkilər sualına cavab verin. | 今日のチェックで、お酒の質問に答えてください。 | AZ says "spirtli içkilər", like the card title (`checkIn.drinks.title`); a bare "içkilər" could mean any drink | GL G16, G39 |
 | 425 | `pillar.sleep.add` | Confirm last night's sleep in today's check-in. | Dünən gecəki yuxunuzu bugünkü gündəlik qeyddə təsdiqləyin. | 今日のチェックで、昨夜の睡眠を確認してください。 | — | GL G39 |
 | 426 | `pillar.mood.add` | Tap how you feel in today's check-in. | Bugünkü gündəlik qeyddə özünüzü necə hiss etdiyinizi seçin. | 今日のチェックで、今の気分をタップしてください。 | — | GL G33, G39 |
@@ -634,7 +638,7 @@ All **HW**. Never high, low, normal, a range or a disease name (compliance 2.2).
 | 510 | `pillar.healthNumbers.addReadingA11y` | Add a reading, {number} | Nəticə əlavə edin: {number} | 数値を追加：{number} | — | PZ |
 | 511 | `pillar.healthNumbers.notScored` | Not counted in your score | Balınıza daxil edilmir | スコアには含めていません | — | HW |
 | 512 | `pillar.healthNumbers.addFirst` | Add a blood pressure reading. A pharmacy reading takes 2 minutes. | Qan təzyiqinizi əlavə edin. Aptekdə ölçdürmək təxminən 2 dəqiqə çəkir. | 血圧の数値を追加してください。薬局やドラッグストアで測れば、2分ほどです。 | LOC: in Japan the free machines are often in ドラッグストア. Dr. Fatima: is "pharmacy" true in Azerbaijan? | HW, LOC |
-| 513 | `pillar.healthNumbers.addFromTest` | Add your {number} from a recent test. A photo of the lab report works. | Son analizinizdən {number} göstəricisini əlavə edin. Analiz cavabının şəklini çəkmək də olar. | 最近の検査の{number}を追加してください。検査結果の用紙を撮影しても追加できます。 | AZ: "göstəricisini" carries the suffix, so `{number}` stays bare and lower case ("qan şəkəri") | HW, PZ, GL G92 |
+| 513 | `pillar.healthNumbers.addFromTest` | Add your {number} from a recent test. | Bu yaxınlarda verdiyiniz analizdəki {number} göstəricisini əlavə edin. | 最近の検査の{number}を追加してください。 | AZ: "göstəricisini" carries the suffix, so `{number}` stays bare and lower case ("qan şəkəri") | HW, PZ, GL G92 |
 | 514 | `pillar.healthNumbers.expired` *(proposed key)* | Last added {monthYear}. Add a reading from this year. | Son dəfə əlavə olunub: {monthYear}. Son bir ildə aldığınız nəticəni əlavə edin. | 最後に追加したのは{monthYear}です。直近1年以内の数値を追加してください。 | **Sulaman:** pillar-detail 10 gives this text the key `pillar.detail.gapExpired`, but that key already says "Add a new one." so it needs its own key. **Halimat:** "this year" can be read as the calendar year, but the rule is 12 months. AZ and JA say "the last year"; EN could say "from the last 12 months" | HW, PZ, NR |
 | 515 | `pillar.healthNumbers.rowA11y` | {name}. {value}. Measured {date}. In the target range your doctor gave you: {answer}. | {name}. {value}. Ölçülüb: {date}. Həkiminizin dediyi aralıqda: {answer}. | {name}。{value}。{date}に測定。医師から言われた範囲内：{answer}。 | `{value}` spoken ("128 over 82 millimetres of mercury"). AZ: "128-ə 82" would put a suffix on a number, so write "128 / 82, millimetr civə sütunu"; JA: I suggest the everyday 「上が128、下が82、ミリメートル水銀柱」, which is how people say blood pressure. **Sulaman to test both with VoiceOver and TalkBack** | HW, PZ, A11Y, NR |
 | 516 | `pillar.healthNumbers.changeAnswerA11y` *(proposed key)* | Change answer | Cavabı dəyişin | 回答を変更 | pillar-detail 16.1 quotes it but gives no key | A11Y |
