@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { areaChangesFor, pausedAreaKey } from '../../scoreTrend'
+import { areaChangesFor, isPausedForQuestion, pausedAreaKey } from '../../scoreTrend'
 import {
   areaGroups,
   evidenceByPillar,
@@ -19,7 +19,7 @@ import {
   spacing,
   typography,
 } from '../../consts'
-import { useCheckIn, useThemeColors } from '../../hooks'
+import { useCheckIn, useOnboarding, useThemeColors } from '../../hooks'
 import type { OpenAreaLink } from '../AreaDetailScreen'
 import { measuredAreasText } from '../HomeScreen'
 import { AppText, TextLink } from '../OnboardingParts'
@@ -73,6 +73,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = n
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const { score, lastWeeklyScore } = useCheckIn()
+  const { wheelchair } = useOnboarding().answers.profile
   const scrollView = useRef<ScrollViewInstance | null>(null)
   const scrolledToSection = useRef(false)
   const userScrolled = useRef(false)
@@ -91,10 +92,10 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = n
   const changeLines = [
     ...homeOrder
       .filter((id) => changes.added.includes(id))
-      .map((id) => ({ testID: `scoreInfo.screen.change.added.${id}`, text: t('progress.moved.newArea', { area: t(pillarLabelKeys[id]) }) })),
+      .map((id) => ({ testID: `scoreInfo.screen.change.added.${id}`, text: t('progress.moved.newArea', { area: t(pillarLabelKeys[id]) }), hasQuestion: false })),
     ...homeOrder
       .filter((id) => changes.paused.includes(id))
-      .map((id) => ({ testID: `scoreInfo.screen.change.paused.${id}`, text: t(pausedAreaKey(id), { area: t(pillarLabelKeys[id]) }) })),
+      .map((id) => ({ testID: `scoreInfo.screen.change.paused.${id}`, text: t(pausedAreaKey(id, wheelchair), { area: t(pillarLabelKeys[id]) }), hasQuestion: isPausedForQuestion(id, wheelchair) })),
   ]
 
   // "See what changed": scroll to the section and move screen-reader focus to its heading, when the section is shown.
@@ -157,6 +158,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = n
                 const area = t(pillarLabelKeys[id])
                 const lines = [
                   t('scoreInfo.areaRow', { weight: weights[id], level: t(evidenceWordKeys[evidenceByPillar[id]]) }),
+                  id === 'activity' ? t('pillar.activity.wheelchair.notMeasured') : null,
                   id === 'fitness' ? t('scoreInfo.fitnessComingSoon') : null,
                   id === 'smokeFree' ? t('scoreInfo.smokeFreeQuit') : null,
                 ].filter((line): line is string => line !== null)
@@ -223,9 +225,10 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section, connectStepReturn = n
         {changeLines.length > 0 ? (
           <Section testID="scoreInfo.section.whatChanged" title={t('scoreInfo.whatChanged')} onLayout={scrollToWhatChanged} headingRef={whatChangedHeading}>
             {changeLines.map((line) => (
-              <AppText key={line.testID} testID={line.testID}>
-                {line.text}
-              </AppText>
+              <View key={line.testID}>
+                <AppText testID={line.testID}>{line.text}</AppText>
+                {line.hasQuestion ? <TextLink isFlush role="link" label={t('scoreInfo.change.answerQuestion')} onPress={() => onOpen({ to: 'area', pillar: 'activity' })} testID="scoreInfo.screen.change.answerQuestion" /> : null}
+              </View>
             ))}
           </Section>
         ) : null}

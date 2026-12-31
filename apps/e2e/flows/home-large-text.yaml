@@ -78,15 +78,16 @@ env:
       id: home.today.snapOrSay
 # The Sleep and Steps rows show only with score consent (useHomeView.ts, `hasHealthConsent`; since #112, F6), the
 # same consent that turns the score off, so after a fresh install without consent the Check-in row is the last row.
+# The Steps row also needs a "No" to the wheelchair question, or steps today: the flow before this one may have neither.
 - runFlow:
     when:
       true: ${!output.homeScoreOff}
     commands:
       - scrollUntilVisible:
           element:
-            id: home.today.stepsRow
+            id: home.today.sleepRow
       - assertVisible:
-          id: home.today.stepsRow
+          id: home.today.sleepRow
           below:
             id: home.today.checkInRow
 - runFlow:

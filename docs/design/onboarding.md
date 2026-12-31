@@ -62,7 +62,7 @@
 - The page shows only birth year, sex and height, whenever there is no valid agreement. Title, order, "Looks right" and Skip don't change. The hidden fields are never checked or saved, and never stop "Looks right".
 - The title grows to 150% at most, so "Məlumatlarınızı" never breaks inside the word.
 - "You can skip these. They help us set fair targets if you turn on health information later." replaces the short note. "We'll use averages to set your targets." isn't shown under "Prefer not to say".
-- **After a "Yes" later in setup, Profile comes again before tobacco,** with the three answers filled in, weight and wheelchair use empty, and the usual note. No message about why, and the keyboard doesn't open by itself. Reason: wheelchair use isn't in Areas to add, so nobody would be asked again.
+- **After a "Yes" later in setup, Profile comes again before tobacco,** with the three answers filled in, weight and wheelchair use empty, and the usual note. No message about why, and the keyboard doesn't open by itself. Reason: wheelchair use isn't in Areas to add. Since RF-249 the Activity page asks it too, and Activity isn't scored until it is answered.
 - **Skip on that second visit** keeps the three answers as they were when the page opened. It never clears them.
 - After closing the app there, setup reopens on the full page.
 - **Skip on the short page** clears only the three fields it shows, never a saved "Hide my weight numbers".

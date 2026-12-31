@@ -15,7 +15,7 @@ export type FinishedCheckIn = {
 
 // What the finished check-in screen says about the week. Both come from what is stored; the score isn't mentioned.
 export const useFinishedCheckIn = (): FinishedCheckIn => {
-  const { healthConsent } = useOnboarding()
+  const { answers, healthConsent } = useOnboarding()
   const { checkInDay, answersFor } = useCheckIn()
   const { history } = useReviewDays()
   const weekly = useOptionalWeeklyReview()
@@ -25,6 +25,6 @@ export const useFinishedCheckIn = (): FinishedCheckIn => {
   const hasFocus = canCalculateScore(healthConsent) && weekly?.status === 'ready'
   return {
     checkInDays: days.filter((day) => hasAnyAnswer(answersFor(day))).length,
-    focus: hasFocus ? focusViewFor(weekly.data.focus, checkInDay, focusDays?.view?.done ?? 0) : { kind: 'none' },
+    focus: hasFocus ? focusViewFor(weekly.data.focus, checkInDay, answers.profile.wheelchair, focusDays?.view?.done ?? 0) : { kind: 'none' },
   }
 }
