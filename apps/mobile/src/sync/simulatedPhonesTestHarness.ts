@@ -26,6 +26,7 @@ import { noCheckInSafeguards } from '../noSafeguardsTestHarness'
 import { defaultRhythm, emptyAnswers, emptyBaseline, emptyDrinking, emptyProfile, type OnboardingAnswers, type ReviewDay } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { createReviewDaysStore } from '../reviewDaysStore'
+import { createAutomaticPasses } from './automaticPassesTestHelper'
 import { createAppSync, type AppSync, type SessionRpcCaller } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -193,6 +194,7 @@ export const openPhone = async (
     await haveAccountMarket({ db, auth })
   }
   if (setupBeforeSignIn) await setupBeforeSignIn({ db, now })
+  const automaticPasses = createAutomaticPasses()
   const sync = await step(
     `${name}: start sync`,
     createAppSync({
@@ -205,13 +207,14 @@ export const openPhone = async (
       appVersion: 'test',
       newId: randomUUID,
       now,
+      scheduler: { timers: automaticPasses.timers },
     }),
   )
   if (readsAccountFirst) {
     sync.request('foreground')
     await step(`${name}: the pass after sign-in`, sync.scheduler.settled())
   }
-  sync.stop()
+  automaticPasses.switchOff(sync)
   const checkIns = createCheckInStore(sync.checkIns, { ...noCheckInSafeguards, now, newId: randomUUID, deviceId: sync.deviceId })
   const phone: Phone = { name, client, db, sync, checkIns, auth, clock: phoneClock, now }
   openedPhones.push(phone)

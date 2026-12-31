@@ -41,6 +41,7 @@ export type SyncTransportErrorKind =
   | 'healthErased'
   | 'healthEpochAhead'
   | 'serverRestored'
+  | 'stopped'
 
 /**
  * A call that did not reach a result. Carries a kind and the database error code only, never the
@@ -55,6 +56,7 @@ export type SyncTransportErrorKind =
  * may be lost (architecture 5.3.12). The sync client follows it (`followServerRestore`).
  * `healthEpochAhead`: this phone knows of a later health erase than the server, so the server lost one. It refuses the
  * health tables and nothing is deleted; support repairs it (5.3.12, section 6).
+ * `stopped`: sync was stopped on this phone, so the request never left (RF-270). The pass ends and nothing is parked.
  */
 export class SyncTransportError extends Error {
   readonly kind: SyncTransportErrorKind
@@ -249,7 +251,8 @@ export const createSupabaseTransport = (rpc: RpcCaller, options: SupabaseTranspo
     let response: Awaited<ReturnType<RpcCaller>>
     try {
       response = await rpc(fn, args)
-    } catch {
+    } catch (error) {
+      if (error instanceof SyncTransportError) throw error
       // Offline, DNS, TLS: retried by the client.
       throw new SyncTransportError('server', undefined)
     }

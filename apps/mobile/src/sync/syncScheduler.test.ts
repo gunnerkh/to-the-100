@@ -268,6 +268,20 @@ describe('createSyncScheduler', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
+  it('a pass that fails after stop sets no retry (RF-270)', async () => {
+    let fail: () => void = () => undefined
+    const run = jest.fn(() => new Promise<SyncRunResult>((_resolve, reject) => (fail = () => reject(new Error('offline')))))
+    const { scheduler } = setUp({ run })
+    scheduler.request('appStart')
+    await flush()
+    expect(scheduler.isStopped()).toBe(false)
+    scheduler.stop()
+    expect(scheduler.isStopped()).toBe(true)
+    fail()
+    await scheduler.settled()
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
   it('paused: nothing starts, and one pass runs after resume for all that was asked (RF-126)', async () => {
     const { run, scheduler } = setUp()
     scheduler.pause()
