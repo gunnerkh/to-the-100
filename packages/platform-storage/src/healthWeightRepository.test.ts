@@ -222,6 +222,16 @@ describe('a weight of a day that has not come yet', () => {
       expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: first, kg: 80 }), null])
     })
 
+    it('the person deleted 80 kg in our app before: it stays deleted, also on its day', async () => {
+      await onDay(first, [[first, 80]])
+      await onDay(second, [[second, 50], [first, 80]])
+      await weights.deleteWeight(first, { updatedAt: at, deviceId: 'phone-a' })
+      await onDay(third, [...inHealthApp, [first, 80]])
+      await onDay(first, [...inHealthApp, [first, 80]])
+      expect((await kept()).filter(({ day }) => day === first)).toEqual([])
+      expect((await queued()).filter(({ day }) => day === first).at(-1)).toMatchObject({ weightKg: null, weightDeleted: true })
+    })
+
     it.each([
       ['another number', 70],
       ['the same number', 80],
