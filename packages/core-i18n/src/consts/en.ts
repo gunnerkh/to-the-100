@@ -1382,10 +1382,11 @@ export const en = {
     progress: 'Step {step} of {total}',
     // new: read by the screen reader, so it never says "3 slash 9" (Seima, batch 2)
     progressA11yLabel: 'Step {step} of {total}',
-    // new: the encrypted database could not be opened or written
+    // The encrypted database could not be opened or written, also inside the open app. Dr. Fatima, 31 Dec 2026 (MOB-006):
+    // never "your answers" or "still on this phone", because the app can't know.
     storageError: {
-      title: "Your answers can't be opened right now",
-      body: 'They are still on this phone. Try again, or close the app and open it again.',
+      title: "What is saved on this phone can't be opened right now",
+      body: "Try again, or close the app and open it again. If that doesn't help, check that your phone has free space. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
     },
     saveError: "Your last answer wasn't saved. Try again.",
     welcome: {
@@ -1459,6 +1460,8 @@ export const en = {
     profile: {
       title: 'Check your details',
       note: 'We use these to set fair targets for your age.',
+      // RF-248: instead of `note` without a health agreement (Dr. Fatima, 31 Dec 2026, signed for team builds)
+      noteWithoutAgreement: 'You can skip these. They help us set fair targets if you turn on health information later.',
       // new: field labels and values (wireframe O4)
       birthYear: 'Birth year',
       sex: 'Sex',
@@ -2312,9 +2315,23 @@ export const en = {
       confirmTitle: 'Delete what is saved here and start again?',
       confirmBody: "This deletes everything the app has saved on this phone. This can't be undone.",
       // The build where people can sign in. A blank line starts a new paragraph.
-      confirmBodyWithAccounts: "This deletes everything the app has saved on this phone.\n\nIf you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.\n\nIf you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.",
+      confirmBodyWithAccounts: "This deletes everything the app has saved on this phone.\n\nIf you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.\n\nIf you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.\n\nIf you recently asked to delete your account, the app can't tell you later if that was finished. To be sure, sign in the same way as before and delete your account again, before you add anything new. If it was already deleted, signing in makes a new, empty account, and you can delete that one too.",
       confirm: 'Delete and start again',
       wipeFailed: 'Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it.',
+    },
+    // MOB-006: the same screen when what is saved can't be read. Dr. Fatima, 31 Dec 2026. LEGAL until counsel. Never that
+    // nothing was deleted or that it is safe: the app can't know.
+    damaged: {
+      body: "The app can't read it. You can try again, but that is unlikely to help. To use the app here, you need to start again. That deletes what the app has saved on this phone. We'll ask you once more before anything is deleted.",
+    },
+    // MOB-006: the database is newer than the app, or the phone is full. Dr. Fatima, 31 Dec 2026. Nothing is deleted here.
+    needsUpdate: {
+      title: "This version of {app} can't open what is saved here",
+      body: "Look for an update to the app. If there is one, install it and open the app again. If not, try again later. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
+    },
+    phoneFull: {
+      title: "There isn't enough free space on this phone",
+      body: "{app} needs some free space to open. Remove things you no longer need, such as old videos, then tap Try again. Keep this app installed: deleting it can remove information that isn't saved anywhere else.",
     },
   },
   // Health numbers F7, number pad entry (docs/design/health-numbers.md 4, 5; part 1). Every string is Dr. Fatima's

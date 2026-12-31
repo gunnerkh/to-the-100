@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { saveSetupProfile } from '../testing/saveSetupProfile'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { eraseHealthData, localTableClasses } from './healthErase'
@@ -10,6 +11,15 @@ import { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository
 
 let db: SqlDatabase
 let ids = 0
+let decisions = 0
+const decide = (granted: boolean) =>
+  createOnboardingRepository(db).recordConsent({
+    id: `c${(decisions += 1)}`,
+    purpose: 'healthProcessing',
+    version: '2026-11-29-eu',
+    granted,
+    recordedAt: new Date(Date.UTC(2026, 10, 29, 10, 0, decisions)).toISOString(),
+  })
 const options = (updatedAt = '2026-12-10T09:00:00.000Z') => ({
   updatedAt,
   newId: () => `0b000000-0000-4000-8000-00000000000${(ids += 1)}`,
@@ -65,12 +75,67 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await decide(true)
+})
+
+describe('wheelchair use needs the health-data consent (RF-248)', () => {
+  const wheelchair = async () => (await createProfileRepository(db).load())?.wheelchair
+
+  it('setup finished without it: the rest is stored, and an earlier copy loses its wheelchair use', async () => {
+    await decide(false)
+    expect(await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')).toBe(false)
+    expect(await createProfileRepository(db).load()).toMatchObject({ id: copyId, birthYear: 1968, heightCm: 164.5, wheelchair: null })
+    await decide(true)
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't2')
+    expect(await wheelchair()).toBe(true)
+    await decide(false)
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't3')
+    expect(await wheelchair()).toBeNull()
+  })
+
+  it("setup finished with questions skipped: the account's answers stay, on the phone and in what is sent", async () => {
+    await createProfileRepository(db).putSyncRecords([serverRow])
+    await decide(true)
+    await saveSetupProfile(createOnboardingRepository(db), { ...onboardingAnswers, birthYear: null, wheelchair: null }, 't1')
+    const kept = { birthYear: serverRow.birthYear, wheelchair: serverRow.wheelchair, heightCm: onboardingAnswers.heightCm }
+    expect(await createProfileRepository(db).load()).toMatchObject(kept)
+    expect(await outbox()).toEqual([expect.objectContaining({ record: expect.objectContaining(kept) })])
+  })
+
+  it("setup finished without it: the account's wheelchair use stays, on the phone and in what is sent", async () => {
+    await createProfileRepository(db).putSyncRecords([serverRow])
+    await decide(false)
+    await saveSetupProfile(createOnboardingRepository(db), { ...onboardingAnswers, heightCm: 170 }, 't1')
+    expect(await createProfileRepository(db).load()).toMatchObject({ id: serverId, heightCm: 170, wheelchair: false })
+    expect((await outbox()).map(({ record }) => record)).toEqual([expect.objectContaining({ heightCm: 170, wheelchair: false })])
+  })
+
+  it('after a "yes" that no longer counts, setup keeps it for the next "yes"; an edit follows the app\'s own rule', async () => {
+    expect(await saveSetupProfile(createOnboardingRepository(db, { isHealthConsentOn: async () => false }), onboardingAnswers, 't1')).toBe(true)
+    expect(await wheelchair()).toBe(true)
+    expect(await outbox()).toEqual([])
+    const strict = createProfileRepository(db, { isHealthConsentOn: async () => false })
+    await expect(strict.save({ wheelchair: true }, { ...options(), needsHealthConsent: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
+  })
+
+  it('an edit that needs it is refused as a whole without it, and saved with it', async () => {
+    await createProfileRepository(db).putSyncRecords([serverRow])
+    const profile = createProfileRepository(db)
+    await decide(false)
+    await expect(profile.save({ heightCm: 171, wheelchair: true }, { ...options(), needsHealthConsent: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
+    expect(await profile.load()).toMatchObject({ heightCm: 165, wheelchair: false })
+    expect(await outbox()).toEqual([])
+    await profile.save({ heightCm: 171 }, options())
+    await decide(true)
+    await profile.save({ wheelchair: true }, { ...options(), needsHealthConsent: true })
+    expect(await profile.load()).toMatchObject({ heightCm: 171, wheelchair: true })
+  })
 })
 
 describe('profile sync (RF-89): the onboarding copy waits for the first pull', () => {
   it('stores the onboarding answers as a held copy: not queued, marked', async () => {
     const onRecordChanged = vi.fn(async () => {})
-    await createOnboardingRepository(db, { onRecordChanged }).saveProfile(onboardingAnswers, 't1')
+    await saveSetupProfile(createOnboardingRepository(db, { onRecordChanged }), onboardingAnswers, 't1')
 
     expect(await createProfileRepository(db).load()).toMatchObject({ id: copyId, birthYear: 1968, wheelchair: true, typicalDay: null })
     expect(await outbox()).toEqual([])
@@ -79,7 +144,7 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
   })
 
   it('no server row after the first complete pull: the copy goes up as an insert', async () => {
-    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
     const profile = createProfileRepository(db)
 
     expect(await profile.settleOnboardingCopy()).toBe('queued')
@@ -95,7 +160,7 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
   })
 
   it('a server row came with the pull: the account profile wins and the copy is dropped', async () => {
-    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
     const profile = createProfileRepository(db)
 
     await profile.putSyncRecords([serverRow])
@@ -108,7 +173,7 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
   })
 
   it('a real write on the held copy keeps the hold and queues nothing: its values wait in profile.copyEdited', async () => {
-    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
     const onRecordChanged = vi.fn(async () => {})
     const profile = createProfileRepository(db, { onRecordChanged })
 
@@ -123,7 +188,7 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
   })
 
   it('the weekly review typical day: kept on the held copy; queued as an update once the row is synced', async () => {
-    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
     const onRecordChanged = vi.fn(async () => {})
     const state = createWeeklyReviewStateRepository(db, { onRecordChanged })
 
@@ -148,7 +213,7 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
     await profile.putSyncRecords([serverRow])
     const onRecordChanged = vi.fn(async () => {})
 
-    await createOnboardingRepository(db, { onRecordChanged }).saveProfile({ ...onboardingAnswers, id: 'local-profile', heightCm: 170 }, 't2')
+    await saveSetupProfile(createOnboardingRepository(db, { onRecordChanged }), { ...onboardingAnswers, id: 'local-profile', heightCm: 170 }, 't2')
 
     expect(await db.getAll('SELECT id FROM profile')).toEqual([{ id: serverId }])
     expect(await outbox()).toEqual([
@@ -163,8 +228,8 @@ describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
   it('onboarding saves twice on the held copy: one row, updated, still held, never queued', async () => {
     const onRecordChanged = vi.fn(async () => {})
     const onboarding = createOnboardingRepository(db, { onRecordChanged })
-    await onboarding.saveProfile(onboardingAnswers, 't1')
-    await onboarding.saveProfile({ ...onboardingAnswers, id: 'local-profile', heightCm: 170, wheelchair: null }, 't2')
+    await saveSetupProfile(onboarding, onboardingAnswers, 't1')
+    await saveSetupProfile(onboarding, { ...onboardingAnswers, id: 'local-profile', heightCm: 170, wheelchair: null }, 't2')
 
     expect(await db.getAll('SELECT id, height_cm, wheelchair, updated_at FROM profile')).toEqual([
       { id: copyId, height_cm: 170, wheelchair: null, updated_at: 't2' },
@@ -178,7 +243,7 @@ describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
   // every column present in a record (20261209100000, `v_record ? c`), so the whole copy must never go up over the
   // account's row (Hirao's ruling on #272): only the edited values are applied to the server row.
   it('reinstall, then an edit in Me before the first pull: the account keeps its typical day; only the height goes up', async () => {
-    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
     const profile = createProfileRepository(db)
     await profile.save({ heightCm: 170 }, options('2026-12-11T09:00:00.000Z'))
 
@@ -199,7 +264,7 @@ describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
   })
 
   it('reinstall, then the weekly review typical day before the first pull: only the typical day goes up', async () => {
-    await createOnboardingRepository(db).saveProfile({ ...onboardingAnswers, heightCm: null }, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), { ...onboardingAnswers, heightCm: null }, 't1')
     await createWeeklyReviewStateRepository(db).setTypicalDay('onFeet', 't2')
     const profile = createProfileRepository(db)
 
@@ -211,7 +276,7 @@ describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
   })
 
   it('a server row and no edits: dropped, both keys go', async () => {
-    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
     const profile = createProfileRepository(db)
     await profile.putSyncRecords([serverRow])
     expect(await profile.settleOnboardingCopy()).toBe('dropped')
@@ -230,7 +295,7 @@ describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
   // (apps/mobile src/sync/syncAdapters.ts:175) filters it out before putSyncRecords. Platform packages cannot import
   // each other, so this layer sees an empty write. The client-level case is in platform-sync profile.test.ts.
   it('a pulled row the phone cannot read arrives as an empty write: the local row and the hold are unchanged', async () => {
-    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
     const profile = createProfileRepository(db)
     const before = await db.getAll('SELECT * FROM profile')
 
@@ -318,7 +383,7 @@ describe('profile sync (RF-89): Delete my health information', () => {
   })
 
   it('removes the wheelchair answer from the edits waiting on the held copy; the other edits stay (Hirao, #272)', async () => {
-    await createOnboardingRepository(db).saveProfile({ ...onboardingAnswers, wheelchair: null }, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), { ...onboardingAnswers, wheelchair: null }, 't1')
     const profile = createProfileRepository(db)
     await profile.save({ wheelchair: true, heightCm: 170 }, options())
 
@@ -332,7 +397,7 @@ describe('profile sync (RF-89): Delete my health information', () => {
   })
 
   it('a held copy stays held, and goes up later without the answer', async () => {
-    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
     await eraseHealthData(db, { at: '2026-12-10T11:00:00.000Z', serverErasePending: false })
 
     expect(await heldCopy()).toBe(copyId)

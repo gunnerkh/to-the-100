@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { BackHandler, KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
-import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useEffect, useRef } from 'react'
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useOnboarding, useOnboardingNavigation, useReadOnShow, useThemeColors } from '../../hooks'
-import { progressFor, showsStepText, stepInsteadOf, stepPaths, type OnboardingStep, type Progress } from '../../onboardingFlow'
+import { onboardingSteps, previousStep, progressFor, showsStepText, stepInsteadOf, stepPaths, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { FieldScrollView } from '../FieldScrollView'
 import { BackButton } from '../TopBar'
 import { AnswerHeightContext, setupAnswerHeight } from './AnswerButton'
@@ -86,13 +86,27 @@ export const doesFooterScroll = (fontScale: number): boolean => fontScale >= lar
 export const OnboardingScreen = (props: OnboardingScreenProps) => {
   const { answers, healthConsent } = useOnboarding()
   const instead = stepInsteadOf(props.step, healthConsent, answers.alcohol)
-  return instead ? <OpenInstead step={instead} /> : <StepScreen {...props} />
+  return instead ? <OpenInstead step={instead} before={previousStep(props.step, healthConsent, answers.alcohol)} /> : <StepScreen {...props} />
 }
 
-// `dismissTo` goes back to that page when it is under this one, so Back doesn't pass it again; otherwise it replaces this one.
-const OpenInstead = ({ step }: { step: OnboardingStep }) => {
+// `dismissTo` goes back to a page when it is under this one, so Back doesn't pass it again; otherwise it replaces this one.
+// `before`: the last page still asked before this one. A later page opens on top of it, without the pages between. When
+// this page came up with the swipe back or Android's Back, the person was going there.
+const OpenInstead = ({ step, before }: { step: OnboardingStep; before: OnboardingStep | null }) => {
   const router = useRouter()
-  useFocusEffect(useCallback(() => router.dismissTo(stepPaths[step]), [router, step]))
+  const navigation = useNavigation()
+  const [wasUnderAnother] = useState(() => !navigation.isFocused())
+  const isLater = before !== null && onboardingSteps.indexOf(step) > onboardingSteps.indexOf(before)
+  useFocusEffect(
+    useCallback(() => {
+      if (!isLater) {
+        router.dismissTo(stepPaths[step])
+        return
+      }
+      router.dismissTo(stepPaths[before])
+      if (!wasUnderAnother) router.push(stepPaths[step])
+    }, [before, isLater, router, step, wasUnderAnother]),
+  )
   return null
 }
 

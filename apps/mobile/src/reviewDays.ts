@@ -31,6 +31,8 @@ export type ReviewDaysStore = {
   load: () => Promise<ReviewDayHistory>
   /** In one transaction: saves the entry and deletes the ones that start later, as `withReviewDay` does. */
   change: (entry: ReviewDayEntry) => Promise<void>
+  /** After setup stored a change itself, in its own transaction: asks sync for a pass, as `change` does. */
+  onSaved?: () => void
   onExternalChange?: (listener: () => void) => () => void
 }
 

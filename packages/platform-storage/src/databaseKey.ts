@@ -25,15 +25,21 @@ export const getOrCreateDatabaseKey = async (store: SecureKeyStore, randomBytes:
 
   const bytes = randomBytes(keyByteLength)
   if (bytes.length !== keyByteLength) {
-    throw new StorageError('invalidStoredKey', 'Random source returned the wrong number of bytes')
+    throw new StorageError('randomSourceFailed', 'Random source returned the wrong number of bytes')
   }
   const newKey = toHex(bytes)
   await store.setItem(databaseKeyStorageKey, newKey)
   return newKey
 }
 
-/** Whether the key is really gone. Rejects when that can't be told right now, so the answer is never a guess (RF-191). */
-export const isDatabaseKeyMissing = async (store: SecureKeyStore): Promise<boolean> => (await store.getItem(databaseKeyStorageKey)) === null
+/**
+ * The stored key, or null when it is gone or has the wrong format, so no database can ever be opened with it. Rejects when
+ * that can't be told right now, so the answer is never a guess (RF-191). Makes no key.
+ */
+export const readUsableDatabaseKey = async (store: SecureKeyStore): Promise<string | null> => {
+  const storedKey = await store.getItem(databaseKeyStorageKey)
+  return storedKey !== null && hexKeyPattern.test(storedKey) ? storedKey : null
+}
 
 // SQLCipher raw-key syntax: the hex key is used directly, without passphrase derivation.
 export const buildKeyPragma = (hexKey: string): string => {
