@@ -104,7 +104,8 @@ export const readingDayFor = ({
 }
 
 // `day` and then `time` decide which reading counts; `measuredDay` is the date the person sees.
-type DatedReading = { reading: AnsweredHealthReading; day: number; measuredDay: number; time: number }
+type OrderedReading = { reading: Pick<StoredHealthReading, 'id'>; day: number; time: number }
+type DatedReading = OrderedReading & { reading: AnsweredHealthReading; measuredDay: number }
 
 const compareIds = (a: string, b: string): number => {
   if (a === b) return 0
@@ -115,8 +116,19 @@ const compareIds = (a: string, b: string): number => {
  * Positive when `a` is later: its day (`readingDayFor`), then the time it was measured in the health app or else saved, then
  * record ID (a fixed order, so the result is stable).
  */
-const compareLatest = (a: DatedReading, b: DatedReading): number =>
+const compareLatest = (a: OrderedReading, b: OrderedReading): number =>
   a.day - b.day || a.time - b.time || compareIds(a.reading.id, b.reading.id)
+
+const timeOf = ({ measuredAt, savedAt }: Pick<StoredHealthReading, 'measuredAt' | 'savedAt'>): number => instantOf(measuredAt || savedAt)
+
+/**
+ * Whether `a` comes after `b` in the order `latestHealthNumbers` goes by, whatever was answered. The phone storage uses it to
+ * tell which reading without an answer is still worth keeping.
+ */
+export const isLaterReading = (a: Omit<StoredHealthReading, 'marker' | 'inTargetRange'>, b: Omit<StoredHealthReading, 'marker' | 'inTargetRange'>): boolean => {
+  const ordered = (reading: typeof a): OrderedReading => ({ reading, day: dayNumberOf(readingDayFor(reading)) ?? Number.NEGATIVE_INFINITY, time: timeOf(reading) })
+  return compareLatest(ordered(a), ordered(b)) > 0
+}
 
 const isSavedBy = (savedAt: number, savedBy: Date | undefined): boolean =>
   savedBy === undefined || (Number.isFinite(savedAt) && savedAt <= savedBy.getTime())
@@ -132,7 +144,7 @@ const countedReadings = (readings: readonly StoredHealthReading[], today: number
     const day = dayNumberOf(readingDayFor(reading))
     const savedAt = instantOf(reading.savedAt)
     if (reading.deleted || measuredDay === null || day === null || day > today || !isSavedBy(savedAt, savedBy)) return []
-    return [{ reading, day, measuredDay, time: reading.measuredAt ? instantOf(reading.measuredAt) : savedAt }]
+    return [{ reading, day, measuredDay, time: timeOf(reading) }]
   })
 
 const latestFor = (component: HealthNumberComponent, readings: readonly DatedReading[]): DatedReading | null =>

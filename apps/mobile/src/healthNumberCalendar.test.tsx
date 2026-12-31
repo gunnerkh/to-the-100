@@ -50,6 +50,7 @@ const open = async ({ language = 'en', region = 'GB', typed = false }: Options =
     loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }),
     saveReading: async (reading: HealthNumberInput) => void saved.push(reading),
     changeReading: async () => true,
+    answerImported: async () => true,
     deleteReading: async () => undefined,
     rememberUnit: async () => undefined,
     leaveOutBloodSugar: async () => undefined,

@@ -16,6 +16,7 @@ export {
   notSavedToastReadDelayMs,
   toastDurationMs,
 } from './checkIn'
+export { isBloodPressureImportOn } from './bloodPressureImport'
 export { cloudColor, drawingColors, gardenColors, moonColor, starColor } from './drawings'
 export type { DrawingColors, GardenColors } from './drawings'
 export { hareLogoLettersTransform, hareLogoPaths, hareLogoSizes, hareLogoViewBox } from './hareLogo'

@@ -28,7 +28,7 @@ import { currentFocusFor, isFocusShown, isOfferedIdea } from '../../weeklyReview
 import { localeFor } from '../../locale'
 import { monthYear } from '../../monthYear'
 import type { PastReadingsStore } from '../../pastReadings'
-import { hasSavedReadings, noSavedReadings } from '../../savedReadings'
+import { hasSavedReadings, isReadingCurrent, noSavedReadings, unansweredReadingOf } from '../../savedReadings'
 import { LevelPill, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
@@ -169,6 +169,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     isAreaBuilding: state === 'building',
   }
 
+  const unanswered = unansweredReadingOf(savedReadings)
   const step = pillar
     ? nextStepFor({
         pillar,
@@ -176,6 +177,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         shown: parts,
         input,
         ...gapContext,
+        hasUnansweredReading: unanswered !== null && isReadingCurrent(unanswered.measuredOn, today),
         hasHealthSleep: (checkIn.health?.nights ?? []).some((night) => night.sessionCount > 0),
         smokeAtHome: answers.tobacco.smokeAtHome,
         lowBmi: offer.lowBmi,

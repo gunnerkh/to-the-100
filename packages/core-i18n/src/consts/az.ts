@@ -2509,8 +2509,18 @@ export const az: TranslationResource = {
     list: {
       fromLab: 'Analiz cavabından',
       helper: 'Hər göstərici üzrə ən yeni nəticəniz son 12 ayda ölçülübsə və onun həkiminizin dediyi aralıqda olduğunu özünüz bildirmisinizsə, balınızda nəzərə alınır. Bütün nəticələriniz burada saxlanılır.',
+      // Blood pressure from the health app (2b). Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+      helperHealthApp: 'Hər göstərici üzrə yalnız sualına cavab verdiyiniz ən yeni nəticə balınızda nəzərə alına bilər. O, son 12 ayda ölçülübsə və həkiminizin dediyi aralıqda olduğunu bildirmisinizsə, nəzərə alınır. Cavab verdiyiniz nəticələr burada saxlanılır. Başqa bir sağlamlıq tətbiqindən gələn nəticə üzrə suala cavab verməmisinizsə, daha yeni nəticə onu əvəz edir.',
+      fromHealthApp: 'Başqa bir sağlamlıq tətbiqindən',
+      notAnswered: 'Bu sual hələ cavablanmayıb, ona görə nəticə balınızda nəzərə alınmır.',
+      numbersElsewhere: 'Rəqəmlər bu telefonda yoxdur. Onlar yalnız məlumatı oxuyan telefonda saxlanılır.',
       showOlder: 'Köhnələri göstərin',
       loadError: 'Nəticələrinizi yükləmək mümkün olmadı. Yenidən cəhd edin.',
+    },
+    // The page of a blood pressure from the health app (7.1). Beside every number, the same words.
+    // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+    imported: {
+      notChecked: 'Tətbiq bu rəqəmləri yoxlamır və onlarla bağlı sizə xəbərdarlıq etmir.',
     },
     // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
     sugar: {
@@ -2531,6 +2541,8 @@ export const az: TranslationResource = {
     delete: {
       title: 'Bu nəticə silinsin?',
       body: 'Bu nəticə bütün telefonlarınızdan silinəcək. Balınız dəyişə bilər.',
+      // Meaning approved by Dr. Fatima, 31 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+      bodyHealthApp: 'Bu nəticə bütün telefonlarınızda bu tətbiqdən silinəcək. Gəldiyi sağlamlıq tətbiqindən isə silinmir. Adətən o, bu tətbiqə bir daha qayıtmır. Qayıtsa, onu yenidən silə bilərsiniz. Balınız dəyişə bilər.',
       keep: 'Saxlayın',
       confirm: 'Silin',
     },

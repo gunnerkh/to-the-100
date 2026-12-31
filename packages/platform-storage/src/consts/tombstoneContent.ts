@@ -189,6 +189,16 @@ const readingDateSetContent: ContentColumns = {
   },
 }
 
+// Migration 27, frozen: health_numbers is rebuilt for blood pressure from the health app, with two columns only this phone
+// has. `measured_at` isn't content: on a tombstone it is the "deleted here" mark (healthNumbersRepository.ts).
+const importedReadingContent: ContentColumns = {
+  health_numbers: {
+    ...readingDateSetContent.health_numbers,
+    imported_value: 'NULL',
+    imported_value_secondary: 'NULL',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
 export const tombstoneContent: ContentColumns = {
@@ -204,6 +214,7 @@ export const tombstoneContent: ContentColumns = {
   ...sleepClearedContent,
   ...healthDailyContent,
   ...readingDateSetContent,
+  ...importedReadingContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -615,6 +626,65 @@ export const readingDateSetStatements = (): string[] => [
   'DROP TRIGGER health_numbers_tombstone_clear_update',
   'DROP TRIGGER health_numbers_tombstone_clear_insert',
   ...tombstoneContentStatements(readingDateSetContent),
+  `INSERT INTO sync_state (key, value)
+   SELECT 'fullPull.health_numbers', '[]' FROM sync_state WHERE key = 'cursor.health_numbers'
+   ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+  "DELETE FROM sync_state WHERE key = 'cursor.health_numbers'",
+]
+
+// Migration 27 (2b; architecture 5.3.7, "the storage rule"): blood pressure from the health app, with the server's checks
+// (20270118100000). `imported_value` and `imported_value_secondary` hold the numbers on the phone that read them; they never
+// sync, so `value` stays empty as on the server. SQLite can't change a CHECK, so the table is rebuilt as in migration 17.
+// The readings are downloaded once more, as in `readingDateSetStatements`: an older app left out those of another phone and
+// stored their tombstones without the mark.
+export const importedReadingStatements = (): string[] => [
+  `CREATE TABLE health_numbers_rebuild (
+     id TEXT PRIMARY KEY NOT NULL,
+     number_type TEXT CHECK (number_type IN (
+       'blood_pressure', 'hba1c', 'fasting_glucose', 'ldl_cholesterol', 'non_hdl_cholesterol'
+     )),
+     value REAL CHECK (value > 0),
+     value_secondary REAL CHECK (value_secondary > 0),
+     unit TEXT CHECK (unit IN ('mmHg', 'percent', 'mmol/mol', 'mmol/L', 'mg/dL')),
+     measured_on TEXT ${dayCheck('measured_on')},
+     in_target_range TEXT CHECK (in_target_range IN ('yes', 'no', 'not_sure')),
+     source TEXT CHECK (source IN ('manual', 'lab_photo', 'health')),
+     saved_at TEXT,
+     date_set_on TEXT ${dayCheck('date_set_on')},
+     measured_at TEXT,
+     imported_value REAL CHECK (imported_value > 0),
+     imported_value_secondary REAL CHECK (imported_value_secondary > 0),
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR number_type IS NOT NULL),
+     CHECK (deleted = 1 OR unit IS NOT NULL),
+     CHECK (deleted = 1 OR measured_on IS NOT NULL),
+     CHECK (deleted = 1 OR source IS NOT NULL),
+     CHECK (deleted = 1 OR saved_at IS NOT NULL),
+     CHECK (source <> 'health' OR number_type = 'blood_pressure'),
+     CHECK (deleted = 1 OR (source = 'health') = (measured_at IS NOT NULL)),
+     CHECK (deleted = 1 OR (source = 'health') = (value IS NULL)),
+     CHECK (deleted = 1 OR source = 'health' OR in_target_range IS NOT NULL),
+     CHECK (CASE WHEN source = 'health' THEN value_secondary IS NULL
+       ELSE (number_type = 'blood_pressure') = (value_secondary IS NOT NULL) END),
+     CHECK (value_secondary IS NULL OR value_secondary < value),
+     CHECK (imported_value IS NULL OR source = 'health'),
+     CHECK ((imported_value IS NULL) = (imported_value_secondary IS NULL)),
+     CHECK (imported_value IS NULL OR imported_value_secondary < imported_value),
+     CHECK (number_type IS NULL OR unit IS NULL OR CASE number_type
+       WHEN 'blood_pressure' THEN unit = 'mmHg'
+       WHEN 'hba1c' THEN unit IN ('percent', 'mmol/mol')
+       ELSE unit IN ('mmol/L', 'mg/dL')
+     END)
+   ) STRICT`,
+  `INSERT INTO health_numbers_rebuild (${healthNumbersColumns}, date_set_on)
+   SELECT ${healthNumbersColumns}, date_set_on FROM health_numbers`,
+  'DROP TABLE health_numbers',
+  'ALTER TABLE health_numbers_rebuild RENAME TO health_numbers',
+  'CREATE INDEX health_numbers_type_day_live ON health_numbers (number_type, measured_on) WHERE deleted = 0',
+  ...tombstoneContentStatements(importedReadingContent),
+  // The mark first: it is only for a phone that has a position.
   `INSERT INTO sync_state (key, value)
    SELECT 'fullPull.health_numbers', '[]' FROM sync_state WHERE key = 'cursor.health_numbers'
    ON CONFLICT (key) DO UPDATE SET value = excluded.value`,

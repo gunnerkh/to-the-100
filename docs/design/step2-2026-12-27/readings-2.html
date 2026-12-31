@@ -184,7 +184,7 @@ var answer = bar() + '<h1 style="margin-top:8px">Blood pressure</h1><div class="
   ['If you feel unwell now, call 112.', "The app doesn't check these numbers or warn you about them.", 'If you have questions about this reading, talk to your doctor.'].map(function (x, i) { return '<div style="margin-top:' + (i ? 8 : 16) + 'px">' + x + '</div>' }).join('') +
   '<h2 style="margin-top:24px">' + QUESTION + '</h2>' + choices(['Yes', 'No', 'Not sure'], -1) + '<div class="btn off" style="margin-top:16px">Save</div><div class="small" style="margin-top:8px">Choose an answer to save.</div>' + remove
 var elsewhere = bar() + '<h1 style="margin-top:8px">Blood pressure</h1><div style="margin-top:16px">' + ELSEWHERE + '</div><div style="margin-top:16px">' + small('19 December 2026, 07:55') + small(SOURCE) + small(TARGET + 'Yes') + '</div>' + remove
-var deleteWindow = '<div class="shade"><div class="dialog"><h2>Delete this reading?</h2><div style="margin-bottom:8px">This deletes the reading in this app, on all your phones. It isn\'t deleted from the health app it came from. The app won\'t copy it again. Your score may change.</div><div class="btn">Keep it</div><div class="btn out">Delete</div></div></div>'
+var deleteWindow = '<div class="shade"><div class="dialog"><h2>Delete this reading?</h2><div style="margin-bottom:8px">This deletes the reading in this app, on all your phones. It isn\'t deleted from the health app it came from. It normally won\'t come back to this app. If it does, you can delete it again. Your score may change.</div><div class="btn">Keep it</div><div class="btn out">Delete</div></div></div>'
 
 // [caption, page, window on top, scrolled to the end]
 var screens = [
