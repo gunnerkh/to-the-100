@@ -64,6 +64,8 @@ type Setup = {
   measures?: Measure[]
   // From the health app, oldest first.
   healthWeights?: [day: string, kg: number][]
+  // After the measures and the weights above.
+  seedDb?: (db: SqlDatabase) => Promise<void>
   drinkDays?: number
   url?: string
   region?: string
@@ -83,7 +85,7 @@ const readWeights = (db: SqlDatabase, weights: readonly [day: string, kg: number
     { today: '2026-12-02', arePastDaysSaved, updatedAt: '2026-12-02T09:00:00.000Z', newId: newTestId },
   )
 
-const start = async ({ profile = {}, onboarding = {}, measures = [], healthWeights = [], drinkDays = 0, url = '/profile', region = 'GB', consent, language }: Setup = {}) => {
+const start = async ({ profile = {}, onboarding = {}, measures = [], healthWeights = [], seedDb, drinkDays = 0, url = '/profile', region = 'GB', consent, language }: Setup = {}) => {
   const units = createMemoryUnits(region)
   const app = await setUpAreasToAdd({
     onboarding: { ...onboarding, profile: { ...known, ...profile } },
@@ -93,6 +95,7 @@ const start = async ({ profile = {}, onboarding = {}, measures = [], healthWeigh
     seed: async (db) => {
       for (const measure of measures) await insert(db, measure)
       for (let count = 1; count <= healthWeights.length; count += 1) await readWeights(db, healthWeights.slice(0, count))
+      await seedDb?.(db)
       for (let back = 0; back < drinkDays; back += 1) await createCheckInRepository(db).saveAnswers(addDays('2026-12-02', -back), { drinks: 2 }, { updatedAt: 't', newId: newTestId })
     },
   })
@@ -529,6 +532,36 @@ describe('a weight from the health app', () => {
     expect(rowLabel('weight')).toBe('Weight, 72.8 kg')
     expect(app.body()?.earned).toBe(before)
     expect(await saved(app)).toEqual([{ day: '2026-11-28', kg: 72.8 }])
+  })
+
+  // Dr. Fatima, 1 Jan 2027 (RF-279): both weights with their dates, each with its own Delete, and without the wrong one the
+  // real one counts at once.
+  it.each([['from the health app', false], ['typed', true]])('a weight with a wrong date, %s, next to the real one: deleting it makes the real one count at once', async (_name, isTyped) => {
+    const app = await start({
+      measures: isTyped ? [['weight', '2026-12-02', 86]] : [],
+      seedDb: async (db) => {
+        const add = (day: string, kg: number, at: string) =>
+          db.run('INSERT INTO health_daily (id, day, weight_kg, updated_at) VALUES (?, ?, ?, ?)', [newTestId(), day, kg, at])
+        if (isTyped) await db.run("UPDATE periodic_answers SET updated_at = '2026-11-20T09:00:00.000Z'")
+        else await add('2026-12-02', 86, '2026-11-20T09:00:00.000Z')
+        await add('2026-12-01', 48, '2026-12-01T09:00:00.000Z')
+        await readWeights(db, isTyped ? [['2026-12-01', 48]] : [['2026-12-02', 86], ['2026-12-01', 48]], true)
+      },
+    })
+    expect(rowLabel('weight')).toBe('Weight, 86 kg')
+    expect(app.seen.lowBmi).toBe(true)
+    const before = app.body()?.earned
+    await press('me.profile.weight')
+    expect(rowTexts().map((texts) => texts.slice(0, 3))).toEqual([
+      ['86 kg', 'Wednesday 2 December', 'Delete'],
+      ['48 kg', 'Tuesday 1 December', 'Delete'],
+    ])
+    await deleteRow(0)
+    expect(rowTexts().map(([number]) => number)).toEqual(['48 kg'])
+    expect(app.seen.lowBmi).toBe(true)
+    expect(app.body()?.earned).not.toBe(before)
+    await press('me.weights.back')
+    expect(rowLabel('weight')).toBe('Weight, 48 kg')
   })
 
   it('test 11i: on one day the typed one is first, and Profile shows it; the one from setup too', async () => {

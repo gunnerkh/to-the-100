@@ -13,8 +13,8 @@ import { createFlooredHealthAdapter } from './healthImportFloor'
 export type HealthWeightService = {
   /**
    * Reads the health app's weights once and brings the saved one in line: a newer one replaces it, and one deleted in the
-   * health app goes (`goneDays`). Does nothing with health information off, or while the Health import
-   * floor doesn't allow reading. A failed reading changes nothing.
+   * health app goes (`goneDays`). Does nothing with health information off. When nothing may be read, or the reading fails, it
+   * only clears the older weights that are no longer needed (RF-279).
    *
    * `arePastDaysSaved`: true only when the past days' scores were just written; until then an older weight stays, or those
    * days would lose Body.
@@ -89,9 +89,9 @@ export const createHealthWeightService = ({
       if (!(await hasHealthConsent())) return nothingSettled
       const unlessHealthErasedSince = await readHealthEraseCount()
       const at = now()
-      // Not allowed yet, or the health app failed: the saved weight stays as it is.
+      // Null: not allowed yet, or the health app failed. The newest saved weight then stays as it is.
       const reading = await read(at).catch(() => null)
-      if (reading === null || !(await hasHealthConsent())) return nothingSettled
+      if (!(await hasHealthConsent())) return nothingSettled
       const settled = await repository.settleReading(reading, {
         today: checkInDayFor(at),
         arePastDaysSaved,

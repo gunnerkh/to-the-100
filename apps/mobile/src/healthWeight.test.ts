@@ -191,6 +191,52 @@ describe('readLatest', () => {
   })
 })
 
+// RF-279: the real weight stays next to one that was saved before its own day, up to day 90 after that day.
+describe('a weight with a wrong date', () => {
+  const early = (day: string, kg: number, at: string) =>
+    db.run('INSERT INTO health_daily (id, day, weight_kg, updated_at) VALUES (?, ?, ?, ?)', [day, day, kg, at])
+  const seed = async (wrongDay: string) => {
+    await early(wrongDay, 80, '2026-09-01T09:00:00.000Z')
+    await early('2026-09-20', 48, '2026-09-20T09:00:00.000Z')
+  }
+  const days = async () => (await saved()).map(({ day }) => day)
+
+  it.each<[string, (phone: ReturnType<typeof setUp>['phone'], readWeights: ReturnType<typeof setUp>['readWeights']) => void]>([
+    ['without the permission', (phone) => void (phone.isAllowed = false)],
+    ['with a closed floor', (phone) => void (phone.floor = closed)],
+    ['when the reading fails', (_phone, readWeights) => void readWeights.mockRejectedValue(new Error('SecurityException'))],
+  ])('%s: both on day 90, only the newest on day 91, and nothing is taken for deleted', async (_name, block) => {
+    const { phone, read, readLatest, readWeights, onChanged } = setUp('android')
+    block(phone, readWeights)
+    // Day 90 is today.
+    await seed('2026-09-28')
+    expect(await read()).toBe(false)
+    expect(await days()).toEqual(['2026-09-28', '2026-09-20'])
+    await db.run("UPDATE health_daily SET day = '2026-09-27' WHERE day = '2026-09-28'")
+    expect(await readLatest({ arePastDaysSaved: true })).toEqual({ isChanged: true, goneDays: [] })
+    expect(await days()).toEqual(['2026-09-27'])
+    expect(onChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it('nothing is cleared with health information off', async () => {
+    const { phone, read } = setUp('android')
+    phone.consent = false
+    await seed('2026-09-27')
+    expect(await read()).toBe(false)
+    expect(await days()).toHaveLength(2)
+  })
+
+  it('the protection stays on after its day has come: the clock was ahead, and the low weight is real', async () => {
+    await early(today, 80, '2026-12-20T09:00:00.000Z')
+    await early('2026-12-26', 48, '2026-12-26T09:00:00.000Z')
+    const { phone, read } = setUp()
+    phone.weights = [weightOn(today, 80), weightOn('2026-12-26', 48)]
+    expect(await read()).toBe(false)
+    const answers = { ...emptyAnswers, profile: { ...emptyAnswers.profile, birthYear: 1970, heightCm: 170 } }
+    expect(hasLowWeight(answers, { periodic: [], healthWeights: await saved(), setupDay: null, now })).toBe(true)
+  })
+})
+
 describe('deleteWeight', () => {
   it('the same day never comes back, and the app is told', async () => {
     const { phone, service, read, onChanged } = setUp()
