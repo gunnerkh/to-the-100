@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { BackHandler, KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
-import { useFocusEffect } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef } from 'react'
 import { useOnboarding, useOnboardingNavigation, useReadOnShow, useThemeColors } from '../../hooks'
-import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
+import { progressFor, showsStepText, stepInsteadOf, stepPaths, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { FieldScrollView } from '../FieldScrollView'
 import { BackButton } from '../TopBar'
 import { AnswerHeightContext, setupAnswerHeight } from './AnswerButton'
@@ -82,9 +82,23 @@ export type OnboardingScreenProps = Omit<OnboardingFrameProps, 'progress' | 'onB
 const largeTextFontScale = 1.5
 export const doesFooterScroll = (fontScale: number): boolean => fontScale >= largeTextFontScale
 
-// A numbered onboarding screen. The step follows the focused screen, so the system back gesture and
+// A numbered onboarding screen. A health page without an agreement that counts opens the step where setup would reopen (RF-248).
+export const OnboardingScreen = (props: OnboardingScreenProps) => {
+  const { answers, healthConsent } = useOnboarding()
+  const instead = stepInsteadOf(props.step, healthConsent, answers.alcohol)
+  return instead ? <OpenInstead step={instead} /> : <StepScreen {...props} />
+}
+
+// `dismissTo` goes back to that page when it is under this one, so Back doesn't pass it again; otherwise it replaces this one.
+const OpenInstead = ({ step }: { step: OnboardingStep }) => {
+  const router = useRouter()
+  useFocusEffect(useCallback(() => router.dismissTo(stepPaths[step]), [router, step]))
+  return null
+}
+
+// The step follows the focused screen, so the system back gesture and
 // Android back keep the saved step right, not only the Back link.
-export const OnboardingScreen = ({ step, onSkip, ...frame }: OnboardingScreenProps) => {
+const StepScreen = ({ step, onSkip, ...frame }: OnboardingScreenProps) => {
   const { currentStep, goToStep, healthConsent } = useOnboarding()
   const { goBack, skip } = useOnboardingNavigation(step)
   // Read through a ref so the effect runs on focus only, not when Next changes the step on the way out.

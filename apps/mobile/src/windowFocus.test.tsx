@@ -132,7 +132,7 @@ describe('Me, turning off', () => {
 describe('adding a reading', () => {
   const open = async (saveReading = async () => undefined) => {
     const harness = setUpCheckIn({ consent: true, services: { region: 'AZ' } })
-    const services = { loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }), saveReading, changeReading: async () => true, deleteReading: async () => undefined, rememberUnit: async () => undefined, openDialler: async () => undefined }
+    const services = { loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }), saveReading, changeReading: async () => true, deleteReading: async () => undefined, rememberUnit: async () => undefined, leaveOutBloodSugar: async () => undefined, openDialler: async () => undefined }
     await renderView(
       <harness.Providers>
         <HealthNumberEntryScreen number="bloodPressure" services={services} onClose={nothing} onHome={nothing} />
@@ -152,6 +152,14 @@ describe('adding a reading', () => {
     await open()
     await press('healthNumbers.add.when')
     expect(await focusAfter('healthNumbers.when.done')).toEqual(['healthNumbers.add.when'])
+  })
+
+  it('the calendar, which closes the whole window: the date link', async () => {
+    await open()
+    await press('healthNumbers.add.when')
+    // The calendar's title takes the focus a frame after it opens.
+    await focusAfter('healthNumbers.when.option.otherDay')
+    expect(await focusAfter('healthNumbers.when.calendar.done')).toEqual(['healthNumbers.add.when'])
   })
 
   it('"Keep editing": Back, which opened it', async () => {

@@ -54,6 +54,8 @@ So RF-23 is mainly a phone storage and sync job, plus one small server migration
 - `listScoreSnapshots(fromDay, toDay)`: live rows, for the Home trend and What changed.
 - `latestSnapshotDay()`: for the backfill below.
 
+**There is no backfill any more (RF-223).** [Scoring spec 8.1](../scoring/scoring-spec.md#81-past-scores-what-changes-them-and-what-doesnt) replaces what this plan says about it: a past day without a row stays empty.
+
 **Wire record** in `platform-sync` (`ScoreSnapshotSyncRecord`, camelCase as for the other tables) and the adapter in `apps/mobile/src/sync/syncAdapters.ts`. `score_snapshots` joins `appPullTables` (after `focus_days`) and `healthEraseSyncTables`. Edit mode and the `{day}` rekey are already on the server, so two phones that save the same day end with one row, last write wins. That is fine because both phones calculate from the same synced inputs.
 
 **When the phone writes (the writer, PR C):**

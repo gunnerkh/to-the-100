@@ -3,7 +3,7 @@ import { isBuilding, type PillarId, type PillarResult, type ScoreResult } from '
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { savedLineFor } from '../../areasToAdd'
+import { isSavedNotMeasured } from '../../areasToAdd'
 import { areaGroups, levelLabelKeys, lineHeights, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography } from '../../consts'
 import { useAreaAnswers, useThemeColors } from '../../hooks'
 import type { QuitPhase } from '../../quitPlan'
@@ -81,7 +81,7 @@ export const AreasSection = ({ result, quitPhase = null, onOpen }: AreasSectionP
   const themeColors = useThemeColors()
   const pillarById = (id: PillarId) => result.pillars.find((pillar) => pillar.id === id)
   const areaAnswers = useAreaAnswers()
-  const isSaved = (pillar: PillarResult) => savedLineFor(pillar, areaAnswers) !== null
+  const isSaved = (pillar: PillarResult) => isSavedNotMeasured(pillar, areaAnswers)
   const healthNumbers = pillarById('healthNumbers')
 
   return (

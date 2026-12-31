@@ -2,7 +2,7 @@ import { isPeriodicAnswerCurrent } from '@tothe100/core-scoring'
 import type { HealthWeight, PeriodicAnswerRecord } from '@tothe100/platform-storage'
 import { dateOf } from './checkInAnswers'
 import { daysBetween } from './homeState'
-import { safeLocale } from './locale'
+import { dateFormat } from './locale'
 
 // The weights and waists of Profile (docs/design/profile.md 6).
 
@@ -68,7 +68,7 @@ export const currentMeasure = (kind: ListedMeasure, entries: readonly MeasureEnt
   }) ?? null
 
 const dateText = (day: string, today: string, locale: string, options: Intl.DateTimeFormatOptions): string =>
-  new Intl.DateTimeFormat(safeLocale(locale), {
+  dateFormat(locale, {
     ...options,
     day: 'numeric',
     month: 'long',

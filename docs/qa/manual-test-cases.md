@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 184 cases: 72 P0, 105 P1, 7 P2. 155 run on the take-home APK, whole or in part (recounted 27 Dec: at least one step runs there; the steps for another build are marked). The other 29: 8 only on an in-room build (MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 19 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 186 cases: 72 P0, 107 P1, 7 P2. 157 run on the take-home APK, whole or in part (recounted 31 Dec: at least one step runs there; the steps for another build are marked). The other 29: 8 only on an in-room build (MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 19 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-AREA-14 the one with 2d part B (added 31 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -459,7 +459,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 6 | Close the app fully on page 2 and open it; repeat on page 3 | Setup opens on that page, with its answer and with the "These answers…" line. The next page doesn't have the line. Back opens the page before, with the note above the answers and the saved answer (the line may show there too) | |
 | 7 | Skip on each of the three pages, finish setup, open Me → Profile → Alcohol | "Yes", and three times "—" | |
 | 8 | New install: "No or rarely"; another one: Skip on "Do you drink alcohol?" | Both go straight to "4 quick questions" | |
-| 9 | **Columns.** The next text size above normal, then 145%, in EN, AZ and JA | Two columns only while every word fits in its button; otherwise one column, all answers of that page together. Answers in one row are equally high. No word is cut, shortened, broken or outside its button | |
+| 9 | **Columns.** The next text size above normal, then 145%, in EN, AZ and JA | Page 1 keeps its four columns. Pages 2 and 3 have two columns only while every word fits in its button; otherwise one column, all answers of that page together. Answers in one row are equally high. No word is cut, shortened, broken or outside its button | |
 | 10 | **Japanese line breaks**, 100% and the next size, pages 2 and 3 | A break only between words: 「1ドリンク / 以下」, 「4〜5 / ドリンク」, 「6ドリンク / 以上」. Never inside ドリンク, わかりません or 飲んでいない | |
 | 11 | **200% on 360 x 800**, EN, AZ and JA | One column in the same order. The safety note is above the first answer, and you pass it before you reach an answer. "Continue" scrolls with the page and can be reached. With "See drink sizes" open, each amount stands under its drink and a number stays with its "ml" | |
 | 12 | **VoiceOver on a real iPhone, then TalkBack**: go through page 1 and page 3 from top to bottom | Order: Back, Skip, question, "These answers…" (page 1), safety note, sizes (page 3 only), answers, Continue. Each answer is read once, with whether it is ticked, in the drawn order (1 to 4, then 5 to 7). Write down whether the question is read as the name of the group, and "4 of 9". Nothing is read that isn't on screen. In Japanese ドリンク is read as one word. A size is read as "Beer (5%), 250 ml" | |
@@ -765,7 +765,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 1 | Open Food | A level word ("Getting started", "Good" or "Great", `term.level.*`) or "Building · N of M days" (`levelBuilding`); never points on Home | |
 | 2 | Scroll to "What counts" (`whatCounts`) | "Good food groups" and "Limit foods" with their help lines | |
 | 3 | Scroll to "Your data" (`yourData`) | "Food, last 7 days" with one row per day; days with no answer read "nothing recorded" with TalkBack (`nothingA11y`) | |
-| 4 | Scroll to "Points" (`pointsTitle`) | "N of M points" and "Counted from the parts you've added. Parts not added don't lower this area." (`pointsCounted`) | |
+| 4 | Scroll to "Points" (`pointsTitle`) | "N of M points" and "Counted from the parts measured now. Parts not measured don't lower this area." (`pointsCounted`) | |
 | 5 | Open "Why this matters" (`whyMatters`) | "Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions." (`pillar.food.why`) | |
 
 #### MT-AREA-03 · Hide my weight numbers · **P1**
@@ -904,7 +904,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| health-numbers 6, 7 and 13 cases 29 to 36; pillar-detail 10 | From the build with 2c. Consent given. Health numbers: blood pressure 128/82 today with "Yes". Step 7 needs the backend build and two phones | AZ, JA, 200%, TalkBack, VoiceOver, Dark | Partly: `area-readings.yaml` (add, change, delete) |
+| health-numbers 6, 7 and 13 cases 29 to 36; pillar-detail 10 | From the build with 2c; step 8 needs the calendar (2d). Consent given. Health numbers: blood pressure 128/82 today with "Yes". Step 7 needs the backend build and two phones | AZ, JA, 200%, TalkBack, VoiceOver, Dark | Partly: `area-readings.yaml` (add, change, delete) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -915,8 +915,42 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 5 | "Keep editing", Next, "No", "Save reading" | "Reading saved." The row says 124/82 and "No". The Health numbers page and Home follow: blood pressure no longer counts | |
 | 6 | Tap it, "Delete this reading", "Keep it"; then again and "Delete" | "Keep it" changes nothing. After "Delete": "Reading deleted.", the row is gone, the score follows, and a screen reader is on the title | |
 | 7 | Two phones, the same reading. Open it on B, delete it on A, wait for the sync | B goes back to the list with "This reading was deleted." It doesn't come back on either phone | |
-| 8 | The next days: open a reading from before yesterday and tap its date | Today, Yesterday and the saved date, which is chosen. After Today and Done the saved date is still there to choose | |
+| 8 | The next days: open a reading from before yesterday and tap its date | Today, Yesterday and "Another day", which is marked and shows the saved date. "Another day" opens the calendar on that date, also after a tap on Today. Choose a day last year through the month name, then Done: the page shows that date. Next, an answer, "Save reading": the row in the list shows it too | |
 | 9 | Text at 200%, in Azerbaijani | Nothing is cut off, no word breaks inside, and every button can be reached | |
+
+#### MT-AREA-14 · Leave blood sugar out of my score · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| health-numbers 5.2, 6 and 13 cases 27 to 28; HN8 | From the build with 2d part B. Consent given, a number on Home. Blood pressure 128/82 and HbA1c 39 mmol/mol, both "Yes" and measured in the last 12 months, and no other reading: no cholesterol. Blood sugar counts: it is not left out yet. Step 7 needs a finished review day with a score in Progress: write that score down before step 1. Step 8 needs the backend build and two phones | AZ, JA, 200% on 360 x 800, TalkBack, VoiceOver, Dark | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Health numbers. Tap "Leave blood sugar out of my score" | At once, no question: the row shows only "Blood sugar", "Left out of your score" and "Count it again". Blood pressure still counts. Home follows; the score can go up, down or stay | |
+| 2 | "See all readings" | "Left out of your score" once, under the Blood sugar heading. The reading is unchanged | |
+| 3 | "Add a reading", then blood sugar. Answer "Yes" | The switch at the end is on. Save: blood sugar is still left out | |
+| 4 | Blood sugar entry: type a value, turn the switch off and on | It changes at once, and the typed value stays. The switch isn't on blood pressure, cholesterol, the page where you choose a number, or "Change reading" | |
+| 5 | "Count it again" | Value, date and answer are back, and it counts again | |
+| 6 | Delete the blood pressure reading, then leave blood sugar out | No points and no 0. Under the title: "Saved, not measured right now". The next step suggests blood pressure. Home counts one area less | |
+| 7 | Leave it out. Open Progress, and again the next day: compare the score of that review day | It is the score you wrote down. Progress shows only finished review days; checking any other day needs a look into storage | |
+| 8 | Two phones: tap "Count it again" on A and wait until B shows it too. Then leave it out on A, wait for the sync, open Health numbers on B; then count it again on B | Each phone follows the other | |
+| 9 | Screen reader: each link, then the switch | After leaving out, "Left out of your score" is heard and focus is on "Count it again". After counting again, focus is on "Leave blood sugar out of my score". The switch says its name and on or off | |
+| 10 | 200% in AZ and JA: area page, entry page, all readings | Nothing cut, no word breaks inside, links and switch reachable | |
+
+#### MT-AREA-15 · Food in a break: the last answers count for 14 days · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| Scoring spec 5 (SCO-003, decision 102); pillar-detail 4.3 and 5.3 | A build with Food in a break. Score on, 6 areas with Food. Food answered on 3 days in a row, then not. Clock moves (section 0.6), emulator or spare phone only | AZ, JA, 200%, TalkBack | No (unit tests) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | 5 days after the last food answer, open Home, then Food | Home still has the number and Food its level; nothing about a break. Food page, under the header: "Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week." (`pillar.food.stillCounts`). The date is the last food day plus 14 | |
+| 2 | 7 days after the last food answer (2 days after step 1), tap "Start check-in" under it, answer both food questions, go back | The line and its date stay, without "Start check-in" | |
+| 3 | Fresh data as in step 1. 14 days after the last food answer | Food still counts; the date is today | |
+| 4 | The next day, after 04:00 | Food page: "Building · 0 of 3 days", never "Not added yet" on the page. Under "What counts" both rows say "Asked in your daily check-in" (`pillar.detail.gapCheckIn`), without "Add" and without "Parts you haven't added don't lower this area." Home: "—", and TalkBack reads "Food, not measured yet". Never 0 points | |
+| 5 | Fresh data as in step 1. Delete one of the 3 food days | Food is not measured and the line is gone | |
+| 6 | Step 1 at 200% text, in Azerbaijani | The whole line can be read | |
 
 #### MT-SCORE-01 · "How your score works" · **P1**
 
@@ -2830,7 +2864,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-ONB | 5 | 17 | 1 | 23 |
 | MT-HOME | 3 | 3 | 2 | 8 |
 | MT-CHK | 3 | 8 | 0 | 11 |
-| MT-AREA | 2 | 11 | 0 | 13 |
+| MT-AREA | 2 | 12 | 0 | 14 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
 | MT-WR | 1 | 11 | 1 | 13 |
 | MT-FOC | 1 | 4 | 0 | 5 |
@@ -2844,7 +2878,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 12 | 7 | 0 | 19 |
-| **All** | **72** | **105** | **7** | **184** |
+| **All** | **72** | **106** | **7** | **185** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2858,8 +2892,8 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
 | PRD F5 Weekly review and focus | MT-WR-01 to 13, MT-FOC-01 to 05, MT-AREA-04 |
 | PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30; MT-ME-32, MT-WR-13 (weight) |
-| PRD F7 Health numbers | MT-AREA-13; MT-AREA-06 step 4 (the area page), MT-AREA-08 step 4. The lab photo isn't built |
-| PRD F8 Area detail, How your score works | MT-AREA-01 to 13, MT-SCORE-01, 02 |
+| PRD F7 Health numbers | MT-AREA-13, 14; MT-AREA-06 step 4 (the area page), MT-AREA-08 step 4. The lab photo isn't built |
+| PRD F8 Area detail, How your score works | MT-AREA-01 to 14, MT-SCORE-01, 02 |
 | PRD F9 Quit-smoking mode | MT-QP-01 to 06, MT-AREA-06, MT-CHK-06, MT-WR-05 |
 | PRD F10 Buddy | **none**: not built (Family tab is a placeholder, MT-HOME-06) |
 | PRD F11 Extras badges | MT-CHK-01 step 6 (the extras card only); **badges: none**, not built |
@@ -2902,7 +2936,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | WR10 Easy at any age and text size | MT-WR-01 step 7 (under 1 minute) and its variants |
 | WR11 Count my focus days | MT-FOC-01 to 05 |
 | WR12 Focus ideas that fit the week | MT-WR-01 step 5 (shown; the rules are unit-tested) |
-| HN1 to HN8 Health numbers | MT-AREA-13 (all readings, change, delete); the lab photo and leaving blood sugar out aren't built |
+| HN1 to HN8 Health numbers | MT-AREA-13 (all readings, change, delete), MT-AREA-14 (leaving blood sugar out); the lab photo isn't built |
 | Decision 80 (take-home release APK) | MT-INS-01, MT-HELP-02 to 05, MT-SNAP-01, MT-ONB-18 |
 | Reinstall | MT-INS-03; MT-BE-02 (with an account) |
 | Offline | MT-OFF-01, MT-HELP-08, MT-SNAP-03, variants |

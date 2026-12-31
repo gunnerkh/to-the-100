@@ -9,7 +9,7 @@ import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepRe
 import { areaGroups, lineHeights, maxFontSizeMultiplier, pillarLabelKeys, primaryButtonHeight, radius, spacing, typography } from '../../consts'
 import { useCheckIn, useHomeView, useIconSize, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
 import { joinCharacters } from '../../japaneseBreaks'
-import { localeFor } from '../../locale'
+import { dateFormat, localeFor } from '../../locale'
 import { monthYear } from '../../monthYear'
 import { quitDateLabel } from '../../quitPlan'
 import { pausedAreaKey } from '../../scoreTrend'
@@ -54,7 +54,7 @@ const trendA11y = (t: TFunction, trend: WhyTrend): string => {
 const reviewDayLabel = (day: string, language: string, locale: string): string => {
   if (language !== 'ja') return quitDateLabel(day, locale)
   const [, month, date] = day.split('-').map(Number)
-  const weekday = new Intl.DateTimeFormat('ja', { weekday: 'short' }).format(new Date(`${day}T12:00:00`))
+  const weekday = dateFormat('ja', { weekday: 'short' }).format(new Date(`${day}T12:00:00`))
   return `${month}月${date}日（${weekday}）`
 }
 
@@ -216,7 +216,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
   // "Last added September 2026. You can add a new one.": the answer behind this area became too old since the review day.
   const lastAdded = (expired: ExpiredAnswers, id: PillarId) => {
     const day = expired[id]
-    return day === undefined ? undefined : t('pillar.detail.gapExpired', { monthYear: monthYear(day, i18n.language, locale) })
+    return day === undefined ? undefined : t('pillar.detail.gapExpired', { monthYear: monthYear(day, locale) })
   }
   const cardStyle = [styles.card, { backgroundColor: themeColors.card }]
 

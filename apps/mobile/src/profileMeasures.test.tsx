@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import { createCheckInRepository, createHealthWeightRepository, createScoreSnapshotRepository, createSetupAnswersRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
@@ -794,6 +795,14 @@ describe('Alcohol', () => {
           await createCheckInRepository(db).saveAnswers(addDays(today, -back), { mood: 4, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }, { updatedAt: 't', newId: newTestId })
         }
         if (isCopied) await createSetupAnswersRepository(db).settleSetupAnswers({ updatedAt: '2026-11-20T10:00:00.000Z', newId: newTestId })
+        // The profile is as old as the setup, so nothing but the alcohol answer can keep Alcohol on yesterday.
+        await db.run("UPDATE profile SET updated_at = '2026-11-20T10:00:00.000Z'")
+        // The app was open yesterday: only a day with a row is scored again (RF-223). The first start adds Alcohol.
+        await createScoreSnapshotRepository(db).saveScoreSnapshot(
+          yesterday,
+          { score: 50, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { activity: 0.5, food: 0.5, mood: 0.5, body: 0.5, familyFriends: 0.5, smokeFree: 0.5 } },
+          { updatedAt: '2026-12-01T12:00:00.000Z', newId: newTestId },
+        )
       },
     })
     const alcoholRow = async () => (await createSetupAnswersRepository(app.db).load()).alcohol

@@ -1,4 +1,5 @@
-import { defaultHealthNumberSettings, type HealthNumberRecord } from '@tothe100/platform-storage'
+import { defaultHealthNumberSettings, type HealthNumberRecord, type ScoreChange } from '@tothe100/platform-storage'
+import { noSavedReadingsSafeguards } from './noSafeguardsTestHarness'
 import { createSavedReadingsStore } from './savedReadings'
 
 const record: HealthNumberRecord = {
@@ -19,8 +20,29 @@ it('the score gets the save time, the time of the last change and the day of the
   const store = createSavedReadingsStore({
     readings: { listReadings: async () => [record] },
     settings: { getSettings: async () => defaultHealthNumberSettings },
-  })
+  }, noSavedReadingsSafeguards)
   expect((await store.load()).readings).toEqual([
     { id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-28', savedAt: record.savedAt, changedAt: record.updatedAt, dateSetOn: '2026-12-27', inTargetRange: 'notSure' },
   ])
+})
+
+it('the changes past scores follow are read before the readings, and only those of readings', async () => {
+  const reads: string[] = []
+  const change = (kind: ScoreChange['kind']): ScoreChange => ({ kind, day: '2026-12-20', token: kind })
+  const store = createSavedReadingsStore(
+    {
+      readings: { listReadings: async () => (reads.push('readings'), []) },
+      settings: { getSettings: async () => (reads.push('settings'), defaultHealthNumberSettings) },
+    },
+    {
+      ...noSavedReadingsSafeguards,
+      readScoreChanges: async () => {
+        await Promise.resolve()
+        reads.push('changes')
+        return (['weightDeleted', 'readingArrived', 'sleepCleared', 'readingDeleted'] as const).map(change)
+      },
+    },
+  )
+  expect((await store.load()).scoreChanges?.map(({ kind }) => kind)).toEqual(['readingArrived', 'readingDeleted'])
+  expect(reads).toEqual(['changes', 'readings', 'settings'])
 })

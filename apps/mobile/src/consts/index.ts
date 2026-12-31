@@ -109,6 +109,7 @@ export {
   tabLabelMaxFontSizeMultiplier,
   typography,
 } from './theme'
+export { firstWeekdayByRegion, readingYearsBack } from './calendar'
 export type { ColorScheme } from './theme'
 export {
   activityChoices,

@@ -39,7 +39,7 @@ export type GivenChoices = SetupChoiceChanges & { reviewDay?: ReviewDay }
 // The account's setup answers. `isCopied`: this phone's own were copied there, so only the rows count from then on.
 export type SyncedSetupAnswers = { choices: SetupChoices; isCopied: boolean }
 
-export type SaveSnapshotOptions = { unlessHealthErasedSince?: number; setupChoices?: GivenChoices; deletedSetupWeightKg?: number }
+export type SaveSnapshotOptions = { unlessHealthErasedSince?: number; needsHealthConsent?: boolean; setupChoices?: GivenChoices; deletedSetupWeightKg?: number }
 
 // Everything onboarding writes. Local only: nothing here talks to a server.
 export type OnboardingStore = {
@@ -55,6 +55,8 @@ export type OnboardingStore = {
   // change them.
   onExternalChange?: (listener: () => void) => () => void
   // `guard`: after a health erase since that count nothing is stored, and it rejects with `healthErased` (RF-134, RF-160).
+  // `needsHealthConsent`: with the health-data consent off nothing is stored, and it rejects with `healthConsentRequired`
+  // (RF-248).
   // `setupChoices`: what the person answered, changed or removed now of the setup answers (RF-210). Only that
   // goes to the account's rows, never an answer that is merely in memory. The review day too, when the account has one.
   // `deletedSetupWeightKg`: the person deleted this weight from setup, also when it was copied to the account just now.
@@ -317,7 +319,7 @@ export const createOnboardingStore = (
 
     onExternalChange: combineSubscriptions([onHealthConsentChanged, onProfileChanged, onSetupAnswersChanged, reviewDays?.onExternalChange]),
 
-    save: async ({ answers, currentStep, completed }, { unlessHealthErasedSince, deletedSetupWeightKg, setupChoices: { reviewDay, ...setupChoices } = {} } = {}) => {
+    save: async ({ answers, currentStep, completed }, { unlessHealthErasedSince, needsHealthConsent, deletedSetupWeightKg, setupChoices: { reviewDay, ...setupChoices } = {} } = {}) => {
       const timestamp = now().toISOString()
       const nextCompletedAt = completed ? (completedAt ?? timestamp) : null
       await repository.saveState(
@@ -329,6 +331,7 @@ export const createOnboardingStore = (
         },
         {
           unlessHealthErasedSince,
+          needsHealthConsent,
           ...(Object.keys(setupChoices).length > 0 ? { setupChoices: { choices: setupChoices, newId, deviceId } } : {}),
           ...(deletedSetupWeightKg === undefined ? {} : { deletedSetupWeight: { weightKg: deletedSetupWeightKg, deviceId } }),
         },

@@ -14,9 +14,14 @@ export type PastReadings = {
 
 export type PastReadingsStore = ReadableStore<PastReadings>
 
+export type PastReadingsStoreOptions = {
+  onExternalChange: PastReadingsStore['onExternalChange']
+  readHealthEraseCount: PastReadingsStore['readHealthEraseCount']
+}
+
 export const createPastReadingsStore = (
   readings: Pick<HealthNumbersRepository, 'listReadings'>,
-  { onExternalChange, readHealthEraseCount }: Omit<PastReadingsStore, 'load'> = {},
+  { onExternalChange, readHealthEraseCount }: PastReadingsStoreOptions,
 ): PastReadingsStore => ({
   load: async () => {
     const healthEraseCount = await readHealthEraseCount?.()

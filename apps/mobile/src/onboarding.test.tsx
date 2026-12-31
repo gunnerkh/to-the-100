@@ -180,7 +180,7 @@ describe('onboarding flow', () => {
   })
 
   it('clears a skipped screen and moves on', async () => {
-    const { repository } = await start({ step: 'baseline', answers: { baseline: { vegDays: '6-7', closePeople: null, strengthDays: null, bloodPressure: null } } })
+    const { repository } = await start({ step: 'baseline', consent: 'granted', answers: { baseline: { vegDays: '6-7', closePeople: null, strengthDays: null, bloodPressure: null } } })
 
     await press('onboarding.baseline.skip')
 
@@ -198,7 +198,7 @@ describe('onboarding flow', () => {
 
 describe('tobacco: smoker and non-smoker', () => {
   it('asks a non-smoker only the home question', async () => {
-    await start({ step: 'tobacco' })
+    await start({ step: 'tobacco', consent: 'granted' })
 
     await press('onboarding.tobacco.answer.never')
 
@@ -209,7 +209,7 @@ describe('tobacco: smoker and non-smoker', () => {
   })
 
   it('asks a former smoker when they stopped', async () => {
-    await start({ step: 'tobacco' })
+    await start({ step: 'tobacco', consent: 'granted' })
 
     await press('onboarding.tobacco.answer.usedTo')
 
@@ -218,7 +218,7 @@ describe('tobacco: smoker and non-smoker', () => {
   })
 
   it('asks a smoker which products and how many, offers a quit plan, and saves it all', async () => {
-    const { repository } = await start({ step: 'tobacco' })
+    const { repository } = await start({ step: 'tobacco', consent: 'granted' })
 
     await press('onboarding.tobacco.answer.yes')
     await press('onboarding.tobacco.type.cigarettes')
@@ -239,7 +239,7 @@ describe('tobacco: smoker and non-smoker', () => {
   })
 
   it('drops the smoker answers when the user changes to never', async () => {
-    const { repository } = await start({ step: 'tobacco' })
+    const { repository } = await start({ step: 'tobacco', consent: 'granted' })
     await press('onboarding.tobacco.answer.yes')
     await press('onboarding.tobacco.type.vape')
 
@@ -251,7 +251,7 @@ describe('tobacco: smoker and non-smoker', () => {
 
 describe('alcohol and the first check-in', () => {
   it('asks drinkers about drinks today', async () => {
-    const { repository } = await start({ step: 'checkIn', answers: { alcohol: 'yes' } })
+    const { repository } = await start({ step: 'checkIn', consent: 'granted', answers: { alcohol: 'yes' } })
 
     await press('onboarding.checkIn.drinks.3plus')
     await press('onboarding.checkIn.drinks.count.increase')
@@ -260,13 +260,13 @@ describe('alcohol and the first check-in', () => {
   })
 
   it('never asks non-drinkers about drinks', async () => {
-    await start({ step: 'checkIn', answers: { alcohol: 'noOrRarely' } })
+    await start({ step: 'checkIn', consent: 'granted', answers: { alcohol: 'noOrRarely' } })
 
     expect(screen.queryByTestId('onboarding.checkIn.drinks')).toBeNull()
   })
 
   it('reads each mood face with its position', async () => {
-    await start({ step: 'checkIn' })
+    await start({ step: 'checkIn', consent: 'granted' })
 
     expect(screen.getByLabelText('Very low, 1 of 5')).toBeOnTheScreen()
     expect(screen.getByLabelText('Very happy, 5 of 5')).toBeOnTheScreen()

@@ -2,6 +2,7 @@
 import { createI18n } from '@tothe100/core-i18n'
 import type { HealthAdapter, HealthPermissionStatus, HealthPlatform } from '@tothe100/platform-health'
 import type { ConsentFloors, ConsentMarketSetting, ConsentRecord, OnboardingRepository, OnboardingState, ProfileInput } from '@tothe100/platform-storage'
+import { StorageError } from '@tothe100/platform-storage'
 import { Stack } from 'expo-router'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -28,6 +29,7 @@ import { OnboardingProvider } from './components'
 import { healthConsentPurpose, healthConsentVersionFor } from './consts'
 import { healthConsentStatusOf } from './healthConsent'
 import type { OnboardingServices } from './hooks'
+import { noServiceSafeguards } from './noSafeguardsTestHarness'
 import { createMemoryUnits } from './unitTestHarness'
 import { createOnboardingStore, type OnboardingStoreDependencies } from './onboardingStore'
 
@@ -48,7 +50,8 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
     floors: {},
     profile: null,
     loadState: async () => repository.state,
-    saveState: async (state) => {
+    saveState: async (state, options) => {
+      if (options?.needsHealthConsent && !(await repository.hasHealthConsent())) throw new StorageError('healthConsentRequired', 'RF-248')
       repository.state = state
     },
     recordConsent: async (consent) => {
@@ -131,6 +134,7 @@ export const fixedNow = new Date(2026, 10, 29, 10, 0, 0)
 const withHealthAdapter = (healthAdapter: HealthAdapter) => ({ healthAdapter, healthReader: () => healthAdapter })
 
 export const createFakeServices = (overrides: Partial<OnboardingServices> = {}): OnboardingServices => ({
+  ...noServiceSafeguards,
   ...withHealthAdapter(overrides.healthAdapter ?? createFakeHealthAdapter()),
   timeZone: 'Europe/London',
   region: 'GB',

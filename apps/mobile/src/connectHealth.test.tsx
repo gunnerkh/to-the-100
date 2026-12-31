@@ -558,7 +558,7 @@ describe('the links on Home and Activity', () => {
           wheelchair={false}
           smokeAtHome={null}
           measuredDate={() => ''}
-          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false }}
           savedReadings={noSavedReadings}
           today="2026-12-02"
           expiredLine={(day) => day}
@@ -595,7 +595,7 @@ describe('the links on Home and Activity', () => {
         <NextStepCard step={{ kind: 'allPoints', points: 8 }} pillar="activity" area="Activity" locale="en-GB" onOpen={jest.fn()} onOpenHealth={jest.fn()} onMakeFocus={jest.fn()} />
       </app.Providers>,
     )
-    expect(await screen.findByTestId('area.detail.nextStep.allPoints')).toHaveTextContent('You have all 8 points in this area.')
+    expect(await screen.findByTestId('area.detail.nextStep.allPoints')).toHaveTextContent('You have all 8 points from the parts measured now.')
     expect(screen.queryAllByRole('button')).toEqual([])
     expect(screen.queryAllByRole('link')).toEqual([])
   })

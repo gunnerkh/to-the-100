@@ -1,8 +1,9 @@
+import type { TranslationKey } from '@tothe100/core-i18n'
 import { latestReadingFor, type ComponentResult, type PillarId, type ScoringInput } from '@tothe100/core-scoring'
 import type { HealthNumberRecord } from '@tothe100/platform-storage'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View, type ViewInstance } from 'react-native'
+import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import {
   currentReadingFor,
   partGapFor,
@@ -17,13 +18,14 @@ import {
   type Message,
 } from '../../areaDetail'
 import type { EntryQuestion } from '../../areasToAdd'
-import { spacing } from '../../consts'
+import { largeTextFontScale, spacing } from '../../consts'
 import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
-import { useOnboarding } from '../../hooks'
+import { useOnboarding, type SaveBloodSugarChoice } from '../../hooks'
 import { keepWordsWhole } from '../../japaneseBreaks'
 import { hasSavedReadings, isReadingCurrent, type SavedReadings } from '../../savedReadings'
 import { useReadingText } from '../HealthNumbers/hooks'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
+import { BloodSugarRow } from './BloodSugarRow'
 import { linkForAction } from './NextStepCard'
 import type { OpenAreaLink, OpenHealthScreen } from './types'
 
@@ -49,6 +51,8 @@ export type WhatCountsSectionProps = {
   // The readings with their values, for the Health numbers rows. Read by ReadingsWhatCounts.
   records?: readonly HealthNumberRecord[]
   onOpenHealth: OpenHealthScreen
+  // Without it blood sugar can't be left out here.
+  onLeaveOutSugar?: SaveBloodSugarChoice
 }
 
 type RowProps = { testID: string; name: string; help: string | null; line: string | null }
@@ -97,11 +101,15 @@ const GapLink = ({ action, question, part, onOpen, onOpenHealth, testID }: GapLi
   )
 }
 
+// Lines of parts that have an answer, so "Parts you haven't added" isn't about them (5.2, Alcohol; 6.2, Building).
+const notAPartToAdd: ReadonlySet<TranslationKey> = new Set<TranslationKey>(['pillar.detail.savedNotMeasured', 'pillar.detail.gapCheckIn'])
+
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
-export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], onOpenHealth }: WhatCountsSectionProps) => {
+export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], onOpenHealth, onLeaveOutSugar }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
+  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   let hasGap = false
 
   const rows = parts.map((part) => {
@@ -115,7 +123,13 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       // are read separately, and one of the two reads can fail.
       const latest = latestReadingFor(part.id as HealthNumberId, savedReadings.readings, today)
       const record = latest && isReadingCurrent(latest.measuredOn, today) ? (records.find(({ id, updatedAt }) => id === latest.id && updatedAt === latest.changedAt) ?? null) : null
-      return <ReadingRow key={part.id} record={record} part={part} input={input} showStatus={showStatus} savedLine={savedLine} isAreaMeasured={gapContext.savedLineKey === null} measuredDate={measuredDate} onOpen={onOpen} />
+      const row = <ReadingRow key={part.id} record={record} part={part} input={input} showStatus={showStatus} savedLine={savedLine} isAreaMeasured={gapContext.savedLineKey === null} measuredDate={measuredDate} onOpen={onOpen} />
+      if (part.id !== 'bloodSugar' || !showStatus || !onLeaveOutSugar) return row
+      return (
+        <BloodSugarRow key={part.id} onLeaveOut={onLeaveOutSugar}>
+          {row}
+        </BloodSugarRow>
+      )
     }
     if (!showStatus) return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />
     if (part.earned !== null) {
@@ -123,8 +137,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={status} />
     }
     const gap = partGapFor(pillar, part.id, gapContext)
-    // A saved answer isn't a part to add (5.2, Alcohol).
-    if (!('key' in gap.line) || gap.line.key !== 'pillar.detail.savedNotMeasured') hasGap = true
+    if (!('key' in gap.line) || !notAPartToAdd.has(gap.line.key)) hasGap = true
     return (
       <View key={part.id}>
         <PartRow testID={`area.detail.part.${part.id}`} name={name} help={help} line={'expiredOn' in gap.line ? expiredLine(gap.line.expiredOn) : text(gap.line)} />
@@ -152,7 +165,9 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
         {rows}
         {homeLine}
         {pillar === 'healthNumbers' && showStatus && hasSavedReadings(savedReadings) ? (
-          <TextLink isFlush label={t('pillar.healthNumbers.seeAll')} onPress={() => onOpenReadings({ to: 'pastReadings' })} testID="area.detail.readings.seeAll" />
+          <View style={isLarge && styles.belowLink}>
+            <TextLink isFlush isRoomy={isLarge} label={t('pillar.healthNumbers.seeAll')} onPress={() => onOpenReadings({ to: 'pastReadings' })} testID="area.detail.readings.seeAll" />
+          </View>
         ) : null}
       </DividedCard>
       {hasGap ? (
@@ -185,6 +200,7 @@ const targetAnswerKeys = { yes: 'common.yes', no: 'common.no', notSure: 'common.
 const ReadingRow = ({ record, part, input, showStatus, savedLine, isAreaMeasured, measuredDate, onOpen }: ReadingRowProps) => {
   const { t } = useTranslation()
   const readingText = useReadingText()
+  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   const id = part.id as HealthNumberId
   const name = t(`pillar.healthNumbers.${id}.name`)
   const reading = showStatus ? currentReadingFor(id, input) : null
@@ -211,6 +227,7 @@ const ReadingRow = ({ record, part, input, showStatus, savedLine, isAreaMeasured
           <TextLink
             isFlush
             isEndAligned
+            isRoomy={isLarge}
             label={t('pillar.healthNumbers.addReading')}
             accessibilityLabel={t('pillar.healthNumbers.addReadingA11y', { number: name })}
             onPress={() => onOpen({ to: 'healthNumberEntry', number: id })}
@@ -242,6 +259,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'flex-end',
     columnGap: spacing.cardGap,
+  },
+  // Keeps the tap area off the words of the link above, at large text.
+  belowLink: {
+    marginTop: spacing.item,
   },
   // 12 at the bottom puts the last line level with the 48 pt link.
   besideLink: {
