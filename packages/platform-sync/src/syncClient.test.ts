@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { createMemoryOutbox } from './memoryOutbox'
+import { createMemorySyncClient } from './memorySyncClientTestHelper'
 import { backoffDelay } from './retry'
 import { SyncTransportError } from './supabaseTransport'
-import { createSyncClient } from './syncClient'
 import type {
   FullPullState,
   Outbox,
@@ -197,7 +197,7 @@ const setup = (options: Partial<SyncClientOptions> = {}) => {
   const local = createFakeStore()
   const outbox = createMemoryOutbox()
   const delays: number[] = []
-  const client = createSyncClient({
+  const client = createMemorySyncClient({
     transport: server.transport,
     outbox,
     store: local.store,
@@ -293,7 +293,7 @@ describe('createSyncClient: push', () => {
       const server = createFakeServer()
       const local = createFakeStore()
       const outbox = createMemoryOutbox()
-      const client = createSyncClient({ transport: gatedTransport(server), outbox, store: local.store, pullTables: ['checkins'] })
+      const client = createMemorySyncClient({ transport: gatedTransport(server), outbox, store: local.store, pullTables: ['checkins'] })
       await saveLocally(local, outbox, record('c1'), 'insert')
       await outbox.enqueue('consents', record('k1'), 'insert')
       await outbox.enqueue('user_settings', record('s1'), 'insert')
@@ -469,7 +469,7 @@ describe('createSyncClient: push', () => {
       pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false, cursorExpired: false }),
     }
     await saveLocally(local, outbox, record('c1'), 'insert')
-    const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
+    const client = createMemorySyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
 
     const parkedPerRun: number[] = []
     for (let run = 0; run < 10; run += 1) parkedPerRun.push((await client.sync()).parked.length)
@@ -525,7 +525,7 @@ describe('createSyncClient: push', () => {
       pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false, cursorExpired: false }),
     }
     await saveLocally(local, outbox, record('c1'), 'insert')
-    const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
+    const client = createMemorySyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
 
     const result = await client.sync()
 
@@ -783,7 +783,7 @@ describe('createSyncClient: same day on two phones', () => {
     })
 
     const restartClient = (env: ReturnType<typeof setup>) =>
-      createSyncClient({
+      createMemorySyncClient({
         transport: env.server.transport,
         outbox: env.outbox,
         store: env.local.store,
@@ -795,7 +795,7 @@ describe('createSyncClient: same day on two phones', () => {
       const env = setup()
       await scenario.arrange(env)
       const counting = crashingAt(Number.POSITIVE_INFINITY, env.local.store, env.outbox)
-      await createSyncClient({ transport: env.server.transport, outbox: counting.outbox, store: counting.store, pullTables: ['checkins'] }).sync()
+      await createMemorySyncClient({ transport: env.server.transport, outbox: counting.outbox, store: counting.store, pullTables: ['checkins'] }).sync()
       return counting.writes()
     }
 
@@ -807,7 +807,7 @@ describe('createSyncClient: same day on two phones', () => {
           const env = setup()
           await scenario.arrange(env)
           const crashing = crashingAt(crashAt, env.local.store, env.outbox)
-          const first = createSyncClient({ transport: env.server.transport, outbox: crashing.outbox, store: crashing.store, pullTables: ['checkins'] })
+          const first = createMemorySyncClient({ transport: env.server.transport, outbox: crashing.outbox, store: crashing.store, pullTables: ['checkins'] })
           await first.sync().catch(() => undefined)
 
           // The app starts again; sync runs until it has nothing left to do.
@@ -1059,7 +1059,7 @@ describe('createSyncClient: expired cursor', () => {
       pull: async () => ({ records: [], nextCursor: null, hasMore: false, cursorExpired: true }),
     }
     await local.store.setCursor('checkins', 'old')
-    const client = createSyncClient({ transport: broken, outbox, store: local.store, pullTables: ['checkins'] })
+    const client = createMemorySyncClient({ transport: broken, outbox, store: local.store, pullTables: ['checkins'] })
 
     const result = await client.sync()
 
@@ -1244,7 +1244,7 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
       const stop = new Error('undone')
       let isUndone = false
       const env = setup()
-      const client = createSyncClient({
+      const client = createMemorySyncClient({
         transport: env.server.transport,
         outbox: env.outbox,
         store: env.local.store,
@@ -1296,7 +1296,7 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
     const server = createFakeServer()
     const local = createFakeStore()
     const outbox = createMemoryOutbox()
-    const client = createSyncClient({ transport: server.transport, outbox: sendingAgain(outbox, 'again', stamp), store: local.store, pullTables: [] })
+    const client = createMemorySyncClient({ transport: server.transport, outbox: sendingAgain(outbox, 'again', stamp), store: local.store, pullTables: [] })
     await saveLocally(local, outbox, record('again'), 'insert')
     await saveLocally(local, outbox, record('new'), 'insert')
     await client.sync()
@@ -1331,7 +1331,7 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
       pushes.push(changes.map(({ record: { id } }) => id))
       return { accepted: [], rejected: [], dropped: [], rekeyed: [{ fromId: 'from-b', record: winner }] }
     }
-    const client = createSyncClient({
+    const client = createMemorySyncClient({
       transport: server.transport,
       outbox: sendingAgain(outbox, 'from-b', '2026-11-28T08:00:00+00:00'),
       store: local.store,
@@ -1358,7 +1358,7 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
       return { local, outbox }
     }
     const clientFor = (store: SyncStore, outbox: Outbox, duringPush?: () => Promise<void>) =>
-      createSyncClient({
+      createMemorySyncClient({
         transport: {
           ...createFakeServer().transport,
           push: async (_table, changes) => {
@@ -1422,7 +1422,7 @@ describe('whether more pages follow', () => {
       },
       setHasMorePages: async (_table, hasMore) => void steps.push(hasMore ? 'more' : 'all'),
     }
-    const client = createSyncClient({ transport: server.transport, outbox: createMemoryOutbox(), store, pullTables: ['checkins'], pullPageSize: 2, retry: { maxAttempts: 1 } })
+    const client = createMemorySyncClient({ transport: server.transport, outbox: createMemoryOutbox(), store, pullTables: ['checkins'], pullPageSize: 2, retry: { maxAttempts: 1 } })
     let pulls = 0
     server.control.beforePull = async () => {
       pulls += 1

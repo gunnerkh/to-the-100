@@ -261,7 +261,7 @@ describe('seed scenarios', () => {
     ['without', undefined],
     ['with', null],
   ] as const)('before onboarding is finished (%s the quit plan provider) it writes nothing and says to finish onboarding first', async (_name, tobacco) => {
-    const { Providers, store, repository } = setUpCheckIn({ consent: false, completedAt: null, tobacco })
+    const { Providers, store, repository } = setUpCheckIn({ consent: true, completedAt: null, tobacco })
     const answersBefore = repository.state?.answers
     const onFinished = jest.fn()
     await render(

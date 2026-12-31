@@ -3,6 +3,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository, type CheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { runMigrations } from './runMigrations'
+import { readScoreChanges } from './scoreChanges'
 import type { SqlDatabase } from './types'
 
 let db: SqlDatabase
@@ -41,6 +42,28 @@ describe('check-in repository', () => {
     expect(await before()).toBe(false)
     await repository.saveAnswers('2026-08-04', { goodGroups: ['fruit'], limitAnswer: true, limitGroups: ['verySalty'] }, options())
     expect(await before()).toBe(true)
+  })
+
+  it('onlyIfNoRecord: a day with a check-in stays as it is, and nothing is queued or noted for past scores', async () => {
+    const setup = { ...options('2026-11-29T21:00:00.000Z'), onlyIfNoRecord: true }
+    await repository.saveAnswers(day, { mood: 2, sleepStart: '2026-11-28T22:00:00.000Z', sleepEnd: '2026-11-29T06:00:00.000Z' }, options())
+    await db.run('DELETE FROM sync_outbox')
+    const before = await db.getAll('SELECT * FROM checkins')
+    await repository.saveAnswers(day, { mood: 4, drinks: 1, sleepStart: null, sleepEnd: null }, setup)
+    expect(await db.getAll('SELECT * FROM checkins')).toEqual(before)
+    expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
+    expect(await readScoreChanges(db)).toEqual([])
+  })
+
+  it('onlyIfNoRecord: a day with no check-in, or only a deleted one, is written and queued', async () => {
+    const setup = () => ({ ...options(), onlyIfNoRecord: true })
+    await repository.saveAnswers(day, { mood: 4 }, setup())
+    expect(await repository.loadDay(day)).toMatchObject({ mood: 4 })
+    await repository.deleteDay(day, { updatedAt: '2026-11-29T21:00:00.000Z' })
+    await db.run('DELETE FROM sync_outbox')
+    await repository.saveAnswers(day, { mood: 5 }, setup())
+    expect(await repository.loadDay(day)).toMatchObject({ mood: 5 })
+    expect(await db.getAll('SELECT table_name, operation FROM sync_outbox')).toEqual([{ table_name: 'checkins', operation: 'insert' }])
   })
 
   it('returns null for a day with nothing saved', async () => {

@@ -34,8 +34,9 @@ export const createMemoryCheckInStore = (initial: CheckInRecord[] = []): MemoryC
     records: initial,
     failNextWrite: false,
     loadDays: async (dateKeys) => store.records.filter((record) => dateKeys.includes(record.day)),
-    saveAnswers: async (day, answers) => {
+    saveAnswers: async (day, answers, guard) => {
       failIfAsked()
+      if (guard?.onlyIfNoRecord && store.records.some((record) => record.day === day)) return
       const next = upsert(day, answers)
       if (answerKeys.every((key) => next[key] === null)) upsert(day, { doneAt: null })
     },

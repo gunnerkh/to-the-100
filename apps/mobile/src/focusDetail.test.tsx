@@ -229,6 +229,29 @@ describe('focus detail: other states', () => {
     expect(screen.queryByTestId('focus.detail.doneYesterday')).toBeNull()
   })
 
+  // Next week's walking focus goes after "Yes", or once the wheelchair question has no answer (PRD-002). The finished week
+  // stays finished.
+  it.each([
+    ['yes', true],
+    ['not answered', null],
+  ])('S7 with next week\'s focus hidden (wheelchair answer %s): this week\'s focus without Done or Undo buttons', async (_name, wheelchair) => {
+    const focus = [focusRow('sleep.sameBedtime'), focusRow('activity.walkAfterLunch', '2026-12-07')]
+    const onboarding = { ...known, profile: { ...known.profile, wheelchair } }
+    const view = await renderDetail({ now: at(10, 0, 6), onboarding, focus, action: 'sleep.sameBedtime', tapped: ['2026-12-05'] })
+    expect(await screen.findByTestId('focus.detail.state.active')).toBeTruthy()
+    expect(screen.getByTestId('focus.detail.action')).toHaveTextContent('Go to bed at about the same time each night')
+    expect(screen.getByTestId('focus.detail.progress')).toHaveTextContent('1 of 5 days')
+    for (const id of ['doneToday', 'doneYesterday', 'undoToday', 'undoYesterday']) expect(screen.queryByTestId(`focus.detail.${id}`)).toBeNull()
+    expect(view.onClose).not.toHaveBeenCalled()
+  })
+
+  it('S7 with next week\'s focus hidden: a day counted before "Save my week" stays counted, without Undo', async () => {
+    const focus = [focusRow('sleep.sameBedtime'), focusRow('activity.walkAfterLunch', '2026-12-07')]
+    await renderDetail({ now: at(14, 0, 6), onboarding: { ...known, profile: { ...known.profile, wheelchair: true } }, focus, action: 'sleep.sameBedtime', tapped: ['2026-12-06'] })
+    expect(await screen.findByTestId('focus.detail.state.countedToday')).toBeTruthy()
+    expect(screen.queryByTestId('focus.detail.undoToday')).toBeNull()
+  })
+
   it('S13 (case 26): a failed write says so and keeps the button; a second tap succeeds', async () => {
     const store = createMemoryFocusDaysStore()
     store.failNextWrite = true
@@ -380,6 +403,33 @@ describe('focus picker on its own', () => {
     expect(screen.queryByText("Next week's focus")).toBeNull()
   })
 
+  it.each([
+    ['this week not saved yet: for this week', [], "This week's focus", '2026-12-06', 'today'],
+    ['this week saved, next week\'s walking focus hidden: for next week', [focusRow('activity.walkAfterLunch', '2026-12-07')], "Next week's focus", '2026-12-07', 'tomorrow'],
+  ])('"Choose a focus" after "Yes" to the wheelchair question, %s', async (_name, focus, title, weekStart, startsOn) => {
+    const onboarding = { ...known, profile: { ...known.profile, wheelchair: true } }
+    const harness = await setUpWeeklyReview({ now: at(10, 0, 6), onboarding, seed: seedWith({ focus }) })
+    const Flow = () => {
+      const [isPickerOpen, setPickerOpen] = useState(false)
+      return isPickerOpen ? <FocusPickerScreen onClose={() => setPickerOpen(false)} /> : <FocusDetailScreen onBack={jest.fn()} onClose={jest.fn()} onChange={jest.fn()} onChoose={() => setPickerOpen(true)} />
+    }
+    await render(
+      <harness.Providers>
+        <Flow />
+      </harness.Providers>,
+    )
+    await fireEvent.press(await screen.findByTestId('focus.detail.choose'))
+    expect(await screen.findByText(title)).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('weeklyReview.focus.idea0'))
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+    })
+    expect(await screen.findByTestId('focus.detail.progress')).toHaveTextContent(startsOn === 'today' ? /starts today$/ : 'Starts tomorrow')
+    const rows = await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')
+    expect(rows).toMatchObject([{ weekStart, countsFrom: null }])
+    expect(rows[0]?.action).not.toBe('activity.walkAfterLunch')
+  })
+
   // Focus detail and the picker in one tree, as the stack holds them.
   const DetailWithPicker = () => {
     const [isPickerOpen, setPickerOpen] = useState(false)
@@ -454,11 +504,14 @@ describe('focus picker on its own', () => {
     expect(await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')).toMatchObject([{ action: 'activity.walkAfterLunch', countsFrom: null }])
   })
 
-  it('case 32: in S7 the picker changes next week\'s focus', async () => {
+  it.each([
+    ['shown', false, 'activity.walkAfterLunch', 'sleep.sameBedtime'],
+    ['hidden after "Yes" to the wheelchair question', true, 'sleep.sameBedtime', 'activity.walkAfterLunch'],
+  ])('case 32: in S7 the picker changes next week\'s focus (%s)', async (_name, wheelchair, thisWeek, nextWeek) => {
     const harness = await setUpWeeklyReview({
       now: at(10, 0, 6),
-      onboarding: known,
-      seed: seedWith({ focus: [focusRow('activity.walkAfterLunch'), focusRow('sleep.sameBedtime', '2026-12-07')] }),
+      onboarding: { ...known, profile: { ...known.profile, wheelchair } },
+      seed: seedWith({ focus: [focusRow(thisWeek), focusRow(nextWeek, '2026-12-07')] }),
     })
     await render(
       <harness.Providers>
@@ -475,6 +528,7 @@ describe('focus picker on its own', () => {
     expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/Next week's focus: /)
     const rows = await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')
     expect(rows.map((row) => row.weekStart)).toEqual(['2026-11-30', '2026-12-07'])
-    expect(rows[1]?.action).not.toBe('sleep.sameBedtime')
+    expect(rows[0]?.action).toBe(thisWeek)
+    expect(rows[1]?.action).not.toBe(nextWeek)
   })
 })

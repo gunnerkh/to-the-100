@@ -117,6 +117,9 @@ export type OnboardingAnswers = {
   // The health-data consent is not kept here: the append-only consents table is the only record of it.
   healthConnection: HealthConnection | null
   profile: ProfileAnswers
+  // Profile comes again after a later "Yes" in setup, with answers from the page without an agreement (RF-248): Skip there
+  // keeps them, also after a restart.
+  isProfileAskedAgain: boolean
   tobacco: TobaccoAnswers
   alcohol: AlcoholAnswer | null
   drinking: DrinkingAnswers
@@ -172,6 +175,7 @@ export const emptyAnswers: OnboardingAnswers = {
   mainFocus: null,
   healthConnection: null,
   profile: emptyProfile,
+  isProfileAskedAgain: false,
   tobacco: emptyTobacco,
   alcohol: null,
   drinking: emptyDrinking,

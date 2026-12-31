@@ -80,7 +80,8 @@ const countingRowOf = (focus: FocusToday) => (focus.kind === 'active' ? focus : 
 // Counted focus days (architecture 5.3.6, focus-detail 15): reads the counting week's rows, adds the automatic days
 // from Health's step totals, and marks or undoes a day through Hirao's rule. Must sit inside CheckInProvider.
 export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): FocusDaysContextValue => {
-  const { status: onboardingStatus, completed, healthConsent, services } = useOnboarding()
+  const { status: onboardingStatus, completed, healthConsent, answers, services } = useOnboarding()
+  const { wheelchair } = answers.profile
   const weekly = useOptionalWeeklyReview()
   const { health, healthEraseCount } = useCheckIn()
   const hasConsent = canCalculateScore(healthConsent)
@@ -102,7 +103,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
 
   const clock = useMemo(() => focusClockFor(refreshedAt), [refreshedAt])
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
-  const focus = useMemo(() => (rows ? focusTodayFor(rows, clock.today) : ({ kind: 'none' } as const)), [rows, clock.today])
+  const focus = useMemo(() => (rows ? focusTodayFor(rows, clock.today, wheelchair) : ({ kind: 'none' } as const)), [rows, clock.today, wheelchair])
   const counting = countingRowOf(focus)
   const { history: reviewDays } = useReviewDays()
   const week = useMemo(

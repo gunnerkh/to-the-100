@@ -277,7 +277,7 @@ describe('Health on a return to the app (RF-190)', () => {
       steps: 6000,
       checkIn: {
         onboarding: {
-          profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
+          profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74, wheelchair: false },
           tobacco: { ...emptyTobacco, status: 'never' },
           baseline: { ...emptyBaseline, closePeople: '3-5', strengthDays: '2+' },
         },
