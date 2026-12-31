@@ -879,6 +879,9 @@ export const en = {
       buildingAuto: 'This fills in by itself from your phone or watch.',
       buildingWeekly: 'Your weekly review asks about this every week.',
       gapExpired: 'Last added {monthYear}. You can add a new one.',
+      // Under the tobacco line of Smoke-free (RF-285).
+      changeAnswer: 'Change answer',
+      changeAnswerA11y: 'Change answer: {part}',
       savedNotMeasured: 'Saved, not measured right now',
       notMeasured: 'Not measured',
       seeFocus: 'See your focus',

@@ -159,7 +159,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, smokeAt
         <View key={part.id}>
           {partRow}
           <View style={styles.addLink}>
-            <TextLink isFlush isEndAligned label={t('pillar.activity.wheelchair.change')} accessibilityLabel={`${t('pillar.activity.wheelchair.change')}. ${name}`} onPress={() => onOpen({ to: 'tobaccoAnswer' })} testID="area.detail.changeTobacco" />
+            <TextLink isFlush isEndAligned label={t('pillar.detail.changeAnswer')} accessibilityLabel={t('pillar.detail.changeAnswerA11y', { part: name })} onPress={() => onOpen({ to: 'tobaccoAnswer' })} testID="area.detail.changeTobacco" />
           </View>
         </View>
       )

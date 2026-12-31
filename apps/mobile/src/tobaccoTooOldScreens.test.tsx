@@ -180,7 +180,7 @@ describe('the Smoke-free page always offers to change the answer', () => {
     ['a running quit plan', { ...smoker, status: 'quitting' as const, quitDate: '2026-11-21' }],
   ])('%s: the link opens it, and Back returns here', async (_name, row) => {
     const app = await start(row, '/area/smokeFree')
-    expect(screen.getByTestId('area.detail.changeTobacco').props.accessibilityLabel).toMatch(/^Change answer\. /)
+    expect(screen.getByTestId('area.detail.changeTobacco').props.accessibilityLabel).toBe('Change answer: Tobacco and nicotine')
     await press('area.detail.changeTobacco')
     expect(app.path()).toBe('/profile/tobacco')
     await pressAll('back')
