@@ -666,6 +666,7 @@ describe("the account's answers", () => {
 })
 
 describe('mood and drinks, when the "yes" comes after setup is finished', () => {
+  const emptyWireAnswers = { moodTags: null, rested: null, drinks: null, smokeFree: null, goodGroups: null, limitAnswer: null, limitGroups: null, extras: null }
   const checkIns = ({ phone }: App) => phone.db.getAll('SELECT day, mood, drinks FROM checkins WHERE deleted = 0')
 
   it('on the same day with the app open, without Apple Health: they become the check-in of that day', async () => {
@@ -677,6 +678,26 @@ describe('mood and drinks, when the "yes" comes after setup is finished', () => 
     expect(onboarding.healthConsent).toBe('granted')
     await eventually(() => expect(onboarding.answers.checkIn).toEqual(emptyCheckIn))
     expect(await checkIns(app)).toEqual([{ day: '2026-12-12', mood: 4, drinks: 1 }])
+    expect((await stored(app.phone)).answers.checkIn).toEqual(emptyCheckIn)
+  })
+
+  it("another phone's check-in of that day arrives just before the write: it stays, nothing is sent, and the copy is cleared", async () => {
+    const app = await openInSetup()
+    await askAgain(app, 'askAgain')
+    await app.finish()
+    const { checkIns: repository } = app.phone.sync
+    const { saveAnswers } = repository
+    const save = jest.spyOn(repository, 'saveAnswers').mockImplementation(async (...values) => {
+      await repository.putSyncRecords([
+        { ...emptyWireAnswers, id: '00000000-0000-4000-8000-0000000000cc', updatedAt: at(9), deleted: false, deviceId: 'phone-b', day: '2026-12-12', mood: 2, doneAt: null },
+      ])
+      return saveAnswers(...values)
+    })
+    await sayHere(true)
+    await eventually(() => expect(onboarding.answers.checkIn).toEqual(emptyCheckIn))
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(await checkIns(app)).toEqual([{ day: '2026-12-12', mood: 2, drinks: null }])
+    expect(await app.phone.db.getAll("SELECT record_id FROM sync_outbox WHERE table_name = 'checkins'")).toEqual([])
     expect((await stored(app.phone)).answers.checkIn).toEqual(emptyCheckIn)
   })
 

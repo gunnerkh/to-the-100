@@ -72,6 +72,7 @@ export const writeOnboardingCheckIn = async (store: CheckInStore, input: Onboard
   // A later day needs no read, so a failed one can't keep the copy.
   const [existing] = isDayOne(input) ? await store.loadDays([day]) : []
   const { write, clearCopy } = onboardingCheckInStep(input, existing ?? null)
-  if (write) await store.saveAnswers(day, write, guard)
+  // Asked again in the write: another phone's check-in can arrive after the read above.
+  if (write) await store.saveAnswers(day, write, { ...guard, onlyIfNoRecord: true })
   return clearCopy
 }
