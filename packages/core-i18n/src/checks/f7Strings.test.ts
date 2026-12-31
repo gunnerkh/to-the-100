@@ -101,6 +101,16 @@ const signedReadingStrings = {
   'healthNumbers.deletedToast': 'Reading deleted.',
 }
 
+// Blood pressure from the health app (2b; health-numbers 11.1, Dr. Fatima, 27 Dec 2026).
+const signedImportedStrings = {
+  'healthNumbers.list.helperHealthApp': "For each number, only the latest reading you've answered for can count in your score. It counts if it's from the last 12 months and you answered that it's in the target range your doctor gave you. Readings you've answered for are kept here. If you haven't answered for a reading from another health app, a newer one replaces it.",
+  'healthNumbers.list.fromHealthApp': 'From another health app',
+  'healthNumbers.list.notAnswered': "Not answered yet, so it doesn't count in your score.",
+  'healthNumbers.list.numbersElsewhere': "The numbers aren't on this phone. They're kept only on the phone that read them.",
+  'healthNumbers.imported.notChecked': "The app doesn't check these numbers or warn you about them.",
+  'healthNumbers.delete.bodyHealthApp': "This deletes the reading in this app, on all your phones. It isn't deleted from the health app it came from. It normally won't come back to this app. If it does, you can delete it again. Your score may change.",
+}
+
 const signedCalendarStrings = {
   'healthNumbers.when.otherDay': 'Another day',
   'healthNumbers.when.year': 'Year',
@@ -166,6 +176,17 @@ describe('signed English for the number pad entry (W-02, part 1 keys)', () => {
 describe('signed English for all readings, change and delete (2c)', () => {
   it.each(Object.entries(signedReadingStrings))('%s', (key, english) => {
     expect(messages.en.get(key)).toBe(english)
+  })
+})
+
+describe('signed English for blood pressure from the health app (2b)', () => {
+  it.each(Object.entries(signedImportedStrings))('%s', (key, english) => {
+    expect(messages.en.get(key)).toBe(english)
+  })
+
+  // Step E can't switch it on with a language that doesn't say how these readings are kept.
+  it.each(supportedLanguages)('%s: every text is there', (language) => {
+    expect(Object.keys(signedImportedStrings).filter((key) => !messages[language].get(key))).toEqual([])
   })
 })
 

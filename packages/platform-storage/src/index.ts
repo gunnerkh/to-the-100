@@ -106,6 +106,7 @@ export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, 
 export {
   createHealthNumbersRepository,
   healthNumbersSyncTable,
+  isLaterBloodPressure,
   sameImportedReadingMs,
   toHealthNumberRowSyncRecord,
 } from './healthNumbersRepository'

@@ -12,7 +12,9 @@ export type ReadingText = {
   spoken: string
 }
 
-export const useReadingText = (): ((reading: HealthNumberRecord) => ReadingText) => {
+type Measured = Pick<HealthNumberRecord, 'numberType' | 'unit' | 'value' | 'valueSecondary'>
+
+export const useReadingText = (): ((reading: Measured) => ReadingText) => {
   const { t, i18n } = useTranslation()
   return ({ numberType, unit, value, valueSecondary }) => {
     const format = (first: number, second: number | null = null) => formatReadingValue({ value: first, valueSecondary: second, unit }, i18n.language)
