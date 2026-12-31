@@ -765,7 +765,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 1 | Open Food | A level word ("Getting started", "Good" or "Great", `term.level.*`) or "Building · N of M days" (`levelBuilding`); never points on Home | |
 | 2 | Scroll to "What counts" (`whatCounts`) | "Good food groups" and "Limit foods" with their help lines | |
 | 3 | Scroll to "Your data" (`yourData`) | "Food, last 7 days" with one row per day; days with no answer read "nothing recorded" with TalkBack (`nothingA11y`) | |
-| 4 | Scroll to "Points" (`pointsTitle`) | "N of M points" and "Counted from the parts you've added. Parts not added don't lower this area." (`pointsCounted`) | |
+| 4 | Scroll to "Points" (`pointsTitle`) | "N of M points" and "Counted from the parts measured now. Parts not measured don't lower this area." (`pointsCounted`) | |
 | 5 | Open "Why this matters" (`whyMatters`) | "Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions." (`pillar.food.why`) | |
 
 #### MT-AREA-03 · Hide my weight numbers · **P1**
