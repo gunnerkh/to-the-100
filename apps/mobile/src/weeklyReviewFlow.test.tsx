@@ -799,7 +799,8 @@ describe('score and storage', () => {
     ) => {
       const harness = await renderReview({
         ...known,
-        onboarding: { ...knownOnboarding, alcohol },
+        // Answers to our three alcohol questions that leave "An alcohol-free day" open.
+        onboarding: { ...knownOnboarding, alcohol, drinking: { days: '2', usual: '2', most: '3' } },
         records: drinksAnswers.map((drinks, index) => checkInRecord(addDays('2026-11-29', index - drinksAnswers.length + 1), { drinks })),
         seed: async (db) => {
           await known.seed?.(db)

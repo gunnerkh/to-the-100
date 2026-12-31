@@ -872,6 +872,10 @@ describe('waiting for a signature (RF-193)', () => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-193'))?.waitingFor).toEqual(['physician'])
   })
 
+  it('our three alcohol questions wait for three signatures and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('2f'))?.waitingFor).toEqual(['physician', 'mental-health advisor', 'counsel', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
   it.each([
     ['local', false],
     ['development', false],

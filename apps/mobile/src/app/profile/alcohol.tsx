@@ -7,7 +7,15 @@ import { AddEntryScreen } from '../../components'
 const AlcoholRoute = () => {
   const router = useRouter()
   const close = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/profile')), [router])
-  return <AddEntryScreen question="alcohol" place="profile" onClose={close} onHome={close} />
+  return (
+    <AddEntryScreen
+      question="alcohol"
+      place="profile"
+      onClose={close}
+      onHome={close}
+      onOpenAlcoholQuestion={(question) => router.push({ pathname: '/profile/alcohol/[question]', params: { question } })}
+    />
+  )
 }
 
 // Expo Router requires a default export for route files.

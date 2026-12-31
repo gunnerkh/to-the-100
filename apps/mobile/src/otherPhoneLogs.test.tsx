@@ -8,7 +8,7 @@ import { openOnboardingRepository } from './healthConsent'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { createAccountServer, createSwitchableAuth } from './healthEraseTakeOverTestHarness'
 import { useCheckIn, useFocusOffer, useMealLogs } from './hooks'
-import { emptyAnswers, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
+import { emptyAnswers, emptyDrinking, emptyProfile, emptyTobacco, serializeAnswers, type DrinkingAnswers } from './onboardingAnswers'
 
 // RF-157 (Dr. Fatima, 23 Dec 2026): the grams of logged alcohol never leave the phone, so a day on which another phone
 // logged food or drink is not known here, and "An alcohol-free day" is not offered. Two phones of one account, each with
@@ -29,6 +29,9 @@ type Log = typeof lunch | typeof beer
 // Drinks on five days and "None" on the last two: the idea is offered, unless one of those two had a drink too.
 const fiveDrinkDays: readonly (number | null)[] = [3, 3, 3, 3, 3, 0, 0]
 
+// Our three alcohol questions, answered so that they don't block the idea (alcohol-questions-2026-12-27.md 3).
+const lightDrinking: DrinkingAnswers = { days: '2', usual: '2', most: '3' }
+
 const seen: { offer?: ReturnType<typeof useFocusOffer>; isReady?: boolean } = {}
 const Probe = () => {
   seen.offer = useFocusOffer()
@@ -41,7 +44,7 @@ const Probe = () => {
 const createAccount = () => {
   const server = createAccountServer()
   /** A phone with setup done, before its first sync. */
-  const addPhone = async () => {
+  const addPhone = async (drinking = lightDrinking) => {
     const phone = await openPhone({ backend: { auth: createSwitchableAuth('user-1'), rpc: server.rpc } })
     await storeHealthDecision(phone.db, { recordedAt: new Date(2026, 11, 12, 6, 0).toISOString() })
     await openOnboardingRepository(phone.db).saveState({
@@ -49,6 +52,7 @@ const createAccount = () => {
       answers: serializeAnswers({
         ...emptyAnswers,
         alcohol: 'yes',
+        drinking,
         profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175 },
         tobacco: { ...emptyTobacco, status: 'never' },
         rhythm: { ...emptyAnswers.rhythm, reviewDay: 'sat' },
@@ -267,6 +271,16 @@ describe('the days are known', () => {
     expect(await phone.sync.foodDays.loadDay(yesterday)).toMatchObject({ loggedOnOtherPhone: false, logCount: 2 })
     await startOn(phone)
     expectOffer(true)
+  })
+
+  it('"Yes" from before our three alcohol questions: not offered until they are answered (Dr. Fatima)', async () => {
+    const { addPhone } = createAccount()
+    const phone = await addPhone(emptyDrinking)
+    await answerDrinks(phone, fiveDrinkDays)
+    await phone.sync.syncNow()
+    await startOn(phone)
+    expect(seen.offer?.drinksAlcohol).toBe(true)
+    expectOffer(false)
   })
 
   it('no meal on the other phone: the idea is offered on both', async () => {

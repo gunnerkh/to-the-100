@@ -1,10 +1,14 @@
+import { alcoholSteps, type AlcoholStepId } from './drinking'
 import {
   defaultRhythm,
   emptyBaseline,
   emptyCheckIn,
+  emptyDrinking,
   emptyProfile,
   emptyTobacco,
   type AlcoholAnswer,
+  type DrinkingAnswer,
+  type DrinkingQuestion,
   type HealthConsentState,
   type OnboardingAnswers,
   type TobaccoAnswers,
@@ -21,6 +25,10 @@ export const onboardingSteps = [
   'profile',
   'tobacco',
   'alcohol',
+  // Our three questions, only after "Yes" (alcohol-questions.md 2).
+  'alcoholDays',
+  'alcoholUsual',
+  'alcoholMost',
   'baseline',
   'checkIn',
   'firstScore',
@@ -32,16 +40,20 @@ export type OnboardingStep = (typeof onboardingSteps)[number]
 
 // Screens 5-7 ask about tobacco, alcohol and daily habits, which are health data. Without the health-data
 // consent they are not asked during onboarding; they come back later, after consent (Kataoka, 29 Nov).
-const healthQuestionSteps: readonly OnboardingStep[] = ['tobacco', 'alcohol', 'baseline']
+const healthQuestionSteps: readonly OnboardingStep[] = ['tobacco', 'alcohol', 'alcoholDays', 'alcoholUsual', 'alcoholMost', 'baseline']
 
 // Without the consent screen 8 skips its Part 1 too (T8, Dr. Fatima on #253): the mood question is health data, and
 // under T9 it would be day 1's check-in. A late "yes" on screen 3 brings it back after screens 5-7.
 const stepsLeftOutWithoutConsent: readonly OnboardingStep[] = [...healthQuestionSteps, 'checkIn']
 
+const isAlcoholStep = (step: OnboardingStep): step is AlcoholStepId => alcoholSteps.some(({ id }) => id === step)
+
 // The steps this user goes through. Before the first answer every step is still ahead. A "yes" that no longer counts asks
-// nothing about health either.
-export const activeSteps = (healthConsent: HealthConsentState | null): readonly OnboardingStep[] =>
-  healthConsent === null || healthConsent === 'granted' ? onboardingSteps : onboardingSteps.filter((step) => !stepsLeftOutWithoutConsent.includes(step))
+// nothing about health either. The three alcohol questions are asked only after "Yes".
+export const activeSteps = (healthConsent: HealthConsentState | null, alcohol: AlcoholAnswer | null): readonly OnboardingStep[] =>
+  onboardingSteps.filter(
+    (step) => (healthConsent === null || healthConsent === 'granted' || !stepsLeftOutWithoutConsent.includes(step)) && (alcohol === 'yes' || !isAlcoholStep(step)),
+  )
 
 // The progress bar counts each pair as one step: check-in with its score reveal, rhythm with save.
 const progressGroup: Record<OnboardingStep, string> = {
@@ -51,6 +63,9 @@ const progressGroup: Record<OnboardingStep, string> = {
   profile: 'profile',
   tobacco: 'tobacco',
   alcohol: 'alcohol',
+  alcoholDays: 'alcohol',
+  alcoholUsual: 'alcohol',
+  alcoholMost: 'alcohol',
   baseline: 'baseline',
   checkIn: 'checkIn',
   firstScore: 'checkIn',
@@ -62,7 +77,8 @@ export type Progress = { step: number; total: number }
 
 // 9 steps in the full flow, 6 once the health-data consent is declined.
 export const progressFor = (step: OnboardingStep, healthConsent: HealthConsentState | null): Progress => {
-  const groups = [...new Set(activeSteps(healthConsent).map((active) => progressGroup[active]))]
+  // The three alcohol questions share screen 6's place, so the alcohol answer changes nothing here.
+  const groups = [...new Set(activeSteps(healthConsent, null).map((active) => progressGroup[active]))]
   return { step: groups.indexOf(progressGroup[step]) + 1, total: groups.length }
 }
 
@@ -77,6 +93,9 @@ export const stepPaths = {
   profile: '/onboarding/profile',
   tobacco: '/onboarding/tobacco',
   alcohol: '/onboarding/alcohol',
+  alcoholDays: '/onboarding/alcohol-days',
+  alcoholUsual: '/onboarding/alcohol-usual',
+  alcoholMost: '/onboarding/alcohol-most',
   baseline: '/onboarding/baseline',
   checkIn: '/onboarding/check-in',
   firstScore: '/onboarding/score',
@@ -97,14 +116,14 @@ export const signInPath = '/onboarding/sign-in'
 export const isOnboardingStep = (value: string): value is OnboardingStep =>
   (onboardingSteps as readonly string[]).includes(value)
 
-export const nextStep = (step: OnboardingStep, healthConsent: HealthConsentState | null): OnboardingStep | null => {
+export const nextStep = (step: OnboardingStep, healthConsent: HealthConsentState | null, alcohol: AlcoholAnswer | null): OnboardingStep | null => {
   const steps = onboardingSteps.slice(onboardingSteps.indexOf(step) + 1)
-  return steps.find((candidate) => activeSteps(healthConsent).includes(candidate)) ?? null
+  return steps.find((candidate) => activeSteps(healthConsent, alcohol).includes(candidate)) ?? null
 }
 
-export const previousStep = (step: OnboardingStep, healthConsent: HealthConsentState | null): OnboardingStep | null => {
+export const previousStep = (step: OnboardingStep, healthConsent: HealthConsentState | null, alcohol: AlcoholAnswer | null): OnboardingStep | null => {
   const steps = onboardingSteps.slice(0, onboardingSteps.indexOf(step)).reverse()
-  return steps.find((candidate) => activeSteps(healthConsent).includes(candidate)) ?? null
+  return steps.find((candidate) => activeSteps(healthConsent, alcohol).includes(candidate)) ?? null
 }
 
 const isAfterConsent = (step: OnboardingStep): boolean => onboardingSteps.indexOf(step) > onboardingSteps.indexOf('consent')
@@ -114,14 +133,14 @@ const isAfterConsent = (step: OnboardingStep): boolean => onboardingSteps.indexO
  * no answer that counts, screen 3 again: "Update the app" lets the person go on without answering, and the updated app
  * must ask before any health question (RF-130, family.md 12.3).
  */
-export const resumeStep = (step: OnboardingStep, healthConsent: HealthConsentState | null): OnboardingStep => {
+export const resumeStep = (step: OnboardingStep, healthConsent: HealthConsentState | null, alcohol: AlcoholAnswer | null): OnboardingStep => {
   if (isAfterConsent(step) && (healthConsent === null || healthConsent === 'askAgain')) return 'consent'
-  return activeSteps(healthConsent).includes(step) ? step : (nextStep(step, healthConsent) ?? step)
+  return activeSteps(healthConsent, alcohol).includes(step) ? step : (nextStep(step, healthConsent, alcohol) ?? step)
 }
 
 // Screens with a visible Skip. Welcome needs none (Continue works with nothing chosen), consent offers
 // "Not now" instead, and the score reveal and sign-in are not questions.
-const skippableSteps: readonly OnboardingStep[] = ['mainFocus', 'profile', 'tobacco', 'alcohol', 'baseline', 'checkIn', 'rhythm']
+const skippableSteps: readonly OnboardingStep[] = ['mainFocus', 'profile', 'tobacco', 'alcohol', 'alcoholDays', 'alcoholUsual', 'alcoholMost', 'baseline', 'checkIn', 'rhythm']
 
 export const canSkip = (step: OnboardingStep): boolean => skippableSteps.includes(step)
 
@@ -136,6 +155,10 @@ export const skipStep = (answers: OnboardingAnswers, step: OnboardingStep): Onbo
       return { ...answers, tobacco: emptyTobacco }
     case 'alcohol':
       return setAlcohol(answers, null)
+    case 'alcoholDays':
+    case 'alcoholUsual':
+    case 'alcoholMost':
+      return alcoholSteps.filter(({ id }) => id === step).reduce((current, { question }) => setDrinking(current, question, null), answers)
     case 'baseline':
       return { ...answers, baseline: emptyBaseline }
     case 'checkIn':
@@ -185,11 +208,18 @@ export const setTobaccoStatus = (tobacco: TobaccoAnswers, status: TobaccoStatus)
 // Only drinkers see the drinks question in the first check-in. Non-drinkers are never asked why (compliance 6.4).
 export const asksDrinksToday = (answers: OnboardingAnswers): boolean => answers.alcohol === 'yes'
 
+// "No or rarely" and no answer also take the three answers away (compliance/alcohol-questions-2026-12-27.md 5). Another
+// phone can send "No or rarely" while they are still saved here, so a new "Yes" starts without them too.
 export const setAlcohol = (answers: OnboardingAnswers, alcohol: AlcoholAnswer | null): OnboardingAnswers => ({
   ...answers,
   alcohol,
+  drinking: alcohol === 'yes' && answers.alcohol === 'yes' ? answers.drinking : emptyDrinking,
   checkIn: alcohol === 'yes' ? answers.checkIn : { ...answers.checkIn, drinksToday: null },
 })
+
+// One of the three alcohol questions; null clears it. Without "Yes" there is nothing to keep.
+export const setDrinking = (answers: OnboardingAnswers, question: DrinkingQuestion, answer: DrinkingAnswer | null): OnboardingAnswers =>
+  answers.alcohol === 'yes' ? { ...answers, drinking: { ...answers.drinking, [question]: answer } } : answers
 
 // Without the health-data consent nothing from screens 5-7 is kept (compliance 3.3, Kataoka 29 Nov), and no
 // check-in answer either (T8: Part 1 of screen 8 is not asked).

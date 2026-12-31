@@ -1,3 +1,4 @@
+export { AlcoholQuestionStep } from './AlcoholQuestionStep'
 export { alcoholOptions, AlcoholStep } from './AlcoholStep'
 export { BaselineStep } from './BaselineStep'
 export { CheckInStep } from './CheckInStep'

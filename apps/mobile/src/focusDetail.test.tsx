@@ -37,6 +37,8 @@ const seedWith =
 const known = {
   tobacco: { ...emptyTobacco, status: 'never' as const, smokeAtHome: true },
   alcohol: 'yes' as const,
+  // Answers that leave "An alcohol-free day" open.
+  drinking: { days: '2' as const, usual: '2' as const, most: '3' as const },
   profile: { birthYear: 1960, sex: 'female' as const, heightCm: 165, weightKg: 70, wheelchair: false, hideWeight: false },
   baseline: { ...emptyBaseline, closePeople: '3-5' as const },
 }

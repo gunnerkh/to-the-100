@@ -9,9 +9,8 @@ export const alcoholOptions: readonly { value: AlcoholAnswer; labelKey: 'onboard
   { value: 'yes', labelKey: 'common.yes' },
 ]
 
-// Screen 6: alcohol. "No or rarely" has no follow-up and no "why" (compliance 6.4).
-// TODO(Dr. Fatima, Kataoka): the 3 AUDIT-C questions for "Yes" wait for the WHO licence and the validated
-// translations (compliance 7); they are not shown until then.
+// Screen 6: alcohol. "Yes" goes on to our three questions (AlcoholQuestionStep); "No or rarely" has no follow-up and no
+// "why" (compliance 6.4).
 export const AlcoholStep = () => {
   const { t } = useTranslation()
   const { answers, update } = useOnboarding()

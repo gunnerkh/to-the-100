@@ -10,7 +10,7 @@ import { useOnboarding, useOnboardingNavigation, useReadOnShow, useThemeColors }
 import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { FieldScrollView } from '../FieldScrollView'
 import { BackButton } from '../TopBar'
-import { AnswerHeightContext } from './AnswerButton'
+import { AnswerHeightContext, setupAnswerHeight } from './AnswerButton'
 import { AppText } from './AppText'
 import { TextLink } from './Buttons'
 import { StatusMessage } from './Disclosure'
@@ -46,6 +46,10 @@ const SetupProgress = ({ progress, showsText }: SetupProgressProps) => {
 
 export type OnboardingFrameProps = {
   title?: string
+  // The title with its line breaks (japaneseBreaks.ts), for drawing only.
+  drawnTitle?: string
+  // For a title whose longest word wouldn't fit at 200%.
+  titleMaxScale?: number
   // In Skip's place, on a screen without one: the language button on screen 1.
   headerEnd?: ReactNode
   // A picture above the title.
@@ -76,7 +80,6 @@ export type OnboardingScreenProps = Omit<OnboardingFrameProps, 'progress' | 'onB
 // From this text size the footer scrolls with the content instead of being pinned, so large buttons
 // never cover the question (design README 7, "Large text").
 const largeTextFontScale = 1.5
-const setupAnswerHeight = 52
 export const doesFooterScroll = (fontScale: number): boolean => fontScale >= largeTextFontScale
 
 // A numbered onboarding screen. The step follows the focused screen, so the system back gesture and
@@ -110,7 +113,7 @@ export const OnboardingScreen = ({ step, onSkip, ...frame }: OnboardingScreenPro
 // button. Everything scrolls at 200% text, so nothing is clipped. With the keyboard open the screen ends above it, footer
 // included, so the last field and button can be scrolled into view (RF-141). `padding` on Android too: our window reaches
 // under the keyboard there, and where Android does make it smaller, the padding comes out as 0.
-export const OnboardingFrame = ({ title, headerEnd, drawing, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, saveErrorReading = 'now', testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
+export const OnboardingFrame = ({ title, drawnTitle = title, titleMaxScale, headerEnd, drawing, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, saveErrorReading = 'now', testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -148,7 +151,11 @@ export const OnboardingFrame = ({ title, headerEnd, drawing, children, footer, s
       <FieldScrollView scrollRef={scrollRef} onLayout={onScrollLayout} testID={`${testID}.scroll`}>
         <View ref={contentRef} collapsable={false} style={[styles.content, onBack && !progress && styles.contentUnderBack]}>
           {drawing}
-          {title ? <AppText variant="title">{title}</AppText> : null}
+          {title ? (
+            <AppText variant="title" maxScale={titleMaxScale} accessibilityLabel={drawnTitle === title ? undefined : title}>
+              {drawnTitle}
+            </AppText>
+          ) : null}
           {children}
         </View>
         {isFooterPinned ? null : footerView}

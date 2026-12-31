@@ -6,8 +6,8 @@ import { resumeStep, stepPaths } from '../../onboardingFlow'
 // /onboarding resumes on the saved step. Someone who is surely signed in never gets "Save your score": they resume on the
 // step before it, where setup finishes (Dr. Fatima, RF-210 ruling 5).
 const OnboardingIndex = () => {
-  const { currentStep, healthConsent, services } = useOnboarding()
-  const step = resumeStep(currentStep, healthConsent)
+  const { answers, currentStep, healthConsent, services } = useOnboarding()
+  const step = resumeStep(currentStep, healthConsent, answers.alcohol)
   const asksSignedIn = step === 'save'
   const [isSignedIn, setIsSignedIn] = useState<boolean | null>(null)
 

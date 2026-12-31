@@ -1,0 +1,146 @@
+# The direct links to our three alcohol questions in Profile (docs/design/alcohol-questions.md 3).
+# Setup: a fresh install with the health agreement given and the alcohol question skipped.
+# Expected:
+#   - A link to a question that doesn't exist, and the link to a question before "Yes", leave "Do you drink alcohol?" on the
+#     screen, without the three rows.
+#   - After "Yes" the link opens the question, over Home. A tap on an answer saves and closes to Home; Back changes nothing.
+# Not here: the app started by the link (a development build opens its launcher first), and the links with health information off
+# or for another account (apps/mobile/src/alcoholQuestionsProfile.test.tsx and the app's link tests).
+# English text is checked against core-i18n in profileFlows.test.ts.
+appId: com.tothe100.app
+name: Profile - links to the alcohol questions
+tags:
+  - profile
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "skip"
+      SMOKER: "false"
+
+# 1. No such question, then a question before "Yes".
+- waitForAnimationToEnd
+- openLink: tothe100://profile/alcohol/nonsense
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.title
+    timeout: 10000
+- assertNotVisible:
+    id: me.alcohol.days
+- waitForAnimationToEnd
+- openLink: tothe100://profile/alcohol/days
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.title
+    timeout: 5000
+- assertNotVisible:
+    id: me.alcohol.days.screen
+- assertNotVisible:
+    id: me.alcohol.days
+- takeScreenshot: profile-alcohol-links-01-before-yes-${LANGUAGE}
+
+# 2. "Yes", and back to Home, which was under the first link.
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.answer.yes
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.days
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# 3. The link to question 3, from Home.
+- waitForAnimationToEnd
+- openLink: tothe100://profile/alcohol/most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most.screen
+    timeout: 10000
+- assertVisible:
+    text: 'In the last 4 weeks, what was the most you had in one day\?'
+- assertNotVisible:
+    id: me.alcohol.most.clear
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most.answer.4to5
+- tapOn:
+    id: me.alcohol.most.answer.4to5
+- extendedWaitUntil:
+    notVisible:
+      id: me.alcohol.most.screen
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# 4. Again: the answer is ticked, and Back leaves it.
+- waitForAnimationToEnd
+- openLink: tothe100://profile/alcohol/most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most.screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most.answer.4to5
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most.answer.4to5
+      selected: true
+    timeout: 5000
+- takeScreenshot: profile-alcohol-links-02-saved-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most.back
+    direction: UP
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.most.back
+- extendedWaitUntil:
+    notVisible:
+      id: me.alcohol.most.screen
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# 5. The link to the page with the rows. The picture has the safety note: a heavy day was answered.
+- waitForAnimationToEnd
+- openLink: tothe100://profile/alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.title
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: profile-alcohol-links-03-note-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.days
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.days
+      text: 'In a usual week, on how many days do you drink alcohol\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most
+      text: 'In the last 4 weeks, what was the most you had in one day\?, 4 or 5 drinks'
+    timeout: 5000

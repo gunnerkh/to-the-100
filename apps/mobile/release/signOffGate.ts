@@ -10,12 +10,16 @@ export type PendingSignOff = {
 
 /**
  * Everything still waiting for a signature. Only a PR that links the signed record takes an entry, or a name in it, away.
- * Feature plan step 2: 2g (RF-193); 2f adds its entry here.
+ * Feature plan step 2: 2g (RF-193) and 2f.
  */
 export const pendingSignOffs: readonly PendingSignOff[] = [
   {
     what: 'RF-193: a reading of blood pressure, blood sugar or cholesterol answered "No" or "Not sure" is left out of the score',
     waitingFor: ['physician'],
+  },
+  {
+    what: '2f: our three alcohol questions and what their answers do (docs/compliance/alcohol-questions-2026-12-27.md 6)',
+    waitingFor: ['physician', 'mental-health advisor', 'counsel', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'],
   },
 ]
 

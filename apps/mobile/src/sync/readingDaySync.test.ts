@@ -32,6 +32,15 @@ const pressure: HealthNumberInput = { numberType: 'blood_pressure', value: 128, 
 
 type Row = Record<string, unknown> & { id: string }
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isRow = (value: unknown): value is Row => isObject(value) && typeof value.id === 'string'
+/** The records of a push. A push of another shape fails the test. */
+const pushedRows = (records: unknown): Row[] => {
+  const rows = Array.isArray(records) ? records.map((item: unknown) => (isObject(item) ? item.record : undefined)) : [undefined]
+  if (!rows.every(isRow)) throw new Error('sync_push: a record without an id')
+  return rows
+}
+
 const createServer = () => {
   const rows = new Map<string, Row>()
   let clock = local(1, 9)
@@ -48,7 +57,7 @@ const createServer = () => {
     if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
     const isReadings = args.p_table === 'health_numbers'
     if (fn === 'sync_push') {
-      const records = (args.p_records as { record: Row }[]).map(({ record }) => record)
+      const records = pushedRows(args.p_records)
       return { data: { accepted: isReadings ? records.map(store) : records }, error: null }
     }
     return { data: { records: isReadings ? [...rows.values()] : [], next_cursor: null, has_more: false }, error: null }
@@ -60,8 +69,9 @@ const createServer = () => {
     /** An app from before the column: it names every field but the day. */
     olderApp: (fields: Record<string, unknown>) => {
       const [stored] = rows.values()
-      const { date_set_on: _day, ...known } = stored!
-      store({ ...known, ...fields } as Row)
+      if (!stored) throw new Error('no reading on the server')
+      const { date_set_on: _day, ...known } = stored
+      store({ ...known, ...fields, id: stored.id })
     },
   }
 }
@@ -148,7 +158,7 @@ describe('a reading that got a new date at 01:00', () => {
 
 describe('the upgrade downloads the readings once more', () => {
   const isBefore = migrations.findIndex(({ name }) => name === 'health_numbers_date_set_on')
-  const [known, deletedElsewhere, waiting] = [1, 2, 3].map((n) => `e2380000-0000-4000-8000-00000000001${n}`) as [string, string, string]
+  const [known, deletedElsewhere, waiting] = ['e2380000-0000-4000-8000-000000000011', 'e2380000-0000-4000-8000-000000000012', 'e2380000-0000-4000-8000-000000000013'] as const
   const record = (id: string) => ({
     id, number_type: 'blood_pressure', value: 128, value_secondary: 82, unit: 'mmHg', measured_on: '2026-12-01', in_target_range: 'yes',
     source: 'manual', saved_at: local(1, 9).toISOString(), updated_at: local(1, 9).toISOString(), deleted: false, device_id: null,
@@ -167,7 +177,7 @@ describe('the upgrade downloads the readings once more', () => {
     const rpc: RpcCaller = async (fn, args) => {
       if (fn === 'health_consent_floors') return { data: [], error: null }
       if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
-      if (fn === 'sync_push') return { data: { accepted: [], rejected: (args.p_records as { record: Row }[]).map(({ record: { id } }) => ({ id, reason: 'invalid' })) }, error: null }
+      if (fn === 'sync_push') return { data: { accepted: [], rejected: pushedRows(args.p_records).map(({ id }) => ({ id, reason: 'invalid' })) }, error: null }
       return { data: { records: args.p_table === 'health_numbers' ? [{ ...record(known), date_set_on: '2026-12-01' }] : [], next_cursor: null, has_more: false }, error: null }
     }
     const { sync } = await openPhone(rpc, Promise.resolve(db))

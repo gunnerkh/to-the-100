@@ -99,7 +99,7 @@ appId: com.tothe100.app
 - tapOn:
     id: onboarding.tobacco.continue
 
-# Screen 6: alcohol. AUDIT-C is not built yet, so "Yes" goes straight on.
+# Screen 6: alcohol. After "Yes" come our three questions, left without an answer here.
 - extendedWaitUntil:
     visible:
       id: onboarding.alcohol
@@ -122,6 +122,28 @@ appId: com.tothe100.app
     commands:
       - tapOn:
           id: onboarding.alcohol.continue
+- runFlow:
+    when:
+      true: ${DRINKER == 'true'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: onboarding.alcohol.days
+          timeout: 5000
+      - tapOn:
+          id: onboarding.alcohol.days.continue
+      - extendedWaitUntil:
+          visible:
+            id: onboarding.alcohol.usual
+          timeout: 5000
+      - tapOn:
+          id: onboarding.alcohol.usual.continue
+      - extendedWaitUntil:
+          visible:
+            id: onboarding.alcohol.most
+          timeout: 5000
+      - tapOn:
+          id: onboarding.alcohol.most.continue
 - runFlow:
     when:
       true: ${DRINKER == 'skip'}

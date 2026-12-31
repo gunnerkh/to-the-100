@@ -1,5 +1,7 @@
 export { AnswerButton } from './AnswerButton'
 export type { AnswerButtonProps } from './AnswerButton'
+export { AnswerGrid } from './AnswerGrid'
+export type { AnswerGridOption, AnswerGridProps } from './AnswerGrid'
 export { AppText } from './AppText'
 export type { AppTextProps, AppTextVariant, QuestionVariant } from './AppText'
 export { busyState, PrimaryButton, SecondaryButton, TextLink, TextLinkRoom } from './Buttons'
