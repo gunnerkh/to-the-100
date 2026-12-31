@@ -269,6 +269,18 @@ describe('a save the health agreement refuses', () => {
     expect(line()).toBeNull()
   })
 
+  it('another phone had changed the date: that one is ticked, not the one from before the save', async () => {
+    const { quitPlanStore } = await renderSetup({ tobacco: planRow('2026-12-01') }, 'change')
+    if (quitPlanStore?.row) quitPlanStore.row = { ...quitPlanStore.row, quitDate: today }
+    refuse(quitPlanStore)
+    await fireEvent.press(screen.getByTestId('quit.setup.option.anotherDay'))
+    await fireEvent.press(screen.getByTestId('quit.setup.date.d5'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    await screen.findByTestId('notSaved.line')
+    expect(screen.getByTestId('quit.setup.current')).toHaveTextContent(/Monday 30 November/)
+    expect([isSelected('quit.setup.option.today'), isSelected('quit.setup.option.tomorrow')]).toEqual([true, false])
+  })
+
   it('a first quit date: nothing is ticked any more', async () => {
     const { quitPlanStore } = await renderSetup({ tobacco: smokerRow })
     refuse(quitPlanStore)

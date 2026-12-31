@@ -91,6 +91,17 @@ it('the newer of this one and "Reading saved." shows, never both', async () => {
   expect([screen.queryByTestId('home.toast.healthNumbers') !== null, screen.queryByTestId('notSaved.toast')]).toEqual([true, null])
 })
 
+it.each(['while it shows', 'between the two'])('another account: the screens are mounted anew, and nothing of the old one shows (%s)', async (when) => {
+  await renderHost()
+  if (when === 'while it shows') await show('healthOff')
+  await screen.unmount()
+  if (when === 'between the two') await show('healthOff')
+  await renderHost()
+  expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+  await wait(notSavedToastDurationMs)
+  expect(read).not.toHaveBeenCalled()
+})
+
 it('stands above a button at the bottom, as "Reading saved." does', async () => {
   await renderHost()
   await act(async () => healthNumbersToast.setBottom(120))

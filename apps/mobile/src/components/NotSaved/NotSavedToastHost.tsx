@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { notSavedToastDurationMs, notSavedToastReadDelayMs } from '../../consts'
 import { useOptionalQuitPlan } from '../../hooks'
@@ -14,6 +14,11 @@ export const NotSavedToastHost = () => {
   const count = useSyncExternalStore(notSavedToast.subscribe, notSavedToast.count)
   // Where a page with a button at the bottom puts "Reading saved." too.
   const bottom = useSyncExternalStore(healthNumbersToast.subscribe, healthNumbersToast.bottom)
+  // The host is mounted anew for another account (the root layout's key): nothing of the one before shows there.
+  useLayoutEffect(() => {
+    notSavedToast.dismiss()
+    return notSavedToast.dismiss
+  }, [])
   // One toast at a time: they stand in the same place. The other hosts take this one away for theirs.
   const dismissQuitToast = useOptionalQuitPlan()?.dismissToast
   useEffect(() => {

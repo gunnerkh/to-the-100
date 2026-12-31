@@ -477,6 +477,26 @@ describe('a save the health agreement refuses', () => {
     expect(notSavedToast.count()).toBe(count + 1)
     expect(await app.stored()).toEqual(smoker)
   })
+
+  it('the quit plan opened on top while it is saved: the toast waits until this page has closed', async () => {
+    const app = await start(plan)
+    await open()
+    await pressAll('type.cigarettes')
+    await sayNo(app)
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    const edit = app.tobacco.edit
+    jest.spyOn(app.tobacco, 'edit').mockImplementation(async (...values) => (await held, edit(...values)))
+    await pressAll('save', 'openPlan')
+    await act(async () => write())
+    await settle()
+    expect(app.path()).toBe('/quit-plan')
+    expect(toast()).toBeNull()
+    await act(async () => router.back())
+    await settle()
+    expect(app.path()).toBe('/profile')
+    expect(toast()).toHaveTextContent(/That wasn't saved, because health information is off\.$/)
+  })
 })
 
 describe('storage', () => {

@@ -26,10 +26,22 @@ const start = async (row: TobaccoInput | null, { sayNoFirst = false, page = null
   if (row) await app.tobacco.save(row, { updatedAt: now.toISOString(), newId: () => 'tobacco-1' })
   const sayNo = () => storeHealthDecision(app.db, { granted: false, recordedAt: '2026-12-09T10:00:00.000Z' })
   if (sayNoFirst) await sayNo()
-  const seen = {} as { plan: QuitPlanContextValue; onboarding: ReturnType<typeof useOnboarding> }
+  const found: { plan: QuitPlanContextValue | null; onboarding: ReturnType<typeof useOnboarding> | null } = { plan: null, onboarding: null }
+  const given = <Value,>(value: Value | null): Value => {
+    if (value === null) throw new Error('Not rendered yet')
+    return value
+  }
+  const seen = {
+    get plan() {
+      return given(found.plan)
+    },
+    get onboarding() {
+      return given(found.onboarding)
+    },
+  }
   const Probe = () => {
-    seen.plan = useQuitPlan()
-    seen.onboarding = useOnboarding()
+    found.plan = useQuitPlan()
+    found.onboarding = useOnboarding()
     return null
   }
   await render(

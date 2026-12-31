@@ -1,8 +1,6 @@
-import type { HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useState } from 'react'
-import { useCheckIn, useFocusOffer, useLeaveInFront, useOnboarding, useQuitPlan, useWeeklyReview } from '../../hooks'
+import { useCheckIn, useFocusOffer, useLeaveInFront, useLeaveRefused, useOnboarding, useQuitPlan, useWeeklyReview } from '../../hooks'
 import type { DrinkingQuestion } from '../../onboardingAnswers'
-import { notSavedToast } from '../../notSavedToast'
 import { canCalculateScore } from '../../onboardingFlow'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
 import { AlcoholEntry, type AlcoholEntryPlace } from './AlcoholEntry'
@@ -46,7 +44,8 @@ export const AddEntryScreen = (props: AddEntryScreenProps) => {
 
 const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }: AddEntryScreenProps) => {
   const hasConsent = canCalculateScore(useOnboarding().healthConsent)
-  const { leave, openOnTop, isInFront } = useLeaveInFront()
+  const { leave: leaveInFront, openOnTop, isInFront } = useLeaveInFront()
+  const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
   const close = useCallback(() => leave(onClose), [leave, onClose])
 
   useEffect(() => {
@@ -55,12 +54,6 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }
     const frame = requestAnimationFrame(() => leave(onHome))
     return () => cancelAnimationFrame(frame)
   }, [hasConsent, leave, onHome])
-
-  const closeAsRefused = (refusedAs: HealthSaveRefusal) => {
-    // Not inside `leave`: the page may have closed by itself already.
-    notSavedToast.show(refusedAs)
-    leave(onHome)
-  }
 
   // A second quick tap opens nothing: the question would be there twice.
   const openAlcoholQuestion = (opened: DrinkingQuestion): boolean => {
@@ -87,7 +80,7 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }
     case 'alcohol':
       return hasConsent ? <AlcoholEntry place={place} onOpenQuestion={openAlcoholQuestion} {...entryProps} /> : null
     case 'tobacco':
-      return hasConsent ? <TobaccoEntry onRefused={closeAsRefused} {...entryProps} /> : null
+      return hasConsent ? <TobaccoEntry onRefused={(refusedAs) => leaveRefused(refusedAs, onHome)} {...entryProps} /> : null
   }
 }
 

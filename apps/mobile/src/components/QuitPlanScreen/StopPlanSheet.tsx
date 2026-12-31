@@ -1,4 +1,4 @@
-import { healthSaveRefusalOf } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, type HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
@@ -33,6 +33,8 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
   const [saveError, setSaveError] = useState(false)
   // Only for "Yes, keep my quit date": it saves a new answer, so it needs the agreement. Stopping never does (RF-250).
   const [refused, setRefused] = useState<RefusedSave | null>(null)
+  // What the line says while it is there, for when the window goes by itself.
+  const lineShown = useRef<HealthSaveRefusal | null>(null)
   // A ref: two taps in the same moment both see the old state. After a save it stays set until the next opening.
   const isSaving = useRef(false)
   // The sheet stays mounted: each opening starts clean, and an answer that comes after it closed changes and says nothing.
@@ -46,13 +48,21 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
   useEffect(() => {
     opening.current += 1
     isSaving.current = false
+    // The plan was stopped elsewhere too, perhaps before the line was read.
+    if (!visible && lineShown.current) notSavedToast.show(lineShown.current)
+    lineShown.current = null
   }, [visible])
+  const keep = () => {
+    lineShown.current = null
+    onKeep()
+  }
   useReadOnShow(saveError ? t('quitPlan.setup.saveError') : null)
 
   const answer = async (choice: QuitPlanStopAnswer) => {
     if (isSaving.current) return
     const answeredIn = opening.current
     isSaving.current = true
+    lineShown.current = null
     setSaveError(false)
     setRefused(null)
     try {
@@ -65,17 +75,18 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
         return
       }
       isSaving.current = false
+      lineShown.current = refusedAs
       if (refusedAs) setRefused({ refusedAs, notice: newNotice() })
       else setSaveError(true)
     }
   }
 
   return (
-    <AppModal visible={visible} onRequestClose={onKeep} returnFocusRef={returnFocusRef}>
+    <AppModal visible={visible} onRequestClose={keep} returnFocusRef={returnFocusRef}>
       <View testID="quit.stop" style={[styles.sheet, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]}>
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.close}>
-            <TextLink label={t('common.close')} onPress={onKeep} testID="quit.stop.close" />
+            <TextLink label={t('common.close')} onPress={keep} testID="quit.stop.close" />
           </View>
           <AppText variant="question" accessibilityRole="header">
             {t('quitPlan.stop.title')}
@@ -110,7 +121,7 @@ export const StopPlanSheet = ({ visible, asksQuestion, product, quitDate, onAnsw
               <AppText>{t('quitPlan.setup.saveError')}</AppText>
             </View>
           ) : null}
-          <SecondaryButton label={t('quitPlan.stop.keep')} onPress={onKeep} testID="quit.stop.keep" />
+          <SecondaryButton label={t('quitPlan.stop.keep')} onPress={keep} testID="quit.stop.keep" />
         </ScrollView>
       </View>
     </AppModal>

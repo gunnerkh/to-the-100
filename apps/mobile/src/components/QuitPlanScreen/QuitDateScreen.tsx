@@ -62,7 +62,9 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   const [isChange] = useState(() => mode === 'change' && quitPlan.activeQuitDate !== null)
   const [options] = useState(() => quitDateOptionsFor(quitPlan.today))
   const savedChoice = () => initialChoice(options, isChange ? quitPlan.activeQuitDate : null)
-  const [selection, setSelection] = useState(savedChoice)
+  // Null after a refused save: the stored date, also when another phone's comes in only then.
+  const [chosen, setChosen] = useState<ReturnType<typeof initialChoice> | null>(savedChoice)
+  const selection = chosen ?? savedChoice()
   // When "Choose a day first." last showed: each tap with nothing chosen announces it and moves focus there again.
   const [chooseFirstAt, setChooseFirstAt] = useState<number | null>(null)
   const [saveError, setSaveError] = useState<Notice | null>(null)
@@ -89,7 +91,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   const pointsShowing = product === 'vape' || (smokeFree !== undefined && smokeFree.level !== 'quitPlan')
 
   const choose = (next: { choice: Choice; later: string | null }) => {
-    setSelection(next)
+    setChosen(next)
     setChooseFirstAt(null)
     setSaveError(null)
     setRefused(null)
@@ -116,7 +118,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
         notSavedToast.show(refusedAs)
         return
       }
-      if (refusedAs) setSelection(savedChoice())
+      if (refusedAs) setChosen(null)
       setRefused(refusedAs && { refusedAs, notice: newNotice() })
       setSaveError(refusedAs ? null : newNotice())
     }

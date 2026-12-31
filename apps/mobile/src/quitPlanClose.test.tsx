@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { StorageError } from '@tothe100/platform-storage'
 import { router, Stack, useNavigationContainerRef } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { Text } from 'react-native'
@@ -6,6 +7,7 @@ import AreaRoute from './app/area/[pillar]/index'
 import QuitDateRoute from './app/quit-plan/date'
 import QuitPlanRoute from './app/quit-plan/index'
 import { setUpCheckIn } from './checkInTestHarness'
+import { notSavedToast } from './notSavedToast'
 
 // RF-207: closing the quit plan with the real routes and navigator (quit-plan 2.2, 2.3).
 
@@ -54,7 +56,7 @@ const start = async (initialUrl = '/', { quitDate = '2026-11-30', now }: { quitD
     await act(async () => readAgain())
     await settle()
   }
-  return { stopElsewhere }
+  return { store, stopElsewhere }
 }
 
 const stopPlan = async () => {
@@ -117,6 +119,24 @@ describe('another phone removes the plan while its page is open', () => {
     await press('quit.screen.stop')
     await stopElsewhere()
     expect(stack()).toEqual(['index', 'smokeFree'])
+  })
+
+  it.each([
+    ['the toast says it on the next page', false, 'healthOff'],
+    ['not when the person closed the window first', true, null],
+  ])('with "That wasn\'t saved" in the stop window: %s (RF-250)', async (_name, closesFirst, said) => {
+    const { store, stopElsewhere } = await start('/', { quitDate: '2026-11-19' })
+    await open('/quit-plan')
+    await press('quit.screen.stop')
+    jest.spyOn(store, 'save').mockRejectedValue(new StorageError('healthConsentRequired', 'RF-250', { refusedAs: 'healthOff' }))
+    await press('quit.stop.answer.yes')
+    expect(screen.getByTestId('notSaved.line')).toBeOnTheScreen()
+    expect(notSavedToast.current()).toBeNull()
+    if (closesFirst) await press('quit.stop.keep')
+    await stopElsewhere()
+    expect(stack()).toEqual(['index', 'smokeFree'])
+    expect(notSavedToast.current()).toBe(said)
+    notSavedToast.dismiss()
   })
 
   it('with the date page on top: that one stays, and Back leads to Smoke-free', async () => {
