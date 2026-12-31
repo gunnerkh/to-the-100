@@ -123,6 +123,8 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
  * 13.4 "Sync order as built"), so a second phone knows the market and the user's decisions before anything else.
  * `score_snapshots` comes before `health_daily`: a replaced weight is emptied only once the scores that used it are saved.
  * `food_days` comes before `checkins`, so a pull that stops never leaves a drinks answer without the day's meals (RF-157).
+ * `health_number_settings` comes before `health_numbers`, so a blood sugar number never arrives without "Leave blood sugar
+ * out of my score" (RF-264). The sync client keeps these three pairs in order in the push too.
  */
 export const appPullTables: readonly SyncTable[] = [
   'user_settings',
@@ -130,8 +132,8 @@ export const appPullTables: readonly SyncTable[] = [
   'profile',
   'food_days',
   'checkins',
-  'health_numbers',
   'health_number_settings',
+  'health_numbers',
   'weekly_answers',
   'periodic_answers',
   'tobacco',
