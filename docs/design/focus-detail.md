@@ -215,7 +215,7 @@ All strings are in `en.ts` (signed 4 Dec, [rulings 5.2-5.4](../compliance/self-h
 | `weeklyReview.focus.changeTitle` | Change this week's focus | Picker, change mode |
 | `weeklyReview.focus.changeTitleNext` | Change next week's focus | Picker, change mode in S7 |
 | `weeklyReview.focus.changeHelper` | Your new focus starts today. Days already counted stay counted. | Same message as `pillar.changeFocus.body` without the action name |
-| `weeklyReview.focus.changeHelperTomorrow` | Your new focus starts tomorrow. | Same as `pillar.changeFocus.bodyTomorrow` |
+| `weeklyReview.focus.changeHelperTomorrow` | Your new focus starts tomorrow. | Also on the area page's sheet ([pillar detail 13](pillar-detail.md)) |
 | `focusIdea.activity.steps` | 7,000 steps or more in a day | Section 10.2 row 2 (WR12). Automatic, target 5. Signed (rulings 5.3). Plain string, number written per language (10.4) |
 | `focusIdea.alcohol.oneMoreFreeDay` | An alcohol-free day | Changed from "One more alcohol-free day this week" (10.2 row 9), target 2. Signed (rulings 5.4), with a guard (changed 23 Dec 2026, RF-146): offered only as 10.2 row 9 says; if already chosen and it would not be offered now, C2 shows |
 

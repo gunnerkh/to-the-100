@@ -590,7 +590,7 @@ No hazard ratios, percentages or "years" (of life gained or lost) anywhere in th
   - Body "Your new focus starts today. Days already counted for {currentAction} stay counted." (`pillar.changeFocus.body`)
   - Primary "Change focus" (`pillar.changeFocus.confirm`); secondary "Keep current focus" (`pillar.changeFocus.keep`). Close ✕ = keep.
   - Confirm: same save and toast as above; the previous area goes into `dismissed_pillars` only if it was the weekly suggestion (weekly review 8 rule).
-- **Review day after "Save my week"** (next week's focus already saved): the sheet says "Your new focus starts tomorrow." (`pillar.changeFocus.bodyTomorrow`) and replaces next week's row instead.
+- **Review day after "Save my week"** (next week's focus already saved): the new focus replaces next week's row instead. The sheet has the title "Change next week's focus" (`weeklyReview.focus.changeTitleNext`) and the body "Your new focus starts tomorrow." (`weeklyReview.focus.changeHelperTomorrow`). Toast: "Next week's focus: {action}" (`focusDetail.nextSavedToast`). When next week's focus is hidden (a walking idea without a "No" to the wheelchair question), it is replaced at once, without the sheet.
 - **Counting a mid-week change (K2, decided 30 Nov 2026):** the new focus counts from today with its **normal target** (for example "0 of 5 days" with 4 days left), never a target cut to the days left, so there is no second number to explain. Days already counted for the old focus stay counted in its history. "Normal target" is the action's own library target: for a one-off idea it is 1 ("0 of 1 day · starts today"), never the old focus's 5 ([weekly review 8.1](weekly-review.md#81-the-focus-library-check-type-and-target-one-off-ideas-1-dec-2026)). "Done today" for yesterday (K6) only reaches days from the new focus's start, so a focus chosen today can't mark yesterday.
 - Never changes the score. Never shown with score consent off (S1 has no next step).
 
@@ -818,7 +818,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.focusSavedToast` | This week's focus: {action} | N | PZ, GL G41 |
 | `pillar.detail.loadingA11y` | Loading {area} | N | PZ |
 | `pillar.detail.error` | Couldn't load this area. Try again. | N | — |
-| `pillar.changeFocus.title` / `.body` / `.bodyTomorrow` / `.confirm` / `.keep` | Change this week's focus? / Your new focus starts today. Days already counted for {currentAction} stay counted. / Your new focus starts tomorrow. / Change focus / Keep current focus | N | PZ, GL G41 |
+| `pillar.changeFocus.title` / `.body` / `.confirm` / `.keep` | Change this week's focus? / Your new focus starts today. Days already counted for {currentAction} stay counted. / Change focus / Keep current focus | N | PZ, GL G41 |
 | `pillar.why.title` / `.sourcesTitle` / `.needsInternet` | Why {area} matters / Sources / Needs internet | N | PZ |
 | `pillar.activity.whatCountsLines` | — | **Retired** (inventory 262; replaced by the part keys in 9.1-9.10) | — |
 
@@ -914,7 +914,7 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 13. Measured area, no focus this week: "Make it my focus" saves, toast "This week's focus: …", card shows "This week's focus" and "0 of 5 days" with "See your focus"; Home focus card shows the new focus.
 14. Measured area, another focus this week: the change sheet opens; "Keep current focus" changes nothing; "Change focus" saves; days counted for the old focus stay in its history; the new focus shows its normal target from today ("0 of 5 days"), not one cut to the days left (K2).
 14a. Smoke-free, home answer "someone", another focus this week: "Make it my focus" on "Talk with the people you live with about smoking outside" → "Change focus": Home reads "0 of 1 day · starts today"; yesterday can't be marked; "Done today" → Home "1 of 1 day · done for this week"; area detail shows the plain count "1 of 1 day" with "See your focus" (5.3 rule 1). Change to another focus afterwards: the done day stays in the old focus's history, and the one-off idea isn't offered again this week (weekly review 8.1).
-15. Review day after "Save my week": the sheet says "starts tomorrow" and next week's focus row changes, not this week's.
+15. Review day after "Save my week": the sheet says "starts tomorrow", the toast says "Next week's focus", and next week's focus row changes, not this week's. With next week's focus hidden: the same, without the sheet.
 16. Mood: Need help? is the first control after the header in every state (including score off and error); no mood average or faces list anywhere; AZ: no Wellbeing questions row.
 17. Body with "Hide weight numbers": no weight or waist number, "Added {date}" only, Points replaced by the hidden line; level pill still shown.
 18. Body with BMI under 18.5 (age 40): next step "Nothing to change here right now.", no idea, no button. Same for BMI 21 at age 67. BMI 21 at age 50, and BMI 21 with no birth year: an idea shows (F3).

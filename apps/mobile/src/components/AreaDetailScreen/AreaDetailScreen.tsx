@@ -21,7 +21,7 @@ import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
-import { focusSlotFor } from '../../focusDays'
+import { focusSlotFor, isFocusWeekSaved } from '../../focusDays'
 import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isFocusShown, isOfferedIdea } from '../../weeklyReview'
@@ -151,6 +151,11 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         target: focusIdea?.targetDays ?? focusTargetDays,
       }
     : null
+  // Where "Make it my focus" saves, and the focus it replaces. A hidden one is replaced without asking.
+  const isForNextWeek = isFocusWeekSaved(focusRows, today)
+  const slot = focusSlotFor(focusRows, today, isForNextWeek)
+  const replacedRow = slot.current && isFocusShown(slot.current, wheelchair) ? slot.current : null
+  const replacedLabelKey = replacedRow ? (focusIdeaById(replacedRow.action)?.labelKey ?? pillarLabelKeys[replacedRow.pillar as PillarId]) : null
 
   const isSaved = pillar ? isSavedNotMeasured(pillar, areaAnswers) : false
   const savedLineKey = pillar ? savedLineFor(pillar, areaAnswers) : null
@@ -201,16 +206,15 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     if (!weekly || !isOfferedIdea(idea, offer)) return
     try {
       // A focus already running this week is replaced and counts from today (architecture 5.3.6, area detail K2).
-      const { weekStart, countsFrom } = focusSlotFor(focusRows, today)
-      await weekly.saveFocus({ weekStart, pillar: idea.pillar, action: idea.id, progressDays: 0, dismissedPillars: [], countsFrom })
-      setToast(t('pillar.detail.focusSavedToast', { action: t(idea.labelKey) }))
+      await weekly.saveFocus({ weekStart: slot.weekStart, pillar: idea.pillar, action: idea.id, progressDays: 0, dismissedPillars: [], countsFrom: slot.countsFrom })
+      setToast(t(isForNextWeek ? 'focusDetail.nextSavedToast' : 'pillar.detail.focusSavedToast', { action: t(idea.labelKey) }))
     } catch {
       // weekly.saveError owns the message; the card stays as it was.
     }
   }
 
   const makeFocus = (idea: FocusIdea) => {
-    if (focus) setPendingIdea(idea)
+    if (replacedRow) setPendingIdea(idea)
     else void saveFocus(idea)
   }
 
@@ -357,8 +361,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         ) : null}
       </ScrollView>
       <ChangeFocusSheet
-        visible={pendingIdea !== null && focus !== null}
-        currentAction={focus ? t(focus.actionKey ?? pillarLabelKeys[focus.pillar]) : ''}
+        visible={pendingIdea !== null && replacedRow !== null}
+        isForNextWeek={isForNextWeek}
+        currentAction={replacedLabelKey ? t(replacedLabelKey) : ''}
         onConfirm={() => {
           if (pendingIdea) void saveFocus(pendingIdea)
         }}

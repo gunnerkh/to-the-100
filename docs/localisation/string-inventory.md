@@ -516,7 +516,7 @@ Rows 379-575 are new. Rows 253, 255, 257, 259-261, 264-266a, 267-268 and 273 are
 | 413 | `pillar.detail.error` | Couldn't load this area. Try again. | Bu sahəni açmaq alınmadı. Yenidən cəhd edin. | この項目を読み込めませんでした。もう一度お試しください。 | No blame | — |
 | 414 | `pillar.changeFocus.title` | Change this week's focus? | Həftənin hədəfini dəyişirsiniz? | 今週の目標を変更しますか？ | AZ avoids the "-ilsin?" passive (batch 3 row 122) | GL G41 |
 | 415 | `pillar.changeFocus.body` | Your new focus starts today. Days already counted for {currentAction} stay counted. | Yeni hədəfiniz bu gün başlayır. Əvvəlki hədəf üzrə sayılan günlər qalır: {currentAction}. | 新しい目標は今日から始まります。「{currentAction}」ですでに数えた日は、そのまま残ります。 | AZ: action after a colon; JA: action in 「」 (pillar-detail 17) | PZ, GL G41 |
-| 416 | `pillar.changeFocus.bodyTomorrow` | Your new focus starts tomorrow. | Yeni hədəfiniz sabah başlayır. | 新しい目標は明日から始まります。 | — | GL G41 |
+| 416 | `weeklyReview.focus.changeHelperTomorrow` | Your new focus starts tomorrow. | Yeni hədəfiniz sabah başlayır. | 新しい目標は明日から始まります。 | — | GL G41 |
 | 417 | `pillar.changeFocus.confirm` | Change focus | Hədəfi dəyişin | 目標を変更する | Primary | GL G41 |
 | 418 | `pillar.changeFocus.keep` | Keep current focus | İndiki hədəf qalsın | 今の目標のままにする | Secondary | GL G41 |
 | 419 | `pillar.why.title` | Why {area} matters | {area} sahəsi niyə vacibdir | {area}が大切な理由 | AZ: no suffix on `{area}` (pillar-detail 12) | PZ |

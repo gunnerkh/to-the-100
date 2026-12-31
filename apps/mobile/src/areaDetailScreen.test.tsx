@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { PillarId } from '@tothe100/core-scoring'
-import { createFocusRepository } from '@tothe100/platform-storage'
+import { createFocusDaysRepository, createFocusRepository } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { StyleSheet } from 'react-native'
@@ -378,6 +378,88 @@ describe('Area detail: measured', () => {
     }
     expect(screen.queryAllByTestId(/^area\.changeFocus/, { includeHiddenElements: true })).toEqual([])
     windows.expectNoneRemovedOpen()
+  })
+
+  describe('"Make it my focus" saves for the week the person is choosing for', () => {
+    const sunday = '2026-12-06'
+    const thisWeek = '2026-11-30'
+    const nextWeek = '2026-12-07'
+    const walk = { pillar: 'activity', action: 'activity.walkAfterLunch' } as const
+    const bedtime = { pillar: 'sleep', action: 'sleep.sameBedtime' } as const
+
+    const openFood = async (rows: readonly { weekStart: string; pillar: PillarId; action: string }[], wheelchair: boolean | null) => {
+      const harness = await setUpWeeklyReview({
+        now: new Date(2026, 11, 6, 15, 0),
+        onboarding: { ...neverSmoker, profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair, hideWeight: false } },
+        records: [-2, -1, 0].map((offset) => checkInRecord(addDays(sunday, offset), foodAnswers)),
+        seed: async (db) => {
+          for (const row of rows) {
+            await createFocusRepository(db).saveFocus({ ...row, progressDays: 0, dismissedPillars: [] }, { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => row.weekStart })
+          }
+        },
+      })
+      await render(
+        <harness.Providers>
+          <AreaDetailScreen pillar="food" onOpen={jest.fn()} onBack={jest.fn()} />
+        </harness.Providers>,
+      )
+      await fireEvent.press(await screen.findByTestId('area.detail.nextStep.makeFocus'))
+      const savedRows = async () =>
+        (await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31'))
+          .map(({ weekStart, pillar }) => `${weekStart} ${pillar}`)
+          .sort()
+      return { savedRows }
+    }
+
+    it("next week's focus saved and shown: the sheet and the toast say next week, and only that row changes", async () => {
+      const { savedRows } = await openFood([{ ...bedtime, weekStart: thisWeek }, { ...walk, weekStart: nextWeek }], false)
+      const sheet = within(await screen.findByTestId('area.changeFocus'))
+      expect(sheet.getByText("Change next week's focus")).toBeOnTheScreen()
+      expect(sheet.getByText('Your new focus starts tomorrow.')).toBeOnTheScreen()
+      expect(sheet.queryByText(/starts today/)).toBeNull()
+      await fireEvent.press(screen.getByTestId('area.changeFocus.confirm'))
+      expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/Next week's focus: /)
+      expect(await savedRows()).toEqual([`${thisWeek} sleep`, `${nextWeek} food`])
+    })
+
+    it("next week's focus saved but hidden: it is replaced without a sheet, so tomorrow has a focus", async () => {
+      const { savedRows } = await openFood([{ ...bedtime, weekStart: thisWeek }, { ...walk, weekStart: nextWeek }], null)
+      expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/Next week's focus: /)
+      expect(screen.queryByTestId('area.changeFocus')).toBeNull()
+      expect(await savedRows()).toEqual([`${thisWeek} sleep`, `${nextWeek} food`])
+    })
+
+    it('an ordinary week: the sheet says today, and this week is saved', async () => {
+      const { savedRows } = await openFood([{ ...bedtime, weekStart: thisWeek }], false)
+      const sheet = within(await screen.findByTestId('area.changeFocus'))
+      expect(sheet.getByText("Change this week's focus?")).toBeOnTheScreen()
+      expect(sheet.getByText(/^Your new focus starts today\./)).toBeOnTheScreen()
+      await fireEvent.press(screen.getByTestId('area.changeFocus.confirm'))
+      expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/This week's focus: /)
+      expect(await savedRows()).toEqual([`${thisWeek} food`])
+    })
+
+    it('a one-off idea done five focus weeks before next week is offered again', async () => {
+      const done = { weekStart: '2026-11-02', day: '2026-11-03', action: 'smokeFree.smokeFreeHome', source: 'tap', markedOn: '2026-11-03' } as const
+      const options = { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => 'done-1' }
+      const harness = await setUpWeeklyReview({
+        now: new Date(2026, 11, 6, 15, 0),
+        onboarding: { ...neverSmoker, tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: true } },
+        records: [checkInRecord(sunday, foodAnswers)],
+        seed: async (db) => {
+          for (const weekStart of ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', thisWeek, nextWeek]) {
+            await createFocusRepository(db).saveFocus({ ...bedtime, weekStart, progressDays: 0, dismissedPillars: [] }, { ...options, newId: () => weekStart })
+          }
+          await createFocusDaysRepository(db).insertFocusDays([done], options)
+        },
+      })
+      await render(
+        <harness.Providers>
+          <AreaDetailScreen pillar="smokeFree" onOpen={jest.fn()} onBack={jest.fn()} />
+        </harness.Providers>,
+      )
+      expect(await screen.findByTestId('area.detail.nextStep.makeFocus')).toBeOnTheScreen()
+    })
   })
 
   it('Alcohol for a non-drinker: the answer, no list and no alcohol-free count (test 23)', async () => {
