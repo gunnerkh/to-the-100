@@ -1072,6 +1072,62 @@ describe('createSyncClient: expired cursor', () => {
   })
 })
 
+describe('a server that calls every cursor expired (RF-261)', () => {
+  // Three rows in pages of two: the second page is asked for with the first one's cursor.
+  const setupExpiring = (tables: readonly SyncTable[], expiring: SyncTable) => {
+    const all = setup({ pullTables: tables, pullPageSize: 2 })
+    for (const table of tables) for (const id of ['a', 'b', 'c']) all.server.seed(table, record(id))
+    const client = createMemorySyncClient({
+      transport: {
+        push: all.server.transport.push,
+        pull: async (table, cursor, limit) => {
+          // An endless download must fail the test, not hang it.
+          if (all.server.calls.pull.length > 20) throw new Error('The download never ends')
+          const page = await all.server.transport.pull(table, cursor, limit)
+          return table === expiring && cursor !== null ? { records: [], nextCursor: null, hasMore: false, cursorExpired: true } : page
+        },
+      },
+      outbox: all.outbox,
+      store: all.local.store,
+      pullTables: tables,
+      pullPageSize: 2,
+      retry: { maxAttempts: 1 },
+    })
+    const pulls = (table: SyncTable) => all.server.calls.pull.filter((call) => call.table === table).map(({ cursor }) => (cursor === null ? 'start' : 'page 2'))
+    return { ...all, client, pulls }
+  }
+
+  it('starts over once, then the table counts as failed and the others arrive', async () => {
+    const { client, local, pulls } = setupExpiring(['focus', 'tobacco'], 'focus')
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'focus', error: { code: 'unexpectedCursorExpiry' }, reconciled: [] })
+    expect(pulls('focus')).toEqual(['start', 'page 2', 'start', 'page 2'])
+    expect([...local.rows('tobacco').keys()]).toEqual(['a', 'b', 'c'])
+  })
+
+  it('the next sync tries again, and once the server goes on the download is finished and cleaned up', async () => {
+    const { server, client, local } = setupExpiring(['focus'], 'focus')
+    local.rows('focus').set('purged', record('purged'))
+    await client.sync()
+    expect(local.rows('focus').get('purged')?.deleted).toBe(false)
+    const healthy = createMemorySyncClient({ transport: server.transport, outbox: createMemoryOutbox(), store: local.store, pullTables: ['focus'], pullPageSize: 2 })
+    expect(await healthy.sync()).toMatchObject({ status: 'complete', reconciled: [{ table: 'focus', id: 'purged' }] })
+    expect([...local.rows('focus').keys()].sort()).toEqual(['a', 'b', 'c', 'purged'])
+  })
+
+  it('a table that waits for it is left alone', async () => {
+    const { client, pulls } = setupExpiring(['food_days', 'checkins', 'tobacco'], 'food_days')
+    expect(await client.sync()).toMatchObject({ status: 'failed', table: 'food_days' })
+    expect(pulls('checkins')).toEqual([])
+    expect(pulls('tobacco')).toEqual(['start', 'page 2'])
+  })
+
+  it.each(['user_settings', 'consents'] as const)('%s still stops the pass', async (table) => {
+    const { client, pulls } = setupExpiring([table, 'checkins'], table)
+    expect(await client.sync()).toMatchObject({ status: 'failed', table, error: { code: 'unexpectedCursorExpiry' } })
+    expect(pulls('checkins')).toEqual([])
+  })
+})
+
 describe('createSyncClient: runs', () => {
   it('returns the running sync to a second caller instead of starting another', async () => {
     const { server, local, outbox, client } = setup()

@@ -316,6 +316,15 @@ describe('download positions and restore ids', () => {
     expect(await stateOf('cursor.profile')).toBeNull()
   })
 
+  it('a position with a third part (RF-261): only its own time counts, and one that stays keeps all three', async () => {
+    const early = `2026-12-10T09:00:00.000000Z,${noId},2026-12-22T09:00:00.000000Z`
+    await setState('cursor.checkins', `2026-12-22T09:00:00.000000Z,${noId},2026-12-22T10:00:00.000000Z`)
+    await setState('cursor.focus', early)
+    await followServerRestore(db, restore)
+    expect(await stateOf('cursor.checkins')).toBe(sincePosition)
+    expect(await stateOf('cursor.focus')).toBe(early)
+  })
+
   it('two missed restores: once, with the earliest `since`, and the current one last', async () => {
     await setState(serverRestoresKey, JSON.stringify(['r0']))
     await pulled(checkIn('a', '2026-12-18', after))
