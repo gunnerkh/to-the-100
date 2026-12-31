@@ -460,7 +460,8 @@ export const mayHealthEraseWait = async (): Promise<boolean> => {
 let databaseAtStart: SqlDatabase | null = null
 
 // The database has opened in this run, and no wipe has removed it since. Then "Delete and start again" writes no marker:
-// the next cold start would delete a database that works.
+// the next cold start would delete a database that works. When its file is damaged only after that, the button does nothing
+// until the app is closed and opened again.
 let hasDatabaseOpened = false
 
 // The start failed: an unfinished wipe has its own screen (RF-145; the marker is still there exactly when one is), and so
