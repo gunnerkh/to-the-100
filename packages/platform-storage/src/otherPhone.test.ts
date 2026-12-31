@@ -61,6 +61,15 @@ describe('another phone uses this account', () => {
     expect(await marksOf()).toEqual([['2026-11-29', true], ['2026-11-30', true]])
   })
 
+  it('a server that says who logged marks only the days several phones logged', async () => {
+    await markOtherPhoneSeen(db)
+    for (const [day, severalPhones] of [['2026-11-28', false], ['2026-11-29', true], ['2026-11-30', undefined]] as const) {
+      const { id } = await foodDays.addLog(day, lunch, options)
+      await foodDays.putSyncRecords([{ ...own(id, day), ...(severalPhones === undefined ? {} : { severalPhones }) }])
+    }
+    expect(await marksOf()).toEqual([['2026-11-28', false], ['2026-11-29', true], ['2026-11-30', true]])
+  })
+
   it('stays after "Delete my health information", and is not in the export', async () => {
     await markOtherPhoneSeen(db)
     expect(JSON.stringify(await exportLocalData(db))).not.toContain(otherPhoneSeenKey)

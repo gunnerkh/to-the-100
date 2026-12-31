@@ -11,6 +11,9 @@ export { otherPhoneSeenKey }
 export const readOtherPhoneSeen = async (db: SqlDatabase): Promise<boolean> =>
   (await db.getFirst('SELECT 1 AS seen FROM sync_state WHERE key = ?', [otherPhoneSeenKey])) !== null
 
+/** Marks every live food day as logged on another phone, for when what this phone knows of them may have a gap. */
+export const markLiveFoodDays = (db: SqlDatabase) => db.run('UPDATE food_days SET logged_on_other_phone = 1 WHERE deleted = 0')
+
 /**
  * Remembers it. The first time it also marks every live food day as logged on another phone: until now nobody watched, and a
  * day both phones logged can carry this phone's name. True only that first time.
@@ -22,7 +25,7 @@ export const markOtherPhoneSeen = async (db: SqlDatabase): Promise<boolean> => {
     // Checked again inside: two passes can run at the same time.
     if (await readOtherPhoneSeen(transaction)) return
     await transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [otherPhoneSeenKey, '1'])
-    await transaction.run('UPDATE food_days SET logged_on_other_phone = 1 WHERE deleted = 0')
+    await markLiveFoodDays(transaction)
     isFirst = true
   })
   return isFirst

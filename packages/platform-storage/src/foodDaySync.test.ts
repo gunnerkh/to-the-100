@@ -265,8 +265,24 @@ describe('a day logged on another phone (RF-157)', () => {
     expect(await isMarked()).toBe(true)
   })
 
-  it('the mark is not in the record for the server', async () => {
-    await repository.putSyncRecords([remote()])
+  it('the server says that several phones logged the day: marked, also with this phone\'s name on it, and a later "no" does not undo it', async () => {
+    await repository.addLog(day, lunch, options())
+    await acknowledgeAll()
+    await repository.putSyncRecords([remote({ id: 'f-1', deviceId: 'phone-a', severalPhones: false })])
+    expect(await isMarked()).toBe(false)
+    await repository.putSyncRecords([remote({ id: 'f-1', deviceId: 'phone-a', severalPhones: true })])
+    expect(await isMarked()).toBe(true)
+    await repository.putSyncRecords([remote({ id: 'f-1', deviceId: 'phone-a', severalPhones: false })])
+    expect(await isMarked()).toBe(true)
+  })
+
+  it('a day only the other phone logged is marked, although the server says "no": its grams are not here', async () => {
+    await repository.putSyncRecords([remote({ severalPhones: false })])
+    expect(await isMarked()).toBe(true)
+  })
+
+  it('neither the mark nor the server\'s answer is in the record for the server', async () => {
+    await repository.putSyncRecords([remote({ severalPhones: true })])
     expect((await repository.getSyncRecords(['server-1'])).get('server-1')).toEqual(remote())
   })
 
