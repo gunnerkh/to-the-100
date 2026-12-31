@@ -313,19 +313,14 @@ describe('weekly review flow', () => {
     expect((await harness.repositories.focus.listFocus('2026-12-06', '2026-12-31')).map(({ action }) => action)).toEqual(saved)
   })
 
-  // Step 1 names only a focus the person had. The area from setup shows until the first focus (Hirao and Kataoka, 1 Jan 2027).
-  const setupDay = new Date(2026, 10, 1, 10, 0)
+  // Step 1 names only a focus of this week, never the area from setup (Kataoka, 1 Jan 2027).
   it.each([
-    ['a focus that ended with the last review, in a normal week', setupDay, '2026-11-23', 0],
-    ['a focus from months ago', setupDay, '2026-11-02', 0],
-    ['no focus yet', setupDay, null, 1],
-    ['a focus only for next week', setupDay, '2026-12-07', 1],
-    ['a setup from before the focus rows that are read', new Date(2026, 4, 1, 10, 0), null, 0],
-  ])('the area from setup in step 1, with %s', async (_name, completedAt, focusStart, shown) => {
+    ['a focus that ended with the last review, in a normal week', '2026-11-23'],
+    ['no focus yet', null],
+  ])('step 1 has no focus card with %s', async (_name, focusStart) => {
     await renderReview({
       ...known,
       onboarding: { ...knownOnboarding, focusPillar: 'familyFriends' },
-      completedAt: completedAt.toISOString(),
       now: new Date(2026, 11, 6, 15, 0),
       seed: async (db) => {
         await known.seed?.(db)
@@ -334,7 +329,7 @@ describe('weekly review flow', () => {
       },
     })
     await screen.findByTestId('weeklyReview.continue')
-    expect(screen.queryAllByTestId('weeklyReview.week.focusResult')).toHaveLength(shown)
+    expect(screen.queryByTestId('weeklyReview.week.focusResult')).toBeNull()
   })
 
   // Section 8 with an active quit plan (Halimat, #167): a Smoke-free focus finishes its week and is never carried on.

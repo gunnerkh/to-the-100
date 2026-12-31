@@ -1,13 +1,13 @@
 import { checkInDayFor, focusWeekMaxDays, isMorningWindow } from '@tothe100/core-scoring'
 import type { FocusClock, FocusDayMeasures, FocusWeek } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
-import type { FocusRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, type FocusIdea } from './consts'
 import type { AlcoholAnswer } from './onboardingAnswers'
 import { nextReviewDay, type ReviewDayHistory } from './reviewDays'
 import type { DrinkDaysAnswer } from './sync'
-import { currentFocusFor, isFocusShown, reviewWeekFor } from './weeklyReview'
+import { currentFocusFor, isFocusShown, reviewWeekFor, runningFocusRows } from './weeklyReview'
 
 /** The focus rule's clock from the screen's last refresh time (5.3.6): the buttons never change under a finger. */
 export const focusClockFor = (refreshedAt: Date): FocusClock => ({ today: checkInDayFor(refreshedAt), inMorningWindow: isMorningWindow(refreshedAt) })
@@ -33,23 +33,21 @@ export type FocusToday =
   | { kind: 'none' }
   // S7: next week's row starts tomorrow (review day after "Save my week", or a change for tomorrow).
   | { kind: 'startsTomorrow'; row: FocusRecord; idea: FocusIdea; current: { row: FocusRecord; idea: FocusIdea } | null }
-  // `isWeekSaved`: next week's row starts tomorrow, as in S7, but isn't shown to this person. This week is finished: no Done or
-  // Undo by hand, and "Change focus" is for next week.
+  // `isWeekSaved`: this week is finished (`isPickForNextWeek`) and no focus for next week shows. No Done or Undo by hand, and
+  // "Change focus" is for next week.
   | { kind: 'active'; row: FocusRecord; idea: FocusIdea; isWeekSaved: boolean }
 
-/** Whether next week's focus is saved, shown to this person or not: its row starts tomorrow. */
-export const isFocusWeekSaved = (rows: readonly FocusRecord[], today: string): boolean => rows.some((row) => row.weekStart === addDays(today, 1))
+type FocusAndReviews = Parameters<typeof runningFocusRows>[0]
 
 /**
- * Whether a focus picked now is for next week: that week's focus is saved, and the pick takes its place, or the review was
- * saved today without one (Kataoka, 1 Jan 2027).
+ * Whether this week is finished: next week's focus is saved (shown to this person or not), or the review was saved today
+ * without one. A focus picked now is then for next week (Kataoka, 1 Jan 2027).
  */
-export const isPickForNextWeek = (
-  { focus, weeks }: { focus: readonly FocusRecord[]; weeks: readonly Pick<WeeklyAnswersRecord, 'weekStart' | 'completedAt'>[] },
-  today: string,
-): boolean => isFocusWeekSaved(focus, today) || weeks.some((week) => week.completedAt && week.weekStart === reviewWeekFor(today).weekStart)
+export const isPickForNextWeek = ({ focus, weeks }: FocusAndReviews, today: string): boolean =>
+  focus.some((row) => row.weekStart === addDays(today, 1)) || weeks.some((week) => week.completedAt && week.weekStart === reviewWeekFor(today).weekStart)
 
-export const focusTodayFor = (rows: readonly FocusRecord[], today: string, wheelchair: boolean | null): FocusToday => {
+export const focusTodayFor = (data: FocusAndReviews, today: string, wheelchair: boolean | null): FocusToday => {
+  const rows = runningFocusRows(data, today)
   const withIdea = (row: FocusRecord | null | undefined) => {
     const idea = row && isFocusShown(row, wheelchair) ? focusIdeaById(row.action) : undefined
     return row && idea ? { row, idea } : null
@@ -57,7 +55,7 @@ export const focusTodayFor = (rows: readonly FocusRecord[], today: string, wheel
   const current = withIdea(currentFocusFor(rows, today))
   const tomorrow = withIdea(rows.find((row) => row.weekStart === addDays(today, 1)))
   if (tomorrow) return { kind: 'startsTomorrow', ...tomorrow, current }
-  return current ? { kind: 'active', ...current, isWeekSaved: isFocusWeekSaved(rows, today) } : { kind: 'none' }
+  return current ? { kind: 'active', ...current, isWeekSaved: isPickForNextWeek(data, today) } : { kind: 'none' }
 }
 
 /** Step totals per check-in day for the automatic rule: Health's total for date D counts for check-in day D (5.3.6). */

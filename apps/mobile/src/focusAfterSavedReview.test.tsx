@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { en } from '@tothe100/core-i18n'
-import { createFocusRepository, createWeeklyAnswersRepository } from '@tothe100/platform-storage'
+import { createFocusDaysRepository, createFocusRepository, createWeeklyAnswersRepository } from '@tothe100/platform-storage'
 import type { ReactNode } from 'react'
-import { AreaDetailScreen, FocusPickerScreen, HomeScreen } from './components'
+import { AreaDetailScreen, FocusDetailScreen, FocusPickerScreen, HomeScreen } from './components'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
@@ -13,7 +13,7 @@ const sunday = new Date(2026, 10, 29, 15, 0)
 type Row = readonly [weekStart: string, action: string, countsFrom?: string | null]
 const thisWeek: Row = ['2026-11-23', goodThing, null]
 
-const open = async (view: ReactNode, now: Date, focus: readonly Row[], isReviewed = true) => {
+const open = async (view: ReactNode, now: Date, focus: readonly Row[], isReviewed = true, counted: readonly string[] = []) => {
   const harness = await setUpWeeklyReview({
     now,
     onboarding: {
@@ -29,6 +29,8 @@ const open = async (view: ReactNode, now: Date, focus: readonly Row[], isReviewe
           { updatedAt: 't', newId: () => `focus-${weekStart}` },
         )
       }
+      const days = counted.map((day) => ({ weekStart: '2026-11-23', day, action: goodThing, source: 'tap' as const, markedOn: '2026-11-29' }))
+      await createFocusDaysRepository(db).insertFocusDays(days, { updatedAt: 't', newId: () => 'day' })
       if (isReviewed) await createWeeklyAnswersRepository(db).markCompleted('2026-11-23', '2026-11-29T14:00:00.000Z', { updatedAt: 't', newId: () => 'week' })
     },
   })
@@ -50,7 +52,7 @@ const home = <HomeScreen onOpen={jest.fn()} />
 describe('a focus picked after the review was saved without one', () => {
   it.each([
     ['choose', en.weeklyReview.focus.title, [thisWeek]],
-    ['change', en.weeklyReview.focus.changeTitleNext, [thisWeek]],
+    ['change', en.weeklyReview.focus.title, [thisWeek]],
     ['choose', en.weeklyReview.focus.title, []],
   ] as const)('"%s" saves it for next week and leaves this week as it is (%s)', async (mode, title, before) => {
     const onClose = jest.fn()
@@ -67,6 +69,15 @@ describe('a focus picked after the review was saved without one', () => {
     await fireEvent.press(await screen.findByTestId('area.detail.nextStep.makeFocus'))
     expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/Next week's focus: /)
     expect(await rows()).toEqual([thisWeek, ['2026-11-30', expect.stringMatching(/^familyFriends\./), null]])
+  })
+
+  it('"Change focus" keeps the rules of a change: no "Keep", and nothing ticked saves nothing', async () => {
+    const onClose = jest.fn()
+    const { rows } = await open(<FocusPickerScreen mode="change" onClose={onClose} />, sunday, [thisWeek])
+    await fireEvent.press(await screen.findByTestId('weeklyReview.focus.save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(false))
+    expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
+    expect(await rows()).toEqual([thisWeek])
   })
 
   it('before the review is saved, a pick still changes this week', async () => {
@@ -88,5 +99,26 @@ describe('a focus picked after the review was saved without one', () => {
       expect(await screen.findByTestId('home.focus.action')).toHaveTextContent(en.focusIdea.familyFriends.callSomeone)
       await screen.unmount()
     }
+  })
+})
+
+describe('the focus page on review day, in the morning', () => {
+  const buttons = ['doneToday', 'undoToday', 'doneYesterday', 'undoYesterday']
+  const morning = new Date(2026, 10, 29, 10, 0)
+  const next: Row = ['2026-11-30', call]
+  it.each<[string, Row[], boolean, string[], string[]]>([
+    ['not saved, nothing counted', [thisWeek], false, [], ['doneToday', 'doneYesterday']],
+    ['not saved, today counted', [thisWeek], false, ['2026-11-29'], ['undoToday', 'doneYesterday']],
+    ['not saved, yesterday counted', [thisWeek], false, ['2026-11-28'], ['doneToday', 'undoYesterday']],
+    ['saved without a next focus, nothing counted', [thisWeek], true, [], []],
+    ['saved without a next focus, today counted', [thisWeek], true, ['2026-11-29'], []],
+    ['saved without a next focus, yesterday counted', [thisWeek], true, ['2026-11-28'], []],
+    ['saved with a next focus', [thisWeek, next], true, [], []],
+  ])('review %s: the buttons for a day', async (_name, focus, isReviewed, counted, shown) => {
+    await open(<FocusDetailScreen onBack={jest.fn()} onChange={jest.fn()} onChoose={jest.fn()} onClose={jest.fn()} />, morning, focus, isReviewed, counted)
+    await screen.findByTestId('focus.detail.changeFocus')
+    // The page still shows this week's focus and its count, unless next week's is there.
+    expect(screen.getByTestId('focus.detail.progress')).toHaveTextContent(focus.length > 1 ? 'Starts tomorrow' : `${counted.length} of 5 days`)
+    expect(buttons.filter((button) => screen.queryByTestId(`focus.detail.${button}`))).toEqual(buttons.filter((button) => shown.includes(button)))
   })
 })

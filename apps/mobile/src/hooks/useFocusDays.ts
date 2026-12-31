@@ -6,7 +6,6 @@ import { focusClockFor, focusTodayFor, focusWeekFor, stepMeasuresFor, type Focus
 import type { FocusDaysStore } from '../focusDaysStore'
 import { canCalculateScore } from '../onboardingFlow'
 import { logStorageFailure } from '../storageFailureLog'
-import { runningFocusRows } from '../weeklyReview'
 import { useCheckIn } from './useCheckIn'
 import { useOnboarding } from './useOnboarding'
 import { useReviewDays } from './useReviewDays'
@@ -106,7 +105,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
   const weeks = weekly?.status === 'ready' ? weekly.data.weeks : null
   const focus = useMemo(
-    () => (rows && weeks ? focusTodayFor(runningFocusRows({ focus: rows, weeks }, clock.today), clock.today, wheelchair) : ({ kind: 'none' } as const)),
+    () => (rows && weeks ? focusTodayFor({ focus: rows, weeks }, clock.today, wheelchair) : ({ kind: 'none' } as const)),
     [rows, weeks, clock.today, wheelchair],
   )
   const counting = countingRowOf(focus)

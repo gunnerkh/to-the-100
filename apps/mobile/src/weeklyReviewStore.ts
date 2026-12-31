@@ -103,10 +103,6 @@ const stateKey = 'review'
 // offer and the averages need fewer), 13 months of periodic answers (the longest validity is 6 months; the quarterly
 // rules look back 22 weeks).
 const weeksBack = 27 * 7
-
-/** The first day of the answers and focus rows that `load` reads. */
-export const firstLoadedDayFor = (today: string): string => addDays(today, -weeksBack)
-
 const periodicBack = 400
 
 const isTypicalDay = (value: string | null): value is TypicalDay => typicalDayOptions.some((option) => option.value === value)
@@ -129,11 +125,11 @@ export const createWeeklyReviewStore = (
       const scoreChanges = ((await readScoreChanges?.()) ?? []).filter(({ kind }) => kind === 'weightDeleted' || kind === 'waistDeleted')
       const isCopied = await isSetupCopied?.()
       const [weeks, recent, measures, saved, focusRows, stored, typicalDay] = await Promise.all([
-        weeklyAnswers.listWeeks(firstLoadedDayFor(today), addDays(today, 7)),
+        weeklyAnswers.listWeeks(addDays(today, -weeksBack), addDays(today, 7)),
         periodicAnswers.listAnswers(addDays(today, -periodicBack)),
         periodicAnswers.listAnswersOf(['weight', 'waist']),
         healthWeights.load(),
-        focus.listFocus(firstLoadedDayFor(today), addDays(today, 14)),
+        focus.listFocus(addDays(today, -weeksBack), addDays(today, 14)),
         state.get(stateKey),
         state.getTypicalDay(),
       ])

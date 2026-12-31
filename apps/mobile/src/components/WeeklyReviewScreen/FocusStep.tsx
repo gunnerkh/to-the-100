@@ -25,6 +25,7 @@ export type FocusPickerInput = {
   hasActiveQuitPlan: boolean
   // `review`: step 5 of the weekly review. `choose`: Home's "Choose a focus", which starts today. `change` and
   // `changeNext`: focus detail's "Change focus" for this week or (S7) next week: no "Keep", nothing ticked saves nothing.
+  // `changeNext` without a focus saved for next week has the title of `review`.
   variant?: FocusPickerVariant
   // A change inside a week that already has a focus: the first day that counts (architecture 5.3.6).
   countsFrom?: string | null
@@ -161,7 +162,7 @@ export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
   return (
     <>
       <AppText variant="title">
-        {t(titleKeys[variant])}
+        {t(titleKeys[variant === 'changeNext' && !input.current ? 'review' : variant])}
       </AppText>
       {isChange(variant) ? (
         <AppText variant="secondary" testID="weeklyReview.focus.changeHelper">

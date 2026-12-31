@@ -217,11 +217,11 @@ describe('focus week and clock', () => {
   })
 
   it('this week, starts tomorrow (S7), none (S8); an idea no longer in the library reads as none (10.4 item 3)', () => {
-    expect(focusTodayFor([], '2026-12-04', false)).toEqual({ kind: 'none' })
-    expect(focusTodayFor([row('2026-11-30', 'healthNumbers.writeDown')], '2026-12-04', false)).toEqual({ kind: 'none' })
-    expect(focusTodayFor([row('2026-11-30', 'sleep.sameBedtime')], '2026-12-04', false)).toMatchObject({ kind: 'active', isWeekSaved: false, idea: { id: 'sleep.sameBedtime' } })
+    expect(focusTodayFor({ focus: [], weeks: [] }, '2026-12-04', false)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [row('2026-11-30', 'healthNumbers.writeDown')], weeks: [] }, '2026-12-04', false)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [row('2026-11-30', 'sleep.sameBedtime')], weeks: [] }, '2026-12-04', false)).toMatchObject({ kind: 'active', isWeekSaved: false, idea: { id: 'sleep.sameBedtime' } })
     const both = [row('2026-11-30', 'sleep.sameBedtime'), row('2026-12-05', 'activity.walkAfterLunch')]
-    expect(focusTodayFor(both, '2026-12-04', false)).toMatchObject({ kind: 'startsTomorrow', idea: { id: 'activity.walkAfterLunch' }, current: { idea: { id: 'sleep.sameBedtime' } } })
+    expect(focusTodayFor({ focus: both, weeks: [] }, '2026-12-04', false)).toMatchObject({ kind: 'startsTomorrow', idea: { id: 'activity.walkAfterLunch' }, current: { idea: { id: 'sleep.sameBedtime' } } })
   })
 
   it.each([
@@ -229,11 +229,11 @@ describe('focus week and clock', () => {
     ['not answered', null],
   ])('wheelchair answer %s: a walking focus is not shown, this week or from tomorrow', (_name, wheelchair) => {
     const walk = row('2026-11-30', 'activity.walkAfterLunch')
-    expect(focusTodayFor([walk], '2026-12-04', wheelchair)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [walk], weeks: [] }, '2026-12-04', wheelchair)).toEqual({ kind: 'none' })
     const both = [row('2026-11-30', 'sleep.sameBedtime'), row('2026-12-05', 'activity.walkAfterLunch')]
-    expect(focusTodayFor(both, '2026-12-04', wheelchair)).toMatchObject({ kind: 'active', isWeekSaved: true, idea: { id: 'sleep.sameBedtime' } })
+    expect(focusTodayFor({ focus: both, weeks: [] }, '2026-12-04', wheelchair)).toMatchObject({ kind: 'active', isWeekSaved: true, idea: { id: 'sleep.sameBedtime' } })
     // The older focus never comes back in its place.
-    expect(focusTodayFor([row('2026-11-27', 'sleep.sameBedtime'), walk], '2026-12-04', wheelchair)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [row('2026-11-27', 'sleep.sameBedtime'), walk], weeks: [] }, '2026-12-04', wheelchair)).toEqual({ kind: 'none' })
   })
 
   it('where a chosen focus is saved: today without one; the running week from today with one; tomorrow in S7', () => {
