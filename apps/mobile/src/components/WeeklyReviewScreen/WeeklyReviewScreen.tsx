@@ -17,6 +17,7 @@ import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
   newNotice,
   TypedNumbersContext,
+  useActionError,
   useCheckIn,
   useDelayedFlag,
   useFocusOffer,
@@ -53,7 +54,7 @@ import {
 import type { ScoreReasonLink } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { ValueCheckDialog } from '../ValueCheckDialog'
-import { FocusScreen, type FocusPicker, type FocusPickerInput } from './FocusStep'
+import { checkFocusToSave, FocusScreen, type FocusPicker, type FocusPickerInput } from './FocusStep'
 import { OtherDaysQuestion } from './OtherDaysQuestion'
 import { ClosePeopleQuestion, GroupsQuestion, MeasureQuestion, PurposeQuestion, Who5Question, type CommittedMeasure } from './PeriodicScreens'
 import { CigarettesQuestion, SittingQuestion, SocialQuestion, StrengthQuestion, TypicalDayQuestion } from './QuestionScreens'
@@ -402,7 +403,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     goTo(index + 1)
   }
 
-  const focusOffer = useFocusOffer(week.focusWeekStart)
+  const focusOffer = useFocusOffer(week.focusWeekStart, { isOpen: screen === 'focus' })
   // One-offs done in the last focus weeks (8.1) and the logged alcohol (RF-147) are read first, so no idea flashes up or
   // is ticked and dropped.
   const recentLoaded = useRecentFocusDaysLoaded()
@@ -417,6 +418,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         fallbackPillar: fallbackFocusPillar(answers),
         typicalDay: weekly.data.typicalDay,
         offer: focusOffer,
+        ideaCanGo: focusOffer.ideaCanGo,
         hasActiveQuitPlan: quitMode,
       }
     : null
@@ -451,8 +453,20 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const autoAdvances = answerButtonScreens(screen)
 
   // "Save my week" (section 8): next week's focus, the review marked done, back to Home with the toast.
+  const actionError = useActionError()
+  const { clear: clearActionError } = actionError
+  const isCheckingFocus = useRef(false)
   const saveWeek = async () => {
-    const focus = focusHandle.current?.toSave() ?? null
+    if (isCheckingFocus.current || focusHandle.current?.isMeantForOldIdea()) return
+    isCheckingFocus.current = true
+    actionError.tryAgain()
+    const checked = await checkFocusToSave(focusHandle.current, focusOffer).finally(() => {
+      isCheckingFocus.current = false
+    })
+    if (checked === 'notYet') actionError.show()
+    else clearActionError()
+    if (typeof checked === 'string') return
+    const { focus } = checked
     try {
       if (await weekly.saveWeek(week.weekStart, focus, openedAtEraseCount)) onClose('weekSaved')
     } catch {
@@ -582,7 +596,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             </View>
           )
         }
-        return <FocusScreen input={pickerInput} handle={focusHandle} onModeChange={setFocusMode} />
+        return <FocusScreen input={pickerInput} handle={focusHandle} onModeChange={setFocusMode} onChoiceChange={clearActionError} />
     }
   }
 
@@ -626,6 +640,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         footerRef={continueRef}
         answerCount={autoAdvances ? 6 : undefined}
         saveError={weekly.saveError || checkIn.saveError}
+        actionError={screen === 'focus' ? actionError.message : null}
         saveErrorNotice={unreadNotice(weekly.saveErrorNotice, checkIn.saveErrorNotice)}
       >
         <TypedNumbersContext.Provider value={typedNumbers}>

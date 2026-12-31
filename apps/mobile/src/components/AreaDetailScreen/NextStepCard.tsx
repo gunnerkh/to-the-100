@@ -9,8 +9,9 @@ import { clockTimeLabel, dayStartTimeLabel } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
 import { radius, spacing } from '../../consts'
 import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
-import { useOnboarding, useThemeColors } from '../../hooks'
-import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
+import { useOnboarding, useThemeColors, type ActionError } from '../../hooks'
+import { ActionErrorMessage } from '../ActionErrorMessage'
+import { AppText, PrimaryButton, TextLink, type AppTextProps } from '../OnboardingParts'
 import type { AreaLink, OpenAreaLink, OpenHealthScreen } from './types'
 
 const actionLabelKeys: Record<AreaAction, TranslationKey> = {
@@ -69,10 +70,16 @@ export type NextStepCardProps = {
   onMakeFocus: (idea: FocusIdea) => void
   // "Make it my focus": focus comes back here from the sheet it can open.
   makeFocusRef?: Ref<ViewInstance>
+  // "Your next step": focus goes there when the idea with the focus goes.
+  titleRef?: AppTextProps['ref']
+  // The idea can be replaced while it is on the screen (RF-267). Each idea then has its own button, so a finger that is
+  // down while it changes presses nothing.
+  ideaCanGo?: boolean
+  errorMessage?: ActionError['message']
 }
 
 // Slot D (section 5): the first card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth, onMakeFocus, makeFocusRef }: NextStepCardProps) => {
+export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth, onMakeFocus, makeFocusRef, titleRef, ideaCanGo = false, errorMessage = null }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { healthLink, services } = useOnboarding()
@@ -193,6 +200,7 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth,
             <AppText>{action}</AppText>
             <View style={styles.button}>
               <PrimaryButton
+                key={ideaCanGo ? step.idea.id : undefined}
                 ref={makeFocusRef}
                 label={t('common.makeItMyFocus')}
                 accessibilityLabel={t('pillar.detail.makeFocusA11y', { action })}
@@ -200,6 +208,7 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth,
                 testID="area.detail.nextStep.makeFocus"
               />
             </View>
+            <ActionErrorMessage message={errorMessage} testID="area.detail.nextStep.error" />
           </>
         )
       }
@@ -217,7 +226,9 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth,
 
   return (
     <View testID="area.detail.nextStep" style={[styles.card, { backgroundColor: themeColors.card }]}>
-      <AppText variant="question">{t(titleKeyFor(step.kind))}</AppText>
+      <AppText ref={titleRef} variant="question">
+        {t(titleKeyFor(step.kind))}
+      </AppText>
       {body}
     </View>
   )

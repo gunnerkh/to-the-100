@@ -6,6 +6,7 @@ import { addDays } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, type FocusIdea } from './consts'
 import type { AlcoholAnswer } from './onboardingAnswers'
 import { nextReviewDay, type ReviewDayHistory } from './reviewDays'
+import type { DrinkDaysAnswer } from './sync'
 import { currentFocusFor } from './weeklyReview'
 
 /** The focus rule's clock from the screen's last refresh time (5.3.6): the buttons never change under a finger. */
@@ -115,6 +116,30 @@ export const canOfferAlcoholFreeDayFor = (drinksAlcohol: boolean, drinkDayFor: D
     countDrinks(days) < alcoholCaution.minDrinkDays &&
     !needsAlcoholCautionFor(drinkDayFor, today)
   )
+}
+
+/**
+ * "An alcohol-free day" on one screen while it is open (RF-267; Halimat, 31 Dec 2026). With one phone it follows the days,
+ * as before. With another phone on the account, or before the account was downloaded to the end, it shows only if the days
+ * were known when the screen opened, so it never appears on an open screen. It stays while a new sync is under way, and
+ * goes for good when the days rule it out.
+ */
+export type FreeDayOpening = {
+  // This phone alone couldn't tell, at least once since the screen opened.
+  isGated: boolean
+  // null: not worked out yet.
+  isShown: boolean | null
+  // Known at every moment since the screen opened. The safety note of a focus already chosen shows without it.
+  isCertain: boolean | null
+}
+
+export const newFreeDayOpening: FreeDayOpening = { isGated: false, isShown: null, isCertain: null }
+
+export const nextFreeDayOpening = (opening: FreeDayOpening, isAllowedByDays: boolean, drinkDays: DrinkDaysAnswer): FreeDayOpening => {
+  const isGated = opening.isGated || drinkDays !== 'onePhone'
+  if (!isGated) return { isGated, isShown: isAllowedByDays, isCertain: isAllowedByDays }
+  const isKnown = isAllowedByDays && drinkDays !== 'notYet'
+  return { isGated, isShown: isAllowedByDays && (opening.isShown ?? isKnown), isCertain: isKnown && opening.isCertain !== false }
 }
 
 /**

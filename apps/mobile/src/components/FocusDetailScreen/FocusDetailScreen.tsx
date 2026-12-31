@@ -168,8 +168,8 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const undoable = view?.undoableDays ?? []
   const counted = view?.countedDays ?? []
   const countsFrom = week ? (week.countsFrom ?? week.weekStart) : today
-  // RF-146: whenever the idea would not be offered to this person now, unknown days included.
-  const showsCaution = idea.id === alcoholCaution.freeDayIdeaId && !offer.canOfferAlcoholFreeDay
+  // RF-146: whenever the idea would not be offered to this person now, unknown days included, and days another phone can still change (RF-267).
+  const showsCaution = idea.id === alcoholCaution.freeDayIdeaId && offer.showsAlcoholFreeDayNote
   const daysLine = !isStartsTomorrow && view ? daysCountedLineFor(t, view.countedDays, locale) : null
   const fill = week && view ? Math.min(view.done, week.targetDays) / week.targetDays : 0
 

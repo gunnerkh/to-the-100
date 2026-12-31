@@ -21,6 +21,7 @@ import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { noMealLogSafeguards, noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, storeMemoryHealthDecision } from './onboardingTestHarness'
+import type { DrinkDays } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
 import type { ReviewDaysStore } from './reviewDays'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
@@ -43,6 +44,8 @@ export type WeeklyReviewSetup = {
   focusDaysOpenFails?: boolean
   // Opens the meal logs instead of the real food_days repository (a store that is slow or can't be opened).
   openMealLogs?: () => Promise<MealLogStore>
+  // Whether this phone can know the last days' drinks (RF-267). Without it: the only phone.
+  drinkDays?: DrinkDays
   // Opens the weekly review's answers instead of the real store (one that is slow or can't be opened).
   openWeeklyReview?: () => Promise<WeeklyReviewStore>
   // The stored review days (RF-201). Without it there is only the day from setup, as in the app until R3.
@@ -68,6 +71,7 @@ export const setUpWeeklyReview = async ({
   focusDaysStore,
   focusDaysOpenFails = false,
   openMealLogs,
+  drinkDays,
   openWeeklyReview,
   openReviewDays,
 }: WeeklyReviewSetup = {}) => {
@@ -113,7 +117,7 @@ export const setUpWeeklyReview = async ({
   const focusDaysRepository = createFocusDaysRepository(db)
   const focusDays = focusDaysStore ?? createFocusDaysStore(focusDaysRepository, { now: () => now, newId: () => `d-${(ids += 1)}`, onExternalChange })
   const foodDays = createFoodDayRepository(db)
-  const mealLogStore = createMealLogStore(foodDays, { ...noMealLogSafeguards, now: () => now, newId: () => `m-${(ids += 1)}`, onExternalChange })
+  const mealLogStore = createMealLogStore(foodDays, { ...noMealLogSafeguards, now: () => now, newId: () => `m-${(ids += 1)}`, onExternalChange, drinkDays, loadCheckIns: async () => checkInStore.records })
   const openMealLogStore = openMealLogs ?? (async () => mealLogStore)
   const openFocusDays = async () => {
     if (focusDaysOpenFails) throw new Error('focus days store failed to open')

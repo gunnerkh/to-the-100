@@ -35,6 +35,7 @@ export const en = {
     // new
     back: 'Back',
     tryAgain: 'Try again',
+    actionError: "That didn't go through. Check your internet connection, then try again.",
     loading: 'Loading…',
     // new
     close: 'Close',
@@ -1678,7 +1679,6 @@ export const en = {
     inviteButton: 'Invite a buddy',
     gotInvite: 'Got an invite? Open the link again on this phone.',
     limit: "You can have up to 5 buddies, including invites you're waiting on.",
-    actionError: "That didn't go through. Check your internet connection, then try again.",
     cancel: 'Cancel',
     newTag: 'New',
     state: {

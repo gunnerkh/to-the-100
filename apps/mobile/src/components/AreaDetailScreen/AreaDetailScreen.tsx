@@ -1,9 +1,9 @@
 import { currentScoringConfig, type PillarId, type PillarResult } from '@tothe100/core-scoring'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type TextInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { focusOn, type FocusRef } from '../../accessibilityFocus'
+import { focusOn, type FocusRef, type FocusTarget } from '../../accessibilityFocus'
 import {
   areaCardFor,
   areaStateFor,
@@ -20,9 +20,9 @@ import {
 import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
+import { alcoholCaution, focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
-import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
+import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
@@ -83,6 +83,11 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const [toast, setToast] = useState<string | null>(null)
   const titleRef = useRef<ViewInstance>(null)
   const makeFocusRef = useRef<ViewInstance>(null)
+  const nextStepRef = useRef<TextInstance>(null)
+  // Where focus goes when the "change focus" question closes.
+  const afterQuestionRef = useRef<FocusTarget>(null)
+  const actionError = useActionError()
+  const isChecking = useRef(false)
   const connectLink = useRef<FocusRef | null>(null)
   const openHealth: OpenHealthScreen = (to, link) => {
     connectLink.current = link
@@ -190,10 +195,36 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   // The link goes with the last reading.
   const openReadings = useTitleFocusWithoutStep(hasSavedReadings(savedReadings), titleRef, onOpen)
 
+  // Another phone's sync can rule "An alcohol-free day" out while it is on the screen (RF-267).
+  const isFreeDayShown = step?.kind === 'idea' && step.idea.id === alcoholCaution.freeDayIdeaId
+  const isMeantForOldIdea = useIdeaGone({
+    isShown: isFreeDayShown,
+    isOffered: offer.canOfferAlcoholFreeDay,
+    canGo: offer.ideaCanGo,
+    onGone: () => {
+      actionError.clear()
+      if (pendingIdea) afterQuestionRef.current = nextStepRef.current
+      else focusOn(nextStepRef, titleRef)
+    },
+  })
+
+  // The same rule for saving the idea as for showing it (Dr. Fatima).
+  const mayStillSave = async (idea: FocusIdea): Promise<boolean> => {
+    if (!offer.ideaCanGo) return true
+    isChecking.current = true
+    actionError.tryAgain()
+    const check = await offer.checkIdea(idea.id).finally(() => {
+      isChecking.current = false
+    })
+    if (check === 'notYet') actionError.show()
+    else actionError.clear()
+    return check === 'yes'
+  }
+
   const saveFocus = async (idea: FocusIdea) => {
     setPendingIdea(null)
     // The offer can change while the sheet is open (RF-146).
-    if (!weekly || !isOfferedIdea(idea, offer)) return
+    if (!weekly || !isOfferedIdea(idea, offer) || !(await mayStillSave(idea))) return
     try {
       // A focus already running this week is replaced and counts from today (architecture 5.3.6, area detail K2).
       const { weekStart, countsFrom } = focusSlotFor(focusRows, today)
@@ -204,9 +235,15 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     }
   }
 
-  const makeFocus = (idea: FocusIdea) => {
-    if (focus) setPendingIdea(idea)
-    else void saveFocus(idea)
+  const askToChange = (idea: FocusIdea) => {
+    afterQuestionRef.current = makeFocusRef.current
+    setPendingIdea(idea)
+  }
+
+  const makeFocus = async (idea: FocusIdea) => {
+    if (isMeantForOldIdea() || isChecking.current) return
+    if (!focus) await saveFocus(idea)
+    else if (!offer.ideaCanGo || (await mayStillSave(idea))) askToChange(idea)
   }
 
   const tryAgain = () => {
@@ -307,7 +344,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={openFromStep} onOpenHealth={openHealth} onMakeFocus={makeFocus} makeFocusRef={makeFocusRef} /> : null}
+            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={openFromStep} onOpenHealth={openHealth} onMakeFocus={(idea) => void makeFocus(idea)} makeFocusRef={makeFocusRef} titleRef={nextStepRef} ideaCanGo={offer.ideaCanGo} errorMessage={isFreeDayShown ? actionError.message : null} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <View style={styles.besideCard}>
@@ -350,7 +387,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
           if (pendingIdea) void saveFocus(pendingIdea)
         }}
         onKeep={() => setPendingIdea(null)}
-        returnFocusRef={makeFocusRef}
+        returnFocusRef={afterQuestionRef}
       />
       {toast ? <Toast text={toast} onHide={() => setToast(null)} testID="home.toast.focusSaved" /> : null}
     </View>

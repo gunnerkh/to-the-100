@@ -36,6 +36,7 @@ export const az: TranslationResource = {
     makeItMyFocus: 'Həftənin hədəfi olsun',
     back: 'Geri',
     tryAgain: 'Yenidən cəhd edin',
+    actionError: 'Bu alınmadı. İnternet bağlantınızı yoxlayın, sonra yenidən cəhd edin.',
     loading: 'Yüklənir…',
     close: 'Bağlayın',
     // Seima, 1 Dec 2026 (inventory 607, G106; needs native review): not "OK" (G75), not "Bəli" (a yes, not an acknowledgement)
@@ -1678,7 +1679,6 @@ export const az: TranslationResource = {
     inviteButton: 'Sağlamlıq yoldaşı dəvət edin',
     gotInvite: 'Dəvət almısınız? Linki bu telefonda yenidən açın.',
     limit: 'Ən çoxu 5 sağlamlıq yoldaşınız ola bilər. Cavabını gözlədiyiniz dəvətlər də bu saya daxildir.',
-    actionError: 'Bu alınmadı. İnternet bağlantınızı yoxlayın, sonra yenidən cəhd edin.',
     cancel: 'Ləğv edin',
     newTag: 'Yeni',
     state: {

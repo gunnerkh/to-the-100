@@ -36,6 +36,7 @@ export const ja: TranslationResource = {
     makeItMyFocus: '今週の目標にする',
     back: '戻る',
     tryAgain: 'もう一度試す',
+    actionError: '完了できませんでした。インターネット接続を確認してから、もう一度お試しください。',
     loading: '読み込み中…',
     close: '閉じる',
     // Seima, 1 Dec 2026 (inventory 607, G106; needs native review): the system dialog word in Japanese
@@ -1681,7 +1682,6 @@ export const ja: TranslationResource = {
     inviteButton: '仲間を招待する',
     gotInvite: '招待を受け取りましたか？このスマートフォンで、もう一度リンクを開いてください。',
     limit: '仲間は5人までです。返事を待っている招待も、この人数に含まれます。',
-    actionError: '完了できませんでした。インターネット接続を確認してから、もう一度お試しください。',
     cancel: 'キャンセル',
     newTag: '新着',
     state: {
