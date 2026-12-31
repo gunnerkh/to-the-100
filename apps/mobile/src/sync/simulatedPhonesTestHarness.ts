@@ -22,7 +22,7 @@ import { fetch as nodeFetch } from 'undici'
 import { createCheckInStore, type CheckInStore } from '../checkInStore'
 import { healthConsentPurpose, healthConsentVersionFor } from '../consts'
 import { openOnboardingRepository } from '../healthConsent'
-import { defaultRhythm, emptyAnswers, emptyBaseline, emptyProfile, type OnboardingAnswers, type ReviewDay } from '../onboardingAnswers'
+import { defaultRhythm, emptyAnswers, emptyBaseline, emptyDrinking, emptyProfile, type OnboardingAnswers, type ReviewDay } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { createReviewDaysStore } from '../reviewDaysStore'
 import { createAppSync, type AppSync, type SessionRpcCaller } from './appSync'
@@ -326,17 +326,18 @@ export const confirmBeforeUpdate = async (phone: Phone) => {
 }
 
 // RF-210: the answers from setup, as they are on a phone that finished it on 1 December, before their one-time copy.
-export type SetupGiven = Partial<Pick<OnboardingAnswers, 'alcohol' | 'mainFocus'>> & {
+export type SetupGiven = Partial<Pick<OnboardingAnswers, 'alcohol' | 'mainFocus' | 'drinking'>> & {
   weightKg?: number
   closePeople?: OnboardingAnswers['baseline']['closePeople']
   reviewDay?: ReviewDay
 }
 export const setupDay = '2026-12-01'
-export const finishSetup = (db: SqlDatabase, { alcohol = null, mainFocus = null, weightKg, closePeople, reviewDay = 'sun' }: SetupGiven) => {
+export const finishSetup = (db: SqlDatabase, { alcohol = null, mainFocus = null, drinking = emptyDrinking, weightKg, closePeople, reviewDay = 'sun' }: SetupGiven) => {
   const answers: OnboardingAnswers = {
     ...emptyAnswers,
     alcohol,
     mainFocus,
+    drinking,
     profile: { ...emptyProfile, weightKg: weightKg ?? null },
     baseline: { ...emptyBaseline, closePeople: closePeople ?? null },
     rhythm: { ...defaultRhythm, reviewDay },

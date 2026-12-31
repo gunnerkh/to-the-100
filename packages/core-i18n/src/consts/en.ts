@@ -137,17 +137,20 @@ export const en = {
       titleYesterday: 'Alcohol yesterday',
       none: 'None',
       threeOrMore: '3 or more',
-      // HW: every "1 drink" size is 10 g of pure alcohol (glossary G52); sizes (verify)
-      helper: '1 drink = a small beer (250 ml), a small glass of wine (100 ml) or a single shot (30 ml)',
+      // HW: every "1 drink" size is 10 g of pure alcohol (glossary G52). Signed by Dr. Fatima, 27 Dec 2026
+      // (compliance/alcohol-questions-2026-12-27.md 4).
+      helper: '1 drink is about a small beer (250\u00A0ml), a small glass of wine (100\u00A0ml) or a small shot of spirits (30\u00A0ml).',
       countLabel: 'Number of drinks',
       voiceA11yLabel: 'Say your drinks',
       fromLogs: 'From your logs: about {count, plural, one {# drink} other {# drinks}}',
       sizesLink: 'See drink sizes',
       oneDrinkTitle: '1 drink (about 10 g of alcohol)',
-      // HW: 10 g each (glossary G52); placeholder text until the drink pictures exist
-      oneDrinkExamples: 'Beer 5% 250 ml · wine 12% 100 ml · spirits 40% 30 ml',
+      // HW: 10 g each (glossary G52). One size per line, "|" between the drink and its amount: the app never shows the "|"
+      // (alcohol-questions.md 5). Each language has its own drinks, so the lists have different lengths.
+      oneDrinkExamples: 'Beer (5%) | 250\u00A0ml\nWine (12%) | 100\u00A0ml\nSpirits (40%), such as vodka or whisky | 30\u00A0ml',
       containersTitle: 'Common sizes',
-      containerCounts: '330 ml beer can: about 1.3 · 350 ml can: about 1.4 · 500 ml beer: about 2 · 150 ml glass of wine: about 1.4',
+      containerCounts: 'Can of beer (330\u00A0ml) | about 1.3 drinks\nLarge beer (500\u00A0ml) | about 2 drinks\nGlass of wine (150\u00A0ml) | about 1.4 drinks\nBottle of wine (750\u00A0ml) | about 7 drinks\nLarge shot of spirits (50\u00A0ml) | about 1.6 drinks',
+      strongerDrinks: 'Stronger drinks count for more. A cocktail can be more than 1 drink.',
     },
     food: {
       question: 'What did you eat today?',
@@ -674,6 +677,24 @@ export const en = {
       sittingHours: 'Last week, on a typical day, how many hours did you sit, not counting work?',
       screenHours: 'And how many hours a day of TV or videos?',
       cigarettes: 'About how many cigarettes a day last week?',
+    },
+  },
+  // Our three alcohol questions (2f, alcohol-questions.md). Signed for team builds by Dr. Fatima, 27 Dec 2026:
+  // change compliance/alcohol-questions-2026-12-27.md first.
+  alcoholQuestions: {
+    intro: "These answers don't change your score. They help us leave out ideas that may not suit you. You can skip any question.",
+    chooseHigher: "If you're between two answers, choose the higher one.",
+    days: { title: 'In a usual week, on how many days do you drink alcohol?' },
+    usual: { title: 'On a day with alcohol, about how much do you have?' },
+    most: { title: 'In the last 4 weeks, what was the most you had in one day?' },
+    answer: {
+      lessThan1: 'Less than 1',
+      none: 'No alcohol',
+      upTo1: '1 drink or less',
+      two: '2 drinks',
+      three: '3 drinks',
+      fourTo5: '4 or 5 drinks',
+      sixPlus: '6 or more drinks',
     },
   },
   // Focus detail (docs/design/focus-detail.md 9). Signed off by Dr. Fatima, 4 Dec 2026 (rulings 5.2-5.4); `alcoholCaution`

@@ -872,6 +872,14 @@ describe('waiting for a signature (RF-193)', () => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-193'))?.waitingFor).toEqual(['physician'])
   })
 
+  it('our three alcohol questions wait for three signatures and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('2f'))?.waitingFor).toEqual(['physician', 'mental-health advisor', 'counsel', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
+  it('RF-246 is not solved yet: the signatures for 2f do not take it away, only the fix does', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-246'))?.waitingFor).toEqual(['the fix'])
+  })
+
   it.each([
     ['local', false],
     ['development', false],
@@ -890,7 +898,7 @@ describe('waiting for a signature (RF-193)', () => {
       { what: 'rule A', waitingFor: ['physician'] },
       { what: 'text B', waitingFor: ['physician', 'counsel'] },
     ])
-    expect(refusal).toMatch(/: rule A \(physician\); text B \(physician, counsel\)\. A preview build needs every signature first\./)
+    expect(refusal).toMatch(/: rule A \(physician\); text B \(physician, counsel\)\. A preview build needs every signature and fix first\./)
   })
 })
 

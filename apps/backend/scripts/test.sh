@@ -108,6 +108,7 @@ bash scripts/test-buddy-rollback.sh "$db_container"
 bash scripts/test-sleep-rollback.sh "$db_container"
 bash scripts/test-weight-rollback.sh "$db_container"
 bash scripts/test-reading-day-rollback.sh "$db_container"
+bash scripts/test-alcohol-rollback.sh "$db_container"
 check_empty_sql="
 do \$\$
 declare leftovers text;
@@ -136,11 +137,12 @@ end
 
 {
   echo "begin;"
-  # This database may have sleep times, deleted weights and readings; nothing here is kept (the scripts above check the
-  # refusals).
+  # This database may have sleep times, deleted weights, readings and alcohol answers; nothing here is kept (the
+  # scripts above check the refusals).
   echo "set local tothe100.accept_sleep_time_loss = 'yes';"
   echo "set local tothe100.accept_weight_mark_loss = 'yes';"
   echo "set local tothe100.accept_reading_day_loss = 'yes';"
+  echo "set local tothe100.accept_alcohol_answer_loss = 'yes';"
   for down in $(ls supabase/rollbacks/*.down.sql | sort -r); do
     echo "\\echo rollback $(basename "$down")"
     cat "$down"

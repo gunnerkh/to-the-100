@@ -14,10 +14,11 @@ import type { EntryProps } from './types'
 export const useAnswerTap = (onSaved: () => void) => {
   const { t } = useTranslation()
   const { run, isSaving, message, show, clear } = useEntrySave()
-  const save = (answer: () => Promise<boolean>) =>
+  // `onDone`: when this answer doesn't close the screen.
+  const save = (answer: () => Promise<boolean>, onDone: () => void = onSaved) =>
     run(async () => {
       clear()
-      if (await answer()) onSaved()
+      if (await answer()) onDone()
       else show(t('common.saveError'))
     })
   return { save, isSaving, message }

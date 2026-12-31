@@ -63,7 +63,7 @@ const open = async (question: EntryQuestion, setup: AreasToAddSetup = {}) => {
   const onHome = jest.fn()
   await render(
     <app.Providers>
-      <AddEntryScreen question={question} onClose={onClose} onHome={onHome} />
+      <AddEntryScreen question={question} onClose={onClose} onHome={onHome} onOpenAlcoholQuestion={jest.fn()} />
     </app.Providers>,
   )
   if (setup.consent !== false) await waitFor(() => expect(screen.queryByTestId('area.add.loading')).toBeNull())
@@ -367,16 +367,14 @@ describe('/add/alcohol (setup question 6; profile 7.4)', () => {
     },
   })
 
-  it.each([
-    ['yes', 'yes'],
-    ['noOrRarely', 'noOrRarely'],
-  ] as const)('a tap on %s saves it and closes', async (answer, saved) => {
+  // "Yes" stays and shows our three questions: alcoholQuestionsProfile.test.tsx.
+  it('"No or rarely" saves and closes', async () => {
     const app = await open('alcohol')
     expect(screen.queryByTestId('area.add.save')).toBeNull()
     expect(screen.queryByTestId('area.add.alcoholCaution')).toBeNull()
-    await press(`area.add.answer.${answer}`)
+    await press('area.add.answer.noOrRarely')
     await isClosed(app)
-    expect((await app.storedAnswers()).alcohol).toBe(saved)
+    expect((await app.storedAnswers()).alcohol).toBe('noOrRarely')
   })
 
   it('drinks on 6 of the last 7 days: the safety note is there from the start, and is read with the question', async () => {

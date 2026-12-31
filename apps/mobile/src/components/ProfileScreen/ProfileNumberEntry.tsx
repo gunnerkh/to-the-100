@@ -119,7 +119,7 @@ export const ProfileNumberEntry = ({ field, save, onSaved, onBack }: ProfileNumb
             <MeasureInput {...shared} typed={typed} unit={unit} onChange={change} />
           )}
           {message ? <StatusMessage text={message.text} notice={message.notice} testID={`${testID}.error`} /> : null}
-          {saved === null ? null : <TextLink label={t('common.clear')} onPress={() => store(null)} testID={`${testID}.clear`} />}
+          {saved === null ? null : <TextLink isFlush label={t('common.clear')} onPress={() => store(null)} testID={`${testID}.clear`} />}
         </View>
         {field === 'height' ? <EntryUnitChoice kind="height" /> : null}
       </EntryFrame>

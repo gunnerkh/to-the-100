@@ -40,6 +40,8 @@ end
 roll_back() {
   {
     echo "begin;"
+    # On the way: 20270117100000 refuses while there are alcohol answers.
+    echo "set local tothe100.accept_alcohol_answer_loss = 'yes';"
     echo "$setup_sql"
     echo "$1"
     for down in $(ls supabase/rollbacks/*.down.sql | sort -r); do

@@ -21,6 +21,9 @@ import CheckInSheetRoute from './app/check-in'
 import FocusRoute from './app/focus'
 import OnboardingLayout from './app/onboarding/_layout'
 import AlcoholRoute from './app/onboarding/alcohol'
+import AlcoholDaysRoute from './app/onboarding/alcohol-days'
+import AlcoholMostRoute from './app/onboarding/alcohol-most'
+import AlcoholUsualRoute from './app/onboarding/alcohol-usual'
 import BaselineRoute from './app/onboarding/baseline'
 import CheckInRoute from './app/onboarding/check-in'
 import ConsentRoute from './app/onboarding/consent'
@@ -343,6 +346,9 @@ export const startApp = (phone: Phone, initialUrl: string, options: AppOptions =
       'onboarding/profile': ProfileRoute,
       'onboarding/tobacco': TobaccoRoute,
       'onboarding/alcohol': AlcoholRoute,
+      'onboarding/alcohol-days': AlcoholDaysRoute,
+      'onboarding/alcohol-usual': AlcoholUsualRoute,
+      'onboarding/alcohol-most': AlcoholMostRoute,
       'onboarding/baseline': BaselineRoute,
       'onboarding/check-in': CheckInRoute,
       'onboarding/score': FirstScoreRoute,

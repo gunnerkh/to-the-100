@@ -48,6 +48,7 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'profile/weights' },
   { name: 'profile/waists' },
   { name: 'profile/alcohol' },
+  { name: 'profile/alcohol/[question]' },
   // What arrives from Apple Health or Health Connect (connected-data.md): pushed, Back and the edge swipe go back.
   { name: 'connected-data/index' },
   { name: 'connected-data/help' },
@@ -72,6 +73,7 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'add/index' },
   // One missing answer (home-and-pillars, A4): pushed, Back and the edge swipe save nothing.
   { name: 'add/[question]' },
+  { name: 'add/alcohol/[question]' },
   { name: notBuiltRouteName },
   { name: 'debug/account-delete-fake' },
   { name: 'debug/app-lock-fake' },

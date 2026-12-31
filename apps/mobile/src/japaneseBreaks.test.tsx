@@ -9,7 +9,7 @@ import { formattersFor } from './components/AreaDetailScreen/areaFormat'
 import { setUpCheckIn } from './checkInTestHarness'
 import { WhatCountsSection } from './components/AreaDetailScreen/WhatCountsSection'
 import { ScoreCard } from './components/HomeScreen/ScoreCard'
-import { joinCharacters, keepAreasToAddWhole, keepCheckInWhole, keepWordsWhole } from './japaneseBreaks'
+import { joinCharacters, keepAlcoholTitleWhole, keepAreasToAddWhole, keepCheckInWhole, keepWordsWhole } from './japaneseBreaks'
 
 const i18n = createI18n({ language: 'ja' })
 const inJapanese = (children: ReactNode) => {
@@ -42,6 +42,24 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
     expect(keepAreasToAddWhole(mood).replaceAll('\u2060', '')).toBe(mood)
     expect(keepAreasToAddWhole("today's check-in.")).toBe(`today's ${joinCharacters('check-in')}.`)
     for (const text of ['連携する', '下がりません。', '数値']) expect(keepWordsWhole(text)).toBe(text)
+  })
+
+  // Between the joiners: the pieces a line can break between. All of each title is in the list.
+  it.each([
+    ['days', ['ふだんの', '1週間で、', 'お酒を', '飲む日は', '何日', 'ありますか？']],
+    ['usual', ['お酒を', '飲む日は、', 'だいたい', 'どのくらい', '飲みますか？']],
+    ['most', ['過去4週間で、', '1日に', '飲んだ', 'お酒の', '量は、', '最大で', 'どのくらい', 'ですか？']],
+  ] as const)('alcohol question "%s": every word of the title, and the text is the same without the joiners', (question, words) => {
+    const title = i18n.t(`alcoholQuestions.${question}.title`)
+    expect(words.join('')).toBe(title)
+    expect(keepAlcoholTitleWhole(title)).toBe(words.map(joinCharacters).join(''))
+    expect(keepAlcoholTitleWhole(title).replaceAll('\u2060', '')).toBe(title)
+    // The other screens' lists leave these titles alone, so theirs didn't grow.
+    for (const keep of [keepWordsWhole, keepAreasToAddWhole]) expect(keep(title)).toBe(title)
+    for (const language of ['en', 'az'] as const) {
+      const other = createI18n({ language }).t(`alcoholQuestions.${question}.title`)
+      expect(keepAlcoholTitleWhole(other)).toBe(other)
+    }
   })
 
   it('Home: "How it works" is drawn whole, and a screen reader gets the plain word', async () => {

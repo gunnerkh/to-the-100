@@ -38,6 +38,9 @@ const neverSmoker: CheckInSetup['onboarding'] = {
   baseline: { ...emptyBaseline, closePeople: '3-5' },
 }
 
+// Answers to our three alcohol questions that leave "An alcohol-free day" open.
+const drinker: CheckInSetup['onboarding'] = { ...neverSmoker, alcohol: 'yes', drinking: { days: '2', usual: '2', most: '3' } }
+
 const sleepNight = (offset: number) => ({
   sleepStart: new Date(2026, 10, 29 + offset, 23, 0).toISOString(),
   sleepEnd: new Date(2026, 10, 30 + offset, 7, 0).toISOString(),
@@ -236,7 +239,7 @@ describe('Area detail: measured', () => {
 
   it('Dr. Fatima 5.4: drinks on 6 of the last 7 days show the talk-to-a-doctor line in Alcohol, as plain text', async () => {
     const records = [-5, -4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), { drinks: 3 }))
-    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
+    await renderArea('alcohol', { onboarding: drinker, records })
     expect(await screen.findByTestId('area.detail.alcoholCaution')).toHaveTextContent(
       'If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day.',
     )
@@ -245,7 +248,7 @@ describe('Area detail: measured', () => {
 
   it('no caution line with drinks on 5 of 7 days', async () => {
     const records = [-4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), { drinks: 3 }))
-    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
+    await renderArea('alcohol', { onboarding: drinker, records })
     await screen.findByTestId('area.detail.title')
     expect(screen.queryByTestId('area.detail.alcoholCaution')).toBeNull()
   })
@@ -260,14 +263,14 @@ describe('Area detail: measured', () => {
     ['test 6, today unanswered, drinks on all 6 days before', [0, 3, 3, 3, 3, 3, 3, null], 'Choose a smaller glass', true],
   ])('RF-146, %s: the next step in Alcohol and the note', async (_name, drinksAnswers, idea, showsNote) => {
     const records = drinksAnswers.map((drinks, index) => checkInRecord(addDays(today, index - drinksAnswers.length + 1), { drinks }))
-    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
+    await renderArea('alcohol', { onboarding: drinker, records })
     const button = await screen.findByTestId('area.detail.nextStep.makeFocus')
     expect(button.props.accessibilityLabel).toBe(`Make it my focus: ${idea}`)
     expect(screen.queryByTestId('area.detail.alcoholCaution') !== null).toBe(showsNote)
   })
 
   it('RF-146, test 1, day 1: Alcohol has no idea yet and no note', async () => {
-    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records: [checkInRecord(today, { drinks: 9 })] })
+    await renderArea('alcohol', { onboarding: drinker, records: [checkInRecord(today, { drinks: 9 })] })
     await screen.findByTestId('area.detail.state.building')
     expect(screen.queryByTestId('area.detail.nextStep.makeFocus')).toBeNull()
     expect(screen.queryByTestId('area.detail.alcoholCaution')).toBeNull()
@@ -296,7 +299,7 @@ describe('Area detail: measured', () => {
     const records = [0, 3, 3, 3, 3, 3, 0].map((drinks, index) => checkInRecord(addDays(day, index - 6), { drinks }))
     const harness = await setUpWeeklyReview({
       now,
-      onboarding: { ...neverSmoker, alcohol: 'yes' },
+      onboarding: drinker,
       records,
       seed: (db) =>
         createFocusRepository(db).saveFocus(

@@ -1,5 +1,7 @@
 export { AddEntryScreen } from './AddEntryScreen'
 export type { AddEntryScreenProps } from './AddEntryScreen'
+export { AlcoholQuestionScreen } from './AlcoholQuestionScreen'
+export type { AlcoholQuestionScreenProps } from './AlcoholQuestionScreen'
 export { AreasToAddScreen } from './AreasToAddScreen'
 export type { AreasToAddScreenProps } from './AreasToAddScreen'
 export { EntryStatus } from './EntryFooter'

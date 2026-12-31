@@ -8,8 +8,9 @@ import { useOnboarding } from './useOnboarding'
 // Next and Back follow the steps this user is asked: without the health-data consent, screens 5-7 are left out.
 export const useOnboardingNavigation = (step: OnboardingStep) => {
   const router = useRouter()
-  const { goToStep, update, healthConsent } = useOnboarding()
-  const previous = previousStep(step, healthConsent)
+  const { answers, goToStep, update, healthConsent } = useOnboarding()
+  const { alcohol } = answers
+  const previous = previousStep(step, healthConsent, alcohol)
 
   const goTo = useCallback(
     (target: OnboardingStep) => {
@@ -22,10 +23,10 @@ export const useOnboardingNavigation = (step: OnboardingStep) => {
   // Lets the consent screen move on with the decision it has just stored, before the context re-renders.
   const goNextWith = useCallback(
     (decision: HealthConsentState | null) => {
-      const target = nextStep(step, decision)
+      const target = nextStep(step, decision, alcohol)
       if (target) goTo(target)
     },
-    [goTo, step],
+    [alcohol, goTo, step],
   )
 
   const goNext = useCallback(() => goNextWith(healthConsent), [goNextWith, healthConsent])
@@ -39,9 +40,11 @@ export const useOnboardingNavigation = (step: OnboardingStep) => {
   }, [goToStep, previous, router])
 
   const skip = useCallback(() => {
-    update((answers) => skipStep(answers, step))
-    goNext()
-  }, [goNext, step, update])
+    update((current) => skipStep(current, step))
+    // Skipping "Do you drink alcohol?" skips its three questions too: `alcohol` is still the answer from before the skip.
+    const target = nextStep(step, healthConsent, skipStep(answers, step).alcohol)
+    if (target) goTo(target)
+  }, [answers, goTo, healthConsent, step, update])
 
   return {
     goNext,

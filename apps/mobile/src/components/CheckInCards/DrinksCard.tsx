@@ -5,7 +5,8 @@ import { clearPatch, isCardAnswered } from '../../checkInAnswers'
 import { checkInDrinksStepper, largestTextFontScale, minTapTarget, spacing } from '../../consts'
 import { useMealLogs, useThemeColors } from '../../hooks'
 import { displayDrinkCount } from '../../snapDrinks'
-import { AppText, Disclosure, SingleChoice, Stepper } from '../OnboardingParts'
+import { DrinkSizes } from '../DrinkSizes'
+import { AppText, SingleChoice, Stepper } from '../OnboardingParts'
 import { CheckInCard } from './CheckInCard'
 import type { CardProps } from './types'
 
@@ -23,7 +24,7 @@ const drinksFor: Record<DrinksChoice, number> = { none: 0, '1': 1, '2': 2, three
 
 // Card C (drinkers with score consent; a day card). "None" is 0 drinks, a real answer. Every "1 drink" example is
 // 10 g of pure alcohol; larger containers show their count (scoring spec 6.8, glossary G52).
-// TODO(Halimat): drink pictures per language; until then the sizes are text in a "See drink sizes" link.
+// TODO(Halimat): drink pictures per language (step 3, 3e); until then the sizes are text.
 export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout, headerRef, onSnapOrSay, pastDay = false }: CardProps) => {
   const base = pastDay ? 'weeklyReview.otherDays.drinks' : 'checkIn.drinks'
   const { t, i18n } = useTranslation()
@@ -95,14 +96,7 @@ export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayou
         />
       ) : null}
       <AppText variant="secondary">{t('checkIn.drinks.helper')}</AppText>
-      <Disclosure label={t('checkIn.drinks.sizesLink')} testID={`${base}.sizes`}>
-        <View style={styles.sizes}>
-          <AppText>{t('checkIn.drinks.oneDrinkTitle')}</AppText>
-          <AppText variant="secondary">{t('checkIn.drinks.oneDrinkExamples')}</AppText>
-          <AppText>{t('checkIn.drinks.containersTitle')}</AppText>
-          <AppText variant="secondary">{t('checkIn.drinks.containerCounts')}</AppText>
-        </View>
-      </Disclosure>
+      <DrinkSizes testID={`${base}.sizes`} />
     </CheckInCard>
   )
 }
@@ -123,8 +117,5 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  sizes: {
-    gap: spacing.item,
   },
 })

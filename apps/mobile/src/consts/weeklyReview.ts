@@ -147,7 +147,7 @@ export const focusStepsAtLeast = 7000
 // Dr. Fatima's alcohol guard (self-harm sheet rulings 5.4, compliance 6.4; line signed 12 Dec 2026, rulings 5.5, D4; RF-146):
 // drinks on 6 or 7 of 7 check-in days, answered or logged with Snap or say (RF-147). The rules are in focusDays.ts:
 // `drinkDayOf` (one day), `needsAlcoholCautionFor` (the note) and `canOfferAlcoholFreeDayFor` (the idea).
-// TODO(Sulaman): our own three drinking questions join both once they are built.
+// Our three alcohol questions join both (drinking.ts, 2f).
 export const alcoholCaution = { windowDays: 7, minDrinkDays: 6, freeDayIdeaId: 'alcohol.oneMoreFreeDay' } as const
 
 // The one-off ideas (target 1, tap): weekly review 8.1 as changed by focus-detail 10.2. The content test fails the build

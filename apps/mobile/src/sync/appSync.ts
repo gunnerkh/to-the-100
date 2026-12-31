@@ -1187,16 +1187,22 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       isSetupHeldBack ? Promise.resolve('none' as const) : fullPass.records.setupAnswers.settleSetupAnswers(written),
       isReviewDayHeldBack ? Promise.resolve('none' as const) : fullPass.records.reviewDays.settleReviewDay(written),
     ])
+    // Answers to the three alcohol questions that count for nothing (alcohol-questions.md 3): after the copy, which may have
+    // brought this phone's "Yes", and only when the account was seen as a whole.
+    const isDrinkingChecked = !isSetupHeldBack && setupSettle.status === 'fulfilled'
+    const [drinkingCleanUp] = await Promise.allSettled([isDrinkingChecked ? fullPass.records.setupAnswers.deleteUncountedDrinking(written) : Promise.resolve(false)])
+    const isDrinkingDeleted = drinkingCleanUp.status === 'fulfilled' && drinkingCleanUp.value
     const tobaccoOutcome = tobaccoSettle.status === 'fulfilled' ? tobaccoSettle.value : 'none'
     const profileOutcome = profileSettle.status === 'fulfilled' ? profileSettle.value : 'none'
     // The weight and close people have moved to `periodic_answers`: the review is told to read them there first, then the
     // setup answers are read without them.
     const isSetupCopied = setupSettle.status === 'fulfilled' && setupSettle.value === 'copied'
     if (isSetupCopied) for (const table of ['periodic_answers', 'setup_answers'] as const) listeners.get(table)?.forEach((listener) => listener())
+    else if (isDrinkingDeleted) listeners.get('setup_answers')?.forEach((listener) => listener())
     const isReviewDayCopied = reviewDaySettle.status === 'fulfilled' && reviewDaySettle.value === 'copied'
     if (isReviewDayCopied) listeners.get('review_days')?.forEach((listener) => listener())
     if (profileOutcome === 'merged') listeners.get('profile')?.forEach((listener) => listener())
-    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged' || isSetupCopied || isReviewDayCopied) scheduler.request('recordSaved')
+    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged' || isSetupCopied || isDrinkingDeleted || isReviewDayCopied) scheduler.request('recordSaved')
     // RF-111 (Hirao, #401): a skipped settle needs a pass after the settle window. Nothing else may come for the whole
     // session, and a real write on a held copy is queued as an insert (architecture 6.3 rule 6) that would land on the
     // row the pull held back. One pass is asked for while a skipped table still has its held copy.
@@ -1206,9 +1212,10 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         .map(async ({ key }) => (await state.get(key)) !== null),
     )
     const isSetupWaiting = isSetupHeldBack && (await state.get(setupAnswersCopiedKey)) === null && (await countHeldSetupAnswers(db)) > 0
+    const isDrinkingWaiting = isSetupHeldBack && (await own.setupAnswers.hasUncountedDrinking())
     const isReviewDayWaiting = isReviewDayHeldBack && (await own.reviewDays.isCopyWaiting())
-    if (stillHeld.includes(true) || isSetupWaiting || isReviewDayWaiting) scheduler.request('settleHeld')
-    const failed = [tobaccoSettle, profileSettle, setupSettle, reviewDaySettle].find((settle) => settle.status === 'rejected')
+    if (stillHeld.includes(true) || isSetupWaiting || isDrinkingWaiting || isReviewDayWaiting) scheduler.request('settleHeld')
+    const failed = [tobaccoSettle, profileSettle, setupSettle, drinkingCleanUp, reviewDaySettle].find((settle) => settle.status === 'rejected')
     if (failed?.status === 'rejected') throw failed.reason
   }
 

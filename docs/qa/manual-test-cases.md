@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 182 cases: 72 P0, 103 P1, 7 P2. 153 run on the take-home APK, whole or in part (recounted 27 Dec: at least one step runs there; the steps for another build are marked). The other 29: 8 only on an in-room build (MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 19 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 184 cases: 72 P0, 105 P1, 7 P2. 155 run on the take-home APK, whole or in part (recounted 27 Dec: at least one step runs there; the steps for another build are marked). The other 29: 8 only on an in-room build (MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 19 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -443,6 +443,27 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 4 | Choose 日本語 | The window closes, the title of screen 1 is read in Japanese, and focus is on the language button | |
 | 5 | Open it again and use the escape gesture (VoiceOver) or Back (TalkBack) | The window closes, nothing changes, and focus is on the button | |
 
+#### MT-ONB-23 · Our three alcohol questions in setup · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [alcohol-questions.md](../design/alcohol-questions.md) 2, 5, 6 and 8 tests 1 to 3 and 6; [Dr. Fatima, 27 Dec](../compliance/alcohol-questions-2026-12-27.md) 1 and 2 | A team build with the alcohol questions (2f). Fresh install, health agreement given, on "Do you drink alcohol?". Made-up answers | AZ, JA; the next text size above normal, 145% and 200% on 360 x 800; iPhone 17 at 100%; TalkBack, VoiceOver; Dark | Partly: `onboarding-consent-given-health-skipped.yaml` (the three pages), `onboarding-large-text.yaml` (screenshots) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | "Yes", "Continue" | "In a usual week, on how many days do you drink alcohol?" (`alcoholQuestions.days.title`). The bar stays at step 6. Then, in this order: "These answers don't change your score. …" (`alcoholQuestions.intro`), the safety note "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." (`focusDetail.alcoholCaution`), nine answers. Nothing is ticked | |
+| 2 | Look at the answers at 100% | "Less than 1" over the full width, 1 to 4 and 5 to 7 in four columns, "Not sure" over the full width. iPhone 17: all nine show without scrolling | |
+| 3 | Tick nothing. "Continue", look at page 2, "Continue" again, look at page 3 | The same safety note above the answers on both, without the "These answers…" line. "1 drink is about…", "See drink sizes", and "If you're between two answers, choose the higher one." (`alcoholQuestions.chooseHigher`) | |
+| 4 | Back twice, to page 1. Answer "3", "Continue"; on page 2 "2 drinks", "Continue"; on page 3 "6 or more drinks", "Continue" | A tap ticks the answer and nothing moves. After page 3 "4 quick questions" at once. No result, total, colour, message or thanks, and the note looks the same as before the tap | |
+| 5 | Back three times | "6 or more drinks", then "2 drinks", then "3" are ticked | |
+| 6 | Close the app fully on page 2 and open it; repeat on page 3 | Setup opens on that page, with its answer and with the "These answers…" line. The next page doesn't have the line. Back opens the page before, with the note above the answers and the saved answer (the line may show there too) | |
+| 7 | Skip on each of the three pages, finish setup, open Me → Profile → Alcohol | "Yes", and three times "—" | |
+| 8 | New install: "No or rarely"; another one: Skip on "Do you drink alcohol?" | Both go straight to "4 quick questions" | |
+| 9 | **Columns.** The next text size above normal, then 145%, in EN, AZ and JA | Two columns only while every word fits in its button; otherwise one column, all answers of that page together. Answers in one row are equally high. No word is cut, shortened, broken or outside its button | |
+| 10 | **Japanese line breaks**, 100% and the next size, pages 2 and 3 | A break only between words: 「1ドリンク / 以下」, 「4〜5 / ドリンク」, 「6ドリンク / 以上」. Never inside ドリンク, わかりません or 飲んでいない | |
+| 11 | **200% on 360 x 800**, EN, AZ and JA | One column in the same order. The safety note is above the first answer, and you pass it before you reach an answer. "Continue" scrolls with the page and can be reached. With "See drink sizes" open, each amount stands under its drink and a number stays with its "ml" | |
+| 12 | **VoiceOver on a real iPhone, then TalkBack**: go through page 1 and page 3 from top to bottom | Order: Back, Skip, question, "These answers…" (page 1), safety note, sizes (page 3 only), answers, Continue. Each answer is read once, with whether it is ticked, in the drawn order (1 to 4, then 5 to 7). Write down whether the question is read as the name of the group, and "4 of 9". Nothing is read that isn't on screen. In Japanese ドリンク is read as one word. A size is read as "Beer (5%), 250 ml" | |
+
 #### MT-ONB-20 · 30 days of Health Connect history at onboarding · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
@@ -583,7 +604,7 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 | 1 | Tap "Start check-in" | The sheet "Check-in" (`checkIn.sheet.title`) with the footer "0 of N answered" (`checkIn.progress`) and Done | |
 | 2 | Answer the sleep card ("Last night", `checkIn.sleep.title`) | With Health Connect: "Did you sleep from about 23:10 to 06:40?" (`checkIn.sleep.confirm`) → after Yes "Slept 23:10 to 06:40" (`confirmed`) with "Change"; without it, "Fell asleep" / "Woke up". Optional "How rested do you feel?" faces from "Very tired" to "Very rested" | |
 | 3 | Answer the mood card "How do you feel today?" (`term.mood.question`) | Five faces "Very low" to "Very happy"; then "What's affecting your mood?" chips (Work, Sleep, Family, Health, Money, Other) | |
-| 4 | Answer "Alcohol today" (`checkIn.drinks.title`) with "None" | Counts as an answer; the helper "1 drink = a small beer (250 ml), a small glass of wine (100 ml) or a single shot (30 ml)" is shown | |
+| 4 | Answer "Alcohol today" (`checkIn.drinks.title`) with "None" | Counts as an answer; the helper "1 drink is about a small beer (250 ml), a small glass of wine (100 ml) or a small shot of spirits (30 ml)." is shown | |
 | 5 | Answer "What did you eat today?" (`checkIn.food.question`): Vegetables, Fruit; then "Any of these today?": none | Ticking food groups never moves the list; nothing jumps under the finger | |
 | 6 | Answer "Anything extra today?" (`checkIn.extras.question`): Water goal | Ticked | |
 | 7 | Tap Done | The finished screen "All done for today. See you tomorrow." (`home.doneMessage`) shows once, with "Your week". Its Done, and Android Back, go to Home, not to the check-in; Home's row says "Done". A later Done the same day only says "Changes saved." | |
@@ -659,7 +680,7 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 |---|---|---|---|
 | 1 | Tap "3 or more" (`checkIn.drinks.threeOrMore`) | A "Number of drinks" stepper opens at 3 | |
 | 2 | Tap More once | 4 | |
-| 3 | Tap "See drink sizes" (`sizesLink`) | "1 drink (about 10 g of alcohol)", "Beer 5% 250 ml · wine 12% 100 ml · spirits 40% 30 ml", "Common sizes" and the container line (`oneDrinkTitle`, `oneDrinkExamples`, `containersTitle`, `containerCounts`) | |
+| 3 | Tap "See drink sizes" (`sizesLink`) | "1 drink (about 10 g of alcohol)" with three sizes, one per line ("Beer (5%)" and "250 ml"), "Common sizes" with five, and the line about stronger drinks. No "\|" is shown (`oneDrinkTitle`, `oneDrinkExamples`, `containersTitle`, `containerCounts`) | |
 | 4 | Look for judgement words | None: no "too much", no red, no warning icon | |
 
 #### MT-CHK-08 · "Need help?" on the mood card · **P0**
@@ -1977,7 +1998,7 @@ After a finished plan (the exact quit date), and an answer 13 months old: unit t
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| profile.md 7.4, 7.5 and 9 test 10; ruling 5.3 | From the build with 1e-2. Alcohol answered "Yes", check-ins with drinks on 6 of the last 7 days | AZ, JA, 200%, TalkBack, VoiceOver | Partly: `profile-weights-alcohol.yaml` (the answer, without drinks) |
+| profile.md 7.4, 7.5 and 9 test 10; ruling 5.3 | From the build with 1e-2. Alcohol answered "Yes", the three alcohol questions of 2f not answered, check-ins with drinks on 6 of the last 7 days | AZ, JA, 200%, TalkBack, VoiceOver | Partly: `profile-weights-alcohol.yaml` (the answer, without drinks) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -1986,6 +2007,27 @@ After a finished plan (the exact quit date), and an answer 13 months old: unit t
 | 3 | The same with drinks on 5 days | No note | |
 | 4 | Backend build: a second phone on the same account | The same answer after the sync | |
 
+#### MT-ME-31 · Me → Profile → Alcohol: our three questions · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| [alcohol-questions.md](../design/alcohol-questions.md) 3, 4 and 8 tests 3 to 5; [Dr. Fatima, 27 Dec](../compliance/alcohol-questions-2026-12-27.md) 2, 3 and 5 | A team build with the alcohol questions (2f). Persona A (woman), alcohol "Yes", the three questions skipped, a number score, "None" for drinks on each of the last 7 days. Step 9: an app from before 2f with "Yes", then this build over it. Step 11: a backend build with the sync of the answers | AZ, JA, 200%, TalkBack, VoiceOver, Dark | Partly: `profile-weights-alcohol.yaml` ("Yes", one answer, the row) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Note the score. Me → Profile → Alcohol | "Yes" is ticked, no safety note, three rows with the full question and "—". A screen reader: "…, not added yet, button" | |
+| 2 | Open the first row | Back, no Skip, no "Clear". The "These answers…" line and the safety note above the answers | |
+| 3 | Tap "2" | Saves and closes; the row says "2". A screen reader is on that row. Home shows the same score | |
+| 4 | Answer "2 drinks" and "3 drinks" on the other two. Open the Alcohol page and the ideas for Alcohol | No safety note. "An alcohol-free day" can be offered; the score is the same | |
+| 5 | Set each in turn, and put it back after: "6" days; "7" days; "4 or 5 drinks" on question 2; the same on question 3; then sex "Male" in Profile with "4 or 5 drinks", and with "6 or more drinks" | The note is on "Do you drink alcohol?" before any tap and on the Alcohol page, each time except for a man with "4 or 5 drinks". While it shows, "An alcohol-free day" isn't offered anywhere. Nothing says which answer it was | |
+| 6 | "Not sure" on one question; then "Clear" (`common.clear`) on it | Clear closes at once, without a window; the row says "—". Both times: no note on those two pages, and "An alcohol-free day" isn't offered | |
+| 7 | "An alcohol-free day" is already this week's focus. Answer "Not sure", then open the focus page | The focus stays, with the note under its name | |
+| 8 | "No or rarely"; open Alcohol again; "Yes" | It closes. After "Yes" the page stays, with three times "—". Export my data: none of the old answers is in the file | |
+| 9 | Someone who said "Yes" before these questions: open Home, then Profile → Alcohol | Nothing on Home and no reminder asks for them. The three rows are there with "—", no note, and "An alcohol-free day" isn't offered | |
+| 10 | Answer all three. "Delete my health information". Give the health agreement again and open Alcohol | Neither "Yes" nor "No or rarely" is ticked, no rows. After "Yes": three times "—" | |
+| 11 | Two phones, 6 days saved on B, B offline. "No or rarely" on A, then B online. Then "Yes" on B | On both: no rows and no note because of the answers. After "Yes": three times "—", never the old answers. Then export on both: none of the old answers is in either file | |
+| 12 | Areas to add, alcohol skipped in setup: Alcohol → "Yes", answer one, Back | "Yes" stays on the page and shows the three rows; the pages are the same. Back closes to the list | |
+| 13 | 200% on 360 x 800, AZ and JA: this page and all three questions, with storage full or a failed save if you can force one (Malik) | Nothing cut, no word broken. "That wasn't saved. Try again." can be seen without searching for it, and the old answer stays ticked | |
 #### MT-ME-30 · Me → Connected data · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
@@ -2685,13 +2727,13 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| RF-210 (`docs/architecture/rf210-answers-sync.md` 1, 3 and 7); Dr. Fatima, ruling 4 | A backend build with RF-210 R3. Setup finished with consent: main focus Sleep, alcohol "Yes", a weight, "3 to 5" close people, review day Saturday; a reason ticked. Signed in, online. A few check-ins | AZ, JA | No |
+| RF-210 (`docs/architecture/rf210-answers-sync.md` 1, 3 and 7); Dr. Fatima, ruling 4 | A backend build with RF-210 R3. Setup finished with consent: main focus Sleep, alcohol "Yes" with the three alcohol questions answered (from the build with their sync, 2f), a weight, "3 to 5" close people, review day Saturday; a reason ticked. Signed in, online. A few check-ins | AZ, JA | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Wait for sync. Note the score, the measured areas and the weight on the Body page. In Me → Notifications change the day to Monday and note the line. Set the check-in time to 19:00 | Saved | |
 | 2 | Me → "Sign out". Read the screen, then sign out | No warning about changes. "Saved only on this phone" names "Some setup answers: …". Then the welcome screen with "You're signed out." and no reminders | |
-| 3 | Sign in on the welcome screen, agree to the health information, and go through setup again without changing anything | The main focus and the alcohol answer are filled in with yours, and "Your rhythm" has Monday, not Sunday. If the download is still running, they can appear later; then check them in step 4 | |
+| 3 | Sign in on the welcome screen, agree to the health information, and go through setup again without changing anything | The main focus and the alcohol answers are filled in with yours, and "Your rhythm" has Monday, not Sunday. If the download is still running, they can appear later; then check them in step 4 | |
 | 4 | Look at Home, the Body page, Family and friends, and Me → Notifications | The same measured areas and the same score as in step 1 (same day). The weight has its old date. Monday is ticked, with the same line. Only the answers from the list in step 2 are gone | |
 | 5 | Look at the check-in time, app lock, language and the Need help country | As on a new phone: these are saved only on the phone, as the sign-out screen says | |
 | 6 | Sign out and in again. In setup tap Skip on every screen that has it | Still your answers and Monday. Skip never puts Sunday or an empty answer over them | |
@@ -2719,7 +2761,7 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 |---|---|---|---|
 | 1 | Phone 1 in airplane mode: change the review day to Monday, then turn health information off in Me. Online again | In Notifications only "The weekly review is off while your score is off."; no day to tap. Phone 2 still has Sunday: nothing is sent while it is off | |
 | 2 | Phone 1: turn health information on again and wait for sync | Monday is ticked on phone 1, and phone 2 gets Monday too. The weekly review is back with its switch and time | |
-| 3 | Phone 1: "Delete my health information". Then turn health information on again | The alcohol answer, main focus, weight and close people are gone on both phones and don't come back. The review day is still Monday: it is a setting | |
+| 3 | Phone 1: "Delete my health information". Then turn health information on again | The alcohol answers, main focus, weight and close people are gone on both phones and don't come back. The review day is still Monday: it is a setting | |
 | 4 | A new account: in setup choose a main focus and "Continue without agreeing". Finish and sign in | Nothing of the focus or the review day reaches the account: on a second phone, signed in to the same account, neither is there | |
 | 5 | On the first phone turn health information on and wait for sync | Now both are in the account and on the second phone | |
 
@@ -2785,7 +2827,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | Area | P0 | P1 | P2 | Total |
 |---|---|---|---|---|
 | MT-INS | 4 | 0 | 0 | 4 |
-| MT-ONB | 5 | 16 | 1 | 22 |
+| MT-ONB | 5 | 17 | 1 | 23 |
 | MT-HOME | 3 | 3 | 2 | 8 |
 | MT-CHK | 3 | 8 | 0 | 11 |
 | MT-AREA | 2 | 11 | 0 | 13 |
@@ -2796,13 +2838,13 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 12 | 18 | 1 | 31 |
+| MT-ME | 12 | 19 | 1 | 32 |
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 12 | 7 | 0 | 19 |
-| **All** | **72** | **103** | **7** | **182** |
+| **All** | **72** | **105** | **7** | **184** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2810,7 +2852,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 
 | Story or area | Cases |
 |---|---|
-| PRD F1 Onboarding | MT-ONB-01 to 22, MT-SAFE-01 to 04 |
+| PRD F1 Onboarding | MT-ONB-01 to 23, MT-SAFE-01 to 04 |
 | PRD F2 Home | MT-HOME-01 to 08 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
@@ -2834,6 +2876,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
 | Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, 26, 27, MT-WR-12; weights from the health app (2i): MT-ME-32 |
 | Help and contact in Me (feature plan 1f) | MT-ME-25 |
+| Our three alcohol questions (feature plan 2f) | MT-ONB-23, MT-ME-31, MT-CHK-07 step 3 |
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
 | PD3 Delete my account | MT-PRIV-07, 08, 10, 11; MT-BE-07 |
