@@ -296,6 +296,7 @@ export const useCheckInState = (
   // Read only when the time setup finished isn't known.
   const [firstCheckInDay, setFirstCheckInDay] = useState<string | null>(null)
   const setupDay = setupDayFor(completedAt, firstCheckInDay)
+  const [hasFoodBefore, setHasFoodBefore] = useState(false)
   // This phone's first full download (RF-113 2). What it brings is what the account already had, so it marks no past day
   // (scoring spec 8.1). It can end before or after the weekly answers are read again, so `endedPulls` counts each end as it
   // is heard, and `pullsInWeekly` the ends the weekly answers on screen are known to be read after.
@@ -401,6 +402,7 @@ export const useCheckInState = (
         }
         await readHistory()
         const firstDay = setupDayFor(onboarding.completedAt, null) === null ? ((await store.firstDay?.()) ?? null) : null
+        const isFoodLoggedBefore = (await store.hasFoodBefore?.(keys[0]!)) ?? false
         if (!isActive) return
         let report: HealthCoverageReport | null = null
         if (mayReadHealth) {
@@ -418,6 +420,7 @@ export const useCheckInState = (
         loadedDay.current = today
         setLoadedAt(now)
         setFirstCheckInDay(firstDay)
+        setHasFoodBefore(isFoodLoggedBefore)
         setLoadCount((count) => count + 1)
         // The count from before the days were read.
         setStored({ answers: loaded, eraseCount: store.healthEraseCount })
@@ -488,8 +491,15 @@ export const useCheckInState = (
     (loaded: AnswersRead<CheckInRecord[]>) => {
       answerTick.current += 1
       setStored(loaded)
+      // A first download brings the days before the loaded ones too.
+      const firstLoadedDay = dateKeys[0]
+      if (firstLoadedDay === undefined) return
+      void storeRef.current
+        ?.hasFoodBefore?.(firstLoadedDay)
+        .then(setHasFoodBefore)
+        .catch((error: unknown) => logStorageFailure('checkIn', error))
     },
-    [setStored],
+    [dateKeys, setStored, storeRef],
   )
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites, load: readStored, apply: applyPulled })
 
@@ -593,6 +603,7 @@ export const useCheckInState = (
       dateKeys,
       setupDay,
       health,
+      hasFoodBefore,
       weekly: weeklyData ? weeklyScoringSources(weeklyData, scoreDay, answers.profile.heightCm) : undefined,
       quitPlan,
       tobaccoRow,
@@ -601,7 +612,7 @@ export const useCheckInState = (
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
     return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, records, isNewDayLoading, scoreUnder }
-  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
+  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, hasFoodBefore, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
   const score = scored.state
 
   // RF-23 PR C and RF-223, the score writer (the rules: scoreSnapshots.ts). After each recalculation:
@@ -758,7 +769,7 @@ export const useCheckInState = (
       if (past.length === 0) return true
       // Past days are scored from the stored check-ins, after any answer still being written.
       await localWrites.current.catch(() => undefined)
-      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, changes: deletions, guard, isStillCurrent: areReadingsStillCurrent })
+      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, today: day, changes: deletions, guard, isStillCurrent: areReadingsStillCurrent })
       return areReadingsStillCurrent()
     }
     // Not while a deleted weight still waits: the past days may need the older one.
@@ -791,7 +802,7 @@ export const useCheckInState = (
           recalculate: async (pastDay, row) => {
             const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
             const followed = followDeletions(sources, deletions, pastDay, await snapshotStore.isOwnRow(row))
-            return scoreAgainForDay(pastDay, { ...followed, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges)
+            return scoreAgainForDay(pastDay, { ...followed, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges, day)
           },
           // Past-day answers, weekly changes and pulls bump `answerTick`: the review day is scored again after them.
           cache: { key: `${key}|${answerTick.current}|${followedChanges.current}`, entry: weeklyRecalculation },

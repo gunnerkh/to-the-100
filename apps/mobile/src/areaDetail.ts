@@ -369,9 +369,9 @@ export const partStatusFor = (pillar: PillarId, part: string, input: ScoringInpu
     case 'activity.tv':
       return present(activity?.tvHoursPerDay) ? { key: 'pillar.activity.tv.status', params: { hours: format.decimal(activity.tvHoursPerDay) } } : null
     case 'food.goodGroups':
-      return food ? { key: 'pillar.food.goodGroups.status', params: { avg: format.decimal(food.avgGoodGroups), days: food.loggedDays } } : null
+      return present(food?.avgGoodGroups) ? { key: 'pillar.food.goodGroups.status', params: { avg: format.decimal(food.avgGoodGroups), days: food.loggedDays } } : null
     case 'food.limitFoods':
-      return food ? { key: 'pillar.food.limitFoods.status', params: { avg: format.decimal(food.avgLimitGroups), days: food.loggedDays } } : null
+      return present(food?.avgLimitGroups) ? { key: 'pillar.food.limitFoods.status', params: { avg: format.decimal(food.avgLimitGroups), days: food.loggedDays } } : null
     case 'fitness.strength':
       return present(input.fitness?.strengthDaysPerWeek) ? { key: 'pillar.fitness.strength.status', params: { avg: format.decimal(input.fitness.strengthDaysPerWeek) } } : null
     case 'sleep.duration':

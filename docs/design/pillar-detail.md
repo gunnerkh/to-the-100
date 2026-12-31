@@ -145,12 +145,14 @@ The engine returns this count as `PillarResult.progress` (build note 20.3, done)
 | Area | Required part | Progress unit | Need |
 |---|---|---|---|
 | Activity | Steps | days with steps in the last 7 | 4 |
-| Food | Food check-ins | logged days in the last 7 | 3 |
+| Food | Food check-ins | logged days in the last 7. In a break Food stays measured for up to 14 days (5.3; scoring 5) | 3 |
 | Alcohol | Drinks answers | answered days in the last 7 | 4 |
 | Sleep | Sleep length | nights in the last 7 | 4 |
 | Mood | Mood check-ins | mood taps in the last 30 days | 8 |
 | Fitness and strength | Strength days (no watch VO2 max) | weeks answered in the last 4 | 2 |
 | Family and friends | Social days (no close-people answer) | weeks answered in the last 4 | 2 |
+
+**Food at 0 of 3:** someone who logged food before, but has no logged day that counts now, is Building ("Building · 0 of 3 days"), not Not added. Home reads "Food, not measured yet".
 
 Areas made of one answer (Smoke-free, Body, Purpose, Health numbers, and Family and friends with a close-people answer) are never Building: one answer measures them.
 
@@ -217,6 +219,8 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
 - Activity and Sleep from Health: no button; helper "This fills in by itself from your phone or watch." (`pillar.detail.buildingAuto`).
 
 ### 5.3 Measured (S5, S6): one small step
+
+**Food in a break** (SCO-003, 31 Dec 2026): while the last value counts, one line right under the header says until when (`pillar.food.stillCounts`), with "Start check-in" (`home.startCheckIn`) as a text link while the check-in has an open food card. The card below stays as it is. Only on this page: nothing on Home or in the weekly review. Never "this week" beside it, never blame. Test IDs `area.detail.foodCarried`, `area.detail.foodCarried.startCheckIn`.
 
 Worked out when the screen opens, in this order:
 
@@ -750,6 +754,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.gapExpired` | Last added {monthYear}. You can add a new one. | C (signed 26 Dec) | PZ |
 | `pillar.detail.buildingWeekly` | Your weekly review asks about this every week. | N, signed 26 Dec | GL G40 |
 | `pillar.food.buildingLater` / `pillar.alcohol.buildingLater` | The food question comes back at {time}. / The drinks question comes back at {time}. | N, signed 26 Dec | PZ |
+| `pillar.food.stillCounts` | Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week. | N (31 Dec 2026, SCO-003) | HW, LEN |
 | `pillar.detail.savedNotMeasured` | Saved, not measured right now | N, signed 26 Dec | HW |
 | `pillar.healthNumbers.savedNotCounted` | Your reading is saved. It doesn't count in your score right now. | N, signed 26 Dec | HW |
 | `pillar.fitness.countsFromReview` | Your answer counts from your review day. This area is measured once you have 2 weekly answers. | N, signed 26 Dec | HW, GL G40 |

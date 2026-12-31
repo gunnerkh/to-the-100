@@ -961,6 +961,8 @@ export const az: TranslationResource = {
       add: 'Bugünkü gündəlik qeyddə yemək sualına cavab verin.',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingLater: 'Yemək sualı saat {time} olanda yenidən görünəcək.',
+      // NEEDS NATIVE REVIEW (food in a break, no batch yet). Flags HW, LEN.
+      stillCounts: 'Yeməklə bağlı son cavablarınız hələ də nəzərə alınır: {date} tarixinədək, o gün də daxil olmaqla. Bir həftə ərzində 3\u00A0gün cavab verəndən sonra “Yemək” sahəsi yenilənəcək.',
       data: 'Yemək, son 7 gün',
       dataRow: '{good, plural, other {# faydalı qrup}} · {limit, plural, other {# azaltmağa dəyər qida}}',
       why: 'Daha çox tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və balıq, daha az emal olunmuş və çox duzlu yeməklər uzun və sağlam həyatla əlaqəlidir. Biz kalori və ya porsiyanı yox, qida qruplarını sayırıq.',
