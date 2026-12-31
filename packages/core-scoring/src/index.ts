@@ -9,6 +9,7 @@ export {
   smokingDaysFromCheckIns,
 } from './checkInInputs'
 export type { AlcoholFromCheckInsOptions, CheckInDay, FoodFromCheckInsOptions, RestedInput } from './checkInInputs'
+export { isTobaccoAnswerCurrent, isTobaccoAnswerOld } from './tobaccoAnswer'
 export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
 export { isLaterReading, latestHealthNumbers, latestReadingFor, readingDayFor } from './latestHealthNumbers'
