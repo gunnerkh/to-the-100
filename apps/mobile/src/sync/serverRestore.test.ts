@@ -478,7 +478,15 @@ describe("another phone's setup answer never beats a real one the server lost", 
     },
     profile: {
       copy: ({ db }) =>
-        createOnboardingRepository(db).saveProfile({ id: newId(), birthYear: 1960, sex: null, heightCm: 160, wheelchair: null, region: null, language: null, hideWeight: false }, setupAt),
+        createOnboardingRepository(db).saveState(
+          { currentStep: 'save', answers: '{}', completedAt: setupAt, updatedAt: setupAt },
+          {
+            setupProfile: {
+              profile: { id: newId(), birthYear: 1960, sex: null, heightCm: 160, wheelchair: null, region: null, language: null, hideWeight: false },
+              keepsHealthAnswers: false,
+            },
+          },
+        ),
       settle: ({ sync }) => sync.profile.settleOnboardingCopy(),
       answer: ({ sync }) => sync.profile.save({ heightCm: 180 }, saved()),
       read: async ({ sync }) => (await sync.profile.load())?.heightCm,

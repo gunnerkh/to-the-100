@@ -4,7 +4,7 @@ import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native'
 import { focusOn } from './accessibilityFocus'
-import { longTitleMaxFontSizeMultiplier } from './consts'
+import { healthConsentPurpose, longTitleMaxFontSizeMultiplier } from './consts'
 import AddEntryRoute from './app/add/[question]'
 import AddAlcoholQuestionRoute from './app/add/alcohol/[question]'
 import AreaRoute from './app/area/[pillar]/index'
@@ -85,6 +85,10 @@ const start = async ({ drinking = light, alcohol = 'yes', sex = 'male', url = '/
   await settle()
   return { ...app, seen, path: () => view.getPathname() }
 }
+
+// Another phone's "no", stored here and not heard yet.
+const withdrawUnheard = (app: Awaited<ReturnType<typeof start>>) =>
+  app.onboardingRepository.recordConsent({ id: 'withdrawn', purpose: healthConsentPurpose, version: 'v', granted: false, recordedAt: '2099-01-01T00:00:00.000Z' })
 
 const labelOf = (testID: string) => screen.getByTestId(testID).props.accessibilityLabel as string
 const rowLabel = (question: keyof DrinkingAnswers) => labelOf(`me.alcohol.${question}`)
@@ -303,6 +307,20 @@ describe('Me → Profile → Alcohol', () => {
     expect(screen.getByTestId('me.alcohol.message')).toBeOnTheScreen()
     expect(screen.getByTestId('me.alcohol.answer.yes')).toBeSelected()
     expect(rowLabel('days')).toMatch(/, 2$/)
+  })
+
+  it.each([
+    { url: '/profile/alcohol', tap: 'me.alcohol.answer.noOrRarely' },
+    { url: '/profile/alcohol/days', tap: 'me.alcohol.days.answer.6' },
+    { url: '/add/alcohol/most', tap: 'area.add.alcoholMost.answer.6plus' },
+  ])('$tap after the health agreement stopped: nothing is saved (RF-248)', async ({ url, tap }) => {
+    const app = await start({ url })
+    const before = await app.storedAnswers()
+    await withdrawUnheard(app)
+    await press(tap)
+    await settle()
+    expect(await app.storedAnswers()).toEqual(before)
+    expect(app.seen.onboarding).toMatchObject({ healthConsent: 'declined', answers: { alcohol: 'yes', drinking: light } })
   })
 
   it('the answer changes to "No or rarely" while a question is open (another phone): the question closes', async () => {

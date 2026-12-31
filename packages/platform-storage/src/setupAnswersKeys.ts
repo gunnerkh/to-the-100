@@ -24,6 +24,13 @@ export const setupAnswersCopiedKey = 'setupAnswers.copied'
 /** `sync_state` key: the account's answer to this question is one this app doesn't know (a newer app's). */
 export const setupAnswerUnknownKey = (question: SetupQuestionId) => `setupAnswers.unknown.${question}`
 
+/**
+ * `sync_state` key: the answer to the health agreement that the setup answers on this phone have followed
+ * (`setupHealthAnswers.ts`): `yes:<id>`, the "yes" they were given under, or `no:<id>`, the last "no" that was handled. Not
+ * about health itself; the decision is in `consents`.
+ */
+export const setupHealthDecisionKey = 'setupAnswers.healthDecision'
+
 /** `sync_state` key: the setup review day was copied, or the account had its own. Never removed. */
 export const reviewDayCopiedKey = 'reviewDays.copied'
 

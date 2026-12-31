@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { saveSetupProfile } from '../testing/saveSetupProfile'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository } from './checkInRepository'
 import { createConsentSyncRepository } from './consents'
@@ -513,8 +514,7 @@ describe('the one-time setup copies', () => {
   const options = { updatedAt: phoneTime, newId: () => 'copy' }
   const finishSetup = (answers: object) => createOnboardingRepository(db).saveState({ currentStep: 'done', answers: JSON.stringify(answers), completedAt: phoneTime, updatedAt: phoneTime })
   const holdProfile = () =>
-    createOnboardingRepository(db).saveProfile(
-      { id: profileId, birthYear: 1960, sex: null, heightCm: 170, wheelchair: null, region: null, language: null, hideWeight: false },
+    saveSetupProfile(createOnboardingRepository(db), { id: profileId, birthYear: 1960, sex: null, heightCm: 170, wheelchair: null, region: null, language: null, hideWeight: false },
       phoneTime,
     )
   const copies: Record<string, () => Promise<unknown>> = {

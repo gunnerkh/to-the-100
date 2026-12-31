@@ -1452,6 +1452,8 @@ export const ja: TranslationResource = {
     profile: {
       title: 'プロフィールの確認',
       note: '年齢に合わせて、公平にスコアを計算するために使います。',
+      // NEEDS NATIVE REVIEW: RF-248, Seima's draft (31 Dec 2026); Dr. Fatima approved the meaning for team builds the same day.
+      noteWithoutAgreement: 'どの項目もスキップできます。今後、健康情報の利用をオンにした場合に、スコアを公平に計算するのに役立ちます。',
       birthYear: '生まれた年',
       sex: '性別',
       sexFemale: '女性',
