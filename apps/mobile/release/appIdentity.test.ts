@@ -60,9 +60,17 @@ describe('bundleIdFor', () => {
     expect(bundleIdFor('local', configuredId)).toBe(localBundleId)
   })
 
-  it.each(['com.acme.tothe100', 'TODO_FOUNDER_COMPANY_REVERSE_DOMAIN'])('a local build keeps %s, which can never go to a store', (configuredId) => {
-    expect(bundleIdFor('local', configuredId)).toBe(configuredId)
+  it('a local build keeps an ID with "tothe100" in it, which can never go to a store', () => {
+    expect(bundleIdFor('local', 'com.acme.tothe100')).toBe('com.acme.tothe100')
   })
+
+  // A store could take these, although they break our own naming rule.
+  it.each(['com.Acme.longevity', 'com.acme.long-evity', 'com.acme.long_evity', 'com.acme.example', 'TODO_FOUNDER_COMPANY_REVERSE_DOMAIN'])(
+    'stops a local build with %s',
+    (configuredId) => {
+      expect(() => bundleIdFor('local', configuredId)).toThrow('Unset APP_BUNDLE_ID')
+    },
+  )
 
   it('uses the company ID as is for preview and production', () => {
     expect(bundleIdFor('preview', companyId)).toBe(companyId)

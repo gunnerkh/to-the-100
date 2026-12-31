@@ -381,7 +381,7 @@ Replaced on 26 December by the [feature plan](feature-plan-2026-12-26.md). There
 RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421, #459, #460, #462, #465, #466, #472); the score card height follow-up is done (#468). Item 5 no change now; item 6 is watch only.
 
 **Environment:**
-- **GitHub Actions runs again since 27 Dec:** four jobs for every pull request. Read their results before every merge, and still run the local checks (see "How to work" below).
+- **GitHub Actions runs again since 27 Dec:** every job in `ci.yml` runs for every pull request. Read the results before every merge, and still run the local checks (see "How to work" below).
 - Xcode updated to 27.3 on 20 Dec. The licence had to be accepted with `sudo`, and the simulator service restarted once.
 - The iOS dev client was rebuilt after `expo-secure-store` 58.0.4 and `expo-sqlite` 58.0.19; an existing encrypted install opened with no reset.
 
@@ -491,7 +491,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 | 29 | **Which countries are in the beta, and where do the first testers live?** Kataoka and Hirao recommend Azerbaijan and the UK, each only if its lawyer clears the texts by Fri 22 Jan. The EU comes next, the US and Japan later | It decides which lawyers must answer first, and which countries we must close in the app before the beta | Mon 4 Jan | |
 | 30 | **Is a team build without TestFlight fine?** Decision 42 spoke of TestFlight. Kataoka recommends yes: iPhones are registered one by one, Android gets an APK | TestFlight and Google Play can't be used before the agreement texts are 1.0. The team can test weeks earlier this way | Mon 4 Jan | |
 | 31 | **May Malik install two free test tools, `mitmproxy` and `exiftool`?** Kataoka recommends yes | They show that a meal photo leaves the phone without its place. That test (MT-BE-13) must pass before the first outside build | Fri 8 Jan | |
-| 16 | **Should GitHub block a merge while one of the four checks is red or still running?** The pause this item was about ended on 27 Dec, so decision 83 isn't needed any more. Today GitHub shows the results but doesn't block. This is a GitHub setting | You removed this block on 12 Dec, when the checks were paused | Not urgent | |
+| 16 | **Should GitHub block a merge while one of the checks is red or still running?** The pause this item was about ended on 27 Dec, so decision 83 isn't needed any more. Today GitHub shows the results but doesn't block. This is a GitHub setting | You removed this block on 12 Dec, when the checks were paused | Not urgent | |
 | 17 | **Approve the usability thank-you**: about EUR 15 each, EUR 300 at most ([proposal](../design/usability-thank-you.md), decision 77). Kataoka recommends yes | Recruiting for 18 Jan must start before the holidays | Fri 18 Dec, **overdue** | |
 | 2 | **"Go" for Malik's full quiet-evening G1 run** (decisions 50, 81) | Needed before any build leaves the team | Before the 18 Jan beta | |
 | 23 | **Web address for Family invite links** (F10). Kataoka recommends the company's neutral domain, the same as the bundle ID (decision 43) | Invite links need an address; building can start without it | Not urgent | |

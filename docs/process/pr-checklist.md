@@ -53,7 +53,7 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 
 ## C. Testing
 
-- **Automated tests added or updated** for the change; the local checks and every job on GitHub is green (see [checks and sprint rules](#checks-and-sprint-rules)). The job "Typecheck and test" runs typecheck, lint and unit tests. Lint enforces dependency direction, entry-point-only imports, named exports, `type` over `interface`, arrow functions and no `any`; clear names, small functions and no duplication in pass 2 still need a human.
+- **Automated tests added or updated** for the change; the local checks and all jobs on GitHub are green (see [checks and sprint rules](#checks-and-sprint-rules)). The job "Typecheck and test" runs typecheck, lint and unit tests. Lint enforces dependency direction, entry-point-only imports, named exports, `type` over `interface`, arrow functions and no `any`; clear names, small functions and no duplication in pass 2 still need a human.
 - **Run the checks locally first** with Node 22.18 or later (`.nvmrc` pins 22.18.0, so `nvm use` picks it up; `app.config.ts` needs it) and pnpm: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
 - **Core logic is unit-tested** (`core-*` packages). Scoring changes must add or update spec test cases.
 - **Manual test on real devices:** at least one iPhone and one mid-range Android phone, with notes in the PR. Until test phones exist, follow [T-RS11](#until-test-phones-exist-t-rs11) instead.

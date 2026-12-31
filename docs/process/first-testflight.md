@@ -48,7 +48,7 @@ eas init                      # links the EAS project; commit the projectId it w
 pnpm --filter @tothe100/mobile release:check
 ```
 
-Every EAS build uses committed code only (`cli.requireCommit` in `eas.json`), team builds too. If `eas` offers to commit your changes, say no: a change goes through a PR first.
+Every EAS build uses committed code only (`cli.requireCommit` in `eas.json`), team builds too. Never set `EAS_NO_VCS`: it turns this off. If `eas` says there are changes, don't let it commit them. `expo start` changes `apps/mobile/tsconfig.json` and removes `apps/mobile/expo-env.d.ts`: put those two back with `git restore`, or use a clean checkout. Any other change goes through a PR first.
 
 Each team build, until the agreement texts are 1.0 (from `apps/mobile`, on an up-to-date `main`):
 
@@ -64,19 +64,24 @@ Each store build, once every agreement text is 1.0 and a native speaker has revi
 
 **Build only from a tag on `main`:**
 
-1. Choose a commit on `main`. In a clean checkout of it, run the full local check: `CI=true TURBO_TELEMETRY_DISABLED=1 pnpm -s turbo run lint typecheck test --force`. On GitHub, every CI job must be green on the same commit. A cancelled job doesn't count: run it again.
+1. Choose a commit on `main`. In a clean checkout of it, run `pnpm install --frozen-lockfile` and the full local check: `CI=true TURBO_TELEMETRY_DISABLED=1 pnpm -s turbo run lint typecheck test --force`. On GitHub, every CI job must be green on the same commit. A cancelled job doesn't count: run it again.
 2. Tag that commit, push the tag and check it out (the commands below). `git status --short` must print nothing.
-3. Write the tag, the full commit, the local result line and the link to the GitHub run in `docs/process/status.md`.
-4. After each build, check that the EAS build page shows that commit before you submit.
+3. Make the builds. Before you submit one, check that its EAS build page shows that commit.
+4. After the builds, write the tag, the full commit, the local result line and the link to the GitHub run in `docs/process/status.md`, by PR from another checkout. A changed file before the build would stop it.
 
 ```sh
 git fetch origin
-git merge-base --is-ancestor <commit> origin/main && echo "on main"   # must print "on main"
+git merge-base --is-ancestor <commit> origin/main && echo "on main"   # go on only if it prints "on main"
+```
+
+```sh
 git tag -a store-<version>-<number> <commit> -m "Store build"         # for example store-0.1.0-1
 git push origin store-<version>-<number>
 git checkout store-<version>-<number>
 git status --short                                                    # must print nothing
 ```
+
+**Before the first iOS submit:** put the app's Apple ID (a number: App Store Connect, App Information) in `eas.json` as `submit.production.ios.ascAppId`, by PR, before you choose the commit to tag. Without it `eas submit` looks for the app by the local ID, or makes a new one with it.
 
 Then, from `apps/mobile`:
 
@@ -94,7 +99,7 @@ eas submit --platform android --profile production --latest   # goes to the inte
 
 Then in Play Console, open the draft release and roll it out to internal testing. The production profile raises the build number by itself (`autoIncrement`, numbers kept on EAS); raise `version` in `app.config.ts` only for a new marketing version.
 
-Every EAS build runs the release-safety check after install (`eas-build-post-install`) and stops if it fails. `app.config.ts` also stops any EAS build whose `APP_BUNDLE_ID` is missing, the placeholder or not neutral, and any local build with a company ID and no `APP_VARIANT`.
+Every EAS build runs the release-safety check after install (`eas-build-post-install`) and stops if it fails. `app.config.ts` also stops any EAS build whose `APP_BUNDLE_ID` is missing, the placeholder or not neutral, and any local build (no `APP_VARIANT`) whose ID doesn't contain `tothe100`.
 
 The `preview` profile makes an internal APK (Android) or ad hoc build (iOS, needs each iPhone registered with `eas device:create`). It needs the 1.0 agreement texts too, because it may reach people outside the team.
 
