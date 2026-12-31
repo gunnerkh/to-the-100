@@ -347,7 +347,7 @@ export type SyncStoreAdapterOptions = {
 }
 
 export const cursorKey = (table: SyncTable) => `cursor.${table}`
-const fullPullKey = (table: SyncTable) => `fullPull.${table}`
+export const fullPullKey = (table: SyncTable) => `fullPull.${table}`
 
 /**
  * The local copies for platform-sync. Tables without a local copy read as empty and ignore writes, so they must

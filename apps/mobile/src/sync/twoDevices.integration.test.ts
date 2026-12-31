@@ -317,6 +317,30 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     expect((await phoneB.sync.checkIns.getSyncRecords([recordId])).get(recordId)).toMatchObject({ deleted: true, mood: null, goodGroups: null, drinks: null })
   })
 
+  // The server's times can't be set back from here; pgTAP 55 checks positions older than 29 days.
+  it('RF-261: a new phone downloads more than one page, and the next sync goes on from its position', () =>
+    withAccount('pages', async (accountEmail, accountId) => {
+      const phoneA = await openPhone('A', accountEmail)
+      for (let back = 0; back < 505; back += 1) await phoneA.checkIns.saveAnswers(addDays('2026-11-30', -back), { mood: 4 })
+      await syncOk(phoneA)
+      expect(await serverCount('checkins', accountId)).toBe(505)
+      await waitForSettleWindow()
+
+      const phoneB = await openPhone('B', accountEmail)
+      expect(await localCount(phoneB, 'checkins')).toBe(505)
+      const position = async () => (await phoneB.db.getFirst<{ value: string }>("SELECT value FROM sync_state WHERE key = 'cursor.checkins'"))?.value ?? ''
+      const downloaded = await position()
+      expect(downloaded.split(',')).toHaveLength(3)
+      await syncOk(phoneB)
+      expect(await position()).toBe(downloaded)
+
+      // A position saved before the server wrote a third part.
+      const twoParts = downloaded.split(',').slice(0, 2).join(',')
+      await phoneB.db.run("UPDATE sync_state SET value = ? WHERE key = 'cursor.checkins'", [twoParts])
+      await syncOk(phoneB)
+      expect(await position()).toMatch(new RegExp(`^${twoParts.replaceAll('.', '\\.')},[^,]+$`))
+    }))
+
   it('keeps one record when both phones fill in the same day offline', async () => {
     const phoneA = await openPhone('A', email)
     const phoneB = await openPhone('B', email)
