@@ -47,9 +47,12 @@ const mockTouch = (what: string, key: string) => {
   if (!key.includes('keystore-test')) mockTouchedInFault.push(`${what} ${key}`)
 }
 const mockBuild = { hasBackend: true }
-const mockDatabaseOpen = { fails: false }
+// `schemaError`: SQLite's text when the schema is read, until the file is deleted (MOB-006).
+const mockDatabaseOpen: { fails: boolean; schemaError: string | null } = { fails: false, schemaError: null }
 const mockPhone = { isOnline: true }
 let mockSqlHold: MockHold | null = null
+// Holds a read of secure storage before it looks.
+let mockKeychainHold: MockHold | null = null
 // The step of a wipe that fails, once (RF-139). Every step a wipe runs is noted in `mockSteps`.
 let mockFailingStep: string | null = null
 const mockSteps: string[] = []
@@ -76,6 +79,7 @@ jest.mock('expo-secure-store', () => {
   return {
     getItem: (key: string) => mockSecureItems.get(key) ?? null,
     getItemAsync: async (key: string) => {
+      if (mockKeychainHold) await mockWaitFor(mockKeychainHold, key)
       if (isInFault()) mockTouch('read', key)
       // As on Android: the item is deleted, and the answer is that there is none.
       if (isInFault()) mockSecureItems.delete(key)
@@ -148,6 +152,9 @@ jest.mock('expo-sqlite', () => {
         await use(sql)
         if (sql.includes('cipher_version') && mockDatabaseOpen.fails) throw new Error('The database can not be opened')
         if (sql.includes('cipher_version')) return [{ cipher_version: 'test' }]
+        if (sql.includes('AS tables FROM sqlite_master') && mockDatabaseOpen.schemaError) {
+          throw new Error(`Calling the 'prepareAsync' function has failed\n→ Caused by: ${mockDatabaseOpen.schemaError}`)
+        }
         const statement = database.prepare(sql, params as never)
         const rows: unknown[] = []
         while (statement.step()) rows.push(statement.getAsObject())
@@ -178,6 +185,7 @@ jest.mock('expo-sqlite', () => {
       await mockWaitFor(mockSqlHold, 'delete the file')
       mockStep('delete the file')
       mockSqlFiles.delete(name)
+      mockDatabaseOpen.schemaError = null
     },
   }
 })
@@ -442,6 +450,7 @@ beforeEach(() => {
   mockEvents.length = 0
   requests.length = 0
   mockSqlHold = null
+  mockKeychainHold = null
   mockFailingStep = null
   mockSteps.length = 0
   networkHold = null
@@ -452,6 +461,7 @@ beforeEach(() => {
   mockTouchedInFault.length = 0
   mockBuild.hasBackend = true
   mockDatabaseOpen.fails = false
+  mockDatabaseOpen.schemaError = null
   mockPhone.isOnline = true
   mockAccountDeletionScreen = null
   mockSignOutScreen = null
@@ -2616,6 +2626,234 @@ describe('Try again after a wipe that failed', () => {
       expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).toEqual([])
       expect(marker()).toBeUndefined()
       expect(mockSecureItems.has('tothe100.welcome-notice.v1')).toBe(false)
+    })
+  })
+
+  // MOB-006. Nothing is deleted before the person has confirmed it and a second check on a new connection says the same.
+  describe('the database is there and does not open', () => {
+    const databaseKey = 'tothe100.database-key.v1'
+    const damagedText = 'Error code 26: file is not a database'
+    const startOver = () => app.services.startOverWithoutKey()
+    const savedConsents = () => everyRow('SELECT * FROM consents').length
+    type Fault = 'damaged' | 'a key in the wrong format' | 'needsUpdate' | 'phoneFull' | 'an I/O error'
+    const breakIt: Record<Fault, () => unknown> = {
+      damaged: () => void (mockDatabaseOpen.schemaError = damagedText),
+      'a key in the wrong format': () => void mockSecureItems.set(databaseKey, 'not-a-key'),
+      needsUpdate: () => mockSqlFiles.values().next().value?.exec('PRAGMA user_version = 999'),
+      phoneFull: () => void (mockDatabaseOpen.schemaError = 'Error code 13: database or disk is full'),
+      'an I/O error': () => void (mockDatabaseOpen.schemaError = 'Error code 10: disk I/O error'),
+    }
+    const startBroken = async (how: Fault, hasBackend = true) => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      breakIt[how]()
+      mockBuild.hasBackend = hasBackend
+      coldStart()
+      const restarted = watchRestarts()
+      await expect(app.services.openAppDatabase()).rejects.toThrow()
+      return restarted
+    }
+    const expectNothingDeleted = () => {
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain(steps.file)
+      expect(savedConsents()).toBeGreaterThan(0)
+      expect(mockSecureItems.has(databaseKey)).toBe(true)
+    }
+
+    it.each([
+      ['damaged', 'damaged'],
+      ['a key in the wrong format', 'damaged'],
+      ['needsUpdate', 'needsUpdate'],
+      ['phoneFull', 'phoneFull'],
+      ['an I/O error', null],
+    ] as const)('%s: its own screen, and nothing is deleted, however often Try again is tapped', async (how, mode) => {
+      await startBroken(how)
+      for (let tap = 0; tap < 3; tap += 1) {
+        expect(failedMode()).toBe(mode)
+        await retry()
+        if (mode === null) await expect(app.services.openAppDatabase()).rejects.toThrow()
+      }
+      expect(failedMode()).toBe(mode)
+      expectNothingDeleted()
+    })
+
+    it.each([
+      ['damaged', true],
+      ['damaged', false],
+      ['a key in the wrong format', true],
+    ] as const)('%s, confirmed (backend: %s): one deletion, then an empty app with nobody signed in', async (how, hasBackend) => {
+      const restarted = await startBroken(how, hasBackend)
+      await startOver()
+      await settle()
+      if (wipeState().snapshot().needsRestart) await app.services.restartAfterWipe()
+      expect(restarted).toHaveBeenCalledTimes(1)
+      expect(mockSteps.filter((step) => step === steps.file)).toHaveLength(1)
+      expect(marker()).toBeUndefined()
+      expect(wipeState().snapshot().failedMode).toBeNull()
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).toEqual([])
+      if (hasBackend) expect(await app.services.isSignedIn()).toBe(false)
+    })
+
+    it('confirmed, but the second check can read it: nothing is deleted and the app opens', async () => {
+      await startBroken('damaged')
+      mockDatabaseOpen.schemaError = null
+      await startOver()
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).not.toEqual([])
+      expectNothingDeleted()
+    })
+
+    it.each<[string, () => void, 'phoneFull' | null]>([
+      ['an I/O error', () => void (mockDatabaseOpen.schemaError = 'Error code 10: disk I/O error'), null],
+      ['a full phone', () => void (mockDatabaseOpen.schemaError = 'Error code 13: database or disk is full'), 'phoneFull'],
+      ['words without a number', () => void (mockDatabaseOpen.schemaError = 'file is not a database'), null],
+      ['no SQLCipher', () => void (mockDatabaseOpen.fails = true), null],
+      ['a key that can not be read', () => void (mockKeychain.hidesDatabaseKey = true), null],
+    ])('confirmed, but the second check gives %s: no marker, nothing deleted, and the offer goes', async (_name, change, mode) => {
+      await startBroken('damaged')
+      change()
+      await startOver()
+      await settle()
+      expect(failedMode()).toBe(mode)
+      expectNothingDeleted()
+    })
+
+    it.each(['needsUpdate', 'phoneFull'] as const)('%s: "start over" does nothing, also when the file turns out damaged', async (how) => {
+      await startBroken(how)
+      mockDatabaseOpen.schemaError = damagedText
+      mockEvents.length = 0
+      await startOver()
+      expect(mockEvents).not.toContain('database opened')
+      expectNothingDeleted()
+    })
+
+    it('an unfinished wipe comes first: it is finished, and nobody is asked', async () => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      mockSecureItems.set('tothe100.wipe-pending.v1', 'signOut')
+      mockDatabaseOpen.schemaError = damagedText
+      coldStart()
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).toEqual([])
+      expect(failedMode()).toBeNull()
+      expect(marker()).toBeUndefined()
+    })
+
+    it('an unfinished wipe that fails keeps its own screen, not the damaged one', async () => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      mockSecureItems.set('tothe100.wipe-pending.v1', 'deleteAccount')
+      mockDatabaseOpen.schemaError = damagedText
+      coldStart()
+      mockFailingStep = steps.file
+      await expect(app.services.openAppDatabase()).rejects.toThrow()
+      expect(failedMode()).toBe('deleteAccount')
+      await startOver()
+      expect(marker()).toBe('deleteAccount')
+    })
+
+    it('a health erase that waits in secure storage survives', async () => {
+      const note = JSON.stringify([{ owner: 'user-a', at: '2026-12-01T10:00:00.000Z' }])
+      await startBroken('damaged')
+      mockSecureItems.set(carriedHealthEraseKey, note)
+      await startOver()
+      await settle()
+      expect(mockSteps).toContain(steps.file)
+      expect(mockSecureItems.get(carriedHealthEraseKey)).toBe(note)
+    })
+  })
+
+  // MOB-006, Hirao's review: a marker beside a working database would delete everything at the next cold start, unasked.
+  describe.each(['keyMissing', 'damaged'] as const)('"Delete and start again" and other starts: %s', (fault) => {
+    const databaseKey = 'tothe100.database-key.v1'
+    let key = ''
+    const breakIt = () => {
+      if (fault === 'keyMissing') mockSecureItems.delete(databaseKey)
+      else mockDatabaseOpen.schemaError = 'Error code 26: file is not a database'
+    }
+    const mendIt = () => {
+      // Not after a deletion: the new database has its own key.
+      if (fault === 'keyMissing' && !mockSecureItems.has(databaseKey)) mockSecureItems.set(databaseKey, key)
+      mockDatabaseOpen.schemaError = null
+    }
+    const startOver = () => app.services.startOverWithoutKey()
+    const consentsIn = async (db: Storage.SqlDatabase) => (await db.getAll('SELECT * FROM consents')).length
+    const startBroken = async (openPhone: () => Promise<unknown> = openAsOwner) => {
+      await openPhone()
+      app.services.appLifecycle.onBackground()
+      key = mockSecureItems.get(databaseKey) ?? ''
+      breakIt()
+      coldStart()
+      await expect(app.services.openAppDatabase()).rejects.toMatchObject({ code: fault === 'keyMissing' ? 'keyMissing' : 'databaseDamaged' })
+      expect(failedMode()).toBe(fault)
+    }
+    const consentsAfterColdStart = async () => {
+      app.services.appLifecycle.onBackground()
+      coldStart()
+      return consentsIn(await app.services.openAppDatabase())
+    }
+
+    it.each(['still runs', 'has just ended'])('a start that %s opens it: no marker, though it would fail again, and all is there at the next cold start', async (when) => {
+      await startBroken()
+      mendIt()
+      const running = app.services.openAppDatabase()
+      if (when === 'has just ended') await running
+      void running.then(breakIt)
+      await startOver()
+      await settle()
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain('write the marker')
+      expect(await consentsIn(await running)).toBe(1)
+      expect(wipeState().snapshot().needsRestart).toBe(true)
+      mendIt()
+      expect(await consentsAfterColdStart()).toBe(1)
+      expect(mockSteps).not.toContain(steps.file)
+    })
+
+    it.each(['fails', 'works'])('a start asked for during the check, which then %s: it gets what the next cold start gets', async (how) => {
+      await startBroken()
+      const { held, release } = hold((what) => (fault === 'keyMissing' ? what === databaseKey : what.includes('AS tables FROM sqlite_master')))
+      if (fault === 'keyMissing') mockKeychainHold = held
+      else mockSqlHold = held
+      const starting = startOver()
+      await settleUntil(() => held.wasReached)
+      mockKeychainHold = null
+      mockSqlHold = null
+      mendIt()
+      const opening = app.services.openAppDatabase()
+      await settle()
+      if (how === 'fails') breakIt()
+      release()
+      await starting
+      const seen = await consentsIn(await opening)
+      await settle()
+      expect(seen).toBe(how === 'fails' ? 0 : 1)
+      expect(marker()).toBeUndefined()
+      mendIt()
+      expect(await consentsAfterColdStart()).toBe(seen)
+    })
+
+    it('a start opens it and then fails at something else: no marker, and nothing is deleted', async () => {
+      await startBroken(openWithDeletedAccount)
+      mendIt()
+      mockFailingStep = 'write the marker'
+      const running = app.services.openAppDatabase()
+      const ended = running.catch(breakIt)
+      await startOver()
+      await ended
+      await settle()
+      expect(mockSteps.filter((step) => step === 'write the marker')).toHaveLength(1)
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain(steps.file)
+      expect(everyRow('SELECT * FROM consents')).toHaveLength(1)
+    })
+
+    it.each(['deleteAccount', 'signOut'] as const)('a marker that is there already is never overwritten: %s', async (mode) => {
+      await startBroken()
+      mockSecureItems.set('tothe100.wipe-pending.v1', mode)
+      mockFailingStep = steps.file
+      await startOver()
+      expect(marker()).toBe(mode)
+      expect(failedMode()).toBe(mode)
+      expect(mockSteps).not.toContain('write the marker')
     })
   })
 

@@ -100,7 +100,7 @@ Renamed on 16 Dec: the `20261228100000` migration slot and pgTAP 30 were taken t
 
 - `apps/backend/supabase/migrations/20261229100000_score_snapshots_shape_and_drop_progress_days.sql`: `private.pillar_ids()` and the `focus.pillar` check that uses it, `private.valid_pillar_fractions`, the check (added `not valid` then validated, in case a test row on staging has a bad shape), the table comment, the `progress_days` drop and `tombstone_content_columns()`.
 - `apps/backend/supabase/rollbacks/20261229100000_score_snapshots_shape_and_drop_progress_days.down.sql`: drop the check and both functions, restore the written-out `focus.pillar` check, re-add the column and restore the previous function.
-- Phone migration 16 `create_score_snapshots`. Phone migrations only move forward. A phone that goes back to an older build can't open the newer database: it shows "Your answers can't be opened right now" and keeps the data. Updating the app opens it again (existing behaviour).
+- Phone migration 16 `create_score_snapshots`. Phone migrations only move forward. A phone that goes back to an older build can't open the newer database: it asks the person to look for an update (since MOB-006, 31 Dec 2026) and keeps the data. Updating the app opens it again (existing behaviour).
 
 ## 8. Tests
 

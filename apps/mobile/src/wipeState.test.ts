@@ -112,3 +112,24 @@ describe('whether a health erase may still wait to be sent (RF-183)', () => {
     expect(mayEraseWait(wipe)).toBe(answer)
   })
 })
+
+describe('a database that does not open at the app start (RF-191, MOB-006)', () => {
+  const faults = ['keyMissing', 'damaged', 'needsUpdate', 'phoneFull'] as const
+  const answers = [...faults, 'unknown', 'startOver', 'signOut'] as const
+
+  it.each(faults.flatMap((fault) => answers.map((later) => [fault, later] as const)))('%s, then %s: the later answer shows', (fault, later) => {
+    const wipe = createWipeState()
+    wipe.failAtStart(fault, false)
+    wipe.retry()
+    wipe.failAtStart(later, false)
+    expect(wipe.snapshot()).toMatchObject({ failedMode: later, isRetrying: false })
+  })
+
+  it('an unfinished wipe stays when a later start can’t tell', () => {
+    const wipe = createWipeState()
+    wipe.failAtStart('signOut', false)
+    wipe.retry()
+    wipe.failAtStart('unknown', false)
+    expect(wipe.snapshot().failedMode).toBe('signOut')
+  })
+})
