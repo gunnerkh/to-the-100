@@ -33,7 +33,7 @@ export type SyncSchedulerOptions = {
   /** At least this long between two passes asked for by `online`. */
   onlineGapMs?: number
   timers?: SyncTimers
-  /** Clock for the time a waiting pass is due (tests use fake timers). */
+  /** Clock for the time a waiting pass is due. Only runs forward: the phone's own clock can be changed. */
   now?: () => number
   random?: () => number
 }
@@ -78,7 +78,7 @@ export const createSyncScheduler = ({
   onlineGapMs = 30_000,
   timers = defaultTimers,
   random = Math.random,
-  now = () => Date.now(),
+  now = () => performance.now(),
 }: SyncSchedulerOptions): SyncScheduler => {
   let stopped = false
   let paused = false
@@ -113,8 +113,7 @@ export const createSyncScheduler = ({
   }
 
   const scheduleOnline = () => {
-    // Never longer than the gap, also when the phone's clock was set back.
-    const wait = Math.min(Math.max(onlineDelayMs, nextOnlineAt - now()), Math.max(onlineDelayMs, onlineGapMs))
+    const wait = Math.max(onlineDelayMs, nextOnlineAt - now())
     if (pending !== null && pendingDue <= now() + wait) return
     schedule(wait, true)
   }
