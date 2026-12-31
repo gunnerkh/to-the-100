@@ -44,6 +44,26 @@ describe('onboarding state', () => {
 
 const healthGrant = (id: string, recordedAt: string) => ({ id, purpose: 'healthProcessing', version: '2026-11-29-eu', granted: true, recordedAt })
 
+describe('a health answer of setup (RF-248)', () => {
+  const state = { currentStep: 'alcohol', answers: '{"alcohol":"yes"}', completedAt: null, updatedAt: 't' }
+
+  it('is saved with the health-data consent, and refused as a whole without it', async () => {
+    await expect(repository.saveState(state, { needsHealthConsent: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
+    expect(await repository.loadState()).toBeNull()
+    await repository.recordConsent(healthGrant('c1', '2026-11-29T10:00:00.000Z'))
+    await repository.saveState(state, { needsHealthConsent: true })
+    expect(await repository.loadState()).toEqual(state)
+  })
+
+  it('follows the app\'s own rule for a consent that counts', async () => {
+    await repository.recordConsent(healthGrant('c1', '2026-11-29T10:00:00.000Z'))
+    const strict = createOnboardingRepository(db, { isHealthConsentOn: async () => false })
+    await expect(strict.saveState(state, { needsHealthConsent: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
+    await strict.saveState(state)
+    expect(await strict.loadState()).toEqual(state)
+  })
+})
+
 describe('consents', () => {
   it('returns null when the user was never asked', async () => {
     expect(await repository.latestConsent('healthProcessing')).toBeNull()

@@ -138,6 +138,19 @@ export const resumeStep = (step: OnboardingStep, healthConsent: HealthConsentSta
   return activeSteps(healthConsent, alcohol).includes(step) ? step : (nextStep(step, healthConsent, alcohol) ?? step)
 }
 
+// Asked only with the health-data consent: their answers are saved with `updateHealthAnswer`.
+export const isHealthStep = (step: OnboardingStep): boolean => stepsLeftOutWithoutConsent.includes(step)
+
+/**
+ * The step to open instead of a health page without a consent that counts, however the page was opened (RF-248): where
+ * setup would reopen. Null: the page itself. Profile is asked after a "no" too, but never before the answer.
+ */
+export const stepInsteadOf = (step: OnboardingStep, healthConsent: HealthConsentState | null, alcohol: AlcoholAnswer | null): OnboardingStep | null => {
+  if (healthConsent === 'granted' || !(isHealthStep(step) || step === 'profile')) return null
+  const target = resumeStep(step, healthConsent, alcohol)
+  return target === step ? null : target
+}
+
 // Screens with a visible Skip. Welcome needs none (Continue works with nothing chosen), consent offers
 // "Not now" instead, and the score reveal and sign-in are not questions.
 const skippableSteps: readonly OnboardingStep[] = ['mainFocus', 'profile', 'tobacco', 'alcohol', 'alcoholDays', 'alcoholUsual', 'alcoholMost', 'baseline', 'checkIn', 'rhythm']
