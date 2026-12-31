@@ -121,6 +121,8 @@ export const createFakeHealthAdapter = (
     readWorkouts: jest.fn(async () => []),
     canReadWeights: jest.fn(async () => null),
     readWeights: jest.fn(async () => []),
+    canReadBloodPressure: jest.fn(async () => null),
+    readBloodPressure: jest.fn(async () => []),
     readProfileDetails: jest.fn(async () => ({ birthYear: null, sex: null, heightCm: null, wheelchair: null })),
     openSettings: jest.fn(async () => undefined),
   }

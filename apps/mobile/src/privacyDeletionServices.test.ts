@@ -339,12 +339,16 @@ const thirtyDaysOfHealth = (): HealthAdapter => ({
     range.dateKeys.map((date) => ({ start: at(date, -1), end: at(date, 7), kind: 'asleep' as const, sourceId: 'watch' })),
   ),
   readDataSources: jest.fn(async () => ({ steps: [{ id: 'phone', name: 'iPhone', isBuiltInDevice: true }], sleep: [] })),
-  // Every morning at 08:00: a walk and a weight.
+  // Every morning at 08:00: a walk, a weight and a blood pressure reading.
   readWorkouts: jest.fn(async (range: LocalDayRange) =>
     range.dateKeys.map((date) => ({ date, start: at(date, 8), end: at(date, 9), minutes: 60, kind: 'walking' as const, strengthMinutes: 0, sourceIds: ['watch'] })),
   ),
   canReadWeights: jest.fn(async () => null),
   readWeights: jest.fn(async (range: LocalDayRange) => range.dateKeys.map((date) => ({ date, measuredAt: at(date, 8), kilograms: 70, sourceId: 'scale' }))),
+  canReadBloodPressure: jest.fn(async () => null),
+  readBloodPressure: jest.fn(async (range: LocalDayRange) =>
+    range.dateKeys.map((date) => ({ date, measuredAt: at(date, 8), systolic: 120, diastolic: 80, sourceId: 'cuff' })),
+  ),
   readProfileDetails: jest.fn(async () => ({ birthYear: 1968, sex: 'female' as const, heightCm: 165, wheelchair: true })),
   openSettings: jest.fn(async () => undefined),
 })
@@ -376,7 +380,7 @@ describe('Health import floor (decision 53)', () => {
     expect(sleep).toHaveLength(5)
   })
 
-  it('after a delete, no workout or weight from before it comes back, and wheelchair use is asked again', async () => {
+  it('after a delete, no workout, weight or blood pressure from before it comes back, and wheelchair use is asked again', async () => {
     const sync = await open({ now: () => deletedAt })
     await createAppDeleteHealthData(async () => sync)()
     const adapter = createFlooredHealthAdapter(thirtyDaysOfHealth(), sync.healthImportFloor)
@@ -384,19 +388,25 @@ describe('Health import floor (decision 53)', () => {
     const after = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20']
     expect((await adapter.readWorkouts(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
     expect((await adapter.readWeights(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
+    expect((await adapter.readBloodPressure(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
     expect(await adapter.readProfileDetails()).toEqual({ birthYear: 1968, sex: 'female', heightCm: 165, wheelchair: null })
   })
 
-  // The adapter drops them before it puts recordings together; afterwards their kind and source would already be in the workout.
-  it('after a delete, the adapter is told from when workouts may be read', async () => {
+  // The adapter drops them before it puts recordings together or drops copies. Afterwards the kind and source of a deleted
+  // workout would already be in another one, and a deleted reading would have taken a later one with it.
+  it('after a delete, the adapter is told from when workouts and blood pressure may be read', async () => {
     const sync = await open({ now: () => deletedAt })
     await createAppDeleteHealthData(async () => sync)()
     const health = thirtyDaysOfHealth()
     const range = rangeOf(30, readAt)
 
-    await createFlooredHealthAdapter(health, sync.healthImportFloor).readWorkouts(range)
+    const adapter = createFlooredHealthAdapter(health, sync.healthImportFloor)
+
+    await adapter.readWorkouts(range)
+    await adapter.readBloodPressure(range)
 
     expect(health.readWorkouts).toHaveBeenCalledWith(range, deletedAt)
+    expect(health.readBloodPressure).toHaveBeenCalledWith(range, deletedAt)
   })
 
   // The adapter starts sleep a day before the range, so a later start of the range alone would not keep deleted nights out.
@@ -476,25 +486,36 @@ describe('Health import floor (decision 53)', () => {
     expect(health.readDataSources).not.toHaveBeenCalled()
   })
 
-  it('without a delete, workouts, weights and all profile details are read', async () => {
+  it('without a delete, workouts, weights, blood pressure and all profile details are read', async () => {
     const sync = await open()
     const health = thirtyDaysOfHealth()
     const adapter = createFlooredHealthAdapter(health, sync.healthImportFloor)
 
     expect(await adapter.readWorkouts(rangeOf(30, readAt))).toHaveLength(30)
     expect(await adapter.readWeights(rangeOf(30, readAt))).toHaveLength(30)
+    expect(await adapter.readBloodPressure(rangeOf(30, readAt))).toHaveLength(30)
     expect(await adapter.readProfileDetails(['wheelchair'])).toMatchObject({ wheelchair: true })
     expect(health.readProfileDetails).toHaveBeenCalledWith(['wheelchair'])
   })
 
-  it('a floor that cannot be read: no workout, weight or profile detail is read', async () => {
+  it('a floor that cannot be read: no workout, weight, blood pressure or profile detail is read', async () => {
     const health = thirtyDaysOfHealth()
     const adapter = createFlooredHealthAdapter(health, async () => Promise.reject(new Error('db')))
 
     expect(await adapter.readWorkouts(rangeOf(30, readAt))).toEqual([])
     expect(await adapter.readWeights(rangeOf(30, readAt))).toEqual([])
+    expect(await adapter.readBloodPressure(rangeOf(30, readAt))).toEqual([])
     expect(await adapter.readProfileDetails()).toEqual({ birthYear: null, sex: null, heightCm: null, wheelchair: null })
-    for (const read of [health.readWorkouts, health.readWeights, health.readProfileDetails]) expect(read).not.toHaveBeenCalled()
+    for (const read of [health.readWorkouts, health.readWeights, health.readBloodPressure, health.readProfileDetails]) expect(read).not.toHaveBeenCalled()
+  })
+
+  it('a delete after the range: blood pressure is not even read', async () => {
+    const sync = await open({ now: () => readAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+
+    expect(await createFlooredHealthAdapter(health, sync.healthImportFloor).readBloodPressure(rangeOf(3, deletedAt))).toEqual([])
+    expect(health.readBloodPressure).not.toHaveBeenCalled()
   })
 
   it('without a delete, every day is read', async () => {

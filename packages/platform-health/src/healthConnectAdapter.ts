@@ -13,6 +13,7 @@ import {
   SleepStageType,
 } from 'react-native-health-connect'
 import type { Permission, ReadRecordsOptions, RecordResult } from 'react-native-health-connect'
+import { measuredFrom, toBloodPressureReadings } from './bloodPressure'
 import { toDailyWeights, toHeightCm } from './bodyMeasurements'
 import { coverageDayCount, healthConnectRecordTypes, healthConnectWorkoutKinds, profileDetails, requiredDataTypes } from './consts'
 import { toDailySteps } from './dailySteps'
@@ -36,8 +37,8 @@ import type {
 import { startedFrom, toWorkouts } from './workouts'
 
 // Read-only, and no BackgroundAccessPermission or ReadHealthDataHistory: reads happen only in the foreground.
-// Workouts, weight and height have readers but are not asked for yet: the privacy text and the screens come first
-// (feature plan, 2a).
+// Workouts, weight, height and blood pressure have readers but are not asked for yet: the privacy text and the screens come
+// first (feature plan, 2a and 2b).
 const readPermissions: Permission[] = [
   { accessType: 'read', recordType: healthConnectRecordTypes.steps },
   { accessType: 'read', recordType: healthConnectRecordTypes.sleep },
@@ -164,7 +165,7 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     return toDailySteps(buckets, range)
   }
 
-  const readAllRecords = async <T extends 'SleepSession' | 'ExerciseSession' | 'Weight'>(recordType: T, start: Date, end: Date) => {
+  const readAllRecords = async <T extends 'SleepSession' | 'ExerciseSession' | 'Weight' | 'BloodPressure'>(recordType: T, start: Date, end: Date) => {
     await ensureInitialized()
     const records: RecordResult<T>[] = []
     let pageToken: string | undefined
@@ -210,12 +211,14 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     return toWorkouts(startedFrom(records.map(toRecordedWorkout), since), range)
   }
 
-  const canReadWeights = async () => {
+  const canRead = async (wanted: string) => {
     if (toSdkStatus(await getSdkStatus()) !== 'available') return false
     await ensureInitialized()
     const granted: readonly { accessType: string; recordType: string }[] = await getGrantedPermissions()
-    return granted.some(({ accessType, recordType }) => accessType === 'read' && recordType === healthConnectRecordTypes.weight)
+    return granted.some(({ accessType, recordType }) => accessType === 'read' && recordType === wanted)
   }
+
+  const canReadWeights = () => canRead(healthConnectRecordTypes.weight)
 
   const readWeights = async (range: LocalDayRange) => {
     const records = await readAllRecords(healthConnectRecordTypes.weight, range.start, range.end)
@@ -225,6 +228,20 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
       sourceId: record.metadata?.dataOrigin ?? 'unknown',
     }))
     return toDailyWeights(recordings, range)
+  }
+
+  const canReadBloodPressure = () => canRead(healthConnectRecordTypes.bloodPressure)
+
+  // Only the time, the two values and the source are used: never the body position or where on the arm.
+  const readBloodPressure = async (range: LocalDayRange, since?: Date | null) => {
+    const records = await readAllRecords(healthConnectRecordTypes.bloodPressure, range.start, range.end)
+    const recordings = records.map((record) => ({
+      measuredAt: new Date(record.time),
+      systolic: record.systolic.inMillimetersOfMercury,
+      diastolic: record.diastolic.inMillimetersOfMercury,
+      sourceId: record.metadata?.dataOrigin ?? 'unknown',
+    }))
+    return toBloodPressureReadings(measuredFrom(recordings, since), range)
   }
 
   // Health Connect has no birth date, sex or wheelchair use: those stay null, and the app asks. The height is searched only
@@ -255,6 +272,8 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     readWorkouts,
     canReadWeights,
     readWeights,
+    canReadBloodPressure,
+    readBloodPressure,
     readProfileDetails,
     openSettings: async () => openHealthConnectSettings(),
   }
