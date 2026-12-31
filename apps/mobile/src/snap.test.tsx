@@ -1,3 +1,4 @@
+import type { PresentedItem } from '@tothe100/core-ai-extraction'
 import { appNames, az, en, ja } from '@tothe100/core-i18n'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createAiConsentGate } from './aiConsent'
@@ -588,7 +589,6 @@ describe('voice and drinks (snap-confirm 5; test case 8)', () => {
     expect(screen.getByTestId('snap.confirm.item.0')).toHaveTextContent(/Beer × 2/)
     expect(screen.getByText('330 ml each · about 2.6 drinks')).toBeTruthy()
     expect(screen.getByTestId('snap.confirm.item.0.notSure')).toBeTruthy()
-    expect(screen.getByTestId('snap.confirm.section.people')).toHaveTextContent(/With friends/)
   })
 
   it('500 ml in the drink editor gives about 4; "Looks right" fills the Alcohol answer only then', async () => {
@@ -624,6 +624,112 @@ describe('voice and drinks (snap-confirm 5; test case 8)', () => {
   it('the Drinks card microphone opens straight on the voice screen', async () => {
     await renderSnap({ startWith: 'voice' })
     expect(screen.getByTestId('snap.voice.title')).toHaveTextContent('Say it')
+  })
+})
+
+// Until plan step 3c an activity and time with people can't be stored, so the app never says it saved them.
+describe('what the app cannot save yet', () => {
+  const presented = (change: Partial<PresentedItem>): PresentedItem => ({
+    section: 'food', name: 'Item', goodGroups: [], limitGroups: [], drink: null, activity: null, people: null, confidence: 0.9, notSure: false, notSureReason: null, ...change,
+  })
+  const water = presented({ section: 'drink', name: 'Water', drink: { kind: 'water', volumeMl: null, count: 1, strengthPercent: null } })
+  const friends = presented({ section: 'people', name: 'With friends', people: { kind: 'friends' } })
+  const readsAs = (...items: PresentedItem[]): AiExtractClient => ({
+    quota: async () => ({ status: 'ok', quota: { plan: 'free', limitKind: 'free_daily', canRead: true } }),
+    extract: async ({ kind }) => ({ status: 'ok', counted: true, result: { kind, imageKind: 'meal', items } }),
+  })
+  const say = async (words: string) => {
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    await fireEvent.changeText(await screen.findByTestId('snap.voice.field'), words)
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+  }
+  const expectNothingSaved = ({ store, mealStore, handlers }: Awaited<ReturnType<typeof renderSnap>>) => {
+    expect(handlers.onSaved).not.toHaveBeenCalled()
+    expect(todaysCheckIn(store)).toBeUndefined()
+    expect(mealStore.records).toEqual([])
+  }
+
+  it('only an activity: no list to confirm, one line says why, and nothing is saved', async () => {
+    const view = await renderSnap()
+    await say('Walked for 40 minutes')
+    expect(await screen.findByTestId('snap.failed.state.leftOut')).toHaveTextContent(en.snap.leftOut)
+    expect(screen.queryByTestId('snap.confirm')).toBeNull()
+    // The server counted this read, so "This doesn't count" would be untrue.
+    expect(view.fake.countedReads()).toBe(1)
+    expect(screen.queryByTestId('snap.failed.notCounted')).toBeNull()
+    expectNothingSaved(view)
+    await fireEvent.press(screen.getByTestId('snap.failed.typeIt'))
+    expect(screen.getByTestId('snap.add')).toBeTruthy()
+  })
+
+  it('a photo with only people in it: "We didn\'t find food or drinks in this photo."', async () => {
+    const view = await renderSnap({ client: readsAs(friends) })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.failed.state.leftOut')).toHaveTextContent(en.ai.read.nothingFound)
+    expect(screen.queryByTestId('snap.failed.notCounted')).toBeNull()
+    expect(screen.getByTestId('snap.failed.tryAgain')).toHaveTextContent(en.snap.retake)
+    expect(screen.getByTestId('snap.failed.chooseFoods')).toBeTruthy()
+    expectNothingSaved(view)
+  })
+
+  it('a meal with an activity and friends: says what was left out before "Looks right", then saves the meal', async () => {
+    const { store, handlers } = await renderSnap()
+    await say('Lentil soup with friends, then walked for 40 minutes')
+    expect(await screen.findByTestId('snap.confirm.leftOut')).toHaveTextContent(en.snap.leftOut)
+    expect(screen.queryByTestId('snap.confirm.section.activity')).toBeNull()
+    expect(screen.queryByTestId('snap.confirm.section.people')).toBeNull()
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    expect(handlers.onSaved).toHaveBeenCalledTimes(1)
+    expect(todaysCheckIn(store)?.goodGroups).toEqual(['beansLentilsSoy', 'vegetables', 'healthyOils'])
+  })
+
+  it('a meal alone: no line about things left out', async () => {
+    await renderSnap()
+    await say('Lentil soup')
+    await screen.findByTestId('snap.confirm')
+    expect(screen.queryByTestId('snap.confirm.leftOut')).toBeNull()
+  })
+
+  it.each([
+    ['a glass of water', water],
+    ['a food in no group', presented({ name: 'Egg' })],
+  ])('only %s: "Looks right" says nothing was saved, and the screen stays open', async (_name, item) => {
+    const view = await renderSnap({ client: readsAs(item) })
+    await say('something')
+    await fireEvent.press(await screen.findByTestId('snap.confirm.looksRight'))
+    expect(screen.getByTestId('snap.confirm.nothingToSave')).toHaveTextContent(new RegExp(en.snap.nothingToSave))
+    expect(screen.getByTestId('snap.confirm.looksRight')).toBeEnabled()
+    expect(view.handlers.onClose).not.toHaveBeenCalled()
+    expectNothingSaved(view)
+    // The line goes once the list changes.
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.remove'))
+    expect(screen.queryByTestId('snap.confirm.nothingToSave')).toBeNull()
+  })
+
+  it('water with a meal stays in the list, and the meal is saved', async () => {
+    const { mealStore, handlers } = await renderSnap({ client: readsAs(presented({ name: 'Salad', goodGroups: ['vegetables'] }), water) })
+    await say('something')
+    expect(await screen.findByTestId('snap.confirm.section.drink')).toHaveTextContent(/Water/)
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    expect(handlers.onSaved).toHaveBeenCalledTimes(1)
+    expect(mealStore.records).toMatchObject([{ goodGroups: ['vegetables'] }])
+  })
+
+  it('"Add an item" offers food and drinks only', async () => {
+    await renderSnap()
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.confirm.add'))
+    expect(screen.getByTestId('snap.add.section.food')).toBeTruthy()
+    expect(screen.getByTestId('snap.add.section.drink')).toBeTruthy()
+    expect(screen.queryByTestId('snap.add.section.activity')).toBeNull()
+    expect(screen.queryByTestId('snap.add.section.people')).toBeNull()
+  })
+
+  it('"Say it" asks for food and drinks only', async () => {
+    await renderSnap({ startWith: 'voice' })
+    expect(screen.getByText('Tell us what you ate or drank')).toBeTruthy()
+    expect(screen.getByLabelText('What you ate or drank')).toBeTruthy()
+    expect(screen.queryByText(/Walked|with friends/)).toBeNull()
   })
 })
 

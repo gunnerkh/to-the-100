@@ -60,7 +60,8 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 pnpm install --frozen-lockfile
 cd apps/mobile
 
-# Do NOT set APP_VARIANT: without it the app keeps the local ID com.tothe100.app.
+# Do NOT set APP_VARIANT or APP_BUNDLE_ID: without them the app keeps the local ID com.tothe100.app.
+unset APP_VARIANT APP_BUNDLE_ID
 npx expo prebuild --platform android --clean
 ```
 
@@ -75,6 +76,15 @@ Then one of:
 (cd android && ./gradlew app:assembleDebug -PreactNativeArchitectures=arm64-v8a)
 # -> android/app/build/outputs/apk/debug/app-debug.apk
 ```
+
+**With the company ID (only when the team asks for it).** A local build with a company ID and no `APP_VARIANT` stops with a message. For a team APK with that ID, replace the `unset` line above with these two, and keep them set for `prebuild` and for Gradle:
+
+```sh
+export APP_VARIANT=development
+export APP_BUNDLE_ID=<the company ID>        # the app gets this ID plus .dev
+```
+
+It is a separate app from `com.tothe100.app`, so no data moves over. It has the same ID as an EAS team build but another signature, so uninstall one before you install the other; that deletes its data. The Maestro flows and the `adb` commands below use `com.tothe100.app` and don't work with it.
 
 The first build takes 5-15 minutes. Write down `git rev-parse --short HEAD`: it is the build's version for the test notes.
 

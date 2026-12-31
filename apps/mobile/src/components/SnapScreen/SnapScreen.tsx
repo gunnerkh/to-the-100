@@ -125,20 +125,22 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
     }
   }, [isSaved, isHelpSheetOpen, leave, onSaved, closeSnap])
 
-  const save = async (items: SnapItem[], source: SnapSource) => {
+  // False: nothing in the list can be saved, so nothing was written and the confirm screen says so.
+  const save = async (items: SnapItem[], source: SnapSource): Promise<boolean> => {
     if (!mealLogs) throw new Error('MealLogProvider is missing')
     const sayNotSaved = checkIn.watchLogSave()
     try {
-      await mealLogs.confirm(day, items, source, i18n.language)
+      if (!(await mealLogs.confirm(day, items, source, i18n.language))) return false
     } catch (error) {
       // Open: the confirm screen says it, with "Looks right" to try again. Closed: Home or the check-in does.
       if (!isClosed.current) throw error
       sayNotSaved(messagePlace())
-      return
+      return true
     }
     // Closed with ✕ or Back while it was saving: only the message is left.
     if (isClosed.current) onSaved()
     else setIsSaved(true)
+    return true
   }
 
   if (isTyping) {
@@ -253,6 +255,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
     case 'failed':
       return (
         <FailedView
+          source={phase.source}
           reason={phase.reason}
           plan={flow.plan}
           onTryAgain={flow.tryAgain}
@@ -271,6 +274,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
           photo={phase.photo}
           transcript={phase.transcript}
           initialItems={phase.items}
+          hasLeftOut={phase.hasLeftOut}
           newId={services.newId}
           onLooksRight={(items) => save(items, phase.source)}
           onRedo={phase.source === 'photo' ? flow.takePhoto : flow.sayIt}

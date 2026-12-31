@@ -1,7 +1,7 @@
 # Snap or say, voice path from the check-in Drinks card microphone (snap-confirm 5; test cases 6c and 8), with the
 # fake AI client. A drinker with score consent, so the check-in has the Drinks card.
 # "Two beers with friends" (English): Beer × 2 at the English default can (330 ml at 5%), about 2.6 drinks, marked
-# "Not sure" because the size was not said; "With friends" under Time with people.
+# "Not sure" because the size was not said. "With friends" can't be saved until step 3c: it is left out, and a line says so.
 # Expected:
 # - The microphone opens straight on "Say it", with no Snap or say screen first.
 # - 6c: closing without "Looks right" leaves the Drinks card unanswered and without a "From your logs" line.
@@ -56,13 +56,11 @@ env:
 - assertVisible:
     id: snap.confirm.item.0.text
     text: 'Beer × 2\. Not sure, check this\. 330.ml each · about 2\.6 drinks'
-- assertVisible:
+- assertNotVisible:
     id: snap.confirm.section.people
-    below:
-      id: snap.confirm.section.drink
 - assertVisible:
-    id: snap.confirm.item.1.text
-    text: 'With friends'
+    id: snap.confirm.leftOut
+    text: "We can't save activity or time with people yet, so we left that out\\."
 # No food was said, so there is no Food section.
 - assertNotVisible:
     id: snap.confirm.section.food
