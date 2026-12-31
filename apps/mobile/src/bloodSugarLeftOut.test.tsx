@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import { createCheckInRepository, createHealthNumbersRepository, createScoreSnapshotRepository, type HealthNumberInput } from '@tothe100/platform-storage'
-import { Stack } from 'expo-router'
+import { Stack, router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native'
 import AreaRoute from './app/area/[pillar]/index'
@@ -39,6 +39,8 @@ type App = Awaited<ReturnType<typeof setUpAreasToAdd>>
 let mockApp: App
 let mockSaveFails: boolean
 let mockFirstSaveFails: boolean
+// Runs before each write: a save that takes a while, or a sync that comes first.
+let mockBeforeSave: () => Promise<void>
 const mockNewId = () => newTestId()
 
 const mockSettings = (): App['readingSettings'] => ({
@@ -46,6 +48,7 @@ const mockSettings = (): App['readingSettings'] => ({
   saveSettings: async (...values) => {
     const isFailing = mockSaveFails || mockFirstSaveFails
     mockFirstSaveFails = false
+    await mockBeforeSave()
     if (isFailing) throw new Error('disk')
     return mockApp.readingSettings.saveSettings(...values)
   },
@@ -132,6 +135,7 @@ beforeEach(() => {
   mockFontScale = 1
   mockSaveFails = false
   mockFirstSaveFails = false
+  mockBeforeSave = async () => undefined
 })
 afterEach(() => {
   healthNumbersToast.dismiss()
@@ -336,6 +340,69 @@ describe('the switch on the blood sugar entry', () => {
     expect(screen.getByTestId(toggle).props.value).toBe(true)
     expect(isThere('healthNumbers.add.state.leaveOutError')).toBe(false)
     expect((await stored()).bloodSugarLeftOut).toBe(true)
+  })
+
+  it('the save fails after "Next": the message is there after Back, and what was typed stays', async () => {
+    await open(entry)
+    await press('healthNumbers.add.type.hba1c')
+    await fireEvent.changeText(screen.getByTestId('healthNumbers.add.value'), '39')
+    let finish: () => void = () => undefined
+    mockBeforeSave = () => new Promise((resolve) => (finish = resolve))
+    mockSaveFails = true
+    await turn(true)
+    await press('healthNumbers.add.next')
+    expect(isThere(toggle)).toBe(false)
+    await act(async () => finish())
+    await settle()
+    await press('healthNumbers.add.back')
+    expect(screen.getByTestId(toggle).props.value).toBe(false)
+    expect(screen.getByTestId('healthNumbers.add.state.leaveOutError')).toHaveTextContent(saveError)
+    expect(screen.getByTestId('healthNumbers.add.value').props.value).toBe('39')
+  })
+
+  it('on, off, on quickly: it never shows "off" while they are saved', async () => {
+    await open(entry)
+    const finish: (() => void)[] = []
+    mockBeforeSave = () => new Promise((resolve) => void finish.push(resolve))
+    const { onChange } = screen.getByTestId(toggle).props
+    await act(async () => [true, false, true].forEach((value) => onChange({ nativeEvent: { value } })))
+    for (let done = 0; done < 3; done += 1) {
+      await settle()
+      expect(screen.getByTestId(toggle).props.value).toBe(true)
+      await act(async () => finish[done]?.())
+    }
+    await settle()
+    expect(finish).toHaveLength(3)
+    expect(screen.getByTestId(toggle).props.value).toBe(true)
+    expect((await stored()).bloodSugarLeftOut).toBe(true)
+  })
+
+  it('on and off here, then the link on the Health numbers page, all before the first is saved: the link wins', async () => {
+    await open(areaPage, withReadings(sugar))
+    const finish: (() => void)[] = []
+    mockBeforeSave = () => new Promise((resolve) => void finish.push(resolve))
+    await act(async () => router.push(entry))
+    await settle()
+    await turn(true)
+    await turn(false)
+    await act(async () => router.back())
+    await settle()
+    await press(link.leaveOut)
+    for (let done = 0; done < 3; done += 1) {
+      await act(async () => finish[done]?.())
+      await settle()
+    }
+    expect(finish).toHaveLength(3)
+    expect((await stored()).bloodSugarLeftOut).toBe(true)
+    expect(rowLabel()).toBe(`Blood sugar. ${line}`)
+  })
+
+  it("another phone's choice arrives just before the write: its earlier day stays", async () => {
+    await open(entry)
+    mockBeforeSave = () => leaveOutEarlier()
+    await turn(true)
+    expect(screen.getByTestId(toggle).props.value).toBe(true)
+    expect(await stored()).toMatchObject({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-11-26' })
   })
 
   it('two quick taps, and only the first fails: no error stays', async () => {

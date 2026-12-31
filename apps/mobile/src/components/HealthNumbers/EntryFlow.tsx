@@ -48,7 +48,7 @@ import { BackButton } from '../TopBar'
 import { ConfirmSheet } from './ConfirmSheet'
 import { answerKeys, typeLabelKeys } from './consts'
 import { healthNumbersToast } from './healthNumbersToast'
-import { useCalendarDay } from './hooks'
+import { useCalendarDay, useLeaveOutSwitch } from './hooks'
 import { LeaveOutSwitch } from './LeaveOutSwitch'
 import type { HealthNumberEntryPreferences, HealthNumberEntryServices } from './types'
 import { ValueBox } from './ValueBox'
@@ -156,6 +156,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const saveRef = useRef<ViewInstance | null>(null)
   const deleteRef = useRef<ViewInstance | null>(null)
   const { scrollRef, place: messagePlace } = useMessageInView()
+  const leaveOutChoice = useLeaveOutSwitch(services.leaveOutBloodSugar, preferences.settings.bloodSugarLeftOut)
   // The title of step 1, or the question of step 2.
   const headingRef = useRef<FocusTarget>(null)
   const setHeading = (view: FocusTarget) => void (headingRef.current = view)
@@ -492,7 +493,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
       </View>
       {editing ? <SecondaryButton ref={deleteRef} label={t('healthNumbers.edit.delete')} onPress={openDelete} testID="healthNumbers.edit.button.delete" /> : null}
       {number === 'bloodSugar' && !editing ? (
-        <LeaveOutSwitch unreadIsLeftOut={preferences.settings.bloodSugarLeftOut} onLeaveOut={services.leaveOutBloodSugar} messagePlace={messagePlace} />
+        <LeaveOutSwitch choice={leaveOutChoice} messagePlace={messagePlace} />
       ) : null}
     </>
   )
