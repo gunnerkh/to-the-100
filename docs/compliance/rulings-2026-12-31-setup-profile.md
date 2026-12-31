@@ -74,6 +74,8 @@ For team builds. Not legal or medical advice.
 | Mood, food, sleep and Extras in the check-in, and a meal log without alcohol | **Saved on this phone only.** Not scored, not sent. No message |
 | Alcohol and smoke-free in the check-in, the weekly question there, and a meal or drink log with alcohol | Refused, nothing stored |
 | Save or change any other answer, a reading, weight, review or quit plan | Refused, nothing stored |
+| Main focus, weekly focus, focus days, typical day, and the remembered unit of a reading | Refused, nothing stored. The typical day and the unit aren't health information by themselves, but they serve only the score and the readings, so there is no need to save them meanwhile. The unit needs no message of its own |
+| Remove the weekly focus or the main focus without choosing a new one | Works |
 | Delete a reading, weight or answer, or clear an answer without giving a new one | Works |
 | Stop the quit plan, or "No, not right now": the quit date goes | Works, also if the plan's last day has passed. It must not first end the plan by itself (next rows) |
 | "Yes, keep my quit date" | Refused: it saves a new answer, that the person has quit |
@@ -81,6 +83,7 @@ For team builds. Not legal or medical advice.
 | "Leave blood sugar out of my score", and "Count it again" | Refused, both. The choice is health information itself, and no score is worked out meanwhile, so nothing is lost by waiting. The switch goes back and never looks saved |
 
 - **Deleting without an agreement** stores only the usual delete marker. RF-250 changes nothing about when it is sent. Past scores are worked out again only after a valid "yes".
+- **The note for past scores** (`scoreSnapshots.changes`: the day and the kind of what was deleted, no value) may be kept meanwhile, on this phone only. It serves the deletion. **It ends 7 days after the delete,** also without a "yes": older days are never scored again, so it has no use then. The app removes it at the next start after that. A note without a known start counts from when the app first sees it. Fine without this end in team builds; needed before anyone outside the team.
 - **"No", "must be asked again", "update the app first" and "never answered":** the table is the same for all four, the exception too.
 
 **The exception (corrected 1 January 2027, Dr. Fatima).** My first version refused every check-in answer. That contradicted my [ruling of 1 December 2026](version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-meprivacyhealthoffbody) and what the app tells people: "Check-ins you add stay on this phone only." The older ruling stays, until counsel answers EU Q29, Japan Q24 and Azerbaijan Q17(c).
