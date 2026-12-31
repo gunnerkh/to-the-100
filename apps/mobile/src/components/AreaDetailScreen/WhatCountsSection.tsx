@@ -2,7 +2,7 @@ import { latestReadingFor, type ComponentResult, type PillarId, type ScoringInpu
 import type { HealthNumberRecord } from '@tothe100/platform-storage'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View, type ViewInstance } from 'react-native'
+import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import {
   currentReadingFor,
   partGapFor,
@@ -17,7 +17,7 @@ import {
   type Message,
 } from '../../areaDetail'
 import type { EntryQuestion } from '../../areasToAdd'
-import { spacing } from '../../consts'
+import { largeTextFontScale, spacing } from '../../consts'
 import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
 import { useOnboarding, type SaveBloodSugarChoice } from '../../hooks'
 import { keepWordsWhole } from '../../japaneseBreaks'
@@ -105,6 +105,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
+  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   let hasGap = false
 
   const rows = parts.map((part) => {
@@ -161,7 +162,9 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
         {rows}
         {homeLine}
         {pillar === 'healthNumbers' && showStatus && hasSavedReadings(savedReadings) ? (
-          <TextLink isFlush label={t('pillar.healthNumbers.seeAll')} onPress={() => onOpenReadings({ to: 'pastReadings' })} testID="area.detail.readings.seeAll" />
+          <View style={isLarge && styles.belowLink}>
+            <TextLink isFlush isRoomy={isLarge} label={t('pillar.healthNumbers.seeAll')} onPress={() => onOpenReadings({ to: 'pastReadings' })} testID="area.detail.readings.seeAll" />
+          </View>
         ) : null}
       </DividedCard>
       {hasGap ? (
@@ -194,6 +197,7 @@ const targetAnswerKeys = { yes: 'common.yes', no: 'common.no', notSure: 'common.
 const ReadingRow = ({ record, part, input, showStatus, savedLine, isAreaMeasured, measuredDate, onOpen }: ReadingRowProps) => {
   const { t } = useTranslation()
   const readingText = useReadingText()
+  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   const id = part.id as HealthNumberId
   const name = t(`pillar.healthNumbers.${id}.name`)
   const reading = showStatus ? currentReadingFor(id, input) : null
@@ -220,6 +224,7 @@ const ReadingRow = ({ record, part, input, showStatus, savedLine, isAreaMeasured
           <TextLink
             isFlush
             isEndAligned
+            isRoomy={isLarge}
             label={t('pillar.healthNumbers.addReading')}
             accessibilityLabel={t('pillar.healthNumbers.addReadingA11y', { number: name })}
             onPress={() => onOpen({ to: 'healthNumberEntry', number: id })}
@@ -251,6 +256,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'flex-end',
     columnGap: spacing.cardGap,
+  },
+  // Keeps the tap area off the words of the link above, at large text.
+  belowLink: {
+    marginTop: spacing.item,
   },
   // 12 at the bottom puts the last line level with the 48 pt link.
   besideLink: {

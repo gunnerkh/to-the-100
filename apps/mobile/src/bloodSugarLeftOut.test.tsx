@@ -1,8 +1,9 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
+import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
 import { createCheckInRepository, createHealthNumbersRepository, createScoreSnapshotRepository, type HealthNumberInput } from '@tothe100/platform-storage'
 import { Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native'
 import AreaRoute from './app/area/[pillar]/index'
 import ReadingRoute from './app/health-numbers/[id]'
 import AddReadingRoute from './app/health-numbers/add'
@@ -36,11 +37,17 @@ jest.mock('react-native', () =>
 type App = Awaited<ReturnType<typeof setUpAreasToAdd>>
 let mockApp: App
 let mockSaveFails: boolean
+let mockFirstSaveFails: boolean
 const mockNewId = () => newTestId()
 
 const mockSettings = (): App['readingSettings'] => ({
   ...mockApp.readingSettings,
-  saveSettings: async (...values) => (mockSaveFails ? Promise.reject(new Error('disk')) : mockApp.readingSettings.saveSettings(...values)),
+  saveSettings: async (...values) => {
+    const isFailing = mockSaveFails || mockFirstSaveFails
+    mockFirstSaveFails = false
+    if (isFailing) throw new Error('disk')
+    return mockApp.readingSettings.saveSettings(...values)
+  },
 })
 const mockOpenStore = async () => createPastReadingsStore(mockApp.readings, { onExternalChange: mockApp.readingChanges.subscribe })
 jest.mock('./onboardingServices', () => ({
@@ -123,6 +130,7 @@ beforeAll(async () => {
 beforeEach(() => {
   mockFontScale = 1
   mockSaveFails = false
+  mockFirstSaveFails = false
 })
 afterEach(() => {
   healthNumbersToast.dismiss()
@@ -215,6 +223,71 @@ describe('the Health numbers page', () => {
     expect(screen.getByTestId('area.detail.nextStep')).toHaveTextContent(/cholesterol/i)
   })
 
+  it.each([
+    ['100 ms later: ignored', 100, true],
+    ['499 ms later: ignored', 499, true],
+    ['500 ms later: it counts again', 500, false],
+  ])('a second tap on the link that took the place, %s', async (_, wait, staysOut) => {
+    await open(areaPage, withReadings(pressure))
+    const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+    const tap = async (testID: string) => {
+      await fireEvent.press(screen.getByTestId(testID))
+      // The save, with no time passing.
+      for (let round = 0; round < 10; round += 1) await act(async () => void (await jest.advanceTimersByTimeAsync(0)))
+    }
+    await tap(link.leaveOut)
+    // Nothing shows that it waits.
+    const { style, accessibilityState, 'aria-disabled': isDisabled } = screen.getByTestId(link.addBack).props
+    expect([StyleSheet.flatten(style).opacity, accessibilityState?.disabled ?? false, isDisabled ?? false]).toEqual([1, false, false])
+    await act(async () => void (await jest.advanceTimersByTimeAsync(wait)))
+    await tap(link.addBack)
+    expect((await stored()).bloodSugarLeftOut).toBe(staysOut)
+    await settle()
+    expect(focus.mock.calls.at(0)).toEqual([link.addBack])
+    expect(isThere(link.addBack)).toBe(staysOut)
+    // Later taps work.
+    await press(staysOut ? link.addBack : link.leaveOut)
+    expect((await stored()).bloodSugarLeftOut).toBe(!staysOut)
+  })
+
+  it('one press, as a screen reader double tap gives, works each time', async () => {
+    await open(areaPage, withReadings(pressure))
+    for (const [testID, isOut] of [[link.leaveOut, true], [link.addBack, false], [link.leaveOut, true]] as const) {
+      const row = screen.getByTestId(testID)
+      expect(row.props.accessible).not.toBe(false)
+      await act(async () => row.props.onClick({ nativeEvent: {}, stopPropagation: () => undefined, persist: () => undefined }))
+      await settle()
+      expect((await stored()).bloodSugarLeftOut).toBe(isOut)
+    }
+  })
+
+  it('two taps before the first is saved, and only the first fails: no error stays', async () => {
+    await open(areaPage, withReadings(sugar))
+    mockFirstSaveFails = true
+    const { onClick } = screen.getByTestId(link.leaveOut).props
+    await act(async () => [1, 2].forEach(() => onClick({ nativeEvent: {}, stopPropagation: () => undefined, persist: () => undefined })))
+    await settle()
+    expect((await stored()).bloodSugarLeftOut).toBe(true)
+    expect(isThere('area.detail.state.leaveOutError')).toBe(false)
+  })
+
+  it('the last reading deleted while left out: not added yet, still left out, and nothing to see in a list', async () => {
+    mockApp = await setUpAreasToAdd(withReadings(sugar))
+    await leaveOutEarlier()
+    await show(areaPage)
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Saved, not measured right now')
+    await press('area.detail.readings.seeAll')
+    await press('healthNumbers.list.reading.bloodSugar.1')
+    await press('healthNumbers.edit.button.delete')
+    await press('healthNumbers.delete.button.confirm')
+    expect(await mockApp.readings.listReadings()).toHaveLength(0)
+    await press('healthNumbers.list.back')
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Not added yet')
+    expect(rowLabel()).toBe(`Blood sugar. ${line}`)
+    expect([isThere('area.detail.readings.seeAll'), isThere(link.addBack)]).toEqual([false, true])
+    expect(await stored()).toMatchObject({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-11-26' })
+  })
+
   it('health information off: the name only, no link', async () => {
     mockApp = await setUpAreasToAdd({ ...withReadings(sugar), consent: false })
     await leaveOutEarlier()
@@ -251,12 +324,52 @@ describe('the switch on the blood sugar entry', () => {
     expect((await stored()).bloodSugarLeftOut).toBe(false)
   })
 
-  it('a failed save: the switch goes back, with the message', async () => {
+  it('a failed save: the switch goes back, with the message, until the next try', async () => {
     await open(entry)
     mockSaveFails = true
     await turn(true)
     expect(screen.getByTestId(toggle).props.value).toBe(false)
     expect(screen.getByTestId('healthNumbers.add.state.leaveOutError')).toHaveTextContent(saveError)
+    mockSaveFails = false
+    await turn(true)
+    expect(screen.getByTestId(toggle).props.value).toBe(true)
+    expect(isThere('healthNumbers.add.state.leaveOutError')).toBe(false)
+    expect((await stored()).bloodSugarLeftOut).toBe(true)
+  })
+
+  it('two quick taps, and only the first fails: no error stays', async () => {
+    await open(entry)
+    mockFirstSaveFails = true
+    const { onChange } = screen.getByTestId(toggle).props
+    await act(async () => [true, false, true].forEach((value) => onChange({ nativeEvent: { value } })))
+    await settle()
+    expect(screen.getByTestId(toggle).props.value).toBe(true)
+    expect((await stored()).bloodSugarLeftOut).toBe(true)
+    expect(isThere('healthNumbers.add.state.leaveOutError')).toBe(false)
+  })
+
+  // Jest lays nothing out: the page shows 0 to 500, and only the message and the page have a place.
+  it.each([
+    ['below the visible part: it scrolls into view', 700, 700 + 60 + 8 - 500],
+    ['in view already: nothing moves', 400, null],
+  ])('a failed save, the message %s', async (_, top, scrolledTo) => {
+    type Answer = (x: number, y: number, width: number, height: number) => void
+    const place = 'healthNumbers.add.sugarLeaveOut.messagePlace'
+    const scrollMock = Object.getPrototypeOf(ScrollView.prototype) as { scrollTo: jest.Mock; measureInWindow: jest.Mock; getInnerViewRef: () => unknown }
+    await open(entry)
+    jest.spyOn(scrollMock, 'measureInWindow').mockImplementation(function measure(this: { props: { testID?: string; keyboardDismissMode?: string } }, answer: Answer) {
+      if (this.props.keyboardDismissMode === 'on-drag') answer(0, 0, 390, 500)
+      if (this.props.testID === place) answer(0, top, 350, 60)
+    })
+    jest.spyOn(scrollMock, 'getInnerViewRef').mockReturnValue({ measureInWindow: (answer: Answer) => answer(0, 0, 390, 1200) })
+    mockSaveFails = true
+    await turn(true)
+    expect(within(screen.getByTestId(place)).getByTestId('healthNumbers.add.state.leaveOutError')).toBeOnTheScreen()
+    scrollMock.scrollTo.mockClear()
+    await fireEvent(screen.getByTestId(place), 'layout', { nativeEvent: { layout: { x: 0, y: top, width: 350, height: 60 } } })
+    await settle()
+    if (scrolledTo === null) expect(scrollMock.scrollTo).not.toHaveBeenCalled()
+    else expect(scrollMock.scrollTo).toHaveBeenCalledWith({ y: scrolledTo, animated: expect.any(Boolean) as boolean })
   })
 
   it('left out: it is on, and a new reading with another unit is saved without counting it again (E11)', async () => {
@@ -334,17 +447,22 @@ describe('the stored scores', () => {
   }
 
   it('a past day keeps the choice of that day: out today, a new unit, and counted again tomorrow', async () => {
-    await open(areaPage, {
+    // Yesterday's score is stored yesterday: a past day without one is never filled in later.
+    const firstDay = new Date(2026, 11, 1, 15, 0)
+    mockApp = await setUpAreasToAdd({
       ...kept,
+      now: firstDay,
       onboarding,
       seed: async (db) => {
-        for (let back = 0; back < 12; back += 1) {
+        for (let back = 1; back < 13; back += 1) {
           await createCheckInRepository(db).saveAnswers(addDays(today, -back), { mood: 4, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }, { updatedAt: 't', newId: newTestId })
         }
         await withReadings(sugar).seed?.(db)
       },
     })
-    await settle()
+    await show(areaPage, firstDay)
+    expect(await healthNumbersOn(yesterday)).toBe(1)
+    await restart(areasNow)
     expect(await both()).toEqual([1, 1])
     await press(link.leaveOut)
     expect(await both()).toEqual([1, null])
@@ -359,6 +477,38 @@ describe('the stored scores', () => {
     expect([...(await both()), await healthNumbersOn('2026-12-03')]).toEqual([1, null, 1])
     await restart(tomorrow)
     expect([...(await both()), await healthNumbersOn('2026-12-03')]).toEqual([1, null, 1])
+  })
+
+  it('the whole score is worked out from the areas that are left, and comes back', async () => {
+    await open(areaPage, {
+      ...kept,
+      onboarding,
+      seed: async (db) => {
+        for (let back = 0; back < 12; back += 1) {
+          await createCheckInRepository(db).saveAnswers(addDays(today, -back), { mood: 3, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }, { updatedAt: 't', newId: newTestId })
+        }
+        await withReadings(sugar).seed?.(db)
+      },
+    })
+    const scoreNow = async () => {
+      const [row] = await createScoreSnapshotRepository(mockApp.db).listScoreSnapshots(today, today)
+      if (!row) throw new Error('no row')
+      const areas = Object.entries(row.pillarFractions) as [PillarId, number][]
+      const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+      const weightOf = (pillar: PillarId) => currentScoringConfig.weights[pillar]
+      const byHand = Math.round((100 * sum(areas.map(([pillar, share]) => share * weightOf(pillar)))) / sum(areas.map(([pillar]) => weightOf(pillar))))
+      return { score: row.score, byHand, measured: row.measuredCount }
+    }
+    const counted = await scoreNow()
+    await press(link.leaveOut)
+    const leftOut = await scoreNow()
+    await press(link.addBack)
+    expect(counted.score).toBe(counted.byHand)
+    expect(leftOut.score).toBe(leftOut.byHand)
+    expect(leftOut.measured).toBe(counted.measured - 1)
+    // Blood sugar gave all of its points here, so without it this score is lower.
+    expect(leftOut.score).toBeLessThan(counted.score ?? 0)
+    expect(await scoreNow()).toEqual(counted)
   })
 })
 

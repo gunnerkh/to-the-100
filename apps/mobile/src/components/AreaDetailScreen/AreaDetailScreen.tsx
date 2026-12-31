@@ -17,7 +17,7 @@ import {
   type ScoreSource,
   type SourceId,
 } from '../../areaDetail'
-import { savedLineFor } from '../../areasToAdd'
+import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
@@ -147,6 +147,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       }
     : null
 
+  const isSaved = pillar ? isSavedNotMeasured(pillar, areaAnswers) : false
   const savedLineKey = pillar ? savedLineFor(pillar, areaAnswers) : null
   const gapContext = {
     card: areaCardFor(pillarId, checkIn.planNow(), checkIn.answersFor),
@@ -214,7 +215,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
   const levelLine = (() => {
     if (!pillar || state === 'scoreOff') return null
-    if (savedLineKey) return t('pillar.detail.savedNotMeasured')
+    if (isSaved) return t('pillar.detail.savedNotMeasured')
     if (state === 'notAdded') return t('pillar.detail.notAddedYet')
     if (state === 'building' && pillar.progress) return t('pillar.detail.levelBuilding', { progress: t('pillar.detail.progress', { ...pillar.progress }) })
     // The same pill as Home in every phase (quit-plan 4.1): "Quit plan" ahead, "Quit plan · day {day}" from day 1.
@@ -315,7 +316,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
               <PointsSection
                 pillar={pillar}
                 state={state}
-                isSavedNotMeasured={savedLineKey !== null}
+                isSavedNotMeasured={isSaved}
                 area={area}
                 parts={parts}
                 sources={sources.length === 0 ? null : joinList(sources.map(sourceName), language)}

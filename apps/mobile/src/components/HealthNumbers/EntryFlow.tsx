@@ -12,7 +12,6 @@ import {
   Text,
   useWindowDimensions,
   View,
-  type ScrollViewInstance,
   type TextInputInstance,
   type ViewInstance,
 } from 'react-native'
@@ -39,7 +38,7 @@ import {
   type EntryForm,
   type NeedField,
 } from '../../healthNumberEntry'
-import { newNotice, useOnboarding, useThemeColors, type Notice } from '../../hooks'
+import { newNotice, useMessageInView, useOnboarding, useThemeColors, type Notice } from '../../hooks'
 import { localeFor } from '../../locale'
 import { mediumDate } from '../AreaDetailScreen/areaFormat'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -156,7 +155,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const whenRef = useRef<ViewInstance | null>(null)
   const saveRef = useRef<ViewInstance | null>(null)
   const deleteRef = useRef<ViewInstance | null>(null)
-  const scrollRef = useRef<ScrollViewInstance | null>(null)
+  const { scrollRef, place: messagePlace } = useMessageInView()
   // The title of step 1, or the question of step 2.
   const headingRef = useRef<FocusTarget>(null)
   const setHeading = (view: FocusTarget) => void (headingRef.current = view)
@@ -168,7 +167,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
     scrollRef.current?.scrollTo({ y: 0, animated: false })
     const frame = focusOn(headingRef)
     return () => cancelAnimationFrame(frame)
-  }, [step])
+  }, [scrollRef, step])
   const goToStep = useCallback((nextStep: 1 | 2) => {
     isStepMoved.current = true
     setStep(nextStep)
@@ -493,7 +492,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
       </View>
       {editing ? <SecondaryButton ref={deleteRef} label={t('healthNumbers.edit.delete')} onPress={openDelete} testID="healthNumbers.edit.button.delete" /> : null}
       {number === 'bloodSugar' && !editing ? (
-        <LeaveOutSwitch unreadIsLeftOut={preferences.settings.bloodSugarLeftOut} onLeaveOut={services.leaveOutBloodSugar} />
+        <LeaveOutSwitch unreadIsLeftOut={preferences.settings.bloodSugarLeftOut} onLeaveOut={services.leaveOutBloodSugar} messagePlace={messagePlace} />
       ) : null}
     </>
   )

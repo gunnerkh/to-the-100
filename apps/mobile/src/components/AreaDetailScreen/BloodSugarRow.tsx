@@ -1,9 +1,13 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, StyleSheet, View, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
+import { largeTextFontScale, spacing } from '../../consts'
 import { useBloodSugarChoice, type SaveBloodSugarChoice } from '../../hooks'
 import { AppText, StatusMessage, TextLink } from '../OnboardingParts'
+
+// A second tap this soon after the change was meant for the link that is gone.
+const secondTapMs = 500
 
 export type BloodSugarRowProps = {
   onLeaveOut: SaveBloodSugarChoice
@@ -15,9 +19,27 @@ export type BloodSugarRowProps = {
 export const BloodSugarRow = ({ onLeaveOut, children }: BloodSugarRowProps) => {
   const { t } = useTranslation()
   const { isLeftOut, savedChoice, saveError, choose } = useBloodSugarChoice(onLeaveOut)
+  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   const linkRef = useRef<ViewInstance>(null)
   const name = t('pillar.healthNumbers.bloodSugar.name')
   const leftOutLine = t('healthNumbers.sugar.leftOut')
+
+  // With no reading the two links stand almost in the same place, so a double tap would undo itself. It shows nowhere: the
+  // link looks the same and has the focus at once. A screen reader's double tap is one press.
+  const shown = useRef(isLeftOut)
+  const isJustChanged = useRef(false)
+  useLayoutEffect(() => {
+    if (shown.current === isLeftOut) return undefined
+    shown.current = isLeftOut
+    isJustChanged.current = true
+    const timer = setTimeout(() => {
+      isJustChanged.current = false
+    }, secondTapMs)
+    return () => clearTimeout(timer)
+  }, [isLeftOut])
+  const press = (leaveOut: boolean) => {
+    if (!isJustChanged.current) void choose(leaveOut)
+  }
 
   // The link that was tapped is gone; the other one stands in its place.
   useEffect(() => {
@@ -35,12 +57,14 @@ export const BloodSugarRow = ({ onLeaveOut, children }: BloodSugarRowProps) => {
             <AppText variant="strong">{name}</AppText>
             <AppText variant="quiet">{leftOutLine}</AppText>
           </View>
-          <TextLink ref={linkRef} isFlush label={t('healthNumbers.sugar.addBack')} onPress={() => void choose(false)} testID="area.detail.reading.bloodSugar.addBack" />
+          <TextLink ref={linkRef} isFlush isRoomy={isLarge} label={t('healthNumbers.sugar.addBack')} onPress={() => press(false)} testID="area.detail.reading.bloodSugar.addBack" />
         </>
       ) : (
         <>
           {children}
-          <TextLink ref={linkRef} isFlush label={t('healthNumbers.sugar.leaveOut')} onPress={() => void choose(true)} testID="area.detail.reading.bloodSugar.leaveOut" />
+          <View style={isLarge && styles.belowLink}>
+            <TextLink ref={linkRef} isFlush isRoomy={isLarge} label={t('healthNumbers.sugar.leaveOut')} onPress={() => press(true)} testID="area.detail.reading.bloodSugar.leaveOut" />
+          </View>
           <View style={styles.helper}>
             <AppText variant="secondary">{t('healthNumbers.sugar.leaveOutHelper')}</AppText>
           </View>
@@ -55,6 +79,10 @@ const styles = StyleSheet.create({
   leftOut: {
     gap: 2,
     paddingTop: 10,
+  },
+  // Keeps the tap area off the words of "Add a reading" above.
+  belowLink: {
+    marginTop: spacing.item,
   },
   helper: {
     paddingBottom: 12,

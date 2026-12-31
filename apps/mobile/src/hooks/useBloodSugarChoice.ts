@@ -34,6 +34,8 @@ export const useBloodSugarChoice = (save: SaveBloodSugarChoice, unreadIsLeftOut 
     try {
       await saving
       setSavedChoice({ isLeftOut, readings })
+      // An earlier tap can have failed after this one was made.
+      setSaveError(null)
     } catch {
       setSaveError(newNotice())
     }
