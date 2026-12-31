@@ -922,7 +922,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| health-numbers 5.2, 6 and 13 cases 27 to 28; HN8 | From the build with 2d part B. Consent given, a number on Home. Blood pressure 128/82 and HbA1c 39 mmol/mol, both "Yes". Step 8 needs the backend build and two phones | AZ, JA, 200% on 360 x 800, TalkBack, VoiceOver, Dark | No |
+| health-numbers 5.2, 6 and 13 cases 27 to 28; HN8 | From the build with 2d part B. Consent given, a number on Home. Blood pressure 128/82 and HbA1c 39 mmol/mol, both "Yes". Step 7 needs a finished review day with a score in Progress: write that score down before step 1. Step 8 needs the backend build and two phones | AZ, JA, 200% on 360 x 800, TalkBack, VoiceOver, Dark | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -932,7 +932,7 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 4 | Blood sugar entry: type a value, turn the switch off and on | It changes at once, and the typed value stays. The switch isn't on blood pressure, cholesterol, the page where you choose a number, or "Change reading" | |
 | 5 | "Count it again" | Value, date and answer are back, and it counts again | |
 | 6 | Delete the blood pressure reading, then leave blood sugar out | No points and no 0. Under the title: "Saved, not measured right now". The next step suggests blood pressure. Home counts one area less | |
-| 7 | Leave it out, open the app the next day, look at Progress | Yesterday's and older scores haven't changed | |
+| 7 | Leave it out. Open Progress, and again the next day: compare the score of that review day | It is the score you wrote down. Progress shows only finished review days; checking any other day needs a look into storage | |
 | 8 | Two phones: leave it out on A, wait for the sync, open Health numbers on B; then count it again on B | Each phone follows the other | |
 | 9 | Screen reader: each link, then the switch | After leaving out, "Left out of your score" is heard and focus is on "Count it again". After counting again, focus is on "Leave blood sugar out of my score". The switch says its name and on or off | |
 | 10 | 200% in AZ and JA: area page, entry page, all readings | Nothing cut, no word breaks inside, links and switch reachable | |
