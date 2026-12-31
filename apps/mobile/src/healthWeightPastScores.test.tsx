@@ -1,7 +1,6 @@
 import { act, render } from '@testing-library/react-native'
 import type { DailyWeight } from '@tothe100/platform-health'
 import {
-  addScoreChange,
   clearScoreChanges,
   createHealthWeightRepository,
   createScoreSnapshotRepository,
@@ -92,25 +91,6 @@ const Weekly = ({ initial, children }: { initial: WeeklyReviewContextValue; chil
   return <WeeklyReviewContext.Provider value={value}>{children}</WeeklyReviewContext.Provider>
 }
 
-// Until storage does it in the same transaction (part C of RF-223): a weight gone from the health app, or deleted in our app,
-// goes on the list of changes past scores follow.
-const addDeletedWeights = async (days: readonly string[]) => {
-  for (const day of days) await db.transaction((transaction) => addScoreChange(transaction, { kind: 'weightDeleted', day }))
-}
-const withDeletedWeights = (repository: HealthWeightRepository): HealthWeightRepository => ({
-  ...repository,
-  settleReading: async (...reading) => {
-    const settled = await repository.settleReading(...reading)
-    await addDeletedWeights(settled.goneDays)
-    return settled
-  },
-  deleteWeight: async (day, options) => {
-    const isDeleted = await repository.deleteWeight(day, options)
-    if (isDeleted) await addDeletedWeights([day])
-    return isDeleted
-  },
-})
-
 const settle = async (ticks = 15) => {
   for (let tick = 0; tick < ticks; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 }
@@ -192,7 +172,7 @@ beforeEach(async () => {
   phone = { weights: [] }
   floor = { canReadHealth: true, healthImportSince: null }
   db = await openTestDatabase()
-  weights = withDeletedWeights(createHealthWeightRepository(db))
+  weights = createHealthWeightRepository(db)
   scores = createScoreSnapshotRepository(db)
 })
 
@@ -295,7 +275,8 @@ describe('what a saved past score keeps', () => {
     expect(await bodyOn(yesterday)).toEqual(expect.any(Number))
     phone.weights = [weightOn(today, 70)]
     await start()
-    expect((await weights.load()).replacedDays).toEqual([yesterday])
+    // Gone, not replaced: its row is a tombstone (RF-236).
+    expect((await weights.load()).replacedDays).toEqual([])
     expect(await bodyOn(yesterday)).toBeUndefined()
     expect(await bodyOn(today)).toEqual(expect.any(Number))
   })

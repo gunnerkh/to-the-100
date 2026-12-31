@@ -584,6 +584,44 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     expect(await phoneA.sync.focusDays.listFocusDays(week)).toMatchObject([{ id: kept.id }])
   })
 
+  // The server ignores B's mark on the tombstone (delete wins), so B puts it on a new row.
+  it('RF-236: a weight gone from A\'s health app, then deleted on B before B heard of it: the mark ends on one live row everywhere', () =>
+    withAccount('weight-gone', async (address, accountId) => {
+      const [day, today] = ['2026-12-11', '2026-12-12'] as const
+      const phoneA = await openPhone('A', address)
+      const phoneB = await openPhone('B', address)
+      const writeOptions = ({ sync }: Phone) => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: sync.deviceId })
+      const readOnA = (weights: { day: string; kg: number }[]) =>
+        phoneA.sync.healthWeights.settleReading({ weights, fromDay: '2026-12-01', toDay: today, isAllowed: true }, { ...writeOptions(phoneA), today, arePastDaysSaved: true })
+      const weightRows = async (deleted: boolean) => {
+        const { data, error } = await step('read the server weights', admin().from('health_daily').select('day, weight_kg, weight_deleted').eq('user_id', accountId).eq('deleted', deleted))
+        if (error) throw new Error('Could not read the server weights')
+        return data
+      }
+      await readOnA([{ day, kg: 71.4 }])
+      await syncOk(phoneA)
+      await syncUntil(phoneB, async () => (await phoneB.sync.healthWeights.load()).weights[0]?.day === day)
+
+      expect(await phoneB.sync.healthWeights.deleteWeight(day, writeOptions(phoneB))).toBe(true)
+      expect(await readOnA([])).toEqual({ isChanged: true, goneDays: [day] })
+      await syncOk(phoneA)
+      expect(await weightRows(false)).toEqual([])
+
+      // The first pass learns of the tombstone, the next one sends the new row.
+      await syncOk(phoneB)
+      await syncUntil(phoneB, async () => (await phoneB.sync.outbox.size()) === 0)
+      const marked = { weights: [], replacedDays: [], deletedDays: [day] }
+      await syncUntil(phoneA, async () => (await phoneA.sync.healthWeights.load()).deletedDays.includes(day))
+      await waitForSettleWindow()
+      for (const phone of [phoneA, phoneB]) {
+        await syncOk(phone)
+        expect(await phone.sync.healthWeights.load()).toEqual(marked)
+        expect(await phone.sync.outbox.size()).toBe(0)
+      }
+      expect(await weightRows(false)).toEqual([{ day, weight_kg: null, weight_deleted: true }])
+      expect(await weightRows(true)).toEqual([{ day, weight_kg: null, weight_deleted: null }])
+    }))
+
   // RF-25 (architecture 5.3.7): readings are stored as entered, in the person's unit; nothing converts them on the way.
   it('health numbers: readings entered on phone A reach phone B with their type and unit intact, then the delete', async () => {
     const phoneA = await openPhone('A', email)

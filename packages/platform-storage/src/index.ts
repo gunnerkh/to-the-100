@@ -64,8 +64,6 @@ export {
   unreadableChangesDay,
 } from './scoreChanges'
 export type { ScoreChange, ScoreChangeKind } from './scoreChanges'
-export { clearHealthEmptyLoads, healthEmptyLoadsKey, readHealthEmptyLoads, recordHealthEmptyLoad } from './healthEmptyLoads'
-export type { HealthEmptyLoads } from './healthEmptyLoads'
 export { noteScoringAnswers, scoringAnswerNames } from './scoringAnswers'
 export type { NoteScoringAnswersOptions, ScoringAnswerChanges, ScoringAnswerName, ScoringAnswerValues } from './scoringAnswers'
 export { scoringAnswersKey } from './scoringAnswersKey'

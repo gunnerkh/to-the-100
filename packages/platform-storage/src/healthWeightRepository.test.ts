@@ -117,7 +117,7 @@ describe('deleted in the health app', () => {
 
   it('goes here too, and the newest that is left takes its place', async () => {
     expect(await settle(reading([['2026-12-10', 72]], { isAllowed: null }))).toBe(true)
-    expect(await rows()).toEqual([{ day: '2026-12-10', kg: 72, gone: 0 }, { day: '2026-12-20', kg: null, gone: 0 }])
+    expect(await rows()).toEqual([{ day: '2026-12-10', kg: 72, gone: 0 }])
   })
 
   it('is not told by the number: another number that day keeps the day', async () => {
@@ -254,8 +254,8 @@ describe('replaced or deleted (RF-234)', () => {
 
   it('a day is replaced once a later day has a weight', async () => {
     await settle(reading([['2026-12-20', 71.4]]))
-    await settle(reading([['2026-12-22', 71.2]]))
-    await settle(reading([['2026-12-26', 70.9]]))
+    await settle(reading([['2026-12-20', 71.4], ['2026-12-22', 71.2]]))
+    await settle(reading([['2026-12-20', 71.4], ['2026-12-22', 71.2], ['2026-12-26', 70.9]]))
     expect(await weights.load()).toEqual({ weights: [{ day: '2026-12-26', kg: 70.9 }], replacedDays: ['2026-12-22', '2026-12-20'], deletedDays: [] })
   })
 

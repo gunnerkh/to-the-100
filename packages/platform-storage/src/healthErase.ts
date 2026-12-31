@@ -1,7 +1,7 @@
 import { lastAppOpenDayKey } from './appOpenMark'
 import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
-import { healthEmptyLoadsKey } from './healthEmptyLoads'
+import { healthEmptyLoadsKey } from './consts/healthEmptyLoadsKey'
 import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { dropOrphanedSavedHere, healthWeightSavedHereKey } from './healthWeightKey'
@@ -65,8 +65,7 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  * - `profile.copyPending`, `profile.copyEdited`: the held profile copy (profileRepository.ts); kept, its wheelchair
  *   answer removed below.
  * - `home.lastOpenDay`: the last app-open check-in day (RF-53, appOpenMark.ts); kept, it is not health data.
- * - `scoreSnapshots.healthEmptyLoads`: the score writer's count of loads with Health connected but empty (RF-113 12,
- *   healthEmptyLoads.ts); erased, so the past days wait again after an erase.
+ * - `scoreSnapshots.healthEmptyLoads`: a count that older versions kept; nothing writes it now.
  * - `scoreSnapshots.numberGone`: the score last had no number (scoreNumberGoneMark.ts); it comes from health answers.
  * - `scoreSnapshots.answers`: the answers the score last used and the day each changed (RF-219, scoringAnswers.ts).
  * - `scoreSnapshots.changes`: the deletions and late readings past scores still have to follow, with their days

@@ -132,11 +132,10 @@ const typedWeight = (day: string) => (database: SqlDatabase) =>
   createPeriodicAnswersRepository(database).saveAnswer({ answerType: 'weight', answeredOn: day, value: 74, itemAnswers: null }, options)
 const purposeOn = (day: string) => (database: SqlDatabase) =>
   createPeriodicAnswersRepository(database).saveAnswer({ answerType: 'purpose', answeredOn: day, value: 8, itemAnswers: [4, 4] }, options)
-// The app deletes the weight; storage puts it on the list in the same transaction.
+// Storage puts it on the list in the same transaction.
 const deleteWeight = async (day: string) => {
   const weight = (await createPeriodicAnswersRepository(db).listAnswersOf(['weight'])).find(({ answeredOn }) => answeredOn === day)!
   await createPeriodicAnswersRepository(db).deleteAnswer(weight.id, { updatedAt: options.updatedAt })
-  await deleted('weightDeleted', day)
 }
 
 // Holds the next call until released.

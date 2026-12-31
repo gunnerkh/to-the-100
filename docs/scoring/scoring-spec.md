@@ -325,11 +325,10 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
 
 A past score shows what was known on that day. It changes only when something about that day arrives late, or when the person deletes something it was based on. The rules for readings follow Dr. Fatima's [ruling of 27 December 2026, section 9](../compliance/rulings-2026-12-27.md#9-past-scores-after-a-reading-is-deleted-or-corrected).
 
-**What is built (28 December 2026).** These are the rules after the whole score history fix (RF-223), which must be merged before anyone outside the team gets the app. A rule marked with a step is **not built yet**; a rule without a mark is.
+**What is built (31 December 2026).** These are the rules after the whole score history fix (RF-223), which must be merged before anyone outside the team gets the app. A rule marked with a step is **not built yet**; a rule without a mark is.
 
 | Step | What it brings | What the app does until then |
 |---|---|---|
-| **Weights step** | A deleted weight or waist is followed on every phone, also after the app was closed | A weight or waist deleted in the app is followed only while the app stays open. Weights from the health app aren't read yet (RF-234) |
 | **Readings step** | A deleted reading is followed; a corrected one takes nothing away | Deleting a reading marks no past day. If a day is scored again for another reason, a deleted or corrected reading can change it |
 
 **Which past days are scored again**
@@ -352,7 +351,7 @@ When a past day is scored again, these areas stay as its row has them. All other
 | Reason | Areas that stay |
 |---|---|
 | **An answer without a date was changed after that day** (RF-219) | The areas that answer decides: birth year Activity and Body; sex Alcohol; height Body; wheelchair use Activity; alcohol Alcohol; tobacco and the quit plan Smoke-free; "Leave blood sugar out of my score" Health numbers |
-| **A weight from the health app was only replaced by a newer one** (RF-234, not built yet) | Body |
+| **A weight from the health app was only replaced by a newer one** (RF-234) | Body |
 | **Health returned nothing of that type** in the whole period the app reads | No steps at all: Activity. No nights at all, and no confirmed sleep times to measure how long the person slept: Sleep |
 | **No reading was deleted** (Readings step) | Health numbers, if the new score would no longer have it |
 
@@ -362,7 +361,7 @@ When a past day is scored again, these areas stay as its row has them. All other
 **Deletions always win**
 
 - Someone who deletes something doesn't want it used. A deletion wins over every reason in the table above, also when both happen together.
-- **A deleted weight or waist (Weights step):** Body is worked out again without it, on each of the last 7 days that has a row and could count it. This includes a weight deleted in the health app, and one deleted on another phone.
+- **A deleted weight or waist:** Body is worked out again without it, on each of the last 7 days that has a row and could count it. This includes a weight deleted in the health app, and one deleted on another phone.
 - **A deleted reading (Readings step):** Health numbers is worked out with the readings that are left, from the day the deleted reading was saved to yesterday. The area can go, or an older "Yes" can count in its place. This includes imported readings and readings deleted on another phone.
 - **If the day then has fewer than 6 areas,** its row is removed.
 - To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).
@@ -381,7 +380,7 @@ When a past day is scored again, these areas stay as its row has them. All other
 
 **Two phones**
 
-- Deletions sync, so each phone scores its own past days again and both end with the same areas (Weights step, Readings step).
+- Deletions sync, so each phone scores its own past days again and both end with the same areas (for readings: Readings step).
 - Otherwise the last write wins, for example when both phones score yesterday again.
 - A new phone's first full pull is no reason to score past days again. The rows it pulls are used as they are (Readings step for readings).
 
@@ -398,6 +397,8 @@ Past days keep Activity and Sleep, as in the table. If Home has no number today 
 - A reading corrected from "No" or "Not sure" to "Yes" can still add Health numbers to yesterday. It looks the same as a reading that arrived late.
 - If one reading was corrected and another deleted within the 7 days, Health numbers can stay on a past day although the deleted reading gave it. Only the points stay. From the day of the delete the reading never counts.
 - If another phone wrote the row last and nothing was deleted, a number that no longer holds stays until that phone is opened.
+- When something was deleted, any phone may remove the row, also one that has less data than the phone that wrote it (for example no Health, or no drinks logged there). A past day then stays empty. Today's row comes back when the other phone is opened again that day.
+- If a phone removes its own row before it has downloaded a newer score from another phone for that day, the newer score goes too.
 - If Health is off and a weight or reading is deleted on the same day, so that Home has no number, today's row is removed for good. Yesterday's row can stay in the same case, with Activity and Sleep from the row.
 - If the app closes right after a late answer or a late review is saved, the past day may not be scored again.
 - No weekly comparison for a week in which the review day has no row.
