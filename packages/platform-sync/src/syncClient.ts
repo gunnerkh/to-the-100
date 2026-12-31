@@ -105,8 +105,7 @@ const chunk = <T>(items: readonly T[], size: number): T[][] => {
  * its retries (usually: offline); everything done before it is kept, and the next run carries on.
  */
 export const createSyncClient = (options: SyncClientOptions): SyncClient => {
-  const { transport, outbox, store } = options
-  const inTransaction = options.inTransaction ?? ((task: (local: SyncLocal) => Promise<void>) => task({ outbox, store }))
+  const { transport, outbox, store, inTransaction } = options
   // Consents first here too: a second phone must learn of a withdrawal (or a new grant) before the server refuses
   // its health tables with consentRequired, which stops the pass.
   const requestedPullTables = options.pullTables ?? defaultPullTables

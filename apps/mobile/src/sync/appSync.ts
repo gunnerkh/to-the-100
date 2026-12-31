@@ -85,6 +85,7 @@ import {
   readHealthImportFloor,
   syncTables,
   SyncTransportError,
+  onlyForMemoryStore,
   type AccountDeletionReceiptDeps,
   type AccountDeletionServer,
   type AccountDeletionStartCheck,
@@ -774,7 +775,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       }
     }
     const reload = (table: SyncTable) => listeners.get(table)?.forEach((listener) => listener())
-    const inTransaction: NonNullable<SyncClientOptions['inTransaction']> = async (task) => {
+    const inTransaction: SyncClientOptions['inTransaction'] = async (task) => {
       const written = new Set<SyncTable>()
       await guard.db.transaction((transaction) => task(storageOn(transaction, (table) => written.add(table))))
       // Only what was really saved, and only now that a screen can read it.
@@ -925,10 +926,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const readConsentPosition = async (): Promise<void> => {
     if (!rpc || (await state.get(cursorKey('consents'))) !== null) return
     const store = createPositionStore()
+    const outbox = createMemoryOutbox()
     const result = await createSyncClient({
       transport: createSupabaseTransport(rpc, { healthEpoch: positionPass.guard.healthEpoch, restoreId: positionPass.guard.restoreId }),
-      outbox: createMemoryOutbox(),
+      outbox,
       store,
+      // Nothing here is in the phone's database.
+      inTransaction: onlyForMemoryStore({ outbox, store }),
       pullTables: ['consents'],
       retry: { isRetryable: isRetryableSyncError },
       beforeRun: positionPass.guard.begin,
