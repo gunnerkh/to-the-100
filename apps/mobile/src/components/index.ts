@@ -45,7 +45,7 @@ export { HomeScreen, Toast } from './HomeScreen'
 export type { HomeLink, HomeScreenProps, OpenHomeLink, ScoreReasonLink, ToastProps } from './HomeScreen'
 export { AutoHelpSheet, CrisisLineCard, NeedHelpScreen } from './NeedHelpScreen'
 export type { AutoHelpKind, AutoHelpSheetProps, CrisisLineCardProps, NeedHelpScreenProps, NeedHelpServices } from './NeedHelpScreen'
-export { OnboardingLoadingView, OnboardingProvider, OnboardingStorageErrorView } from './OnboardingProvider'
+export { OnboardingLoadingView, OnboardingProvider, OnboardingStorageErrorView, RouteStorageErrorView } from './OnboardingProvider'
 export type { OnboardingProviderProps } from './OnboardingProvider'
 export {
   AlcoholQuestionStep,

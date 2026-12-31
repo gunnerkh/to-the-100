@@ -1,7 +1,7 @@
 // MOB-006: damaged copies of a real SQLCipher file, opened with the app's own open code (testing/sqlcipher).
-import { copyFileSync, existsSync, readFileSync, truncateSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, statSync, truncateSync, writeFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bytesOf, connectTo, inventedKey, keyStoreWith, makeFolder, makeOldFile, readFileContent, withFile } from '../testing/sqlcipher/phoneFile'
+import { bytesOf, connectTo, copyFile, inventedKey, keyStoreWith, makeFolder, makeOldFile, readFileContent, withFile } from '../testing/sqlcipher/phoneFile'
 import { migrations } from './consts/migrations'
 import { isDatabaseUnopenable, openEncryptedDatabase } from './openEncryptedDatabase'
 
@@ -16,6 +16,8 @@ const pageSize = 4096
 const folder = makeFolder()
 const sound = folder.file('sound.db')
 const old = folder.file('old.db')
+// The app was killed: its last changes are only in the -wal file.
+const waiting = folder.file('waiting.db')
 
 const open = (file: string, key = inventedKey) => openEncryptedDatabase({ name: file, keyStore: keyStoreWith(key), databaseExists: existsSync })
 const isUnopenable = (file: string, key = inventedKey) => isDatabaseUnopenable({ name: file, keyStore: keyStoreWith(key) })
@@ -37,6 +39,7 @@ const copyOf = (file: string) => {
 beforeAll(async () => {
   await makeOldFile(sound, { version: latest, days: 40 })
   await makeOldFile(old, { version: 1, days: 40 })
+  await makeOldFile(waiting, { version: latest, days: 40, ending: 'killed' })
 }, 120_000)
 
 beforeEach(() => {
@@ -68,6 +71,27 @@ describe('a file that is never called damaged', () => {
     const before = bytesOf(file)
     expect(await isUnopenable(file)).toBe(false)
     expect(bytesOf(file)).toEqual(before)
+  })
+
+  it('a sound one with a waiting -wal', async () => {
+    const file = folder.file('waiting-copy.db')
+    copyFile(waiting, file)
+    expect(statSync(`${file}-wal`).size).toBeGreaterThan(0)
+    expect(await isUnopenable(file)).toBe(false)
+    const { db } = await open(file)
+    expect(await db.getAll('SELECT * FROM checkins')).not.toHaveLength(0)
+    await db.close()
+  })
+
+  it('a sound one with a waiting -wal, while the first connection is still open', async () => {
+    const file = folder.file('waiting-open.db')
+    copyFile(waiting, file)
+    const { db } = await open(file)
+    await db.execute("INSERT INTO sync_state (key, value) VALUES ('invented', '1')")
+    expect(statSync(`${file}-wal`).size).toBeGreaterThan(0)
+    expect(await isUnopenable(file)).toBe(false)
+    expect(await db.getAll("SELECT value FROM sync_state WHERE key = 'invented'")).toEqual([{ value: '1' }])
+    await db.close()
   })
 
   it('one whose update meets a damaged page: the migration fails, and asking again says no', async () => {

@@ -3,7 +3,7 @@ import { AppState, BackHandler, StyleSheet, View } from 'react-native'
 import type { AccountGate } from '../../accountGate'
 import type { AccountGateLayer, AccountGateView } from '../../accountGateView'
 import { checkingLineDelayMs, closeScreensMs } from '../../consts'
-import { useAccountGateView, useDelayedFlag, useOptionalAppLock } from '../../hooks'
+import { ScreensCoveredContext, useAccountGateView, useDelayedFlag, useOptionalAppLock } from '../../hooks'
 import { canStartOver } from '../../failedStart'
 import type { StartNeedHelp } from '../../startNeedHelp'
 import type { WipeSnapshot } from '../../wipeState'
@@ -185,7 +185,9 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
         importantForAccessibility={isCovered ? 'no-hide-descendants' : 'auto'}
         testID="me.accountGate.content"
       >
-        {children({ isOtherAccount: view.isOtherAccount && !isClosing, mismatchCount: closedCount })}
+        <ScreensCoveredContext.Provider value={isCovered || isUnderAppLock}>
+          {children({ isOtherAccount: view.isOtherAccount && !isClosing, mismatchCount: closedCount })}
+        </ScreensCoveredContext.Provider>
       </View>
       <WindowCover visible={isCovered && !isUnderAppLock} onRequestClose={goBack} testID="me.accountGate.cover">
         {layer}

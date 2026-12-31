@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook, screen, within } from '@testing-lib
 import { AccessibilityInfo, BackHandler, Linking, Platform } from 'react-native'
 import { appNames } from '@tothe100/core-i18n'
 import { createAccountGate } from './accountGate'
-import { AccountGateScreens, AccountSignInScreen, AccountUnreadableView, type NeedHelpServices } from './components'
+import { AccountGateScreens, AccountSignInScreen, AccountUnreadableView, OnboardingStorageErrorView, type NeedHelpServices } from './components'
 import { appStoreUrls, colors, startOverTapDelayMs } from './consts'
 import { AppLockContext, ScreenHoldsContext, useAutoHelpSheet, type AppLockContextValue, type OnboardingServices, type SignInResult } from './hooks'
 import { createSavedCountryMemory } from './needHelp'
@@ -195,7 +195,7 @@ type AccountState = Awaited<ReturnType<Awaited<ReturnType<Parameters<typeof crea
 
 const noWipe = { failedMode: null, isRetrying: false, mayEraseWait: false }
 
-const setUpGate = (needHelp: Partial<NeedHelpServices> = {}, hasAccounts = true) => {
+const setUpGate = (needHelp: Partial<NeedHelpServices> = {}, hasAccounts = true, content: () => ReactNode = () => null) => {
   const accountState = jest.fn(async (): Promise<AccountState> => ({ state: 'open', isSignedIn: true }))
   const gate = createAccountGate({
     hasBackend: true,
@@ -212,7 +212,7 @@ const setUpGate = (needHelp: Partial<NeedHelpServices> = {}, hasAccounts = true)
   const app = (isLocked = false, wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying' | 'mayEraseWait'> = noWipe, isRestartWaiting = false) => (
     <AppLockContext.Provider value={lock(isLocked)}>
       <AccountGateScreens gate={gate} needHelpServices={needHelpServices} startNeedHelp={startNeedHelp} closeOpenScreens={() => false} isRestartWaiting={isRestartWaiting} onRestart={onRestart} wipe={wipe} onRetryWipe={onRetryWipe} onStartOver={onStartOver} hasAccounts={hasAccounts} onClosingChange={jest.fn()}>
-        {() => null}
+        {content}
       </AccountGateScreens>
     </AppLockContext.Provider>
   )
@@ -540,6 +540,36 @@ describe('what is saved here can not be opened', () => {
     await view.rerender(app(false, failed('damaged')))
     expect(screen.queryByTestId('me.keyMissing.confirm')).toBeNull()
     expect(screen.getByTestId('me.keyMissing')).toBeOnTheScreen()
+  })
+})
+
+// The general error view, when the database stops opening while something lies over it (MOB-006).
+describe('the general error view under a cover says nothing, and speaks once the cover is gone', () => {
+  it.each(['the check', 'can not open right now', 'app lock'] as const)('%s', async (cover) => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    const shown = { isOn: false }
+    const { accountState, gate, app } = setUpGate({}, true, () => (shown.isOn ? <OnboardingStorageErrorView /> : null))
+    const title = "What is saved on this phone can't be opened right now"
+    const said = () => announce.mock.calls.filter(([text]) => text === title)
+    const view = await renderInApp(app())
+    await pass(0)
+    const checked = later<AccountState>()
+    if (cover === 'the check') accountState.mockImplementation(() => checked.promise)
+    if (cover === 'can not open right now') accountState.mockRejectedValue(new Error('database'))
+    if (cover !== 'app lock') await act(async () => void gate.recheck('user-b'))
+    await pass(0)
+    if (cover !== 'app lock') expect(gate.state()).toBe(cover === 'the check' ? 'rechecking' : 'unreadable')
+    shown.isOn = true
+    await view.rerender(app(cover === 'app lock'))
+    expect(screen.getByTestId('onboarding.storageError', { includeHiddenElements: true })).toBeTruthy()
+    expect(said()).toHaveLength(0)
+
+    accountState.mockImplementation(async () => ({ state: 'open', isSignedIn: true }))
+    await checked.answer({ state: 'open', isSignedIn: true })
+    if (cover === 'can not open right now') await act(async () => void gate.recheck('user-a'))
+    await pass(0)
+    await view.rerender(app())
+    expect(said()).toHaveLength(1)
   })
 })
 

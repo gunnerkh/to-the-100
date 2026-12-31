@@ -51,6 +51,8 @@ const mockBuild = { hasBackend: true }
 const mockDatabaseOpen: { fails: boolean; schemaError: string | null } = { fails: false, schemaError: null }
 const mockPhone = { isOnline: true }
 let mockSqlHold: MockHold | null = null
+// Holds a read of secure storage before it looks.
+let mockKeychainHold: MockHold | null = null
 // The step of a wipe that fails, once (RF-139). Every step a wipe runs is noted in `mockSteps`.
 let mockFailingStep: string | null = null
 const mockSteps: string[] = []
@@ -77,6 +79,7 @@ jest.mock('expo-secure-store', () => {
   return {
     getItem: (key: string) => mockSecureItems.get(key) ?? null,
     getItemAsync: async (key: string) => {
+      if (mockKeychainHold) await mockWaitFor(mockKeychainHold, key)
       if (isInFault()) mockTouch('read', key)
       // As on Android: the item is deleted, and the answer is that there is none.
       if (isInFault()) mockSecureItems.delete(key)
@@ -447,6 +450,7 @@ beforeEach(() => {
   mockEvents.length = 0
   requests.length = 0
   mockSqlHold = null
+  mockKeychainHold = null
   mockFailingStep = null
   mockSteps.length = 0
   networkHold = null
@@ -2754,6 +2758,102 @@ describe('Try again after a wipe that failed', () => {
       await settle()
       expect(mockSteps).toContain(steps.file)
       expect(mockSecureItems.get(carriedHealthEraseKey)).toBe(note)
+    })
+  })
+
+  // MOB-006, Hirao's review: a marker beside a working database would delete everything at the next cold start, unasked.
+  describe.each(['keyMissing', 'damaged'] as const)('"Delete and start again" and other starts: %s', (fault) => {
+    const databaseKey = 'tothe100.database-key.v1'
+    let key = ''
+    const breakIt = () => {
+      if (fault === 'keyMissing') mockSecureItems.delete(databaseKey)
+      else mockDatabaseOpen.schemaError = 'Error code 26: file is not a database'
+    }
+    const mendIt = () => {
+      // Not after a deletion: the new database has its own key.
+      if (fault === 'keyMissing' && !mockSecureItems.has(databaseKey)) mockSecureItems.set(databaseKey, key)
+      mockDatabaseOpen.schemaError = null
+    }
+    const startOver = () => app.services.startOverWithoutKey()
+    const consentsIn = async (db: Storage.SqlDatabase) => (await db.getAll('SELECT * FROM consents')).length
+    const startBroken = async (openPhone: () => Promise<unknown> = openAsOwner) => {
+      await openPhone()
+      app.services.appLifecycle.onBackground()
+      key = mockSecureItems.get(databaseKey) ?? ''
+      breakIt()
+      coldStart()
+      await expect(app.services.openAppDatabase()).rejects.toMatchObject({ code: fault === 'keyMissing' ? 'keyMissing' : 'databaseDamaged' })
+      expect(failedMode()).toBe(fault)
+    }
+    const consentsAfterColdStart = async () => {
+      app.services.appLifecycle.onBackground()
+      coldStart()
+      return consentsIn(await app.services.openAppDatabase())
+    }
+
+    it.each(['still runs', 'has just ended'])('a start that %s opens it: no marker, though it would fail again, and all is there at the next cold start', async (when) => {
+      await startBroken()
+      mendIt()
+      const running = app.services.openAppDatabase()
+      if (when === 'has just ended') await running
+      void running.then(breakIt)
+      await startOver()
+      await settle()
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain('write the marker')
+      expect(await consentsIn(await running)).toBe(1)
+      expect(wipeState().snapshot().needsRestart).toBe(true)
+      mendIt()
+      expect(await consentsAfterColdStart()).toBe(1)
+      expect(mockSteps).not.toContain(steps.file)
+    })
+
+    it.each(['fails', 'works'])('a start asked for during the check, which then %s: it gets what the next cold start gets', async (how) => {
+      await startBroken()
+      const { held, release } = hold((what) => (fault === 'keyMissing' ? what === databaseKey : what.includes('AS tables FROM sqlite_master')))
+      if (fault === 'keyMissing') mockKeychainHold = held
+      else mockSqlHold = held
+      const starting = startOver()
+      await settleUntil(() => held.wasReached)
+      mockKeychainHold = null
+      mockSqlHold = null
+      mendIt()
+      const opening = app.services.openAppDatabase()
+      await settle()
+      if (how === 'fails') breakIt()
+      release()
+      await starting
+      const seen = await consentsIn(await opening)
+      await settle()
+      expect(seen).toBe(how === 'fails' ? 0 : 1)
+      expect(marker()).toBeUndefined()
+      mendIt()
+      expect(await consentsAfterColdStart()).toBe(seen)
+    })
+
+    it('a start opens it and then fails at something else: no marker, and nothing is deleted', async () => {
+      await startBroken(openWithDeletedAccount)
+      mendIt()
+      mockFailingStep = 'write the marker'
+      const running = app.services.openAppDatabase()
+      const ended = running.catch(breakIt)
+      await startOver()
+      await ended
+      await settle()
+      expect(mockSteps.filter((step) => step === 'write the marker')).toHaveLength(1)
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain(steps.file)
+      expect(everyRow('SELECT * FROM consents')).toHaveLength(1)
+    })
+
+    it.each(['deleteAccount', 'signOut'] as const)('a marker that is there already is never overwritten: %s', async (mode) => {
+      await startBroken()
+      mockSecureItems.set('tothe100.wipe-pending.v1', mode)
+      mockFailingStep = steps.file
+      await startOver()
+      expect(marker()).toBe(mode)
+      expect(failedMode()).toBe(mode)
+      expect(mockSteps).not.toContain('write the marker')
     })
   })
 

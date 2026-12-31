@@ -1,9 +1,10 @@
+import { useIsFocused } from 'expo-router'
 import { useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
-import { OnboardingContext, useAnnounceOnShow, useOnboarding, useOnboardingState, useOptionalAppLock, useThemeColors, useWipeState, type OnboardingServices } from '../../hooks'
+import { OnboardingContext, useAnnounceOnShow, useAreScreensCovered, useOnboarding, useOnboardingState, useThemeColors, type OnboardingServices } from '../../hooks'
 import type { OnboardingStore } from '../../onboardingStore'
 import { AppText, PrimaryButton } from '../OnboardingParts'
 
@@ -43,18 +44,17 @@ export const OnboardingLoadingView = () => {
 
 // The database could not be opened (for example SQLCipher missing): say what happened and offer a retry. A failure the app
 // knows the reason of has its own screen over this one (failedStart.ts).
-// `onRetry`: when it was other answers that couldn't be read.
-export const OnboardingStorageErrorView = ({ onRetry }: { onRetry?: () => void }) => {
+// `onRetry`: when it was other answers that couldn't be read. `isInFront`: false while another screen lies over this one.
+export const OnboardingStorageErrorView = ({ onRetry, isInFront = true }: { onRetry?: () => void; isInFront?: boolean }) => {
   const { t } = useTranslation()
   const { retry } = useOnboarding()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const titleRef = useRef<ViewInstance | null>(null)
   const title = t('onboarding.storageError.title')
-  // Under the account gate's cover or app lock it stays silent, or two screens would speak.
-  const appLock = useOptionalAppLock()?.snapshot
-  const isUnderCover = useWipeState().failedMode !== null || appLock?.isLocked === true || appLock?.isCovered === true
-  useAnnounceOnShow(titleRef, isUnderCover ? null : title, true)
+  // Only the screen the person sees speaks.
+  const isSilent = useAreScreensCovered() || !isInFront
+  useAnnounceOnShow(titleRef, isSilent ? null : title, true)
   return (
     <View testID="onboarding.storageError" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <ScrollView testID="onboarding.storageError.scroll" contentContainerStyle={styles.scrolled}>
@@ -67,6 +67,9 @@ export const OnboardingStorageErrorView = ({ onRetry }: { onRetry?: () => void }
     </View>
   )
 }
+
+// In a route file: a route under another one stays mounted.
+export const RouteStorageErrorView = () => <OnboardingStorageErrorView isInFront={useIsFocused()} />
 
 const styles = StyleSheet.create({
   screen: {

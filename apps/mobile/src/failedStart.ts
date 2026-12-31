@@ -16,7 +16,7 @@ export const canStartOver = (mode: FailedWipe | null): mode is 'keyMissing' | 'd
 
 // SQLite's words, because expo-sqlite gives no number for a migration's statements. They only choose a text, never a deletion.
 const phoneFullPattern = /Error code 13\b|database or disk is full/
-const notTheAppPattern = /malformed|not a database|is locked|disk I\/O error|out of memory|readonly database|unable to open database/
+const notTheAppPattern = /malformed|not a database|is locked|disk I\/O error|out of memory|readonly database|unable to open database|locking protocol|authorization denied/
 
 /** Null: no screen of its own, so the general error view shows, which only says to try again. */
 export const startFaultOf = (error: unknown): StartFault | null => {

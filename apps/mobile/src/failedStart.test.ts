@@ -30,6 +30,8 @@ it.each<[string, unknown, StartFault | null]>([
     'out of memory',
     'attempt to write a readonly database',
     'unable to open database file',
+    'locking protocol',
+    'authorization denied',
   ].map((text): [string, unknown, null] => [`a migration: ${text}`, migrating(ios(text)), null]),
   ['damage that is not from reading the schema', opening(ios('Error code 26: file is not a database')), null],
   ['an I/O error', opening(ios('Error code 10: disk I/O error')), null],

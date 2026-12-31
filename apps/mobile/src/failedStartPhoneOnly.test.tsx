@@ -1,6 +1,7 @@
 // First: expo-router's testing library replaces expo-linking with a stub without events, unless it is loaded already.
 import 'expo-linking'
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
+import { router } from 'expo-router'
 import { AccessibilityInfo, Text } from 'react-native'
 import type { Database as MockSqlFile } from 'sql.js'
 import type * as MockTimers from 'timers'
@@ -9,6 +10,7 @@ import { createOnboardingRepository, openEncryptedDatabase } from '@tothe100/pla
 import RootLayout from './app/_layout'
 import TabLayout from './app/(tabs)/_layout'
 import NeedHelpRoute from './app/need-help'
+import NotificationsRoute from './app/notifications'
 import OnboardingLayout from './app/onboarding/_layout'
 import WelcomeRoute from './app/onboarding/welcome'
 import { closeScreensMs, startOverTapDelayMs } from './consts'
@@ -293,5 +295,20 @@ describe('the database is damaged', () => {
     await press('onboarding.storageError.tryAgain')
     await settle()
     expect(screen.getByText('personal')).toBeOnTheScreen()
+  })
+
+  it('the general screen under another one that shows it too: said once after Try again', async () => {
+    const title = "What is saved on this phone can't be opened right now"
+    mockPhone.schemaError = 'Error code 10: disk I/O error'
+    await renderRouter({ ...routes, notifications: NotificationsRoute }, { initialUrl: '/' })
+    await settle()
+    await act(async () => router.push('/notifications'))
+    await settle()
+    expect(screen.getAllByTestId('onboarding.storageError', { includeHiddenElements: true })).toHaveLength(2)
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+    announce.mockClear()
+    await fireEvent.press(screen.getAllByTestId('onboarding.storageError.tryAgain').at(-1) as never)
+    await settle()
+    expect(announce.mock.calls).toEqual([[title]])
   })
 })

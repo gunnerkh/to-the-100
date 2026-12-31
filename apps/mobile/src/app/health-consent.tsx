@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { appAiConsentGate } from '../aiConsentServices'
-import { ConnectHealthScreen, HealthConsentScreen, OnboardingLoadingView, OnboardingStorageErrorView } from '../components'
+import { ConnectHealthScreen, HealthConsentScreen, OnboardingLoadingView, RouteStorageErrorView } from '../components'
 import { useConnectStep, useOnboarding } from '../hooks'
 
 // The health-data consent as a full-screen modal, opened from Me, Home or an area page when it is off. Agreeing never
@@ -11,7 +11,7 @@ const HealthConsentRoute = () => {
   // RF-209: a link can start the app here. Until the agreement is read, it looks like "not given", and someone who agreed
   // would be asked again, next to a button that turns health information off.
   if (status === 'loading') return <OnboardingLoadingView />
-  if (status === 'error') return <OnboardingStorageErrorView />
+  if (status === 'error') return <RouteStorageErrorView />
   // Setup asks for the agreement at its own step. Home sends someone in the middle of setup back to it.
   if (!completed) return <Redirect href="/" />
   return <LoadedHealthConsent />
