@@ -1375,9 +1375,10 @@ export const ja: TranslationResource = {
   onboarding: {
     progress: 'ステップ{step}/{total}',
     progressA11yLabel: '全{total}ステップ中{step}ステップ目',
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 rows 7-8). NEEDS NATIVE REVIEW.
     storageError: {
-      title: '回答を読み込めませんでした',
-      body: '回答はこのスマートフォンに残っています。もう一度試すか、アプリを閉じてから開き直してください。',
+      title: 'このスマートフォンに保存されている内容を、今は開けません',
+      body: 'もう一度試すか、アプリを閉じてから開き直してください。それでも開けない場合は、スマートフォンに空き容量があるか確認してください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
     },
     saveError: '最後の回答を保存できませんでした。もう一度お試しください。',
     welcome: {
@@ -2330,7 +2331,8 @@ export const ja: TranslationResource = {
     },
     // RF-126 (Seima, 22 Dec 2026; batch 16 rows 4-5). NEEDS NATIVE REVIEW. Doesn't say whose information it is (a
     // stranger may hold the phone); no 「消えてしまう」 or 「失われる」 (W3). Second sentence of `body` =
-    // `onboarding.storageError.body`.
+    // the first of `onboarding.storageError.body`. Its last two sentences also end `storageError`, `needsUpdate` and
+    // `phoneFull` (there 「このアプリは」): change them together.
     unreadable: {
       title: '今はアプリ「{app}」を開けません',
       body: 'このスマートフォンに保存されている内容を、アプリが読み込めませんでした。もう一度試すか、アプリを閉じてから開き直してください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
@@ -2342,10 +2344,24 @@ export const ja: TranslationResource = {
       startOver: '最初からはじめる',
       confirmTitle: 'ここに保存されている内容を削除して、最初からはじめますか？',
       confirmBody: 'この操作で、アプリがこのスマートフォンに保存したデータがすべて削除されます。この操作は取り消せません。',
-      // The build where people can sign in. A blank line starts a new paragraph.
-      confirmBodyWithAccounts: 'この操作で、アプリがこのスマートフォンに保存したデータがすべて削除されます。\n\nアカウントをお持ちの場合、すでにアカウントにあるものは当社のサーバーに残り、ログインすれば取り戻せます。アカウントに保存されていないものは、すべて失われます。この操作は取り消せません。\n\n最近、健康情報の削除を依頼した場合は、ログインしたあとに、健康情報が残っていないか確認してください。まだ残っている場合は、もう一度削除してください。',
+      // The build where people can sign in. A blank line starts a new paragraph. The last one: MOB-006 (Seima, 31 Dec 2026;
+      // batch 38 row 2).
+      confirmBodyWithAccounts: 'この操作で、アプリがこのスマートフォンに保存したデータがすべて削除されます。\n\nアカウントをお持ちの場合、すでにアカウントにあるものは当社のサーバーに残り、ログインすれば取り戻せます。アカウントに保存されていないものは、すべて失われます。この操作は取り消せません。\n\n最近、健康情報の削除を依頼した場合は、ログインしたあとに、健康情報が残っていないか確認してください。まだ残っている場合は、もう一度削除してください。\n\n最近、アカウントの削除を依頼した場合、削除が完了したかどうかを、アプリがあとからお知らせすることはできません。念のため、新しく何かを追加する前に、以前と同じ方法でログインして、もう一度アカウントを削除してください。すでに削除されていた場合は、ログインすると、新しい空のアカウントが作られます。そのアカウントも削除できます。',
       confirm: '削除して最初からはじめる',
       wipeFailed: 'このスマートフォンに保存された情報の一部が、まだ残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。',
+    },
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 row 1). NEEDS NATIVE REVIEW; LEGAL until counsel.
+    damaged: {
+      body: 'この内容を、アプリが読み込めません。もう一度試すこともできますが、解決する可能性は低いです。ここでアプリを使うには、最初からはじめる必要があります。最初からはじめると、アプリがこのスマートフォンに保存したデータは削除されます。削除する前に、もう一度おたずねします。',
+    },
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 rows 3-6). NEEDS NATIVE REVIEW.
+    needsUpdate: {
+      title: 'このバージョンの{app}では、ここに保存されている内容を開けません',
+      body: 'アプリの更新があるか確認してください。更新がある場合は、更新してから、アプリを開き直してください。ない場合は、しばらくしてからもう一度お試しください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
+    },
+    phoneFull: {
+      title: 'このスマートフォンの空き容量が足りません',
+      body: '{app}を開くには、空き容量が少し必要です。古い動画など、不要になったものを削除してから、「もう一度試す」をタップしてください。このアプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).

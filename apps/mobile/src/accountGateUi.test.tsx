@@ -1,10 +1,10 @@
 import type { ReactElement, ReactNode } from 'react'
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native'
-import { AccessibilityInfo, BackHandler, Platform } from 'react-native'
+import { AccessibilityInfo, BackHandler, Linking, Platform } from 'react-native'
 import { appNames } from '@tothe100/core-i18n'
 import { createAccountGate } from './accountGate'
 import { AccountGateScreens, AccountSignInScreen, AccountUnreadableView, type NeedHelpServices } from './components'
-import { colors, startOverTapDelayMs } from './consts'
+import { appStoreUrls, colors, startOverTapDelayMs } from './consts'
 import { AppLockContext, ScreenHoldsContext, useAutoHelpSheet, type AppLockContextValue, type OnboardingServices, type SignInResult } from './hooks'
 import { createSavedCountryMemory } from './needHelp'
 import { fakeNeedHelpServices } from './needHelpTestHarness'
@@ -453,7 +453,7 @@ describe('the key to what is saved here is gone', () => {
     await pass(0)
     await press('me.keyMissing.startOver')
     const body = screen.getByTestId('me.keyMissing.confirm.body')
-    if (hasAccounts) expect(body).toHaveTextContent(/If you have an account, .* delete it again\.$/)
+    if (hasAccounts) expect(body).toHaveTextContent(/If you have an account, .* delete it again\..*If you recently asked to delete your account, .* delete that one too\.$/)
     else expect(body).toHaveTextContent("This deletes everything the app has saved on this phone. This can't be undone.")
   })
 
@@ -463,6 +463,83 @@ describe('the key to what is saved here is gone', () => {
     await pass(0)
     expect(screen.getByTestId('me.accountUnreadable.tryAgain')).toBeOnTheScreen()
     expect(screen.queryByText(/start again/i)).toBeNull()
+  })
+})
+
+// MOB-006: the database is there and doesn't open.
+describe('what is saved here can not be opened', () => {
+  const failed = (failedMode: WipeSnapshot['failedMode']) => ({ failedMode, isRetrying: false, mayEraseWait: false })
+  const setUp = async (failedMode: WipeSnapshot['failedMode']) => {
+    const gate = setUpGate()
+    const view = await renderInApp(gate.app(false, failed(failedMode)))
+    await pass(0)
+    return { ...gate, view }
+  }
+  const buttons = () => screen.getAllByRole('button').map((button) => button.props.testID)
+
+  it('damaged: says so, and deletes only after the second step', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    const { onStartOver, onRetryWipe } = await setUp('damaged')
+    expect(screen.getByTestId('me.keyMissing.title')).toHaveTextContent("What is saved on this phone can't be opened")
+    expect(announce).toHaveBeenLastCalledWith("What is saved on this phone can't be opened")
+    expect(screen.getByTestId('me.keyMissing.body')).toHaveTextContent(/^The app can't read it\. .* We'll ask you once more before anything is deleted\.$/)
+    expect(screen.queryByText(/key|old phone/)).toBeNull()
+    await press('me.keyMissing.tryAgain')
+    expect(onRetryWipe).toHaveBeenCalledTimes(1)
+    await press('me.keyMissing.startOver')
+    expect(screen.getByTestId('me.keyMissing.confirm.title')).toHaveTextContent('Delete what is saved here and start again?')
+    await pass(startOverTapDelayMs)
+    expect(onStartOver).not.toHaveBeenCalled()
+    await press('me.keyMissing.confirm.delete')
+    expect(onStartOver).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['needsUpdate', `This version of ${appNames.en} can't open what is saved here`, /^Look for an update to the app\. .* Keep the app installed: /],
+    ['phoneFull', "There isn't enough free space on this phone", new RegExp(`^${appNames.en} needs some free space to open\\. .* Keep this app installed: `)],
+  ] as const)('%s: only Try again and Need help?, never a deletion; the title is announced', async (mode, title, body) => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    const { onRetryWipe } = await setUp(mode)
+    expect(screen.getByTestId(`me.${mode}.title`)).toHaveTextContent(title)
+    expect(screen.getByTestId(`me.${mode}.body`)).toHaveTextContent(body)
+    expect(announce).toHaveBeenLastCalledWith(title)
+    expect(focus).toHaveBeenLastCalledWith(`me.${mode}.heading`)
+    expect(buttons()).toEqual([`me.${mode}.tryAgain`, `me.${mode}.needHelp`])
+    expect(screen.queryByText(/start again/i)).toBeNull()
+    await press(`me.${mode}.tryAgain`)
+    expect(onRetryWipe).toHaveBeenCalledTimes(1)
+    await press(`me.${mode}.needHelp`)
+    expect(screen.getByTestId('needHelp.screen')).toBeOnTheScreen()
+  })
+
+  it('needsUpdate in a build with a store page: the store is the main button', async () => {
+    jest.replaceProperty(appStoreUrls, 'ios', 'https://apps.apple.com/app/id1')
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    const { onRetryWipe } = await setUp('needsUpdate')
+    expect(buttons()).toEqual(['me.needsUpdate.openStore', 'me.needsUpdate.tryAgain', 'me.needsUpdate.needHelp'])
+    expect(screen.getByTestId('me.needsUpdate.openStore')).toHaveTextContent('Open App Store')
+    await press('me.needsUpdate.openStore')
+    expect(openURL).toHaveBeenCalledWith('https://apps.apple.com/app/id1')
+    await press('me.needsUpdate.tryAgain')
+    expect(onRetryWipe).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['damaged', 'needsUpdate', 'phoneFull'] as const)('%s: everything but Need help? scrolls, for 200%% text', async (mode) => {
+    await setUp(mode)
+    const testID = mode === 'damaged' ? 'me.keyMissing' : `me.${mode}`
+    const scroll = within(screen.getByTestId(`${testID}.scroll`))
+    for (const part of ['title', 'body', 'tryAgain']) expect(scroll.getByTestId(`${testID}.${part}`)).toBeOnTheScreen()
+    expect(scroll.queryByTestId(`${testID}.needHelp`)).toBeNull()
+  })
+
+  it.each(['needsUpdate', 'phoneFull', 'unknown'] as const)('from the second step to %s: the offer to delete goes', async (mode) => {
+    const { app, view } = await setUp('damaged')
+    await press('me.keyMissing.startOver')
+    await view.rerender(app(false, failed(mode)))
+    expect(screen.queryByText(/start again/i)).toBeNull()
+    await view.rerender(app(false, failed('damaged')))
+    expect(screen.queryByTestId('me.keyMissing.confirm')).toBeNull()
+    expect(screen.getByTestId('me.keyMissing')).toBeOnTheScreen()
   })
 })
 

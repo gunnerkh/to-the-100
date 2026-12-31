@@ -23,7 +23,7 @@ import {
   deleteEncryptedDatabase,
   expoSecureKeyStore,
   healthEraseStateKeys,
-  isDatabaseKeyMissing,
+  isDatabaseUnopenable,
   noteScoringAnswers,
   openEncryptedDatabase,
   readHealthAnswersDiffer,
@@ -33,7 +33,6 @@ import {
   setupAnswersCopiedKey,
   isScoreNumberGone,
   keepStoredScoreChanges,
-  StorageError,
   storeHealthAnswersDifferSeen,
   storeLastAppOpenDay,
   type SqlDatabase,
@@ -61,6 +60,7 @@ import {
 } from './deletionReceipts'
 import { databaseExists, keepDatabaseOutOfBackups } from './databaseFile'
 import { clearExportFolder, endExport } from './exportServices'
+import { canStartOver, startFaultOf } from './failedStart'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
 import { openOnboardingRepository } from './healthConsent'
@@ -460,7 +460,7 @@ export const mayHealthEraseWait = async (): Promise<boolean> => {
 let databaseAtStart: SqlDatabase | null = null
 
 // The start failed: an unfinished wipe has its own screen (RF-145; the marker is still there exactly when one is), and so
-// has a database whose key is gone (RF-191).
+// has a database that doesn't open for a reason the app knows (RF-191, MOB-006).
 const reportFailedStart = async (error: unknown): Promise<void> => {
   const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
   if (failed !== null) {
@@ -468,9 +468,10 @@ const reportFailedStart = async (error: unknown): Promise<void> => {
     appWipeState.failAtStart(failed, await mayCarryHealthErase(expoSecureKeyStore))
     return
   }
-  if (error instanceof StorageError && error.code === 'keyMissing') {
+  const fault = startFaultOf(error)
+  if (fault !== null) {
     appScreenLinks.startWipe()
-    appWipeState.failAtStart('keyMissing', await mayCarryHealthErase(expoSecureKeyStore))
+    appWipeState.failAtStart(fault, await mayCarryHealthErase(expoSecureKeyStore))
     return
   }
   if (!appWipeState.isFromStart()) return
@@ -523,19 +524,20 @@ export const openAppDatabase = (): Promise<SqlDatabase> => {
 }
 
 /**
- * "Delete and start again" when the database's key is gone (RF-191), after the person has confirmed it. The key is asked
- * for once more: only when it is really missing is the wipe's marker written, and the start then finishes that wipe like
- * any interrupted one. When the key is back, or can't be read right now, nothing is deleted and the start says so.
+ * "Delete and start again" when the database's key is gone (RF-191) or its file can't be read (MOB-006), after the person
+ * has confirmed it. The app checks once more, on a new connection: only when the database really can't be opened is the
+ * wipe's marker written, and the start then finishes that wipe like any interrupted one. When it can be opened, or that
+ * can't be told right now, nothing is deleted and the start says so.
  */
 export const startOverWithoutKey = async (): Promise<void> => {
   const { failedMode, isRetrying } = appWipeState.snapshot()
-  if (failedMode !== 'keyMissing' || isRetrying) return
+  if (!canStartOver(failedMode) || isRetrying) return
   appWipeState.retry()
   // A start that runs already has read the marker, so it can't finish this wipe. It may report the missing key again.
   await openingDatabase?.catch(() => undefined)
   appWipeState.retry()
   try {
-    if (await isDatabaseKeyMissing(expoSecureKeyStore)) await expoSecureKeyStore.setItem(wipePendingKey, 'startOver' satisfies WipeMode)
+    if (await isDatabaseUnopenable()) await expoSecureKeyStore.setItem(wipePendingKey, 'startOver' satisfies WipeMode)
   } catch {
     // Nothing was deleted. The start below finds out what is true now.
   }
