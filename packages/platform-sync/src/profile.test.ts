@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryOutbox } from './memoryOutbox'
+import { createMemorySyncClient } from './memorySyncClientTestHelper'
 import { profileLanguages, profileSexes, profileSyncTable, toProfileSyncRecord, type ProfileSyncRecord } from './profile'
 import { fromWireRecord, toWireRecord } from './supabaseTransport'
-import { createSyncClient } from './syncClient'
 import type { FullPullState, PushResult, SyncCursor, SyncRecord, SyncStore, SyncTable, SyncTransport } from './types'
 
 const meta = { id: 'f2100000-0000-0000-0000-0000000000a1', updatedAt: '2026-12-10T08:00:00Z', deleted: false, deviceId: 'phone-a' }
@@ -185,7 +185,7 @@ describe('profile through the sync client (RF-89, server half pgTAP 29)', () => 
     phoneB.rows.set(own.id, own)
     await phoneB.outbox.enqueue(table, own, 'insert')
 
-    const client = createSyncClient({ transport: { push: server.pushWithEpoch(0), pull: noPull }, outbox: phoneB.outbox, store: phoneB.store, pullTables: [] })
+    const client = createMemorySyncClient({ transport: { push: server.pushWithEpoch(0), pull: noPull }, outbox: phoneB.outbox, store: phoneB.store, pullTables: [] })
     expect(await client.sync()).toMatchObject({ status: 'complete', rekeyed: [{ table, id: own.id }] })
 
     expect([...phoneB.rows.keys()]).toEqual([meta.id])
@@ -200,7 +200,7 @@ describe('profile through the sync client (RF-89, server half pgTAP 29)', () => 
     phoneB.rows.set(stale.id, stale)
     await phoneB.outbox.enqueue(table, stale, 'update')
 
-    const client = createSyncClient({ transport: { push: server.pushWithEpoch(0), pull: noPull }, outbox: phoneB.outbox, store: phoneB.store, pullTables: [] })
+    const client = createMemorySyncClient({ transport: { push: server.pushWithEpoch(0), pull: noPull }, outbox: phoneB.outbox, store: phoneB.store, pullTables: [] })
     expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 1 })
 
     expect(server.state.row).toMatchObject({ wheelchair: null, heightCm: 166 })
@@ -215,7 +215,7 @@ describe('profile through the sync client (RF-89, server half pgTAP 29)', () => 
     const pull: SyncTransport['pull'] = async () => ({ records: [newerServerRow], nextCursor: 'c1', hasMore: false, cursorExpired: false })
     const push: SyncTransport['push'] = async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] })
 
-    const client = createSyncClient({ transport: { push, pull }, outbox: phone.outbox, store: phone.store, pullTables: [table] })
+    const client = createMemorySyncClient({ transport: { push, pull }, outbox: phone.outbox, store: phone.store, pullTables: [table] })
     expect(await client.sync()).toMatchObject({ status: 'complete' })
 
     expect(phone.rows.get(accountProfile.id)).toEqual(accountProfile)
@@ -230,7 +230,7 @@ describe('profile through the sync client (RF-89, server half pgTAP 29)', () => 
     phoneA.rows.set(answered.id, answered)
     await phoneA.outbox.enqueue(table, answered, 'update')
 
-    const client = createSyncClient({ transport: { push: server.pushWithEpoch(1), pull: noPull }, outbox: phoneA.outbox, store: phoneA.store, pullTables: [] })
+    const client = createMemorySyncClient({ transport: { push: server.pushWithEpoch(1), pull: noPull }, outbox: phoneA.outbox, store: phoneA.store, pullTables: [] })
     await client.sync()
 
     expect(server.state.row.wheelchair).toBe(false)
