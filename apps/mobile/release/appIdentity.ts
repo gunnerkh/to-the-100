@@ -4,7 +4,8 @@
 // It is one value, APP_BUNDLE_ID, set in eas.json (`build.base.env`), used for both iOS and Android.
 //
 // - Local builds (`pnpm ios`, `pnpm android`, the Maestro runs) have no APP_VARIANT and keep the local ID below,
-//   so every `appId` in apps/e2e/flows keeps working (option A of the release-pipeline task).
+//   so every `appId` in apps/e2e/flows keeps working (option A of the release-pipeline task). They refuse an
+//   APP_BUNDLE_ID that could go to a store, because the release checks don't stop a local build.
 // - EAS builds set APP_VARIANT per profile. They refuse to start without a valid, neutral APP_BUNDLE_ID, so no
 //   store build can go out with the placeholder or the local ID.
 // - The development profile adds ".dev", so a development build installs next to the beta.
@@ -40,8 +41,18 @@ export const storeBundleIdProblem = (bundleId: string | undefined): string | nul
   return null
 }
 
+const localBundleIdFor = (configuredId: string | undefined): string => {
+  if (!configuredId) return localBundleId
+  if (storeBundleIdProblem(configuredId) === null) {
+    throw new Error(
+      `Cannot make a local build with APP_BUNDLE_ID "${configuredId}": that ID could go to a store. Unset APP_BUNDLE_ID to build with ${localBundleId}, or set APP_VARIANT=development for a team build.`,
+    )
+  }
+  return configuredId
+}
+
 export const bundleIdFor = (variant: AppVariant, configuredId: string | undefined): string => {
-  if (variant === 'local') return configuredId || localBundleId
+  if (variant === 'local') return localBundleIdFor(configuredId)
   const problem = storeBundleIdProblem(configuredId)
   if (problem || !configuredId) throw new Error(`Cannot build the ${variant} profile: ${problem}`)
   return variant === 'development' ? `${configuredId}.dev` : configuredId

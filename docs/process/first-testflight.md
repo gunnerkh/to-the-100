@@ -48,6 +48,8 @@ eas init                      # links the EAS project; commit the projectId it w
 pnpm --filter @tothe100/mobile release:check
 ```
 
+Every EAS build uses committed code only (`cli.requireCommit` in `eas.json`), team builds too. If `eas` offers to commit your changes, say no: a change goes through a PR first.
+
 Each team build, until the agreement texts are 1.0 (from `apps/mobile`, on an up-to-date `main`):
 
 ```sh
@@ -58,7 +60,25 @@ eas build --platform android --profile team                   # an APK
 
 Open the install link from the EAS build page on the phone. An iPhone registered later needs a new build. The app ID ends in `.dev`, as in a development build, so the two replace each other on a phone, and the later store app installs next to it as a separate app: nothing moves over. **Give these builds to the team only.** The "yes" a person gives in them is a test and doesn't count as consent.
 
-Each store build, once every agreement text is 1.0. Three addresses must be EAS environment variables first, or the build refuses: `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL` and `EXPO_PUBLIC_TERMS_URL` (real ones, the pages with `https://` and `{language}`, for example `?lang={language}` when one page has all languages; see `apps/mobile/.env.example`). Before the first one, a person also checks the pages ([rulings 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec)).
+Each store build, once every agreement text is 1.0 and a native speaker has reviewed Azerbaijani and Japanese (`localeInfo` in `packages/core-i18n`; the build refuses before that). Three addresses must be EAS environment variables first, or the build refuses: `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL` and `EXPO_PUBLIC_TERMS_URL` (real ones, the pages with `https://` and `{language}`, for example `?lang={language}` when one page has all languages; see `apps/mobile/.env.example`). Before the first one, a person also checks the pages ([rulings 5.12](../compliance/step1-rulings-2026-12-26.md#512-help-and-contact-terms-version-1f-26-dec)).
+
+**Build only from a tag on `main`:**
+
+1. Choose a commit on `main`. In a clean checkout of it, run the full local check: `CI=true TURBO_TELEMETRY_DISABLED=1 pnpm -s turbo run lint typecheck test --force`. On GitHub, every CI job must be green on the same commit. A cancelled job doesn't count: run it again.
+2. Tag that commit, push the tag and check it out (the commands below). `git status --short` must print nothing.
+3. Write the tag, the full commit, the local result line and the link to the GitHub run in `docs/process/status.md`.
+4. After each build, check that the EAS build page shows that commit before you submit.
+
+```sh
+git fetch origin
+git merge-base --is-ancestor <commit> origin/main && echo "on main"   # must print "on main"
+git tag -a store-<version>-<number> <commit> -m "Store build"         # for example store-0.1.0-1
+git push origin store-<version>-<number>
+git checkout store-<version>-<number>
+git status --short                                                    # must print nothing
+```
+
+Then, from `apps/mobile`:
 
 ```sh
 eas build --platform ios --profile production
@@ -74,7 +94,7 @@ eas submit --platform android --profile production --latest   # goes to the inte
 
 Then in Play Console, open the draft release and roll it out to internal testing. The production profile raises the build number by itself (`autoIncrement`, numbers kept on EAS); raise `version` in `app.config.ts` only for a new marketing version.
 
-Every EAS build runs the release-safety check after install (`eas-build-post-install`) and stops if it fails. `app.config.ts` also stops any EAS build whose `APP_BUNDLE_ID` is missing, the placeholder or not neutral.
+Every EAS build runs the release-safety check after install (`eas-build-post-install`) and stops if it fails. `app.config.ts` also stops any EAS build whose `APP_BUNDLE_ID` is missing, the placeholder or not neutral, and any local build with a company ID and no `APP_VARIANT`.
 
 The `preview` profile makes an internal APK (Android) or ad hoc build (iOS, needs each iPhone registered with `eas device:create`). It needs the 1.0 agreement texts too, because it may reach people outside the team.
 
