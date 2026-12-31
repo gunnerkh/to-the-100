@@ -24,7 +24,7 @@ jest.mock('./weeklyReviewStore', () => mockNoting('./weeklyReviewStore', 'create
 jest.mock('./savedReadings', () => mockNoting('./savedReadings', 'createSavedReadingsStore'))
 jest.mock('./pastReadings', () => mockNoting('./pastReadings', 'createPastReadingsStore'))
 jest.mock('./mealLogStore', () => mockNoting('./mealLogStore', 'createMealLogStore'))
-jest.mock('./quitPlanStore', () => mockNoting('./quitPlanStore', 'createQuitPlanStore'))
+jest.mock('./quitPlanStore', () => mockNoting('./quitPlanStore', 'createQuitPlanStore', 2))
 jest.mock('./focusDaysStore', () => mockNoting('./focusDaysStore', 'createFocusDaysStore'))
 jest.mock('./healthWeight', () => mockNoting('./healthWeight', 'createHealthWeightService', 0))
 
@@ -98,17 +98,19 @@ const realServiceOptions = [
   'takeWelcomeNotice', 'recordProductEvent', 'lastAppOpenDay', 'scoringConfigHistory',
 ]
 
+// The second value is one of the store's safeguards: without it, the test is looking at the wrong argument.
 it.each([
-  ['createCheckInStore', app.openAppCheckInStore],
-  ['createWeeklyReviewStore', app.openAppWeeklyReviewStore],
-  ['createSavedReadingsStore', app.openAppSavedReadingsStore],
-  ['createPastReadingsStore', app.openAppPastReadingsStore],
-  ['createMealLogStore', app.openAppMealLogStore],
-  ['createQuitPlanStore', app.openAppQuitPlanStore],
-  ['createFocusDaysStore', app.openAppFocusDaysStore],
-  ['createHealthWeightService', app.openAppHealthWeightService],
-])('the app gives %s no "none"', async (name, open) => {
+  ['createCheckInStore', 'onHealthErased', app.openAppCheckInStore],
+  ['createWeeklyReviewStore', 'onHealthErased', app.openAppWeeklyReviewStore],
+  ['createSavedReadingsStore', 'readScoreChanges', app.openAppSavedReadingsStore],
+  ['createPastReadingsStore', 'onExternalChange', app.openAppPastReadingsStore],
+  ['createMealLogStore', 'onExternalChange', app.openAppMealLogStore],
+  ['createQuitPlanStore', 'onExternalChange', app.openAppQuitPlanStore],
+  ['createFocusDaysStore', 'onExternalChange', app.openAppFocusDaysStore],
+  ['createHealthWeightService', 'onChanged', app.openAppHealthWeightService],
+])('the app gives %s no "none"', async (name, safeguard, open) => {
   await open()
+  expect(mockGiven[name]).toHaveProperty(safeguard)
   expect(emptyIn(mockGiven[name]!, realOptions[name])).toEqual([])
 })
 

@@ -56,7 +56,7 @@ const sentryImports = {
 
 /** Test helpers hold fakes and "none" for the safeguards (noSafeguardsTestHarness.ts): never in the app itself. */
 const testHarnessImports = {
-  group: ['**/*TestHarness'],
+  group: ['**/*TestHarness', '**/*TestHarness.ts', '**/*TestHarness.tsx'],
   message: 'Only tests and test harnesses may import a test harness.',
 }
 
