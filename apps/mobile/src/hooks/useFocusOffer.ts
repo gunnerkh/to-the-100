@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { allowsAlcoholFreeDay, needsCautionForDrinking } from '../drinking'
 import { onboardingTobaccoStatus } from '../firstScore'
-import { canOfferAlcoholFreeDayFor, drinkDayOf, focusSlotFor, hasRecentStepsFor, needsAlcoholCautionFor, type DrinkDay } from '../focusDays'
+import { canOfferAlcoholFreeDayFor, drinkDayOf, focusSlotFor, hasRecentStepsFor, isFocusWeekSaved, needsAlcoholCautionFor, type DrinkDay } from '../focusDays'
 import { canCalculateScore } from '../onboardingFlow'
 import { hasLowWeight } from '../setupAnswers'
 import { heldBackOneOffsFor, type IdeaOffer } from '../weeklyReview'
@@ -36,7 +36,7 @@ export const useFocusOffer = (forWeekStart?: string): FocusOffer => {
   const mealLogs = useMealLogs()
   const weekly = useOptionalWeeklyReview()
   const focusDays = useOptionalFocusDays()
-  const wheelchair = answers.profile.wheelchair === true
+  const { wheelchair } = answers.profile
   const smokeAtHome = answers.tobacco.smokeAtHome
   const hasRecentSteps = hasRecentStepsFor(health, checkInDay)
   const drinksAlcohol = answers.alcohol === 'yes'
@@ -56,7 +56,7 @@ export const useFocusOffer = (forWeekStart?: string): FocusOffer => {
   const tobaccoStatus = scored ? (scored.tobacco?.status ?? null) : onboardingTobaccoStatus(answers.tobacco)
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
   const recentDays = focusDays?.recentDays
-  const targetWeekStart = forWeekStart ?? (rows ? focusSlotFor(rows, checkInDay).weekStart : checkInDay)
+  const targetWeekStart = forWeekStart ?? (rows ? focusSlotFor(rows, checkInDay, isFocusWeekSaved(rows, checkInDay)).weekStart : checkInDay)
   const heldBackIdeas = useMemo(
     () => (rows && recentDays ? heldBackOneOffsFor(rows, recentDays, targetWeekStart) : []),
     [rows, recentDays, targetWeekStart],

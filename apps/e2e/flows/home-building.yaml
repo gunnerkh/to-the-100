@@ -82,8 +82,9 @@ env:
       id: home.today.startCheckIn
 - assertVisible:
     id: home.today.startCheckIn
+    # This user skipped the wheelchair question and has no steps, so there is no Steps row (scoring spec 6.1).
     below:
-      id: home.today.stepsRow
+      id: home.today.sleepRow
 - assertVisible:
     id: home.today.checkInRow
     text: 'Check-in, \d+ questions?'
