@@ -41,6 +41,7 @@ export type SyncTransportErrorKind =
   | 'healthErased'
   | 'healthEpochAhead'
   | 'serverRestored'
+  | 'stopped'
 
 /**
  * A call that did not reach a result. Carries a kind and the database error code only, never the
@@ -55,6 +56,7 @@ export type SyncTransportErrorKind =
  * may be lost (architecture 5.3.12). The sync client follows it (`followServerRestore`).
  * `healthEpochAhead`: this phone knows of a later health erase than the server, so the server lost one. It refuses the
  * health tables and nothing is deleted; support repairs it (5.3.12, section 6).
+ * `stopped`: sync was stopped on this phone, so the request never left (RF-270). The pass ends and nothing is parked.
  */
 export class SyncTransportError extends Error {
   readonly kind: SyncTransportErrorKind
@@ -88,7 +90,8 @@ export const isRetryableSyncError = (error: unknown): boolean =>
 // 42501: no signed-in user or insufficient privilege; PGRST30x: missing, invalid or expired JWT.
 const authCodes = new Set(['42501', 'PGRST301', 'PGRST302', 'PGRST303'])
 // 22023: invalid parameter (unsynced table, bad cursor, too many changes); PGRST202: no such function.
-const requestCodes = new Set(['22023', 'PGRST202'])
+export const noSuchFunctionCode = 'PGRST202'
+const requestCodes = new Set(['22023', noSuchFunctionCode])
 
 // PT403: sync_push or sync_pull refused a health table because the health-data consent does not count.
 const consentRequiredCode = 'PT403'
@@ -248,7 +251,8 @@ export const createSupabaseTransport = (rpc: RpcCaller, options: SupabaseTranspo
     let response: Awaited<ReturnType<RpcCaller>>
     try {
       response = await rpc(fn, args)
-    } catch {
+    } catch (error) {
+      if (error instanceof SyncTransportError) throw error
       // Offline, DNS, TLS: retried by the client.
       throw new SyncTransportError('server', undefined)
     }

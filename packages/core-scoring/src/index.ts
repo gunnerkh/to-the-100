@@ -12,7 +12,7 @@ export type { AlcoholFromCheckInsOptions, CheckInDay, FoodFromCheckInsOptions, R
 export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
 export { latestHealthNumbers, latestReadingFor, readingDayFor } from './latestHealthNumbers'
-export type { HealthNumberComponent, HealthNumberMarker, LatestHealthNumbersOptions, StoredHealthReading } from './latestHealthNumbers'
+export type { AnsweredHealthReading, HealthNumberComponent, HealthNumberMarker, LatestHealthNumbersOptions, StoredHealthReading } from './latestHealthNumbers'
 export { countsSteps, stepGoalFor } from './pillars'
 export {
   quitPlanBaselineFor,

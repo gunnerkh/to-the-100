@@ -8,6 +8,7 @@ import {
   getWheelchairUseAsync,
   isHealthDataAvailableAsync,
   queryCategorySamples,
+  queryCorrelationSamples,
   queryQuantitySamples,
   querySources,
   queryStatisticsCollectionForQuantity,
@@ -18,6 +19,7 @@ import {
   WorkoutEventType,
 } from '@kingstinct/react-native-healthkit'
 import type { WorkoutSample } from '@kingstinct/react-native-healthkit'
+import { measuredFrom, toBloodPressureReadings, toMmHg } from './bloodPressure'
 import { toDailyWeights, toHeightCm } from './bodyMeasurements'
 import { healthKitIdentifiers, healthKitWorkoutKinds, profileDetails } from './consts'
 import { toDailySteps } from './dailySteps'
@@ -40,8 +42,8 @@ import type {
 } from './types'
 import { startedFrom, toWorkouts } from './workouts'
 
-// Read-only: nothing in toShare, so iOS never asks for write access. Workouts, weight and the profile details have readers
-// but are not asked for yet: the privacy text and the screens come first (feature plan, 2a).
+// Read-only: nothing in toShare, so iOS never asks for write access. Workouts, weight, blood pressure and the profile details
+// have readers but are not asked for yet: the privacy text and the screens come first (feature plan, 2a and 2b).
 const authorizationRequest = {
   toRead: [healthKitIdentifiers.steps, healthKitIdentifiers.sleep],
 } as const
@@ -184,6 +186,26 @@ const readWeights = async (range: LocalDayRange) => {
   return toDailyWeights(recordings, range)
 }
 
+// Apple Health keeps a reading as a pair of two samples. A pair without both (only one of them allowed) is left out.
+const readBloodPressure = async (range: LocalDayRange, since?: Date | null) => {
+  const pairs = await queryCorrelationSamples(healthKitIdentifiers.bloodPressure, {
+    limit: allSamples,
+    ascending: true,
+    filter: { date: { startDate: range.start, endDate: range.end } },
+  })
+  const recordings = pairs.flatMap((pair) => {
+    const valueOf = (identifier: string) => {
+      const sample = pair.objects.find((object) => 'quantityType' in object && object.quantityType === identifier)
+      return sample && 'quantity' in sample ? toMmHg(sample.quantity, sample.unit) : undefined
+    }
+    const systolic = valueOf(healthKitIdentifiers.systolic)
+    const diastolic = valueOf(healthKitIdentifiers.diastolic)
+    if (systolic === undefined || diastolic === undefined) return []
+    return [{ measuredAt: pair.startDate, systolic, diastolic, sourceId: pair.sourceRevision.source.bundleIdentifier }]
+  })
+  return toBloodPressureReadings(measuredFrom(recordings, since), range)
+}
+
 // Only the year leaves this function: the app never needs the day.
 const readBirthYear = async () => (await getDateOfBirthAsync())?.getFullYear() ?? null
 
@@ -228,6 +250,8 @@ export const createHealthKitAdapter = (openAppSettings: () => Promise<void>): He
   readWorkouts,
   canReadWeights: async () => null,
   readWeights,
+  canReadBloodPressure: async () => null,
+  readBloodPressure,
   readProfileDetails,
   openSettings: openAppSettings,
 })

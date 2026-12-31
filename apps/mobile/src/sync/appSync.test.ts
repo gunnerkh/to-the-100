@@ -214,6 +214,61 @@ describe('createAppSync', () => {
     })
   })
 
+  // RF-270. The scheduler's own passes are in accountGateServices.test.ts.
+  describe('stop during a pass of syncNow', () => {
+    // Stops while the server works on the first call of this name; that one is still answered.
+    const stopDuring = async (name: Parameters<RpcCaller>[0], { isErasePending = false } = {}) => {
+      const server = fakeRpc()
+      const holder: { sync?: Awaited<ReturnType<typeof open>> } = {}
+      const rpc: RpcCaller = async (fn, args) => {
+        if (fn === name) holder.sync?.stop()
+        if (fn === 'erase_my_health_data') {
+          await server.rpc(fn, args)
+          return { data: 1, error: null }
+        }
+        return server.rpc(fn, args)
+      }
+      const sync = await open({ backend: { auth: fakeAuth(), rpc } })
+      holder.sync = sync
+      await saveMood(sync, 3)
+      await sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: day, value: 81.2, itemAnswers: null }, { updatedAt: now().toISOString(), newId })
+      if (isErasePending) await createHealthEraseStore(db, newId).erase({ at: now().toISOString(), serverErasePending: true })
+      const result = await sync.syncNow().catch(() => 'blocked' as const)
+      return { sync, result, calls: jest.mocked(server.rpc).mock.calls.map(([fn]) => fn) }
+    }
+
+    it.each([
+      ['the floors are read', 'health_consent_floors', false],
+      ['a waiting health deletion is sent', 'erase_my_health_data', true],
+      ['a change is sent', 'sync_push', false],
+    ] as const)('while %s: no other request leaves', async (_name, call, isErasePending) => {
+      const { sync, calls } = await stopDuring(call, { isErasePending })
+      expect(calls.at(-1)).toBe(call)
+      expect(calls.filter((name) => name === call)).toHaveLength(1)
+      expect(await sync.syncNow()).toBe('notAllowed')
+    })
+
+    it('what waits still waits, not counted as failed and not parked', async () => {
+      const { sync, result } = await stopDuring('sync_push')
+      expect(result).toMatchObject({ status: 'failed', pushed: 1, rejected: [], parked: [], error: { kind: 'stopped' } })
+      expect((await sync.outbox.peek(10)).map(({ table, rejections, parked }) => ({ table, rejections, parked }))).toEqual([{ table: 'periodic_answers', rejections: 0, parked: false }])
+    })
+
+    it('while the session is read for a request: that request does not leave', async () => {
+      const server = fakeRpc()
+      const auth = fakeAuth()
+      const sync = await open({ backend: { auth, rpc: server.rpc } })
+      await saveMood(sync, 3)
+      await sync.scheduler.settled()
+      auth.currentSession = async () => {
+        sync.stop()
+        return { userId: 'user-1', accessToken: 'token-user-1' }
+      }
+      await sync.syncNow().catch(() => undefined)
+      expect(server.rpc).not.toHaveBeenCalled()
+    })
+  })
+
   it('sends nothing without health-data consent', async () => {
     const server = fakeRpc()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
@@ -671,7 +726,7 @@ describe('createAppSync', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'food_days', 'checkins', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days', 'score_snapshots', 'health_daily', 'setup_answers', 'review_days'])
+    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'food_days', 'checkins', 'health_number_settings', 'health_numbers', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days', 'score_snapshots', 'health_daily', 'setup_answers', 'review_days'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -800,6 +855,24 @@ describe('createAppSync', () => {
     expect(await later.hasFinishedFirstPull()).toBe(true)
     // The held-back pass asked for settleHeld (RF-113 13): stop both, so no timer outlives the test.
     ;[sync, later].forEach((each) => each.scheduler.stop())
+  })
+
+  it('RF-264: a table the server doesn’t know: the other answers still go up, but the first download is not finished', async () => {
+    const server = fakeRpc()
+    const olderServer: RpcCaller = (fn, args) =>
+      args.p_table === 'review_days' ? Promise.resolve({ data: null, error: { code: '22023', message: 'not synced' }, status: 400 }) : server.rpc(fn, args)
+    const sync = await open({ backend: { auth: fakeAuth('user-1'), rpc: olderServer } })
+    await sync.reviewDays.change({ fromDay: day, day: 'mon' }, { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
+    const waiting = await sync.outbox.peek(10)
+    await saveMood(sync, 3)
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'failed', phase: 'push', table: 'review_days' })
+    expect(server.pushes.map(({ p_table }) => p_table)).toEqual(['checkins'])
+    expect(server.pullCursors.map(({ table }) => table)).toEqual(appPullTables.filter((table) => table !== 'review_days'))
+    // Untouched: not counted, not parked.
+    expect(await sync.outbox.peek(10)).toEqual(waiting)
+    expect(await sync.hasFinishedFirstPull()).toBe(false)
+    sync.stop()
   })
 
   it('RF-113 13: a first pull that held rows back asks for one more pass after the settle window; a later held pass does not', async () => {

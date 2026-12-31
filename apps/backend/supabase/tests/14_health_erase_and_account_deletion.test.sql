@@ -1,9 +1,9 @@
 -- F15: "Delete my health information" (erase_my_health_data, health epoch, decision 53 import floor) and account
 -- deletion (account_deletions log). A = 1111... erases; B = 2222... is A's buddy and keeps everything; C = 3333...
--- deletes the account. Setup runs as postgres; user calls run as the authenticated role with the JWT claims set.
+-- deletes the account; D = 4444... has a phone that still sends while the account is deleted (RF-270). Setup runs as postgres; user calls run as the authenticated role with the JWT claims set.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(47);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -263,6 +263,41 @@ select results_eq(
 update private.account_deletions set auth_deleted_at = now() - interval '31 days'
 where user_id = '33333333-3333-3333-3333-333333333333';
 select is(private.purge_account_deletions(), 1, 'rows are purged 30 days after the auth user was deleted');
+
+-- A phone that still sends during the deletion (D, RF-270) ------------------------------------------------------------------
+
+insert into auth.users (id, email) values ('44444444-4444-4444-4444-444444444444', 'd@example.test');
+insert into public.user_settings (user_id, consent_market) values ('44444444-4444-4444-4444-444444444444', 'eu');
+insert into public.consents (user_id, purpose, item, consent_version, language, granted, decided_at) values
+  ('44444444-4444-4444-4444-444444444444', 'health_processing', null, '1.0-eu', 'en', true, now() - interval '1 day');
+
+select set_config('request.jwt.claims',
+  '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated"}', true);
+set local role authenticated;
+insert into results values ('d_before', public.sync_push('checkins',
+  '[{"op": "insert", "record": {"id": "d4000000-0000-0000-0000-000000000001", "day": "2026-12-01", "mood": 4}}]'::jsonb));
+select is(jsonb_array_length((select value -> 'accepted' from results where name = 'd_before')), 1,
+  'before the deletion, D''s check-in is stored');
+reset role;
+
+set local role service_role;
+insert into results values ('d_start', public.account_deletion_start('44444444-4444-4444-4444-444444444444', false));
+reset role;
+
+set local role authenticated;
+select throws_ok(
+  $$ select public.sync_push('checkins', '[{"op": "insert", "record": {"id": "d4000000-0000-0000-0000-000000000002", "day": "2026-12-02", "mood": 3}}]'::jsonb) $$,
+  'PT403', 'consent_required', 'after the start, a health push is refused: the consent went with the data');
+insert into results values ('d_settings', public.sync_push('user_settings',
+  '[{"op": "insert", "record": {"id": "d4000000-0000-0000-0000-000000000003", "consent_market": "eu"}}]'::jsonb));
+reset role;
+select is((select count(*)::int from public.user_settings
+           where user_id = '44444444-4444-4444-4444-444444444444' and id = 'd4000000-0000-0000-0000-000000000003'), 1,
+  'a settings row that arrives before the login is deleted is stored');
+
+delete from auth.users where id = '44444444-4444-4444-4444-444444444444';
+select is_empty($$ select 1 from public.user_settings where user_id = '44444444-4444-4444-4444-444444444444' $$,
+  'deleting the login removes that row');
 
 select * from finish();
 rollback;
