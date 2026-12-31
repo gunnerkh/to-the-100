@@ -49,6 +49,29 @@ describe('bundleIdFor', () => {
     expect(bundleIdFor('local', undefined)).toBe(localBundleId)
   })
 
+  // The other release checks skip a local build, so a store ID must name who the build is for.
+  it('stops a local build whose ID could go to a store, and says what to do', () => {
+    const build = () => bundleIdFor('local', companyId)
+    expect(build).toThrow(`"${companyId}"`)
+    expect(build).toThrow(`Unset APP_BUNDLE_ID to build with ${localBundleId}, or set APP_VARIANT=development for a team build.`)
+  })
+
+  it.each([undefined, '', localBundleId])('a local build with the ID %p gets the local ID', (configuredId) => {
+    expect(bundleIdFor('local', configuredId)).toBe(localBundleId)
+  })
+
+  it('a local build keeps an ID with "tothe100" in it, which can never go to a store', () => {
+    expect(bundleIdFor('local', 'com.acme.tothe100')).toBe('com.acme.tothe100')
+  })
+
+  // A store could take these, although they break our own naming rule.
+  it.each(['com.Acme.longevity', 'com.acme.long-evity', 'com.acme.long_evity', 'com.acme.example', 'TODO_FOUNDER_COMPANY_REVERSE_DOMAIN'])(
+    'stops a local build with %s',
+    (configuredId) => {
+      expect(() => bundleIdFor('local', configuredId)).toThrow('Unset APP_BUNDLE_ID')
+    },
+  )
+
   it('uses the company ID as is for preview and production', () => {
     expect(bundleIdFor('preview', companyId)).toBe(companyId)
     expect(bundleIdFor('production', companyId)).toBe(companyId)
@@ -93,6 +116,11 @@ describe('app.config.ts', () => {
     const config = loadConfig({ APP_VARIANT: undefined, APP_BUNDLE_ID: undefined })
     expect(config.ios?.bundleIdentifier).toBe(localBundleId)
     expect(config.android?.package).toBe(localBundleId)
+  })
+
+  it('refuses a company ID without APP_VARIANT; as a development variant it builds', () => {
+    expect(() => loadConfig({ APP_VARIANT: undefined, APP_BUNDLE_ID: companyId })).toThrow('APP_VARIANT=development')
+    expect(loadConfig({ APP_VARIANT: 'development', APP_BUNDLE_ID: companyId }).android?.package).toBe(`${companyId}.dev`)
   })
 
   it('refuses a production config without the company ID', () => {

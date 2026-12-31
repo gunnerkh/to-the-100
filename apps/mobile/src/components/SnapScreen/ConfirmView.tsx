@@ -32,8 +32,11 @@ export type ConfirmViewProps = {
   transcript: string | null
   initialItems: SnapItem[]
   newId: () => string
-  // "Looks right". Rejects when the write fails; the screen stays open and says so.
-  onLooksRight: (items: SnapItem[]) => Promise<void>
+  // Things in the read that can't be saved yet were left out: one line says so.
+  hasLeftOut?: boolean
+  // "Looks right". False when nothing in the list can be saved. Rejects when the write fails. Either way the screen stays
+  // open and says so.
+  onLooksRight: (items: SnapItem[]) => Promise<boolean>
   // "Retake photo" or "Say it again": a new read (the replaced result has already counted).
   onRedo: () => void
   // Closes without saving anything (rule 1). While "Looks right" is saving it only closes; the save goes on.
@@ -64,6 +67,7 @@ export const ConfirmView = ({
   photo,
   transcript,
   initialItems,
+  hasLeftOut = false,
   newId,
   onLooksRight,
   onRedo,
@@ -79,6 +83,7 @@ export const ConfirmView = ({
   const [hasEdits, setHasEdits] = useState(false)
   const [showsDiscard, setShowsDiscard] = useState(false)
   const [saveError, setSaveError] = useState<Notice | null>(null)
+  const [nothingToSave, setNothingToSave] = useState<Notice | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [lastRemovedId, setLastRemovedId] = useState<string | null>(null)
   const undoRef = useRef<ViewInstance | null>(null)
@@ -95,6 +100,7 @@ export const ConfirmView = ({
     setItems(next)
     setHasEdits(true)
     setSaveError(null)
+    setNothingToSave(null)
   }
 
   const close = () => {
@@ -114,7 +120,10 @@ export const ConfirmView = ({
     if (isSaving) return
     setIsSaving(true)
     try {
-      await onLooksRight(items)
+      if (await onLooksRight(items)) return
+      setSaveError(null)
+      setNothingToSave(newNotice())
+      setIsSaving(false)
     } catch {
       setSaveError(newNotice())
       setIsSaving(false)
@@ -210,6 +219,7 @@ export const ConfirmView = ({
         ) : (
           <>
             {saveError ? <StatusMessage text={t('snap.error.saveFailed')} notice={saveError} testID="snap.confirm.saveError" /> : null}
+            {nothingToSave ? <StatusMessage text={t('snap.nothingToSave')} notice={nothingToSave} testID="snap.confirm.nothingToSave" /> : null}
             <PrimaryButton label={t('common.looksRight')} onPress={() => void looksRight()} testID="snap.confirm.looksRight" isBusy={isSaving} />
             <SecondaryButton
               label={t(source === 'photo' ? 'snap.retake' : 'snap.sayAgain')}
@@ -230,6 +240,7 @@ export const ConfirmView = ({
           <AppText>{t('snap.transcript', { text: transcript })}</AppText>
         </View>
       ) : null}
+      {hasLeftOut ? <AppText testID="snap.confirm.leftOut">{t('snap.leftOut')}</AppText> : null}
       {isLarge ? null : thumbnail}
       {sections}
       {live.length === 0 ? (

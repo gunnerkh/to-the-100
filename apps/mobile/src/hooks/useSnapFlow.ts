@@ -5,7 +5,7 @@ import type { AiConsentGate, FailedHealthAnswer, HealthText } from '../aiConsent
 import type { AiExtractClient, AiExtractRequest, AiExtractResponse, AiLimitKind, AiPlan, AiUnavailableReason } from '../aiExtractClient'
 import { snapReading, type ConsentMarket } from '../consts'
 import type { CapturedPhoto, SnapCapture } from '../snapCapture'
-import { toSnapItems, type SnapItem, type SnapSource } from '../snapItems'
+import { canSaveSection, toSnapItems, type SnapItem, type SnapSource } from '../snapItems'
 
 // Snap or say, from the first tap to the confirm screen (snap-confirm 2, 6 and 7). Counting is the server's job;
 // the phone only asks `quota` first so the limit sheet shows before the camera opens, never after the work.
@@ -32,6 +32,8 @@ export type SnapFailure =
   | 'voiceNotUnderstood'
   // "We didn't find food or drinks in this photo." (7.2)
   | 'notFound'
+  // The read worked and counted, but found only things the app can't save yet (`canSaveSection`).
+  | 'leftOut'
   // The connection dropped while reading (7.1).
   | 'dropped'
 
@@ -58,6 +60,8 @@ export type SnapPhase =
       photo: CapturedPhoto | null
       transcript: string | null
       items: SnapItem[]
+      // Something in the read can't be saved yet and isn't in `items` (`canSaveSection`).
+      hasLeftOut: boolean
     }
   | { name: 'failed'; source: SnapSource; reason: SnapFailure; photo: CapturedPhoto | null; transcript: string | null }
 
@@ -226,13 +230,20 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
           return
         }
         if (response.status === 'ok') {
+          const items = response.result.items.filter((item) => canSaveSection(item.section))
+          const hasLeftOut = items.length < response.result.items.length
+          if (hasLeftOut && items.length === 0) {
+            setPhase({ name: 'failed', source: input.source, reason: 'leftOut', photo, transcript })
+            return
+          }
           setPhase({
             name: 'confirm',
             source: input.source,
             imageKind: response.result.imageKind,
             photo,
             transcript,
-            items: toSnapItems(response.result.items, services.newId),
+            items: toSnapItems(items, services.newId),
+            hasLeftOut,
           })
           return
         }

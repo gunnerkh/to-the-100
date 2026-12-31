@@ -1,12 +1,17 @@
 import type { CheckInAnswers } from '@tothe100/platform-storage'
-import type { ComponentResult, PillarResult, ScoringInput } from '@tothe100/core-scoring'
+import type { ComponentResult, PeriodicAnswerType, PillarId, PillarResult, ScoringInput } from '@tothe100/core-scoring'
+import { computeSleepCoverage, computeStepsCoverage, createLocalDayRange, type HealthCoverageReport } from '@tothe100/platform-health'
 import { noAreaAnswers } from './areasToAddTestHarness'
 import { isLowBmiForIdeas } from './firstScore'
 import type { QuitPhase, QuitProduct } from './quitPlan'
-import { emptyAnswers as emptyCheckInAnswers, planCheckIn } from './checkInAnswers'
+import { emptyAnswers, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { calculateCheckInScore } from './checkInScore'
+import { checkInRecord } from './checkInTestHarness'
+import { addDays, emptyAnswers as emptyCheckInAnswers, planCheckIn } from './checkInAnswers'
 import {
   areaCardFor,
   areaStateFor,
+  configParts,
   nextStepFor,
   partGapFor,
   partPointsFor,
@@ -84,12 +89,85 @@ describe('areaStateFor (pillar-detail 4.1)', () => {
   })
 
   it('leaves out the coming-soon functional test and WHO-5 where it is off, so they never make an area Partial', () => {
-    const fitness = pillarResult({ id: 'fitness', components: [part('cardio', 5, 4), part('strength', 3, 3), part('functional', 2, null)] })
-    expect(shownParts(fitness, false).map((entry) => entry.id)).toEqual(['cardio', 'strength'])
+    const fitness = pillarResult({ id: 'fitness', components: [part('cardio', 5, null), part('strength', 3, 3), part('functional', 2, null)] })
+    expect(shownParts(fitness, false).map((entry) => entry.id)).toEqual(['strength'])
     expect(areaStateFor({ status: 'ready', pillar: fitness }, shownParts(fitness, false))).toBe('full')
-    const mood = pillarResult({ id: 'mood', components: [part('trend', 3, 2), part('who5', 2, null), part('practice', 1, 1)] })
-    expect(shownParts(mood, false).map((entry) => entry.id)).toEqual(['trend', 'practice'])
-    expect(shownParts(mood, true).map((entry) => entry.id)).toEqual(['trend', 'who5', 'practice'])
+    const mood = pillarResult({ id: 'mood', components: [part('trend', 3, 2), part('who5', 2, null), part('practice', 1, null)] })
+    expect(shownParts(mood, false).map((entry) => entry.id)).toEqual(['trend'])
+    expect(shownParts(mood, true).map((entry) => entry.id)).toEqual(['trend', 'who5'])
+  })
+})
+
+describe('parts the app has no source for', () => {
+  const withNoValues = (id: PillarId) => configParts(id, true).map((entry) => entry.id as string)
+
+  it('are left out until something in the app fills them', () => {
+    expect(withNoValues('activity')).toEqual(['steps', 'sitting', 'tv'])
+    expect(withNoValues('fitness')).toEqual(['strength'])
+    expect(withNoValues('sleep')).toEqual(['duration', 'rested'])
+    expect(withNoValues('mood')).toEqual(['trend', 'who5'])
+  })
+
+  it('never make an area Partial', () => {
+    const sleep = pillarResult({ id: 'sleep', components: [part('duration', 4, 4), part('regularity', 3, null), part('rested', 1, 1)] })
+    expect(areaStateFor({ status: 'ready', pillar: sleep }, shownParts(sleep, false))).toBe('full')
+  })
+
+  it('still show with a value, so the part points add up to the area', () => {
+    const sleep = pillarResult({ id: 'sleep', components: [part('duration', 4, 4), part('regularity', 3, 2), part('rested', 1, null)] })
+    expect(shownParts(sleep, false).map((entry) => entry.id)).toEqual(['duration', 'regularity', 'rested'])
+  })
+
+  // The score of someone who has filled in everything the app has today, from the app's own code.
+  it('every other part, in every area, gets a value once everything is filled in', () => {
+    const today = '2026-11-30'
+    const daysBack = Array.from({ length: 30 }, (_, index) => addDays(today, index - 29))
+    const everyAnswer = { mood: 4, drinks: 1, goodGroups: ['vegetables' as const], limitAnswer: false, rested: 4 }
+    const week = { socialDays: 4, callShare: 0, strengthDays: 2, strengthLoggedDays: null, strengthAutomatic: false, sittingHours: 5, tvHours: 2 }
+    const periodic = { who5: 80, purpose: 4, closePeople: 3, groups: 1, waist: 85, weight: 75 }
+    const reading = { measuredOn: today, savedAt: `${today}T08:00:00.000Z`, inTargetRange: 'yes' as const }
+    const onboarding: OnboardingAnswers = { ...emptyAnswers, alcohol: 'yes', tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false } }
+    const now = new Date(2026, 10, 30, 15, 0)
+    const days = daysBack.map((date) => ({ date, steps: 8000 }))
+    const nights = daysBack.map((date) => ({ date, sessionCount: 1, asleepMinutes: 450, inBedMinutes: 480, sourceIds: [] }))
+    const health: HealthCoverageReport = {
+      platform: 'ios',
+      generatedAt: now,
+      timeZone: 'Europe/London',
+      range: createLocalDayRange(30, now),
+      permission: { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] },
+      days,
+      nights,
+      stepsCoverage: computeStepsCoverage(days),
+      sleepCoverage: computeSleepCoverage(nights),
+      sources: { steps: [], sleep: [] },
+    }
+    const result = calculateCheckInScore(
+      onboarding,
+      daysBack.map((day) => checkInRecord(day, everyAnswer)),
+      {
+        now,
+        country: 'GB',
+        dateKeys: daysBack,
+        setupDay: daysBack[0] ?? today,
+        health,
+        weekly: {
+          weeks: [1, 8, 15].map((ageDays) => ({ ageDays, ...week })),
+          periodic: Object.entries(periodic).map(([type, value]) => ({ type: type as PeriodicAnswerType, ageDays: 1, value })),
+          heightCm: 175,
+        },
+        readings: {
+          readings: (['blood_pressure', 'hba1c', 'ldl_cholesterol'] as const).map((marker) => ({ id: marker, marker, ...reading })),
+          bloodSugarLeftOut: false,
+        },
+      },
+    )
+    expect(result.pillars).toHaveLength(11)
+    const withoutValue = result.pillars.flatMap((pillar) => shownParts(pillar, true).flatMap(({ id, earned }) => (earned === null ? [`${pillar.id}.${id}`] : [])))
+    expect(withoutValue).toEqual([])
+    // Only these have no source. One that gets a value here has to come off the list in areaDetail.ts.
+    const unfilled = result.pillars.flatMap((pillar) => pillar.components.flatMap(({ id, earned }) => (earned === null ? [`${pillar.id}.${id}`] : [])))
+    expect(unfilled.sort()).toEqual(['activity.activeMinutes', 'fitness.cardio', 'fitness.functional', 'mood.practice', 'sleep.regularity'])
   })
 })
 

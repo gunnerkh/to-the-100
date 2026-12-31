@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
-import { supportedLanguages, translations } from '@tothe100/core-i18n'
+import { localeInfo, supportedLanguages, translations } from '@tothe100/core-i18n'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
 import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, healthConsentText, helplineDirectoryUrl, reachableEmailFrom, supportEmailFrom, supportEmailPlaceholder, webPageFrom, webPageIn } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
@@ -17,6 +17,7 @@ import { agreementCopyProblems, currentAgreementFiles } from './agreementTexts'
 import { appVariantFrom } from './appIdentity'
 import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
 import { healthWordingReleaseProblem } from './healthWordingGate'
+import { nativeReviewReleaseProblem } from './nativeReviewGate'
 import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
 import { pendingSignOffs, signOffReleaseProblem } from './signOffGate'
@@ -58,7 +59,7 @@ type EasProfile = {
   ios?: Record<string, unknown>
   android?: Record<string, unknown>
 }
-type EasConfig = { build: Record<string, EasProfile> }
+type EasConfig = { cli?: { requireCommit?: boolean }; build: Record<string, EasProfile> }
 
 const easConfig: EasConfig = JSON.parse(read(join(appRoot, 'eas.json')))
 
@@ -73,6 +74,13 @@ describe('the release checks run on EAS', () => {
 
   it('the release check runs this folder', () => {
     expect(packageScripts['release:check']).toBe('jest --ci release/')
+  })
+})
+
+// Without this, EAS also sends changes that are in no commit, so nobody could say which code a build was made from.
+describe('eas.json cli', () => {
+  it('EAS builds only committed code', () => {
+    expect(easConfig.cli?.requireCommit).toBe(true)
   })
 })
 
@@ -858,6 +866,41 @@ describe('unchecked health wording (#331)', () => {
     const refusal = healthWordingReleaseProblem('preview', { az: ['focusDetail.alcoholCaution', 'healthNumbers.safety.urgent'], ja: ['healthNumbers.step'] })
     expect(refusal).toMatch(/az: focusDetail\.alcoholCaution, healthNumbers\.safety\.urgent; ja: healthNumbers\.step\./)
     expect(refusal).toMatch(/A preview build needs the health-wording check first\./)
+  })
+})
+
+// A language a native speaker hasn't reviewed (`localeInfo` in core-i18n). EAS runs this file with the profile's
+// APP_VARIANT, so a preview or production build fails here until every shipped language is reviewed.
+describe('native review of each language', () => {
+  const reviewed = {
+    en: localeInfo.en,
+    az: { ...localeInfo.az, reviewStatus: 'reviewed' },
+    ja: { ...localeInfo.ja, reviewStatus: 'reviewed' },
+  } as const
+
+  it('a preview or production build refuses while a shipped language needs native review', () => {
+    expect(nativeReviewReleaseProblem(appVariantFrom(process.env.APP_VARIANT))).toBeNull()
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('one language not reviewed, %s build: refused %s', (variant, isRefused) => {
+    const locales = { ...reviewed, ja: { ...localeInfo.ja, reviewStatus: 'needsNativeReview' } } as const
+    expect(nativeReviewReleaseProblem(variant, locales) !== null).toBe(isRefused)
+  })
+
+  it.each(['local', 'development', 'preview', 'production'] as const)('every language reviewed, %s build: allowed', (variant) => {
+    expect(nativeReviewReleaseProblem(variant, reviewed)).toBeNull()
+  })
+
+  it('the refusal names every language that waits, and only those', () => {
+    const waiting = { ...localeInfo.az, reviewStatus: 'needsNativeReview' } as const
+    const both = nativeReviewReleaseProblem('production', { ...reviewed, az: waiting, ja: { ...waiting, nativeName: '日本語' } })
+    expect(both).toMatch(/: az \(Azərbaycanca\), ja \(日本語\)\. A production build needs a native speaker's review first\./)
+    expect(nativeReviewReleaseProblem('preview', { ...reviewed, az: waiting })).not.toMatch(/ja \(/)
   })
 })
 

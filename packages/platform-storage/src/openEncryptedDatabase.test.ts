@@ -50,6 +50,20 @@ describe('openEncryptedDatabase', () => {
     expect(items.size).toBe(0)
   })
 
+  it('refuses a database without SQLCipher: closed again, and no table made', async () => {
+    // Plain SQLite takes the key without an error and has no cipher version.
+    const plain = await openMemoryConnection()
+    const execAsync = vi.spyOn(plain, 'execAsync')
+    const closeAsync = vi.spyOn(plain, 'closeAsync')
+    native.openDatabaseAsync.mockResolvedValue(plain)
+
+    await expect(openEncryptedDatabase({ keyStore: memoryKeyStore(), databaseExists: () => false })).rejects.toMatchObject({
+      code: 'encryptionUnavailable',
+    })
+    expect(execAsync.mock.calls).toEqual([[expect.stringMatching(/^PRAGMA key/)]])
+    expect(closeAsync).toHaveBeenCalledTimes(1)
+  })
+
   it('names the step that failed and keeps the native error as the cause', async () => {
     const nativeError = new Error('file is not a database')
     const getFirstAsync = connection.getFirstAsync
