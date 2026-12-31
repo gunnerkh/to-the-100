@@ -153,6 +153,9 @@ describe('parts the app has no source for', () => {
     expect(result.pillars).toHaveLength(11)
     const withoutValue = result.pillars.flatMap((pillar) => shownParts(pillar, true).flatMap(({ id, earned }) => (earned === null ? [`${pillar.id}.${id}`] : [])))
     expect(withoutValue).toEqual([])
+    // Only these have no source. One that gets a value here has to come off the list in areaDetail.ts.
+    const unfilled = result.pillars.flatMap((pillar) => pillar.components.flatMap(({ id, earned }) => (earned === null ? [`${pillar.id}.${id}`] : [])))
+    expect(unfilled.sort()).toEqual(['activity.activeMinutes', 'fitness.cardio', 'fitness.functional', 'mood.practice', 'sleep.regularity'])
   })
 })
 

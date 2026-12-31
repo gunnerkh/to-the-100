@@ -232,6 +232,7 @@ export const ja: TranslationResource = {
     },
     voice: {
       title: "声で入力",
+      // NEEDS NATIVE REVIEW (batch 33): the next three.
       prompt: "食べたもの、飲んだものを教えてください",
       examples: "例：「味噌汁とご飯」・「バナナとナッツ、牛乳1杯」",
       fieldLabel: "食べたもの、飲んだもの",
@@ -363,7 +364,7 @@ export const ja: TranslationResource = {
       no: "確認を続ける",
     },
     saved: "今日の記録に保存しました。",
-    // NEEDS NATIVE REVIEW: the next two.
+    // NEEDS NATIVE REVIEW (batch 33): the next two.
     leftOut: "活動や、人と過ごした時間はまだ保存できないため、含めていません。",
     nothingToSave: "食品グループに当てはまるものが見つからなかったため、保存するものがありませんでした。違っている場合は、項目を変更するか、追加してください。",
     // Needs native review (batch 25).
@@ -887,6 +888,7 @@ export const ja: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: '保存済みですが、現在スコアには入っていません',
       seeFocus: '今週の目標を見る',
+      // NEEDS NATIVE REVIEW (batch 33).
       allPoints: "現在スコアに入っている要素では、{points}点すべてを取れています。",
       nothingToChange: '今のところ、ここで変えることはありません。',
       scoreOffTitle: 'スコアはオフです',
@@ -911,6 +913,7 @@ export const ja: TranslationResource = {
       dataRowA11y: '{date}、{value}。',
       pointsTitle: '点数',
       points: '{max}点中{points}点',
+      // NEEDS NATIVE REVIEW (batch 33).
       pointsCounted: "現在スコアに入っている要素だけで計算しています。入っていない要素があっても、この項目の点数は下がりません。",
       partPoints: '{part}：{max}点中{points}点',
       weight: '{area}は、スコア100点のうち最大{weight}点です。',
@@ -1115,6 +1118,7 @@ export const ja: TranslationResource = {
       savedNotCounted: '数値は保存されています。現在、スコアには使われていません。',
       // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 29).
       seeAll: 'すべての数値を見る',
+      // NEEDS NATIVE REVIEW (batch 33).
       addFromTest: "最近の検査の{number}を追加してください。",
     },
   },

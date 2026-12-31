@@ -338,6 +338,8 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 209 | `checkIn.voice.error` | Didn't catch that. Try again or type it. | Error | wrap | — | We didn't hear that clearly. Try again or type it. | ID ("catch") |
 | 210 | `checkIn.snap.offline` | Needs internet. You can still choose the foods. | Offline state | wrap | — | This needs the internet. You can still choose the foods. | — |
 
+**Rows 196-199 are out of date (31 Dec 2026, Seima).** The app uses `snap.voice.prompt`, `snap.voice.fieldLabel` and `snap.voice.examples`, without activity, other people or alcohol: current texts in [batch 33](native-review-batch-33.md) rows 3 to 5.
+
 ---
 
 ## 6. Home

@@ -55,8 +55,8 @@ export const toSnapItems = (items: readonly PresentedItem[], newId: () => string
 }
 
 // The kinds of item the app can store. Until step 3c an activity and time with people have no table, so they are not
-// offered or listed. In 3c add 'activity' and 'people' here, store them in `confirm` (useMealLogs) and bring the voice
-// texts back (`snap.voice`).
+// offered or listed. In 3c: add 'activity' and 'people' here, store them in `confirm` (useMealLogs), count them in
+// `hasSomethingToSave`, bring the voice texts back (`snap.voice`), and remove `snap.leftOut` with the `leftOut` failure.
 const savedSections: readonly ItemSection[] = ['food', 'drink']
 
 export const canSaveSection = (section: ItemSection): boolean => savedSections.includes(section)

@@ -232,6 +232,7 @@ export const az: TranslationResource = {
     },
     voice: {
       title: "Danışın",
+      // NEEDS NATIVE REVIEW (batch 33): the next three.
       prompt: "Nə yediyinizi və ya içdiyinizi deyin",
       examples: "Məsələn: «Mərci şorbası, çörək və salat» · «Alma, qoz-fındıq və bir stəkan ayran»",
       fieldLabel: "Yedikləriniz və ya içdikləriniz",
@@ -363,7 +364,7 @@ export const az: TranslationResource = {
       no: "Yoxlamağa davam edin",
     },
     saved: "Bugünkü qeydlərə əlavə olundu.",
-    // NEEDS NATIVE REVIEW: the next two.
+    // NEEDS NATIVE REVIEW (batch 33): the next two.
     leftOut: "Hərəkəti və başqaları ilə keçirdiyiniz vaxtı hələ yadda saxlaya bilmirik, ona görə onları əlavə etmədik.",
     nothingToSave: "Burada heç bir qida qrupu tapmadıq, ona görə yadda saxlamağa bir şey olmadı. Belə deyilsə, siyahıda dəyişiklik edin və ya nəsə əlavə edin.",
     // Needs native review (batch 25).
@@ -885,6 +886,7 @@ export const az: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: 'Yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
       seeFocus: 'Həftənin hədəfinə baxın',
+      // NEEDS NATIVE REVIEW (batch 33).
       allPoints: "Hazırda ölçülən hissələr üzrə {points} xalın hamısını toplamısınız.",
       nothingToChange: 'Hazırda burada dəyişməli bir şey yoxdur.',
       scoreOffTitle: 'Balınız söndürülüb',
@@ -910,6 +912,7 @@ export const az: TranslationResource = {
       dataRowA11y: '{date}, {value}.',
       pointsTitle: 'Xallar',
       points: '{max} xaldan {points}',
+      // NEEDS NATIVE REVIEW (batch 33).
       pointsCounted: "Hazırda ölçülən hissələrə əsasən hesablanıb. Ölçülməyən hissələr bu sahənin xalını aşağı salmır.",
       partPoints: '{part}: {max} xaldan {points}',
       weight: '{area} sahəsi balınızı təşkil edən 100 xaldan ən çox {weight} xal verir.',
@@ -1111,6 +1114,7 @@ export const az: TranslationResource = {
       savedNotCounted: 'Nəticəniz yadda saxlanılıb. Hazırda balınızda nəzərə alınmır.',
       // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 29).
       seeAll: 'Bütün nəticələrə baxın',
+      // NEEDS NATIVE REVIEW (batch 33).
       addFromTest: "Son analizinizdən {number} göstəricisini əlavə edin.",
     },
   },
