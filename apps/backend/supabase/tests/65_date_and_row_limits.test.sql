@@ -3,7 +3,7 @@
 -- Not here: the rollback (scripts/test-limits-rollback.sh), copied rows after a restore (44), how long the count takes.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(45);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -196,6 +196,37 @@ select private.purge_tombstones_batch('checkins');
 select is(pg_temp.push('b', 'checkins', pg_temp.mood(24, '2026-12-24')), 'accepted', 'after the daily clean-up there is room again');
 select is(pg_temp.push('b', 'checkins', pg_temp.mood(26, '2026-12-26')), 'invalid', 'for one row');
 select is(pg_temp.push('c', 'checkins', pg_temp.mood(31, '2026-12-24')), 'accepted', 'another person has a limit of their own');
+
+-- The count is made once, before the first change of a call.
+create temporary table c_calls (name text primary key, result jsonb) on commit drop;
+select is(pg_temp.push('c', 'checkins', pg_temp.mood(32, '2026-12-25')), 'accepted', 'C has two of three rows');
+insert into c_calls select 'three_new', pg_temp.push_all('c', 'checkins', jsonb_agg(
+  jsonb_build_object('op', 'insert', 'record', pg_temp.mood(32 + n, '2026-12-25'::date + n)) order by n)) from generate_series(1, 3) as n;
+select is((select jsonb_array_length(result -> 'accepted') from c_calls where name = 'three_new'), 3,
+  'a call that starts below the limit is stored whole');
+insert into c_calls select 'mixed', pg_temp.push_all('c', 'checkins', jsonb_build_array(
+  jsonb_build_object('op', 'insert', 'record', pg_temp.mood(36, '2026-12-29')),
+  jsonb_build_object('op', 'update', 'record', jsonb_build_object('id', '65000000-0000-4000-8000-000000000031', 'mood', 1)),
+  jsonb_build_object('op', 'insert', 'record', pg_temp.mood(37, '2026-12-30'))));
+select is((select result - '{dropped,rekeyed}'::text[] || jsonb_build_object('accepted',
+    jsonb_path_query_array(result, '$.accepted[*].id')) from c_calls where name = 'mixed'),
+  '{"accepted": ["65000000-0000-4000-8000-000000000031"], "rejected": [
+    {"id": "65000000-0000-4000-8000-000000000036", "reason": "invalid"},
+    {"id": "65000000-0000-4000-8000-000000000037", "reason": "invalid"}]}'::jsonb,
+  'in a full table the edit between two new rows is stored, and both new rows are refused');
+
+-- Events are written once and never edited. C agrees to them first.
+insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at) values
+  ('33333333-3333-3333-3333-333333333333', 'product_improvement', '1.0-en', 'en', true, now() - interval '1 hour');
+create function pg_temp.event(p_n integer) returns jsonb language sql as $$
+  select jsonb_build_object('id', '65000000-0000-4000-8000-0000000000' || p_n, 'name', 'sync_change_parked', 'occurred_at', now());
+$$;
+select is((select string_agg(pg_temp.push('c', 'events', pg_temp.event(40 + n)), ' ') from generate_series(1, 3) as n),
+  'accepted accepted accepted', 'events up to the limit are stored');
+select is(pg_temp.push('c', 'events', pg_temp.event(44)), 'invalid', 'the next event is refused');
+select is(pg_temp.push('c', 'events', pg_temp.event(41)), 'accepted', 'a stored event sent again is not');
+select is((select count(*)::int from public.events where user_id = '33333333-3333-3333-3333-333333333333'), 3,
+  'and there are still three');
 
 select is((select string_agg(pg_temp.push('b', 'consents', jsonb_build_object('id', gen_random_uuid(), 'purpose', 'marketing',
     'consent_version', '1.0-en', 'language', 'en', 'granted', false, 'decided_at', now() - make_interval(hours => 5 - n))), ' ')
