@@ -227,6 +227,9 @@ export const useOnboardingState = (
   const eraseCountRef = useRef<number | undefined>(undefined)
   // Changes in `snapshotRef` that are not stored yet, oldest first.
   const unsavedChanges = useRef<SnapshotChange[]>([])
+  // The newest health answer of setup in memory that no save has stored yet, also after a save that failed. While there is
+  // one, every save asks for the health agreement (RF-248).
+  const heldHealthAnswer = useRef<SnapshotChange | null>(null)
   // How often health answers were dropped because the agreement had stopped: a save from before that still holds them.
   const dropCount = useRef(0)
   // The setup answers and review day the person gave or removed and that no save has stored yet (RF-210): a failed save
@@ -309,6 +312,7 @@ export const useOnboardingState = (
     const { answers, currentStep, completed, healthEraseCount } = await store.load()
     const stored = { answers, currentStep, completed }
     snapshotRef.current = stored
+    heldHealthAnswer.current = unsavedChanges.current.filter(({ needsHealthConsent }) => needsHealthConsent).at(-1) ?? null
     unsavedChoices.current = {}
     for (const { change, guard } of unsavedChanges.current) {
       if (guard !== undefined && guard.unlessHealthErasedSince !== healthEraseCount) continue
@@ -331,28 +335,32 @@ export const useOnboardingState = (
   }, [])
 
   // A save was refused: the health agreement stopped counting. Every health answer that waits goes, from memory too, and the
-  // page then sees the agreement as it is (RF-248).
+  // page then sees the agreement as it is (RF-248). Answers what is stored. When that can't be read, the answers stay held,
+  // so the next save is refused too.
   const dropHealthAnswers = useCallback(
-    async (store: OnboardingStore): Promise<void> => {
-      dropCount.current += 1
+    async (store: OnboardingStore): Promise<OnboardingSnapshot> => {
       unsavedChanges.current = unsavedChanges.current.filter(({ needsHealthConsent }) => !needsHealthConsent)
-      await readAfterErase(store)
+      const stored = await readAfterErase(store)
+      dropCount.current += 1
       showAgreement(await store.loadHealthAgreement())
+      return stored
     },
     [readAfterErase, showAgreement],
   )
 
   // Only an answer that is still the one in memory goes: one emptied since (declined, skipped) isn't the person's any more.
   // A removed one goes with the first save that is without it, also when the person answered again since.
-  const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, guard?: EraseGuard & Pick<SaveSnapshotOptions, 'deletedSetupWeightKg' | 'needsHealthConsent'>): Promise<void> => {
+  // `held`: the newest health answer in `toSave` that wasn't stored when `toSave` was made.
+  const saveWithChoices = useCallback(async (store: OnboardingStore, toSave: OnboardingSnapshot, held: SnapshotChange | null, guard: EraseGuard & Pick<SaveSnapshotOptions, 'deletedSetupWeightKg'>): Promise<void> => {
+    const options = held ? { ...guard, needsHealthConsent: true } : guard
     const setupChoices = choicesStillIn(unsavedChoices.current, toSave.answers)
-    await store.save(toSave, Object.keys(setupChoices).length > 0 ? { ...guard, setupChoices } : guard)
+    await store.save(toSave, Object.keys(setupChoices).length > 0 ? { ...options, setupChoices } : options)
+    if (heldHealthAnswer.current === held) heldHealthAnswer.current = null
     unsavedChoices.current = choicesNotIn(unsavedChoices.current, setupChoices)
   }, [])
 
   const commitStrict = useCallback(
-    (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean, options: Pick<SaveSnapshotOptions, 'deletedSetupWeightKg' | 'needsHealthConsent'> = {}): Promise<void> => {
-      const { needsHealthConsent } = options
+    (change: SnapshotChange['change'], guard?: EraseGuard, isStepOnly?: boolean, { needsHealthConsent = false, ...options }: Pick<SaveSnapshotOptions, 'deletedSetupWeightKg' | 'needsHealthConsent'> = {}): Promise<void> => {
       const unsaved: SnapshotChange = { change, guard, needsHealthConsent }
       const dropCountBefore = dropCount.current
       const next = change(snapshotRef.current)
@@ -360,28 +368,32 @@ export const useOnboardingState = (
       unsavedChoices.current = withChangedChoices(unsavedChoices.current, snapshotRef.current.answers, next.answers, snapshotRef.current.completed)
       snapshotRef.current = next
       unsavedChanges.current = [...unsavedChanges.current, unsaved]
+      if (needsHealthConsent) heldHealthAnswer.current = unsaved
+      const heldInNext = heldHealthAnswer.current
       setSnapshot(next)
       const isDone = () => {
         unsavedChanges.current = unsavedChanges.current.filter((other) => other !== unsaved)
       }
       // Setup finished since this change was made: the save must not undo that.
       const keepDone = (snapshot: OnboardingSnapshot) => (snapshotRef.current.completed ? { ...snapshot, completed: true } : snapshot)
-      const saveUnlessErased = async (store: OnboardingStore) => {
+      const saveUnlessErased = async (store: OnboardingStore, toSave: OnboardingSnapshot, held: SnapshotChange | null, from: EraseGuard) => {
         try {
-          const toSave = dropCount.current === dropCountBefore ? next : snapshotRef.current
-          await saveWithChoices(store, keepDone(toSave), { ...savedFrom, ...options })
+          await saveWithChoices(store, keepDone(toSave), held, { ...from, ...options })
         } catch (error) {
           if (!isHealthErasedError(error)) throw error
           const stored = await readAfterErase(store)
-          if (!guard) await saveWithChoices(store, change(stored), { unlessHealthErasedSince: eraseCountRef.current, ...(needsHealthConsent ? { needsHealthConsent } : {}) })
+          if (!guard) await saveWithChoices(store, change(stored), needsHealthConsent ? unsaved : null, { unlessHealthErasedSince: eraseCountRef.current })
         }
       }
       return enqueueStrict(async (store) => {
         try {
-          await saveUnlessErased(store)
+          const isCurrent = dropCount.current === dropCountBefore
+          await saveUnlessErased(store, isCurrent ? next : snapshotRef.current, isCurrent ? heldInNext : heldHealthAnswer.current, savedFrom)
         } catch (error) {
           if (!isHealthConsentOffError(error)) throw error
-          await dropHealthAnswers(store)
+          const stored = await dropHealthAnswers(store)
+          // Refused only for another change's health answer: this one is saved without it.
+          if (!needsHealthConsent) await saveUnlessErased(store, change(stored), null, guard ?? { unlessHealthErasedSince: eraseCountRef.current })
         } finally {
           isDone()
         }
@@ -490,7 +502,8 @@ export const useOnboardingState = (
 
   // Onboarding counts as done only once the profile and the finished state are both stored. From then on the synced
   // profile row is what the screens show (RF-89): it may have kept the account's values for what was left unanswered.
-  // After a refused save it finishes once more with the answers read after the erase (RF-160); refused again, it rejects.
+  // After a refused save it finishes once more with the answers read after the erase (RF-160), or without the health
+  // answers that may no longer be saved (RF-248); refused again, it rejects.
   const complete = useCallback(async () => {
     const finish = async (store: OnboardingStore) => {
       const guard = { unlessHealthErasedSince: eraseCountRef.current }
@@ -503,7 +516,7 @@ export const useOnboardingState = (
         answers: withSetupChoices(withSyncedProfile(current.answers, synced, true), withGivenChoices(choices, waiting), true),
         completed: true,
       })
-      await saveWithChoices(store, asFinished(snapshotRef.current), guard)
+      await saveWithChoices(store, asFinished(snapshotRef.current), heldHealthAnswer.current, guard)
       snapshotRef.current = asFinished(snapshotRef.current)
       setSnapshot(snapshotRef.current)
     }
@@ -511,13 +524,14 @@ export const useOnboardingState = (
       try {
         await finish(store)
       } catch (error) {
-        if (!isHealthErasedError(error)) throw error
-        await readAfterErase(store)
+        if (isHealthConsentOffError(error)) await dropHealthAnswers(store)
+        else if (isHealthErasedError(error)) await readAfterErase(store)
+        else throw error
         await finish(store)
       }
     })
     setCompletedAt((current) => current ?? services.now().toISOString())
-  }, [enqueueStrict, readAfterErase, saveWithChoices, services])
+  }, [dropHealthAnswers, enqueueStrict, readAfterErase, saveWithChoices, services])
 
   // A health-data grant or withdrawal outside onboarding (Me, Snap or say, the consent screens, another phone): read
   // the decision from the consents table again, so Home, the check-in and meal logs follow it at once (bug A4). A pull
@@ -533,6 +547,7 @@ export const useOnboardingState = (
     eraseCountRef.current = healthEraseCount
     showAgreement({ healthConsent: consent, pauseReason: reason, consentMarket: market, needsAppUpdate: needsUpdate })
     setAnswersHealthEraseCount(healthEraseCount)
+    heldHealthAnswer.current = null
     const current = snapshotRef.current
     if (JSON.stringify(stored) === JSON.stringify(current.answers)) return
     snapshotRef.current = { ...current, answers: stored }
