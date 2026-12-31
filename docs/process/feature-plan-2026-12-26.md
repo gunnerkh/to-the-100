@@ -137,6 +137,22 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 - **Shared files:** `apps/mobile/src/scoreSnapshots.ts`, `apps/mobile/src/hooks/useCheckIn.ts`, `packages/platform-storage/src/scoreSnapshotRepository.ts` and scoring spec section 8. Whoever needs to change one of these tells the other side first.
 - **We tell that session when 2i is merged.** Its RF-223 test deletes the only weight, and 2i changes where a weight can come from.
 
+**2d and 2b, the split (Hirao, 31 December; decision 101).** Each row is one pull request.
+
+| Part | Contains | Who | Needs |
+|---|---|---|---|
+| A | Our own calendar for any date | Hirao builds, Sulaman and Halimat review | Nothing |
+| B | Leave blood sugar out: switch, link, line in the list. No new score version, no database change | Sulaman | A |
+| C1 | Blood pressure: server part | Gunduz | Nothing |
+| C2 | Blood pressure: readers in both health adapters, asks for no permission | Gunduz | Nothing |
+| C3 | Score rule: a reading without an answer is skipped | Gunduz | #606 |
+| D1 | Blood pressure: phone storage, sync, export, deletion | Gunduz | #606, C1 live, C2, C3, free phone database slot |
+| D2 | Blood pressure: the imported reading in the list and its page | Sulaman | A, B, D1 |
+| E | Switch on: permission, policy lines, release check | Sulaman, Dr. Fatima | The physician's and counsel's signatures |
+
+- **Off for everyone until E:** the app doesn't ask the phone for blood pressure, so no reading can come in. B stays in team builds until the physician has signed it.
+- **D1 must also test** (after #606): an unanswered reading that arrives, is replaced or is deleted marks no past day; one answered on another phone counts from the day of the answer.
+
 **2b, the storage rule (RF-39, HC4), accepted by Dr. Fatima on 27 December.** Blood pressure numbers from the health app stay on the phone that read them. The account gets only the time, the person's answer about the doctor's target, and the source; the server refuses the numbers. The full rule is in [architecture 5.3.7](../architecture/architecture.md), her conditions in [the rulings, sections 6 and 8](../compliance/rulings-2026-12-27.md).
 - **Trade-off:** another phone, or a new one, can show an older reading without its numbers. If the first phone is lost, they are gone.
 - A reading without an answer doesn't count. The latest answered one decides until it is 12 months old.
