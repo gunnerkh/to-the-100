@@ -235,19 +235,20 @@ const queued = async (table: string) => (await db.getAll('SELECT record_id FROM 
 const erased = async (sync: AppSync) => expect((await sync.deleteHealthData()).server).toBe('erased')
 const mealLog = { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 0, source: 'photo' as const }
 
+// A pass sends `food_days` before `checkins`, whatever was changed first (RF-264).
 describe('an erase at every point of a pass (RF-131)', () => {
   it('while an upload is on its way back: the next batch, still in memory, is not sent', async () => {
     const server = createServer()
     const sync = await open(server.rpc)
     await sync.checkIns.saveAnswers(day, { mood: 2 }, at())
     await sync.foodDays.addLog(day, mealLog, at())
-    const { reached, release } = server.hold('sync_push:checkins')
+    const { reached, release } = server.hold('sync_push:food_days')
     const pass = sync.syncNow()
     await reached
     await erased(sync)
     release()
     expect(await pass).toMatchObject({ status: 'complete' })
-    expect(server.calls).not.toContain('sync_push:food_days')
+    expect(server.calls).not.toContain('sync_push:checkins')
     expect([server.rows('checkins'), server.rows('food_days')]).toEqual([[], []])
     expect(await liveDays()).toEqual([])
     expect(await sync.outbox.size()).toBe(0)
@@ -258,13 +259,13 @@ describe('an erase at every point of a pass (RF-131)', () => {
     const sync = await open(server.rpc)
     await sync.checkIns.saveAnswers(day, { mood: 2 }, at())
     await sync.foodDays.addLog(day, mealLog, at())
-    const { reached, release } = server.hold('sync_push:food_days on the way there')
+    const { reached, release } = server.hold('sync_push:checkins on the way there')
     const pass = sync.syncNow()
     await reached
     await erased(sync)
     release()
     expect(await pass).toMatchObject({ status: 'complete' })
-    expect(server.rows('food_days')).toEqual([])
+    expect(server.rows('checkins')).toEqual([])
     expect(await liveDays()).toEqual([])
   })
 
@@ -522,14 +523,14 @@ describe('a "no" to health data while a pass runs (RF-131)', () => {
     const { server, consent, sync } = await openAsking()
     await sync.checkIns.saveAnswers(day, { mood: 2 }, at())
     await sync.foodDays.addLog(day, mealLog, at())
-    const { reached, release } = server.hold('sync_push:checkins')
+    const { reached, release } = server.hold('sync_push:food_days')
     const pass = sync.syncNow()
     await reached
     consent.isGiven = false
     release()
-    expect(await pass).toMatchObject({ ...stopped, phase: 'push', table: 'food_days' })
-    expect(server.calls.at(-1)).toBe('sync_push:checkins')
-    expect(await queued('food_days')).toBe(1)
+    expect(await pass).toMatchObject({ ...stopped, phase: 'push', table: 'checkins' })
+    expect(server.calls.at(-1)).toBe('sync_push:food_days')
+    expect(await queued('checkins')).toBe(1)
   })
 
   it('a failed upload is not tried again', async () => {
@@ -678,7 +679,7 @@ describe('the guard costs the person nothing (RF-131, Malik)', () => {
     await sync.foodDays.addLog(day, mealLog, at())
     // More rounds than a refusal by the server may have before an entry is parked.
     for (let round = 0; round < 6; round += 1) {
-      server.failNext('sync_push:checkins', async () => {
+      server.failNext('sync_push:food_days', async () => {
         consent.isGiven = false
       })
       expect(await sync.syncNow()).toMatchObject({ status: 'failed', error: { kind: 'consentRequired' } })

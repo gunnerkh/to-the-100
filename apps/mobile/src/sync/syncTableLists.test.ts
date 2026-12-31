@@ -79,6 +79,15 @@ describe('sync table lists (RF-20)', () => {
     expect(Object.keys(serverOnlyTables)).not.toContain('score_snapshots')
   })
 
+  // The first is refused or stopped: the second must not come down without it (RF-157, RF-245, RF-264).
+  it.each([
+    ['score_snapshots', 'health_daily'],
+    ['food_days', 'checkins'],
+    ['health_number_settings', 'health_numbers'],
+  ] as const)('pulls %s before %s', (first, second) => {
+    expect(appPullTables.indexOf(first)).toBeLessThan(appPullTables.indexOf(second))
+  })
+
   it('health numbers sync, are pulled, are erased and are not counted as local only', () => {
     for (const table of ['health_numbers', 'health_number_settings'] as const) {
       expect(syncTables).toContain(table)

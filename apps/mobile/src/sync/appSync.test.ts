@@ -671,7 +671,7 @@ describe('createAppSync', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'food_days', 'checkins', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days', 'score_snapshots', 'health_daily', 'setup_answers', 'review_days'])
+    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'food_days', 'checkins', 'health_number_settings', 'health_numbers', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days', 'score_snapshots', 'health_daily', 'setup_answers', 'review_days'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -800,6 +800,24 @@ describe('createAppSync', () => {
     expect(await later.hasFinishedFirstPull()).toBe(true)
     // The held-back pass asked for settleHeld (RF-113 13): stop both, so no timer outlives the test.
     ;[sync, later].forEach((each) => each.scheduler.stop())
+  })
+
+  it('RF-264: a table the server doesn’t know: the other answers still go up, but the first download is not finished', async () => {
+    const server = fakeRpc()
+    const olderServer: RpcCaller = (fn, args) =>
+      args.p_table === 'review_days' ? Promise.resolve({ data: null, error: { code: '22023', message: 'not synced' }, status: 400 }) : server.rpc(fn, args)
+    const sync = await open({ backend: { auth: fakeAuth('user-1'), rpc: olderServer } })
+    await sync.reviewDays.change({ fromDay: day, day: 'mon' }, { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
+    const waiting = await sync.outbox.peek(10)
+    await saveMood(sync, 3)
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'failed', phase: 'push', table: 'review_days' })
+    expect(server.pushes.map(({ p_table }) => p_table)).toEqual(['checkins'])
+    expect(server.pullCursors.map(({ table }) => table)).toEqual(appPullTables.filter((table) => table !== 'review_days'))
+    // Untouched: not counted, not parked.
+    expect(await sync.outbox.peek(10)).toEqual(waiting)
+    expect(await sync.hasFinishedFirstPull()).toBe(false)
+    sync.stop()
   })
 
   it('RF-113 13: a first pull that held rows back asks for one more pass after the settle window; a later held pass does not', async () => {
