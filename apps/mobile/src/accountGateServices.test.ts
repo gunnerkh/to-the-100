@@ -49,6 +49,8 @@ const mockTouch = (what: string, key: string) => {
 const mockBuild = { hasBackend: true }
 const mockDatabaseOpen = { fails: false }
 const mockPhone = { isOnline: true }
+type MockNetworkListener = (state: { isConnected: boolean; isInternetReachable: boolean }) => void
+const mockNetworkListeners = new Set<MockNetworkListener>()
 let mockSqlHold: MockHold | null = null
 // The step of a wipe that fails, once (RF-139). Every step a wipe runs is noted in `mockSteps`.
 let mockFailingStep: string | null = null
@@ -107,6 +109,7 @@ jest.mock('expo-crypto', () => {
   const crypto = jest.requireActual('node:crypto')
   return {
     CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+    digest: async (_algorithm: string, data: Uint8Array) => new Uint8Array(crypto.createHash('sha256').update(data).digest()).buffer,
     randomUUID: () => crypto.randomUUID(),
     getRandomBytes: (count: number) => new Uint8Array(crypto.randomBytes(count)),
     getRandomBytesAsync: async (count: number) => new Uint8Array(crypto.randomBytes(count)),
@@ -114,6 +117,10 @@ jest.mock('expo-crypto', () => {
 })
 
 jest.mock('expo-network', () => ({
+  addNetworkStateListener: (listener: MockNetworkListener) => {
+    mockNetworkListeners.add(listener)
+    return { remove: () => mockNetworkListeners.delete(listener) }
+  },
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
   getNetworkStateAsync: async () => ({ isConnected: mockPhone.isOnline, isInternetReachable: mockPhone.isOnline }),
 }))
@@ -453,6 +460,7 @@ beforeEach(() => {
   mockBuild.hasBackend = true
   mockDatabaseOpen.fails = false
   mockPhone.isOnline = true
+  mockNetworkListeners.clear()
   mockAccountDeletionScreen = null
   mockSignOutScreen = null
   nextUser = 'user-b'
@@ -2738,5 +2746,287 @@ describe('Try again after a wipe that failed', () => {
     }
     await sync.wipe('deleteAccount')
     expect(mockSqlFiles.size).toBe(0)
+  })
+})
+
+// MOB-008: sync is stopped only after the server has answered "Delete my account". With the real SyncProvider, so the app
+// leaving the screen and the connection coming back start sync the way they do on a phone.
+describe('sync starts while "Delete my account" waits for the server', () => {
+  type Answer = 'deleted' | 'failed' | 'unknown'
+  const serverAnswers: Record<Answer, () => Response> = {
+    deleted: () => answer({ status: 'deleted', pending: [] }),
+    failed: () => answer({ status: 'unavailable' }, 503),
+    unknown: () => {
+      throw new TypeError('Network request failed')
+    },
+  }
+  const waitingChanges = () => everyRow('SELECT table_name FROM sync_outbox').flat()
+  const pushed = () => dataCalls().filter(({ path, body }) => path.endsWith('/sync_push') && body.includes('"checkins"'))
+  const pass = async (milliseconds: number) => {
+    for (let gone = 0; gone < milliseconds; gone += 1_000) {
+      jest.advanceTimersByTime(1_000)
+      await settle(20)
+    }
+  }
+
+  let sync: Sync.AppSync
+  let changeAppState: (state: string) => void = () => undefined
+  let closeApp: () => Promise<void> = async () => undefined
+  afterEach(() => closeApp())
+
+  // What the root layout does with sync, also when the app starts again after a wipe.
+  const showApp = async () => {
+    const React = jest.requireActual('react')
+    const { render } = jest.requireActual('@testing-library/react-native')
+    const { AppState } = jest.requireActual<typeof ReactNative>('react-native')
+    const { SyncProvider } = jest.requireActual('./components/SyncProvider')
+    const listeners = new Set<(state: string) => void>()
+    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation(((_type: string, listener: (state: string) => void) => {
+      listeners.add(listener)
+      return { remove: () => listeners.delete(listener) }
+    }) as never)
+    const { appLifecycle, openAppSync } = app.services
+    sync = await openAppSync()
+    const view = await render(React.createElement(SyncProvider, { openSync: openAppSync, ...appLifecycle }, null))
+    changeAppState = (state) => listeners.forEach((listener) => listener(state))
+    closeApp = async () => {
+      closeApp = async () => undefined
+      await view.unmount()
+      // Or it goes on after the test, and jest never ends.
+      sync.stop()
+      spy.mockRestore()
+    }
+    await settle(200)
+  }
+
+  const setConnection = (isOnline: boolean) => {
+    isOffline = !isOnline
+    mockPhone.isOnline = isOnline
+    mockNetworkListeners.forEach((listener) => listener({ isConnected: isOnline, isInternetReachable: isOnline }))
+  }
+
+  // Long enough for the sync after the save to give up, so only the return starts the next one.
+  const loseAndRegainConnection = async () => {
+    setConnection(false)
+    await pass(2_000)
+    const isOver = track(sync.scheduler.settled())
+    for (let second = 0; second < 30 && !isOver(); second += 1) await pass(1_000)
+    expect(isOver()).toBe(true)
+    setConnection(true)
+  }
+
+  const moments: [string, () => Promise<void>][] = [
+    ['the app goes to the background', async () => changeAppState('background')],
+    [
+      'the connection is lost and returns',
+      async () => {
+        await loseAndRegainConnection()
+        // The wait after a return.
+        await pass(2_000)
+      },
+    ],
+    [
+      'the connection is lost and returns, and the app goes to the background',
+      async () => {
+        await loseAndRegainConnection()
+        changeAppState('background')
+      },
+    ],
+  ]
+
+  // The owner's phone with one change that waits, and a confirmed deletion the server has not answered yet.
+  const deleteWithChangeWaiting = async () => {
+    await openAsOwner()
+    await showApp()
+    await sync.scheduler.settled()
+    const { held, release } = hold(() => true)
+    let give: Answer = 'deleted'
+    serveWith(async (input, init) => {
+      if (String(input).endsWith('/register_account_deletion')) return answer(true)
+      if (!String(input).endsWith('/delete-account')) {
+        const response = await network(input, init)
+        // The connection went while the answer was on its way.
+        if (isOffline) throw new TypeError('Network request failed')
+        return response
+      }
+      await mockWaitFor(held, '')
+      return serverAnswers[give]()
+    })
+    const { createDeleteAccountFlow } = jest.requireActual<typeof DeleteAccountFlow>('./deleteAccountFlow')
+    const { createAppDeleteAccountOnServer, createAppWipePhone } = jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices')
+    const { openAppSync } = app.services
+    const phases: string[] = []
+    const flow = createDeleteAccountFlow(
+      { deleteAccountOnServer: createAppDeleteAccountOnServer(openAppSync), wipePhone: createAppWipePhone(openAppSync) },
+      ({ kind }) => phases.push(kind),
+    )
+    await (await app.services.openAppCheckInStore()).saveAnswers(dayKey, { mood: 3 })
+    const work = flow.confirm()
+    await settleUntil(() => held.wasReached)
+    requests.length = 0
+    expect(waitingChanges()).toEqual(['checkins'])
+    return {
+      phase: () => phases.at(-1),
+      work,
+      answerWith: async (given: Answer) => {
+        give = given
+        release()
+        await settle()
+      },
+    }
+  }
+
+  // Holds the sync pass at one of its requests.
+  const holdPass = (matches: (request: string) => boolean) => {
+    const { held, release } = hold(matches)
+    networkHold = held
+    return { reached: () => settleUntil(() => held.wasReached), release }
+  }
+
+  const expectNothingLeft = async () => {
+    expect(mockSqlFiles.size).toBe(0)
+    expect(mockSecureItems.has('tothe100.database-key.v1')).toBe(false)
+    expect(mockSecureItems.has('tothe100.auth.count')).toBe(false)
+    expect(mockSecureItems.has('tothe100.wipe-pending.v1')).toBe(false)
+  }
+
+  // The app after the wipe: first on "Your account is deleted", then started again.
+  const expectNothingComesBack = async () => {
+    requests.length = 0
+    await expectNothingLeft()
+    for (const [, happen] of moments) {
+      changeAppState('active')
+      await happen()
+    }
+    await pass(60_000)
+    await expectNothingLeft()
+    await closeApp()
+    await app.services.restartAfterWipe()
+    app.services.resetAppServices()
+    await showApp()
+    for (const [, happen] of moments) {
+      changeAppState('active')
+      await happen()
+    }
+    await pass(60_000)
+    expect(dataCalls()).toEqual([])
+    expect(savedMoods()).toEqual([])
+    expect(owner()).toEqual([])
+    expect(everyRow('SELECT * FROM consents')).toEqual([])
+    expect(await app.services.isSignedIn()).toBe(false)
+  }
+
+  it.each(moments)('%s, and its sync is over when the server says yes: nothing more is sent, and nothing comes back', async (_name, happen) => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    await happen()
+    await settle(200)
+    // The change went out while the account was still there.
+    expect(pushed().length).toBeGreaterThan(0)
+    expect(waitingChanges()).toEqual([])
+    requests.length = 0
+    await answerWith('deleted')
+    await work
+    expect(phase()).toBe('done')
+    expect(dataCalls()).toEqual([])
+    await expectNothingComesBack()
+  })
+
+  it.each(moments)('%s, and its sync still runs when the server says yes: it writes nothing back', async (_name, happen) => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    pulledCheckIns = [{ id: '00000000-0000-4000-8000-00000000000a', day: '2026-12-21', mood: 5, updated_at: '2026-12-21T10:00:00.000000+00:00', deleted: false, device_id: 'phone-2' }]
+    const held = holdPass((request) => request.includes('/sync_pull') && request.includes('"checkins"'))
+    await happen()
+    await held.reached()
+    await answerWith('deleted')
+    // The wipe waits for the pass, so nothing can be written after it.
+    expect(phase()).toBe('working')
+    expect(mockSteps).not.toContain('delete the file')
+    held.release()
+    await work
+    expect(phase()).toBe('done')
+    await expectNothingComesBack()
+  })
+
+  // A real fault, older than MOB-008: "stop" starts no new pass, but the one that runs goes on, so it still sends the changes
+  // it had not reached. `failing`: this turns red when that is fixed; then take `.failing` away.
+  const startsOfASync: typeof moments = [...moments, ['a save is 2 seconds old', async () => pass(2_000)]]
+  it.failing.each(startsOfASync)('%s, and its sync still runs when the server says yes: it sends nothing after it', async (_name, happen) => {
+    const { work, answerWith } = await deleteWithChangeWaiting()
+    await app.storage
+      .createPeriodicAnswersRepository(await app.services.openAppDatabase(), { onRecordChanged: sync.onRecordChanged })
+      .saveAnswer({ answerType: 'purpose', answeredOn: dayKey, value: 4, itemAnswers: [4, 4] }, { updatedAt: '2026-12-22T09:00:00.000Z', newId: () => '00000000-0000-4000-8000-00000000000b' })
+    const held = holdPass((request) => request.includes('/sync_push') && request.includes('"checkins"'))
+    await happen()
+    await held.reached()
+    await answerWith('deleted')
+    requests.length = 0
+    held.release()
+    await work
+    expect(dataCalls().map(({ path, body }) => [path, (JSON.parse(body) as { p_table?: string }).p_table])).toEqual([])
+  })
+
+  it('the connection returned a moment ago when the server says yes: the sync that waits never starts', async () => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    await loseAndRegainConnection()
+    expect(waitingChanges()).toEqual(['checkins'])
+    requests.length = 0
+    await answerWith('deleted')
+    await work
+    expect(phase()).toBe('done')
+    await pass(5_000)
+    expect(dataCalls()).toEqual([])
+    await expectNothingComesBack()
+  })
+
+  it('a sync that outlasts the wipe’s limit writes nothing into the new, empty app', async () => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    pulledCheckIns = [{ id: '00000000-0000-4000-8000-00000000000a', day: '2026-12-21', mood: 5, updated_at: '2026-12-21T10:00:00.000000+00:00', deleted: false, device_id: 'phone-2' }]
+    const held = holdPass((request) => request.includes('/sync_pull') && request.includes('"checkins"'))
+    // The last pass of a sign-out that was cancelled: not one of the scheduler's.
+    const late = sync.syncNow()
+    const isLateOver = track(late)
+    await held.reached()
+    await answerWith('deleted')
+    await pass(16_000)
+    await work
+    expect(phase()).toBe('done')
+    expect(isLateOver()).toBe(false)
+    await closeApp()
+    await app.services.restartAfterWipe()
+    app.services.resetAppServices()
+    await showApp()
+    requests.length = 0
+    held.release()
+    await pass(60_000)
+    expect(isLateOver()).toBe(true)
+    expect(dataCalls()).toEqual([])
+    expect(savedMoods()).toEqual([])
+    expect(owner()).toEqual([])
+  })
+
+  const failures = moments.flatMap(([name, happen]) => [[name, 'failed', happen], [name, 'unknown', happen]] as const)
+  it.each(failures)('%s, and the deletion ends as "%s": the change still waits, and syncs', async (_name, ending, happen) => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    const held = holdPass((request) => request.includes('/sync_push'))
+    await happen()
+    await held.reached()
+    await answerWith(ending)
+    await work
+    expect(phase()).toBe(ending)
+    // Its sync gets no answer either.
+    isOffline = true
+    held.release()
+    await settle()
+    expect(savedMoods()).toEqual([3])
+    expect(waitingChanges()).toEqual(['checkins'])
+    expect(mockSteps).not.toContain('delete the file')
+
+    isOffline = false
+    requests.length = 0
+    changeAppState('active')
+    await pass(5_000)
+    expect(pushed().map(({ token }) => token)).toEqual(['token-user-a'])
+    expect(waitingChanges()).toEqual([])
+    expect(savedMoods()).toEqual([3])
   })
 })
