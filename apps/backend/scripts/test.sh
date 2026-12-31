@@ -111,6 +111,7 @@ bash scripts/test-reading-day-rollback.sh "$db_container"
 bash scripts/test-alcohol-rollback.sh "$db_container"
 bash scripts/test-health-readings-rollback.sh "$db_container"
 bash scripts/test-several-phones-rollback.sh "$db_container"
+bash scripts/test-cursor-rollback.sh "$db_container"
 check_empty_sql="
 do \$\$
 declare leftovers text;
