@@ -34,7 +34,7 @@ Run them from the repo root, unless a folder is named. "Tried" means: ran withou
 | `pnpm --filter @tothe100/mobile release:check` | The checks a store build must pass | Yes |
 | `pnpm todo-owners:check`, `pnpm same-basename:check` | Small checks of the code; `test` and `typecheck` run them too | Yes |
 | `bash apps/backend/scripts/check-naming.sh` | Names and order of the migrations, and a rollback for each | Yes |
-| `pnpm lint`, `pnpm typecheck`, `pnpm test` | Everything. Database tests are skipped, with a message, when Docker is off | Not in full, only per package |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | Everything except the app's integration tests, which are always skipped here and have their own commands (`test:sync-integration` and the others below). Database tests are skipped too, with a message, when Docker is off | Not in full, only per package |
 | `pnpm install` | Installs the packages | No: downloads |
 | `pnpm ios`, `pnpm android`, `pnpm start` in `apps/mobile` | Builds and opens the app; `start` only serves the code to a build you already have | No |
 | `pnpm --filter @tothe100/backend test:functions` | Edge function tests | No: may download |
@@ -83,7 +83,7 @@ The change that added `setup_answers` and `review_days` is a good example: #574 
 1. A migration in `migrations/`, and its rollback in `rollbacks/`:
    - the table, with `id`, `user_id`, `updated_at`, `deleted` and `device_id`;
    - `select private.secure_user_table('<table>')`. It sets the access rules, and puts the table in the export and in account deletion;
-   - the triggers `tombstone_wins` and `tombstone_clear`, and, if only one live row may exist per day, week, question or person, a unique index on that with `where not deleted`. Without that condition a deleted row blocks the new one;
+   - the triggers `tombstone_wins` and `tombstone_clear`, and, if a person may have only one live row per day, week or question, a unique index on `user_id` plus that key, with `where not deleted`. For one row per person it is on `user_id` alone. Without the condition a deleted row blocks the new one;
    - nothing for the health agreement: every new table syncs only when the person has given it. An exception needs a review;
    - for health data: `erase_with_health = true` in `private.user_data_tables`;
    - new versions of `sync_table_mode`, `sync_natural_key` and `private.tombstone_content_columns`, copied from the newest migration that has each one.
@@ -104,7 +104,7 @@ The change that added `setup_answers` and `review_days` is a good example: #574 
 
 8. The table in `sync/syncAdapters.ts`, and in `appPullTables` in `sync/appSync.ts`.
 9. A row for it in `exportData.integration.test.ts`.
-10. `sync/syncTableLists.test.ts` compares the lists of steps 3, 6 and 8. It fails while one is missing. If the phone has no copy of the table yet, name it there with the reason.
+10. Two tests fail while a list is incomplete: `sync/syncTableLists.test.ts` compares `syncTables`, `localTableClasses` and `appPullTables`, and `serverRestore.test.ts` in `packages/platform-storage` checks `editTables`. No test notices a table that is missing in `tombstoneContent`, so check that one yourself. If the phone has no copy of the table yet, name it in `syncTableLists.test.ts` with the reason.
 
 **Documents**
 
