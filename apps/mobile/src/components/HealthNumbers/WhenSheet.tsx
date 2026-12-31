@@ -99,7 +99,7 @@ export const WhenSheet = ({ visible, today, day, savedDay, language, region, onC
                 {
                   value: 'otherDay',
                   label: t('healthNumbers.when.otherDay'),
-                  detail: day !== null && selected === 'otherDay' ? mediumDate(day, language, localeFor(language, region)) : undefined,
+                  detail: day !== null && selected === 'otherDay' ? mediumDate(day, localeFor(language, region)) : undefined,
                   testID: 'healthNumbers.when.option.otherDay',
                 },
               ]}

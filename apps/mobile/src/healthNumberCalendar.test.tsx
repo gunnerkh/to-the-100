@@ -230,12 +230,15 @@ describe('room (21c)', () => {
     expect((360 - 2 * sides.paddingHorizontal) / 7).toBeGreaterThanOrEqual(48)
     expect([sheet.borderWidth, sheet.borderLeftWidth]).toEqual([undefined, undefined])
     expect(StyleSheet.flatten(screen.getByTestId(at('day14')).props.style).height).toBe(48)
+    expect(StyleSheet.flatten(screen.getByTestId(at('weeks')).props.style).minHeight).toBe(6 * 48)
   })
 
   it('at 200% the days stop at 150% and the weekdays at 120%; the chosen day in words grows on', async () => {
     mockFontScale = 2
     await openCalendar()
     expect(StyleSheet.flatten(screen.getByTestId(at('day14')).props.style).height).toBe(56)
+    // Six weeks here too, or the arrows move between two months.
+    expect(StyleSheet.flatten(screen.getByTestId(at('weeks')).props.style).minHeight).toBe(6 * 56)
     expect(within(screen.getByTestId(at('day14'))).getByText('14').props.maxFontSizeMultiplier).toBe(1.5)
     expect(within(screen.getByTestId(at('weekdays'), { includeHiddenElements: true })).getAllByText(/.+/, { includeHiddenElements: true })[0]?.props.maxFontSizeMultiplier).toBe(1.2)
     expect(chosen().props.maxFontSizeMultiplier).toBe(2)

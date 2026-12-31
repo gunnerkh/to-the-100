@@ -28,7 +28,7 @@ export const PastReadingRow = ({ reading, onPress, testID, ref }: PastReadingRow
   const { measuredOn, inTargetRange, source } = reading
   const { type, shown, spoken } = useReadingText()(reading)
   const details = [
-    mediumDate(measuredOn, language, localeFor(language, services.region)),
+    mediumDate(measuredOn, localeFor(language, services.region)),
     t('pillar.healthNumbers.targetLine', { answer: t(answerKeys[inTargetRange]) }),
     ...(source === 'lab_photo' ? [t('healthNumbers.list.fromLab')] : []),
   ]

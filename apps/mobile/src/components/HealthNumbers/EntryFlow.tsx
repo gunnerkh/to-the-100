@@ -194,7 +194,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const dayText = (day: string) => {
     if (day === today) return t('common.today')
     if (day === yesterday) return t('common.yesterday')
-    return mediumDate(day, language, localeFor(language, onboardingServices.region))
+    return mediumDate(day, localeFor(language, onboardingServices.region))
   }
   const whenText = t('healthNumbers.when.value', { when: form.measuredOn ? dayText(form.measuredOn) : '' })
   // 4.3: the pad opens on the first visit to step 1. A saved reading has no empty box, and after Back neither has a new one.

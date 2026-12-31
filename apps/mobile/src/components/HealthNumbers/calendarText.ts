@@ -1,6 +1,6 @@
 import { dateOf } from '../../checkInAnswers'
 import { weekdayName } from '../../clockTimes'
-import { localeFor, safeLocale } from '../../locale'
+import { dateFormat, localeFor } from '../../locale'
 
 export type CalendarText = {
   // "Sunday 14 September 2025".
@@ -24,9 +24,9 @@ const withCapital = (text: string, language: string): string => {
 
 /** The calendar's dates, in the app language and the phone's region. Keep it between renders: a month needs 31 of them. */
 export const createCalendarText = (language: string, region: string | null): CalendarText => {
-  const locale = safeLocale(localeFor(language, region), language)
+  const locale = localeFor(language, region)
   const formatOf = (options: Intl.DateTimeFormatOptions) => {
-    const format = new Intl.DateTimeFormat(locale, options)
+    const format = dateFormat(locale, options)
     return (day: string) => format.format(dateOf(day))
   }
   const daySpoken = formatOf({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })

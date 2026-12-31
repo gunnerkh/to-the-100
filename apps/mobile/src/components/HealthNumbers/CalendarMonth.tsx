@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react'
+import { memo, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { addMonths, calendarWeeks, daysInWeek, isMonthIn, type MonthRange } from '../../calendar'
@@ -27,6 +27,34 @@ export type CalendarMonthProps = {
   onDone: () => void
   monthRef: Ref<ViewInstance>
 }
+
+type DayButtonProps = {
+  day: string
+  isChosen: boolean
+  isLarge: boolean
+  text: CalendarText
+  themeColors: ReturnType<typeof useThemeColors>
+  onChoose: (day: string) => void
+}
+
+// Memo: a tap on a day draws two days again, not the whole month.
+const DayButton = memo(({ day, isChosen, isLarge, text, themeColors, onChoose }: DayButtonProps) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={text.daySpoken(day)}
+    accessibilityState={{ selected: isChosen }}
+    onPress={() => onChoose(day)}
+    testID={`healthNumbers.when.calendar.day${Number(day.slice(8))}`}
+    style={({ pressed }) => [styles.day, isLarge && styles.dayLarge, { opacity: pressed ? 0.6 : 1 }]}
+  >
+    <View style={[styles.circle, isChosen && { backgroundColor: themeColors.accent }]}>
+      <Text maxFontSizeMultiplier={dayMaxFontScale} style={[styles.dayText, isChosen && styles.dayTextChosen, { color: isChosen ? themeColors.onAccent : themeColors.text }]}>
+        {Number(day.slice(8))}
+      </Text>
+    </View>
+  </Pressable>
+))
+DayButton.displayName = 'DayButton'
 
 /** One month of the calendar (design 4.6): arrows, month name, days and the chosen day in words. */
 export const CalendarMonth = ({ title, month, chosenDay, range, firstWeekday, text, isJustOpened, onBack, onChooseDay, onShowMonth, onOpenMonths, onDone, monthRef }: CalendarMonthProps) => {
@@ -69,26 +97,6 @@ export const CalendarMonth = ({ title, month, chosenDay, range, firstWeekday, te
     </Pressable>
   )
 
-  const dayButton = (day: string) => {
-    const isChosen = day === chosenDay
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={text.daySpoken(day)}
-        accessibilityState={{ selected: isChosen }}
-        onPress={() => onChooseDay(day)}
-        testID={`healthNumbers.when.calendar.day${Number(day.slice(8))}`}
-        style={({ pressed }) => [styles.day, isLarge && styles.dayLarge, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        <View style={[styles.circle, isChosen && { backgroundColor: themeColors.accent }]}>
-          <Text maxFontSizeMultiplier={dayMaxFontScale} style={[styles.dayText, isChosen && styles.dayTextChosen, { color: isChosen ? themeColors.onAccent : themeColors.text }]}>
-            {Number(day.slice(8))}
-          </Text>
-        </View>
-      </Pressable>
-    )
-  }
-
   return (
     <WhenScroll ref={scrollRef} onBack={onBack} onLayout={onWindowLayout}>
       <View style={styles.title}>{title}</View>
@@ -106,12 +114,12 @@ export const CalendarMonth = ({ title, month, chosenDay, range, firstWeekday, te
           </Text>
         ))}
       </View>
-      <View style={isLarge ? null : styles.weeks} onLayout={onWeeksLayout} testID="healthNumbers.when.calendar.weeks">
-        {calendarWeeks(month, firstWeekday, range).map((days) => (
-          <View key={days.find((day) => day !== null)} style={styles.week} onLayout={days.includes(chosenDay) ? onWeekLayout : undefined}>
+      <View style={isLarge ? styles.weeksLarge : styles.weeks} onLayout={onWeeksLayout} testID="healthNumbers.when.calendar.weeks">
+        {calendarWeeks(month, firstWeekday, range).map((days, week) => (
+          <View key={week} style={styles.week} onLayout={days.includes(chosenDay) ? onWeekLayout : undefined}>
             {days.map((day, place) => (
               <View key={place} style={styles.place}>
-                {day === null ? null : dayButton(day)}
+                {day === null ? null : <DayButton day={day} isChosen={day === chosenDay} isLarge={isLarge} text={text} themeColors={themeColors} onChoose={onChooseDay} />}
               </View>
             ))}
           </View>
@@ -179,6 +187,9 @@ const styles = StyleSheet.create({
   // Always the room of six weeks: with less, the arrows moved and the next tap on one could land on a day.
   weeks: {
     minHeight: mostWeeks * minTapTarget,
+  },
+  weeksLarge: {
+    minHeight: mostWeeks * primaryButtonHeight,
   },
   place: {
     flex: 1,

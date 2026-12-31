@@ -23,7 +23,7 @@ export const YourDataSection = ({ list, today, language, locale }: YourDataSecti
       <DividedCard>
         {list.rows.map((row, index) => {
           const label = row.day === today ? t('pillar.detail.todaySoFar') : shortDate(row.day, language, locale)
-          const spokenDate = row.day === today ? t('pillar.detail.todaySoFar') : longDate(row.day, language, locale)
+          const spokenDate = row.day === today ? t('pillar.detail.todaySoFar') : longDate(row.day, locale)
           return (
             <View
               key={row.day}
