@@ -30,6 +30,7 @@ import { CheckInProvider, HomeScreen, OnboardingProvider, ProgressScreen, QuitPl
 import { openOnboardingRepository } from './healthConsent'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { createSwitchableAuth } from './healthEraseTakeOverTestHarness'
+import type { HealthNumberEntryDependencies } from './healthNumberServices'
 import { createHealthWeightService } from './healthWeight'
 import { useCheckIn, useOnboarding, useWeeklyReview } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyTobacco, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
@@ -40,7 +41,6 @@ import { createSavedReadingsStore } from './savedReadings'
 import { createScoreSnapshotStore, type ScoreSnapshotStoreDependencies } from './scoreSnapshots'
 import {
   createAppSync,
-  healthEraseSyncTables,
   onAnyTableChanged,
   profileSyncTables,
   quitPlanSyncTables,
@@ -88,13 +88,14 @@ const naturalKeys: Record<string, readonly string[]> = {
 // `private.tombstone_content_columns` of the tables these stories delete from.
 const tombstoneContent: Record<string, Record<string, unknown>> = {
   health_daily: { weight_kg: null, weight_deleted: null },
+  health_numbers: { number_type: null, value: null, value_secondary: null, unit: null, measured_on: null, in_target_range: null, source: null, saved_at: null, date_set_on: null },
   periodic_answers: { answer_type: null, answered_on: null, value: null, item_answers: null },
   score_snapshots: { score: null, measured_count: null, config_version: null, pillar_fractions: {} },
 }
 
 /**
  * The sync rules of the real server these stories need: `sync_push` (natural keys, a delete wins, the mark of a deleted
- * weight stays) and `sync_pull`. The settle window is left out: every pull sees every row.
+ * weight and of cleared sleep times stays) and `sync_pull`. The settle window is left out: every pull sees every row.
  */
 const createServer = () => {
   const tables = new Map<string, Map<string, { row: Row; position: number }>>()
@@ -112,6 +113,12 @@ const createServer = () => {
       // `keep_weight_deleted`
       const isMarked = row.weight_deleted === true || old?.weight_deleted === true
       row = isMarked ? { ...row, day: old?.weight_deleted ? old.day : row.day, weight_kg: null, weight_deleted: true, deleted: false } : { ...row, weight_deleted: null }
+    }
+    if (table === 'checkins') {
+      // `keep_saved_sleep_times`
+      const hadTimes = old !== undefined && ((old.sleep_end ?? null) !== null || old.sleep_cleared === true)
+      if (row.sleep_only_if_empty === true && hadTimes) row = { ...row, sleep_start: old.sleep_start, sleep_end: old.sleep_end }
+      row = { ...row, sleep_only_if_empty: null, sleep_cleared: hadTimes && (row.sleep_end ?? null) === null ? true : null }
     }
     if (row.deleted) row = { ...row, ...tombstoneContent[table] }
     position += 1
@@ -238,6 +245,10 @@ export type OpenApp = {
   /** Profile's Delete for a weight from the health app. */
   deleteFromHealthApp: (day: string) => Promise<boolean>
   setHeight: (heightCm: number | null) => Promise<void>
+  /** What `createHealthNumberEntryServices` needs, so a test saves, changes and deletes readings with the app's own functions. */
+  entry: HealthNumberEntryDependencies
+  /** Runs this and waits until the app is at rest. */
+  run: (work: () => Promise<unknown>) => Promise<void>
   /** One sync pass with everything the app does after it, and one more for what that wrote. */
   sync: () => Promise<void>
   isClosed: () => boolean
@@ -272,9 +283,11 @@ export const openApp = async (phone: Phone, { closeBefore = () => false, screens
   const eraseCount = () => readHealthEraseCount(db)
   const isSetupCopied = async () => (await createSyncStateRepository(db).get(setupAnswersCopiedKey)) !== null
   const weightChanges = createChangeSignal()
+  const readingChanges = createChangeSignal()
   const healthAdapter = healthAdapterOf(phone)
   const healthWeight = createHealthWeightService({
     adapter: healthAdapter,
+    gate: (inner) => inner,
     readFloor: sync.healthImportFloor,
     hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent(),
     readHealthEraseCount: eraseCount,
@@ -358,7 +371,13 @@ export const openApp = async (phone: Phone, { closeBefore = () => false, screens
                 openStore={async () =>
                   createSavedReadingsStore(
                     { readings: sync.healthNumbers, settings: sync.healthNumberSettings },
-                    { readHealthEraseCount: eraseCount, onExternalChange: onAnyTableChanged(sync, healthEraseSyncTables.filter((table) => table.startsWith('health_number'))) },
+                    {
+                      readHealthEraseCount: eraseCount,
+                      onExternalChange: (listener) => {
+                        const unsubscribes = [readingChanges.subscribe(listener), onAnyTableChanged(sync, ['health_numbers', 'health_number_settings'])(listener)]
+                        return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+                      },
+                    },
                   )
                 }
               >
@@ -428,6 +447,11 @@ export const openApp = async (phone: Phone, { closeBefore = () => false, screens
     },
     setHeight: async (heightCm) => {
       await act(async () => void (await latest.account!.editProfile({ heightCm })))
+      await settle()
+    },
+    entry: { readings: sync.healthNumbers, settings: sync.healthNumberSettings, now, newId, deviceId, onSaved: readingChanges.notify, openUrl: async () => undefined },
+    run: async (work) => {
+      await act(async () => void (await work()))
       await settle()
     },
     sync: async () => {
@@ -651,3 +675,37 @@ export const deleteWhileOtherPhoneRewrites = async (a: Phone, b: Phone, deleteOn
   await deleteOn(a)
   for (const phone of first === orders[0] ? [a, b] : [b, a]) await openAndSync(phone)
 }
+
+/** Two phones for stories of other areas: phone A is opened and synced on each of these days, after `onDay`; B on the last one. */
+export const seedDays = async (days: readonly string[], { hasPurpose = true, onDay = async () => undefined }: { hasPurpose?: boolean; onDay?: (day: string, app: OpenApp) => Promise<unknown> } = {}) => {
+  goTo(setupDay)
+  const { server, addPhone } = createAccount()
+  const a = await addPhone('phone A')
+  const b = await addPhone('phone B')
+  if (hasPurpose) await typeAnswer(a, 'purpose', setupDay, 8)
+  await openAndSync(a)
+  await openAndSync(b)
+  for (const day of days) {
+    goTo(day)
+    const app = await openApp(a)
+    await onDay(day, app)
+    await app.sync()
+  }
+  await openAndSync(b)
+  await closeApp()
+  const before = await pastScoresOn(a)
+  expect(await pastScoresOn(b)).toEqual(before)
+  return { a, b, server, addPhone, before }
+}
+
+const writesScore = (sql: string) => /^\s*(INSERT INTO|UPDATE) score_snapshots/.test(sql)
+/** Closes the app before the first score is written after a statement like this. */
+export const beforeScoresAfter = (isTrigger: CloseBefore): CloseBefore => {
+  let isTriggered = false
+  return (sql, params) => {
+    isTriggered ||= isTrigger(sql, params)
+    return isTriggered && writesScore(sql)
+  }
+}
+/** Something was added to the list of changes the past scores follow. */
+export const addsToList: CloseBefore = (sql, params) => sql.startsWith('INSERT INTO sync_state') && params.includes('scoreSnapshots.changes')
