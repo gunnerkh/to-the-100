@@ -1,13 +1,13 @@
 import { checkInDayFor, focusWeekMaxDays, isMorningWindow } from '@tothe100/core-scoring'
 import type { FocusClock, FocusDayMeasures, FocusWeek } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
-import type { FocusRecord } from '@tothe100/platform-storage'
+import type { FocusRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, type FocusIdea } from './consts'
 import type { AlcoholAnswer } from './onboardingAnswers'
 import { nextReviewDay, type ReviewDayHistory } from './reviewDays'
 import type { DrinkDaysAnswer } from './sync'
-import { currentFocusFor, isFocusShown } from './weeklyReview'
+import { currentFocusFor, isFocusShown, reviewWeekFor } from './weeklyReview'
 
 /** The focus rule's clock from the screen's last refresh time (5.3.6): the buttons never change under a finger. */
 export const focusClockFor = (refreshedAt: Date): FocusClock => ({ today: checkInDayFor(refreshedAt), inMorningWindow: isMorningWindow(refreshedAt) })
@@ -37,11 +37,17 @@ export type FocusToday =
   // Undo by hand, and "Change focus" is for next week.
   | { kind: 'active'; row: FocusRecord; idea: FocusIdea; isWeekSaved: boolean }
 
-/**
- * Whether next week's focus is saved, shown to this person or not: its row starts tomorrow. A focus picked now is then for
- * next week and takes that row's place.
- */
+/** Whether next week's focus is saved, shown to this person or not: its row starts tomorrow. */
 export const isFocusWeekSaved = (rows: readonly FocusRecord[], today: string): boolean => rows.some((row) => row.weekStart === addDays(today, 1))
+
+/**
+ * Whether a focus picked now is for next week: that week's focus is saved, and the pick takes its place, or the review was
+ * saved today without one (Kataoka, 1 Jan 2027).
+ */
+export const isPickForNextWeek = (
+  { focus, weeks }: { focus: readonly FocusRecord[]; weeks: readonly Pick<WeeklyAnswersRecord, 'weekStart' | 'completedAt'>[] },
+  today: string,
+): boolean => isFocusWeekSaved(focus, today) || weeks.some((week) => week.completedAt && week.weekStart === reviewWeekFor(today).weekStart)
 
 export const focusTodayFor = (rows: readonly FocusRecord[], today: string, wheelchair: boolean | null): FocusToday => {
   const withIdea = (row: FocusRecord | null | undefined) => {

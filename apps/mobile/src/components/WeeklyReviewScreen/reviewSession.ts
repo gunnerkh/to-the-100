@@ -28,7 +28,7 @@ import {
   type ScreenId,
   type WeekFacts,
 } from '../../weeklyReview'
-import type { WeeklyReviewSnapshot } from '../../weeklyReviewStore'
+import { firstLoadedDayFor, type WeeklyReviewSnapshot } from '../../weeklyReviewStore'
 import type { ReviewScore, WeekStepView } from './WeekStep'
 
 export type ReviewSessionInput = {
@@ -158,10 +158,11 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   }
   const runningFocus = currentFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
   const currentFocus = runningFocus && isFocusShown(runningFocus, answers.profile.wheelchair) ? runningFocus : null
-  // One that is hidden, or that ended with the last review: the area from setup doesn't come back in its place.
-  const savedFocus = currentFocusFor(data.focus, week.reviewDay)
+  // The area from setup shows only until the first focus, also a hidden or ended one (Hirao and Kataoka, 1 Jan 2027). With a
+  // setup from before the rows that are read, an older focus can't be ruled out: then it doesn't show either.
+  const hadNoFocus = onboardingDay >= firstLoadedDayFor(today) && !data.focus.some((row) => row.weekStart <= week.reviewDay)
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
-  const onboardingFocus = !savedFocus && (isActivityPossible || answers.focusPillar !== 'activity') ? answers.focusPillar : null
+  const onboardingFocus = hadNoFocus && (isActivityPossible || answers.focusPillar !== 'activity') ? answers.focusPillar : null
   const focusPillar = currentFocus ? currentFocus.pillar : onboardingFocus
   // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.
   const focusDone =

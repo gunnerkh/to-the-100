@@ -21,7 +21,7 @@ import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { alcoholCaution, focusIdeaById, focusTargetDays, isPillarId, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
-import { focusSlotFor, isFocusWeekSaved } from '../../focusDays'
+import { focusSlotFor, isPickForNextWeek } from '../../focusDays'
 import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isFocusShown, isOfferedIdea, runningFocusRows } from '../../weeklyReview'
@@ -154,7 +154,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
       }
     : null
   // Where "Make it my focus" saves, and the focus it replaces. A hidden one is replaced without asking.
-  const isForNextWeek = isFocusWeekSaved(focusRows, today)
+  const isForNextWeek = weekly?.status === 'ready' && isPickForNextWeek(weekly.data, today)
   const slot = focusSlotFor(focusRows, today, isForNextWeek)
   const replacedRow = slot.current && isFocusShown(slot.current, wheelchair) ? slot.current : null
   // An idea this app version doesn't know is named by its area.

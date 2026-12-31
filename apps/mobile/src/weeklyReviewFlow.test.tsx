@@ -313,6 +313,30 @@ describe('weekly review flow', () => {
     expect((await harness.repositories.focus.listFocus('2026-12-06', '2026-12-31')).map(({ action }) => action)).toEqual(saved)
   })
 
+  // Step 1 names only a focus the person had. The area from setup shows until the first focus (Hirao and Kataoka, 1 Jan 2027).
+  const setupDay = new Date(2026, 10, 1, 10, 0)
+  it.each([
+    ['a focus that ended with the last review, in a normal week', setupDay, '2026-11-23', 0],
+    ['a focus from months ago', setupDay, '2026-11-02', 0],
+    ['no focus yet', setupDay, null, 1],
+    ['a focus only for next week', setupDay, '2026-12-07', 1],
+    ['a setup from before the focus rows that are read', new Date(2026, 4, 1, 10, 0), null, 0],
+  ])('the area from setup in step 1, with %s', async (_name, completedAt, focusStart, shown) => {
+    await renderReview({
+      ...known,
+      onboarding: { ...knownOnboarding, focusPillar: 'familyFriends' },
+      completedAt: completedAt.toISOString(),
+      now: new Date(2026, 11, 6, 15, 0),
+      seed: async (db) => {
+        await known.seed?.(db)
+        if (focusStart) await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', ?, 'activity', 'activity.walkAfterLunch', 't')", [focusStart])
+        await db.run("INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '2026-11-23', 't', 't')")
+      },
+    })
+    await screen.findByTestId('weeklyReview.continue')
+    expect(screen.queryAllByTestId('weeklyReview.week.focusResult')).toHaveLength(shown)
+  })
+
   // Section 8 with an active quit plan (Halimat, #167): a Smoke-free focus finishes its week and is never carried on.
   describe('a Smoke-free focus this week', () => {
     // A former smoker: `cravingPlan` is theirs to keep (8.2).
