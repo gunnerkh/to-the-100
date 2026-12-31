@@ -15,7 +15,7 @@
 | # | What | Who | Unblocks |
 |---|---|---|---|
 | 1 | **Done 31 Dec:** Dr. Fatima set the English of rows 2, 5, 6, 7 and 8; the English of row 1 stays as it was | Dr. Fatima | |
-| 2 | Check the meaning of the AZ and JA, rows 2, 5, 6, 7 and 8 above all | Dr. Fatima | Sending |
+| 2 | **Done 31 Dec:** the meaning of the AZ and JA, all 8 rows, from the back-translations. Row 8 AZ was changed: "your latest test" was too narrow | Dr. Fatima | |
 | 3 | The texts are merged, so the rows here are the texts in the app | Kataoka | Sending |
 | 4 | Founder sends it. It can go together with other batches | Founder | Answers |
 
@@ -42,7 +42,7 @@ Flags: **HW** health wording (Dr. Fatima first). **LEN** check length at 200% te
 | 5 | `snap.voice.examples` | For example: “Lentil soup, bread and a salad” · “A banana, nuts and a glass of milk” | Məsələn: «Mərci şorbası, çörək və salat» · «Alma, qoz-fındıq və bir stəkan ayran» | For example: "Lentil soup, bread and salad" · "An apple, nuts and a glass of ayran" | 例：「味噌汁とご飯」・「バナナとナッツ、牛乳1杯」 | Example: "Miso soup and rice" · "A banana and nuts, one glass of milk" | Voice screen, under the prompt | HW, LEN | 2 |
 | 6 | `pillar.detail.pointsCounted` | Counted from the parts measured now. Parts not measured don't lower this area. | Hazırda ölçülən hissələrə əsasən hesablanıb. Ölçülməyən hissələr bu sahənin xalını aşağı salmır. | Calculated based on the parts measured at present. Parts that aren't measured don't bring down this area's points. | 現在スコアに入っている要素だけで計算しています。入っていない要素があっても、この項目の点数は下がりません。 | Calculated only from the parts that are in the score now. Even if some parts aren't in it, this area's points don't go down. | Area page, under the points | HW, LEN, GL G99 | 1 |
 | 7 | `pillar.detail.allPoints` | You have all {points} points from the parts measured now. | Hazırda ölçülən hissələr üzrə {points} xalın hamısını toplamısınız. | For the parts measured at present, you have collected all of the {points} points. | 現在スコアに入っている要素では、{points}点すべてを取れています。 | In the parts that are in the score now, you have got all {points} points. | Area page, first card, when every measured part has its full points | HW, PH, GL G03 | 1 |
-| 8 | `pillar.healthNumbers.addFromTest` | Add your {number} from a recent test. | Son analizinizdən {number} göstəricisini əlavə edin. | Add the {number} figure from your latest test. | 最近の検査の{number}を追加してください。 | Please add the {number} from a recent test. | Health numbers page, first card | HW, PH, GL G92 | 2 |
+| 8 | `pillar.healthNumbers.addFromTest` | Add your {number} from a recent test. | Bu yaxınlarda verdiyiniz analizdəki {number} göstəricisini əlavə edin. | Add the {number} figure from a test you had recently. | 最近の検査の{number}を追加してください。 | Please add the {number} from a recent test. | Health numbers page, first card | HW, PH, LEN, GL G92 | 2 |
 
 ## 4. Questions for the native reviewer
 
@@ -53,7 +53,7 @@ Flags: **HW** health wording (Dr. Fatima first). **LEN** check length at 200% te
 5. **Row 5:** would people your parents' age say these examples out loud like this? If not, which everyday foods fit better? Keep them without alcohol.
 6. **AZ, rows 6 and 7:** is "ölçülən hissələr" clear for the parts of an area the app has information about? If not, what would you say?
 7. **JA, rows 6 and 7:** we say "in the score" (スコアに入っている) and not "measured" (測定). Is that clear? Does 「取れています」 in row 7 sound warm, and not like an exam?
-8. **AZ, row 8:** is "Son analizinizdən" right for "from a recent test"? It says "your latest test".
+8. **AZ, row 8:** does "Bu yaxınlarda verdiyiniz analizdəki" sound natural for "from a test you had recently"?
 
 ## 5. Comment sheet
 

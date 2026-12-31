@@ -1115,7 +1115,7 @@ export const az: TranslationResource = {
       // The link under the readings (2c). NEEDS NATIVE REVIEW (batch 29).
       seeAll: 'Bütün nəticələrə baxın',
       // NEEDS NATIVE REVIEW (batch 33).
-      addFromTest: "Son analizinizdən {number} göstəricisini əlavə edin.",
+      addFromTest: "Bu yaxınlarda verdiyiniz analizdəki {number} göstəricisini əlavə edin.",
     },
   },
   scoreInfo: {
