@@ -12,6 +12,7 @@ import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
 import { createMemoryFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
+import { historyFromSetup, withReviewDay } from './reviewDays'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 
 // React Native's Jest setup reports a font scale of 2; most tests here check the default text size.
@@ -283,6 +284,52 @@ describe('weekly review flow', () => {
       const [review] = await harness.db.getAll<{ value: string }>("SELECT value FROM weekly_review_state WHERE key = 'review'")
       expect(JSON.parse(review?.value ?? '{}').plan.screens).not.toContain('weight')
     })
+  })
+
+  // Reviews on Sunday 29 November and, after a change, on Saturday 5 December. The focus was chosen on Friday 27 November.
+  it.each([
+    ['saved, and it wrote no focus: the focus has ended', 't', []],
+    ['skipped: the focus still runs and is carried on', null, ['activity.walkAfterLunch']],
+  ])('a short week after a review that was %s', async (_name, completedAt, saved) => {
+    const history = withReviewDay(historyFromSetup('sun'), { fromDay: '2026-12-05', day: 'sat' })
+    const harness = await renderReview({
+      ...known,
+      // The area from setup doesn't come back in the place of the ended focus.
+      onboarding: { ...knownOnboarding, focusPillar: 'familyFriends' },
+      now: new Date(2026, 11, 5, 15, 0),
+      openReviewDays: async () => ({ load: async () => history, change: async () => undefined }),
+      seed: async (db) => {
+        await known.seed?.(db)
+        await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-27', 'activity', 'activity.walkAfterLunch', 't')")
+        await db.run("INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '2026-11-23', ?, 't')", [completedAt])
+      },
+    })
+    await screen.findByTestId('weeklyReview.continue')
+    expect(screen.queryAllByTestId('weeklyReview.week.focusResult')).toHaveLength(saved.length)
+    await fireEvent.press(screen.getByTestId('weeklyReview.continue'))
+    while (!screen.queryByTestId('weeklyReview.focus')) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.focus.save'))
+    await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+    expect((await harness.repositories.focus.listFocus('2026-12-06', '2026-12-31')).map(({ action }) => action)).toEqual(saved)
+  })
+
+  // Step 1 names only a focus of this week, never the area from setup (Kataoka, 1 Jan 2027).
+  it.each([
+    ['a focus that ended with the last review, in a normal week', '2026-11-23'],
+    ['no focus yet', null],
+  ])('step 1 has no focus card with %s', async (_name, focusStart) => {
+    await renderReview({
+      ...known,
+      onboarding: { ...knownOnboarding, focusPillar: 'familyFriends' },
+      now: new Date(2026, 11, 6, 15, 0),
+      seed: async (db) => {
+        await known.seed?.(db)
+        if (focusStart) await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', ?, 'activity', 'activity.walkAfterLunch', 't')", [focusStart])
+        await db.run("INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '2026-11-23', 't', 't')")
+      },
+    })
+    await screen.findByTestId('weeklyReview.continue')
+    expect(screen.queryByTestId('weeklyReview.week.focusResult')).toBeNull()
   })
 
   // Section 8 with an active quit plan (Halimat, #167): a Smoke-free focus finishes its week and is never carried on.

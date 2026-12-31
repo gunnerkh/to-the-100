@@ -3,7 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { addDays } from '../checkInAnswers'
 import { alcoholCaution } from '../consts'
 import type { MealLogStore } from '../mealLogStore'
-import type { LoggedAlcohol } from '../focusDays'
+import { drinkDayOf, type DrinkDay, type LoggedAlcohol } from '../focusDays'
+import type { DrinkDaysAnswer } from '../sync'
 import { canCalculateScore } from '../onboardingFlow'
 import { checkInPatchFor, confirmedLogOf, fillsDrinksAnswer, hasSomethingToSave, type SnapItem, type SnapSource } from '../snapItems'
 import { snapLanguageOf } from '../snapDrinks'
@@ -23,6 +24,10 @@ export type MealLogContextValue = {
   // 'otherPhone': none here, but another phone logged food or drink, and its grams never get here (RF-157). null: not
   // known, because the logs are loading, can't be read, or don't reach that day.
   hasLoggedAlcohol: (day: string) => LoggedAlcohol
+  // Whether this phone can know the last days' drinks (RF-267). null: the logs are loading or can't be read.
+  drinkDays: DrinkDaysAnswer | null
+  // The same, and the days themselves, as stored now: a pull can be saved before the screen has read it again.
+  readDrinkDaysNow: () => Promise<{ answer: DrinkDaysAnswer; drinkDayFor: (day: string) => DrinkDay }>
   // "Looks right": stores the AI result in `food_days` and writes the day's check-in answers (food groups, and
   // drinks only now that the user confirmed). False when nothing was written, because the items hold nothing to store.
   // Rejects when the write fails, so the screen can stay open and say so.
@@ -39,15 +44,33 @@ type LoadedLogs = {
   // The check-in day the logs were read for.
   today: string
   records: FoodDayRecord[]
+  drinkDays: DrinkDaysAnswer
 }
 
 // The alcohol rule looks at 7 days that end today or yesterday.
 const firstLoadedDay = (today: string) => addDays(today, -alcoholCaution.windowDays)
 
-const readLogs = async (store: MealLogStore, today: string): Promise<LoadedLogs> => ({
-  today,
-  records: await store.loadDays(firstLoadedDay(today), today),
-})
+// What can't be read isn't known.
+const readDrinkDays = async (store: MealLogStore): Promise<DrinkDaysAnswer> => {
+  try {
+    return (await store.readDrinkDays?.()) ?? 'onePhone'
+  } catch {
+    return 'notYet'
+  }
+}
+
+const readLogs = async (store: MealLogStore, today: string): Promise<LoadedLogs> => {
+  // Before the days: a sync that finishes in between is read again.
+  const drinkDays = await readDrinkDays(store)
+  return { today, records: await store.loadDays(firstLoadedDay(today), today), drinkDays }
+}
+
+const loggedAlcoholIn = ({ today, records }: LoadedLogs, day: string): LoggedAlcohol => {
+  const record = records.find((candidate) => candidate.day === day)
+  if (record && record.alcoholGrams > 0) return true
+  if (record?.loggedOnOtherPhone) return 'otherPhone'
+  return day >= firstLoadedDay(today) && day <= today ? false : null
+}
 
 // Loads the confirmed logs of today and the 7 days before.
 export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLogContextValue => {
@@ -103,15 +126,19 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
   )
 
   const hasLoggedAlcohol = useCallback(
-    (day: string): LoggedAlcohol => {
-      if (status !== 'ready' || !logs) return null
-      const record = logs.records.find((candidate) => candidate.day === day)
-      if (record && record.alcoholGrams > 0) return true
-      if (record?.loggedOnOtherPhone) return 'otherPhone'
-      return day >= firstLoadedDay(logs.today) && day <= logs.today ? false : null
-    },
+    (day: string): LoggedAlcohol => (status === 'ready' && logs ? loggedAlcoholIn(logs, day) : null),
     [logs, status],
   )
+  const drinkDays = status === 'ready' && logs ? logs.drinkDays : null
+
+  const readDrinkDaysNow = useCallback(async () => {
+    const store = storeRef.current
+    if (!store) throw new Error('Meal log store is not open')
+    const stored = await readLogs(store, checkInDay)
+    const checkIns = await store.loadCheckIns?.(firstLoadedDay(checkInDay), checkInDay)
+    const drinksOn = (day: string) => checkIns?.find((record) => record.day === day)?.drinks ?? null
+    return { answer: stored.drinkDays, drinkDayFor: (day: string) => drinkDayOf(drinksOn(day), loggedAlcoholIn(stored, day)) }
+  }, [checkInDay])
 
   // The check-in's drinks card depends on the logs after "No or rarely" (RF-211).
   const { answer, setLoggedAlcohol } = checkIn
@@ -151,5 +178,5 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
-  return useMemo(() => ({ status, forDay, hasLoggedAlcohol, confirm, retry }), [status, forDay, hasLoggedAlcohol, confirm, retry])
+  return useMemo(() => ({ status, forDay, hasLoggedAlcohol, drinkDays, readDrinkDaysNow, confirm, retry }), [status, forDay, hasLoggedAlcohol, drinkDays, readDrinkDaysNow, confirm, retry])
 }

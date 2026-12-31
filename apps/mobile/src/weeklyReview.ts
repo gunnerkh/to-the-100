@@ -452,8 +452,18 @@ export const currentFocusFor = (rows: readonly FocusRecord[], today: string): Fo
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0] ?? null
 
 /**
+ * The focus rows without the ones that ended with a saved review (weekly review 8). Such a review writes next week's row,
+ * or none when nothing is carried on; then there is no focus from the day after it (Halimat, RF-267). A focus chosen on
+ * review day before that goes on. After a skipped review `currentFocusFor` decides alone (H8).
+ */
+export const runningFocusRows = ({ focus, weeks }: { focus: readonly FocusRecord[]; weeks: readonly Pick<WeeklyAnswersRecord, 'weekStart' | 'completedAt'>[] }, today: string): FocusRecord[] => {
+  const savedReviewDays = weeks.filter((week) => week.completedAt).map((week) => addDays(week.weekStart, 6))
+  return focus.filter((row) => !savedReviewDays.some((reviewDay) => (row.countsFrom ?? row.weekStart) < reviewDay && reviewDay < today))
+}
+
+/**
  * Whether a saved focus is shown and counted. One with a walking idea can be from before the wheelchair answer changed, or
- * from before Activity needed one. Its row stays, for a later "No".
+ * from before Activity needed one. Its row stays, for a later "No" before a saved review ends its week (`runningFocusRows`).
  */
 export const isFocusShown = ({ action }: Pick<FocusRecord, 'action'>, wheelchair: boolean | null): boolean =>
   countsSteps(wheelchair) || focusIdeaById(action)?.onlyWithoutWheelchair !== true
