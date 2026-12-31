@@ -22,7 +22,7 @@ import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { focusIdeaById, focusTargetDays, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor } from '../../focusDays'
-import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep } from '../../hooks'
+import { useAreaAnswers, useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
@@ -50,6 +50,8 @@ export type AreaDetailScreenProps = {
   connectStepReturn?: ConnectStepReturn
   // The readings with their values, for Health numbers. Without it the rows show no value.
   openReadingsStore?: () => Promise<PastReadingsStore>
+  // "Leave blood sugar out of my score" and back. Without it the link isn't there.
+  leaveOutBloodSugar?: SaveBloodSugarChoice
 }
 
 const sourceKeys = {
@@ -63,7 +65,7 @@ const levelKeyFor = (pillar: PillarResult) => (pillar.level in levelLabelKeys ? 
 
 // Area detail (docs/design/pillar-detail.md): next step first, numbers last. Everything comes from the stored score
 // the Home card uses, so the two never disagree.
-export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStepReturn = noConnectStepReturn, openReadingsStore }: AreaDetailScreenProps) => {
+export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStepReturn = noConnectStepReturn, openReadingsStore, leaveOutBloodSugar }: AreaDetailScreenProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -247,6 +249,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     onOpen,
     onOpenReadings: openReadings,
     onOpenHealth: openHealth,
+    onLeaveOutSugar: leaveOutBloodSugar,
   }
 
   return (

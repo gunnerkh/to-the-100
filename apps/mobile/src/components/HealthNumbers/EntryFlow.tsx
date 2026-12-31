@@ -50,6 +50,7 @@ import { ConfirmSheet } from './ConfirmSheet'
 import { answerKeys, typeLabelKeys } from './consts'
 import { healthNumbersToast } from './healthNumbersToast'
 import { useCalendarDay } from './hooks'
+import { LeaveOutSwitch } from './LeaveOutSwitch'
 import type { HealthNumberEntryPreferences, HealthNumberEntryServices } from './types'
 import { ValueBox } from './ValueBox'
 import { WhenSheet } from './WhenSheet'
@@ -491,6 +492,9 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
         ) : null}
       </View>
       {editing ? <SecondaryButton ref={deleteRef} label={t('healthNumbers.edit.delete')} onPress={openDelete} testID="healthNumbers.edit.button.delete" /> : null}
+      {number === 'bloodSugar' && !editing ? (
+        <LeaveOutSwitch unreadIsLeftOut={preferences.settings.bloodSugarLeftOut} onLeaveOut={services.leaveOutBloodSugar} />
+      ) : null}
     </>
   )
 

@@ -19,11 +19,12 @@ import {
 import type { EntryQuestion } from '../../areasToAdd'
 import { spacing } from '../../consts'
 import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
-import { useOnboarding } from '../../hooks'
+import { useOnboarding, type SaveBloodSugarChoice } from '../../hooks'
 import { keepWordsWhole } from '../../japaneseBreaks'
 import { hasSavedReadings, isReadingCurrent, type SavedReadings } from '../../savedReadings'
 import { useReadingText } from '../HealthNumbers/hooks'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
+import { BloodSugarRow } from './BloodSugarRow'
 import { linkForAction } from './NextStepCard'
 import type { OpenAreaLink, OpenHealthScreen } from './types'
 
@@ -49,6 +50,8 @@ export type WhatCountsSectionProps = {
   // The readings with their values, for the Health numbers rows. Read by ReadingsWhatCounts.
   records?: readonly HealthNumberRecord[]
   onOpenHealth: OpenHealthScreen
+  // Without it blood sugar can't be left out here.
+  onLeaveOutSugar?: SaveBloodSugarChoice
 }
 
 type RowProps = { testID: string; name: string; help: string | null; line: string | null }
@@ -98,7 +101,7 @@ const GapLink = ({ action, question, part, onOpen, onOpenHealth, testID }: GapLi
 }
 
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
-export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], onOpenHealth }: WhatCountsSectionProps) => {
+export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelchair, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], onOpenHealth, onLeaveOutSugar }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
@@ -115,7 +118,13 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, wheelch
       // are read separately, and one of the two reads can fail.
       const latest = latestReadingFor(part.id as HealthNumberId, savedReadings.readings, today)
       const record = latest && isReadingCurrent(latest.measuredOn, today) ? (records.find(({ id, updatedAt }) => id === latest.id && updatedAt === latest.changedAt) ?? null) : null
-      return <ReadingRow key={part.id} record={record} part={part} input={input} showStatus={showStatus} savedLine={savedLine} isAreaMeasured={gapContext.savedLineKey === null} measuredDate={measuredDate} onOpen={onOpen} />
+      const row = <ReadingRow key={part.id} record={record} part={part} input={input} showStatus={showStatus} savedLine={savedLine} isAreaMeasured={gapContext.savedLineKey === null} measuredDate={measuredDate} onOpen={onOpen} />
+      if (part.id !== 'bloodSugar' || !showStatus || !onLeaveOutSugar) return row
+      return (
+        <BloodSugarRow key={part.id} onLeaveOut={onLeaveOutSugar}>
+          {row}
+        </BloodSugarRow>
+      )
     }
     if (!showStatus) return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />
     if (part.earned !== null) {
