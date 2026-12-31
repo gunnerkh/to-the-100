@@ -88,7 +88,8 @@ export const isRetryableSyncError = (error: unknown): boolean =>
 // 42501: no signed-in user or insufficient privilege; PGRST30x: missing, invalid or expired JWT.
 const authCodes = new Set(['42501', 'PGRST301', 'PGRST302', 'PGRST303'])
 // 22023: invalid parameter (unsynced table, bad cursor, too many changes); PGRST202: no such function.
-const requestCodes = new Set(['22023', 'PGRST202'])
+export const noSuchFunctionCode = 'PGRST202'
+const requestCodes = new Set(['22023', noSuchFunctionCode])
 
 // PT403: sync_push or sync_pull refused a health table because the health-data consent does not count.
 const consentRequiredCode = 'PT403'

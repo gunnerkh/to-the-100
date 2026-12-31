@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { syncTables } from './consts/syncTables'
 import { createMemoryOutbox } from './memoryOutbox'
 import { createMemorySyncClient } from './memorySyncClientTestHelper'
 import { backoffDelay } from './retry'
@@ -56,6 +57,8 @@ const createFakeServer = () => {
     beforePush: undefined as undefined | ((table: SyncTable) => Promise<void>),
     beforePull: undefined as undefined | ((table: SyncTable) => Promise<void>),
     stallCursor: false,
+    /** Calls the server refuses for one table, as `push:checkins` or `pull:checkins`, with the error it gives. */
+    refusals: new Map<string, unknown>(),
     /** Cursors before this one are answered with cursorExpired. */
     expireCursorsBefore: undefined as undefined | string,
     /** Tables whose pages say rows younger than the settle window were left out (RF-111). */
@@ -69,6 +72,7 @@ const createFakeServer = () => {
   const push: SyncTransport['push'] = async (table, changes) => {
     calls.push.push({ table, changes })
     await control.beforePush?.(table)
+    if (control.refusals.has(`push:${table}`)) throw control.refusals.get(`push:${table}`)
     if (control.failPushes > 0) {
       control.failPushes -= 1
       throw control.pushError
@@ -110,6 +114,7 @@ const createFakeServer = () => {
   const pull: SyncTransport['pull'] = async (table, cursor, limit): Promise<PullPage> => {
     calls.pull.push({ table, cursor })
     await control.beforePull?.(table)
+    if (control.refusals.has(`pull:${table}`)) throw control.refusals.get(`pull:${table}`)
     if (control.failPulls > 0) {
       control.failPulls -= 1
       throw new Error('offline')
@@ -246,9 +251,9 @@ describe('createSyncClient: push', () => {
     await outbox.enqueue('food_days', record('f1'), 'insert')
     await client.sync()
     expect(server.calls.push.map(({ table, changes }) => `${table}:${changes.length}`)).toEqual([
+      'food_days:1',
       'checkins:2',
       'checkins:1',
-      'food_days:1',
     ])
   })
 
@@ -861,7 +866,7 @@ describe('createSyncClient: pull', () => {
   it('pulls consent decisions before every other table', async () => {
     const { server, client } = setup({ pullTables: ['checkins', 'food_days', 'consents'] })
     await client.sync()
-    expect(server.calls.pull.map(({ table }) => table)).toEqual(['consents', 'checkins', 'food_days'])
+    expect(server.calls.pull.map(({ table }) => table)).toEqual(['consents', 'food_days', 'checkins'])
   })
 
   it('stores the pulled copy of a consent decision even when the phone dated its own later (RF-225)', async () => {
@@ -1435,5 +1440,158 @@ describe('whether more pages follow', () => {
     // Also when nothing new is there: the position doesn't move then.
     await client.sync()
     expect(steps.at(-1)).toBe('all')
+  })
+})
+
+describe('a table the server refuses (RF-264)', () => {
+  const unknownTable = new SyncTransportError('request', '22023')
+  const offline = new Error('offline')
+  // The first is refused, the second waits with it.
+  const pairs = [
+    ['score_snapshots', 'health_daily'],
+    ['food_days', 'checkins'],
+    ['health_number_settings', 'health_numbers'],
+  ] as const satisfies readonly (readonly [SyncTable, SyncTable])[]
+
+  // One change waits per table, in the order given.
+  const setupWaiting = async (tables: readonly SyncTable[], options: Partial<SyncClientOptions> = {}) => {
+    const all = setup({ pullTables: tables.filter((table) => table !== 'events'), ...options })
+    for (const table of tables) {
+      all.local.rows(table).set(table, record(table))
+      await all.outbox.enqueue(table, record(table), 'insert')
+    }
+    const pushed = () => all.server.calls.push.map(({ table }) => table)
+    const pulled = () => all.server.calls.pull.map(({ table }) => table)
+    const waiting = async () => (await all.outbox.peek(100)).map(({ table }) => table)
+    return { ...all, pushed, pulled, waiting }
+  }
+
+  it('refused in the push: the others go up and come down, it is not asked for again, and the pass failed', async () => {
+    const { client, server, pushed, pulled } = await setupWaiting(['focus', 'tobacco', 'extras'])
+    server.control.refusals.set('push:focus', unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'focus', error: unknownTable, pushed: 2 })
+    expect(pushed()).toEqual(['focus', 'tobacco', 'extras'])
+    expect(pulled()).toEqual(['tobacco', 'extras'])
+  })
+
+  it('refused in the pull: the others come down, and the pass failed', async () => {
+    const { client, server, local, pulled } = await setupWaiting([], { pullTables: ['focus', 'tobacco'] })
+    server.seed('tobacco', record('from another phone'))
+    server.control.refusals.set('pull:focus', unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'focus', error: unknownTable })
+    expect(pulled()).toEqual(['focus', 'tobacco'])
+    expect(local.rows('tobacco').has('from another phone')).toBe(true)
+  })
+
+  it('what waits for a refused table stays, however often: never parked or counted, and it goes once the server takes it', async () => {
+    const { client, server, local, outbox, waiting } = await setupWaiting(['focus', 'tobacco'], { pushBatchSize: 1 })
+    await outbox.enqueue('focus', record('second'), 'insert')
+    local.rows('focus').set('second', record('second'))
+    server.control.refusals.set('push:focus', unknownTable)
+    for (let pass = 0; pass < 12; pass += 1) await client.sync()
+    expect(await waiting()).toEqual(['focus', 'focus'])
+    expect((await outbox.peek(10)).map(({ rejections, parked }) => ({ rejections, parked }))).toEqual([
+      { rejections: 0, parked: false },
+      { rejections: 0, parked: false },
+    ])
+    expect([...local.rows('focus').values()].every(({ deleted }) => !deleted)).toBe(true)
+    // One try per pass, not one per batch.
+    expect(server.calls.push.filter(({ table }) => table === 'focus')).toHaveLength(12)
+
+    server.control.refusals.clear()
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 2 })
+    expect(await waiting()).toEqual([])
+  })
+
+  it.each(pairs)('%s refused in the push: %s is neither sent nor fetched, and stays waiting', async (refused, held) => {
+    // The held one was changed first.
+    const { client, server, pushed, pulled, waiting } = await setupWaiting([held, refused, 'tobacco'])
+    server.control.refusals.set(`push:${refused}`, unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: refused })
+    expect(pushed()).toEqual([refused, 'tobacco'])
+    expect(pulled()).toEqual(['tobacco'])
+    expect((await waiting()).sort()).toEqual([held, refused].sort())
+  })
+
+  it.each(pairs)('%s refused in the pull: %s is not fetched', async (refused, held) => {
+    const { client, server, local, pulled } = await setupWaiting([], { pullTables: [held, refused, 'tobacco'] })
+    server.seed(held, record('from another phone'))
+    server.control.refusals.set(`pull:${refused}`, unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: refused })
+    expect(pulled()).toEqual([refused, 'tobacco'])
+    expect(local.rows(held).size).toBe(0)
+  })
+
+  it.each(pairs)('%s goes on when %s is the refused one', async (free, refused) => {
+    const { client, server, pushed, pulled } = await setupWaiting([refused, free])
+    server.control.refusals.set(`push:${refused}`, unknownTable)
+    await client.sync()
+    expect(pushed()).toEqual([free, refused])
+    expect(pulled()).toEqual([free])
+  })
+
+  it.each(pairs)('RF-245: sending %s fails: %s is not sent either, and the next pass sends both in that order', async (first, second) => {
+    const { client, server, pushed, waiting } = await setupWaiting([second, first], { retry: { maxAttempts: 1 } })
+    server.control.refusals.set(`push:${first}`, offline)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: first, error: offline })
+    expect(pushed()).toEqual([first])
+    expect(await waiting()).toHaveLength(2)
+
+    server.control.refusals.clear()
+    server.calls.push.length = 0
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 2 })
+    expect(pushed()).toEqual([first, second])
+  })
+
+  it.each([
+    ['user_settings', 'push'],
+    ['user_settings', 'pull'],
+    ['consents', 'push'],
+    ['consents', 'pull'],
+  ] as const)('%s refused in the %s stops the pass', async (table, phase) => {
+    const { client, server, pushed, pulled } = await setupWaiting(['checkins', table])
+    server.control.refusals.set(`${phase}:${table}`, unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase, table })
+    expect(phase === 'push' ? pushed() : pulled()).toEqual([table])
+    if (phase === 'push') expect(pulled()).toEqual([])
+  })
+
+  it.each([
+    ['the server does not know the function', new SyncTransportError('request', 'PGRST202')],
+    ['signed out', new SyncTransportError('auth', '42501')],
+    ['no consent', new SyncTransportError('consentRequired', 'PT403')],
+    ['the health data was erased', new SyncTransportError('healthErased', 'PT409', 2)],
+    ['the server lost an erase', new SyncTransportError('healthEpochAhead', 'PT412')],
+    ['offline', offline],
+  ])('%s: still stops the pass, both ways', async (_name, error) => {
+    const push = await setupWaiting(['focus', 'tobacco'], { retry: { maxAttempts: 1 } })
+    push.server.control.refusals.set('push:focus', error)
+    expect(await push.client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'focus', error })
+    expect(push.pushed()).toEqual(['focus'])
+    expect(push.pulled()).toEqual([])
+
+    const pull = await setupWaiting([], { pullTables: ['focus', 'tobacco'], retry: { maxAttempts: 1 } })
+    pull.server.control.refusals.set('pull:focus', error)
+    expect(await pull.client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'focus', error })
+    expect(pull.pulled()).toEqual(['focus'])
+  })
+
+  it('the connection goes after a refusal: that is the reason given, so the pass is tried again', async () => {
+    const { client, server } = await setupWaiting(['focus', 'tobacco'], { retry: { maxAttempts: 1 } })
+    server.control.refusals.set('push:focus', unknownTable)
+    server.control.refusals.set('pull:tobacco', offline)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'tobacco', error: offline })
+  })
+
+  it('two refused tables: the first is named, and the rest goes on', async () => {
+    const { client, server, pulled } = await setupWaiting(['focus', 'tobacco', 'extras'])
+    server.control.refusals.set('push:focus', unknownTable)
+    server.control.refusals.set('pull:tobacco', unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'focus' })
+    expect(pulled()).toEqual(['tobacco', 'extras'])
+  })
+
+  it('a table that waits for another comes after it in the list of synced tables', () => {
+    for (const [first, second] of pairs) expect(syncTables.indexOf(first)).toBeLessThan(syncTables.indexOf(second))
   })
 })
