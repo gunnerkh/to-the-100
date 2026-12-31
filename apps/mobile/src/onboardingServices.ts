@@ -710,6 +710,7 @@ export const canSignIn = (): boolean => appBackend() !== null
 // The setup weight and close people are in `periodic_answers` now, not in the setup answers any more (RF-210).
 const isSetupCopied = async (db: SqlDatabase): Promise<boolean> => (await createSyncStateRepository(db).get(setupAnswersCopiedKey)) !== null
 
+// Copied in scoreHistoryTestHarness.tsx (`openApp`): a change here must be made there too.
 export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
@@ -797,6 +798,7 @@ export const openAppPastReadingsStore = async (): Promise<PastReadingsStore> => 
 // The typical day is written to the synced profile (RF-89): queued in the same transaction, and it asks for a pass.
 // A pull from another phone reloads the review and Home's focus card (both read the weekly review snapshot), and a pull
 // of the profile reloads the typical day.
+// Copied in scoreHistoryTestHarness.tsx (`openApp`): a change here must be made there too.
 export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
