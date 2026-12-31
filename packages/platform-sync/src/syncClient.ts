@@ -99,12 +99,15 @@ const inSyncOrder = (tables: readonly SyncTable[]): SyncTable[] => {
 }
 
 /**
- * The server refused this one table: it doesn't know it yet, or can't read what this phone asks. The other tables can go
- * on. Not PGRST202: without the function no table can. Not the first tables: health data must not go before the
- * person's own "no" (architecture 13.4).
+ * The server refused this one table: it doesn't know it yet, can't read what this phone asks, or calls every cursor of it
+ * expired (RF-261). The other tables can go on. Not PGRST202: without the function no table can. Not the first tables:
+ * health data must not go before the person's own "no" (architecture 13.4).
  */
-const isTableRefused = (table: SyncTable, error: unknown): boolean =>
-  error instanceof SyncTransportError && error.kind === 'request' && error.code !== noSuchFunctionCode && !firstTables.includes(table)
+const isTableRefused = (table: SyncTable, error: unknown): boolean => {
+  if (firstTables.includes(table)) return false
+  if (error instanceof SyncError) return error.code === 'unexpectedCursorExpiry'
+  return error instanceof SyncTransportError && error.kind === 'request' && error.code !== noSuchFunctionCode
+}
 
 const groupByTable = (entries: readonly OutboxEntry[]): Map<SyncTable, OutboxEntry[]> => {
   const groups = new Map<SyncTable, OutboxEntry[]>(inSyncOrder(entries.map(({ table }) => table)).map((table) => [table, []]))
@@ -382,7 +385,9 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const pullTable = async (table: SyncTable, totals: RunTotals): Promise<Failure | undefined> => {
     let cursor: SyncCursor | null = await store.getCursor(table)
     const fullPull = await store.getFullPull(table)
-    let seenIds: Set<string> | undefined = fullPull ? new Set(fullPull.seenIds) : undefined
+    // Without a position every row comes again, so ids noted before the app stopped say nothing: one can be deleted since.
+    let seenIds: Set<string> | undefined = fullPull ? new Set(cursor === null ? [] : fullPull.seenIds) : undefined
+    let hasStartedOver = false
     for (;;) {
       const from = cursor
       let page: PullPage
@@ -393,10 +398,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       }
 
       if (page.cursorExpired) {
-        if (from === null) {
-          const error = new SyncError('unexpectedCursorExpiry', `Pull of ${table} from the beginning said the cursor expired.`)
+        // Starting over a second time would go on without end, and nothing else would sync (RF-261).
+        if (from === null || hasStartedOver) {
+          const error = new SyncError('unexpectedCursorExpiry', `Pull of ${table} said the cursor expired, although it had started from the beginning.`)
           return { phase: 'pull', table, error }
         }
+        hasStartedOver = true
         seenIds = new Set()
         await store.setFullPull(table, { seenIds: [] })
         await store.setCursor(table, null)

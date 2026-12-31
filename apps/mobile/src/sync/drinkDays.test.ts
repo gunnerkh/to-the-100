@@ -4,7 +4,7 @@ import { newId, now, openPhone, reopenPhone, type Phone } from '../deleteHealthT
 import { createAccountServer, createSwitchableAuth } from '../healthEraseTakeOverTestHarness'
 import { createDrinkDays } from './drinkDays'
 import { readOtherPhoneSeen } from '@tothe100/platform-storage'
-import type { RpcCaller, SyncTransport } from '@tothe100/platform-sync'
+import type { RpcCaller, SyncRecord, SyncTransport } from '@tothe100/platform-sync'
 
 // RF-267 (Dr. Fatima, 31 Dec 2026): whether this phone can know the last days' drinks. Two phones of one account, each with
 // the app's sync and a real database.
@@ -13,6 +13,16 @@ jest.mock('expo-secure-store', () => ({}))
 
 const today = '2026-12-12'
 const lunch = { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 0, source: 'photo' as const }
+
+type RowOfPhone = { deviceId: string; severalPhones?: boolean }
+
+const recordOf = (row: RowOfPhone): SyncRecord => ({ id: 'row-1', updatedAt: now.toISOString(), deleted: false, ...row })
+
+// A server that answers every call with these rows.
+const transportOf = (rows: readonly RowOfPhone[]): SyncTransport => ({
+  pull: async () => ({ records: rows.map(recordOf), nextCursor: null, hasMore: false, cursorExpired: false }),
+  push: async () => ({ accepted: rows.map(recordOf), rejected: [], dropped: [], rekeyed: [] }),
+})
 
 const createAccount = () => {
   const server = createAccountServer()
@@ -166,7 +176,6 @@ it.each([
   ['both', ['checkins', 'food_days'], 'known'],
 ] as const)('a complete pass that downloaded %s', async (_name, tables, expected) => {
   const { phoneB } = await twoPhones()
-  const page = { records: [], nextCursor: null, hasMore: false }
   const drinkDays = createDrinkDays({
     db: phoneB.db,
     deviceId: phoneB.sync.deviceId,
@@ -175,7 +184,7 @@ it.each([
     firstFullPullOf: async () => 'user-1',
     waitingIds: async () => new Set(),
   })
-  const transport = drinkDays.watch({ pull: async () => page } as unknown as SyncTransport)
+  const transport = drinkDays.watch(transportOf([]))
   drinkDays.runStarted()
   for (const table of tables) await transport.pull(table, null, 100)
   await drinkDays.runCompleted()
@@ -214,8 +223,7 @@ describe('finding out about the other phone', () => {
       firstFullPullOf: async () => 'user-1',
       waitingIds: async () => new Set(),
     })
-    const page = { records: [{ deviceId: phoneB.sync.deviceId }], nextCursor: null, hasMore: false }
-    await drinkDays.watch({ pull: async () => page } as unknown as SyncTransport).pull('food_days', null, 100)
+    await drinkDays.watch(transportOf([{ deviceId: phoneB.sync.deviceId }])).pull('food_days', null, 100)
     expect(await readOtherPhoneSeen(phoneB.db)).toBe(true)
   })
 
@@ -235,11 +243,7 @@ describe('finding out about the other phone', () => {
       firstFullPullOf: async () => 'user-1',
       waitingIds: async () => new Set(),
     })
-    const records = [{ deviceId: sync.deviceId, severalPhones }]
-    const transport = drinkDays.watch({
-      pull: async () => ({ records, nextCursor: null, hasMore: false }),
-      push: async () => ({ accepted: records, rejected: [], dropped: [], rekeyed: [] }),
-    } as unknown as SyncTransport)
+    const transport = drinkDays.watch(transportOf([{ deviceId: sync.deviceId, severalPhones }]))
     await (way === 'pull' ? transport.pull(table, null, 100) : transport.push(table, []))
     expect(await readOtherPhoneSeen(db)).toBe(seen)
   })
