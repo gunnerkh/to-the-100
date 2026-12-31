@@ -51,11 +51,8 @@
 | [31](native-review-batch-31.md) | 27 Dec | 70 | Step 2, 2j: the page "How Hale uses your health data", which Health Connect opens (`permissions.rationale.*`, 69 rows; the texts are in [step2-health-connect-page-strings.md](step2-health-connect-page-strings.md), section 6). **Replaces** batch 2 rows 255-272. Row 66: `scoreInfo.change.pausedHealthNumbers`. The page is LEGAL. | **Passed** 27 Dec, the whole page; rows 25 (AZ) and 50 changed first; row 2 AZ, changed after the check, approved the same day. Rows 9, 14, 47b, 47c and 49, new on 28 Dec because the English changed (signed for team builds), passed 28 Dec. Row 66 is the first sentence of `scoreInfo.change.paused`, checked 19 Dec. English signed 27 Dec, the page for team builds only | **Not yet:** once the page is merged and row 8 is checked on a real phone | No | The page: no. Row 66: yes, merged in #595 | The page isn't in the app yet | |
 | [32](native-review-batch-32.md) | 27 Dec | 1 | RF-226: the person's answers about the use of their health information differ, so it is off (`me.privacy.healthOff.answersDiffer`, a dialog on Home). HW and LEGAL | **Passed** 27 Dec for team builds, English, AZ and JA. The row also waits for counsel; this doesn't hold up sending | **Not yet:** once the text is merged | No | Yes, as a draft (27 Dec), for team builds | Yes as of 27 Dec | |
 | [33](native-review-batch-33.md) | 31 Dec | 8 | Snap or say: what can't be saved yet (`snap.leftOut`), nothing to save (`snap.nothingToSave`), the voice screen (`snap.voice.prompt`, `fieldLabel`, `examples`). Area page: `pillar.detail.pointsCounted`, `allPoints`, `pillar.healthNumbers.addFromTest`. **Replaces** batch 3 rows 20-22 | **Passed** 31 Dec: AZ and JA meaning, all 8 rows (row 8 AZ changed). English of rows 2 and 5 to 8 set by Dr. Fatima, 31 Dec | **Not yet:** once the texts are merged | No | Yes, all 8 rows, as drafts (31 Dec) | Yes as of 31 Dec, all 8 rows | |
-<<<<<<< HEAD
-| [38](native-review-batch-38.md) | 31 Dec | 8 | MOB-006 (RF-253): what is saved on the phone doesn't open. It can't be read (`account.damaged.body`), an unfinished account deletion (last paragraph of `account.keyMissing.confirmBodyWithAccounts`), the app is too old (`account.needsUpdate.*`), the phone is full (`account.phoneFull.*`), the general error (`onboarding.storageError.*`). **Replaces** batch 2 rows 31 and 32, and adds a paragraph to batch 23 row 6. Rows 1 and 2 LEGAL | **Passed** 31 Dec for team builds: AZ and JA meaning, all 8 rows (row 2 JA changed). English signed 31 Dec. Rows 1 and 2 also wait for counsel; this doesn't hold up sending | **Not yet:** once the texts are merged | No | Yes, all 8 rows, as drafts (31 Dec) | Yes as of 31 Dec, all 8 rows | |
-=======
 | [36](native-review-batch-36.md) | 31 Dec | 2 | Area page: Food in a break (`pillar.food.stillCounts`, SCO-003), and the line of the parts the check-in fills while an area is Building (`pillar.detail.gapCheckIn`) | **Passed** 31 Dec: both rows, English and the AZ and JA meaning | **Not yet:** once the texts are merged | No | Yes, both rows, as drafts (31 Dec) | Yes as of 31 Dec | |
->>>>>>> origin/main
+| [38](native-review-batch-38.md) | 31 Dec | 8 | MOB-006 (RF-253): what is saved on the phone doesn't open. It can't be read (`account.damaged.body`), an unfinished account deletion (last paragraph of `account.keyMissing.confirmBodyWithAccounts`), the app is too old (`account.needsUpdate.*`), the phone is full (`account.phoneFull.*`), the general error (`onboarding.storageError.*`). **Replaces** batch 2 rows 31 and 32, and adds a paragraph to batch 23 row 6. Rows 1 and 2 LEGAL | **Passed** 31 Dec for team builds: AZ and JA meaning, all 8 rows (row 2 JA changed). English signed 31 Dec. Rows 1 and 2 also wait for counsel; this doesn't hold up sending | **Not yet:** once the texts are merged | No | Yes, all 8 rows, as drafts (31 Dec) | Yes as of 31 Dec, all 8 rows | |
 
 ## What the founder can send now
 
@@ -137,11 +134,8 @@ As of 25 Dec 2026. Nothing in the files shows that any batch has gone out yet.
 | [31](native-review-batch-31.md) | The page isn't built yet, and row 8 needs a look on a real phone. Send it together with the page's text file | Sulaman, Malik, then Kataoka |
 | [32](native-review-batch-32.md) | The text isn't merged | Sulaman, then Kataoka |
 | [33](native-review-batch-33.md) | The texts aren't merged | Sulaman, then Kataoka |
-<<<<<<< HEAD
-| [38](native-review-batch-38.md) | The texts aren't merged. It can go with batch 23 | Sulaman, then Kataoka |
-=======
 | [36](native-review-batch-36.md) | The texts aren't merged | Sulaman, then Kataoka |
->>>>>>> origin/main
+| [38](native-review-batch-38.md) | The texts aren't merged. It can go with batch 23 | Sulaman, then Kataoka |
 | 17, row 110 | Held until the Family feature (F10) is switched on | Kataoka |
 
 ## Open items that touch several batches
