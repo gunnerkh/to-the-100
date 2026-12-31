@@ -465,7 +465,7 @@ describe('first score', () => {
     expect(await screen.findByTestId('onboarding.rhythm')).toBeOnTheScreen()
   })
 
-  it('without consent, "Turn on health information" opens screen 3; agreeing goes on to screens 5-7 (tobacco first)', async () => {
+  it('without consent, "Turn on health information" opens screen 3; agreeing goes on to Profile, then screens 5-7', async () => {
     const unknown = { state: 'deniedOrUnknown' as const, canRequest: true, grantedDataTypes: [] }
     const { repository } = await start({
       step: 'firstScore',
@@ -477,8 +477,10 @@ describe('first score', () => {
     await press('onboarding.consent.healthDataCheckbox')
     await press('onboarding.consent.connectHealth')
 
-    expect(await screen.findByTestId('onboarding.tobacco')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.profile')).toBeOnTheScreen()
     expect(repository.consents.at(-1)).toMatchObject({ purpose: 'healthProcessing', granted: true })
+    await press('onboarding.profile.continue')
+    expect(await screen.findByTestId('onboarding.tobacco')).toBeOnTheScreen()
   })
 
   it('without consent, "Turn on health information" then "Not now" on screen 3 comes back to screen 8 with nothing turned on', async () => {
@@ -530,6 +532,23 @@ describe('first score', () => {
 
     await press('onboarding.firstScore.chooseLater')
 
+    await screen.findByTestId('onboarding.rhythm')
+    expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
+  })
+
+  // RF-249: steps alone measure Activity only after "No", so with nothing else to improve there is no first step to choose.
+  it('the wheelchair question skipped, with only Smoke-free measured: no Activity line and no first step, and Continue goes on', async () => {
+    const { repository } = await start({
+      step: 'firstScore',
+      consent: 'granted',
+      services: { healthAdapter: createFakeHealthAdapter('android', { state: 'granted', canRequest: false, grantedDataTypes: ['steps'] }) },
+      answers: { healthConnection: 'connected', alcohol: 'yes', tobacco: { ...emptyAnswers.tobacco, status: 'never', smokeAtHome: false } },
+    })
+    expect((await screen.findByTestId('onboarding.firstScore.building')).props.accessibilityLabel).toContain('1 of 11 areas measured')
+    expect(screen.getByText('Smoke-free: Great')).toBeOnTheScreen()
+    expect(screen.queryByText(/^Activity:/)).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.firstStep')).toBeNull()
+    await press('onboarding.firstScore.continue')
     await screen.findByTestId('onboarding.rhythm')
     expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
   })
@@ -859,7 +878,9 @@ describe('write failures', () => {
 
   it('does not finish onboarding when the profile cannot be stored', async () => {
     const { repository } = await start({ step: 'save' })
-    repository.saveProfile = failingWrite()
+    const { saveState } = repository
+    const failing = failingWrite()
+    repository.saveState = (state, options) => (options?.setupProfile ? failing() : saveState(state, options))
 
     await press('onboarding.save.notNow')
 
@@ -1080,14 +1101,15 @@ describe('signed in already: "Save your score" is skipped (Dr. Fatima, RF-210 ru
 
   it('while setup finishes, Back and a second tap do nothing', async () => {
     const { repository, view } = await start({ step: 'rhythm', services: signedIn })
-    const saveProfile = jest.fn(() => new Promise<never>(() => undefined))
-    repository.saveProfile = saveProfile
+    const { saveState } = repository
+    const finishing = jest.fn(() => new Promise<never>(() => undefined))
+    repository.saveState = (state, options) => (options?.setupProfile ? finishing() : saveState(state, options))
     await press('onboarding.rhythm.continue')
     await press('onboarding.rhythm.continue')
     await press('onboarding.back')
     expect(await screen.findByTestId('onboarding.rhythm.busy')).toHaveTextContent('Loading…')
     expect(view.getPathname()).toBe('/onboarding/rhythm')
-    expect(saveProfile).toHaveBeenCalledTimes(1)
+    expect(finishing).toHaveBeenCalledTimes(1)
   })
 
   it.each([true, false])('while the app checks the sign-in (signed in %s), Back and Skip do nothing', async (isSignedIn) => {

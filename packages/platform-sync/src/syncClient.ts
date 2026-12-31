@@ -2,7 +2,7 @@ import { maxRejections, maxUnanswered } from './consts/rejectionLimits'
 import { defaultPullTables } from './consts/syncTables'
 import { mergePulledRecords, mergePushedRecords } from './mergeRecord'
 import { defaultRetryOptions, withRetry } from './retry'
-import { isRetryableSyncError, SyncTransportError } from './supabaseTransport'
+import { isRetryableSyncError, noSuchFunctionCode, SyncTransportError } from './supabaseTransport'
 import { SyncError } from './SyncError'
 import type {
   OutboxEntry,
@@ -41,6 +41,9 @@ type RunTotals = {
 
 type Failure = { phase: 'push' | 'pull'; table: SyncTable; error: unknown }
 
+/** Runs one phase over the tables, without the ones this run skips. */
+type EachTable = (tables: readonly SyncTable[], syncTable: (table: SyncTable) => Promise<Failure | undefined>) => Promise<Failure | undefined>
+
 // Key order and absent-versus-undefined do not count: the outbox keeps a record as JSON, the store rebuilds it.
 const canonical = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(canonical)
@@ -71,20 +74,42 @@ const checkSize = (name: string, value: number, max: number): number => {
 // the first settings row would be refused and counted toward parking.
 const firstTables: readonly SyncTable[] = ['user_settings', 'consents']
 
-// Tables that send only the fields the person changed (RF-251). A record of theirs names no others, so the server's record
+// Tables that send only the fields the person changed (RF-251, RF-252). A record of theirs names no others, so the server's record
 // fills them in when a change moves onto it. Not `checkins`: it leaves its sleep times out when this phone has nothing new to
 // say about the night. Filled in, they would count as changed here and later replace a night confirmed on another phone.
-const changedFieldsTables: readonly SyncTable[] = ['health_number_settings']
+const changedFieldsTables: readonly SyncTable[] = ['health_number_settings', 'profile']
+
+// A table and the one it follows, both ways, and that it waits for when the server refuses that one (RF-264): another phone
+// must not see an older weight gone without the past days' scores (RF-245), a drinks answer without the day's meals
+// (RF-157), or a blood sugar number without "Leave blood sugar out of my score".
+const waitsFor: Partial<Record<SyncTable, SyncTable>> = {
+  health_daily: 'score_snapshots',
+  checkins: 'food_days',
+  health_numbers: 'health_number_settings',
+}
+
+/** The given tables once each: `firstTables`, then the others in their own order, each after the one it waits for. */
+const inSyncOrder = (tables: readonly SyncTable[]): SyncTable[] => {
+  const given = new Set(tables)
+  const withEarlier = tables.flatMap((table) => {
+    const earlier = waitsFor[table]
+    return earlier !== undefined && given.has(earlier) ? [earlier, table] : [table]
+  })
+  return [...new Set([...firstTables.filter((table) => given.has(table)), ...withEarlier])]
+}
+
+/**
+ * The server refused this one table: it doesn't know it yet, or can't read what this phone asks. The other tables can go
+ * on. Not PGRST202: without the function no table can. Not the first tables: health data must not go before the
+ * person's own "no" (architecture 13.4).
+ */
+const isTableRefused = (table: SyncTable, error: unknown): boolean =>
+  error instanceof SyncTransportError && error.kind === 'request' && error.code !== noSuchFunctionCode && !firstTables.includes(table)
 
 const groupByTable = (entries: readonly OutboxEntry[]): Map<SyncTable, OutboxEntry[]> => {
-  const groups = new Map<SyncTable, OutboxEntry[]>()
-  for (const table of firstTables) {
-    if (entries.some((entry) => entry.table === table)) groups.set(table, [])
-  }
+  const groups = new Map<SyncTable, OutboxEntry[]>(inSyncOrder(entries.map(({ table }) => table)).map((table) => [table, []]))
   for (const entry of entries) {
-    const group = groups.get(entry.table) ?? []
-    group.push(entry)
-    groups.set(entry.table, group)
+    groups.get(entry.table)?.push(entry)
   }
   return groups
 }
@@ -103,17 +128,14 @@ const chunk = <T>(items: readonly T[], size: number): T[][] => {
  * table from its cursor and merge with `mergePulledRecords`. Network calls go through the given
  * transport and are retried with back-off. A run stops at the first call that still fails after
  * its retries (usually: offline); everything done before it is kept, and the next run carries on.
+ * A table the server refuses is skipped, both ways, and so is the one that waits for it; the others go on, and the run
+ * counts as failed (RF-264).
  */
 export const createSyncClient = (options: SyncClientOptions): SyncClient => {
-  const { transport, outbox, store } = options
-  const inTransaction = options.inTransaction ?? ((task: (local: SyncLocal) => Promise<void>) => task({ outbox, store }))
+  const { transport, outbox, store, inTransaction } = options
   // Consents first here too: a second phone must learn of a withdrawal (or a new grant) before the server refuses
   // its health tables with consentRequired, which stops the pass.
-  const requestedPullTables = options.pullTables ?? defaultPullTables
-  const pullTables = [
-    ...firstTables.filter((table) => requestedPullTables.includes(table)),
-    ...requestedPullTables.filter((table) => !firstTables.includes(table)),
-  ]
+  const pullTables = inSyncOrder(options.pullTables ?? defaultPullTables)
   const pushBatchSize = checkSize('pushBatchSize', options.pushBatchSize ?? 200, maxPushBatch)
   const pullPageSize = checkSize('pullPageSize', options.pullPageSize ?? 500, maxPullPage)
   const givenRetry: RetryOptions = { ...defaultRetryOptions, ...options.retry }
@@ -126,12 +148,17 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
    */
   let parkedSinceResult: PushRejection[] = []
 
-  /** A request, tried again with back-off. The consent is asked before every try: a "no" can come while one waits (RF-131). */
+  /**
+   * A request, tried again with back-off. The consent and the stop are asked before every try: either can come while one
+   * waits (RF-131, RF-270).
+   */
   const send = <T>(table: SyncTable, request: () => Promise<T>): Promise<T> =>
     withRetry(async () => {
       if (options.hasHealthConsent && !firstTables.includes(table) && !(await options.hasHealthConsent())) {
         throw new SyncTransportError('consentRequired', undefined)
       }
+      // Last: a stop can come while the consent is read.
+      if (options.isStopped?.()) throw new SyncTransportError('stopped', undefined)
       return request()
     }, retry)
 
@@ -290,32 +317,36 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     totals.discarded.push(...discarded)
   }
 
-  const pushAll = async (totals: RunTotals): Promise<Failure | undefined> => {
+  /** One table's waiting changes, in batches, until a call fails. */
+  const pushTable = async (table: SyncTable, entries: readonly OutboxEntry[], totals: RunTotals): Promise<Failure | undefined> => {
+    for (const batch of chunk(entries, pushBatchSize)) {
+      const changes = batch.map(({ operation, record, originalStamp }) => ({ operation, record, ...(originalStamp ? { originalStamp } : {}) }))
+      let result: PushResult
+      try {
+        result = await send(table, () => transport.push(table, changes))
+      } catch (error) {
+        // A failed or refused call says nothing about a single change, so none is counted (decision 5).
+        return { phase: 'push', table, error }
+      }
+      const parkedBefore = totals.parked.length
+      try {
+        await inTransaction((local) => applyPushResult(local, table, batch, result, totals))
+      } catch (error) {
+        // Undone with the transaction.
+        totals.parked.length = parkedBefore
+        throw error
+      }
+    }
+    return undefined
+  }
+
+  const pushAll = async (totals: RunTotals, eachTable: EachTable): Promise<Failure | undefined> => {
     const waiting = await outbox.size()
     if (waiting === 0) return undefined
     // A snapshot: changes made during the run are pushed by the next run.
     const snapshot = await outbox.peek(waiting)
-    for (const [table, entries] of groupByTable(snapshot)) {
-      for (const batch of chunk(entries, pushBatchSize)) {
-        const changes = batch.map(({ operation, record, originalStamp }) => ({ operation, record, ...(originalStamp ? { originalStamp } : {}) }))
-        let result: PushResult
-        try {
-          result = await send(table, () => transport.push(table, changes))
-        } catch (error) {
-          // A network failure says nothing about the change, so it is not counted (decision 5).
-          return { phase: 'push', table, error }
-        }
-        const parkedBefore = totals.parked.length
-        try {
-          await inTransaction((local) => applyPushResult(local, table, batch, result, totals))
-        } catch (error) {
-          // Undone with the transaction.
-          totals.parked.length = parkedBefore
-          throw error
-        }
-      }
-    }
-    return undefined
+    const groups = groupByTable(snapshot)
+    return eachTable([...groups.keys()], (table) => pushTable(table, groups.get(table) ?? [], totals))
   }
 
   const mergePage = async ({ outbox, store }: SyncLocal, table: SyncTable, records: PullPage['records'], totals: RunTotals) => {
@@ -404,13 +435,25 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const run = async (): Promise<SyncRunResult> => {
     await options.beforeRun?.()
     const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: parkedSinceResult, rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
-    // Push before pull: a pulled page then never overwrites a change that is still waiting.
-    const failure =
-      (await pushAll(totals)) ??
-      (await pullTables.reduce<Promise<Failure | undefined>>(
-        async (previous, table) => (await previous) ?? pullTable(table, totals),
-        Promise.resolve(undefined),
-      ))
+    const refused = new Map<SyncTable, Failure>()
+    const isSkipped = (table: SyncTable): boolean => {
+      const earlier = waitsFor[table]
+      return refused.has(table) || (earlier !== undefined && refused.has(earlier))
+    }
+    // Until a failure that is not about one table.
+    const eachTable: EachTable = async (tables, syncTable) => {
+      for (const table of tables) {
+        if (isSkipped(table)) continue
+        const failure = await syncTable(table)
+        if (failure && !isTableRefused(table, failure.error)) return failure
+        if (failure) refused.set(table, failure)
+      }
+      return undefined
+    }
+    // Push before pull: a pulled page then never overwrites a change that is still waiting. A failure that stopped the run is
+    // reported before a refused table: waiting can help there.
+    const stopped = (await pushAll(totals, eachTable)) ?? (await eachTable(pullTables, (table) => pullTable(table, totals)))
+    const failure = stopped ?? [...refused.values()][0]
     return failure ? { ...totals, status: 'failed', ...failure } : { ...totals, status: 'complete' }
   }
 

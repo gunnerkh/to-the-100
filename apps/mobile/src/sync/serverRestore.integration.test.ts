@@ -757,11 +757,14 @@ describeIfRehearsal('the restore rehearsal: the server goes back to a backup, an
     {
       name: 'height in the profile',
       table: 'profile',
-      onC: (c) =>
-        createOnboardingRepository(c.db).saveProfile(
-          { id: randomUUID(), birthYear: 1960, sex: null, heightCm: 181, wheelchair: null, region: null, language: null, hideWeight: false },
-          new Date().toISOString(),
-        ),
+      onC: (c) => {
+        const at = new Date().toISOString()
+        const profile = { id: randomUUID(), birthYear: 1960, sex: null, heightCm: 181, wheelchair: null, region: null, language: null, hideWeight: false }
+        return createOnboardingRepository(c.db).saveState(
+          { currentStep: 'save', answers: '{}', completedAt: at, updatedAt: at },
+          { setupProfile: { profile, keepsHealthAnswers: false } },
+        )
+      },
       onA: (a) => a.sync.profile.save({ heightCm: 165 }, writeOptions(a)),
       read: async (phone) => (await phone.sync.profile.load())?.heightCm,
       readServer: (userId) => liveValues('profile', 'height_cm', userId),

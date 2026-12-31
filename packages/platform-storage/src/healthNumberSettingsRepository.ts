@@ -1,5 +1,5 @@
+import { onlyWaitingFields, queueChangedFields, queueWholeRowsAgain, type ChangedFieldsRecord } from './changedFields'
 import { createSyncedTable, type SyncedTable, type SyncedTableSpec } from './syncedTable'
-import { enqueueSyncChange } from './syncOutboxRepository'
 import type { SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
 
@@ -8,9 +8,8 @@ import type { RepositoryHooks } from './weeklyAnswersRepository'
 // and the remembered unit per number (ruling 1). One live row per user (natural key `{}` on the server). Health data,
 // not a setting: "Delete my health information" removes it (ruling 6).
 //
-// RF-251: a change sends only the fields the person changed, with those that still wait. A phone that was offline would
-// otherwise send its old "Leave blood sugar out" along with a new unit, and undo a newer choice made on another phone. So the
-// last write wins per field here. The server keeps, or for a new row fills in, what a record doesn't name.
+// RF-251: a change sends only the fields the person changed, with those that still wait (changedFields.ts). Otherwise a phone
+// that was offline would send its old "Leave blood sugar out" along with a new unit.
 
 export type GlucoseUnitSetting = 'mmol/L' | 'mg/dL'
 export type Hba1cUnitSetting = 'percent' | 'mmol/mol'
@@ -63,8 +62,7 @@ type SyncMetadata = 'id' | 'updatedAt' | 'deleted' | 'deviceId'
 type SettingsField = Exclude<keyof HealthNumberSettingsSyncRecord, SyncMetadata>
 
 /** What goes to the server: the sync fields, and of the settings only those to change. */
-export type HealthNumberSettingsSentRecord = Pick<HealthNumberSettingsSyncRecord, SyncMetadata> &
-  Partial<Pick<HealthNumberSettingsSyncRecord, SettingsField>>
+export type HealthNumberSettingsSentRecord = ChangedFieldsRecord<HealthNumberSettingsSyncRecord>
 
 type HealthNumberSettingsRow = {
   id: string
@@ -128,44 +126,8 @@ const settingsFields: readonly SettingsField[] = ['bloodSugarLeftOut', 'bloodSug
 const fieldsOf = (change: HealthNumberSettingsChange): readonly SettingsField[] =>
   'bloodSugarLeftOut' in change ? ['bloodSugarLeftOut', 'bloodSugarLeftOutOn'] : settingsFields.filter((field) => field in change)
 
-const withFields = (record: HealthNumberSettingsSyncRecord, fields: readonly SettingsField[]): HealthNumberSettingsSentRecord => ({
-  id: record.id,
-  updatedAt: record.updatedAt,
-  deleted: record.deleted,
-  deviceId: record.deviceId,
-  ...Object.fromEntries(fields.map((field) => [field, record[field]])),
-})
-
-/** The settings fields that wait in the outbox for this row, or null when nothing waits. */
-const waitingFields = async (db: SqlDatabase, id: string): Promise<readonly SettingsField[] | null> => {
-  const entry = await db.getFirst<{ record: string }>('SELECT record FROM sync_outbox WHERE table_name = ? AND record_id = ?', [
-    healthNumberSettingsSyncTable,
-    id,
-  ])
-  if (!entry) return null
-  const record = JSON.parse(entry.record) as Record<string, unknown>
-  return settingsFields.filter((field) => field in record)
-}
-
-/**
- * After the server was restored from a backup (serverRestore.ts) it may have lost the row, and a waiting change alone would
- * then make a new one without the other choices. So the change goes with the whole row. A row the server never had needs
- * nothing: what it doesn't name is still the default.
- */
-export const queueWholeSettingsAgain = async (db: SqlDatabase): Promise<void> => {
-  const rows = await db.getAll<HealthNumberSettingsRow>(
-    `SELECT ${selectColumns} FROM health_number_settings
-     WHERE id IN (SELECT record_id FROM sync_outbox WHERE table_name = ? AND operation = 'update')`,
-    [healthNumberSettingsSyncTable],
-  )
-  for (const row of rows) {
-    await db.run('UPDATE sync_outbox SET record = ? WHERE table_name = ? AND record_id = ?', [
-      JSON.stringify(toHealthNumberSettingsRowSyncRecord(row)),
-      healthNumberSettingsSyncTable,
-      row.id,
-    ])
-  }
-}
+/** After a restore of the server (serverRestore.ts). */
+export const queueWholeSettingsAgain = (db: SqlDatabase): Promise<void> => queueWholeRowsAgain(db, spec)
 
 const applyChange = (settings: HealthNumberSettings, change: HealthNumberSettingsChange): HealthNumberSettings => {
   if ('bloodSugarLeftOut' in change) {
@@ -209,14 +171,7 @@ export const createHealthNumberSettingsRepository = (
   return {
     ...table,
 
-    getSyncRecords: async (ids) => {
-      const records = new Map<string, HealthNumberSettingsSentRecord>()
-      for (const [id, record] of await table.getSyncRecords(ids)) {
-        const waiting = await waitingFields(db, id)
-        records.set(id, waiting ? withFields(record, waiting) : record)
-      }
-      return records
-    },
+    getSyncRecords: async (ids) => onlyWaitingFields(db, healthNumberSettingsSyncTable, await table.getSyncRecords(ids)),
 
     getSettings: async () => {
       const row = await liveRow(db)
@@ -248,15 +203,7 @@ export const createHealthNumberSettingsRepository = (
             [id, ...values, updatedAt, deviceId ?? null],
           )
         }
-        const saved = await liveRow(transaction)
-        if (!saved) return
-        const waiting = (await waitingFields(transaction, id)) ?? []
-        const changed = fieldsOf(change)
-        const fields = settingsFields.filter((field) => changed.includes(field) || waiting.includes(field))
-        const record = withFields(toHealthNumberSettingsRowSyncRecord(saved), fields)
-        const operation = existing ? 'update' : 'insert'
-        await enqueueSyncChange(transaction, healthNumberSettingsSyncTable, record, operation)
-        await onRecordChanged?.(transaction, { table: healthNumberSettingsSyncTable, record, operation })
+        await queueChangedFields(transaction, spec, id, fieldsOf(change), existing ? 'update' : 'insert', onRecordChanged)
         stored = next
       })
       return stored

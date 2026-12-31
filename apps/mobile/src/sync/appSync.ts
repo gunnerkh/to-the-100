@@ -85,6 +85,7 @@ import {
   readHealthImportFloor,
   syncTables,
   SyncTransportError,
+  onlyForMemoryStore,
   type AccountDeletionReceiptDeps,
   type AccountDeletionServer,
   type AccountDeletionStartCheck,
@@ -110,6 +111,7 @@ import {
   type SyncTable,
   type UnsyncedChanges,
 } from '@tothe100/platform-sync'
+import { isHealthConsentOnIn } from '../healthConsent'
 import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
 import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, localSyncTables, pullTablesFor } from './syncAdapters'
@@ -121,6 +123,8 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
  * 13.4 "Sync order as built"), so a second phone knows the market and the user's decisions before anything else.
  * `score_snapshots` comes before `health_daily`: a replaced weight is emptied only once the scores that used it are saved.
  * `food_days` comes before `checkins`, so a pull that stops never leaves a drinks answer without the day's meals (RF-157).
+ * `health_number_settings` comes before `health_numbers`, so a blood sugar number never arrives without "Leave blood sugar
+ * out of my score" (RF-264). The sync client keeps these three pairs in order in the push too.
  */
 export const appPullTables: readonly SyncTable[] = [
   'user_settings',
@@ -128,8 +132,8 @@ export const appPullTables: readonly SyncTable[] = [
   'profile',
   'food_days',
   'checkins',
-  'health_numbers',
   'health_number_settings',
+  'health_numbers',
   'weekly_answers',
   'periodic_answers',
   'tobacco',
@@ -670,7 +674,7 @@ const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChange
   // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
   // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
   // when a Me edit is built (pass `deviceId`).
-  profile: createProfileRepository(db, { onRecordChanged }),
+  profile: createProfileRepository(db, { onRecordChanged, isHealthConsentOn: isHealthConsentOnIn }),
   healthNumbers: createHealthNumbersRepository(db),
   healthNumberSettings: createHealthNumberSettingsRepository(db),
   scoreSnapshots: createScoreSnapshotRepository(db),
@@ -774,7 +778,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       }
     }
     const reload = (table: SyncTable) => listeners.get(table)?.forEach((listener) => listener())
-    const inTransaction: NonNullable<SyncClientOptions['inTransaction']> = async (task) => {
+    const inTransaction: SyncClientOptions['inTransaction'] = async (task) => {
       const written = new Set<SyncTable>()
       await guard.db.transaction((transaction) => task(storageOn(transaction, (table) => written.add(table))))
       // Only what was really saved, and only now that a screen can read it.
@@ -815,7 +819,17 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const mismatchListeners = new Set<() => void>()
   const healthErasedListeners = new Set<() => void>()
-  const rpc = backend ? boundRpc(backend.rpc, backend.auth, state) : null
+  // Everything a pass asks the server. Checked when the request is handed to supabase-js: a stop can come while the session
+  // is read (RF-270). supabase-js reads it once more before it sends; a stop in that moment comes too late, as for a request
+  // already on its way, and the row goes with the login. `scheduler` is created below; a pass only runs after that.
+  const isStopped = () => scheduler.isStopped()
+  const unlessStopped =
+    (call: SessionRpcCaller): SessionRpcCaller =>
+    async (fn, args, accessToken) => {
+      if (isStopped()) throw new SyncTransportError('stopped', undefined)
+      return call(fn, args, accessToken)
+    }
+  const rpc = backend ? boundRpc(unlessStopped(backend.rpc), backend.auth, state) : null
 
   // The phone side of the health erase. Every erase, this phone's own or one followed from another phone, reloads the
   // screens that show health data: the synced tables' listeners, then the rest (onboarding answers, Home).
@@ -895,6 +909,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         inTransaction: fullPass.inTransaction,
         pullTables,
         retry: { isRetryable: isRetryableSyncError },
+        isStopped,
         beforeRun: fullPass.guard.begin,
         hasHealthConsent,
         followServerRestore: followRestore,
@@ -909,6 +924,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       inTransaction: storage.inTransaction,
       pullTables: tables,
       retry: { isRetryable: isRetryableSyncError },
+      isStopped,
       beforeRun: storage.guard.begin,
       followServerRestore: followRestore,
     })
@@ -925,12 +941,16 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const readConsentPosition = async (): Promise<void> => {
     if (!rpc || (await state.get(cursorKey('consents'))) !== null) return
     const store = createPositionStore()
+    const outbox = createMemoryOutbox()
     const result = await createSyncClient({
       transport: createSupabaseTransport(rpc, { healthEpoch: positionPass.guard.healthEpoch, restoreId: positionPass.guard.restoreId }),
-      outbox: createMemoryOutbox(),
+      outbox,
       store,
+      // Nothing here is in the phone's database.
+      inTransaction: onlyForMemoryStore({ outbox, store }),
       pullTables: ['consents'],
       retry: { isRetryable: isRetryableSyncError },
+      isStopped,
       beforeRun: positionPass.guard.begin,
       followServerRestore: followRestore,
     }).sync()
@@ -994,10 +1014,11 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   // The account server for the bound owner (architecture 5.4.2 section 4): `register_account_deletion` and
   // `cancel_account_deletion` through boundRpc, `delete-account` through boundInvoke, the status without a session.
+  // Not part of a pass, so `stop` doesn't end it.
   const accountServer: AccountDeletionServer | null =
     backend && rpc
       ? createSupabaseAccountServer({
-          rpc,
+          rpc: boundRpc(backend.rpc, backend.auth, state),
           invoke: boundInvoke({ invoke: backend.invoke ?? noEdgeFunctions, anonInvoke: backend.anonInvoke }, backend.auth, state),
         })
       : null
@@ -1313,12 +1334,19 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (userId) scheduler.request('signedIn')
   })
 
+  // On the way to the background (MOB-008): only for something the server doesn't have yet. A waiting health deletion is
+  // not in the outbox. A usage event alone is not worth a pass. Best effort: the phone may stop the pass at any time.
+  const requestBeforeBackground = async (): Promise<void> => {
+    const { waiting } = await outboxRepository.unsyncedCounts()
+    if (waiting > 0 || (await eraseStore.getState()).serverErasePending) scheduler.request('background')
+  }
+
   // Passes started by `syncNow` (outside the scheduler), so the wipe can wait for them too.
   const directPasses = new Set<Promise<unknown>>()
 
   const syncNow = async (): Promise<SyncRunResult | 'notAllowed'> => {
     // Paused for a sign-in (RF-126): answered at once, or the sign-out and the mismatch delete would wait for it.
-    if (scheduler.isPaused()) return 'notAllowed'
+    if (scheduler.isPaused() || isStopped()) return 'notAllowed'
     if (!(await canSync())) return 'notAllowed'
     const result = await run()
     await recordParked(result)
@@ -1433,7 +1461,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const appSync: AppSync = {
     request: (trigger) => {
       if (trigger === 'foreground') floorsReadFor = null
-      scheduler.request(trigger)
+      // The database may be closed by a wipe: nothing to send then.
+      if (trigger === 'background') void requestBeforeBackground().catch(() => undefined)
+      else scheduler.request(trigger)
     },
     onCheckInsChanged: (listener) => onTableChanged('checkins', listener),
     onTableChanged,

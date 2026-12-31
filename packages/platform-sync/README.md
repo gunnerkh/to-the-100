@@ -13,7 +13,8 @@ The sync layer between the phone and the backend (architecture 5.3 and 5.3.1): r
 | `mergePushedRecords(accepted, pendingIds)` | Decides what to store from a push response (same return shape). |
 | `Outbox` | Contract for the queue of local changes waiting to be pushed. |
 | `createMemoryOutbox()` | In-memory reference implementation, for tests. |
-| `createSyncClient({ transport, outbox, store })` | Pushes the outbox, then pulls each table, with retries and back-off. |
+| `createSyncClient({ transport, outbox, store, inTransaction })` | Pushes the outbox, then pulls each table, with retries and back-off. `inTransaction` runs what is read and written around one server answer as one transaction of the phone's database. |
+| `onlyForMemoryStore({ outbox, store })` | The `inTransaction` for a store in memory. Never for the phone's database: an answer saved between two steps would be lost. |
 | `createSupabaseTransport(rpc)`, `isRetryableSyncError`, `SyncTransportError` | The transport for the `sync_push` and `sync_pull` RPCs (section below). |
 | `SyncTransport`, `SyncStore` | What the app supplies: the network calls, and the local copies plus pull cursors and full-pull state. |
 | `toFocusDaySyncRecord`, `focusDaysSyncTable` | The `focus_days` wire record (architecture 5.3.6): one row per counted focus day, no natural key. Drops a pulled live row the phone table would refuse (unknown source, day outside its week, wrong `markedOn`); a tombstone comes back empty. |
@@ -57,6 +58,7 @@ One entry per record, with an operation: `insert` for a record created on this d
 - **Expired cursor:** a cursor more than 29 days old comes back with `cursorExpired` (the server purges tombstones after 30 days, so it may have missed a delete). The client pulls the table again from `null`, keeping the ids it sees in the store (`FullPullState`) page by page. When the last page is in, local records the full pull did not return are tombstoned (`reconciled`) and their pending updates discarded; pending inserts stay. A pass that fails half way resumes the full pull next time and reconciles only when it completes.
 - **Buddy links** are not synced (F10, `docs/architecture/f10-family-plan.md`). The phone will read them through the family functions, and what a buddy shares live through `buddy_shared_status()`; it never stores another person's sharing switches.
 - **Retries:** each call is tried up to 4 times with exponential back-off (500 ms doubling, capped at 30 s, jitter between half and the full delay). `retry.isRetryable` lets the app stop retrying errors such as a signed-out session. The pass stops at the first call that still fails; work done before it is kept.
+- **Refused table (RF-264):** when the server refuses one table (`request`, but not `PGRST202`), the pass skips it in both directions, and the table that waits for it (`waitsFor` in `syncClient.ts`), and goes on with the others. It ends as `failed` and names the first refused table, unless another failure stopped it later. `user_settings` and `consents` still stop the pass.
 
 ## Supabase transport
 

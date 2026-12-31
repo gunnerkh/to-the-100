@@ -5,6 +5,7 @@ import { AccessibilityInfo, Text } from 'react-native'
 import ProfileEntryRoute from './app/profile/[field]'
 import ProfileRoute from './app/profile/index'
 import { setUpAreasToAdd } from './areasToAddTestHarness'
+import { healthConsentPurpose } from './consts'
 import { emptyAnswers } from './onboardingAnswers'
 import { openTestDatabase } from './sync/testDatabase'
 
@@ -42,6 +43,10 @@ const start = async (initialUrl = '/profile') => {
   const queued = () => app.db.getAll<{ operation: string }>("SELECT operation FROM sync_outbox WHERE table_name = 'profile'")
   return { ...app, queued, path: () => router.getPathname() }
 }
+// Another phone's "no", stored here and not heard yet.
+const withdrawUnheard = (app: Awaited<ReturnType<typeof start>>) =>
+  app.onboardingRepository.recordConsent({ id: 'withdrawn', purpose: healthConsentPurpose, version: 'v', granted: false, recordedAt: '2099-01-01T00:00:00.000Z' })
+
 const labelOf = (field: string) => screen.getByTestId(`me.profile.${field}`).props.accessibilityLabel as string
 
 it('a changed birth year is in the profile row, queued for the account, and on the row at once; nothing else changes', async () => {
@@ -77,6 +82,21 @@ it('sex and wheelchair: a tap saves', async () => {
   await press('profile.edit.wheelchair.answer.yes')
   expect(app.path()).toBe('/profile')
   expect(await app.profile.load()).toMatchObject({ sex: 'unspecified', wheelchair: true })
+})
+
+it('wheelchair use, after the health agreement stopped: not saved anywhere; the height still is (RF-248)', async () => {
+  const app = await start()
+  await press('me.profile.wheelchair')
+  await withdrawUnheard(app)
+  await press('profile.edit.wheelchair.answer.yes')
+  expect((await app.profile.load())?.wheelchair).toBe(false)
+  expect((await app.storedAnswers()).profile.wheelchair).toBe(false)
+  expect(await app.queued()).toEqual([])
+  expect(screen.queryByTestId('profile.edit.wheelchair.answer.yes')).toBeNull()
+  if (app.path() !== '/profile') await press('profile.edit.wheelchair.back')
+  await press('me.profile.height')
+  await press('profile.edit.height.clear')
+  expect((await app.profile.load())?.heightCm).toBeNull()
 })
 
 it('that can not be written: the screen stays, says so, and the old answer is kept', async () => {

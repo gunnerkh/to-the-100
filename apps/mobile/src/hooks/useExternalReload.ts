@@ -14,6 +14,8 @@ export type ExternalReloadOptions<Store extends ExternallyChangedStore, Loaded> 
   localWrites: MutableRefObject<Promise<unknown>>
   // True when a change was heard before this hook listened, during the screen's first load: reload at once.
   hasMissedChange?: MutableRefObject<boolean>
+  // Before each load; a write it puts in `localWrites` is waited for, not taken for one of the person's.
+  prepare?: (store: Store) => void
   load: (store: Store) => Promise<Loaded>
   apply: (loaded: Loaded) => void
 }
@@ -26,14 +28,15 @@ export const useExternalReload = <Store extends ExternallyChangedStore, Loaded>(
   storeRef,
   localWrites,
   hasMissedChange,
+  prepare,
   load,
   apply,
 }: ExternalReloadOptions<Store, Loaded>): void => {
-  const latest = useRef({ load, apply })
+  const latest = useRef({ prepare, load, apply })
 
   useEffect(() => {
-    latest.current = { load, apply }
-  }, [load, apply])
+    latest.current = { prepare, load, apply }
+  }, [prepare, load, apply])
 
   useEffect(() => {
     const store = storeRef.current
@@ -51,6 +54,7 @@ export const useExternalReload = <Store extends ExternallyChangedStore, Loaded>(
       try {
         do {
           runAgain = false
+          latest.current.prepare?.(store)
           const writes = localWrites.current
           await writes.catch(() => undefined)
           const loaded = await latest.current.load(store)

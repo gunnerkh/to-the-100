@@ -280,9 +280,9 @@ export type SyncClientOptions = {
   /**
    * Runs `task` in one transaction of the phone's database, on an outbox and a store that belong to it. The client reads
    * and writes around a server answer inside it, so an answer the person saves meanwhile comes before or after all of it
-   * and is never lost in between. Without it (tests with a memory store) the steps run one by one.
+   * and is never lost in between. Required, so it can't be left out by mistake; a memory store passes `onlyForMemoryStore`.
    */
-  inTransaction?: (task: (local: SyncLocal) => Promise<void>) => Promise<void>
+  inTransaction: (task: (local: SyncLocal) => Promise<void>) => Promise<void>
   /** Tables to pull, in order. Default `defaultPullTables`. */
   pullTables?: readonly SyncTable[]
   /** Changes per push call, 1 to 500. Default 200. */
@@ -300,6 +300,11 @@ export type SyncClientOptions = {
    * but `user_settings` and `consents`. After a "no" the run stops as if the server had refused (`consentRequired`).
    */
   hasHealthConsent?: () => Promise<boolean>
+  /**
+   * Whether sync was stopped for good, asked before every request, tries again included (RF-270). The run then ends as
+   * failed (`stopped`): what waits is neither counted nor parked. A request already on its way is not cut off.
+   */
+  isStopped?: () => boolean
   /**
    * The server was restored from a backup (architecture 5.3.12): queues what it may have lost and saves its restore id.
    * True: the run starts again, twice at most. False (nothing changed) or without this, the run ends as failed.

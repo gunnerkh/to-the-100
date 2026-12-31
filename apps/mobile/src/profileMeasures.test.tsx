@@ -200,6 +200,27 @@ describe('the rows', () => {
     await press('onboarding.storageError.tryAgain')
     expect(rowLabel('weight')).toMatch(/not added yet$/)
   })
+
+  it('weights that can not be read, with the weights over Profile: the title is said once, and again on the way back', async () => {
+    const title = "What is saved on this phone can't be opened right now"
+    const app = await setUpAreasToAdd({ onboarding: { profile: known } })
+    jest.spyOn(app.weekly, 'load').mockRejectedValue(new Error('disk'))
+    const Layout = () => <app.Providers><Stack screenOptions={{ headerShown: false }} /></app.Providers>
+    await renderRouter({ _layout: Layout, 'profile/index': ProfileRoute, 'profile/weights': WeightsRoute }, { initialUrl: '/profile' })
+    await settle()
+    await act(async () => router.push('/profile/weights'))
+    await settle()
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+    announce.mockClear()
+    const shown = screen.getAllByTestId('onboarding.storageError.tryAgain', { includeHiddenElements: true })
+    expect(shown).toHaveLength(2)
+    await fireEvent.press(screen.getByTestId('onboarding.storageError.tryAgain'))
+    await settle()
+    expect(announce.mock.calls).toEqual([[title]])
+    await act(async () => router.back())
+    await settle()
+    expect(announce.mock.calls).toEqual([[title], [title]])
+  })
 })
 
 describe('"Hide my weight numbers"', () => {

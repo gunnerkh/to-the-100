@@ -1,4 +1,4 @@
-import { calculateScore, currentScoringConfig, isPeriodicAnswerCurrent, measuredPillars, readingDayFor, type MeasuredPillar, type PillarId, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
+import { calculateScore, countsSteps, currentScoringConfig, isPeriodicAnswerCurrent, measuredPillars, readingDayFor, type MeasuredPillar, type PillarId, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import {
   isChangeOnDay,
@@ -144,6 +144,11 @@ export type KeptAreaReason =
    * on an older version, or a late answer made the carried value. The rule adds Food to no day before yesterday.
    */
   | 'foodNotCarriedThen'
+  /**
+   * Steps don't count for this person now: they use a wheelchair, or haven't answered (scoring spec 6.1). Its row can have
+   * Activity from before the answer or that rule. Yesterday too: the comparison then says that Activity is not counted now.
+   */
+  | 'stepsNotCounted'
 
 const newestUpTo = (day: string, days: readonly string[]): string =>
   days.reduce((newest, other) => (other <= day && other > newest ? other : newest), '')
@@ -186,16 +191,19 @@ const areasWithoutHealth = (day: string, { health, records, weekly }: Pick<DaySc
   const hasSteps = health?.days.some((entry) => entry.steps !== null) ?? false
   const hasNights = health?.nights.some((night) => night.sessionCount > 0) ?? false
   const isMeasured = (area: PillarId) => result.pillars.some(({ id, measured }) => id === area && measured)
-  const empty: PillarId[] = [...(hasSteps ? [] : ['activity' as const]), ...(hasNights || hasClearedNight(day, records, weekly) ? [] : ['sleep' as const])]
+  // Without a progress count steps don't count for this person (core-scoring `countsSteps`): Health is not what is missing.
+  const canStepsMeasure = result.pillars.some(({ id, progress }) => id === 'activity' && progress !== null)
+  const empty: PillarId[] = [...(hasSteps || !canStepsMeasure ? [] : ['activity' as const]), ...(hasNights || hasClearedNight(day, records, weekly) ? [] : ['sleep' as const])]
   return empty.filter((area) => !isMeasured(area))
 }
 
 // Whether a reading that was saved by the end of `day` got another answer or a later day since: the row's Health numbers may
-// come from what it was before.
+// come from what it was before. One without an answer never gave points, whatever was written to it since.
 const hasReadingCorrectedAfter = (day: string, readings: readonly StoredHealthReading[]): boolean => {
   const end = checkInDayEnd(day).getTime()
   return readings.some(
     (reading) =>
+      reading.inTargetRange !== null &&
       Date.parse(reading.savedAt) <= end &&
       Date.parse(reading.changedAt ?? reading.savedAt) > end &&
       (reading.inTargetRange !== 'yes' || readingDayFor(reading) > day),
@@ -227,6 +235,7 @@ export const areasPastDayKeeps = (
   const keep = (area: PillarId, reason: KeptAreaReason) => kept.set(area, [...(kept.get(area) ?? []), reason])
   for (const area of areasKeptOn(day, answerChanges)) keep(area, 'answerChanged')
   for (const area of areasWithoutHealth(day, sources, result)) keep(area, 'healthTypeEmpty')
+  if (!countsSteps(sources.answers.profile.wheelchair)) keep('activity', 'stepsNotCounted')
   const isYesterday = today !== undefined && day === addDays(today, -1)
   if (row && !isYesterday && row.pillarFractions.food === undefined && isFoodCarriedOn(day, sources.records)) keep('food', 'foodNotCarriedThen')
   const { weekly, readings } = sources

@@ -59,7 +59,7 @@ const renderView = async (view: WhyView, language = 'en', locale = language === 
   const onOpen = jest.fn()
   await render(
     <Wrap language={language}>
-      <WhyScoreMovedView view={view} locale={locale} onOpen={onOpen} onBack={jest.fn()} />
+      <WhyScoreMovedView view={view} wheelchair={false} locale={locale} onOpen={onOpen} onBack={jest.fn()} />
     </Wrap>,
   )
   return { onOpen }
@@ -315,6 +315,24 @@ describe('Why your score moved: the other states (section 5)', () => {
     expect(screen.getByTestId('progress.why.change.paused.sleep')).toBeTruthy()
     expect(screen.queryByTestId('progress.why.summary')).toBeNull()
     expect(screen.queryByTestId('progress.why.moved')).toBeNull()
+  })
+
+  it('the opened line is gone on return (a new wheelchair answer): focus goes to the title', async () => {
+    const page = (paused: Extract<WhyView, { kind: 'number' }>['changes']['paused'], returnFocusKey: number) => (
+      <Wrap>
+        <WhyScoreMovedView view={numberView({ changes: { ...noChanges, paused } })} wheelchair={false} locale="en-GB" onOpen={jest.fn()} onBack={jest.fn()} returnFocusKey={returnFocusKey} />
+      </Wrap>
+    )
+    const nextFrame = () => act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
+    const { rerender } = await render(page(['activity'], 0))
+    await nextFrame()
+    await fireEvent.press(screen.getByTestId('progress.why.change.paused.activity'))
+    await rerender(page([], 0))
+    await nextFrame()
+    focus.mockClear()
+    await rerender(page([], 1))
+    await nextFrame()
+    expect(focus).toHaveBeenCalledTimes(1)
   })
 
   it('baseline day 4', async () => {

@@ -4,7 +4,7 @@ import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native'
 import { focusOn } from './accessibilityFocus'
-import { longTitleMaxFontSizeMultiplier } from './consts'
+import { healthConsentPurpose, longTitleMaxFontSizeMultiplier } from './consts'
 import AddEntryRoute from './app/add/[question]'
 import AddAlcoholQuestionRoute from './app/add/alcohol/[question]'
 import AreaRoute from './app/area/[pillar]/index'
@@ -85,6 +85,10 @@ const start = async ({ drinking = light, alcohol = 'yes', sex = 'male', url = '/
   await settle()
   return { ...app, seen, path: () => view.getPathname() }
 }
+
+// Another phone's "no", stored here and not heard yet.
+const withdrawUnheard = (app: Awaited<ReturnType<typeof start>>) =>
+  app.onboardingRepository.recordConsent({ id: 'withdrawn', purpose: healthConsentPurpose, version: 'v', granted: false, recordedAt: '2099-01-01T00:00:00.000Z' })
 
 const labelOf = (testID: string) => screen.getByTestId(testID).props.accessibilityLabel as string
 const rowLabel = (question: keyof DrinkingAnswers) => labelOf(`me.alcohol.${question}`)
@@ -305,6 +309,20 @@ describe('Me → Profile → Alcohol', () => {
     expect(rowLabel('days')).toMatch(/, 2$/)
   })
 
+  it.each([
+    { url: '/profile/alcohol', tap: 'me.alcohol.answer.noOrRarely' },
+    { url: '/profile/alcohol/days', tap: 'me.alcohol.days.answer.6' },
+    { url: '/add/alcohol/most', tap: 'area.add.alcoholMost.answer.6plus' },
+  ])('$tap after the health agreement stopped: nothing is saved (RF-248)', async ({ url, tap }) => {
+    const app = await start({ url })
+    const before = await app.storedAnswers()
+    await withdrawUnheard(app)
+    await press(tap)
+    await settle()
+    expect(await app.storedAnswers()).toEqual(before)
+    expect(app.seen.onboarding).toMatchObject({ healthConsent: 'declined', answers: { alcohol: 'yes', drinking: light } })
+  })
+
   it('the answer changes to "No or rarely" while a question is open (another phone): the question closes', async () => {
     const app = await start()
     await press('me.alcohol.days')
@@ -433,4 +451,26 @@ it('Areas to add: "Yes" saves and stays, and the rows and pages are the same, un
   await press('area.add.alcoholDays.answer.lessThan1')
   expect(app.path()).toBe('/add/alcohol')
   expect(labelOf('area.add.alcoholDays')).toMatch(/, Less than 1$/)
+})
+
+// MOB-006: the page under another one stays mounted, so both show the error.
+it('answers that can not be read, with a page over the question: the title is said once, and again on the way back', async () => {
+  const title = "What is saved on this phone can't be opened right now"
+  const app = await setUpAreasToAdd()
+  jest.spyOn(app.onboardingRepository, 'loadState').mockRejectedValue(new Error('disk'))
+  const Layout = () => <app.Providers><Stack screenOptions={{ headerShown: false }} /></app.Providers>
+  await renderRouter({ _layout: Layout, 'add/[question]': AddEntryRoute, 'add/alcohol/[question]': AddAlcoholQuestionRoute }, { initialUrl: '/add/alcohol' })
+  await settle()
+  await act(async () => router.push('/add/alcohol/days'))
+  await settle()
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+  announce.mockClear()
+  const shown = screen.getAllByTestId('onboarding.storageError.tryAgain', { includeHiddenElements: true })
+  expect(shown).toHaveLength(2)
+  await fireEvent.press(screen.getByTestId('onboarding.storageError.tryAgain'))
+  await settle()
+  expect(announce.mock.calls).toEqual([[title]])
+  await act(async () => router.back())
+  await settle()
+  expect(announce.mock.calls).toEqual([[title], [title]])
 })

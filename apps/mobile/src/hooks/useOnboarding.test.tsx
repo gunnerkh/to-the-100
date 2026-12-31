@@ -2,6 +2,7 @@ import type { HealthPermissionStatus } from '@tothe100/platform-health'
 import { StorageError } from '@tothe100/platform-storage'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
+import { withoutSetupHealthAnswers } from '../onboardingFlow'
 import type { LoadedOnboarding, OnboardingStore } from '../onboardingStore'
 import { createFakeHealthAdapter, createFakeServices } from '../onboardingTestHarness'
 import { useOnboardingState } from './useOnboarding'
@@ -38,7 +39,8 @@ const createErasableStore = (answers: OnboardingAnswers) => {
       Object.assign(stored, snapshot)
     }),
     recordHealthDecision: async () => undefined,
-    saveProfile: async (_, guard) => refuse(guard),
+    clearRefusedAnswers: async () => false,
+    keepsHealthAnswers: async () => stored.healthConsent === 'granted',
   }
   return {
     store,
@@ -221,6 +223,32 @@ describe('health answers of setup after the agreement stopped (RF-248)', () => {
     expect(result.current).toMatchObject({ answers: emptyAnswers, healthConsent: 'declined', saveError: false })
   })
 
+  describe('after setup (Areas to add, Profile)', () => {
+    const stop = async () => {
+      const phone = await openHook(old)
+      phone.stored.healthConsent = 'declined'
+      return phone
+    }
+
+    it('saveAnswer says that nothing was saved, and the page sees the agreement', async () => {
+      const { stored, result } = await stop()
+      let isSaved: boolean | undefined
+      await act(async () => void (isSaved = await result.current.saveAnswer(setAlcohol('noOrRarely'))))
+      expect(isSaved).toBe(false)
+      expect(stored.answers).toEqual(old)
+      expect(result.current).toMatchObject({ answers: old, healthConsent: 'declined', saveError: false })
+    })
+
+    it('wheelchair use is refused the same way; the height is saved', async () => {
+      const { stored, result } = await stop()
+      const saved: boolean[] = []
+      await act(async () => void saved.push(await result.current.editProfile({ wheelchair: true })))
+      await act(async () => void saved.push(await result.current.editProfile({ heightCm: 170 })))
+      expect(saved).toEqual([false, true])
+      expect(stored.answers).toEqual({ ...old, profile: { ...old.profile, heightCm: 170 } })
+    })
+  })
+
   // The store's next read waits until `release`.
   const holdLoad = (store: OnboardingStore) => {
     const { load } = store
@@ -299,9 +327,9 @@ describe('health answers of setup after the agreement stopped (RF-248)', () => {
   it.each<{ name: string; act: (onboarding: Onboarding) => unknown; stores: Partial<LoadedOnboarding> }>([
     { name: 'goToStep', act: (onboarding) => onboarding.goToStep('baseline'), stores: { answers: old, currentStep: 'baseline' } },
     { name: 'update', act: (onboarding) => onboarding.update((current) => ({ ...current, mainFocus: 'sleep' })), stores: { answers: { ...old, mainFocus: 'sleep' } } },
-    { name: 'saveAnswer', act: (onboarding) => onboarding.saveAnswer((current) => ({ ...current, mainFocus: 'sleep' })), stores: { answers: { ...old, mainFocus: 'sleep' } } },
-    { name: 'complete', act: (onboarding) => onboarding.complete(), stores: { answers: old, completed: true } },
-  ])('not saved because of the disk, then the agreement stops: $name saves its own change without the answer', async ({ act: change, stores }) => {
+    { name: 'editProfile', act: (onboarding) => onboarding.editProfile({ sex: 'female' }), stores: { answers: { ...old, profile: { ...old.profile, sex: 'female' } } } },
+    { name: 'complete', act: (onboarding) => onboarding.complete(), stores: { answers: withoutSetupHealthAnswers(old, null), completed: true } },
+  ])('not saved because of the disk, then a "no": $name saves its own change without the answer', async ({ act: change, stores }) => {
     const { stored, store, result } = await openWithFailedAnswer()
     stored.healthConsent = 'declined'
     await act(async () => void (await change(result.current)))

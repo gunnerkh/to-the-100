@@ -3,7 +3,7 @@ import { isBuilding, type PillarId, type PillarResult, type ScoreResult } from '
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { isSavedNotMeasured } from '../../areasToAdd'
+import { isActivityWithoutSteps, isSavedNotMeasured } from '../../areasToAdd'
 import { areaGroups, levelLabelKeys, lineHeights, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography } from '../../consts'
 import { useAreaAnswers, useThemeColors } from '../../hooks'
 import type { QuitPhase } from '../../quitPlan'
@@ -43,7 +43,7 @@ const AreaRow = ({ pillar, isSaved, isUnread, quitPhase = null, onOpen }: AreaRo
         ? t('home.areas.quitPlanA11yLabel', { area })
       : isShownLevel(pillar.level)
         ? t('home.areas.levelA11yLabel', { area, level: t(levelLabelKeys[pillar.level]) })
-        : t(isSaved ? 'home.areas.savedA11yLabel' : isUnread || isBuilding(pillar) ? 'home.areas.notMeasuredA11yLabel' : 'home.areas.notAddedA11yLabel', { area })
+        : t(isActivityWithoutSteps(pillar) ? 'home.areas.notMeasuredNowA11yLabel' : isSaved ? 'home.areas.savedA11yLabel' : isUnread || isBuilding(pillar) ? 'home.areas.notMeasuredA11yLabel' : 'home.areas.notAddedA11yLabel', { area })
 
   return (
     <Pressable

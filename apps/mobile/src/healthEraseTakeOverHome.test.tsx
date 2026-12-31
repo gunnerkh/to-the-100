@@ -28,7 +28,7 @@ const answers: OnboardingAnswers = {
   reasons: ['grandchildren'],
   healthConnection: 'connected',
   alcohol: 'yes',
-  profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
+  profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74, wheelchair: false },
   tobacco: { ...emptyTobacco, status: 'never' },
   baseline: { ...emptyBaseline, closePeople: '3-5', strengthDays: '2+' },
 }
