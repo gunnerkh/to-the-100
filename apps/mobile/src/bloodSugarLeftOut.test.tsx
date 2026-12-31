@@ -11,6 +11,7 @@ import PastReadingsRoute from './app/health-numbers/index'
 import { areasNow, newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
 import { addDays } from './checkInAnswers'
 import { healthNumbersToast } from './components'
+import { noPastReadingsSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { createPastReadingsStore } from './pastReadings'
@@ -49,7 +50,7 @@ const mockSettings = (): App['readingSettings'] => ({
     return mockApp.readingSettings.saveSettings(...values)
   },
 })
-const mockOpenStore = async () => createPastReadingsStore(mockApp.readings, { onExternalChange: mockApp.readingChanges.subscribe })
+const mockOpenStore = async () => createPastReadingsStore(mockApp.readings, { ...noPastReadingsSafeguards, onExternalChange: mockApp.readingChanges.subscribe })
 jest.mock('./onboardingServices', () => ({
   openAppPastReadingsStore: () => mockOpenStore(),
   appReadingChanges: { notify: () => mockApp.readingChanges.notify() },
