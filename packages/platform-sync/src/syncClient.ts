@@ -71,10 +71,10 @@ const checkSize = (name: string, value: number, max: number): number => {
 // the first settings row would be refused and counted toward parking.
 const firstTables: readonly SyncTable[] = ['user_settings', 'consents']
 
-// Tables that send only the fields the person changed (RF-251). A record of theirs names no others, so the server's record
+// Tables that send only the fields the person changed (RF-251, RF-252). A record of theirs names no others, so the server's record
 // fills them in when a change moves onto it. Not `checkins`: it leaves its sleep times out when this phone has nothing new to
 // say about the night. Filled in, they would count as changed here and later replace a night confirmed on another phone.
-const changedFieldsTables: readonly SyncTable[] = ['health_number_settings']
+const changedFieldsTables: readonly SyncTable[] = ['health_number_settings', 'profile']
 
 const groupByTable = (entries: readonly OutboxEntry[]): Map<SyncTable, OutboxEntry[]> => {
   const groups = new Map<SyncTable, OutboxEntry[]>()
