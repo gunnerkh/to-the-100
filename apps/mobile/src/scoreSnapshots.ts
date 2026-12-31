@@ -1,6 +1,7 @@
 import { calculateScore, checkInDayFor, currentScoringConfig, isPeriodicAnswerCurrent, measuredPillars, readingDayFor, type MeasuredPillar, type PillarId, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import {
+  isChangeOnDay,
   isDeletionOnDay,
   unreadableChangesDay,
   type CheckInRecord,
@@ -161,13 +162,21 @@ const isWaistDeletedOn = (day: string, weekly: WeeklyScoringData): boolean => {
   return deleted !== '' && deleted >= newestUpTo(day, typedDays(weekly, 'waist'))
 }
 
-// The areas `result` can't measure because Health returned no steps, or no nights, in the whole period the app reads. Sleep
-// times from the check-in still measure Sleep without a night from Health.
-const areasWithoutHealth = (health: HealthCoverageReport | null, result: ScoreResult): PillarId[] => {
+// Whether the person removed the times of a night the Sleep of `day` counts. The list also knows a check-in that is gone.
+const hasClearedNight = (day: string, records: readonly CheckInRecord[], weekly?: WeeklyScoringData | null): boolean => {
+  const firstNight = addDays(day, 1 - currentScoringConfig.windows.sleepNights)
+  const nights = [...records.filter(({ sleepCleared }) => sleepCleared === true).map((record) => record.day), ...(weekly?.justDeleted?.nights ?? [])]
+  return nights.some((night) => night >= firstNight && night <= day)
+}
+
+// The areas `result` can't measure because Health returned no steps, or no nights, in the whole period the app reads, so the
+// row's stay. Sleep times from the check-in still measure Sleep without a night from Health. Not Sleep when one of its nights
+// was cleared: the deletion wins, also when Health is what is missing.
+const areasWithoutHealth = (day: string, { health, records, weekly }: Pick<DayScoringSources, 'health' | 'records'> & Partial<Pick<DayScoringSources, 'weekly'>>, result: ScoreResult): PillarId[] => {
   const hasSteps = health?.days.some((entry) => entry.steps !== null) ?? false
   const hasNights = health?.nights.some((night) => night.sessionCount > 0) ?? false
   const isMeasured = (area: PillarId) => result.pillars.some(({ id, measured }) => id === area && measured)
-  const empty: PillarId[] = [...(hasSteps ? [] : ['activity' as const]), ...(hasNights ? [] : ['sleep' as const])]
+  const empty: PillarId[] = [...(hasSteps ? [] : ['activity' as const]), ...(hasNights || hasClearedNight(day, records, weekly) ? [] : ['sleep' as const])]
   return empty.filter((area) => !isMeasured(area))
 }
 
@@ -176,6 +185,7 @@ const areasWithoutHealth = (health: HealthCoverageReport | null, result: ScoreRe
  * other areas are worked out again. A new reason belongs here. `result`: the day's score without them (`scoreForDay`).
  *
  * A deletion always wins: when the weight or waist the day used was deleted, Body is worked out again, whatever else changed.
+ * The same for Sleep when the times of one of its nights were cleared.
  */
 export const areasPastDayKeeps = (
   day: string,
@@ -186,7 +196,7 @@ export const areasPastDayKeeps = (
   const kept = new Map<PillarId, readonly KeptAreaReason[]>()
   const keep = (area: PillarId, reason: KeptAreaReason) => kept.set(area, [...(kept.get(area) ?? []), reason])
   for (const area of areasKeptOn(day, answerChanges)) keep(area, 'answerChanged')
-  for (const area of areasWithoutHealth(sources.health, result)) keep(area, 'healthTypeEmpty')
+  for (const area of areasWithoutHealth(day, sources, result)) keep(area, 'healthTypeEmpty')
   const { weekly } = sources
   if (!weekly) return kept
   const weight = weightStateOn(day, sources, weekly)
@@ -214,7 +224,7 @@ export const scoreAgainForDay = (
 const isUnreadable = ({ day }: ScoreChange): boolean => day === unreadableChangesDay
 
 /**
- * The weekly data with the weights and waists deleted according to `changes`, to score `day` again. A list that can't be
+ * The weekly data with the weights, waists and nights deleted according to `changes`, to score `day` again. A list that can't be
  * read counts as a deletion of what the day used, but only for a row this phone wrote: it could take points from another
  * phone's row that nobody would give back.
  */
@@ -222,7 +232,7 @@ export const withDeletedMeasures = (weekly: WeeklyScoringData | null, changes: r
   if (!weekly) return null
   const daysOf = (kind: ScoreChange['kind']) =>
     changes.filter((change) => change.kind === kind).flatMap((change) => (!isUnreadable(change) ? [change.day] : isOwnRow ? [day] : []))
-  return { ...weekly, justDeleted: { weightDays: daysOf('weightDeleted'), waistDays: daysOf('waistDeleted') } }
+  return { ...weekly, justDeleted: { weightDays: daysOf('weightDeleted'), waistDays: daysOf('waistDeleted'), nights: daysOf('sleepCleared') } }
 }
 
 /** The lower bounds a past day must meet. */
@@ -314,6 +324,8 @@ export const pastDaysToRewrite = (days: Iterable<string>, bounds: PastDayBounds)
 export type ShownScoreContext = {
   /** Health as the score had it. */
   health: HealthCoverageReport | null
+  /** The check-ins the score comes from. */
+  records: readonly CheckInRecord[]
   /** The changes the score follows, still stored at the start of the pass (`keepStoredChanges`). */
   changes: readonly ScoreChange[]
   /** True while the weekly answers load, or are read again: a number is saved, a missing one means nothing yet. */
@@ -375,6 +387,15 @@ export type ScoreSnapshotStore = {
   noteAnswers: (day: string, sources: ScoringAnswerSources, guard?: HealthEraseGuard) => Promise<ScoringAnswerChanges>
   /** Those of `seen` that past days still have to follow. */
   keepStoredChanges: (seen: readonly ScoreChange[]) => Promise<readonly ScoreChange[]>
+  /**
+   * The cleared nights on the list that a score of `day` from the check-ins `records` can follow: not one that is stored
+   * but isn't in `records` yet, which the next score follows. `cleared`: those whose night has no times again since.
+   */
+  clearedNights: (
+    day: string,
+    records: readonly CheckInRecord[],
+    loadRecords: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>,
+  ) => Promise<{ changes: readonly ScoreChange[]; cleared: readonly ScoreChange[] }>
   /** Takes the followed changes off the list, once the past days and today are written. */
   clearChanges: (followed: readonly ScoreChange[]) => Promise<void>
   /**
@@ -443,12 +464,12 @@ export const createScoreSnapshotStore = (
   const isFirstPullKnownFinished = () => isFirstPullFinished().catch(() => false)
   const rowFor = async (day: string) => (await repository.listScoreSnapshots(day, day))[0] ?? null
   // Whether the row of a day without a number may go: this phone has all the data, and it isn't only Health that is missing.
-  const canRemoveShown = async (day: string, result: ScoreResult, { health, changes }: ShownScoreContext) => {
+  const canRemoveShown = async (day: string, result: ScoreResult, { health, records, changes }: ShownScoreContext) => {
     if (!(await isFirstPullKnownFinished())) return false
     if (isDeletionOnDay(changes, day)) return true
     const row = await rowFor(day)
     if (!row) return true
-    return withStoredAreas(result, row.pillarFractions, new Set(areasWithoutHealth(health, result))).score === null
+    return withStoredAreas(result, row.pillarFractions, new Set(areasWithoutHealth(day, { health, records }, result))).score === null
   }
   return {
     save: async (day, result, guard) => {
@@ -500,6 +521,25 @@ export const createScoreSnapshotStore = (
     noteAnswers: async (day, sources, guard) =>
       noteScoringAnswers && (await isFirstPullKnownFinished()) ? noteScoringAnswers(scoringAnswerValues(sources), { day, ...guard }) : {},
     keepStoredChanges: async (seen) => scoreChanges?.keepStored(seen) ?? [],
+    clearedNights: async (day, records, loadRecords) => {
+      const listed = ((await scoreChanges?.read()) ?? []).filter((change) => change.kind === 'sleepCleared' && change.day <= day)
+      if (listed.length === 0) return { changes: [], cleared: [] }
+      // After the list, so a night on it is also in these.
+      const stored = await loadRecords(listed.map((change) => change.day))
+      const timesIn = (from: readonly CheckInRecord[], night: string) => {
+        const { sleepStart = null, sleepEnd = null } = from.find((record) => record.day === night) ?? {}
+        return { sleepStart, sleepEnd }
+      }
+      // `records` holds these days only; no score of the last 7 days counts an earlier night.
+      const firstDay = checkInHistoryFor(day)[0]!
+      const changes = listed.filter(({ day: night }) => {
+        const now = timesIn(stored, night)
+        const then = timesIn(records, night)
+        return night < firstDay || (now.sleepStart === then.sleepStart && now.sleepEnd === then.sleepEnd)
+      })
+      const hasTimes = (night: string) => Object.values(timesIn(stored, night)).some((time) => time !== null)
+      return { changes, cleared: changes.filter((change) => !hasTimes(change.day)) }
+    },
     clearChanges: async (followed) => scoreChanges?.clear(followed),
     isBehindSetupCopy: async (weekly) => weekly?.isSetupCopied === false && ((await isSetupCopied?.()) ?? false),
     isWeightDeletionWaiting: async () => ((await scoreChanges?.read()) ?? []).some(({ kind }) => kind === 'weightDeleted'),
@@ -511,7 +551,7 @@ export const daysToFollow = async (store: ScoreSnapshotStore, changes: readonly 
   const days = new Set<string>()
   for (const change of changes) {
     for (const day of pastDaysFrom(change.day, today)) {
-      if (days.has(day)) continue
+      if (days.has(day) || !isChangeOnDay(change, day)) continue
       const row = await store.rowFor(day)
       if (row && (!isUnreadable(change) || (await store.isOwnRow(row)))) days.add(day)
     }

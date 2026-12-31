@@ -397,15 +397,15 @@ describe('the changes past days still follow (RF-223)', () => {
   const unreadable = change('weightDeleted', unreadableChangesDay)
   const data: WeeklyScoringData = { weeks: [], periodic: [] }
 
-  it('a deleted weight or waist on its day; a reading is neither', () => {
-    const changes = [change('weightDeleted', '2026-12-14'), change('waistDeleted', '2026-12-11'), change('readingDeleted', '2026-12-13')]
-    expect(withDeletedMeasures(data, changes, '2026-12-15', true)?.justDeleted).toEqual({ weightDays: ['2026-12-14'], waistDays: ['2026-12-11'] })
+  it('a deleted weight, waist or night on its day; a reading is none of them', () => {
+    const changes = [change('weightDeleted', '2026-12-14'), change('waistDeleted', '2026-12-11'), change('readingDeleted', '2026-12-13'), change('sleepCleared', '2026-12-10')]
+    expect(withDeletedMeasures(data, changes, '2026-12-15', true)?.justDeleted).toEqual({ weightDays: ['2026-12-14'], waistDays: ['2026-12-11'], nights: ['2026-12-10'] })
     expect(withDeletedMeasures(null, changes, '2026-12-15', true)).toBeNull()
   })
 
   it("a list that can't be read: the day's own weight counts as deleted on this phone's row only", () => {
-    expect(withDeletedMeasures(data, [unreadable], '2026-12-15', true)?.justDeleted).toEqual({ weightDays: ['2026-12-15'], waistDays: [] })
-    expect(withDeletedMeasures(data, [unreadable], '2026-12-15', false)?.justDeleted).toEqual({ weightDays: [], waistDays: [] })
+    expect(withDeletedMeasures(data, [unreadable], '2026-12-15', true)?.justDeleted).toEqual({ weightDays: ['2026-12-15'], waistDays: [], nights: [] })
+    expect(withDeletedMeasures(data, [unreadable], '2026-12-15', false)?.justDeleted).toEqual({ weightDays: [], waistDays: [], nights: [] })
   })
 
   it("marks the days with a row from the change to yesterday, at most 7 back; of an unreadable list only this phone's", async () => {
@@ -419,6 +419,9 @@ describe('the changes past days still follow (RF-223)', () => {
     )
     expect(await daysToFollow(store, [change('weightDeleted', '2026-12-13')], today)).toEqual(['2026-12-14', '2026-12-15'])
     expect(await daysToFollow(store, [change('weightDeleted', '2026-11-01')], today)).toEqual(['2026-12-10', '2026-12-14', '2026-12-15'])
+    // A night counts for 7 days: from 4 December to the 10th.
+    expect(await daysToFollow(store, [change('sleepCleared', '2026-12-04')], today)).toEqual(['2026-12-10'])
+    expect(await daysToFollow(store, [change('sleepCleared', unreadableChangesDay)], today)).toEqual(['2026-12-10', '2026-12-15'])
     expect(await daysToFollow(store, [unreadable], today)).toEqual(['2026-12-10', '2026-12-15'])
     expect(await daysToFollow(store, [], today)).toEqual([])
   })

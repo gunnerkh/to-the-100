@@ -1,12 +1,13 @@
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import { scoreChangesKey } from './consts/scoreChangesKey'
 import type { SqlDatabase } from './types'
 
 // What the stored past scores still have to follow (RF-223, RF-236, RF-237): a deleted or late reading, a deleted weight or
-// waist. Stored, not kept in memory, so closing the app before the past days are scored again loses nothing.
+// waist, cleared sleep times. Stored, not kept in memory, so closing the app before the past days are scored again loses nothing.
 // One JSON value in `sync_state`: on this phone only, never queued or sent, not in the export. Its class is `health` in
 // `syncStateMarkClasses`, so "Delete my health information" removes it, and every wipe deletes it with the database.
 
-export const scoreChangeKinds = ['readingArrived', 'readingDeleted', 'weightDeleted', 'waistDeleted'] as const
+export const scoreChangeKinds = ['readingArrived', 'readingDeleted', 'weightDeleted', 'waistDeleted', 'sleepCleared'] as const
 
 export type ScoreChangeKind = (typeof scoreChangeKinds)[number]
 
@@ -124,6 +125,12 @@ export const clearScoreChanges = async (db: SqlDatabase, seen: readonly ScoreCha
   })
 }
 
+const daysFromTo = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000
+
+/** Whether the score of `day` may count what changed. A night counts for a few days only; a list that can't be read for every day. */
+export const isChangeOnDay = ({ kind, day: from }: ScoreChange, day: string): boolean =>
+  from <= day && (kind !== 'sleepCleared' || from === unreadableChangesDay || daysFromTo(from, day) < currentScoringConfig.windows.sleepNights)
+
 /** Whether something was deleted that the score of `day` may have used. */
 export const isDeletionOnDay = (changes: readonly ScoreChange[], day: string): boolean =>
-  changes.some((change) => change.kind !== 'readingArrived' && change.token !== unreadableToken && change.day <= day)
+  changes.some((change) => change.kind !== 'readingArrived' && change.token !== unreadableToken && isChangeOnDay(change, day))

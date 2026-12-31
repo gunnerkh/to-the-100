@@ -166,9 +166,14 @@ export const useCheckIn = (): CheckInContextValue => {
 
 const answerKeys = Object.keys(emptyAnswers) as (keyof CheckInAnswers)[]
 
-// Same rule as the repository: clearing every answer makes the day not done again.
+// Same rules as the repository: clearing every answer makes the day not done again, and a night that had times and has none
+// now was cleared.
 const applyPatch = (record: CheckInRecord | undefined, day: string, patch: AnswersPatch, now: string): CheckInRecord => {
-  const next: CheckInRecord = { ...emptyAnswers, id: '', doneAt: null, ...record, ...patch, day, updatedAt: now }
+  const { sleepCleared, ...before }: CheckInRecord = record ?? { ...emptyAnswers, id: '', doneAt: null, day, updatedAt: now }
+  const answered = { ...before, ...patch, day, updatedAt: now }
+  const hadTimes = before.sleepStart !== null || before.sleepEnd !== null || sleepCleared === true
+  const isCleared = hadTimes && answered.sleepStart === null && answered.sleepEnd === null
+  const next: CheckInRecord = isCleared ? { ...answered, sleepCleared: true } : answered
   return answerKeys.every((key) => next[key] === null) ? { ...next, doneAt: null } : next
 }
 
@@ -178,7 +183,6 @@ const changesAnything = (answers: CheckInAnswers, patch: AnswersPatch): boolean 
   answerKeys.some((key) => patch[key] !== undefined && JSON.stringify(patch[key]) !== JSON.stringify(answers[key]))
 
 const noRecords: CheckInRecord[] = []
-
 
 // Loads the last 30 days of check-ins once onboarding is finished, saves every tap and keeps today's score current.
 export const useCheckInState = (
@@ -550,10 +554,10 @@ export const useCheckInState = (
   // Recalculated after every saved tap and on every load, so today's answers count today (scoring spec 8).
   // `day` is the check-in day the score is for; `isNewDayLoading` while a new day's records are still being read.
   // `scoreUnder` scores the same records under another config, every input derived under it too (row 6, Hirao #472).
-  const scored = useMemo((): { state: CheckInScoreState; day: string; isNewDayLoading: boolean; scoreUnder: ScoreUnder | null } => {
+  const scored = useMemo((): { state: CheckInScoreState; day: string; records: readonly CheckInRecord[]; isNewDayLoading: boolean; scoreUnder: ScoreUnder | null } => {
     const fallbackDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
-    if (!hasScoreConsent) return { state: { status: 'noConsent', isPaused: pauseReason !== null }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
-    if (status !== 'ready' || isQuitPlanUnread || areReadingsLoading) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false, scoreUnder: null }
+    if (!hasScoreConsent) return { state: { status: 'noConsent', isPaused: pauseReason !== null }, day: fallbackDay, records, isNewDayLoading: false, scoreUnder: null }
+    if (status !== 'ready' || isQuitPlanUnread || areReadingsLoading) return { state: { status: 'loading' }, day: fallbackDay, records, isNewDayLoading: false, scoreUnder: null }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
     // Reading the ref is safe: the load sets loadedDay with setLoadedAt and the records, in the same render batch.
@@ -571,18 +575,18 @@ export const useCheckInState = (
     }
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
-    return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading, scoreUnder }
+    return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, records, isNewDayLoading, scoreUnder }
   }, [answers, dateKeys, hasScoreConsent, pauseReason, health, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
   const score = scored.state
 
   // RF-23 PR C and RF-223, the score writer (the rules: scoreSnapshots.ts). After each recalculation:
   // 1. Past days that have a row, once the weekly answers are in: yesterday once per load (late Health for it), every past
   //    day answered since the last write, the days that count a changed weekly answer (RF-113 1) or a late reading, and the
-  //    days of the stored list of deleted weights and waists. They wait for this phone's first full pull when signed in
-  //    (RF-113 2) and for the Health import floor.
+  //    days of the stored list of deleted weights, waists and sleep times. They wait for this phone's first full pull when
+  //    signed in (RF-113 2) and for the Health import floor.
   // 2. Then today's row from the score above, in its own step, so it is written even when step 1 failed.
   // 3. Only when both worked, the followed changes go from the stored list. The list comes with the weekly data, read before
-  //    it; a pass uses the entries that are still stored.
+  //    it; a pass uses the entries that are still stored. Cleared sleep times belong to the check-ins: `clearedNights`.
   // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written. Writes run
   // in order on their own queue; a failure is logged and never shown, because the check-in answers themselves were saved.
   // 4. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
@@ -659,8 +663,10 @@ export const useCheckInState = (
     const areReadingsStillCurrent = () => savedNow.current === null || (savedNow.current.status === 'ready' && savedNow.current.readings === rest.readings)
     const scoresYesterday = weeklySettled && yesterdayLoad.current !== loadCount
     if (scoresYesterday) yesterdayLoad.current = loadCount
-    // Deleted weights and waists still to follow, set at the start of the pass.
+    // Deleted weights, waists and sleep times still to follow, set at the start of the pass.
     let changes: readonly ScoreChange[] = []
+    // Those that prove a deletion: not a night that has times again.
+    let deletions: readonly ScoreChange[] = []
     // Until the answers moved out of the setup answers are in the weekly ones, an area can be missing for a moment.
     // Also when that can't be read.
     let isBehindCopy = true
@@ -673,7 +679,11 @@ export const useCheckInState = (
       if (weeklySettled && weeklyNow) {
         // Readings follow their own way (`daysAfterNewReadings`).
         const seen = (weeklyNow.scoreChanges ?? []).filter(({ kind }) => kind === 'weightDeleted' || kind === 'waistDeleted')
-        changes = await snapshotStore.keepStoredChanges(seen)
+        const measures = await snapshotStore.keepStoredChanges(seen)
+        await localWrites.current.catch(() => undefined)
+        const nights = await snapshotStore.clearedNights(day, scored.records, store.loadDays)
+        changes = [...measures, ...nights.changes]
+        deletions = [...measures, ...nights.cleared]
         if (changes.length > 0) followedChanges.current = changes.map(({ kind, day: from, token }) => `${kind} ${from} ${token}`).join()
       }
       // With every score: a changed answer gets today as its day even when no past day is written (RF-219).
@@ -687,7 +697,7 @@ export const useCheckInState = (
       if (past.length === 0) return true
       // Past days are scored from the stored check-ins, after any answer still being written.
       await localWrites.current.catch(() => undefined)
-      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, changes, guard, isStillCurrent: areReadingsStillCurrent })
+      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, changes: deletions, guard, isStillCurrent: areReadingsStillCurrent })
       return areReadingsStillCurrent()
     }
     // Not while a deleted weight still waits: the past days may need the older one.
@@ -719,7 +729,7 @@ export const useCheckInState = (
           configVersion: result.configVersion,
           recalculate: async (pastDay, row) => {
             const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
-            const weeklyThen = withDeletedMeasures(weeklyNow, changes, pastDay, await snapshotStore.isOwnRow(row))
+            const weeklyThen = withDeletedMeasures(weeklyNow, deletions, pastDay, await snapshotStore.isOwnRow(row))
             return scoreAgainForDay(pastDay, { ...sources, weekly: weeklyThen, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges)
           },
           // Past-day answers, weekly changes and pulls bump `answerTick`: the review day is scored again after them.
@@ -787,7 +797,7 @@ export const useCheckInState = (
           day,
           result,
           // Before the weekly answers are in, an area can be missing for a moment.
-          { health: rest.health, changes, isStillLoading: !weeklySettled || isBehindCopy, isStillCurrent: areReadingsStillCurrent },
+          { health: rest.health, records: scored.records, changes: deletions, isStillLoading: !weeklySettled || isBehindCopy, isStillCurrent: areReadingsStillCurrent },
           guard,
         )
         if (outcome !== null && arePastDaysWritten) await snapshotStore.clearChanges(changes)

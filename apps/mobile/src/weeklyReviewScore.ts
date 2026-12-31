@@ -34,8 +34,8 @@ export const toPeriodicAnswerInput = (record: PeriodicAnswerRecord, today: strin
   value: record.value,
 })
 
-/** The days of deleted weights and waists that past days still have to follow (`withDeletedMeasures`). */
-export type DeletedMeasures = { weightDays: readonly string[]; waistDays: readonly string[] }
+/** The days of deleted weights and waists, and of cleared nights, that past days still have to follow (`withDeletedMeasures`). */
+export type DeletedMeasures = { weightDays: readonly string[]; waistDays: readonly string[]; nights?: readonly string[] }
 
 export type WeeklyScoringData = {
   weeks: readonly WeeklyAnswersRecord[]

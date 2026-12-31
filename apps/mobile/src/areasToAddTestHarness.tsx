@@ -148,6 +148,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
   const readingSettings = createHealthNumberSettingsRepository(db)
   const readingChanges = createChangeSignal()
   const tobaccoChanges = createChangeSignal()
+  const checkInChanges = createChangeSignal()
   const onboardingRepository = createOnboardingRepository(db)
   const i18n = createI18n({ language })
   const fakeServices = createFakeServices({ now: () => now, deleteHealthWeight: healthWeight.deleteWeight, ...services })
@@ -163,7 +164,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
           <WeeklyReviewProvider openStore={async () => weekly}>
             <QuitPlanProvider openStore={async () => createQuitPlanStore(tobacco, checkIns, { ...shared, onExternalChange: tobaccoChanges.subscribe })}>
               <SavedReadingsProvider openStore={async () => createSavedReadingsStore({ readings, settings: readingSettings }, { onExternalChange: readingChanges.subscribe, readHealthEraseCount: readReadingsEraseCount })}>
-                <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId, scoreSnapshots })}>
+                <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId, scoreSnapshots, onExternalChange: checkInChanges.subscribe })}>
                   {children}
                 </CheckInProvider>
               </SavedReadingsProvider>
@@ -195,6 +196,8 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
     weeklyChanges: healthWeightChanges,
     // A pull, or a health erase, changed the tobacco row.
     tobaccoChanges,
+    // A pull changed check-ins.
+    checkInChanges,
     checkIns,
     healthApp,
     healthWeight,
