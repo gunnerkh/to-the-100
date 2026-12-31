@@ -163,7 +163,7 @@ const notYetChecked: Readonly<Record<string, 3 | 4 | 5>> = {
 
 /** Checked, with tests of their own because the check or what it saves is another one. */
 const checkedElsewhere: Readonly<Record<string, string>> = {
-  'profile.save': 'wheelchair use, with `needsHealthConsent` (RF-248; the end of profileSync.test.ts). The rest of the profile needs no agreement',
+  'profile.save': 'wheelchair use, with `needsHealthConsent` (RF-248; the end of profileSync.test.ts). The rest of the profile needs no agreement, except the typical day, which goes through `reviewState.setTypicalDay`',
 }
 
 /** May run without the agreement, and why. */

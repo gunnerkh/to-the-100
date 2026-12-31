@@ -1410,7 +1410,7 @@ Coverage: setting the quit date, day 1, the daily Smoke-free or Vape-free card, 
 | 3 | "Stop the quit plan", "Yes, keep my quit date" | The window stays, with the same one line. The plan still runs | |
 | 4 | "Yes, keep my quit date" again, with TalkBack | The line is read again, once for each tap | |
 | 5 | "Keep my plan", open the window again | The line isn't there | |
-| 6 | "Keep my plan". Then steps 1 and 3 again at 200%, in all three languages. The plan still runs, so nothing has to be set up again | The whole line can be read, no word breaks inside, and every button can be reached | |
+| 6 | "Keep my plan". Then steps 1 to 3 again at 200%, in all three languages. The plan still runs, so nothing has to be set up again | The whole line can be read, no word breaks inside, and every button can be reached | |
 | 7 | "Keep my plan", back to normal text. "Stop the quit plan", "No, not right now" | "Quit plan stopped." (`stop.toast`), and the plan closes. No line about health information | |
 | 8 | Force-stop the app, open it, then turn health information on in Me | No plan runs, no quit date, and no Smoke-free question in the check-in. The date from step 1 is nowhere | |
 
