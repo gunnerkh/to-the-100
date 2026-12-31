@@ -159,7 +159,7 @@ export const DebugSeedScreen = ({
         if (record.doneAt) await store.setDoneAt(record.day, record.doneAt)
       }
       // The Home trend scenarios: the review day's score row, written through the app's snapshot store after the
-      // check-ins, so the reload below compares with it (the backfill leaves a day with a row alone).
+      // check-ins, so the reload below compares with it (only yesterday is scored again on a load).
       if (chosen.trend) {
         if (!store.scoreSnapshots || !seededAnswers) throw new Error('Trend seed could not run: no score snapshot store or no seeded answers')
         // Home's sources, with the answers just stored and, after a reset, the row Home reads once it reloads.

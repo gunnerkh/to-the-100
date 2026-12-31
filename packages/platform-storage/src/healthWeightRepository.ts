@@ -1,6 +1,8 @@
+import { randomUuidSql } from './consts/uuid'
 import { isHealthErasedSince } from './healthErase'
 import { dropOrphanedSavedHere, healthWeightSavedHereKey } from './healthWeightKey'
-import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import { addScoreChangeOfRow } from './scoreChanges'
+import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 
 /** A weight from Apple Health or Health Connect: its calendar day ("YYYY-MM-DD") and kilograms, 1 decimal. */
@@ -64,8 +66,12 @@ export type SettleHealthWeightOptions = WriteOptions & {
 
 /**
  * The latest weight from the health app (migration 24; architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5).
- * One weight, no history: a newer one replaces it, and the older day's row stays without a number. A typed weight is in
- * `periodic_answers`.
+ * One weight, no history: a newer one replaces it, and the older day's row stays without a number. The row of a weight that is
+ * gone from the health app becomes a tombstone, so every phone can tell the two apart. A typed weight is in
+ * `periodic_answers`. Each deleted weight, here or on another phone, goes on the list the past scores follow (scoreChanges.ts).
+ *
+ * `putSyncRecords` has one exception to "queues nothing": when the server's tombstone lands on a day that is marked as deleted
+ * here, the mark goes on a live row for that day, and that row is queued (`keepMarks`).
  */
 export type HealthWeightRepository = SyncedTable<HealthDailyRowSyncRecord> & {
   load: () => Promise<SavedHealthWeights>
@@ -77,7 +83,8 @@ export type HealthWeightRepository = SyncedTable<HealthDailyRowSyncRecord> & {
   settleReading: (reading: HealthWeightReading, options: SettleHealthWeightOptions) => Promise<HealthWeightSettled>
   /**
    * "Delete" in our app: the number goes, and no weight from the health app is copied for that day again. Older weights
-   * still saved stay. A day whose number has just gone by itself gets the mark too, so that promise holds for it. False when
+   * still saved stay. A day whose number has just gone by itself gets the mark too, so that promise holds for it (in a new
+   * row, when its own became a tombstone). False when
    * the day has no weight and never had one, or was deleted here before.
    */
   deleteWeight: (day: string, options: Pick<WriteOptions, 'updatedAt' | 'deviceId'>) => Promise<boolean>
@@ -154,6 +161,54 @@ const updateRow = async (transaction: SqlDatabase, id: string, kg: number | null
   await queueRow(transaction, spec, id, 'update')
 }
 
+const insertMarkedDay = async (transaction: SqlDatabase, day: string, { updatedAt, deviceId }: StampOptions) => {
+  const id = (await transaction.getFirst<{ id: string }>(`SELECT ${randomUuidSql} AS id`))?.id
+  if (id === undefined) throw new Error('health weight: no id')
+  await transaction.run('INSERT INTO health_daily (id, day, weight_kg, weight_deleted, updated_at, device_id) VALUES (?, ?, NULL, 1, ?, ?)', [id, day, updatedAt, deviceId ?? null])
+  await queueRow(transaction, spec, id, 'insert')
+}
+
+type MarkedRow = { id: string; day: string; device_id: string | null }
+
+/**
+ * A mark is for good: nothing from that day is copied again. The server ignores a mark that reaches it after the row's
+ * tombstone (the weight went from another phone's health app first), so the mark goes on another row. Not for a row the server no longer has.
+ * The health erase deletes rows, on the server without tombstones, so it leaves no mark to keep.
+ */
+const keepMarks = async (transaction: SqlDatabase, marked: readonly MarkedRow[]) => {
+  // A provisional time in the form of `toISOString`, as every phone write has; the server stamps the row.
+  const updatedAt = (await transaction.getFirst<{ now: string }>("SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AS now"))?.now
+  if (updatedAt === undefined) throw new Error('health weight: no time')
+  for (const { id, day, device_id: deviceId } of marked) {
+    if (!(await transaction.getFirst('SELECT 1 AS gone FROM health_daily WHERE id = ? AND deleted = 1', [id]))) continue
+    const live = await transaction.getFirst<{ id: string; isMarked: 0 | 1 }>('SELECT id, weight_deleted AS isMarked FROM health_daily WHERE day = ? AND deleted = 0', [day])
+    if (!live) await insertMarkedDay(transaction, day, { updatedAt, deviceId })
+    else if (!live.isMarked) await updateRow(transaction, live.id, null, { updatedAt, deviceId }, true)
+  }
+}
+
+// A day that had a number here and now has a live row without one was replaced; with a mark, or without a live row, it was deleted.
+// A day that was replaced before counts once it gets the mark or its last row goes: its weight may still be in past scores. A
+// day this phone had no live row for is in none of its scores, so a new phone's first pull is no deletion.
+const followServerChange: AroundServerChange = async (transaction, apply, change) => {
+  const marked = await transaction.getAll<MarkedRow>('SELECT id, day, device_id FROM health_daily WHERE deleted = 0 AND weight_deleted = 1')
+  const savedHere = await readSavedHere(transaction)
+  // `savedHere` too: in a rekey this phone's row is gone a moment before the server's is stored.
+  const before = new Set([...(await liveWeights(transaction)).map(({ day }) => day), ...(savedHere ? [savedHere.day] : [])])
+  const replaced = await transaction.getAll<{ day: string }>('SELECT day FROM health_daily WHERE deleted = 0 AND weight_kg IS NULL AND weight_deleted = 0')
+  await apply()
+  if (change === 'stored' && marked.length > 0) await keepMarks(transaction, marked)
+  for (const day of before) {
+    const isLeft = await transaction.getFirst('SELECT 1 AS isLeft FROM health_daily WHERE day = ? AND deleted = 0 AND weight_deleted = 0', [day])
+    if (!isLeft) await addScoreChangeOfRow(transaction, { kind: 'weightDeleted', day })
+  }
+  for (const { day } of replaced) {
+    const isLeft = await transaction.getFirst('SELECT 1 AS isLeft FROM health_daily WHERE day = ? AND deleted = 0 AND weight_deleted = 0', [day])
+    if (!isLeft) await addScoreChangeOfRow(transaction, { kind: 'weightDeleted', day })
+  }
+  await dropOrphanedSavedHere(transaction)
+}
+
 const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, options: WriteOptions) => {
   const row = await transaction.getFirst<{ id: string }>('SELECT id FROM health_daily WHERE day = ? AND deleted = 0', [day])
   if (row) {
@@ -170,7 +225,7 @@ const isGoneFromHealthApp = (copied: HealthWeight, { weights, fromDay, toDay, is
   copied.day >= fromDay && copied.day <= toDay && !weights.some(({ day }) => day === copied.day) && (isAllowed ?? weights.length > 0)
 
 export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepository => ({
-  ...createSyncedTable(db, spec, dropOrphanedSavedHere),
+  ...createSyncedTable(db, spec, followServerChange),
 
   load: () => loadSaved(db),
 
@@ -186,7 +241,8 @@ export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepos
       if (savedHere && isGoneFromHealthApp(savedHere, reading)) {
         const saved = (await liveWeights(transaction)).find(({ day, kg }) => day === savedHere.day && kg === savedHere.kg)
         if (saved) {
-          await updateRow(transaction, saved.id, null, options)
+          await tombstoneRow(transaction, spec, saved.id, options)
+          await addScoreChangeOfRow(transaction, { kind: 'weightDeleted', day: saved.day })
           goneDays.push(saved.day)
           isChanged = true
         }
@@ -222,9 +278,15 @@ export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepos
   deleteWeight: async (day, options) => {
     let isDeleted = false
     await db.transaction(async (transaction) => {
-      const saved = await transaction.getFirst<{ id: string }>('SELECT id FROM health_daily WHERE day = ? AND deleted = 0 AND weight_deleted = 0', [day])
-      if (!saved) return
-      await updateRow(transaction, saved.id, null, options, true)
+      // The live row if there is one, else a tombstone: the weight went from the health app while the window was open.
+      const row = await transaction.getFirst<{ id: string; deleted: 0 | 1; isMarked: 0 | 1 }>(
+        'SELECT id, deleted, weight_deleted AS isMarked FROM health_daily WHERE day = ? ORDER BY deleted LIMIT 1',
+        [day],
+      )
+      if (!row || row.isMarked) return
+      if (row.deleted) await insertMarkedDay(transaction, day, options)
+      else await updateRow(transaction, row.id, null, options, true)
+      await addScoreChangeOfRow(transaction, { kind: 'weightDeleted', day })
       // The deleted number isn't kept anywhere, only the day (Dr. Fatima, condition 5).
       await dropOrphanedSavedHere(transaction)
       isDeleted = true

@@ -132,6 +132,11 @@ beforeEach(async () => {
     saves.push({ day, score: input.score })
     return save(day, input, options)
   }
+  const saveShown = repository.saveShownScore
+  repository.saveShownScore = (day, input, options) => {
+    saves.push({ day, score: input.score })
+    return saveShown(day, input, options)
+  }
   cards = []
   quitPlanStatus = null
   // Each failed read is logged in development builds (logStorageFailure); expected here.

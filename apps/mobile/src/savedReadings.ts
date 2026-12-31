@@ -1,5 +1,5 @@
 import { currentScoringConfig, type StoredHealthReading } from '@tothe100/core-scoring'
-import type { HealthNumberRecord, HealthNumberSettingsRepository, HealthNumbersRepository, TargetRangeRowAnswer } from '@tothe100/platform-storage'
+import type { HealthNumberRecord, HealthNumberSettingsRepository, HealthNumbersRepository, ScoreChange, TargetRangeRowAnswer } from '@tothe100/platform-storage'
 import type { HealthNumberId } from './areaDetail'
 import { numberForType } from './healthNumberEntry'
 import { daysBetween } from './homeState'
@@ -11,11 +11,17 @@ export type SavedReadings = {
   bloodSugarLeftOut: boolean
   // Every saved reading, for `latestHealthNumbers`: a past day counts only the ones measured and saved by then.
   readings: readonly StoredHealthReading[]
+  // The deleted and late readings past scores still have to follow, read before these readings: a change on it is already in
+  // them. Left out: none.
+  scoreChanges?: readonly ScoreChange[]
   // The health erase count from before they were read (RF-131). Undefined when the store has none.
   healthEraseCount?: number
 }
 
-export type ReadingsForScore = Pick<SavedReadings, 'readings' | 'bloodSugarLeftOut'>
+export type ReadingsForScore = Pick<SavedReadings, 'readings' | 'bloodSugarLeftOut' | 'scoreChanges'> & {
+  // The days from which a deleted reading may have counted, for a past day scored again (`followDeletions`).
+  justDeletedDays?: readonly string[]
+}
 
 export const noSavedReadings: SavedReadings = { latestOn: {}, bloodSugarLeftOut: false, readings: [] }
 
@@ -34,7 +40,10 @@ export type SavedReadingsRepositories = {
   settings: Pick<HealthNumberSettingsRepository, 'getSettings'>
 }
 
-export type SavedReadingsStoreOptions = Pick<SavedReadingsStore, 'onExternalChange' | 'readHealthEraseCount'>
+export type SavedReadingsStoreOptions = Pick<SavedReadingsStore, 'onExternalChange' | 'readHealthEraseCount'> & {
+  // platform-storage's `readScoreChanges` on the store's database. Left out: none (tests).
+  readScoreChanges?: () => Promise<readonly ScoreChange[]>
+}
 
 const targetAnswers = { yes: 'yes', no: 'no', not_sure: 'notSure' } as const satisfies Record<TargetRangeRowAnswer, StoredHealthReading['inTargetRange']>
 
@@ -51,10 +60,12 @@ const toStoredReading = ({ id, numberType, measuredOn, savedAt, dateSetOn, updat
 
 export const createSavedReadingsStore = (
   { readings, settings }: SavedReadingsRepositories,
-  { onExternalChange, readHealthEraseCount }: SavedReadingsStoreOptions = {},
+  { onExternalChange, readHealthEraseCount, readScoreChanges }: SavedReadingsStoreOptions = {},
 ): SavedReadingsStore => ({
   load: async () => {
     const healthEraseCount = await readHealthEraseCount?.()
+    // Before the rows: a deletion that comes in between is then in the rows and not here, never the other way round.
+    const scoreChanges = ((await readScoreChanges?.()) ?? []).filter(({ kind }) => kind === 'readingArrived' || kind === 'readingDeleted')
     const [rows, { bloodSugarLeftOut }] = await Promise.all([readings.listReadings(), settings.getSettings()])
     const latestOn: SavedReadings['latestOn'] = {}
     for (const { numberType, measuredOn } of rows) {
@@ -62,7 +73,7 @@ export const createSavedReadingsStore = (
       const known = latestOn[number]
       if (known === undefined || measuredOn > known) latestOn[number] = measuredOn
     }
-    return { latestOn, bloodSugarLeftOut, readings: rows.map(toStoredReading), healthEraseCount }
+    return { latestOn, bloodSugarLeftOut, readings: rows.map(toStoredReading), scoreChanges, healthEraseCount }
   },
   onExternalChange,
   readHealthEraseCount,

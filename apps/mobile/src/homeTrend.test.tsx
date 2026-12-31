@@ -47,7 +47,7 @@ const seeded: CheckInRecord[] = Array.from({ length: 40 }, (_, index) => {
 })
 const sources: DayScoringSources = { answers, records: seeded, country: 'GB', health: null, weekly: null, quitPlan: null, tobaccoRow: null, readings: null, setupDay: '2026-11-20' }
 
-// Today's live score is the backfill of today (the writer's gate test), so the expected change is known up front.
+// Today's live score is today scored as a past day (the writer's gate test), so the expected change is known up front.
 const todayScore = scoreForDay(today, sources)
 const reviewDayScore = scoreForDay(reviewDay, sources)
 
@@ -322,10 +322,13 @@ describe('Home trend from the daily score rows', () => {
     expect(screen.getByTestId('home.score.seeWhy')).toBeTruthy()
   })
 
-  it('a review day the app was not opened on is backfilled, then compared', async () => {
+  it('a review day the app was not opened on has no score: the waiting line, and none is written for it (RF-223)', async () => {
+    // Its check-ins would give a number.
+    expect(reviewDayScore.score).not.toBeNull()
     await renderHome()
-    expect(await statusLine()).toHaveTextContent(trendText(todayScore.score! - reviewDayScore.score!))
-    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([{ score: reviewDayScore.score }])
+    expect(await statusLine()).toHaveTextContent('First comparison after your review on Sunday')
+    expect(seen).not.toContain('trend')
+    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toEqual([])
   })
 
   it('row 7 after a config change: compares with the review day recalculated in memory, and leaves the old row as it is', async () => {
@@ -445,7 +448,7 @@ describe('Home trend from the daily score rows', () => {
 
     // The erase removes every row; today's row then fails to save, so no row is left to count from.
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
-    repository.saveScoreSnapshot = async () => {
+    repository.saveShownScore = async () => {
       throw new Error('disk')
     }
     floor = { canReadHealth: true, healthImportSince: new Date(2026, 11, 1, 9, 0).toISOString() }
@@ -462,7 +465,7 @@ describe('Home trend from the daily score rows', () => {
   })
 
   it('a weekly review load that failed ends the wait: the trend shows, never a pending line left up', async () => {
-    // The backfill waits for the weekly answers, so it never runs here: an earlier row keeps the baseline start.
+    // An earlier row keeps the baseline start.
     await repository.saveScoreSnapshot('2026-11-20', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'seed-first' })
     await seedReviewDay(todayScore.score! - 3)
     await renderHome({ weekly: weeklyValue('error') })
@@ -470,16 +473,15 @@ describe('Home trend from the daily score rows', () => {
     expect(screen.queryByTestId('home.score.status.pending')).toBeNull()
   })
 
-  it('waits for late weekly answers: pending, then the trend from the backfilled review day, never the waiting line between', async () => {
+  it('waits for late weekly answers: pending, then the trend from the review day, never the waiting line between', async () => {
+    await seedReviewDay(todayScore.score! - 3)
     await renderHome({ weekly: weeklyValue('loading') })
     for (let tick = 0; tick < 10; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
     expect(screen.getByTestId('home.score.status.pending')).toBeTruthy()
     expect(screen.queryByTestId('home.score.status')).toBeNull()
-    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toEqual([])
 
     await act(async () => setWeekly!(weeklyValue('ready')))
     expect(await statusLine()).toHaveTextContent(/than last week$|^Same as last week$/)
-    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toHaveLength(1)
     expect(seen).toContain('pending')
     expect(seen).not.toContain('waiting')
     expect(seen.at(-1)).toBe('trend')
@@ -509,8 +511,8 @@ describe('Home baseline from the daily score rows', () => {
     expect(seen).not.toContain('waiting')
   })
 
-  it('no erase, rows missing for the first days (the backfill never ran): counts from the onboarding day', async () => {
-    // Rows from 28 November on, from another phone; the weekly answers failed to load, so the backfill is held.
+  it('no erase, rows missing for the first days: counts from the onboarding day', async () => {
+    // Rows from 28 November on, from another phone; the weekly answers failed to load.
     await repository.saveScoreSnapshot('2026-11-28', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'seed-28' })
     await seedReviewDay(todayScore.score! - 3)
     await renderHome({ weekly: weeklyValue('error') })
@@ -529,8 +531,8 @@ describe('Home baseline from the daily score rows', () => {
     expect(seen.some((status) => status.startsWith('baseline'))).toBe(false)
   })
 
-  it('an erase floor, the days after it not stored (the backfill held): counts from the day after the floor, not from today\'s row', async () => {
-    // Erased on 27 November; the weekly answers failed to load, so 28-30 November are not backfilled.
+  it('an erase floor, the days after it not stored: counts from the day after the floor, not from today\'s row', async () => {
+    // Erased on 27 November; the app was not opened from the 28th to the 30th.
     floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 27, 9, 0).toISOString() }
     await renderHome({ weekly: weeklyValue('error') })
 
@@ -540,7 +542,8 @@ describe('Home baseline from the daily score rows', () => {
   })
 
   it('after "Delete my health information" the baseline week starts again from the earliest row, not the onboarding day', async () => {
-    // Onboarding was on 20 November (day 12). Erased on 27 November: rows are written from 28 November only.
+    // Onboarding was on 20 November (day 12). Erased on 27 November: the rows start on 28 November.
+    await repository.saveScoreSnapshot('2026-11-28', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'seed-28' })
     floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 27, 9, 0).toISOString() }
     await renderHome()
 
@@ -582,6 +585,7 @@ describe('a changed review day (RF-201)', () => {
 
   it("compares with the last real review day's score, not with the old day's", async () => {
     await seedReviewDay(3)
+    await repository.saveScoreSnapshot('2026-11-30', toScoreSnapshotInput(scoreForDay('2026-11-30', sources)), { updatedAt: 't', newId: () => 'seed-30' })
     await renderHome({ reviewDays: days('ready') })
     expect(await statusLine()).toHaveTextContent(trendText(todayScore.score! - scoreForDay('2026-11-30', sources).score!))
   })

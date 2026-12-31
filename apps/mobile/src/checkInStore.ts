@@ -24,8 +24,8 @@ export type CheckInStore = {
   // "Delete my health information" ran, here or followed from another phone (MF-21): the check-in loads again from
   // scratch, Health included (the import floor moved), so Home and the area pages rescore without a restart.
   onHealthErased?: (listener: () => void) => () => void
-  // The daily score rows (RF-23 PR C): the check-in saves today's score after each recalculation and backfills missed
-  // days. Left out in tests and stories that don't store scores.
+  // The daily score rows (RF-23 PR C): the check-in saves today's score after each recalculation and scores past
+  // days that have a row again. Left out in tests and stories that don't store scores.
   scoreSnapshots?: ScoreSnapshotStore
 }
 

@@ -321,7 +321,7 @@ describe('Home trend seed scenarios', () => {
       expect(screen.queryByTestId('progress.why.small')).toBeNull()
     })
 
-    it('trendWaiting: the waiting line, and no row for the review day even after the backfill', async () => {
+    it('trendWaiting: the waiting line, and no row for the review day after the load', async () => {
       const harness = await seed('trendWaiting')
       await waitFor(() => expect(harness.onFinished).toHaveBeenCalledTimes(1))
 
@@ -336,11 +336,11 @@ describe('Home trend seed scenarios', () => {
     // The coordinator, 20 Dec (iPhone simulator, Sunday): trendWaiting showed "6 lower than last week", trendDownAreas'
     // line (91 against its row of 97), after the trend seeds had been opened one after another on the same install, as
     // docs/qa/e2e.md's hand check does. The earlier seed left a row for the review day and 37 days of check-ins that give
-    // it a number (the app's backfill had written a row for each of the last 7 days), and the seed only adds data. The
+    // it a number, and the seed only adds data. The
     // waiting line needs a review day without either, which only a fresh install has: the seed stops with its error
     // instead of finishing on a trend it was not asked for.
-    // The other way an install can be not fresh: no row yet (the backfill has not run), but steady check-ins give the
-    // review day a number, so the backfill would write one. trendWaiting's own check-ins never do.
+    // The other way an install can be not fresh: no row, but steady check-ins give the
+    // review day a number, so today's score isn't trendWaiting's. Its own check-ins never do.
     it('checkWaitingReviewDay: passes with trendWaiting\'s check-ins, throws with trendUp\'s even without a row', () => {
       const waitingDay = seedWaitingReviewDayFor('trendWaiting', today)
       expect(waitingDay).toBe(reviewDay)

@@ -1,4 +1,5 @@
-import { clearHealthEmptyLoads, createScoreSnapshotRepository, readHealthEmptyLoads, recordHealthEmptyLoad } from '@tothe100/platform-storage'
+import { createScoreSnapshotRepository } from '@tothe100/platform-storage'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useState, type ReactNode } from 'react'
 import { AppState, Pressable, Text, type AppStateStatus } from 'react-native'
@@ -7,7 +8,7 @@ import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore
 import { AppLockContext, useCheckIn, useOnboarding } from './hooks'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
-import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
+import { createScoreSnapshotStore } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 
 // RF-190: the app reopened on the same day kept the steps it read the first time, so a walk since then did not count.
@@ -49,6 +50,7 @@ const Probe = () => {
       <Text testID="probe.mood">{String(checkIn.answersFor(checkIn.checkInDay)?.mood ?? 'none')}</Text>
       <Pressable testID="probe.answer" onPress={() => checkIn.answer(checkIn.checkInDay, { mood: 5 })} />
       <Pressable testID="probe.answerYesterday" onPress={() => checkIn.answer('2026-11-29', { mood: 1, drinks: 9 })} />
+      <Pressable testID="probe.answerYesterdayAgain" onPress={() => checkIn.answer('2026-11-29', { mood: 3 })} />
       <Pressable testID="probe.consentOff" onPress={() => void recordHealthConsent(false, 'en')} />
     </>
   )
@@ -260,15 +262,19 @@ describe('Health on a return to the app (RF-190)', () => {
     })
   })
 
-  // RF-113 3 and 12: a past day is not stored without its steps while Health is connected but empty. The wait ends after
-  // 3 empty loads over 2 days, and a return is not a load.
-  const setUpWriter = async ({ steps = 2000, emptyLoadsBefore = 0 }: { steps?: number | null; emptyLoadsBefore?: number } = {}) => {
+  // RF-223: a past day scored again while Health is connected but empty keeps Activity as its row has it.
+  const setUpWriter = async () => {
     const db = await openTestDatabase()
     const repository = createScoreSnapshotRepository(db)
     let ids = 0
-    for (let load = 0; load < emptyLoadsBefore; load += 1) await recordHealthEmptyLoad(db, '2026-11-29')
+    // The app was opened yesterday, so it has a row.
+    await repository.saveScoreSnapshot(
+      '2026-11-29',
+      { score: 41, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { mood: 0.1 } },
+      { updatedAt: 't', newId: () => 'yesterday', deviceId: 'phone-a' },
+    )
     const { phone } = await setUp({
-      steps,
+      steps: 6000,
       checkIn: {
         onboarding: {
           profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
@@ -284,7 +290,6 @@ describe('Health on a return to the app (RF-190)', () => {
           now: () => new Date(2026, 10, 30, 9, 0),
           newId: () => `s-${(ids += 1)}`,
           deviceId: 'phone-a',
-          healthEmptyLoads: createHealthEmptyLoadCount({ record: (day) => recordHealthEmptyLoad(db, day), clear: () => clearHealthEmptyLoads(db) }),
         })
       },
     })
@@ -293,53 +298,27 @@ describe('Health on a return to the app (RF-190)', () => {
       for (let tick = 0; tick < 6; tick += 1) await settle()
     }
     await settleWriter()
-    return { db, phone, yesterdayRow, settleWriter }
+    return { phone, yesterdayRow, settleWriter }
   }
 
-  it('an empty return after a load with data: an answer for yesterday waits, and returns in one load count once', async () => {
-    const { db, phone, yesterdayRow, settleWriter } = await setUpWriter()
+  it('an empty return after a load with data: an answer for yesterday is stored at once and keeps its Activity; steps that come back count', async () => {
+    const { phone, yesterdayRow, settleWriter } = await setUpWriter()
     const before = await yesterdayRow()
-    expect(before?.pillarFractions).toHaveProperty('activity')
+    expect(before?.pillarFractions.activity).toBeGreaterThan(0)
 
     phone.steps = null
     await comeBack()
     await fireEvent.press(screen.getByTestId('probe.answerYesterday'))
     await settleWriter()
     expect(screen.getByTestId('probe.steps')).toHaveTextContent('none')
-    expect(await yesterdayRow()).toEqual(before)
-    expect((await readHealthEmptyLoads(db))?.loads).toBe(1)
-
-    // More empty returns, then data and an empty return again: still one empty load.
-    await comeBack()
-    await comeBack()
-    await settleWriter()
-    expect((await readHealthEmptyLoads(db))?.loads).toBe(1)
-    expect(await yesterdayRow()).toEqual(before)
-
-    // Steps are back: the answer that waited is stored, with the steps, and the count is over.
-    phone.steps = 9500
-    await comeBack()
-    await settleWriter()
-    const after = await yesterdayRow()
-    expect(after?.pillarFractions).toHaveProperty('activity')
-    expect(after?.pillarFractions).not.toEqual(before?.pillarFractions)
-    expect(await readHealthEmptyLoads(db)).toBeNull()
-
-    phone.steps = null
-    await comeBack()
-    await fireEvent.press(screen.getByTestId('probe.answer'))
-    await settleWriter()
-    expect((await readHealthEmptyLoads(db))?.loads ?? 0).toBeLessThanOrEqual(1)
-  })
-
-  it('steps that come back on a return end the count, also when the wait was over and no past day is left to write', async () => {
-    const { db, phone, yesterdayRow, settleWriter } = await setUpWriter({ steps: null, emptyLoadsBefore: 2 })
-    expect((await readHealthEmptyLoads(db))?.loads).toBe(3)
-    expect(await yesterdayRow()).toBeDefined()
+    const answered = await yesterdayRow()
+    expect(answered?.pillarFractions.mood).not.toBe(before?.pillarFractions.mood)
+    expect(answered?.pillarFractions.activity).toBe(before?.pillarFractions.activity)
 
     phone.steps = 9500
     await comeBack()
+    await fireEvent.press(screen.getByTestId('probe.answerYesterdayAgain'))
     await settleWriter()
-    expect(await readHealthEmptyLoads(db)).toBeNull()
+    expect((await yesterdayRow())?.pillarFractions.activity).toBeGreaterThan(before!.pillarFractions.activity!)
   })
 })
