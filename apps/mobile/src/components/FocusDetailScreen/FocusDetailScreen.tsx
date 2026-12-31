@@ -162,10 +162,11 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const area = t(pillarLabelKeys[idea.pillar])
   const action = t(idea.labelKey)
   const isStartsTomorrow = focus.kind === 'startsTomorrow'
+  const isWeekSaved = focus.kind === 'active' && focus.isWeekSaved
   const today = clock.today
   const yesterday = addDays(today, -1)
-  const markable = view?.markableDays ?? []
-  const undoable = view?.undoableDays ?? []
+  const markable = isWeekSaved ? [] : (view?.markableDays ?? [])
+  const undoable = isWeekSaved ? [] : (view?.undoableDays ?? [])
   const counted = view?.countedDays ?? []
   const countsFrom = week ? (week.countsFrom ?? week.weekStart) : today
   // RF-146: whenever the idea would not be offered to this person now, unknown days included.

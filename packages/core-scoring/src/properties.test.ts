@@ -41,7 +41,6 @@ const pillarInputs = {
   activity: fc.record({
     stepDays: count(7),
     avgDailySteps: maybe(anyNumber(-1000, 40000)),
-    avgDailyPushes: maybe(anyNumber(-1000, 10000)),
     activeMinutesWeek: maybe(anyNumber(-100, 2000)),
     sittingHoursPerDay: maybe(anyNumber(-5, 40)),
     tvHoursPerDay: maybe(anyNumber(-5, 40)),
@@ -108,7 +107,7 @@ const scoringInput: fc.Arbitrary<ScoringInput> = fc.record(
     ageYears: fc.option(fc.integer({ min: 18, max: 110 }), { nil: null }),
     sex: fc.constantFrom('female', 'male', 'unspecified'),
     country: fc.constantFrom('AZ', 'JP', 'default', 'GB'),
-    wheelchair: fc.boolean(),
+    wheelchair: fc.constantFrom(true, false, null),
     ...pillarInputs,
   },
   { requiredKeys: ['ageYears', 'sex', 'country', 'wheelchair'] },
@@ -123,7 +122,6 @@ const unmeasuredInputs: { [K in UnmeasurableKey]: fc.Arbitrary<NonNullable<Scori
   activity: fc.record({
     stepDays: count(3),
     avgDailySteps: maybe(within(0, 20000)),
-    avgDailyPushes: maybe(within(0, 5000)),
     activeMinutesWeek: maybe(within(0, 300)),
     sittingHoursPerDay: maybe(within(0, 24)),
     tvHoursPerDay: maybe(within(0, 24)),

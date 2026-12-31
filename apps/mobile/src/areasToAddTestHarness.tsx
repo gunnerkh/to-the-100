@@ -53,6 +53,7 @@ export const noAreaAnswers: AreaAnswers = {
   hasWeight: false,
   hasWaist: false,
   alcohol: null,
+  wheelchair: false,
   isStrengthAnswered: false,
   isReviewDay: false,
   hasSavedReading: false,
