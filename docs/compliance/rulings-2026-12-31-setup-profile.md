@@ -47,7 +47,13 @@ Found by Gunduz in the review of this part: answers could stay on the phone afte
 - **When:** when setup finishes, and at each app start while setup isn't finished.
 - **Only after the agreement has really been read.** If reading fails: clear nothing, use nothing, check again next time.
 - **Never touched:** what the account already has, birth year, sex, height, the main focus, "Hide my weight numbers", and a check-in already saved as a normal check-in.
-- **After "must be asked again":** a "yes" copies the answers, dated to the day setup finished. A "no" before setup is finished clears them. A "no" after it follows decision 51: what is saved stays, unused, and the person can delete it.
+- **After "must be asked again":** a "yes" copies the answers, dated to the day setup finished, except mood and drinks (next point). A "no" before setup is finished clears them. A "no" after it follows decision 51: what is saved stays, unused, and the person can delete it.
+- **Mood and drinks from the setup check-in are an exception: never back-dated.** They describe one day.
+  - "Yes" on the check-in day setup finished (until 04:00): they become that day's check-in, as now. An answer already in the check-in wins.
+  - "Yes" on a later day: they aren't saved as a check-in for any day. Once setup is finished and the "yes" has been stored and read, the setup copy is cleared and isn't used for a score first, so no unused health answer stays behind. This also applies if that day's check-in holds only some of the answers.
+  - Clearing never touches a saved check-in. If it fails, the copy stays unused and clearing is tried again at the next start.
+- **Wheelchair use when the account has another answer:** after a valid "yes", the answer given in this setup replaces the account's, as with a normal "yes". It is the person's own, newer answer, and they can change it in Profile. Until the "yes", the account's answer isn't touched; after a "no", it stays. A question left empty or skipped never replaces or clears the account's answer.
 - **All setup health answers,** not only weight and wheelchair use.
+- **Tests for these two:** "yes" on the same day and on a later day, with no check-in, a partly filled one and a full one; a failed clear; a different wheelchair answer in the account with "yes", "no", still waiting, and the question skipped.
 
 How long answers may be kept while someone hasn't answered is still open with counsel (question L14).
