@@ -922,13 +922,13 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| health-numbers 5.2, 6 and 13 cases 27 to 28; HN8 | From the build with 2d part B. Consent given, a number on Home. Blood pressure 128/82 and HbA1c 39 mmol/mol, both "Yes", and no other reading: no cholesterol. Step 7 needs a finished review day with a score in Progress: write that score down before step 1. Step 8 needs the backend build and two phones | AZ, JA, 200% on 360 x 800, TalkBack, VoiceOver, Dark | No |
+| health-numbers 5.2, 6 and 13 cases 27 to 28; HN8 | From the build with 2d part B. Consent given, a number on Home. Blood pressure 128/82 and HbA1c 39 mmol/mol, both "Yes" and measured in the last 12 months, and no other reading: no cholesterol. Blood sugar counts: it is not left out yet. Step 7 needs a finished review day with a score in Progress: write that score down before step 1. Step 8 needs the backend build and two phones | AZ, JA, 200% on 360 x 800, TalkBack, VoiceOver, Dark | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open Health numbers. Tap "Leave blood sugar out of my score" | At once, no question: the row shows only "Blood sugar", "Left out of your score" and "Count it again". Blood pressure still counts. Home follows; the score can go up, down or stay | |
 | 2 | "See all readings" | "Left out of your score" once, under the Blood sugar heading. The reading is unchanged | |
-| 3 | "Add" a blood sugar reading and answer "Yes" | The switch at the end is on. Save: blood sugar is still left out | |
+| 3 | "Add a reading", then blood sugar. Answer "Yes" | The switch at the end is on. Save: blood sugar is still left out | |
 | 4 | Blood sugar entry: type a value, turn the switch off and on | It changes at once, and the typed value stays. The switch isn't on blood pressure, cholesterol, the page where you choose a number, or "Change reading" | |
 | 5 | "Count it again" | Value, date and answer are back, and it counts again | |
 | 6 | Delete the blood pressure reading, then leave blood sugar out | No points and no 0. Under the title: "Saved, not measured right now". The next step suggests blood pressure. Home counts one area less | |

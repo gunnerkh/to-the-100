@@ -3,7 +3,7 @@ import { consentSyncTable, queueConsentsAgain } from './consents'
 import { createFocusDaysRepository, focusDaysSyncTable } from './focusDaysRepository'
 import { createFocusRepository, focusSyncTable } from './focusRepository'
 import { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
-import { createHealthNumberSettingsRepository, healthNumberSettingsSyncTable } from './healthNumberSettingsRepository'
+import { createHealthNumberSettingsRepository, healthNumberSettingsSyncTable, queueWholeSettingsAgain } from './healthNumberSettingsRepository'
 import { createHealthNumbersRepository, healthNumbersSyncTable } from './healthNumbersRepository'
 import { createHealthWeightRepository, healthDailySyncTable } from './healthWeightRepository'
 import { readKnownRestores, serverRestoresKey } from './knownRestores'
@@ -112,6 +112,8 @@ const queueRows = async (db: SqlDatabase, rows: readonly ResentRow[]) => {
 }
 
 const queueEverythingSince = async (db: SqlDatabase, since: number) => {
+  // Before the updates become inserts: only those need the rest of their row (RF-251).
+  await queueWholeSettingsAgain(db)
   // An update of a row the server lost would be dropped, and the row deleted here. An insert of one it has is an update.
   // Sleep times alone can't make a row, so they stay an update.
   await db.run(`UPDATE sync_outbox SET operation = 'insert' WHERE operation = 'update' AND NOT ${isSleepImportSql}`)
