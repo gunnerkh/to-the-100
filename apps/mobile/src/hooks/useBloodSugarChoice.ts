@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { SavedReadings } from '../savedReadings'
 import { newNotice, type Notice } from './useReadOnShow'
 import { useSavedReadings } from './useSavedReadings'
@@ -26,6 +26,11 @@ export const useBloodSugarChoice = (save: SaveBloodSugarChoice, unreadIsLeftOut 
   const [saveError, setSaveError] = useState<Notice | null>(null)
   // One save after the other, so the last tap wins.
   const lastSave = useRef<Promise<void>>(Promise.resolve())
+  // They can be read again while a save runs, and that read can still have the old choice.
+  const latestReadings = useRef(readings)
+  useLayoutEffect(() => {
+    latestReadings.current = readings
+  }, [readings])
 
   const choose = async (isLeftOut: boolean) => {
     setSaveError(null)
@@ -33,7 +38,7 @@ export const useBloodSugarChoice = (save: SaveBloodSugarChoice, unreadIsLeftOut 
     lastSave.current = saving.catch(() => undefined)
     try {
       await saving
-      setSavedChoice({ isLeftOut, readings })
+      setSavedChoice({ isLeftOut, readings: latestReadings.current })
       // An earlier tap can have failed after this one was made.
       setSaveError(null)
     } catch {
