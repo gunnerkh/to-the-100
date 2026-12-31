@@ -30,9 +30,24 @@ const message = "That didn't go through. Check your internet connection, then tr
 
 const createDrinkDays = (first: DrinkDaysAnswer) => {
   const listeners = new Set<() => void>()
-  const state = { answer: first }
+  const state: { answer: DrinkDaysAnswer; hold: Promise<void> | null } = { answer: first, hold: null }
   return {
-    read: async () => state.answer,
+    read: async () => {
+      await state.hold
+      return state.answer
+    },
+    /** The next reads wait until the returned function is called. */
+    hold: () => {
+      let release: () => void = () => undefined
+      state.hold = new Promise((resolve) => {
+        release = resolve
+      })
+      return () =>
+        act(async () => {
+          state.hold = null
+          release()
+        })
+    },
     onChanged: (listener: () => void) => {
       listeners.add(listener)
       return () => void listeners.delete(listener)
@@ -247,6 +262,20 @@ describe('the Alcohol page', () => {
     expect(screen.queryByText(message)).toBeNull()
   })
 
+  it.each([['no focus yet', undefined], ['another focus this week', focusOf('sleep.sameBedtime')]])(
+    'the other phone was found, and the page has not heard it yet (%s): nothing is saved or asked, with the message',
+    async (_name, seed) => {
+      const { drinkDays, saved } = await open(area, 'onePhone', { seed })
+      await expectIdea(freeDay)
+      const before = await saved()
+      drinkDays.becomes('notYet')
+      await fireEvent.press(makeFocus())
+      expect(await screen.findByText(message)).toBeOnTheScreen()
+      expect(screen.queryByText(en.pillar.changeFocus.title)).toBeNull()
+      expect(await saved()).toEqual(before)
+    },
+  )
+
   it('one phone: saved at once, also when the account can\'t be reached', async () => {
     const { saved } = await open(area, 'onePhone')
     await expectIdea(freeDay)
@@ -305,6 +334,36 @@ describe('the picker', () => {
     expect(await saved()).toEqual([])
     expect(onClose).not.toHaveBeenCalled()
     await tick(smallerGlass)
+    expect(screen.queryByText(message)).toBeNull()
+    await save()
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(true))
+    expect(await saved()).toEqual(['alcohol.smallerGlass'])
+  })
+
+  it('the other phone was found, and the picker has not heard it yet: nothing is saved, with the message', async () => {
+    const { drinkDays, saved } = await open(picker, 'onePhone')
+    await openAlcoholIdeas()
+    onClose.mockClear()
+    await tick(freeDay)
+    drinkDays.becomes('notYet')
+    await save()
+    expect(await screen.findByText(message)).toBeOnTheScreen()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(await saved()).toEqual([])
+  })
+
+  it.each(['known', 'notYet'] as const)('another idea ticked while "Save" still reads (%s): the first is not saved, and there is no message for it', async (answer) => {
+    const { drinkDays, saved } = await open(picker, 'known')
+    await openAlcoholIdeas()
+    onClose.mockClear()
+    await tick(freeDay)
+    drinkDays.becomes(answer)
+    const release = drinkDays.hold()
+    await save()
+    await tick(smallerGlass)
+    await release()
+    expect(await saved()).toEqual([])
+    expect(onClose).not.toHaveBeenCalled()
     expect(screen.queryByText(message)).toBeNull()
     await save()
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(true))
@@ -470,6 +529,21 @@ describe('the weekly review', () => {
     await save()
     await waitFor(() => expect(onClose).toHaveBeenCalledWith('weekSaved'))
     expect(await saved()).toEqual([freeDayId])
+  })
+
+  it('another idea ticked while "Save my week" still reads: the first is not saved, and the review stays open', async () => {
+    const { drinkDays, saved } = await reachFocusStep('known', 'known')
+    await openAlcoholIdeas()
+    await tick(freeDay)
+    const release = drinkDays.hold()
+    await save()
+    await tick(smallerGlass)
+    await release()
+    expect(await saved()).toEqual([])
+    expect(onClose).not.toHaveBeenCalled()
+    await save()
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith('weekSaved'))
+    expect(await saved()).toEqual(['alcohol.smallerGlass'])
   })
 
   it('this week\'s focus is the idea, nothing is ticked and it is not known: the week is saved without it', async () => {

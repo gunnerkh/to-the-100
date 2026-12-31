@@ -66,7 +66,7 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
     if (isChecking.current || handle.current?.isMeantForOldIdea()) return
     isChecking.current = true
     actionError.tryAgain()
-    const checked = await checkFocusToSave(handle.current, offer).finally(() => {
+    const checked = await checkFocusToSave(handle, offer.checkIdea).finally(() => {
       isChecking.current = false
     })
     if (checked === 'notYet') actionError.show()

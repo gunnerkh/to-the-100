@@ -93,6 +93,8 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   const daysRef = useRef<readonly FocusDay[]>([])
   const [attempt, setAttempt] = useState(0)
   const [toast, setToast] = useState<FocusSavedToast | null>(null)
+  // The counted days of the latest focus rows; see `recentDays` below.
+  const [history, setHistory] = useState<readonly FocusDay[]>([])
   const storeRef = useRef<FocusDaysStore | null>(null)
   const writes = useRef<Promise<unknown>>(Promise.resolve())
 
@@ -186,6 +188,8 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         if (!row) return true
         const stored = await store.insertFocusDays([row], { unlessHealthErasedSince: healthEraseCount })
         storeDays([...daysRef.current, ...stored])
+        // Also here: once the review ends this focus, its days come only from the history.
+        setHistory((known) => [...known.filter((day) => !stored.some(({ id }) => id === day.id)), ...stored])
         return stored.length > 0
       }),
     [enqueue, storeDays, week, clock, healthEraseCount],
@@ -200,6 +204,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         if (ids.length === 0) return
         await store.tombstoneFocusDays(ids)
         storeDays(daysRef.current.filter((row) => !ids.includes(row.id)))
+        setHistory((known) => known.filter((row) => !ids.includes(row.id)))
       }),
     [enqueue, storeDays, week, clock],
   )
@@ -207,7 +212,6 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   // Weekly review 8.1: the counted days of the latest focus rows, for the one-off hold-back. A failed read is logged and
   // leaves it empty, so marking days still works.
   const recentKey = rows ? recentWeekStartsOf(rows).join(',') : ''
-  const [history, setHistory] = useState<readonly FocusDay[]>([])
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
   useEffect(() => {
     if (!isReadyToLoad) {
