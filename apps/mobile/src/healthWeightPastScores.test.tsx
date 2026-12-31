@@ -236,10 +236,18 @@ describe('what a saved past score keeps', () => {
 
     phone.weights = [weightOn(addDays(today, -10), 95), weightOn(today, 70)]
     await (await start()).unmount()
-    expect(await weights.load()).toMatchObject({ weights: [{ day: today, kg: 70 }], replacedDays: [addDays(today, -10)] })
-    await start()
+    // It stays for the day itself, for a phone that is still in the day before (RF-277), and today's score doesn't use it.
+    expect(await weights.load()).toMatchObject({ weights: [{ day: today, kg: 70 }, { day: addDays(today, -10), kg: 95 }], replacedDays: [] })
     expect(await rowOf(yesterday)).toEqual(before)
-    expect(await bodyOn(today)).not.toBe(before?.pillarFractions.body)
+    const bodyToday = await bodyOn(today)
+    expect(bodyToday).toEqual(expect.any(Number))
+    expect(bodyToday).not.toBe(before?.pillarFractions.body)
+    for (const day of [addDays(today, 1), addDays(today, 1)]) {
+      await (await start({ day })).unmount()
+      expect(await weights.load()).toMatchObject({ weights: [{ day: today, kg: 70 }], replacedDays: [addDays(today, -10)] })
+      expect(await rowOf(yesterday)).toEqual(before)
+      expect(await bodyOn(today)).toBe(bodyToday)
+    }
   })
 
   it('a day saved without Body stays without it when its weight is replaced', async () => {

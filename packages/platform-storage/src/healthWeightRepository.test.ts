@@ -3,7 +3,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { exportLocalData } from './exportLocalData'
 import { eraseHealthData, healthEraseStateKeys, readHealthEraseCount, takeOverHealthErase } from './healthErase'
-import { healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
+import { healthWeightSavedSecondKey, healthWeightSavedHereKey } from './healthWeightKey'
 import { createHealthWeightRepository, type HealthWeight, type HealthWeightReading, type HealthWeightRepository, type SettleHealthWeightOptions } from './healthWeightRepository'
 import { runMigrations } from './runMigrations'
 import type { SqlDatabase } from './types'
@@ -26,10 +26,13 @@ const reading = (list: readonly [string, number][], over: Partial<HealthWeightRe
 })
 const settleWhole = (read: HealthWeightReading, over: Partial<SettleHealthWeightOptions> = {}, repository = weights) =>
   repository.settleReading(read, { today, arePastDaysSaved: true, updatedAt: at, newId: () => `new-${(ids += 1)}`, deviceId: 'phone-a', ...over })
+const onDay = (day: string, list: readonly [string, number][], over: Partial<HealthWeightReading> = {}, repository = weights) =>
+  settleWhole(reading(list, { toDay: day, ...over }), { today: day }, repository)
 const settle = async (...args: Parameters<typeof settleWhole>) => (await settleWhole(...args)).isChanged
 const kept = async () => (await weights.load()).weights
 const rows = () => db.getAll('SELECT day, weight_kg AS kg, weight_deleted AS gone FROM health_daily WHERE deleted = 0 ORDER BY day')
 const mark = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthWeightSavedHereKey]))?.value ?? null
+const secondMark = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthWeightSavedSecondKey]))?.value ?? null
 const queued = async () =>
   (await db.getAll<{ operation: string; record: string }>("SELECT operation, record FROM sync_outbox WHERE table_name = 'health_daily' ORDER BY sequence")).map(({ operation, record }) => {
     const parsed: unknown = JSON.parse(record)
@@ -106,7 +109,7 @@ describe('saving the latest weight', () => {
     await settle(reading([['2026-12-27', 70.5]]))
     await db.run("UPDATE health_daily SET weight_kg = 69.9 WHERE day = '2026-12-27'")
     expect(await settle(reading([['2026-12-27', 70.5]]))).toBe(false)
-    expect(await kept()).toEqual([{ day: '2026-12-27', kg: 69.9 }])
+    expect(await kept()).toEqual([{ day: '2026-12-27', kg: 69.9 }, { day: '2026-12-26', kg: 70.2 }])
   })
 })
 
@@ -114,18 +117,17 @@ describe('saving the latest weight', () => {
 // clears an older one (Dr. Fatima).
 describe('a weight of a day that has not come yet', () => {
   const ahead = '2027-01-05'
-  const aheadMark = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthWeightSavedAheadKey]))?.value ?? null
   // The clock was ahead: this phone copied a weight for a day that is still to come.
   const copyAhead = () => settle(reading([[ahead, 80]], { toDay: ahead }), { today: ahead })
-  const onDay = (day: string, list: readonly [string, number][], over: Partial<HealthWeightReading> = {}) => settleWhole(reading(list, { toDay: day, ...over }), { today: day })
 
   it('the clock is right again: a newer real weight is copied, and later ones too', async () => {
     await copyAhead()
     expect(await settle(reading([['2026-12-26', 50]]))).toBe(true)
     expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-26', kg: 50 }])
     await settle(reading([['2026-12-26', 50], ['2026-12-27', 49.5]]))
-    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-27', kg: 49.5 }])
+    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-27', kg: 49.5 }, { day: '2026-12-26', kg: 50 }])
     expect(await settle(reading([['2026-12-26', 50], ['2026-12-27', 49.4]]))).toBe(true)
+    await onDay('2026-12-28', [['2026-12-26', 50], ['2026-12-27', 49.4]])
     expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-27', kg: 49.4 }])
   })
 
@@ -151,6 +153,8 @@ describe('a weight of a day that has not come yet', () => {
     expect(await kept()).toEqual([{ day: '2026-12-28', kg: 70 }, { day: '2026-12-27', kg: 71 }])
     // This phone's health app never had it, so its own reading says nothing about it.
     await onDay('2026-12-28', [['2026-12-27', 71]])
+    expect((await kept())[0]).toEqual({ day: '2026-12-28', kg: 70 })
+    await onDay('2026-12-29', [['2026-12-27', 71]])
     expect(await kept()).toEqual([{ day: '2026-12-28', kg: 70 }])
   })
 
@@ -164,19 +168,24 @@ describe('a weight of a day that has not come yet', () => {
       const settled = await onDay(ahead, [['2026-12-26', 50]], { isAllowed: null })
       expect(settled).toEqual({ isChanged: true, goneDays: [ahead] })
       expect(await kept()).toEqual([{ day: '2026-12-26', kg: 50 }])
-      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: '2026-12-26', kg: 50 }), null])
+      expect([await mark(), await secondMark()]).toEqual([JSON.stringify({ day: '2026-12-26', kg: 50 }), null])
     })
 
     it('and the health app has another number for it: that one is taken over', async () => {
       await onDay(ahead, [['2026-12-26', 50], [ahead, 51]])
+      expect(await kept()).toEqual([{ day: ahead, kg: 51 }, { day: '2026-12-26', kg: 50 }])
+      await onDay('2027-01-06', [['2026-12-26', 50], [ahead, 51]])
       expect(await kept()).toEqual([{ day: ahead, kg: 51 }])
-      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: ahead, kg: 51 }), null])
+      expect([await mark(), await secondMark()]).toEqual([JSON.stringify({ day: ahead, kg: 51 }), null])
     })
 
     it('and the health app still has it: it counts as any weight, and goes once it is deleted there', async () => {
       await onDay(ahead, [['2026-12-26', 50], [ahead, 80]])
+      await onDay('2027-01-06', [['2026-12-26', 50], [ahead, 80]])
       expect(await kept()).toEqual([{ day: ahead, kg: 80 }])
-      expect((await onDay('2027-01-06', [['2026-12-26', 50]])).goneDays).toEqual([ahead])
+      // One weight left, one number remembered: the second place is free again.
+      expect([await mark(), await secondMark()]).toEqual([JSON.stringify({ day: ahead, kg: 80 }), null])
+      expect((await onDay('2027-01-07', [['2026-12-26', 50]])).goneDays).toEqual([ahead])
       expect(await kept()).toEqual([{ day: '2026-12-26', kg: 50 }])
     })
 
@@ -193,9 +202,90 @@ describe('a weight of a day that has not come yet', () => {
   ])('%s: its number is not kept in the mark either', async (_name, remove) => {
     await copyAhead()
     await settle(reading([['2026-12-26', 50]]))
-    expect(await aheadMark()).toBe(JSON.stringify({ day: ahead, kg: 80 }))
+    expect(await secondMark()).toBe(JSON.stringify({ day: ahead, kg: 80 }))
     await remove()
-    expect(await aheadMark()).toBeNull()
+    expect(await secondMark()).toBeNull()
+  })
+})
+
+// RF-277: another phone can still be in the day before, where the weight before today's is the newest one.
+describe('the weight before one of today stays until tomorrow', () => {
+  const pair: [string, number][] = [['2026-12-20', 71.4], ['2026-12-27', 70.9]]
+
+  it('two phones on both sides of the date line: the second round changes nothing, and only one weight stays the day after', async () => {
+    const otherDb = await openDatabase()
+    const other = createHealthWeightRepository(otherDb)
+    // As after a sync: what one phone changed is on the other, and nothing waits.
+    const exchange = async () => {
+      for (const [from, to, own] of [[weights, other, db], [other, weights, otherDb]] as const) {
+        const changed = await own.getAll<{ id: string }>("SELECT DISTINCT record_id AS id FROM sync_outbox WHERE table_name = 'health_daily'")
+        await own.run('DELETE FROM sync_outbox')
+        await to.putSyncRecords([...(await from.getSyncRecords(changed.map(({ id }) => id))).values()])
+      }
+    }
+    const round = async (ownDay: string, otherDay: string) => {
+      const own = await onDay(ownDay, [['2026-12-27', 71]])
+      await exchange()
+      const others = await onDay(otherDay, [['2026-12-28', 70]], {}, other)
+      await exchange()
+      return [own.isChanged, others.isChanged]
+    }
+    expect(await round('2026-12-27', '2026-12-28')).toEqual([true, true])
+    expect(await round('2026-12-27', '2026-12-28')).toEqual([false, false])
+    await round('2026-12-28', '2026-12-29')
+    expect(await round('2026-12-28', '2026-12-29')).toEqual([false, false])
+    expect(await kept()).toEqual([{ day: '2026-12-28', kg: 70 }])
+    expect((await other.load()).weights).toEqual([{ day: '2026-12-28', kg: 70 }])
+  })
+
+  it('someone who weighs every day has two at most, and the emptied days are replaced', async () => {
+    const list: [string, number][] = []
+    for (const day of ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']) {
+      list.push([day, 71])
+      await onDay(day, list)
+      expect((await kept()).length).toBeLessThanOrEqual(2)
+    }
+    expect(await weights.load()).toEqual({ weights: [{ day: '2026-12-27', kg: 71 }, { day: '2026-12-26', kg: 71 }], replacedDays: ['2026-12-25', '2026-12-24'], deletedDays: [] })
+    expect((await settleWhole(reading(list))).isChanged).toBe(false)
+  })
+
+  describe('and it is deleted in the health app', () => {
+    beforeEach(async () => {
+      await settle(reading([pair[0]!]))
+      await settle(reading(pair))
+      expect(await kept()).toHaveLength(2)
+      // Both are on the server.
+      await db.run('DELETE FROM sync_outbox')
+    })
+
+    it('alone: it goes at once here, on the server and from what this phone remembers', async () => {
+      expect(await settleWhole(reading([pair[1]!]))).toEqual({ isChanged: true, goneDays: ['2026-12-20'] })
+      expect(await kept()).toEqual([{ day: '2026-12-27', kg: 70.9 }])
+      const [sent] = await db.getAll<{ record: string }>("SELECT record FROM sync_outbox WHERE table_name = 'health_daily'")
+      expect(JSON.parse(sent!.record)).toMatchObject({ day: '2026-12-20', deleted: true, weightKg: null })
+      expect([await mark(), await secondMark()]).toEqual([JSON.stringify({ day: '2026-12-27', kg: 70.9 }), null])
+    })
+
+    it('with the one of today: both go, and the older one never becomes the newest', async () => {
+      expect((await settleWhole(reading([]))).goneDays.sort()).toEqual(['2026-12-20', '2026-12-27'])
+      expect(await kept()).toEqual([])
+      expect([await mark(), await secondMark()]).toEqual([null, null])
+    })
+
+    it('only the one of today: the older one is the newest again, and is still noticed when it goes', async () => {
+      await settle(reading([pair[0]!]))
+      expect(await kept()).toEqual([{ day: '2026-12-20', kg: 71.4 }])
+      expect([await mark(), await secondMark()]).toEqual([JSON.stringify({ day: '2026-12-20', kg: 71.4 }), null])
+      expect((await settleWhole(reading([]))).goneDays).toEqual(['2026-12-20'])
+    })
+  })
+
+  it('a weight of a later day keeps the second place: never more than two numbers are remembered', async () => {
+    await settle(reading([['2027-01-05', 80]], { toDay: '2027-01-05' }), { today: '2027-01-05' })
+    await settle(reading([['2026-12-26', 71]]))
+    await settle(reading([['2026-12-26', 71], ['2026-12-27', 70]]))
+    expect([await mark(), await secondMark()]).toEqual([JSON.stringify({ day: '2026-12-27', kg: 70 }), JSON.stringify({ day: '2027-01-05', kg: 80 })])
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'healthWeight.%'")).toHaveLength(2)
   })
 })
 

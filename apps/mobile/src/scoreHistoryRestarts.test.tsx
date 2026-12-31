@@ -13,6 +13,7 @@ import {
   openAndSync,
   openApp,
   pastScoresOn,
+  replaceOlderWeight,
   reviewDay,
   scoresOn,
   seed,
@@ -94,6 +95,7 @@ describe('the app closes too early', () => {
     const { a, b, server, before } = await seed({ measure: 'typedWeight', phoneA: { isConnected: true, healthApp: { weights: [{ day: '2026-11-25', kg: 80 }] } } })
     a.healthApp.weights = [...a.healthApp.weights, { day: today, kg: 70 }]
     await openAndSync(a)
+    await replaceOlderWeight(a)
     expect(server.liveWeights()).toEqual([today])
     expect(await pastScoresOn(a)).toEqual(before)
 
@@ -167,6 +169,7 @@ describe('nothing was deleted', () => {
       await openAndSync(a)
     }
     await closeApp()
+    await replaceOlderWeight(a)
     const before = await pastScoresOn(a)
     expect(Object.keys(before)).toEqual([setupDay, reviewDay, yesterday])
     expect(before[yesterday]).toMatchObject({ measuredCount: 9 })

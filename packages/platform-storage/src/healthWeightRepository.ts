@@ -1,6 +1,6 @@
 import { randomUuidSql } from './consts/uuid'
 import { isHealthErasedSince } from './healthErase'
-import { dropOrphanedSavedHere, healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
+import { dropOrphanedSavedHere, healthWeightSavedSecondKey, healthWeightSavedHereKey } from './healthWeightKey'
 import { addScoreChangeOfRow } from './scoreChanges'
 import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
@@ -10,8 +10,8 @@ export type HealthWeight = { day: string; kg: number }
 
 export type SavedHealthWeights = {
   /**
-   * Newest first. One, or two until the past days' scores are saved. However old: the low-weight protection needs it. One of
-   * a day after today can come before them: it never counts as the newest (RF-277).
+   * Newest first. One, or two until the past days' scores are saved and the newest is from before today. However old: the
+   * low-weight protection needs it. One of a day after today can come before them: it never counts as the newest (RF-277).
    */
   weights: HealthWeight[]
   /**
@@ -148,11 +148,11 @@ const loadSaved = async (db: SqlDatabase): Promise<SavedHealthWeights> => {
 
 type SavedCopy = HealthWeight & { key: string }
 
-/** What this phone copied itself: the last weight, and one whose day hadn't come yet when a newer one was copied. */
+/** What this phone copied itself: the last weight, and one other that is still needed. */
 const readCopies = async (db: SqlDatabase): Promise<SavedCopy[]> => {
   const rows = await db.getAll<{ key: string; day: string | null; kg: number | null }>(
     "SELECT key, json_extract(value, '$.day') AS day, json_extract(value, '$.kg') AS kg FROM sync_state WHERE key IN (?, ?) AND json_valid(value)",
-    [healthWeightSavedHereKey, healthWeightSavedAheadKey],
+    [healthWeightSavedHereKey, healthWeightSavedSecondKey],
   )
   return rows.flatMap(({ key, day, kg }) => (day === null || kg === null ? [] : [{ key, day, kg }]))
 }
@@ -161,6 +161,23 @@ const forgetCopy = (db: SqlDatabase, key: string) => db.run('DELETE FROM sync_st
 
 const markCopy = (db: SqlDatabase, { key, day, kg }: SavedCopy) =>
   db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, JSON.stringify({ day, kg })])
+
+// One of a later day keeps the second place before an older one: on its day only this phone can tell whether it is right.
+const rememberCopy = async (transaction: SqlDatabase, { day, kg }: HealthWeight) => {
+  const [other] = (await readCopies(transaction)).filter((copy) => copy.day !== day).sort((a, b) => b.day.localeCompare(a.day))
+  await forgetCopy(transaction, healthWeightSavedSecondKey)
+  if (other) await markCopy(transaction, { ...other, key: healthWeightSavedSecondKey })
+  await markCopy(transaction, { key: healthWeightSavedHereKey, day, kg })
+}
+
+// The second place is only for a second weight.
+const dropUnneededCopies = async (transaction: SqlDatabase) => {
+  await dropOrphanedSavedHere(transaction)
+  const [copy, other] = await readCopies(transaction)
+  if (!copy || other || copy.key === healthWeightSavedHereKey) return
+  await forgetCopy(transaction, copy.key)
+  await markCopy(transaction, { ...copy, key: healthWeightSavedHereKey })
+}
 
 type StampOptions = Pick<WriteOptions, 'updatedAt' | 'deviceId'>
 
@@ -218,7 +235,7 @@ const followServerChange: AroundServerChange = async (transaction, apply, change
   await dropOrphanedSavedHere(transaction)
 }
 
-const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, options: SettleHealthWeightOptions) => {
+const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, options: WriteOptions) => {
   const row = await transaction.getFirst<{ id: string }>('SELECT id FROM health_daily WHERE day = ? AND deleted = 0', [day])
   if (row) {
     await updateRow(transaction, row.id, kg, options)
@@ -227,12 +244,7 @@ const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, o
     await transaction.run('INSERT INTO health_daily (id, day, weight_kg, updated_at, device_id) VALUES (?, ?, ?, ?, ?)', [id, day, kg, options.updatedAt, options.deviceId ?? null])
     await queueRow(transaction, spec, id, 'insert')
   }
-  for (const copy of await readCopies(transaction)) {
-    if (copy.day === day) await forgetCopy(transaction, copy.key)
-    // Its day still comes: only this phone can tell then whether the health app has it.
-    else if (copy.day > options.today) await markCopy(transaction, { ...copy, key: healthWeightSavedAheadKey })
-  }
-  await markCopy(transaction, { key: healthWeightSavedHereKey, day, kg })
+  await rememberCopy(transaction, { day, kg })
 }
 
 const isGoneFromHealthApp = (copied: HealthWeight, { weights, fromDay, toDay, isAllowed }: HealthWeightReading): boolean =>
@@ -282,11 +294,14 @@ export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepos
       const [kept, ...older] = await weightsUpToToday()
       // A weight from 7 or more days ago counts for each past day that may still get a score.
       const isOlderNeeded = !options.arePastDaysSaved && kept !== undefined && kept.day > daysBefore(today, pastScoreDays)
-      for (const { id } of isOlderNeeded ? [] : older) {
+      // For another phone that is still in the day before, the one before today's is the newest: cleared here, it would be
+      // copied again there, and cleared again here, at every round.
+      const replaced = kept?.day === today ? older.slice(1) : older
+      for (const { id } of isOlderNeeded ? [] : replaced) {
         await updateRow(transaction, id, null, options)
         isChanged = true
       }
-      await dropOrphanedSavedHere(transaction)
+      await dropUnneededCopies(transaction)
     })
     return { isChanged, goneDays }
   },
