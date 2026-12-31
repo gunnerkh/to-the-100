@@ -152,7 +152,17 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, smokeAt
     if (!showStatus) return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />
     if (part.earned !== null) {
       const status = text(partStatusFor(pillar, part.id, input, format))
-      return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={status} />
+      const partRow = <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={status} />
+      if (pillar !== 'smokeFree') return partRow
+      // Always there: "Yes" keeps counting without a new question, so the page must offer the change (Dr. Fatima, RF-285).
+      return (
+        <View key={part.id}>
+          {partRow}
+          <View style={styles.addLink}>
+            <TextLink isFlush isEndAligned label={t('pillar.activity.wheelchair.change')} accessibilityLabel={`${t('pillar.activity.wheelchair.change')}. ${name}`} onPress={() => onOpen({ to: 'tobaccoAnswer' })} testID="area.detail.changeTobacco" />
+          </View>
+        </View>
+      )
     }
     const gap = partGapFor(pillar, part.id, gapContext)
     if (!('key' in gap.line) || !notAPartToAdd.has(gap.line.key)) hasGap = true

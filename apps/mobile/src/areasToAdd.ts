@@ -39,7 +39,7 @@ export type EntryQuestion = (typeof entryQuestions)[number]
 
 export const isEntryQuestion = (value: unknown): value is EntryQuestion => entryQuestions.some((question) => question === value)
 
-// Answers that stop counting after some months (scoring spec 5).
+// Weekly review answers that stop counting after some months (scoring spec 5). The tobacco answer has its own row.
 export const expiringAnswers = ['purpose', 'close_people', 'groups', 'weight', 'waist'] as const
 
 export type ExpiringAnswer = (typeof expiringAnswers)[number]
@@ -59,7 +59,7 @@ export type AreaAnswers = {
   // A reading from the last 12 months that isn't left out, whatever the answer about the doctor's target.
   hasSavedReading: boolean
   // The day of the newest answer, when it is too old to count.
-  expiredOn: Partial<Record<ExpiringAnswer, string>>
+  expiredOn: Partial<Record<ExpiringAnswer | 'tobacco', string>>
 }
 
 export type AreasToAddContext = AreaAnswers & {
@@ -201,6 +201,7 @@ export const entryFor = (pillar: PillarId, { hasHeight, hasWeight, alcohol }: Ar
 
 // The answer an item replaces. A weight without the height needs both, so the item says so instead.
 const expiredOnFor = (id: AreaItemId, { expiredOn, hasHeight }: AreaAnswers): string | undefined => {
+  if (id === 'tobacco') return expiredOn.tobacco
   if (id === 'purpose') return expiredOn.purpose
   if (id === 'closePeople') return expiredOn.close_people
   return id === 'body' && hasHeight ? expiredOn.weight : undefined

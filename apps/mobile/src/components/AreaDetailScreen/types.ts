@@ -21,6 +21,8 @@ export type AreaLink =
   | { to: 'addQuestion'; question: EntryQuestion }
   // The Profile question whose answer Activity depends on (4.4).
   | { to: 'wheelchairQuestion' }
+  // The tobacco answer in Profile, to change it.
+  | { to: 'tobaccoAnswer' }
   | { to: 'scoreConsent' }
   | { to: 'quitSetup' }
   | { to: 'quitPlan' }

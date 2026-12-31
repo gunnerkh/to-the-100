@@ -2,13 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { useCheckIn, useFocusOffer, useLeaveInFront, useLeaveRefused, useOnboarding, useQuitPlan, useWeeklyReview } from '../../hooks'
 import type { DrinkingQuestion } from '../../onboardingAnswers'
 import { canCalculateScore } from '../../onboardingFlow'
+import { expiredTobaccoDayFor } from '../../tobaccoAge'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
+import { ProfileTobaccoEntry } from '../ProfileScreen/ProfileTobaccoEntry'
 import { AlcoholEntry, type AlcoholEntryPlace } from './AlcoholEntry'
 import { ClosePeopleEntry, GroupsEntry, PurposeEntry } from './AnswerEntries'
 import { EntryLoading } from './EntryLoading'
 import { MeasureEntry } from './MeasureEntry'
 import { StrengthEntry } from './StrengthEntry'
-import { TobaccoEntry } from './TobaccoEntry'
+import { TobaccoEntry, type TobaccoEntryProps } from './TobaccoEntry'
 import type { EntryProps, EntryQuestion } from './types'
 
 export type AddEntryScreenProps = {
@@ -21,6 +23,8 @@ export type AddEntryScreenProps = {
   place?: AlcoholEntryPlace
   // One of the three questions under "Yes".
   onOpenAlcoholQuestion: (question: DrinkingQuestion) => void
+  // From the tobacco answer, when another phone started a plan meanwhile.
+  onOpenQuitPlan?: () => void
 }
 
 // One missing answer: the question of setup or of the weekly review on its own page, saved in the same place
@@ -42,7 +46,7 @@ export const AddEntryScreen = (props: AddEntryScreenProps) => {
   return <LoadedEntry {...props} />
 }
 
-const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }: AddEntryScreenProps) => {
+const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion, onOpenQuitPlan }: AddEntryScreenProps) => {
   const hasConsent = canCalculateScore(useOnboarding().healthConsent)
   const { leave: leaveInFront, openOnTop, isInFront } = useLeaveInFront()
   const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
@@ -80,8 +84,20 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }
     case 'alcohol':
       return hasConsent ? <AlcoholEntry place={place} onOpenQuestion={openAlcoholQuestion} {...entryProps} /> : null
     case 'tobacco':
-      return hasConsent ? <TobaccoEntry onRefused={(refusedAs) => leaveRefused(refusedAs, onHome)} {...entryProps} /> : null
+      return hasConsent ? <TobaccoAnswer onRefused={(refusedAs) => leaveRefused(refusedAs, onHome)} onOpenPlan={() => onOpenQuitPlan && openOnTop(onOpenQuitPlan)} {...entryProps} /> : null
   }
+}
+
+// The first answer, or Profile's page for one that is too old to count (RF-285).
+const TobaccoAnswer = ({ onOpenPlan, ...props }: TobaccoEntryProps & { onOpenPlan: () => void }) => {
+  const { answers } = useOnboarding()
+  const { row, today } = useQuitPlan()
+  const { setupDay } = useCheckIn()
+  const isOld = row !== null && expiredTobaccoDayFor({ answers, tobaccoRow: row, setupDay }, today) !== null
+  // Kept: once saved, the answer isn't old any more, and the page must close only once.
+  const [wasOld, setWasOld] = useState(isOld)
+  if (isOld && !wasOld) setWasOld(true)
+  return isOld || wasOld ? <ProfileTobaccoEntry onOpenPlan={onOpenPlan} {...props} /> : <TobaccoEntry {...props} />
 }
 
 // The weight says nothing about Body without the height, so a missing height comes first. Each is saved by itself.

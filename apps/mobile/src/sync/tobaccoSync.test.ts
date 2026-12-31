@@ -339,8 +339,8 @@ const preSyncRow = (products: string) =>
 describe('a change in Me (profile 7.2, 7.3; architecture 6.3)', () => {
   // What the page showed when it opened, and what the person chose there.
   const editOf = (row: TobaccoInput, answers: Partial<TobaccoAnswers>): TobaccoEdit => {
-    const shown = tobaccoAnswersFrom(row, emptyTobacco, '2026-12-03')
-    return { row, shown, answers: { ...shown, ...answers } }
+    const shown = tobaccoAnswersFrom(row, emptyTobacco, '2026-12-03', null)
+    return { row, shown, answers: { ...shown, ...answers }, setupDay: null }
   }
   const save = async (store: ReturnType<typeof quitPlanStoreOf>, edit: TobaccoEdit) => {
     let outcome = ''

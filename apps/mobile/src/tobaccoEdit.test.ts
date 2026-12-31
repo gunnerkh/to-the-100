@@ -12,7 +12,7 @@ it.each([
   ['2021-12-02', '5to15'],
   ['2011-12-02', 'over15'],
 ])('"When did you stop?" for a quit date of %s on 2 December 2026: %s', (quitDate, answer) => {
-  expect(tobaccoAnswersFrom({ ...finished, quitDate }, emptyTobacco, '2026-12-02').stoppedAgo).toBe(answer)
+  expect(tobaccoAnswersFrom({ ...finished, quitDate }, emptyTobacco, '2026-12-02', null).stoppedAgo).toBe(answer)
 })
 
 it.each([
@@ -24,7 +24,7 @@ it.each([
   ['2025-12-15', '2027-01-15', '2027-01-15'],
 ])('the same answer from %s saved again on %s is dated %s', (answeredOn, today, expected) => {
   const row = { ...finished, answeredOn }
-  const shown = tobaccoAnswersFrom(row, emptyTobacco, today)
-  const result = tobaccoEditFor({ row, shown, answers: shown }, row, today)
+  const shown = tobaccoAnswersFrom(row, emptyTobacco, today, null)
+  const result = tobaccoEditFor({ row, shown, answers: shown, setupDay: null }, row, today)
   expect(result.outcome === 'write' ? result.row.answeredOn : answeredOn).toBe(expected)
 })

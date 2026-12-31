@@ -63,8 +63,8 @@ const start = async (row: TobaccoInput | null, { sayNoFirst = false, page = null
 }
 
 const edit = (row: TobaccoInput) => {
-  const shown = tobaccoAnswersFrom(row, emptyTobacco, '2026-12-10')
-  return { row, shown, answers: { ...shown, products: ['vape' as const] } }
+  const shown = tobaccoAnswersFrom(row, emptyTobacco, '2026-12-10', null)
+  return { row, shown, answers: { ...shown, products: ['vape' as const] }, setupDay: null }
 }
 
 it.each<[string, TobaccoInput | null, (plan: QuitPlanContextValue) => Promise<unknown>]>([
@@ -304,7 +304,7 @@ it.each([
 
 const productAndNumber = () => {
   const { row, shown } = edit(smoker)
-  return { row, shown, answers: { ...shown, products: ['cigarettes' as const, 'vape' as const], perDay: 7 } }
+  return { row, shown, answers: { ...shown, products: ['cigarettes' as const, 'vape' as const], perDay: 7 }, setupDay: null }
 }
 
 it('product and number a day are saved together: a "no" right after it changes neither', async () => {
@@ -334,7 +334,7 @@ it('only the number a day changed: the row stays, nothing is queued', async () =
   await app.db.run('DELETE FROM sync_outbox')
   const before = await app.tobacco.load()
   const { row, shown } = edit(smoker)
-  expect(await app.attempt((plan) => plan.editAnswer({ row, shown, answers: { ...shown, perDay: 9 } }))).toBe(true)
+  expect(await app.attempt((plan) => plan.editAnswer({ row, shown, answers: { ...shown, perDay: 9 }, setupDay: null }))).toBe(true)
   expect((await app.storedAnswers()).tobacco.perDay).toBe(9)
   expect([await app.tobacco.load(), await app.queued()]).toEqual([before, []])
 })

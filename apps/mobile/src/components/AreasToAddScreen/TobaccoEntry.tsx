@@ -14,7 +14,7 @@ import type { EntryProps } from './types'
 export type TobaccoEntryProps = EntryProps & { onRefused: (refusedAs: HealthSaveRefusal) => void }
 
 // The first tobacco answer. One that is there already is changed in Profile, so this screen closes then: opened by an old
-// link, or answered on another phone meanwhile.
+// link, or answered on another phone meanwhile. One too old to count never gets here (`AddEntryScreen`).
 export const TobaccoEntry = ({ onSaved, onRefused, onBack }: TobaccoEntryProps) => {
   const { t } = useTranslation()
   const { save } = useAreasToAdd()
