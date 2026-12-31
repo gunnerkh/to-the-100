@@ -819,8 +819,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const mismatchListeners = new Set<() => void>()
   const healthErasedListeners = new Set<() => void>()
-  // Everything a pass asks the server. Checked last, right before a request leaves: a stop can come while the session is
-  // read (RF-270). `scheduler` is created below; a pass only runs after that.
+  // Everything a pass asks the server. Checked when the request is handed to supabase-js: a stop can come while the session
+  // is read (RF-270). supabase-js reads it once more before it sends; a stop in that moment comes too late, as for a request
+  // already on its way, and the row goes with the login. `scheduler` is created below; a pass only runs after that.
   const isStopped = () => scheduler.isStopped()
   const unlessStopped =
     (call: SessionRpcCaller): SessionRpcCaller =>
