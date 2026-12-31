@@ -404,7 +404,7 @@ describe('createSyncScheduler', () => {
     })
 
     it('holds no gap for a waiting pass that another one replaced', async () => {
-      const run = jest.fn<Promise<SyncRunResult>, []>(async () => complete).mockResolvedValueOnce(failed(new SyncTransportError('server')))
+      const run = jest.fn<Promise<SyncRunResult>, []>(async () => complete).mockResolvedValueOnce(failed(new SyncTransportError('server', '503')))
       const { scheduler } = setUp({ run })
       scheduler.request('online')
       jest.advanceTimersByTime(1000)
