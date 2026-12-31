@@ -61,7 +61,8 @@ export type CheckInRepository = {
   // Writes only the answers in `answers`; the others keep their stored value. Called on every tap.
   // When this leaves every answer empty, the day is no longer "done". Queues the record for sync.
   // With `unlessHealthErasedSince` (WriteOptions): throws `healthErased`, nothing written, after an erase since that count.
-  saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions & { unlessHealthErasedSince?: number }) => Promise<void>
+  // With `onlyIfNoRecord`: nothing is written or queued when the day has a record. A deleted one doesn't count.
+  saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions & { unlessHealthErasedSince?: number; onlyIfNoRecord?: boolean }) => Promise<void>
   // Done tapped (a time) or undone (null). Queued for sync like an answer (decision 9); a call that changes
   // nothing queues nothing. `unlessHealthErasedSince`: as in `saveAnswers` (RF-165).
   setDoneAt: (day: string, doneAt: string | null, options: SaveCheckInOptions & { unlessHealthErasedSince?: number }) => Promise<void>
@@ -417,6 +418,7 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
     saveAnswers: (day, answers, options) =>
       db.transaction(async (transaction) => {
         if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
+        if (options.onlyIfNoRecord && (await liveId(transaction, day))) return
         const keys = answerKeys.filter((key) => answers[key] !== undefined)
         const { id, created } = await ensureRecord(transaction, day, options)
         const before = await rowById(transaction, id)

@@ -56,7 +56,7 @@ afterEach(() => jest.restoreAllMocks())
 const today = '2026-11-30'
 const doneToday = checkInRecord(today, { mood: 4, doneAt: 'done' })
 // Today is a Monday. With the review on Monday, this review week began on Tuesday 24 November.
-const reviewOnMonday: CheckInSetup['onboarding'] = { rhythm: { ...emptyAnswers.rhythm, reviewDay: 'mon' } }
+const reviewOnMonday: CheckInSetup['onboarding'] = { rhythm: { ...emptyAnswers.rhythm, reviewDay: 'mon' }, profile: { ...emptyAnswers.profile, wheelchair: false } }
 
 const walk = { id: 'f1', weekStart: '2026-11-26', pillar: 'activity', action: 'activity.walkAfterDinner', progressDays: 0, dismissedPillars: [], countsFrom: null, updatedAt: 't' }
 

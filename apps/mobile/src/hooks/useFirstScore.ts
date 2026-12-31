@@ -46,7 +46,7 @@ export const useFirstScore = (): FirstScoreState => {
       const input = toScoringInput(answers, { now, country: services.region ?? '', health })
       const result = calculateScore(input)
       const firstStep = firstStepIdeaFor(result, {
-        wheelchair: answers.profile.wheelchair === true,
+        wheelchair: answers.profile.wheelchair,
         smokeAtHome: answers.tobacco.smokeAtHome,
         hasRecentSteps: hasRecentStepsFor(report, checkInDayFor(now)),
         drinksAlcohol: answers.alcohol === 'yes',

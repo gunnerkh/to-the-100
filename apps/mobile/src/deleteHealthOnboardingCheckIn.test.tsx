@@ -22,12 +22,13 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
 }))
 
-// A drinker who never used tobacco: mood Happy and "None" for drinks on screen 8.
+// A drinker who never used tobacco and doesn't use a wheelchair, so steps give a first step to choose: mood Happy and "None" for drinks on screen 8.
 const onboardAsDrinker = async () => {
   await press('onboarding.welcome.continue')
   await press('onboarding.focus.continue')
   await press('onboarding.consent.healthDataCheckbox')
   await press('onboarding.consent.connectHealth')
+  await press('onboarding.profile.wheelchair.no')
   await press('onboarding.profile.continue')
   await press('onboarding.tobacco.answer.never')
   await press('onboarding.tobacco.smokeAtHome.no')

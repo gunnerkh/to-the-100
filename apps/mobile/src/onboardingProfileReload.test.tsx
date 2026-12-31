@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { useOnboardingState } from './hooks'
 import { emptyAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createOnboardingStore, type SyncedProfile } from './onboardingStore'
-import { createFakeServices, createMemoryRepository } from './onboardingTestHarness'
+import { createFakeServices, createMemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 
 // RF-89: the screens (Home, the area detail, the first score, the weekly review) read the profile from the onboarding
 // context's `answers.profile`. A pull of the profile, or a merge after the first pull, must reach them without a restart.
@@ -21,6 +21,7 @@ const setUp = async ({ completed, row }: { completed: boolean; row: SyncedProfil
     completedAt: completed ? '2026-12-01T10:00:00.000Z' : null,
     updatedAt: 't',
   })
+  storeMemoryHealthDecision(repository)
   const store = createOnboardingStore(repository, {
     now: () => new Date('2026-12-10T10:00:00Z'),
     newId: () => 'id',
@@ -73,8 +74,8 @@ describe('the onboarding context follows the synced profile (RF-89)', () => {
     await act(async () => hook.result.current.complete())
 
     expect(repository.profile).toMatchObject({ birthYear: 1990, sex: 'female', heightCm: 180, wheelchair: false, hideWeight: true })
-    // The memory repository does not write the row back, so the context shows the row the store reads.
-    expect(hook.result.current.answers.profile).toEqual({ ...pulled, weightKg: 80 })
+    // The same answers as in the row that was stored.
+    expect(hook.result.current.answers.profile).toEqual({ birthYear: 1990, sex: 'female', heightCm: 180, weightKg: 80, wheelchair: false, hideWeight: true })
     expect(hook.result.current.completed).toBe(true)
   })
 })

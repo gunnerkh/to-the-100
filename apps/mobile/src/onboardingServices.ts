@@ -23,7 +23,7 @@ import {
   deleteEncryptedDatabase,
   expoSecureKeyStore,
   healthEraseStateKeys,
-  isDatabaseKeyMissing,
+  isDatabaseUnopenable,
   noteScoringAnswers,
   openEncryptedDatabase,
   readHealthAnswersDiffer,
@@ -33,7 +33,6 @@ import {
   setupAnswersCopiedKey,
   isScoreNumberGone,
   keepStoredScoreChanges,
-  StorageError,
   storeHealthAnswersDifferSeen,
   storeLastAppOpenDay,
   type SqlDatabase,
@@ -61,6 +60,7 @@ import {
 } from './deletionReceipts'
 import { databaseExists, keepDatabaseOutOfBackups } from './databaseFile'
 import { clearExportFolder, endExport } from './exportServices'
+import { canStartOver, startFaultOf } from './failedStart'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
 import { openOnboardingRepository } from './healthConsent'
@@ -459,8 +459,13 @@ export const mayHealthEraseWait = async (): Promise<boolean> => {
 // file can't be deleted by the next try.
 let databaseAtStart: SqlDatabase | null = null
 
+// The database has opened in this run, and no wipe has removed it since. Then "Delete and start again" writes no marker:
+// the next cold start would delete a database that works. When its file is damaged only after that, the button does nothing
+// until the app is closed and opened again.
+let hasDatabaseOpened = false
+
 // The start failed: an unfinished wipe has its own screen (RF-145; the marker is still there exactly when one is), and so
-// has a database whose key is gone (RF-191).
+// has a database that doesn't open for a reason the app knows (RF-191, MOB-006).
 const reportFailedStart = async (error: unknown): Promise<void> => {
   const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
   if (failed !== null) {
@@ -468,9 +473,10 @@ const reportFailedStart = async (error: unknown): Promise<void> => {
     appWipeState.failAtStart(failed, await mayCarryHealthErase(expoSecureKeyStore))
     return
   }
-  if (error instanceof StorageError && error.code === 'keyMissing') {
+  const fault = startFaultOf(error)
+  if (fault !== null) {
     appScreenLinks.startWipe()
-    appWipeState.failAtStart('keyMissing', await mayCarryHealthErase(expoSecureKeyStore))
+    appWipeState.failAtStart(fault, await mayCarryHealthErase(expoSecureKeyStore))
     return
   }
   if (!appWipeState.isFromStart()) return
@@ -496,11 +502,26 @@ const finishFailedStart = async (): Promise<void> => {
   appWipeState.finish()
 }
 
+// The check and the marker of a confirmed "Delete and start again". Only inside a start, so no other start fits in between.
+const markStartOver = async (): Promise<void> => {
+  if (hasDatabaseOpened) return
+  try {
+    if (!(await isDatabaseUnopenable())) return
+    if ((await readPendingWipe(expoSecureKeyStore)) !== null) return
+    await expoSecureKeyStore.setItem(wipePendingKey, 'startOver' satisfies WipeMode)
+  } catch {
+    // Nothing was deleted. The rest of the start finds out what is true now.
+  }
+}
+
 // One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again. A sign-out wipe
 // that stopped half way (the app was killed) is finished first, so the app never opens a half-deleted database.
-export const openAppDatabase = (): Promise<SqlDatabase> => {
+export const openAppDatabase = (): Promise<SqlDatabase> => startDatabase()
+
+const startDatabase = (beforePendingWipe?: () => Promise<void>): Promise<SqlDatabase> => {
   openingDatabase ??= (async () => {
     await keepDatabaseOutOfBackups()
+    await beforePendingWipe?.()
     const hasFinishedWipe = await finishPendingWipe({
       ...wipeSteps(databaseAtStart),
       signOut: async () => {
@@ -510,6 +531,7 @@ export const openAppDatabase = (): Promise<SqlDatabase> => {
     // A finished wipe closed it. It may be closed already, so it isn't used again.
     if (!hasFinishedWipe) await databaseAtStart?.close().catch(() => undefined)
     databaseAtStart = (await openEncryptedDatabase({ databaseExists })).db
+    hasDatabaseOpened = true
     const db = await checkPendingDeletionOnStart(databaseAtStart)
     databaseAtStart = null
     return db
@@ -523,23 +545,20 @@ export const openAppDatabase = (): Promise<SqlDatabase> => {
 }
 
 /**
- * "Delete and start again" when the database's key is gone (RF-191), after the person has confirmed it. The key is asked
- * for once more: only when it is really missing is the wipe's marker written, and the start then finishes that wipe like
- * any interrupted one. When the key is back, or can't be read right now, nothing is deleted and the start says so.
+ * "Delete and start again" when the database's key is gone (RF-191) or its file can't be read (MOB-006), after the person
+ * has confirmed it. A start of its own checks once more, on a new connection: only when the database really can't be opened
+ * is the wipe's marker written, and the same start then finishes that wipe like any interrupted one. When it can be opened,
+ * or that can't be told right now, nothing is deleted and the start says so.
  */
 export const startOverWithoutKey = async (): Promise<void> => {
   const { failedMode, isRetrying } = appWipeState.snapshot()
-  if (failedMode !== 'keyMissing' || isRetrying) return
+  if (!canStartOver(failedMode) || isRetrying) return
   appWipeState.retry()
-  // A start that runs already has read the marker, so it can't finish this wipe. It may report the missing key again.
-  await openingDatabase?.catch(() => undefined)
+  // A start that runs already goes first. If it opens the database, there is nothing to start over.
+  while (openingDatabase) if (await openingDatabase.then(() => true, () => false)) return
+  // It may have reported the same again.
   appWipeState.retry()
-  try {
-    if (await isDatabaseKeyMissing(expoSecureKeyStore)) await expoSecureKeyStore.setItem(wipePendingKey, 'startOver' satisfies WipeMode)
-  } catch {
-    // Nothing was deleted. The start below finds out what is true now.
-  }
-  await openAppDatabase().catch(() => undefined)
+  await startDatabase(markStartOver).catch(() => undefined)
 }
 
 /** The app's database behind the account gate (RF-126), for everything that reads or writes the person's information. */
@@ -621,6 +640,7 @@ export const resetAppServices = (): void => {
   // After a wipe finished by the app start, the database that just opened is the new one already.
   if (!appWipeState.isFromStart()) {
     openingDatabase = null
+    hasDatabaseOpened = false
     openingSync = null
   }
   isRestartAsked = false

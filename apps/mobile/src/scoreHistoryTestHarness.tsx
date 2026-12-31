@@ -471,7 +471,7 @@ export const today = '2026-12-02'
 // A weight or waist adds Body, "purpose" adds Purpose, and Health adds Activity and Sleep.
 const setupAnswers: OnboardingAnswers = {
   ...emptyAnswers,
-  profile: { ...emptyAnswers.profile, birthYear: 1965, sex: 'male', heightCm: 175 },
+  profile: { ...emptyAnswers.profile, birthYear: 1965, sex: 'male', heightCm: 175, wheelchair: false },
   tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
   baseline: { ...emptyBaseline, closePeople: '3-5' },
   alcohol: 'yes',

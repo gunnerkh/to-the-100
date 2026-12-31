@@ -1,10 +1,10 @@
-import type { PillarId } from '@tothe100/core-scoring'
+import { countsSteps, type PillarId } from '@tothe100/core-scoring'
 import type { TranslationKey } from '@tothe100/core-i18n'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { pillarLabelKeys, researchSources, spacing } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useOnboarding, useThemeColors } from '../../hooks'
 import type { OpenAreaLink } from '../AreaDetailScreen'
 import { AppText, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
@@ -22,7 +22,10 @@ export const WhyMattersScreen = ({ pillar, onOpen, onBack }: WhyMattersScreenPro
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
+  const { wheelchair } = useOnboarding().answers.profile
   const evidence = useEvidenceLine()(pillar)
+  // The usual text names walking and steps.
+  const whyKey = pillar === 'activity' && !countsSteps(wheelchair) ? 'pillar.activity.whyGeneral' : (`pillar.${pillar}.why` as TranslationKey)
 
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
@@ -32,7 +35,7 @@ export const WhyMattersScreen = ({ pillar, onOpen, onBack }: WhyMattersScreenPro
             {t('pillar.why.title', { area: t(pillarLabelKeys[pillar]) })}
           </AppText>
         </TopBar>
-        <AppText testID="area.why.text">{t(`pillar.${pillar}.why` as TranslationKey)}</AppText>
+        <AppText testID="area.why.text">{t(whyKey)}</AppText>
         <View testID="area.why.evidence" accessible style={styles.lines}>
           <AppText>{evidence.label}</AppText>
           <AppText variant="secondary">{evidence.meaning}</AppText>

@@ -13,7 +13,7 @@ export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsS
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
 export { latestHealthNumbers, latestReadingFor, readingDayFor } from './latestHealthNumbers'
 export type { AnsweredHealthReading, HealthNumberComponent, HealthNumberMarker, LatestHealthNumbersOptions, StoredHealthReading } from './latestHealthNumbers'
-export { stepGoalFor } from './pillars'
+export { countsSteps, stepGoalFor } from './pillars'
 export {
   quitPlanBaselineFor,
   quitPlanEndingFor,

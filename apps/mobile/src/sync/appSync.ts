@@ -85,6 +85,7 @@ import {
   readHealthImportFloor,
   syncTables,
   SyncTransportError,
+  onlyForMemoryStore,
   type AccountDeletionReceiptDeps,
   type AccountDeletionServer,
   type AccountDeletionStartCheck,
@@ -110,6 +111,7 @@ import {
   type SyncTable,
   type UnsyncedChanges,
 } from '@tothe100/platform-sync'
+import { isHealthConsentOnIn } from '../healthConsent'
 import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
 import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, localSyncTables, pullTablesFor } from './syncAdapters'
@@ -670,7 +672,7 @@ const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChange
   // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
   // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
   // when a Me edit is built (pass `deviceId`).
-  profile: createProfileRepository(db, { onRecordChanged }),
+  profile: createProfileRepository(db, { onRecordChanged, isHealthConsentOn: isHealthConsentOnIn }),
   healthNumbers: createHealthNumbersRepository(db),
   healthNumberSettings: createHealthNumberSettingsRepository(db),
   scoreSnapshots: createScoreSnapshotRepository(db),
@@ -774,7 +776,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       }
     }
     const reload = (table: SyncTable) => listeners.get(table)?.forEach((listener) => listener())
-    const inTransaction: NonNullable<SyncClientOptions['inTransaction']> = async (task) => {
+    const inTransaction: SyncClientOptions['inTransaction'] = async (task) => {
       const written = new Set<SyncTable>()
       await guard.db.transaction((transaction) => task(storageOn(transaction, (table) => written.add(table))))
       // Only what was really saved, and only now that a screen can read it.
@@ -925,10 +927,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const readConsentPosition = async (): Promise<void> => {
     if (!rpc || (await state.get(cursorKey('consents'))) !== null) return
     const store = createPositionStore()
+    const outbox = createMemoryOutbox()
     const result = await createSyncClient({
       transport: createSupabaseTransport(rpc, { healthEpoch: positionPass.guard.healthEpoch, restoreId: positionPass.guard.restoreId }),
-      outbox: createMemoryOutbox(),
+      outbox,
       store,
+      // Nothing here is in the phone's database.
+      inTransaction: onlyForMemoryStore({ outbox, store }),
       pullTables: ['consents'],
       retry: { isRetryable: isRetryableSyncError },
       beforeRun: positionPass.guard.begin,

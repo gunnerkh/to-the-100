@@ -3,7 +3,8 @@ import { AppState, BackHandler, StyleSheet, View } from 'react-native'
 import type { AccountGate } from '../../accountGate'
 import type { AccountGateLayer, AccountGateView } from '../../accountGateView'
 import { checkingLineDelayMs, closeScreensMs } from '../../consts'
-import { useAccountGateView, useDelayedFlag, useOptionalAppLock } from '../../hooks'
+import { ScreensCoveredContext, useAccountGateView, useDelayedFlag, useOptionalAppLock } from '../../hooks'
+import { canStartOver } from '../../failedStart'
 import type { StartNeedHelp } from '../../startNeedHelp'
 import type { WipeSnapshot } from '../../wipeState'
 import { NeedHelpScreen, type NeedHelpServices } from '../NeedHelpScreen'
@@ -11,6 +12,7 @@ import { WindowCover } from '../WindowCover'
 import { AccountCheckingCover } from './AccountCheckingCover'
 import { AccountUnreadableView } from './AccountUnreadableView'
 import { KeyMissingView, type KeyMissingStep } from './KeyMissingView'
+import { NeedsUpdateView, PhoneFullView } from './StartFaultViews'
 import { WipeFailedView } from './WipeFailedView'
 
 type ShownLayer = AccountGateLayer | 'wipeFailed'
@@ -28,7 +30,7 @@ export type AccountGateScreensProps = {
   /** A failed wipe covers everything until the app starts again, whatever the gate says (RF-145). */
   wipe: Pick<WipeSnapshot, 'failedMode' | 'isRetrying' | 'mayEraseWait'>
   onRetryWipe: () => void
-  /** The person confirmed "Delete and start again" (RF-191). */
+  /** The person confirmed "Delete and start again" (RF-191, MOB-006). */
   onStartOver: () => void
   /** A build where people can sign in. */
   hasAccounts: boolean
@@ -125,7 +127,7 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
   if (returnedTo !== null && (returnedTo !== shownLayer || isUnderAppLock)) setReturnedTo(null)
   const [keyMissingStep, setKeyMissingStep] = useState<KeyMissingStep>('shown')
   // Need help? comes back to the first step.
-  if (keyMissingStep !== 'shown' && (failedWipe !== 'keyMissing' || showsNeedHelp)) setKeyMissingStep('shown')
+  if (keyMissingStep !== 'shown' && (!canStartOver(failedWipe) || showsNeedHelp)) setKeyMissingStep('shown')
   const isConfirmingStartOver = keyMissingStep === 'confirm' && !wipe.isRetrying && !isUnderAppLock
   const openNeedHelp = () => setNeedHelpFrom(shownLayer)
   const closeNeedHelp = useCallback(() => {
@@ -138,8 +140,12 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
     if (failedWipe === 'unknown') {
       return <AccountUnreadableView isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
     }
-    if (failedWipe === 'keyMissing') {
-      return <KeyMissingView isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onStartOver={onStartOver} step={keyMissingStep} onStep={setKeyMissingStep} hasAccounts={hasAccounts} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
+    if (canStartOver(failedWipe)) {
+      return <KeyMissingView reason={failedWipe} isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onStartOver={onStartOver} step={keyMissingStep} onStep={setKeyMissingStep} hasAccounts={hasAccounts} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
+    }
+    if (failedWipe === 'needsUpdate' || failedWipe === 'phoneFull') {
+      const FaultView = failedWipe === 'needsUpdate' ? NeedsUpdateView : PhoneFullView
+      return <FaultView isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
     }
     if (failedWipe) {
       return <WipeFailedView mode={failedWipe} mayEraseWait={wipe.mayEraseWait} isRetrying={wipe.isRetrying} onTryAgain={onRetryWipe} onNeedHelp={openNeedHelp} isBackFromNeedHelp={returnedTo === 'wipeFailed'} />
@@ -179,7 +185,9 @@ export const AccountGateScreens = ({ gate, needHelpServices, startNeedHelp, clos
         importantForAccessibility={isCovered ? 'no-hide-descendants' : 'auto'}
         testID="me.accountGate.content"
       >
-        {children({ isOtherAccount: view.isOtherAccount && !isClosing, mismatchCount: closedCount })}
+        <ScreensCoveredContext.Provider value={isCovered || isUnderAppLock}>
+          {children({ isOtherAccount: view.isOtherAccount && !isClosing, mismatchCount: closedCount })}
+        </ScreensCoveredContext.Provider>
       </View>
       <WindowCover visible={isCovered && !isUnderAppLock} onRequestClose={goBack} testID="me.accountGate.cover">
         {layer}
