@@ -215,10 +215,10 @@ const insertRow = (db: SqlDatabase, id: string, fields: ProfileFields, updatedAt
   )
 
 /**
- * A real write of `changes` to the live profile `id`, in the caller's transaction. On the held copy nothing is queued: the
- * values are merged into `profileCopyEditedKey` and `settleOnboardingCopy` decides. On any other row only the fields that get
- * another value are written and queued as an update (RF-252): a value that is only repeated could be older than the one another
- * phone has sent since. For the other writers in this package (the weekly review's typical day, onboarding), not exported from
+ * A real write of `changes` to the live profile `id`, in the caller's transaction. Only the fields that get another value count
+ * (RF-252): a value that is only repeated could be older than the one another phone has sent since. On the held copy nothing is
+ * queued: they are merged into `profileCopyEditedKey` and `settleOnboardingCopy` decides. On any other row they are queued as
+ * an update. For the other writers in this package (the weekly review's typical day, onboarding), not exported from
  * the package.
  */
 export const writeProfile = async (
@@ -228,19 +228,21 @@ export const writeProfile = async (
   { updatedAt, deviceId, onRecordChanged }: { updatedAt: string; deviceId?: string | null; onRecordChanged?: RecordChangeHook },
 ) => {
   const held = await heldCopyId(transaction)
-  if (held === id) {
-    await updateFields(transaction, id, changes, updatedAt, deviceId)
-    await recordCopyEdits(transaction, changes)
-    return
-  }
   // A mark for a row that is no longer live is stale.
-  if (held !== null) await clearHeldCopy(transaction)
+  if (held !== null && held !== id) await clearHeldCopy(transaction)
   const row = await transaction.getFirst<ProfileRow>(`SELECT ${selectColumns} FROM profile WHERE id = ?`, [id])
   if (!row) return
   const stored = toFields(row)
-  const changed = fieldNames.filter((field) => changes[field] !== undefined && changes[field] !== stored[field])
+  // Setup finished again changes the copy but not its recorded edits, so a field that has one always takes the new value.
+  const edits = held === id ? await readCopyEdits(transaction) : {}
+  const changed = givenFields(changes).filter((field) => changes[field] !== stored[field] || edits[field] !== undefined)
   if (changed.length === 0) return
-  await updateFields(transaction, id, Object.fromEntries(changed.map((field) => [field, changes[field]])), updatedAt, deviceId)
+  const changedValues: Partial<ProfileFields> = Object.fromEntries(changed.map((field) => [field, changes[field]]))
+  await updateFields(transaction, id, changedValues, updatedAt, deviceId)
+  if (held === id) {
+    await recordCopyEdits(transaction, changedValues)
+    return
+  }
   await queueChangedFields(transaction, spec, id, changed, 'update', onRecordChanged)
 }
 

@@ -165,7 +165,8 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
   it('the copy goes up without what was left empty, but with an answer the person took away again (RF-217)', async () => {
     await saveSetupProfile(createOnboardingRepository(db), { ...onboardingAnswers, sex: null, wheelchair: null }, 't1')
     const profile = createProfileRepository(db)
-    await profile.save({ heightCm: null, hideWeight: false }, options())
+    await profile.save({ heightCm: null, hideWeight: true }, options())
+    await profile.save({ hideWeight: false }, options())
     expect(await profile.settleOnboardingCopy()).toBe('queued')
     const [entry] = await outbox()
     expect(entry?.record).toMatchObject({ birthYear: 1968, heightCm: null, hideWeight: false })
@@ -286,6 +287,37 @@ describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
 
     expect(await outbox()).toEqual([{ id: serverId, operation: 'update', record: sent({ typicalDay: 'onFeet', updatedAt: 't2' }) }])
     expect(await profile.load()).toMatchObject({ heightCm: 165, birthYear: 1968, wheelchair: false })
+  })
+
+  it('a value repeated on the held copy is no edit: the newer one of another phone stays (RF-252)', async () => {
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
+    const profile = createProfileRepository(db)
+    await profile.save({ heightCm: onboardingAnswers.heightCm }, options())
+    expect(await copyEdits()).toBeNull()
+    await profile.putSyncRecords([serverRow])
+    expect(await profile.settleOnboardingCopy()).toBe('dropped')
+    expect(await profile.load()).toMatchObject({ id: serverId, heightCm: 165 })
+    expect(await outbox()).toEqual([])
+  })
+
+  it('a value changed on the held copy and changed back is an edit: it goes onto the server row (RF-252)', async () => {
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
+    const profile = createProfileRepository(db)
+    await profile.save({ heightCm: 170 }, options())
+    await profile.save({ heightCm: onboardingAnswers.heightCm }, options())
+    await profile.putSyncRecords([serverRow])
+    expect(await profile.settleOnboardingCopy()).toBe('merged')
+    expect(await outbox()).toEqual([{ id: serverId, operation: 'update', record: sent({ heightCm: 164.5, updatedAt: expect.any(String) }) }])
+    expect(await profile.load()).toMatchObject({ id: serverId, heightCm: 164.5 })
+  })
+
+  it('setup finished again after an edit on the held copy: the same value saved once more replaces the old edit (RF-252)', async () => {
+    await saveSetupProfile(createOnboardingRepository(db), onboardingAnswers, 't1')
+    const profile = createProfileRepository(db)
+    await profile.save({ heightCm: 170 }, options())
+    await saveSetupProfile(createOnboardingRepository(db), { ...onboardingAnswers, heightCm: 172 }, 't2')
+    await profile.save({ heightCm: 172 }, options())
+    expect(await copyEdits()).toEqual({ heightCm: 172 })
   })
 
   it('a server row and no edits: dropped, both keys go', async () => {
