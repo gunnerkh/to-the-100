@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test:sync-integration": "bash scripts/test-sync-integration.sh",
+    "test:export-integration": "SYNC_TEST_FILE=src/exportData.integration.test.ts bash scripts/test-sync-integration.sh",
     "test:ai-integration": "bash scripts/test-ai-integration.sh"
   },
   "expo": {
