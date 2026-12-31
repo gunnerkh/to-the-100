@@ -353,6 +353,78 @@ describe('the picker', () => {
   })
 })
 
+describe('after the week was saved without a next focus', () => {
+  const onClose = jest.fn()
+  const picker = <FocusPickerScreen onClose={onClose} />
+  const walk = 'activity.walkAfterLunch'
+  const reviewed: Parameters<typeof open>[2] = {
+    now: new Date(2026, 10, 29, 15, 0),
+    lastDay: '2026-11-29',
+    seed: async (db) => {
+      await focusOf(walk, '2026-11-23')(db)
+      await createWeeklyAnswersRepository(db).markCompleted('2026-11-23', '2026-11-29T14:00:00.000Z', { updatedAt: 't', newId: () => 'week-1' })
+    },
+  }
+  const thisWeek = ['2026-11-23', walk]
+  const tomorrow = ['2026-11-30', freeDayId]
+  const rowsOf = async ({ repositories }: Awaited<ReturnType<typeof open>>) =>
+    (await repositories.focus.listFocus('2026-11-01', '2026-12-31')).map(({ weekStart, action }) => [weekStart, action]).sort()
+
+  it('the Alcohol page does not offer it before a full sync; opened again after one, it is saved from tomorrow', async () => {
+    const opened = await open(area, 'notYet', reviewed)
+    await expectIdea(smallerGlass)
+    expect(await rowsOf(opened)).toEqual([thisWeek])
+    await opened.sync('known')
+    await screen.rerender(<opened.Providers>{null}</opened.Providers>)
+    await screen.rerender(<opened.Providers>{area}</opened.Providers>)
+    await expectIdea(freeDay)
+    await fireEvent.press(makeFocus())
+    await waitFor(async () => expect(await rowsOf(opened)).toEqual([thisWeek, tomorrow]))
+  })
+
+  it('the Alcohol page does not save it while it is not known; after a full sync it is saved from tomorrow', async () => {
+    const opened = await open(area, 'known', reviewed)
+    await expectIdea(freeDay)
+    await opened.sync('notYet')
+    await fireEvent.press(makeFocus())
+    expect(await screen.findByText(message)).toBeOnTheScreen()
+    expect(await rowsOf(opened)).toEqual([thisWeek])
+    await opened.sync('known')
+    await fireEvent.press(makeFocus())
+    expect(await screen.findByText(en.focusDetail.nextSavedToast.replace('{action}', freeDay))).toBeOnTheScreen()
+    expect(await rowsOf(opened)).toEqual([thisWeek, tomorrow])
+  })
+
+  it('the picker does not offer it before a full sync; opened again after one, it does', async () => {
+    const opened = await open(picker, 'notYet', reviewed)
+    await openAlcoholIdeas()
+    expect(screen.queryByText(freeDay)).toBeNull()
+    await opened.sync('known')
+    await screen.rerender(<opened.Providers>{null}</opened.Providers>)
+    await screen.rerender(<opened.Providers>{picker}</opened.Providers>)
+    await openAlcoholIdeas()
+    expect(screen.getByText(freeDay)).toBeOnTheScreen()
+    expect(await rowsOf(opened)).toEqual([thisWeek])
+  })
+
+  it('the picker does not save it while it is not known; after a full sync it is saved from tomorrow', async () => {
+    const opened = await open(picker, 'known', reviewed)
+    await openAlcoholIdeas()
+    // Also called while the answers load.
+    onClose.mockClear()
+    await tick(freeDay)
+    await opened.sync('notYet')
+    await save()
+    expect(await screen.findByText(message)).toBeOnTheScreen()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(await rowsOf(opened)).toEqual([thisWeek])
+    await opened.sync('known')
+    await save()
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(true))
+    expect(await rowsOf(opened)).toEqual([thisWeek, tomorrow])
+  })
+})
+
 describe('the weekly review', () => {
   const onClose = jest.fn()
   const review = <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} onOpenScoreReason={jest.fn()} />
