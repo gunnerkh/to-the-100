@@ -410,8 +410,9 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     }
     expect(await first.sync.foodDays.loadDay(day)).toMatchObject({ ...marked, ...firstLogs })
     expect(await second.sync.foodDays.loadDay(day)).toMatchObject({ ...marked, ...secondLogs })
-    // A day only one phone logged: known there, not on the other one.
-    expect(await first.sync.foodDays.loadDay(ownDay)).toMatchObject({ loggedOnOtherPhone: false, logCount: 1 })
+    // A day only one phone logged. Marked on both: until the server says who logged, a day that comes back from it counts
+    // as logged on both phones once another phone uses the account (RF-267).
+    expect(await first.sync.foodDays.loadDay(ownDay)).toMatchObject({ loggedOnOtherPhone: true, logCount: 1 })
     expect(await second.sync.foodDays.loadDay(ownDay)).toMatchObject({ loggedOnOtherPhone: true, logCount: 0 })
   })
 
