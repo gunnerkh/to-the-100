@@ -154,6 +154,14 @@ describe('adding a reading', () => {
     expect(await focusAfter('healthNumbers.when.done')).toEqual(['healthNumbers.add.when'])
   })
 
+  it('the calendar, which closes the whole window: the date link', async () => {
+    await open()
+    await press('healthNumbers.add.when')
+    // The calendar's title takes the focus a frame after it opens.
+    await focusAfter('healthNumbers.when.option.otherDay')
+    expect(await focusAfter('healthNumbers.when.calendar.done')).toEqual(['healthNumbers.add.when'])
+  })
+
   it('"Keep editing": Back, which opened it', async () => {
     await open()
     await press('healthNumbers.add.back')

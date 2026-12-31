@@ -1,4 +1,4 @@
-import { clockTimeFormat } from './locale'
+import { clockTimeFormat, dateFormat } from './locale'
 
 // Local clock times are stored as "HH:MM"; steppers count in minutes since midnight.
 
@@ -24,7 +24,7 @@ export const clockText = (locale: string, time: string): string => {
 const referenceSunday = new Date(2026, 0, 4)
 
 export const weekdayName = (language: string, weekday: number, style: 'short' | 'long') =>
-  new Intl.DateTimeFormat(language, { weekday: style }).format(
+  dateFormat(language, { weekday: style }).format(
     new Date(referenceSunday.getFullYear(), referenceSunday.getMonth(), referenceSunday.getDate() + weekday),
   )
 
