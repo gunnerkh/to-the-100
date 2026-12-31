@@ -37,8 +37,8 @@ export type HealthWeightDependencies = {
   now: () => Date
   newId: () => string
   deviceId?: string
-  /** After a change was saved: ask for a sync pass and read the screens' data again. */
-  onChanged?: () => void
+  /** After a change was saved: ask for a sync pass and read the screens' data again. `undefined`: nothing (tests). */
+  onChanged: (() => void) | undefined
 }
 
 const nothingSettled: HealthWeightSettled = { isChanged: false, goneDays: [] }
