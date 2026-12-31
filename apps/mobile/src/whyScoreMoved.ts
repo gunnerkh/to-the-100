@@ -96,6 +96,8 @@ export const whyViewFor = ({ card, weekly, result, skipped, expiredSince }: WhyV
   if (card.kind === 'loading') return { kind: 'loading' }
   if (card.kind === 'off') return { kind: 'scoreOff' }
   if (card.kind === 'paused') return { kind: 'scorePaused' }
+  // The screen keeps the first view it can show, so an area that no longer counts would stay unexplained.
+  if (card.kind === 'building' && weekly.status === 'pending') return { kind: 'loading' }
   const weeklyScore = weekly.status === 'ready' ? weekly.weekly : null
   const moves = result ? weeklyMovesFor(weekly, result) : null
   const expired = weeklyScore ? expiredSince(weeklyScore.day) : {}

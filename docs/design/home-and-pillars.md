@@ -41,7 +41,8 @@ Full component rules, states and copy for items 1-6: [Home with a score: build s
 | Check-in partly answered (closed before Done) | Check-in row "2 questions left"; primary "Finish check-in" ([daily check-in 4.2](daily-check-in.md#42-when-the-check-in-is-done)) |
 | All done | Today shows the done message; card order stays the same for predictability |
 | Missed 3+ days | "Welcome back"; no lost-streak messages |
-| No step data 4+ days | Steps row: "No step data · Check settings" link |
+| No step data 4+ days | Steps row "No step data", with "Check settings" under the Sleep row (4.1) |
+| Wheelchair question "Yes" or not answered | No step goal (4.1). "Yes": no Steps row |
 | Review day | Review card under the score |
 | Quit mode | Smoke-free row shows "Quit plan · day 12" |
 | Offline | Small "Offline · will sync" under the header |
@@ -167,6 +168,15 @@ Never show 0 while loading, in any case below.
 | | "Not in yet" (today's data hasn't arrived; normal in the morning) | No circle | Activity area detail |
 | | "No step data · Check settings" (4+ days) | No circle | "Check settings" opens Me → Connected data (G88). While this phone isn't connected, the link is "Connect Apple Health" or "Connect to Health Connect" instead ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) |
 
+**The Steps row and the wheelchair question** (31 Dec 2026, [area detail 4.5](pillar-detail.md#45-activity-and-the-wheelchair-question)). The three rows above are for someone who answered "No".
+
+| Answer | Steps row |
+|---|---|
+| Yes | None |
+| Not answered | Today's number alone, "6,240": no goal, no circle. It opens the Activity page, which has the question. No number today: no row |
+
+**"Check settings" and the Connect text stand under the Sleep row, for everyone** (31 Dec 2026), so someone without a Steps row keeps them. They show after 4 days without steps. After "Yes" and without an answer they show only when no sleep arrives either: missing steps alone are then no reason to look at the settings. After the connect step, focus goes to the Steps row, or to the Sleep row when there is none.
+
 An empty circle means "not yet today", never "missed". "No circle" means we have nothing to measure. No amber, no badge, no "out of date" anywhere.
 
 **4.2 Button area (slots D2, D3).**
@@ -213,6 +223,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 | Answered, but not measured yet: the three cases in [Areas to add A1](#a1-what-counts-as-an-item), and Health numbers with only a left-out blood sugar reading from the last 12 months, which stays in Areas to add ([health numbers 5.2](health-numbers.md#52-leave-blood-sugar-out-of-my-score-ruling-9-hn8-part-2), 31 Dec 2026) | "—" (no pill) | "Health numbers, saved, not measured right now. Button." (`home.areas.savedA11yLabel`, **new**, signed 26 Dec, [rulings 5.8](../compliance/step1-rulings-2026-12-26.md#58-saved-but-not-measured-what-the-screen-reader-says-26-dec)) |
 | Filling in: some answers or steps, not enough yet (Food with 2 of 3 days, Mood) | "—" (no pill) | "Mood, not measured yet. Button." (`home.areas.notMeasuredA11yLabel`, **new**, signed 26 Dec) |
 | Not measured, and what is saved for it can't be read: the health readings (Health numbers) or the weekly answers (Body, Purpose, Family and friends, Fitness and strength) (26 Dec 2026) | "—" (no pill) | "Purpose, not measured yet. Button." (`home.areas.notMeasuredA11yLabel`). Never "not added yet": something may be saved. The area's page shows its error with "Try again" ([area detail 4.4](pillar-detail.md)) |
+| Activity after "Yes" to the wheelchair question, or without an answer (31 Dec 2026) | "—" (no pill) | "Activity, not measured. Button." (`home.areas.notMeasuredNowA11yLabel`, **new**, signed 31 Dec). Never "yet" or "not added" |
 | Current smoker, no quit plan | Outline pill "Quit plan ›" | "Smoke-free. Quit plan. Button." |
 | Quit mode | Outline pill "Quit plan · day 12 ›" | "Smoke-free. Quit plan, day 12. Button." |
 | Quit mode, today is the quit date (decision 54) | Outline pill "Quit plan · day 1 ›" (the quit date is always day 1; no points that day, [pillar detail 11](pillar-detail.md#11-smoke-free)) | "Smoke-free. Quit plan, day 1. Button." |
@@ -292,7 +303,7 @@ Each missing item opens the shortest possible input. The build spec is below.
 
 An **item** is something the user can add now with one short answer. It is listed when its area is **not added** (area detail state S3, nothing stored or the input has expired). Areas that are **building** (some days in, not enough yet) are never items.
 
-**How the count is made.** Every one of the 11 areas is in exactly one group, so the three always add up to 11:
+**How the count is made.** Every one of the 11 areas is in exactly one group, so the three always add up to 11. **One exception** (31 Dec 2026): after "Yes" to the wheelchair question Activity is in none of them, so they add up to 10. The texts still say "of 11"; nothing invites this person to reach 11, and "Add {missing} more" counts only up to 6 (Dr. Fatima). Later: "of 10".
 
 | Group | Which areas | Where |
 |---|---|---|
@@ -319,7 +330,8 @@ Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, 
 | `closePeople` | Family and friends | Not added | `pillar.familyFriends.add` | "Add now" | `/add/closePeople` |
 | `purpose` | Purpose | Not added | `pillar.purpose.add` | "Add now" | `/add/purpose` |
 | `tobacco` | Smoke-free | Tobacco question skipped | `pillar.smokeFree.add` | "Add now" | `/add/tobacco` |
-| `activity` | Activity | No steps arrived | `pillar.activity.add` | "Check settings" | Me → [Connected data](connected-data.md) (since step 2e). While this phone isn't connected, the Connect text and the connect step instead ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) |
+| `activity` | Activity | **The wheelchair question isn't answered** (31 Dec 2026), with or without steps | "Answer one question about using a wheelchair." (`pillar.activity.addQuestion`, **new**, signed 31 Dec) | "Add now" | The Activity page, which has the question |
+| | | Answered "No", and no steps arrived | `pillar.activity.add` | "Check settings" | Me → [Connected data](connected-data.md) (since step 2e). While this phone isn't connected, the Connect text and the connect step instead ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) |
 
 - **Expired input** (scoring spec 5): the line is "Last added {monthYear}. You can add a new one." (`pillar.detail.gapExpired`, signed 26 Dec) instead of the line above. Two exceptions (decided 26 Dec 2026, as built): **Health numbers** keep the line in the table, which already asks for a recent reading; **Body without a height** says "Add your height and weight.", because a new weight alone wouldn't be enough. The Weight row on the Body page still says when the old weight was added.
 - **"Hide my weight numbers" on:** Body never shows on the Home card. It stays in the list, and the count includes it. If Body is the only item left, the Home card hides.
@@ -334,7 +346,7 @@ Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, 
   | Counts later | Activity (needs 4 days with steps), Fitness and strength (2 weekly answers), Alcohol ("Yes" needs 4 days of answers, and we can't know the answer before), Health numbers (a reading with "No" or "Not sure" doesn't count, RF-193) | The score might not come after adding it |
 
 - **Until there is a score, Health numbers is never first in the list and never on the Home card** (Dr. Fatima, 5.7: someone told "Add 1 more" could add a reading and still see no score. Readings count since 2h, but not with "No" or "Not sure", so her reason still holds before the number). With a score it can lead like any other area. Setup doesn't offer it as a main focus, so nothing else can put it first. If it would be first, the next item goes before it; the rest of the order stays. It is still an item and in "{count} left". If it is the only item left, or all the others are put off or hidden, the Home card hides.
-- **Activity** can be first: with the Connect button on a phone that isn't connected, and with "Check settings", which opens Connected data, on a connected phone with no steps (since step 2e). On a phone that can't share health data it is never first and never on Home, because it has no button to offer: in the list it is a plain row that opens its page.
+- **Activity** can be first: with the Connect button on a phone that isn't connected, and with "Check settings", which opens Connected data, on a connected phone with no steps (since step 2e). On a phone that can't share health data it is never first and never on Home, because it has no button to offer: in the list it is a plain row that opens its page. With the wheelchair question not answered it can be first too, except on such a phone, where the answer couldn't bring Activity back. After "Yes" it isn't in the list at all.
 
 ### A2. Home card (slot F, below the fold)
 
@@ -403,6 +415,7 @@ One question per screen, pushed, with Back. **One primary button at most.** Noth
 | `areasToAdd.line.healthNumbersNoSugar` | Blood pressure or cholesterol, if you have a recent reading. | Blood sugar left out. Signed 26 Dec |
 | `areasToAdd.line.bloodPressure`, `.labTest` | | **Not used** since 26 Dec (one item for the area). Don't add them |
 | `areasToAdd.fillingIn` | Filling in over time | List heading. Signed 26 Dec |
+| `pillar.activity.addQuestion` | Answer one question about using a wheelchair. | Item line (A1). Signed 31 Dec |
 | `pillar.alcohol.addQuestion`, `pillar.body.addHeight` | Answer one question about alcohol. / Add your height. | Signed 26 Dec. Also on area detail 5.1 |
 | `pillar.healthNumbers.savedNotCounted` | Your reading is saved. It doesn't count in your score right now. | **New**, signed 26 Dec (5.7). Same words for all three numbers. Since 2h only for "No" and "Not sure", so it goes back to Dr. Fatima |
 | `pillar.fitness.countsFromReview` | Your answer counts from your review day. This area is measured once you have 2 weekly answers. | **New**, signed 26 Dec (5.7) |
@@ -440,7 +453,7 @@ First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`
 8. Score off: no card; deep link `tothe100://add` closes to Home.
 9. 200% text, 360 x 800, EN, AZ, JA: card, list and each entry screen with nothing truncated, one primary at most.
 10. No zeros for missing, no red, no points anywhere on these screens.
-11. For any stored result: measured + "{count} left" + rows under "Filling in over time" = 11 (test on many random results). No blood pressure, sugar or cholesterol: Health numbers counts once. After one blood pressure reading with "No" or "Not sure" it moves to "Filling in over time" with the saved line, "left" goes down by one, measured stays the same, and the total is still 11. With "Yes", measured goes up by one instead. A reading 366 days old: still an item.
+11. For any stored result: measured + "{count} left" + rows under "Filling in over time" = 11, or 10 after "Yes" to the wheelchair question (test on many random results). No blood pressure, sugar or cholesterol: Health numbers counts once. After one blood pressure reading with "No" or "Not sure" it moves to "Filling in over time" with the saved line, "left" goes down by one, measured stays the same, and the total is still 11. With "Yes", measured goes up by one instead. A reading 366 days old: still an item.
 11a. 6 or more areas measured, Health numbers and Purpose left: Health numbers is first, by points. No score yet: Purpose is first in the list and on Home. Health numbers the only item and no score yet: no Home card, a plain row, no primary button, no "Add 1 more".
 11c. 5 areas measured; Strength (main focus), Health numbers and Purpose left: Purpose is first in the list and on Home, then Strength, then Health numbers; "Add 1 more to see your score." Add Purpose: the score shows.
 11d. 5 measured; only Strength and Health numbers left: Strength first, and "5 of 11 areas measured." without "Add 1 more".

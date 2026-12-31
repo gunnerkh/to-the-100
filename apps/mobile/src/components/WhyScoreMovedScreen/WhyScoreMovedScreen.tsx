@@ -12,7 +12,7 @@ import { joinCharacters } from '../../japaneseBreaks'
 import { dateFormat, localeFor } from '../../locale'
 import { monthYear } from '../../monthYear'
 import { quitDateLabel } from '../../quitPlan'
-import { pausedAreaKey } from '../../scoreTrend'
+import { isPausedForQuestion, pausedAreaKey } from '../../scoreTrend'
 import { expiredBetween, type ExpiredAnswers } from '../../setupAnswers'
 import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
 import { buildingA11y, buildingText, ScoreStatusLine, trendIconFor, useStatusLineHeight } from '../HomeScreen'
@@ -82,6 +82,8 @@ type LineButtonProps = {
   a11yLabel?: string
   // The reason below the line, read with it.
   detail?: string
+  // What the line leads to, when that isn't plain from its words. Read with it too.
+  action?: string
   onPress: () => void
   testID: string
   lineRef?: (node: ComponentRef<typeof Pressable> | null) => void
@@ -98,7 +100,7 @@ export const splitAreaLine = (label: string, area: string): readonly string[] =>
 }
 
 // An area line (parts 3 and 4): full width, 56 pt or taller, the chevron at the end, beside the first line, decorative.
-const LineButton = ({ label, area, a11yLabel, detail, onPress, testID, lineRef }: LineButtonProps) => {
+const LineButton = ({ label, area, a11yLabel, detail, action, onPress, testID, lineRef }: LineButtonProps) => {
   const themeColors = useThemeColors()
   const parts = area ? splitAreaLine(label, area) : [label]
   const { lineHeight } = useStatusLineHeight()
@@ -107,7 +109,7 @@ const LineButton = ({ label, area, a11yLabel, detail, onPress, testID, lineRef }
     <Pressable
       ref={lineRef}
       accessibilityRole="button"
-      accessibilityLabel={detail === undefined ? (a11yLabel ?? label) : `${a11yLabel ?? label} ${detail}`}
+      accessibilityLabel={[a11yLabel ?? label, detail, action].filter((text) => text !== undefined).join(' ')}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [styles.line, { opacity: pressed ? 0.7 : 1 }]}
@@ -124,6 +126,11 @@ const LineButton = ({ label, area, a11yLabel, detail, onPress, testID, lineRef }
           <AppText variant="secondary" testID={`${testID}.lastAdded`}>
             {detail}
           </AppText>
+        )}
+        {action === undefined ? null : (
+          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.lineText, styles.lineAction, { color: themeColors.accent }]}>
+            {action}
+          </Text>
         )}
       </View>
       <SmallIcon name="chevron-forward" size={chevronSize} color={themeColors.accent} style={{ marginTop: (lineHeight - shownChevronSize) / 2 }} />
@@ -159,21 +166,23 @@ export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0, connec
   // Rule 6: worked out when the screen opens, then kept. A loading view, "score off" or "score paused" (the user may
   // turn it on and come back) gives way to a newer one. A score turned off or paused meanwhile always wins: its numbers
   // may not be shown any more (RF-156).
-  const [kept, setKept] = useState<WhyView>(live)
+  const { wheelchair } = answers.profile
+  const [{ view: kept, wheelchair: keptWheelchair }, setKept] = useState({ view: live, wheelchair })
   const isScoreHidden = live.kind === 'scoreOff' || live.kind === 'scorePaused'
-  const isPassing = isScoreHidden || kept.kind === 'loading' || kept.kind === 'scoreOff' || kept.kind === 'scorePaused'
+  // A new answer to the wheelchair question, which a line here leads to: the old line would still ask for it.
+  const isPassing = isScoreHidden || keptWheelchair !== wheelchair || kept.kind === 'loading' || kept.kind === 'scoreOff' || kept.kind === 'scorePaused'
   const view = isPassing ? live : kept
   useEffect(() => {
-    if (isPassing && live.kind !== kept.kind) setKept(live)
-  }, [isPassing, live, kept])
+    if (isPassing && (live.kind !== kept.kind || keptWheelchair !== wheelchair)) setKept({ view: live, wheelchair })
+  }, [isPassing, live, kept, keptWheelchair, wheelchair])
 
-  return <WhyScoreMovedView view={view} locale={localeFor(i18n.language, services.region)} onOpen={onOpen} onBack={onBack} returnFocusKey={returnFocusKey} connectStepReturn={connectStepReturn} />
+  return <WhyScoreMovedView view={view} wheelchair={wheelchair} locale={localeFor(i18n.language, services.region)} onOpen={onOpen} onBack={onBack} returnFocusKey={returnFocusKey} connectStepReturn={connectStepReturn} />
 }
 
-export type WhyScoreMovedViewProps = WhyScoreMovedScreenProps & { view: WhyView; locale: string }
+export type WhyScoreMovedViewProps = WhyScoreMovedScreenProps & { view: WhyView; wheelchair: boolean | null; locale: string }
 
 // What the screen shows for a worked-out view (exported for the tests).
-export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey = 0, connectStepReturn = noConnectStepReturn }: WhyScoreMovedViewProps) => {
+export const WhyScoreMovedView = ({ view, wheelchair, locale, onOpen, onBack, returnFocusKey = 0, connectStepReturn = noConnectStepReturn }: WhyScoreMovedViewProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -224,8 +233,8 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
   // score works; the row 6 check itself is `useCheckIn`'s `scoringUpdated`.
   const whatChanged = (changes: WhyChanges, expired: ExpiredAnswers) => {
     const items = [
-      ...homeOrder.filter((id) => changes.added.includes(id)).map((id) => ({ id, testID: `progress.why.change.added.${id}`, text: t('progress.moved.newArea', { area: area(id) }), detail: undefined })),
-      ...homeOrder.filter((id) => changes.paused.includes(id)).map((id) => ({ id, testID: `progress.why.change.paused.${id}`, text: t(pausedAreaKey(id), { area: area(id) }), detail: lastAdded(expired, id) })),
+      ...homeOrder.filter((id) => changes.added.includes(id)).map((id) => ({ id, testID: `progress.why.change.added.${id}`, text: t('progress.moved.newArea', { area: area(id) }), detail: undefined, action: undefined })),
+      ...homeOrder.filter((id) => changes.paused.includes(id)).map((id) => ({ id, testID: `progress.why.change.paused.${id}`, text: t(pausedAreaKey(id, wheelchair), { area: area(id) }), detail: lastAdded(expired, id), action: isPausedForQuestion(id, wheelchair) ? t('scoreInfo.change.answerQuestion') : undefined })),
     ]
     if (items.length === 0) return null
     return (
@@ -237,7 +246,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         </View>
         <DividedCard>
           {items.map((item) => (
-            <LineButton key={item.testID} label={item.text} detail={item.detail} onPress={() => openArea(item.id, item.testID)} testID={item.testID} lineRef={keepLine(item.testID)} />
+            <LineButton key={item.testID} label={item.text} detail={item.detail} action={item.action} onPress={() => openArea(item.id, item.testID)} testID={item.testID} lineRef={keepLine(item.testID)} />
           ))}
         </DividedCard>
       </View>
@@ -422,6 +431,9 @@ const styles = StyleSheet.create({
   lineParts: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+  },
+  lineAction: {
+    fontWeight: '600',
   },
   lineText: {
     flexShrink: 1,

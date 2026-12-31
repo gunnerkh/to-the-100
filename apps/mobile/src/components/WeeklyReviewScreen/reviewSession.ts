@@ -1,4 +1,4 @@
-import { focusProgress, stepGoalFor, type FocusDay, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
+import { countsSteps, focusProgress, stepGoalFor, type FocusDay, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInAnswers, CheckInRecord, FoodDayRecord } from '@tothe100/platform-storage'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
@@ -14,6 +14,7 @@ import {
   editScreensFor,
   firstReviewDayFor,
   hasSmartScaleFor,
+  isFocusShown,
   isQuietWeek,
   monthlyDueFor,
   monthOf,
@@ -92,7 +93,10 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   })
   const isDrinker = answers.alcohol === 'yes'
   const otherDays = otherDaysFor({ week, today, onboardingDay, records, isDrinker })
-  const savedPlan = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens : null
+  // Activity can be measured only when steps count for this person. Sitting and TV count only in it, so they are asked only
+  // then (Dr. Fatima, 31 Dec 2026, PRD-002).
+  const isActivityPossible = countsSteps(answers.profile.wheelchair)
+  const savedPlan = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens.filter((screen) => isActivityPossible || screen !== 'sitting') : null
 
   const monthly = monthlyDueFor({
     isFirstReview,
@@ -116,6 +120,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
       typicalDayKnown: data.typicalDay !== null,
       // TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read.
       asksStrength: true,
+      asksSitting: isActivityPossible,
       asksCigarettes: asksCigarettesFor(answers, input.quitMode),
       hasOtherDays: otherDays.length > 0,
       monthly,
@@ -141,9 +146,10 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     quitMode: input.quitMode,
     isDrinker,
   }
-  const currentFocus = currentFocusFor(data.focus, week.reviewDay)
+  const savedFocus = currentFocusFor(data.focus, week.reviewDay)
+  const currentFocus = savedFocus && isFocusShown(savedFocus, answers.profile.wheelchair) ? savedFocus : null
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
-  const onboardingFocus = !currentFocus && answers.focusPillar ? answers.focusPillar : null
+  const onboardingFocus = !savedFocus && (isActivityPossible || answers.focusPillar !== 'activity') ? answers.focusPillar : null
   const focusPillar = currentFocus ? currentFocus.pillar : onboardingFocus
   // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.
   const focusDone =

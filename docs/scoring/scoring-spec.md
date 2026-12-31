@@ -112,22 +112,31 @@ Every input is clamped to its valid range before scoring, so no component can go
 
 ### 6.1 Activity (15)
 
+**Who is scored on steps** (Dr. Fatima and the founder, 31 Dec 2026, [decision 103](../product/decisions-log.md); PRD-002, RF-249). **Provisional until a physician signs** (13, item 2). It depends on the answer to "Do you use a wheelchair?", which has three values:
+
+| Answer | Activity |
+|---|---|
+| No | Scored as below. After a change to "No" it is back at once, from the steps already saved |
+| Yes | Not measured, never 0. We have no validated target for wheelchair pushes, so pushes are never read or scored |
+| Not answered (skipped in setup, or deleted with the health information) | Not measured until it is answered. Never taken as "No" |
+
+The minimum of 6 areas stays: 10 others can count. So a score can fall, rise or disappear when this answer changes. Past days keep what they have (8.1).
+
 **Steps (8).** 7-day average of daily steps.
 - Under 60 years: `lerp(steps, 4000, 10000) × 8`
 - 60 and over: `lerp(steps, 4000, 8000) × 8`
-- Wheelchair users: pushes instead of steps, `lerp(pushes, 1000, 3000) × 8` **(provisional; needs advisor input)**
 - Source: the platform's aggregated daily step total (HealthKit statistics query or Health Connect aggregate), which removes double counting between phone and watch.
 
 **Active minutes (5).** Moderate-to-vigorous minutes over the last 7 days; vigorous minutes (MET 6 or more) count double.
 - `lerp(minutes, 0, 150) × 5`
 - Sources: Apple exercise minutes, Health Connect exercise sessions, and activities logged by chip or voice (converted with the Compendium of Physical Activities MET values; MET 3 or more counts). Strength sessions count in Fitness and strength, not here.
 
-**Sitting and TV (2).** From the weekly review answers (two half-hour steppers), asked of every user. No device data is used.
+**Sitting and TV (2).** From the weekly review answers (two half-hour steppers), asked of everyone whose Activity can be measured ("No" to the wheelchair question; since 31 Dec 2026). No device data is used.
 - 1 point if sitting outside work is under 6 hours a day, 0.5 if 6-8 hours, 0 above 8.
 - 1 point if TV or streaming is under 3 hours a day, 0.5 if 3-4 hours, 0 above 4.
 - Sitting and TV are scored as two 1-point halves; each half is unmeasured if its answer is missing.
 
-> **Team decision (Kataoka, 29 Nov 2026): sitting and TV time are self-reported by everyone.**
+> **Team decision (Kataoka, 29 Nov 2026): sitting and TV time are self-reported by everyone.** *(Since 31 Dec 2026 they are asked only after "No" to the wheelchair question: they count only inside Activity.)*
 > - Rule for all automatic inputs in v1: we use device data only where a phone or watch measures it reliably and Apple Health or Health Connect shares it on both platforms (steps, workouts, sleep, weight, blood pressure, mindful minutes; VO2 max and State of Mind where present). Anything else is self-reported.
 > - Sitting fails that rule. Phones can't measure it. Apple Watch stand hours only count hours with at least 1 minute of standing, which is not hours of sitting, and Health Connect has no matching data. TV time can't be measured by any device.
 > - So the sitting and TV questions go to every user in the weekly review, not only "phone-only" users. This replaces "watch stand/inactivity data or the weekly sliders" (the app uses steppers, not sliders; see design foundations 3).
@@ -362,6 +371,7 @@ When a past day is scored again, these areas stay as its row has them. All other
 | **The row has no Food, and Food would only count as a carried value** (section 5, SCO-003), on a day before yesterday | Food stays not measured. Yesterday follows the rule by its own date |
 
 - **A changed answer without a date** counts from the check-in day it is given, also when it corrects a mistake (Dr. Fatima, RF-219). So a changed "No or rarely" or "Yes" for alcohol rewrites no past day. On a phone that scores for the first time (new, reinstalled, or just updated) the day comes from when the answer's row was last written, so for that one day an unrelated edit of the profile, or of a unit for the health numbers, can also keep these areas as they were. An alcohol answer, setup weight or close people with no row yet has no such day (accepted).
+- **The wheelchair answer** (31 Dec 2026): a change takes Activity from no past day and gives it to none. Someone who had skipped the question keeps Activity on the days already scored, yesterday included. From today it isn't measured until they answer.
 - **Late data still counts.** Steps that arrive late, or sleep times confirmed late, change Activity or Sleep as usual. Only "nothing at all" keeps the area.
 
 **Deletions always win**
@@ -425,6 +435,7 @@ Past days keep Activity and Sleep, as in the table. If Home has no number today 
 |---|---|
 | Fewer than 6 pillars measured | No number; show "Building your score" |
 | Health permission denied | Automatic inputs unmeasured; quick inputs still work. On iOS, denied and "no data" look the same, so show one neutral message: "No step data yet" |
+| "Yes" to the wheelchair question, or not answered | Activity is not measured, whatever steps arrive (6.1) |
 | No step data for 4 or more days in a row | Activity becomes unmeasured; show "No step data. Check your phone or watch settings" |
 | Duplicate sources (phone and watch) | Use platform aggregate totals only |
 | Data entered for a past date | Recalculate that day and rewrite its snapshot, within the last 7 days and the limits in 8.1. A day without a row stays empty. A row from an older config version is not rewritten (next row) |
@@ -476,14 +487,13 @@ The full config also holds every rule and table in section 6, under these keys:
 
 | Rule (section) | Config key |
 |---|---|
-| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 31 Dec 2026, the last change to how scores are calculated: Food in a break, SCO-003; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
-| What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3; Alcohol after "No or rarely", 6.8; weight and close people from setup, 5; health readings with "No" or "Not sure", 6.5; Food in a break, 5) | `releaseNotes` |
+| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 31 Dec 2026, the last changes to how scores are calculated: Food in a break, SCO-003, and Activity only after "No" to the wheelchair question, PRD-002; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
+| What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3; Alcohol after "No or rarely", 6.8; weight and close people from setup, 5; health readings with "No" or "Not sure", 6.5; Food in a break, 5; Activity and the wheelchair question, 6.1) | `releaseNotes` |
 | Food in a break: 14 days from the newest logged day (5; provisional) | `windows.foodCarryDays` |
 | The check-in day starts at 04:00; the morning window ends at 12:00 (5). Read through `checkInDayFor` and `isMorningWindow`. Moving it into the config changed no score | `checkIn.dayStartsAt`, `checkIn.morningUntil` |
 | Minimum data (5): step days, food days, drink days, nights, rested answers, mood taps, social and strength weeks | `minimumData` |
 | Valid input ranges (6) | `inputRanges` |
 | Steps: 4,000 to 10,000, or 8,000 from age 60 (6.1) | `activity.steps` (`zeroAt`, `fullAtYounger`, `fullAtOlder`, `olderFromAge`) |
-| Wheelchair pushes 1,000 to 3,000 (6.1) | `activity.pushes` |
 | Active minutes 0 to 150 (6.1) | `activity.activeMinutes` |
 | Sitting and TV bands (6.1) | `activity.sitting`, `activity.tv` |
 | Good groups 1 to 4, limit groups 0 to 2 (6.2) | `food.goodGroups`, `food.limitGroups` |
@@ -553,10 +563,10 @@ Tests 29-31 come from Dr. Fatima's [step 1 ruling](../compliance/step1-rulings-2
 
 ## 13. Open items for advisor sign-off
 
-Proposed answers, evidence and an accept/change box for each item are in the [advisor brief one-sheet](../compliance/advisor-brief.md#7-one-sheet-the-10-provisional-scoring-values). Item 2 proposes a spec change (no push targets), which waits for advisor sign-off. Item 8's proposal is already the build rule in 6.5 ("Leave blood sugar out of my score", Dr. Fatima's HN8 ruling); the advisors confirm it. If the WHO-5 licence is refused, the recommended fallback is to drop the Mood wellbeing component ([licence requests 6.1](../compliance/licence-requests.md)).
+Proposed answers, evidence and an accept/change box for each item are in the [advisor brief one-sheet](../compliance/advisor-brief.md#7-one-sheet-the-10-provisional-scoring-values). Item 2: no push targets is the build rule since 31 Dec 2026 (6.1). The rest of its proposal, active minutes for these people, isn't built. Item 8's proposal is already the build rule in 6.5 ("Leave blood sugar out of my score", Dr. Fatima's HN8 ruling); the advisors confirm it. If the WHO-5 licence is refused, the recommended fallback is to drop the Mood wellbeing component ([licence requests 6.1](../compliance/licence-requests.md)).
 
 1. VO2 max reference table and percentile bands.
-2. Wheelchair push targets.
+2. Activity and the wheelchair question (6.1, PRD-002; founder and Dr. Fatima, 31 Dec 2026): Activity isn't measured after "Yes" or without an answer, and pushes are never scored. The physician and someone who uses a wheelchair confirm the rule, and say if the question works for people who use one only sometimes. Later: active minutes for these people.
 3. BMI bands, especially for adults over 65.
 4. Alcohol limits and heavy-day thresholds. The founder chose the stricter defaults for every market, Japan included (decision 31); advisors confirm the values, and any change goes back to the founder.
 5. Vaping points (currently 3 of 13).

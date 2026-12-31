@@ -46,7 +46,7 @@ export const scoringAnswerValues = (sources: ScoringAnswerSources): ScoringAnswe
     birthYear: JSON.stringify(profile.birthYear),
     sex: JSON.stringify(profile.sex),
     heightCm: JSON.stringify(profile.heightCm),
-    wheelchair: JSON.stringify(profile.wheelchair === true),
+    wheelchair: JSON.stringify(profile.wheelchair),
     alcohol: JSON.stringify(alcohol),
     tobacco: JSON.stringify(tobaccoValueOf(sources)),
     setupWeight: JSON.stringify(profile.weightKg),

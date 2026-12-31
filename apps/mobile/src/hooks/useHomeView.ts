@@ -6,9 +6,9 @@ import { addDays, dateKey } from '../checkInAnswers'
 import { focusIdeaById } from '../consts'
 import { baselineStartDayFor, homeViewFor, type HomeView } from '../homeState'
 import { canCalculateScore } from '../onboardingFlow'
-import { sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
+import { isHealthDataMissing, sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
 import { lastWeeklyScoreFor } from '../scoreTrend'
-import { currentFocusFor } from '../weeklyReview'
+import { currentFocusFor, isFocusShown } from '../weeklyReview'
 import { historyDayCount, useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
 import { useIsOffline } from './useIsOffline'
@@ -38,15 +38,17 @@ export type FocusView =
 // H8: the latest live focus row that started on or before today (at most 10 days back); a row saved today for
 // tomorrow wins (K5). Without a row, no focus: onboarding saves a row like area detail does (RF-33). `daysDone` is the counted days of this week's focus
 // (focus_days through Hirao's rule, the same number focus detail shows); `progress_days` is no longer read. A row whose
-// idea is no longer in the library is treated as no row (focus-detail 10.4 item 3).
+// idea is no longer in the library is treated as no row (focus-detail 10.4 item 3), and one that isn't shown to this person
+// (`isFocusShown`) too.
 export const focusViewFor = (
   rows: readonly FocusRecord[],
   today: string,
+  wheelchair: boolean | null,
   daysDone = 0,
 ): FocusView => {
-  const tomorrow = rows.find((row) => row.weekStart === addDays(today, 1))
+  const tomorrow = rows.find((row) => row.weekStart === addDays(today, 1) && isFocusShown(row, wheelchair))
   const row = tomorrow ?? currentFocusFor(rows, today)
-  const idea = row ? focusIdeaById(row.action) : undefined
+  const idea = row && isFocusShown(row, wheelchair) ? focusIdeaById(row.action) : undefined
   if (row && idea) {
     return {
       kind: 'active',
@@ -69,7 +71,10 @@ export type HomeData = HomeView & {
   // A5: null with the health consent off. Sleep and Steps are health values, so Today shows only the check-in
   // row (H1; Dr. Fatima's F6: no health values on Home without this consent).
   sleep: SleepRow | null
+  // Null too where steps have no place (`stepsRowFor`).
   steps: StepsRow | null
+  // The Today card's link to the health app, under Sleep.
+  isHealthDataMissing: boolean
   focus: FocusView
   // The latest score, for the area rows; null while loading or without score consent.
   result: ScoreResult | null
@@ -172,11 +177,13 @@ export const useHomeView = (): HomeData => {
     focus: focusViewFor(
       weekly?.status === 'ready' ? weekly.data.focus : [],
       checkInToday,
+      answers.profile.wheelchair,
       focusDays?.view?.done ?? 0,
     ),
     now,
     sleep: hasHealthConsent ? sleepRowFor(checkIn.checkInDay, checkIn.answersFor(checkIn.checkInDay), checkIn.health) : null,
-    steps: hasHealthConsent ? stepsRowFor(today, checkIn.health, stepGoalFor(ageYears)) : null,
+    steps: hasHealthConsent ? stepsRowFor(today, checkIn.health, stepGoalFor(ageYears), answers.profile.wheelchair) : null,
+    isHealthDataMissing: hasHealthConsent && isHealthDataMissing(today, checkIn.health, answers.profile.wheelchair),
     result: checkIn.score.status === 'ready' ? checkIn.score.result : null,
   }
 }

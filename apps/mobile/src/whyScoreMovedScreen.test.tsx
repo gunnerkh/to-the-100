@@ -59,7 +59,7 @@ const renderView = async (view: WhyView, language = 'en', locale = language === 
   const onOpen = jest.fn()
   await render(
     <Wrap language={language}>
-      <WhyScoreMovedView view={view} locale={locale} onOpen={onOpen} onBack={jest.fn()} />
+      <WhyScoreMovedView view={view} wheelchair={false} locale={locale} onOpen={onOpen} onBack={jest.fn()} />
     </Wrap>,
   )
   return { onOpen }

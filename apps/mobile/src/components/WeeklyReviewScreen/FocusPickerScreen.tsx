@@ -39,7 +39,7 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   // Held-back one-offs (8.1) are read before the ideas show, as the review does.
   const recentLoaded = useRecentFocusDaysLoaded()
   const rows = weekly.data.focus
-  const variant = pickerMode === 'choose' ? 'choose' : focusTodayFor(rows, today).kind === 'startsTomorrow' ? 'changeNext' : 'change'
+  const variant = pickerMode === 'choose' ? 'choose' : focusTodayFor(rows, today, answers.profile.wheelchair).kind === 'startsTomorrow' ? 'changeNext' : 'change'
   const slot = focusSlotFor(rows, today, variant === 'changeNext')
   const offer = useFocusOffer(slot.weekStart)
   const isReady = weekly.status === 'ready' && result !== null && recentLoaded && !offer.isLoadingAlcoholLogs

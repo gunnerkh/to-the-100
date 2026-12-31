@@ -36,7 +36,7 @@ export const useFocusOffer = (forWeekStart?: string): FocusOffer => {
   const mealLogs = useMealLogs()
   const weekly = useOptionalWeeklyReview()
   const focusDays = useOptionalFocusDays()
-  const wheelchair = answers.profile.wheelchair === true
+  const { wheelchair } = answers.profile
   const smokeAtHome = answers.tobacco.smokeAtHome
   const hasRecentSteps = hasRecentStepsFor(health, checkInDay)
   const drinksAlcohol = answers.alcohol === 'yes'

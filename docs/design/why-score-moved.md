@@ -20,7 +20,7 @@
 3. **Kind, never judging.** "higher" and "lower", never "lost", "dropped", "fell", "worse", "missed". No minus or plus signs.
 4. **No colour and no icons**, except the grey trend arrow (the same one as Home, hidden from screen readers). No red, no green, no up and down arrows on the area lines, no bars, no chart.
 5. **One thing at a time.** No primary button. Each area line opens that area's detail.
-6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens. Except when the score is turned off or paused: then the numbers go at once.
+6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens. Except when the score is turned off or paused: then the numbers go at once. And except after a new answer to the wheelchair question, which this screen links to: then it is worked out again (31 Dec 2026).
 
 ## 2. Layout
 
@@ -204,7 +204,8 @@ Route `/why-score-moved` (`app/why-score-moved.tsx`), deep link `tothe100://why-
 | `progress.moved.noNumber` | When your score shows a number, you'll see here what moved it. | N | — |
 | `progress.moved.newArea` | Now counted in your score: {area}. | C (signed, #424; AZ/JA checked, section 8) | PZ |
 | `scoreInfo.change.paused` | Not counted in your score right now: {area}. This area counts again once there's recent data for it. | C (signed, #424; AZ/JA checked, section 8) | PZ, LEN |
-| `scoreInfo.change.pausedHealthNumbers` | Not counted in your score right now: {area}. | C (Health numbers only; signed by Dr. Fatima, 27 Dec 2026; AZ/JA are the first sentence of the row above) | PZ, LEN |
+| `scoreInfo.change.pausedActivityQuestion` · `scoreInfo.change.answerQuestion` | Not counted in your score right now: Activity. There's one question about it. · Answer the question | N (signed by Dr. Fatima, 31 Dec 2026; one line, which opens the Activity page and reads both; [area detail 14.4](pillar-detail.md#144-what-changed-this-week)) | LEN |
+| `scoreInfo.change.pausedHealthNumbers` | Not counted in your score right now: {area}. | C (Health numbers, and Activity after "Yes" to the wheelchair question; signed by Dr. Fatima, 27 Dec 2026; AZ/JA are the first sentence of the row above) | PZ, LEN |
 
 Reused (**E**): `home.score.trendUp`, `.trendSame`, `.trendDown`, `.updated`, `.baseline`, `.waiting.*`, `.building`, `.off`, `.loadingA11yLabel`, `home.score.a11y.*`, `scoreInfo.whatChanged`, `scoreInfo.change.updated`, `scoreChanges.<version>.<n>`, `scoreInfo.title`, `scoreInfo.footer`, `common.back`, `term.pillar.*`.
 

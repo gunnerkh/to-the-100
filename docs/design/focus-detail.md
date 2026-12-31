@@ -266,7 +266,7 @@ Only the rows marked changed or new differ from today's draft in code. Order ins
 ### 10.3 Who is offered the step idea
 
 `activity.steps` is offered (picker, "Keep", area detail next step) only when **all** of these are true:
-- Not a wheelchair user (`usesSteps: true`, as the walk ideas).
+- Only after "No" to the wheelchair question (`usesSteps: true`, as the walk ideas; [weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)).
 - Health information is on (decision 51).
 - **The phone has a step total from Health for at least one of the last 7 check-in days.** Kataoka's story says "never while health information is off"; this widens it a little on purpose: with health information on but step permission denied, Health Connect missing or no data, the idea could only count by tap, and "7,000 steps" with no step count to look at is guesswork. A new filter input for `ideasFor` (e.g. `hasRecentSteps`), Sulaman.
 

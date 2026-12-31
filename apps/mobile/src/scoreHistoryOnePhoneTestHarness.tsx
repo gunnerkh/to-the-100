@@ -29,7 +29,7 @@ export const options = { updatedAt: at(today).toISOString(), newId: newTestId }
 // Smoke-free, Family and friends, Body and Alcohol from the setup answers; Food and Mood from the check-ins: 6 areas, the
 // fewest for a score. Health adds Activity and Sleep.
 export const six: Partial<OnboardingAnswers> = {
-  profile: { ...emptyAnswers.profile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
+  profile: { ...emptyAnswers.profile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74, wheelchair: false },
   tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
   baseline: { ...emptyBaseline, closePeople: '3-5' },
   alcohol: 'yes',

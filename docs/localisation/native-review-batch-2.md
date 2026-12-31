@@ -173,7 +173,7 @@ Tone: warm, short and reassuring. These are the first 2 minutes. Batch 1 rows 79
 | 84 | `onboarding.profile.heightValue` | {value} cm | {value} sm | {value} cm | Value | Fine. AZ writes the abbreviation "sm" | — | 3 |
 | 85 | `onboarding.profile.weight` | Weight | Çəki | 体重 | Field label | Fine | HW | 3 |
 | 86 | `onboarding.profile.weightValue` | {value} kg | {value} kq | {value} kg | Value | Fine (AZ "kq") | — | 3 |
-| 87 | `onboarding.profile.wheelchair` | Do you use a wheelchair? | Təkərli kreslodan istifadə edirsiniz? | 車いすを使っていますか？ | Question, wrap | AZ: the app says "Əlil arabasından"; "əlil" (disabled) can feel labelling, and "təkərli kreslo" is the newer neutral word. Which would you use when talking to someone who uses one? | — | 1 |
+| 87 | `onboarding.profile.wheelchair` | Do you use a wheelchair? | Təkərli kreslodan istifadə edirsiniz? | 車いすを使っていますか？ | Question, wrap | AZ: the app says "Əlil arabasından"; "əlil" (disabled) can feel labelling, and "təkərli kreslo" is the newer neutral word. Which would you use when talking to someone who uses one? **Note, 31 Dec 2026:** the app now says "təkərli kreslo" everywhere; answer in [batch 37](native-review-batch-37.md) | — | 1 |
 | 88 | `onboarding.profile.hideWeight` | Hide my weight numbers | Çəki rəqəmlərini gizlətmək | 体重の数値を表示しない | Toggle, max 36 | **Fix AZ** (app now "Çəki rəqəmlərimi gizlət", which is the **sen** form). Noun form for a switch, as in batch 1 row 93 | HW | 1 |
 
 ### 5.6 Screen 5: tobacco

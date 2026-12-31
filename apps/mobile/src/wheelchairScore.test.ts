@@ -1,0 +1,152 @@
+import type { HealthCoverageReport } from '@tothe100/platform-health'
+import { createScoreSnapshotRepository, noteScoringAnswers } from '@tothe100/platform-storage'
+import { addDays } from './checkInAnswers'
+import { calculateCheckInScore, checkInHistoryFor } from './checkInScore'
+import { checkInRecord } from './checkInTestHarness'
+import { canCalculateScore } from './onboardingFlow'
+import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, writePastScoreSnapshots, type DayScoringSources } from './scoreSnapshots'
+import { scoringAnswerValues } from './scoringAnswers'
+import { openTestDatabase } from './sync/testDatabase'
+
+// PRD-002 and RF-249: Activity is scored on steps only after "No" to "Do you use a wheelchair?" (scoring spec 6.1), and
+// past days keep the Activity their row has.
+
+const today = '2026-12-16'
+const yesterday = '2026-12-15'
+const older = '2026-12-12'
+const now = new Date(2026, 11, 16, 15, 0)
+
+const answersWith = (wheelchair: boolean | null, change: Partial<OnboardingAnswers> = {}): OnboardingAnswers => ({
+  ...emptyAnswers,
+  alcohol: 'noOrRarely',
+  profile: { ...emptyProfile, birthYear: 1966, sex: 'female', heightCm: 165, weightKg: 68, wheelchair },
+  tobacco: { ...emptyTobacco, status: 'never' },
+  baseline: { ...emptyBaseline, closePeople: '3-5' },
+  ...change,
+})
+
+const days = Array.from({ length: 30 }, (_, index) => addDays(today, index - 29))
+const health = { days: days.map((date) => ({ date, steps: 9_000 })), nights: [] } as unknown as HealthCoverageReport
+const records = days.map((day) => checkInRecord(day, { mood: 4, goodGroups: ['vegetables', 'fruit'], limitAnswer: false }))
+
+const sourcesWith = (wheelchair: boolean | null, change: Partial<DayScoringSources> = {}): DayScoringSources => ({
+  answers: answersWith(wheelchair),
+  records,
+  country: 'GB',
+  health,
+  weekly: null,
+  quitPlan: null,
+  tobaccoRow: null,
+  readings: null,
+  setupDay: '2026-11-20',
+  ...change,
+})
+const liveScore = (sources: DayScoringSources) =>
+  calculateCheckInScore(sources.answers, sources.records, { now, country: 'GB', dateKeys: checkInHistoryFor(today), setupDay: sources.setupDay, health: sources.health })
+const activityIn = (result: ReturnType<typeof scoreForDay>) => toScoreSnapshotInput(result).pillarFractions.activity
+
+let ids = 0
+const setUp = async () => {
+  const db = await openTestDatabase()
+  const repository = createScoreSnapshotRepository(db)
+  const store = createScoreSnapshotStore(repository, { now: () => now, newId: () => `s-${(ids += 1)}`, deviceId: 'this-phone', noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options) })
+  const rowOf = async (day: string) => (await repository.listScoreSnapshots(day, day))[0]
+  const seed = (day: string, sources: DayScoringSources) => store.save(day, scoreForDay(day, sources))
+  /** The answers are noted and the past days scored again, as the app does on each load. */
+  const load = async (on: string, sources: DayScoringSources) => {
+    const { answers, quitPlan, tobaccoRow, readings } = sources
+    const answerChanges = await store.noteAnswers(on, { answers, quitPlan, tobaccoRow, readings })
+    await writePastScoreSnapshots(store, [older, yesterday], { loadRecords: async () => records, sources, answerChanges, today: on })
+  }
+  const show = (result: ReturnType<typeof scoreForDay>, sources: DayScoringSources) =>
+    store.saveShown(today, result, { health: sources.health, records, changes: [], isStillLoading: false, isStillCurrent: () => true })
+  return { db, store, rowOf, seed, load, show }
+}
+
+describe('today', () => {
+  it.each([
+    ['yes', true],
+    ['not answered', null],
+  ])('%s: the saved steps give no Activity', (_name, wheelchair) => {
+    expect(activityIn(liveScore(sourcesWith(wheelchair)))).toBeUndefined()
+  })
+
+  it('no: the same saved steps give Activity at once', () => {
+    expect(activityIn(liveScore(sourcesWith(false)))).toBeGreaterThan(0)
+  })
+
+  it('without the health agreement nothing is scored, whatever the answer', () => {
+    expect(canCalculateScore('declined')).toBe(false)
+  })
+})
+
+describe('the note of the answers', () => {
+  it('keeps yes, no and not answered apart', () => {
+    const noted = [true, false, null].map((wheelchair) => scoringAnswerValues({ answers: answersWith(wheelchair), quitPlan: null, tobaccoRow: null, readings: null }).wheelchair)
+    expect(new Set(noted).size).toBe(3)
+  })
+})
+
+describe('past days', () => {
+  const before = sourcesWith(false)
+
+  it.each([
+    ['still not answered', null],
+    ['yes', true],
+  ])('%s: a day whose row has Activity keeps it, yesterday too', async (_name, wheelchair) => {
+    const { rowOf, seed, load } = await setUp()
+    await seed(older, before)
+    await seed(yesterday, before)
+    const rows = [await rowOf(older), await rowOf(yesterday)]
+    expect(rows[1]?.pillarFractions).toHaveProperty('activity')
+    await load(today, sourcesWith(wheelchair))
+    expect([await rowOf(older), await rowOf(yesterday)]).toMatchObject(rows.map((row) => ({ score: row?.score, pillarFractions: row?.pillarFractions })))
+  })
+
+  it.each([
+    ['yes to no', true],
+    ['not answered to no', null],
+  ])('%s: the days before the answer gain no Activity', async (_name, wheelchair) => {
+    const { rowOf, seed, load } = await setUp()
+    await seed(older, sourcesWith(wheelchair))
+    await seed(yesterday, sourcesWith(wheelchair))
+    await load(yesterday, sourcesWith(wheelchair))
+    await load(today, sourcesWith(false))
+    for (const day of [older, yesterday]) expect((await rowOf(day))?.pillarFractions).not.toHaveProperty('activity')
+  })
+
+  it('no to yes, and back to no the same day: past days stay as they were', async () => {
+    const { rowOf, seed, load } = await setUp()
+    await seed(yesterday, before)
+    const row = await rowOf(yesterday)
+    await load(yesterday, before)
+    await load(today, sourcesWith(true))
+    await load(today, before)
+    expect((await rowOf(yesterday))?.pillarFractions).toEqual(row?.pillarFractions)
+  })
+})
+
+describe("today's row when the score goes below 6 areas", () => {
+  // Alcohol, Smoke-free, Body, Family and friends and Activity, with Mood: 6.
+  const sixAreas = (wheelchair: boolean | null) => {
+    const sources = sourcesWith(wheelchair)
+    return { sources, result: calculateCheckInScore(sources.answers, records.map((record) => ({ ...record, goodGroups: null, limitAnswer: null })), { now, country: 'GB', dateKeys: checkInHistoryFor(today), setupDay: sources.setupDay, health: sources.health }) }
+  }
+
+  it.each([
+    ['yes', true],
+    ['not answered', null],
+  ])('%s: the row goes, also when no steps came from Health', async (_name, wheelchair) => {
+    const { rowOf, show } = await setUp()
+    const measured = sixAreas(false)
+    expect(measured.result).toMatchObject({ measuredCount: 6 })
+    await show(measured.result, measured.sources)
+    expect(await rowOf(today)).toBeDefined()
+
+    const { result, sources } = sixAreas(wheelchair)
+    expect(result).toMatchObject({ measuredCount: 5, score: null })
+    await show(result, { ...sources, health: null })
+    expect(await rowOf(today)).toBeUndefined()
+  })
+})
