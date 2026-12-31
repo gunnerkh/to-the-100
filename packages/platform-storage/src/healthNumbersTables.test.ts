@@ -58,7 +58,7 @@ describe('health_numbers on the phone (architecture 5.3.7)', () => {
     const columns = await db.getAll<{ name: string }>('PRAGMA table_info(health_numbers)')
     expect(columns.map(({ name }) => name)).toEqual([
       'id', 'number_type', 'value', 'value_secondary', 'unit', 'measured_on', 'in_target_range', 'source', 'saved_at',
-      'updated_at', 'deleted', 'device_id', 'date_set_on',
+      'date_set_on', 'measured_at', 'imported_value', 'imported_value_secondary', 'updated_at', 'deleted', 'device_id',
     ])
   })
 
@@ -83,7 +83,7 @@ describe('health_numbers on the phone (architecture 5.3.7)', () => {
       number_type: null, value: null, value_secondary: null, unit: null, measured_on: null, in_target_range: null,
       source: null, saved_at: null, date_set_on: null, deleted: 1,
     })
-    expect(Object.keys(tombstoneContent.health_numbers ?? {})).toHaveLength(9)
+    expect(Object.keys(tombstoneContent.health_numbers ?? {})).toHaveLength(11)
   })
 })
 
@@ -131,7 +131,9 @@ describe('RF-238: the check-in day a date was set on', () => {
 
     await runMigrations(db, migrations)
 
-    expect(await db.getAll('SELECT * FROM health_numbers ORDER BY id')).toEqual(before.map((row) => ({ ...row, date_set_on: null })))
+    expect(await db.getAll('SELECT * FROM health_numbers ORDER BY id')).toEqual(
+      before.map((row) => ({ ...row, date_set_on: null, measured_at: null, imported_value: null, imported_value_secondary: null })),
+    )
     expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'cursor.%'")).toEqual([{ key: 'cursor.checkins' }])
     expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
   })

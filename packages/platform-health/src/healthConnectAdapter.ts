@@ -165,7 +165,12 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     return toDailySteps(buckets, range)
   }
 
-  const readAllRecords = async <T extends 'SleepSession' | 'ExerciseSession' | 'Weight' | 'BloodPressure'>(recordType: T, start: Date, end: Date) => {
+  const readAllRecords = async <T extends 'SleepSession' | 'ExerciseSession' | 'Weight' | 'BloodPressure'>(
+    recordType: T,
+    start: Date,
+    end: Date,
+    { mustBeComplete = false } = {},
+  ) => {
     await ensureInitialized()
     const records: RecordResult<T>[] = []
     let pageToken: string | undefined
@@ -181,6 +186,9 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
       if (!pageToken) {
         break
       }
+    }
+    if (mustBeComplete && pageToken) {
+      throw new Error('Health Connect has more records than were read')
     }
     return records
   }
@@ -232,9 +240,10 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
 
   const canReadBloodPressure = () => canRead(healthConnectRecordTypes.bloodPressure)
 
-  // Only the time, the two values and the source are used: never the body position or where on the arm.
+  // Only the time, the two values and the source are used: never the body position or where on the arm. A saved reading that
+  // isn't in the result counts as deleted in the health app, so one that leaves readings out is a failed read.
   const readBloodPressure = async (range: LocalDayRange, since?: Date | null) => {
-    const records = await readAllRecords(healthConnectRecordTypes.bloodPressure, range.start, range.end)
+    const records = await readAllRecords(healthConnectRecordTypes.bloodPressure, range.start, range.end, { mustBeComplete: true })
     const recordings = records.map((record) => ({
       measuredAt: new Date(record.time),
       systolic: record.systolic.inMillimetersOfMercury,

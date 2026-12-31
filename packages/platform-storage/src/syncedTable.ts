@@ -17,6 +17,11 @@ export type SyncedTableSpec<TRow extends SyncRow, TRecord extends SyncPayload> =
   // The column holding one live row per value (the backend's sync_natural_key), 'singleRow' for a table with one live
   // row in all (natural key '{}' on the server: user_settings), or null when there is none.
   naturalKey: { column: string; value: (record: TRecord) => string } | 'singleRow' | null
+  // Columns of a stored row that don't simply take the server's value: the SQL expression for each, in which `excluded.` is the
+  // server's row and the table's name this phone's. Left out: every column takes the server's value.
+  onUpdate?: Readonly<Record<string, string>>
+  // More SQL assignments for a row the server no longer has (`markDeleted`).
+  onRemoved?: string
 }
 
 export type SyncedTable<TRecord> = {
@@ -68,20 +73,26 @@ export const tombstoneRow = async <TRow extends SyncRow, TRecord extends SyncPay
 
 /**
  * Runs around a change from the server, in its transaction, so it can compare the rows before and after `apply` (which it must
- * call once). `stored`: records from the server, tombstones too. `removed`: rows the server no longer has. Not for
- * `removeRecords`: in a rekey the row is gone only until the server's record is stored.
+ * call once). `stored`: `records` from the server, tombstones too. `removed`: rows the server no longer has, without records. Not
+ * for `removeRecords`: in a rekey the row is gone only until the server's record is stored.
  */
-export type AroundServerChange = (transaction: SqlDatabase, apply: () => Promise<void>, change: 'stored' | 'removed') => Promise<void>
+export type AroundServerChange<TRecord = SyncPayload> = (
+  transaction: SqlDatabase,
+  apply: () => Promise<void>,
+  change: 'stored' | 'removed',
+  records: readonly TRecord[],
+) => Promise<void>
 
 // The five functions the app's sync store needs (apps/mobile src/sync/tableSync.ts, TableSyncRepository). They queue nothing,
-// with two exceptions: the mark of a deleted weight (`keepMarks`, healthWeightRepository.ts), and this phone's older sleep
-// times for a night the account has none for (`queueSleepImport`, checkInRepository.ts).
+// with three exceptions: the mark of a deleted weight (`keepMarks`, healthWeightRepository.ts), this phone's older sleep
+// times for a night the account has none for (`queueSleepImport`, checkInRepository.ts), and blood pressure from the health
+// app (`followServerChange`, healthNumbersRepository.ts).
 export const createSyncedTable = <TRow extends SyncRow, TRecord extends SyncPayload>(
   db: SqlDatabase,
   spec: SyncedTableSpec<TRow, TRecord>,
-  aroundServerChange?: AroundServerChange,
+  aroundServerChange?: AroundServerChange<TRecord>,
 ): SyncedTable<TRecord> => {
-  const { table, selectColumns, toSyncRecord, columns, values, naturalKey } = spec
+  const { table, selectColumns, toSyncRecord, columns, values, naturalKey, onUpdate = {}, onRemoved } = spec
 
   const isPending = async (transaction: SqlDatabase, id: string) =>
     (await transaction.getFirst('SELECT 1 AS pending FROM sync_outbox WHERE table_name = ? AND record_id = ?', [table, id])) !== null
@@ -90,7 +101,7 @@ export const createSyncedTable = <TRow extends SyncRow, TRecord extends SyncPayl
     transaction.run(
       `INSERT INTO ${table} (id, ${columns.join(', ')}, updated_at, deleted, device_id)
        VALUES (?, ${placeholders(columns.length)}, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET ${columns.map((column) => `${column} = excluded.${column}`).join(', ')},
+       ON CONFLICT (id) DO UPDATE SET ${columns.map((column) => `${column} = ${onUpdate[column] ?? `excluded.${column}`}`).join(', ')},
          updated_at = excluded.updated_at, deleted = excluded.deleted, device_id = excluded.device_id`,
       [record.id, ...values(record), record.updatedAt, record.deleted ? 1 : 0, record.deviceId],
     )
@@ -128,14 +139,15 @@ export const createSyncedTable = <TRow extends SyncRow, TRecord extends SyncPayl
         const apply = async () => {
           for (const record of ordered) await putOne(transaction, record)
         }
-        await (aroundServerChange ? aroundServerChange(transaction, apply, 'stored') : apply())
+        await (aroundServerChange ? aroundServerChange(transaction, apply, 'stored', ordered) : apply())
       }),
 
     markDeleted: async (ids) => {
       if (ids.length === 0) return
-      const markRows = (target: SqlDatabase) => target.run(`UPDATE ${table} SET deleted = 1 WHERE id IN (${placeholders(ids.length)})`, [...ids])
+      const markRows = (target: SqlDatabase) =>
+        target.run(`UPDATE ${table} SET deleted = 1${onRemoved === undefined ? '' : `, ${onRemoved}`} WHERE id IN (${placeholders(ids.length)})`, [...ids])
       if (!aroundServerChange) return void (await markRows(db))
-      await db.transaction((transaction) => aroundServerChange(transaction, () => markRows(transaction), 'removed'))
+      await db.transaction((transaction) => aroundServerChange(transaction, () => markRows(transaction), 'removed', []))
     },
 
     // Nothing to carry over: every column syncs, and the server's record arrives with the next pull.

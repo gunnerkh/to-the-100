@@ -77,11 +77,16 @@ export const createDrinkDays = ({ db, deviceId, checkInDay, account, firstFullPu
       }
     })
 
-  const noteWriters = async (records: readonly SyncRecord[]) => {
+  // The other phone's name can be gone from the row: the last phone writes its own over it. The server still knows.
+  const namesOtherPhone = (table: SyncTable, record: SyncRecord) =>
+    (record.deviceId !== null && record.deviceId !== deviceId) ||
+    (table === 'food_days' && 'severalPhones' in record && record.severalPhones === true)
+
+  const noteWriters = async (table: SyncTable, records: readonly SyncRecord[]) => {
     if (records.length === 0) return
     // Before these rows are stored: the food days read the mark.
     await lookOnce()
-    if (hasOtherPhone || !records.some((record) => record.deviceId !== null && record.deviceId !== deviceId)) return
+    if (hasOtherPhone || !records.some((record) => namesOtherPhone(table, record))) return
     await markOtherPhoneSeen(db)
     hasOtherPhone = true
     changed()
@@ -110,12 +115,12 @@ export const createDrinkDays = ({ db, deviceId, checkInDay, account, firstFullPu
     watch: (transport) => ({
       push: async (table, changes) => {
         const result = await transport.push(table, changes)
-        await noteWriters([...result.accepted, ...result.rekeyed.map(({ record }) => record)])
+        await noteWriters(table, [...result.accepted, ...result.rekeyed.map(({ record }) => record)])
         return result
       },
       pull: async (table, cursor, limit) => {
         const page = await transport.pull(table, cursor, limit)
-        await noteWriters(page.records)
+        await noteWriters(table, page.records)
         run?.pulled.add(table)
         return page
       },

@@ -143,6 +143,7 @@ describe('createHealthNumbersRepository', () => {
       inTargetRange: null,
       source: null,
       savedAt: null,
+      measuredAt: null,
     })
     expect((await outbox()).at(-1)).toMatchObject({ operation: 'update', record: { deleted: true, value: null } })
   })
@@ -156,6 +157,7 @@ describe('createHealthNumbersRepository', () => {
       deviceId: 'phone-b',
       ...glucose,
       savedAt: at,
+      measuredAt: null,
     }
     await readings.putSyncRecords([pulled])
     expect(await readings.listReadings()).toMatchObject([{ id: 'server-1', value: 97, unit: 'mg/dL' }])
@@ -203,7 +205,7 @@ describe('the check-in day a reading got its date (RF-238)', () => {
 
   it('an older reading has none: an edit adds none and names none to the server, a new date sets it', async () => {
     const readings = createHealthNumbersRepository(db)
-    const old: HealthNumberRowSyncRecord = { id: 'old', updatedAt: at, deleted: false, deviceId: null, ...bloodPressure, savedAt: at }
+    const old: HealthNumberRowSyncRecord = { id: 'old', updatedAt: at, deleted: false, deviceId: null, ...bloodPressure, savedAt: at, measuredAt: null }
     await readings.putSyncRecords([old])
     expect(await readings.updateReading('old', { ...bloodPressure, value: 131 }, { updatedAt: local(7, 1) })).toMatchObject({ dateSetOn: null })
     expect(await queued()).not.toHaveProperty('dateSetOn')
@@ -213,7 +215,7 @@ describe('the check-in day a reading got its date (RF-238)', () => {
 
   it("the server's row brings its day, or takes it away", async () => {
     const readings = createHealthNumbersRepository(db)
-    const row: HealthNumberRowSyncRecord = { id: 'hn-1', updatedAt: at, deleted: false, deviceId: null, ...newDate, savedAt: at, dateSetOn: '2026-12-06' }
+    const row: HealthNumberRowSyncRecord = { id: 'hn-1', updatedAt: at, deleted: false, deviceId: null, ...newDate, savedAt: at, measuredAt: null, dateSetOn: '2026-12-06' }
     await readings.putSyncRecords([row])
     expect(await dayOf()).toBe('2026-12-06')
     await readings.putSyncRecords([{ ...row, measuredOn: '2026-12-01', dateSetOn: null }])
@@ -223,8 +225,8 @@ describe('the check-in day a reading got its date (RF-238)', () => {
   it('goes along when the reading is sent again after the server was restored (5.3.12)', async () => {
     const readings = createHealthNumbersRepository(db)
     await readings.putSyncRecords([
-      { id: 'lost', updatedAt: '2026-12-07T13:00:00.000001+00:00', deleted: false, deviceId: null, ...newDate, savedAt: at, dateSetOn: '2026-12-06' },
-      { id: 'lost-old', updatedAt: '2026-12-07T13:00:01.000001+00:00', deleted: false, deviceId: null, ...bloodPressure, savedAt: at },
+      { id: 'lost', updatedAt: '2026-12-07T13:00:00.000001+00:00', deleted: false, deviceId: null, ...newDate, savedAt: at, measuredAt: null, dateSetOn: '2026-12-06' },
+      { id: 'lost-old', updatedAt: '2026-12-07T13:00:01.000001+00:00', deleted: false, deviceId: null, ...bloodPressure, savedAt: at, measuredAt: null },
     ])
     expect(await followServerRestore(db, { current: 'r1', restores: [{ id: 'r1', since: '2026-12-06T00:00:00.000000+00:00' }] })).toBe(true)
     const records = (await outbox()).map(({ record }) => record)
