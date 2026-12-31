@@ -99,10 +99,11 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
       const weights = await adapter.readWeights(range)
       return since ? weights.filter(({ measuredAt }) => measuredAt.getTime() >= since.getTime()) : weights
     },
-    readBloodPressure: async (range) => {
+    readBloodPressure: async (range, askedSince) => {
       const current = await floor()
       if (!current.canReadHealth) return []
-      const since = sinceOf(current)
+      const floorSince = sinceOf(current)
+      const since = floorSince ? laterOf(floorSince, askedSince) : (askedSince ?? null)
       if (since && since.getTime() >= range.end.getTime()) return []
       const readings = await adapter.readBloodPressure(range, since)
       return since ? readings.filter(({ measuredAt }) => measuredAt.getTime() >= since.getTime()) : readings
