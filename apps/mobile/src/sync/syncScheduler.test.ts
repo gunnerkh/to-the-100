@@ -301,4 +301,195 @@ describe('createSyncScheduler', () => {
     await scheduler.settled()
     expect(run).toHaveBeenCalledTimes(2)
   })
+
+  describe('the connection is back (MOB-008)', () => {
+    const advance = async (milliseconds: number) => {
+      jest.advanceTimersByTime(milliseconds)
+      await flush()
+    }
+
+    it('one pass after a moment, however often the connection comes and goes in it', async () => {
+      const { run, scheduler } = setUp()
+      scheduler.request('online')
+      await advance(1000)
+      scheduler.request('online')
+      await advance(900)
+      expect(run).not.toHaveBeenCalled()
+      await advance(200)
+      expect(run).toHaveBeenCalledTimes(1)
+      expect(jest.getTimerCount()).toBe(0)
+    })
+
+    it('flickering for a minute: at most one pass in 30 s', async () => {
+      const { run, scheduler } = setUp()
+      for (let second = 0; second < 60; second += 3) {
+        scheduler.request('online')
+        await advance(3000)
+      }
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
+    it('brings a retry that waits forward, and keeps a pass that is due sooner', async () => {
+      const run = jest.fn<Promise<SyncRunResult>, []>().mockResolvedValueOnce(failed(new Error('offline'))).mockResolvedValue(complete)
+      const { scheduler } = setUp({ run, retryBaseDelayMs: 15 * 60_000 })
+      scheduler.request('foreground')
+      await flush()
+      scheduler.request('online')
+      await advance(2000)
+      expect(run).toHaveBeenCalledTimes(2)
+      expect(jest.getTimerCount()).toBe(0)
+
+      await advance(60_000)
+      scheduler.request('checkInSaved')
+      await advance(1500)
+      scheduler.request('online')
+      await advance(500)
+      expect(run).toHaveBeenCalledTimes(3)
+      await advance(60_000)
+      expect(run).toHaveBeenCalledTimes(3)
+    })
+
+    it.each([
+      ['succeeds: nothing follows it', complete, 1],
+      ['fails: one more after a moment, not at the back-off', failed(new Error('offline')), 2],
+    ])('joins a running pass. It %s', async (_name, result, passes) => {
+      let finish: (result: SyncRunResult) => void = () => undefined
+      const run = jest.fn<Promise<SyncRunResult>, []>().mockReturnValueOnce(new Promise((resolve) => (finish = resolve))).mockResolvedValue(complete)
+      const { scheduler } = setUp({ run })
+      scheduler.request('foreground')
+      await flush()
+      scheduler.request('online')
+      await advance(5000)
+      expect(run).toHaveBeenCalledTimes(1)
+      finish(result)
+      await flush()
+      await advance(2000)
+      expect(run).toHaveBeenCalledTimes(passes)
+      await advance(60_000)
+      expect(run).toHaveBeenCalledTimes(passes)
+    })
+
+    it('starts the back-off again: the next failure waits the shortest time, not up to 15 minutes', async () => {
+      const run = jest.fn(async () => failed(new Error('offline')))
+      const { scheduler } = setUp({ run })
+      for (let index = 0; index < 6; index += 1) {
+        scheduler.request('foreground')
+        await flush()
+      }
+      scheduler.request('online')
+      await advance(2000)
+      expect(run).toHaveBeenCalledTimes(7)
+      await advance(29_900)
+      expect(run).toHaveBeenCalledTimes(7)
+      await advance(200)
+      expect(run).toHaveBeenCalledTimes(8)
+    })
+
+    it('keeps the gap from the real start of a pass that began late', async () => {
+      let late = 0
+      const { run, scheduler } = setUp({ now: () => Date.now() + late })
+      scheduler.request('online')
+      late = 8000
+      jest.advanceTimersByTime(2000)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.advanceTimersByTime(1000)
+      scheduler.request('online')
+      jest.advanceTimersByTime(28_900)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.advanceTimersByTime(200)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
+    it('holds no gap for a waiting pass that another one replaced', async () => {
+      const run = jest.fn<Promise<SyncRunResult>, []>(async () => complete).mockResolvedValueOnce(failed(new SyncTransportError('server', '503')))
+      const { scheduler } = setUp({ run })
+      scheduler.request('online')
+      jest.advanceTimersByTime(1000)
+      scheduler.request('foreground')
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.advanceTimersByTime(2000)
+      scheduler.request('online')
+      jest.advanceTimersByTime(2100)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
+    it.each([['ahead', 3_600_000], ['back', -3_600_000]])('a phone clock set %s changes neither the wait nor the gap', async (_, change) => {
+      const { run, scheduler } = setUp()
+      scheduler.request('online')
+      await advance(2000)
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.setSystemTime(Date.now() + change)
+      scheduler.request('online')
+      await advance(29_900)
+      expect(run).toHaveBeenCalledTimes(1)
+      await advance(200)
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
+    it('brings a long retry forward also when the phone clock was set ahead', async () => {
+      const run = jest.fn<Promise<SyncRunResult>, []>(async () => failed(new SyncTransportError('server', '503')))
+      const { scheduler } = setUp({ run, retryBaseDelayMs: 15 * 60_000 })
+      scheduler.request('appStart')
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.setSystemTime(Date.now() + 3_600_000)
+      scheduler.request('online')
+      await advance(2100)
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
+    it('does nothing without an account, while paused, or after stop (sign-out)', async () => {
+      const signedOut = setUp({ canSync: async () => false })
+      signedOut.scheduler.request('online')
+      await advance(60_000)
+      expect(signedOut.run).not.toHaveBeenCalled()
+      expect(jest.getTimerCount()).toBe(0)
+
+      const paused = setUp()
+      paused.scheduler.pause()
+      paused.scheduler.request('online')
+      await advance(60_000)
+      expect(paused.run).not.toHaveBeenCalled()
+
+      const stopped = setUp()
+      stopped.scheduler.request('online')
+      stopped.scheduler.stop()
+      stopped.scheduler.request('online')
+      await advance(60_000)
+      expect(stopped.run).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('to the background with something waiting (MOB-008)', () => {
+    it('starts at once, in place of the pass that waits for more taps', async () => {
+      const { run, scheduler } = setUp()
+      scheduler.request('checkInSaved')
+      scheduler.request('background')
+      await flush()
+      expect(run).toHaveBeenCalledTimes(1)
+      expect(jest.getTimerCount()).toBe(0)
+    })
+
+    it.each([
+      ['joins a running pass that already has it', false, 1],
+      ['one more after a running pass when a save came during it', true, 2],
+    ])('%s', async (_name, savesDuringPass, passes) => {
+      let finish: (result: SyncRunResult) => void = () => undefined
+      const run = jest.fn<Promise<SyncRunResult>, []>().mockReturnValueOnce(new Promise((resolve) => (finish = resolve))).mockResolvedValue(complete)
+      const { scheduler } = setUp({ run })
+      scheduler.request('foreground')
+      await flush()
+      if (savesDuringPass) scheduler.request('checkInSaved')
+      scheduler.request('background')
+      finish(complete)
+      await flush()
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(passes)
+    })
+  })
 })
