@@ -185,6 +185,8 @@ describe('the storage codes', () => {
     databaseNewerThanApp: true,
     migrationFailed: true,
     invalidStoredKey: true,
+    randomSourceFailed: true,
+    databaseDamaged: true,
     encryptionUnavailable: true,
     openFailed: true,
     keyMissing: true,

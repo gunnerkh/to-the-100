@@ -92,6 +92,7 @@ describe('storage codes', () => {
   // A new code goes in only after a review: it must not name a health topic (architecture 11.2, test 1).
   it('the reviewed list', () => {
     expect(reportedStorageCodes).toEqual([
+      'databaseDamaged',
       'databaseNewerThanApp',
       'encryptionUnavailable',
       'invalidMigrations',
@@ -99,6 +100,7 @@ describe('storage codes', () => {
       'keyMissing',
       'migrationFailed',
       'openFailed',
+      'randomSourceFailed',
       'secureStoreUnavailable',
     ])
   })

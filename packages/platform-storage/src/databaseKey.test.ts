@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey, isDatabaseKeyMissing } from './databaseKey'
+import { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey, readUsableDatabaseKey } from './databaseKey'
 import type { SecureKeyStore } from './types'
 
 const createMemoryStore = (initial: Record<string, string> = {}): SecureKeyStore & { values: Map<string, string> } => {
@@ -62,15 +62,21 @@ describe('getOrCreateDatabaseKey', () => {
     const store = { ...createMemoryStore(), getItem: async () => Promise.reject(busy) }
 
     await expect(getOrCreateDatabaseKey(store, sequentialBytes, () => true)).rejects.toBe(busy)
-    await expect(isDatabaseKeyMissing(store)).rejects.toBe(busy)
-    expect(await isDatabaseKeyMissing(createMemoryStore())).toBe(true)
-    expect(await isDatabaseKeyMissing(createMemoryStore({ [databaseKeyStorageKey]: 'ab'.repeat(32) }))).toBe(false)
+    await expect(readUsableDatabaseKey(store)).rejects.toBe(busy)
   })
 
-  it('throws when the random source returns too few bytes', async () => {
-    await expect(getOrCreateDatabaseKey(createMemoryStore(), () => new Uint8Array(8), noDatabase)).rejects.toMatchObject({
-      code: 'invalidStoredKey',
-    })
+  it('a missing key and one in the wrong format are both not usable', async () => {
+    const withKey = (key: string) => createMemoryStore({ [databaseKeyStorageKey]: key })
+    expect(await readUsableDatabaseKey(createMemoryStore())).toBeNull()
+    expect(await readUsableDatabaseKey(withKey('not-a-key'))).toBeNull()
+    expect(await readUsableDatabaseKey(withKey('ab'.repeat(32)))).toBe('ab'.repeat(32))
+  })
+
+  // Not `invalidStoredKey`: that one leads to the offer to delete (MOB-006).
+  it('throws its own code when the random source returns too few bytes, and stores nothing', async () => {
+    const store = createMemoryStore()
+    await expect(getOrCreateDatabaseKey(store, () => new Uint8Array(8), noDatabase)).rejects.toMatchObject({ code: 'randomSourceFailed' })
+    expect(store.values.size).toBe(0)
   })
 })
 

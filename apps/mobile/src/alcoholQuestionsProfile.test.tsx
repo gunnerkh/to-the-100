@@ -452,3 +452,25 @@ it('Areas to add: "Yes" saves and stays, and the rows and pages are the same, un
   expect(app.path()).toBe('/add/alcohol')
   expect(labelOf('area.add.alcoholDays')).toMatch(/, Less than 1$/)
 })
+
+// MOB-006: the page under another one stays mounted, so both show the error.
+it('answers that can not be read, with a page over the question: the title is said once, and again on the way back', async () => {
+  const title = "What is saved on this phone can't be opened right now"
+  const app = await setUpAreasToAdd()
+  jest.spyOn(app.onboardingRepository, 'loadState').mockRejectedValue(new Error('disk'))
+  const Layout = () => <app.Providers><Stack screenOptions={{ headerShown: false }} /></app.Providers>
+  await renderRouter({ _layout: Layout, 'add/[question]': AddEntryRoute, 'add/alcohol/[question]': AddAlcoholQuestionRoute }, { initialUrl: '/add/alcohol' })
+  await settle()
+  await act(async () => router.push('/add/alcohol/days'))
+  await settle()
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+  announce.mockClear()
+  const shown = screen.getAllByTestId('onboarding.storageError.tryAgain', { includeHiddenElements: true })
+  expect(shown).toHaveLength(2)
+  await fireEvent.press(screen.getByTestId('onboarding.storageError.tryAgain'))
+  await settle()
+  expect(announce.mock.calls).toEqual([[title]])
+  await act(async () => router.back())
+  await settle()
+  expect(announce.mock.calls).toEqual([[title], [title]])
+})

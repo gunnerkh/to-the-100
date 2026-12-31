@@ -1,7 +1,7 @@
 export { CheckInContext, defaultCheckInSettings, historyDayCount, useCheckIn, useCheckInState } from './useCheckIn'
 export type { CheckInContextValue, CheckInScoreState, CheckInSettings, StoredScore, CheckInStatus, CheckInFinish, CheckInToast, CheckInToastPlace } from './useCheckIn'
 export { useRestartClaim, useWipeState } from './useWipeState'
-export { ScreenHoldsContext, useAccountGateState, useAccountGateView, useIsSignedInNow, useScreenHolds, useScreenHoldsFor } from './useAccountGate'
+export { ScreenHoldsContext, ScreensCoveredContext, useAccountGateState, useAccountGateView, useAreScreensCovered, useIsSignedInNow, useScreenHolds, useScreenHoldsFor } from './useAccountGate'
 export type { ScreenHolds } from './useAccountGate'
 export { AppLockContext, useAppLock, useAppLockController, useOptionalAppLock } from './useAppLock'
 export type { AppLockContextValue, AppLockController } from './useAppLock'

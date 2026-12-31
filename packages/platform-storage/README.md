@@ -26,10 +26,12 @@ const profile = await db.getFirst<ProfileRow>('SELECT * FROM profile WHERE delet
 1. reads the 256-bit key from expo-secure-store, or creates it with `expo-crypto` on first launch (Keychain: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, never synced to iCloud or another device);
 2. opens the file and sends `PRAGMA key` as the first statement (raw hex key, no passphrase derivation);
 3. checks `PRAGMA cipher_version` and **fails closed**: if SQLCipher is missing it throws `encryptionUnavailable` instead of writing plain text;
-4. checks the key matches the file, turns on foreign keys and WAL;
+4. reads the schema, which fails when the key doesn't match or the part it reads is damaged (`databaseDamaged`; damage elsewhere shows only when that part is read), turns on foreign keys and WAL;
 5. runs pending migrations.
 
-A stored key in the wrong format throws `invalidStoredKey`. It is never silently replaced, because a new key would make the existing data unreadable. For the same reason a missing key with a database already on the phone throws `keyMissing` and makes nothing (RF-191); the app passes `databaseExists`. A key that can't be read right now rejects with the store's own error, never `keyMissing`. On Android `secureStore.ts` makes sure of that: it tests the Keystore before every read and write and throws `secureStoreUnavailable` (architecture 11). Don't call expo-secure-store anywhere else.
+A stored key in the wrong format throws `invalidStoredKey`. It is never silently replaced, because a new key would make the existing data unreadable. For the same reason a missing key with a database already on the phone throws `keyMissing` and makes nothing (RF-191); the app passes `databaseExists`. Too few random bytes for a new key throw `randomSourceFailed`. A key that can't be read right now rejects with the store's own error, never `keyMissing`. On Android `secureStore.ts` makes sure of that: it tests the Keystore before every read and write and throws `secureStoreUnavailable` (architecture 11). Don't call expo-secure-store anywhere else.
+
+`databaseDamaged` means SQLite's error 11 or 26 while the schema is read, and nothing else (MOB-006). It leads to the offer to delete, so never give it for words alone or for another step. `isDatabaseUnopenable` asks again on a new connection, just before the person's confirmed deletion: true only for a missing or wrongly formatted key or `databaseDamaged`, and it rejects when it can't tell. It makes no key and runs no migration. `src/damagedDatabase.test.ts` checks this with real SQLCipher files.
 
 ## Migrations
 
