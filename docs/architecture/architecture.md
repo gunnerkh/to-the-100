@@ -48,9 +48,9 @@ flowchart LR
 
 A Turborepo monorepo with pnpm workspaces. Dependencies only point downward: `apps → feature → platform → core`. Every package is reached through its `index.ts`; named exports only.
 
-**Version 1 (T-RS3, 3.2):** the `feature-*` packages in the tree below are not built for Version 1. Features live as folders in `apps/mobile/src/features/`.
+**Version 1 (T-RS3, 3.2):** the `feature-*` packages in the tree below are not built for Version 1. Features stay in `apps/mobile/src`; the folders in `src/features/` are planned, and none exists yet (3.2).
 
-Built so far (checked against `main`, 17 Dec 2026, RF-73): `apps/mobile`, `apps/backend`, `apps/e2e` (Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/core-health-numbers`, `packages/core-ai-extraction`, `packages/core-self-harm-check`, `packages/platform-auth`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge, outbox, and the push/pull client with its Supabase transport), `packages/platform-notifications` and `tools/ai-eval`. Every entry marked *(planned)* in the tree below does not exist yet.
+Built so far (checked against `main`, 1 Jan 2027): `apps/mobile`, `apps/backend`, `apps/e2e` (Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/core-health-numbers`, `packages/core-ai-extraction`, `packages/core-self-harm-check`, `packages/platform-auth`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge, outbox, and the push/pull client with its Supabase transport), `packages/platform-notifications`, `packages/platform-crash-reports` and `tools/ai-eval`. Every entry marked *(planned)* in the tree below does not exist yet.
 
 ```
 apps/
@@ -134,23 +134,25 @@ Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm 
 
 ## 4. Mobile app
 
+Checked against `apps/mobile/package.json` on 1 Jan 2027. *(planned)* means the library isn't installed.
+
 | Concern | Choice | Notes |
 |---|---|---|
-| Framework | Expo (latest SDK), React Native New Architecture, TypeScript strict | EAS Build, Submit and Update |
+| Framework | Expo (latest SDK), React Native New Architecture, TypeScript strict | EAS Build and Submit; EAS Update (`expo-updates`) *(planned)* |
 | Navigation | Expo Router | Tabs: Home, Progress, Family, Me; check-in as a modal |
-| State | TanStack Query for server data; small local stores for UI state | The local database is the source of truth for health data |
-| Local database | SQLite with SQLCipher encryption (for example op-sqlite) | Key in Keychain / Keystore via expo-secure-store |
-| Health data | iOS: `@kingstinct/react-native-healthkit`; Android: `react-native-health-connect` | Read-only in v1, except alcohol and State of Mind written back on iOS if the user agrees |
-| Camera and photos | expo-camera, expo-image-picker, expo-image-manipulator | Resize to about 1024 px and strip metadata before upload |
-| On-device OCR | Apple Vision / Google ML Kit text recognition | Lab reports: text extracted on the phone; only text is sent for structuring |
+| State | React state and context over small stores that read the local database; no state library | The local database is the source of truth for health data |
+| Local database | SQLite with SQLCipher encryption (expo-sqlite) | Key in Keychain / Keystore via expo-secure-store |
+| Health data | iOS: `@kingstinct/react-native-healthkit`; Android: `react-native-health-connect` | Read-only. Writing alcohol and State of Mind back on iOS, if the user agrees, is *(planned)* |
+| Camera and photos | The system camera and photo picker (expo-image-picker), expo-image-manipulator | Resize to about 1024 px and strip metadata before upload |
+| On-device OCR *(planned)* | Apple Vision / Google ML Kit text recognition | Lab reports: text extracted on the phone; only text is sent for structuring |
 | Speech-to-text | None in the app: the phone keyboard's own dictation gives text; the app never records or sends audio | A cloud speech fallback is not built and out of scope for Version 1; building it needs a new safety review (SF1) and counsel sign-off |
 | Notifications | expo-notifications, local scheduling only | Neutral text; budget enforced in `platform-notifications` |
-| Purchases | RevenueCat (`react-native-purchases`) | Individual and family entitlements |
-| Auth | Supabase Auth: Apple, Google, a code by email; no passwords (8.1) | Session tokens in secure storage |
+| Purchases *(planned)* | RevenueCat (`react-native-purchases`) | Individual and family entitlements |
+| Auth | Supabase Auth: a code by email; Apple and Google *(planned)*; no passwords (8.1) | Session tokens in secure storage |
 | App lock | expo-local-authentication | Blur app-switcher snapshot when lock is on |
 | i18n | i18next with ICU plurals; `Intl` for dates and numbers | Start/end layout props only |
-| Crash reporting | Sentry (EU region), JavaScript errors only, allow-listed fields (11.2; not built) | No messages, breadcrumbs or native capture |
-| Product metrics | Own `events` table, pseudonymous IDs, neutral names | No third-party analytics SDK |
+| Crash reporting | Sentry (EU region), JavaScript errors only, allow-listed fields (11.2; built in `platform-crash-reports`, off until an address is set) | No messages, breadcrumbs or native capture |
+| Product metrics | Own `events` table, linked to the account by user id, neutral names | No third-party analytics SDK |
 
 ### Step-only devices
 Version 1 targets phones and wearables that record steps into Apple Health or Health Connect. The app does not run its own background step counter. If no steps arrive for 4 days, the app shows the "No step data" help screen (see the [scoring spec](../scoring/scoring-spec.md) edge cases).
@@ -195,7 +197,7 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 
 ### 5.1 On-device tables (encrypted SQLite)
 
-Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 16, the same list as `allTables` in `packages/platform-storage/src/runMigrations.test.ts`. Rows marked **Planned** have a server table but no phone table yet; each needs a phone migration, a sync mode and its place in the table lists before anything writes to it.
+Checked against `main` on 1 Jan 2027: 20 tables after phone migration 26, the same list as `allTables` in `packages/platform-storage/src/runMigrations.test.ts`. Rows marked **Planned** have a server table but no phone table yet; each needs a phone migration, a sync mode and its place in the table lists before anything writes to it.
 
 | Table | Contents |
 |---|---|
@@ -217,7 +219,7 @@ Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 1
 | `score_snapshots` | Day, score, measured count, config version, per-pillar fractions. Built: phone migration 16; written by the phone after each recalculation since RF-23 PR C (#420), see section 6 |
 | `setup_answers` | One row per setup question (alcohol, main focus and the three alcohol questions of 2f) with the chosen answer. After the one-time copy from `onboarding_state`, no row means not answered; before it, the answer may still be there. Phone migration 20 (RF-210), the three questions 26; filled once from `onboarding_state`. Health data ([design](rf210-answers-sync.md#the-three-alcohol-questions-2f)) |
 | `review_days` | Phone migration 20 (RF-210). One row per change of the weekly review day: from day, day. A setting: kept by the health delete |
-| `events` | **Planned (no phone table).** Pseudonymous product events (neutral names) |
+| `events` | **Planned (no phone table).** Product events (neutral names), linked to the account by user id |
 | `onboarding_state` | One row: current step, answers so far, completed at. Local only. Setup finishes in one transaction: the finished state and the `profile` row, its queued upload included, are both stored or neither; so is a review day chosen in setup, for an account that already has one. The alcohol answer, main focus, weight and close people leave it with their one-time copy (RF-210). The mood and drinks of setup become the check-in of the day setup finished only while it is still that day; later they are cleared, saved for no day and never scored. While setup isn't finished, its health answers are cleared when there is no answer to the health agreement, or a "no" this phone hasn't handled, also from another phone and also with a "yes" after it. A "no" from before the "yes" they were given under clears nothing; with the same time it does. `sync_state` (`setupAnswers.healthDecision`) holds that "yes", or the last "no" that was handled; a "no" is handled in the transaction that clears, and until then the answers aren't shown, used or sent. They are cleared with a "no" on this phone in the same transaction, otherwise as soon as this phone learns of it, at the next app start, before a new "yes" is stored (if that fails, the "yes" isn't stored), or when setup finishes. After a "yes" that no longer counts they stay, unused and unsent, until the person answers (RF-248, [ruling](../compliance/rulings-2026-12-31-setup-profile.md)) |
 | `weekly_review_state` | Key and value for the weekly review screens (5.3.4). Local only |
 | `sync_outbox` | Changes waiting to push: table, record, sequence, rejections, parked (5.3.2) |
