@@ -300,6 +300,15 @@ describe('createHealthNumberSettingsRepository', () => {
     expect(await outbox()).toEqual(before)
   })
 
+  it('left out already: the first day stays, and nothing is written or queued', async () => {
+    const settings = createHealthNumberSettingsRepository(db)
+    await settings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-04' }, options())
+    const before = await outbox()
+    expect(await settings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-05' }, options(later))).toMatchObject({ bloodSugarLeftOutOn: '2026-12-04' })
+    expect(await settings.getSettings()).toMatchObject({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-04' })
+    expect(await outbox()).toEqual(before)
+  })
+
   // RF-251: an old value of another field would undo a newer choice made on another phone.
   describe('only the changed fields are sent', () => {
     const syncFields = { id: 'hn-1', updatedAt: later, deleted: false, deviceId: 'device-1' }

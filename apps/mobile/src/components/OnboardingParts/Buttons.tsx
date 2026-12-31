@@ -91,12 +91,14 @@ export type TextLinkProps = ButtonProps & {
   isFlush?: boolean
   // The words end at the end of the tap area: a short word ("Clear") is narrower than 48 pt.
   isEndAligned?: boolean
+  // Space above and below the words, inside the tap area: at large text the words fill the 48 pt.
+  isRoomy?: boolean
   // Lets a screen move screen-reader focus back to this link.
   ref?: Ref<ComponentRef<typeof Pressable>>
 }
 
 // Text-only action with a 48 pt target ("I already have an account", "Choose later", Back, Skip).
-export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel, role = 'button', isFlush = false, isEndAligned = false, isBusy = false, testID, ref }: TextLinkProps) => {
+export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel, role = 'button', isFlush = false, isEndAligned = false, isRoomy = false, isBusy = false, testID, ref }: TextLinkProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
@@ -109,7 +111,7 @@ export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel
       onPress={onPress}
       testID={testID}
       hitSlop={spacing.item}
-      style={({ pressed }) => [styles.link, isFlush && styles.linkFlush, isEndAligned && styles.linkEnd, { opacity: pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [styles.link, isFlush && styles.linkFlush, isEndAligned && styles.linkEnd, isRoomy && styles.linkRoomy, { opacity: pressed ? 0.6 : 1 }]}
     >
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkLabel, { color: isBusy ? themeColors.secondaryText : themeColors.accent }]}>
         {label}
@@ -157,6 +159,9 @@ const styles = StyleSheet.create({
   },
   linkFlush: {
     paddingHorizontal: 0,
+  },
+  linkRoomy: {
+    paddingVertical: spacing.item,
   },
   linkEnd: {
     alignItems: 'flex-end',

@@ -2464,6 +2464,13 @@ export const az: TranslationResource = {
       showOlder: 'Köhnələri göstərin',
       loadError: 'Nəticələrinizi yükləmək mümkün olmadı. Yenidən cəhd edin.',
     },
+    // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+    sugar: {
+      leaveOut: 'Qan şəkəri balımda nəzərə alınmasın',
+      leaveOutHelper: 'Onda balınız qan şəkəri olmadan hesablanır.',
+      leftOut: 'Seçiminizə görə balınızda nəzərə alınmır',
+      addBack: 'Yenidən nəzərə alınsın',
+    },
     a11y: {
       bp: 'üst {top}, alt {bottom}',
     },

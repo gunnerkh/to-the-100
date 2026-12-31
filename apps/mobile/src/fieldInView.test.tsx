@@ -340,6 +340,7 @@ const healthNumberServices = {
   changeReading: async () => true,
   deleteReading: async () => undefined,
   rememberUnit: async () => undefined,
+  leaveOutBloodSugar: async () => undefined,
   openDialler: async () => undefined,
 }
 const frames: [name: string, testID: string, element: ReactElement][] = [

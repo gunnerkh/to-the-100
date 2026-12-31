@@ -169,6 +169,8 @@ export const queueWholeSettingsAgain = async (db: SqlDatabase): Promise<void> =>
 
 const applyChange = (settings: HealthNumberSettings, change: HealthNumberSettingsChange): HealthNumberSettings => {
   if ('bloodSugarLeftOut' in change) {
+    // Already so, perhaps since a sync a moment ago: the day it was first left out stays.
+    if (change.bloodSugarLeftOut === settings.bloodSugarLeftOut) return settings
     return { ...settings, bloodSugarLeftOut: change.bloodSugarLeftOut, bloodSugarLeftOutOn: change.bloodSugarLeftOut ? change.bloodSugarLeftOutOn : null }
   }
   return { ...settings, ...change }

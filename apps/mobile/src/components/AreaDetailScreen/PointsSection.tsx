@@ -12,7 +12,7 @@ import type { OpenAreaLink } from './types'
 export type PointsSectionProps = {
   pillar: PillarResult
   state: AreaState
-  // Something is saved, but it doesn't measure the area right now (`savedLineFor`): "Not counted yet" would promise more.
+  // Something is saved, but it doesn't measure the area right now (`isSavedNotMeasured`): "Not counted yet" would promise more.
   isSavedNotMeasured: boolean
   area: string
   parts: readonly ComponentResult[]

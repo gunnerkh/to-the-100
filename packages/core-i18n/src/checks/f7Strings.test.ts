@@ -110,6 +110,14 @@ const signedCalendarStrings = {
   'healthNumbers.when.chooseMonthA11y': '{month}. Choose month and year',
 }
 
+// Rulings of 5 and 12 Dec 2026, section 9.
+const signedSugarStrings = {
+  'healthNumbers.sugar.leaveOut': 'Leave blood sugar out of my score',
+  'healthNumbers.sugar.leaveOutHelper': 'Your score is then worked out without it.',
+  'healthNumbers.sugar.leftOut': 'Left out of your score',
+  'healthNumbers.sugar.addBack': 'Count it again',
+}
+
 const signedNotificationSettings = {
   'settings.notifications.showDetails': 'Show details in notifications',
   'settings.notifications.detailsHelper':
@@ -149,6 +157,12 @@ describe('signed English for all readings, change and delete (2c)', () => {
 
 describe('signed English for the calendar (2d)', () => {
   it.each(Object.entries(signedCalendarStrings))('%s', (key, english) => {
+    expect(messages.en.get(key)).toBe(english)
+  })
+})
+
+describe('signed English for leaving blood sugar out of the score (2d)', () => {
+  it.each(Object.entries(signedSugarStrings))('%s', (key, english) => {
     expect(messages.en.get(key)).toBe(english)
   })
 })
