@@ -2599,6 +2599,8 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 |---|---|---|---|
 | 1 | Check in on phone 1; open phone 2 | The check-in shows on phone 2 | |
 | 2 | Edit it offline on both, then go online | Last write wins; no duplicate; nothing deleted comes back | |
+| 3 | From the build with RF-263. Phone 1 in airplane mode with the app open: change an answer. Turn airplane mode off and stay in the app, without another tap. After a minute open phone 2 | The change shows on phone 2 | |
+| 4 | From the build with RF-263. Phone 1 online: change an answer and go to the phone's home screen at once. After a minute, with phone 1 left alone, open phone 2 | The change usually shows on phone 2. The phone may stop the sending: then it shows after phone 1's app is opened again. No change is lost | |
 
 #### MT-BE-04 · Sign out: warnings and the wipe · **P0**
 
@@ -2864,7 +2866,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-ONB | 5 | 17 | 1 | 23 |
 | MT-HOME | 3 | 3 | 2 | 8 |
 | MT-CHK | 3 | 8 | 0 | 11 |
-| MT-AREA | 2 | 12 | 0 | 14 |
+| MT-AREA | 2 | 13 | 0 | 15 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
 | MT-WR | 1 | 11 | 1 | 13 |
 | MT-FOC | 1 | 4 | 0 | 5 |
@@ -2878,7 +2880,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 4 | 0 | 4 |
 | MT-BE | 12 | 7 | 0 | 19 |
-| **All** | **72** | **106** | **7** | **185** |
+| **All** | **72** | **107** | **7** | **186** |
 
 ### 18.2 Stories and areas to cases
 

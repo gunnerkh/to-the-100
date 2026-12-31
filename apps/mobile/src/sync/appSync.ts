@@ -1317,6 +1317,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (userId) scheduler.request('signedIn')
   })
 
+  // On the way to the background (MOB-008): only for something the server doesn't have yet. A waiting health deletion is
+  // not in the outbox. A usage event alone is not worth a pass. Best effort: the phone may stop the pass at any time.
+  const requestBeforeBackground = async (): Promise<void> => {
+    const { waiting } = await outboxRepository.unsyncedCounts()
+    if (waiting > 0 || (await eraseStore.getState()).serverErasePending) scheduler.request('background')
+  }
+
   // Passes started by `syncNow` (outside the scheduler), so the wipe can wait for them too.
   const directPasses = new Set<Promise<unknown>>()
 
@@ -1437,7 +1444,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const appSync: AppSync = {
     request: (trigger) => {
       if (trigger === 'foreground') floorsReadFor = null
-      scheduler.request(trigger)
+      // The database may be closed by a wipe: nothing to send then.
+      if (trigger === 'background') void requestBeforeBackground().catch(() => undefined)
+      else scheduler.request(trigger)
     },
     onCheckInsChanged: (listener) => onTableChanged('checkins', listener),
     onTableChanged,

@@ -162,6 +162,58 @@ describe('createAppSync', () => {
     expect(server.rpc).not.toHaveBeenCalled()
   })
 
+  describe('to the background (MOB-008)', () => {
+    // Longer than reading the outbox takes; a pass that starts would have called the server by then.
+    const goToBackground = async (sync: Awaited<ReturnType<typeof open>>) => {
+      sync.request('background')
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      await sync.scheduler.settled()
+    }
+
+    it('sends a change that waits', async () => {
+      const server = fakeRpc()
+      const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+      await saveMood(sync, 3)
+      await goToBackground(sync)
+      expect(server.pushes.map(({ p_table }) => p_table)).toContain('checkins')
+      expect(await sync.outbox.size()).toBe(0)
+      sync.stop()
+    })
+
+    it('sends a health deletion that waits, with nothing in the outbox', async () => {
+      const server = fakeRpc()
+      const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+      await createHealthEraseStore(db, newId).erase({ at: now().toISOString(), serverErasePending: true })
+      expect(await sync.outbox.size()).toBe(0)
+      await goToBackground(sync)
+      expect(jest.mocked(server.rpc).mock.calls.map(([name]) => name)).toContain('erase_my_health_data')
+      sync.stop()
+    })
+
+    it('asks the server nothing when nothing waits', async () => {
+      const server = fakeRpc()
+      const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+      await goToBackground(sync)
+      expect(server.rpc).not.toHaveBeenCalled()
+      sync.stop()
+    })
+
+    it.each(['background', 'online'] as const)('%s: asks the server nothing without an account, or after the sign-out stopped sync', async (trigger) => {
+      const server = fakeRpc()
+      const signedOut = await open({ backend: { auth: fakeAuth(null), rpc: server.rpc }, scheduler: { onlineDelayMs: 0 } })
+      await saveMood(signedOut, 3)
+      const stopped = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, scheduler: { onlineDelayMs: 0 } })
+      stopped.stop()
+      for (const sync of [signedOut, stopped]) {
+        sync.request(trigger)
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        await sync.scheduler.settled()
+      }
+      expect(server.rpc).not.toHaveBeenCalled()
+      signedOut.stop()
+    })
+  })
+
   it('sends nothing without health-data consent', async () => {
     const server = fakeRpc()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
