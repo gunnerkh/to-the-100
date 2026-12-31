@@ -46,10 +46,12 @@ const pillarInputs = {
     sittingHoursPerDay: maybe(anyNumber(-5, 40)),
     tvHoursPerDay: maybe(anyNumber(-5, 40)),
   }),
-  // As `foodFromCheckIns` gives it: averages with a logged day, none without.
+  // As `foodFromCheckIns` gives it: averages with a logged day, none without. The last one never comes from there: a count
+  // of 0 isn't measured, whatever the averages say.
   food: fc.oneof(
     fc.record({ loggedDays: fc.integer({ min: 1, max: 7 }), avgGoodGroups: anyNumber(-2, 10), avgLimitGroups: anyNumber(-2, 8), carriedDaysLeft: optional(count(14)) }),
     fc.record({ loggedDays: fc.constant(0), avgGoodGroups: fc.constant(null), avgLimitGroups: fc.constant(null), hasEarlierAnswers: optional(fc.boolean()) }),
+    fc.record({ loggedDays: fc.constant(0), avgGoodGroups: anyNumber(-2, 10), avgLimitGroups: anyNumber(-2, 8) }),
   ),
   tobacco: fc.record({
     status: fc.constantFrom('never', 'formerSmoker', 'vapeOnly', 'current'),
