@@ -31,7 +31,7 @@ const setupValues = ({ profile, baseline }: OnboardingAnswers): { type: 'weight'
 
 /**
  * The setup answers for the score of `day`. Without a setup day there are none: an answer of unknown age isn't measured.
- * A day before setup (a flight west right after it) reads them as given that day.
+ * A day before setup (a long flight to an earlier time zone right after it) reads them as given that day.
  */
 export const setupAnswerInputs = (answers: OnboardingAnswers, setupDay: string | null, day: string): PeriodicAnswerInput[] =>
   setupDay === null ? [] : setupValues(answers).map((entry) => ({ ...entry, ageDays: Math.max(0, daysBetween(setupDay, day)) }))
@@ -45,17 +45,26 @@ type LowWeightSources = {
   now: Date
 }
 
+// On the same day the typed weight wins (H4), so the health app's come last.
+const datedWeights = ({ periodic, healthWeights }: LowWeightSources): HealthWeight[] => [
+  ...periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn, value }) => ({ day: answeredOn, kg: value })),
+  ...healthWeights,
+]
+
+const tomorrowWeightsKg = ({ profile }: OnboardingAnswers, sources: LowWeightSources): number[] => {
+  const { setupDay, now } = sources
+  const setup = profile.weightKg === null || setupDay === null ? [] : [{ day: setupDay, kg: profile.weightKg }]
+  return [...datedWeights(sources), ...setup].filter(({ day }) => daysBetween(checkInDayFor(now), day) === 1).map(({ kg }) => kg)
+}
+
 const newestWeight = (weights: readonly HealthWeight[]): HealthWeight | null =>
   weights.reduce<HealthWeight | null>((known, entry) => (known === null || entry.day > known.day ? entry : known), null)
 
 // A weight of a day after today (the clock was ahead) never counts as the newest: only when no other is known (RF-277).
-const lastKnownWeightKg = ({ profile }: OnboardingAnswers, { periodic, healthWeights, setupDay, now }: LowWeightSources): number | null => {
+const lastKnownWeightKg = ({ profile }: OnboardingAnswers, sources: LowWeightSources): number | null => {
+  const { periodic, setupDay, now } = sources
   const today = checkInDayFor(now)
-  // On the same day the typed weight wins (H4), so the health app's come last.
-  const dated = [
-    ...periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn, value }) => ({ day: answeredOn, kg: value })),
-    ...healthWeights,
-  ]
+  const dated = datedWeights(sources)
   const newest = newestWeight(dated.filter(({ day }) => day <= today))
   if (newest === null) return profile.weightKg ?? newestWeight(dated)?.kg ?? null
   if (profile.weightKg === null || setupDay === null || setupDay > today) return newest.kg
@@ -66,13 +75,15 @@ const lastKnownWeightKg = ({ profile }: OnboardingAnswers, { periodic, healthWei
 
 /**
  * The low-weight protection (compliance 6.3), the one check for every screen: no Body idea for a low BMI, from the last
- * known weight, however old. For the protection only, never for the score. No height or no weight: no protection.
+ * known weight, however old, or from a weight dated tomorrow: another phone can be a day ahead, and this one after a long
+ * flight. Tomorrow's can only switch it on (Dr. Fatima, 1 Jan 2027). For the protection only, never for the score. No height
+ * or no weight: no protection.
  * Call it only once the saved weights are read; until then the protection counts as on (`useFocusOffer`).
  */
 export const hasLowWeight = (answers: OnboardingAnswers, sources: LowWeightSources): boolean => {
   const { birthYear, heightCm } = answers.profile
   const ageYears = birthYear ? sources.now.getFullYear() - birthYear : null
-  return isLowBmiForIdeas(bodyMassIndex(heightCm, lastKnownWeightKg(answers, sources)), ageYears)
+  return [lastKnownWeightKg(answers, sources), ...tomorrowWeightsKg(answers, sources)].some((kg) => isLowBmiForIdeas(bodyMassIndex(heightCm, kg), ageYears))
 }
 
 const scoringTypes: Record<PeriodicAnswer['answerType'], { type: PeriodicAnswerType; pillar: PillarId }> = {
@@ -101,7 +112,7 @@ const newestDaysFor = (answers: OnboardingAnswers, { periodic, healthWeights, se
 export const expiredDayFor = (answers: OnboardingAnswers, answerType: PeriodicAnswer['answerType'], day: string, sources: AnswerDays): string | null => {
   const { type } = scoringTypes[answerType]
   const newest = newestDaysFor(answers, sources).get(type)
-  // An answer of a later day (a flight west) isn't an old one.
+  // An answer of a later day (a long flight to an earlier time zone) isn't an old one.
   return newest !== undefined && newest <= day && !isPeriodicAnswerCurrent(type, daysBetween(newest, day)) ? newest : null
 }
 
