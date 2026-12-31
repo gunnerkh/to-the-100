@@ -103,6 +103,43 @@ it('opened by a link with nothing under it: Smoke-free takes its place', async (
   expect(stack()).toEqual(['smokeFree'])
 })
 
+describe('leaving the date page while the new date is saved', () => {
+  const startSave = async () => {
+    const { store } = await start()
+    await open('/quit-plan')
+    await press('quit.screen.changeDate')
+    await press('quit.setup.option.tomorrow')
+    const { save: write } = store
+    let finish: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (finish = resolve))
+    jest.spyOn(store, 'save').mockImplementation(async (row) => (await held, write(row)))
+    await press('quit.setup.confirm')
+    return async () => {
+      await act(async () => finish())
+      await settle()
+      expect(store.row?.quitDate).toBe('2026-12-01')
+    }
+  }
+
+  it('Back: the plan page under it stays, with the message', async () => {
+    const finish = await startSave()
+    await press('quit.setup.back')
+    await finish()
+    expect(stack()).toEqual(['index', 'quit-plan/index'])
+    expect(screen.getByTestId('quit.toast')).toHaveTextContent(/Quit date changed\./)
+  })
+
+  it('another page opened on top: that one stays, and Back from it leads to the plan', async () => {
+    const finish = await startSave()
+    await open('/area/food')
+    await finish()
+    expect(stack()).toEqual(['index', 'quit-plan/index', 'quit-plan/date', 'food'])
+    await act(async () => router.back())
+    await settle()
+    expect(stack()).toEqual(['index', 'quit-plan/index'])
+  })
+})
+
 // The page used to keep its loading sign for ever.
 describe('another phone removes the plan while its page is open', () => {
   it('the page closes to Smoke-free, without a message', async () => {

@@ -436,9 +436,7 @@ describe('a save the health agreement refuses', () => {
     await pressAll('save')
     expectSaved(app)
     expect(toast()).toHaveTextContent(/That wasn't saved, because health information is off\.$/)
-    // After a refused first answer Profile knows of the "no", and has no row for tobacco then.
-    if (stored) expect(row()).toBe(shown)
-    else expect(screen.queryByTestId('me.profile.tobacco')).toBeNull()
+    expect(row()).toBe(shown)
     expect([await app.stored(), (await app.storedAnswers()).tobacco]).toEqual(before)
   })
 

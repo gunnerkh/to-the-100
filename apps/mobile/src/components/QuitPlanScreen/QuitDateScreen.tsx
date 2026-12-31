@@ -109,7 +109,8 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
     isSaving.current = true
     try {
       const result = await quitPlan.setQuitDate(chosenDate)
-      onDone(result)
+      // After Back the page under this one would close too.
+      if (isOpen.current) onDone(result)
     } catch (error) {
       isSaving.current = false
       const refusedAs = healthSaveRefusalOf(error)

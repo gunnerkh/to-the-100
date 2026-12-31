@@ -291,6 +291,17 @@ it('another phone answered "never" and then "no": a plan that cannot start gives
   expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toEqual({ refusedAs: 'healthOff' })
 })
 
+it.each([
+  ['with its "no" here too, the reason is given', true, { refusedAs: 'healthOff' }],
+  ['without a "no", that answer stays', false, false],
+] as const)('another phone gave the first tobacco answer: %s', async (_name, saysNo, outcome) => {
+  const app = await start(null)
+  await app.tobacco.save(smoker, { updatedAt: now.toISOString(), newId: () => 'x' })
+  if (saysNo) await app.sayNo()
+  expect(await app.attempt((plan) => plan.saveFirstAnswer({ ...emptyTobacco, status: 'never', smokeAtHome: false }))).toEqual(outcome)
+  expect(await app.tobacco.load()).toMatchObject(smoker)
+})
+
 const productAndNumber = () => {
   const { row, shown } = edit(smoker)
   return { row, shown, answers: { ...shown, products: ['cigarettes' as const, 'vape' as const], perDay: 7 } }

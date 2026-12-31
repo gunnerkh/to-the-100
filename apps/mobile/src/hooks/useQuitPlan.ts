@@ -253,7 +253,7 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
     async (tobacco: TobaccoAnswers): Promise<boolean> => {
       if (!tobacco.status) return false
       try {
-        const { store, current } = await freshStore()
+        const { store, current } = await freshStore({ needsAgreement: true })
         if (current.row) return false
         answeredAfterSetupOn.current = current.today
         if (!(await saveAnswer((answers) => ({ ...answers, tobacco })))) {
