@@ -670,8 +670,9 @@ const noEdgeFunctions: EdgeFunctionCaller = async () => {
   throw new Error('No edge function caller configured')
 }
 
-// `health`: the app's agreement check, for every repository that saves health information (RF-250).
-const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement }) => ({
+// `health`: the app's agreement check, for every repository that saves health information (RF-250). Exported for the test that
+// lists each function (healthSaves.test.ts).
+export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement }) => ({
   checkIns: createCheckInRepository(db, health),
   foodDays: createFoodDayRepository(db),
   weeklyAnswers: createWeeklyAnswersRepository(db, health),

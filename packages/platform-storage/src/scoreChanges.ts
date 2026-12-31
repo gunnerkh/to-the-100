@@ -1,4 +1,4 @@
-import { currentScoringConfig } from '@tothe100/core-scoring'
+import { checkInDayFor, currentScoringConfig } from '@tothe100/core-scoring'
 import { scoreChangesKey } from './consts/scoreChangesKey'
 import type { SqlDatabase } from './types'
 
@@ -20,7 +20,7 @@ export type ScoreChange = {
   token: string
 }
 
-/** As stored. `addedOn`: the UTC date it was added, for its end (`expireScoreChanges`). Null: not known yet. */
+/** As stored. `addedOn`: the check-in day it was added, as past scores go by, for its end (`expireScoreChanges`). Null: not known yet. */
 type StoredChange = ScoreChange & { addedOn: string | null }
 
 /**
@@ -77,9 +77,9 @@ const write = async (transaction: SqlDatabase, changes: readonly StoredChange[])
 }
 
 const newMark = async (db: SqlDatabase): Promise<{ token: string; addedOn: string }> => {
-  const row = await db.getFirst<{ token: string; addedOn: string }>("SELECT lower(hex(randomblob(16))) AS token, date('now') AS addedOn")
+  const row = await db.getFirst<{ token: string }>('SELECT lower(hex(randomblob(16))) AS token')
   if (!row) throw new Error('score changes: no token')
-  return row
+  return { token: row.token, addedOn: checkInDayFor(new Date()) }
 }
 
 const readStored = async (db: SqlDatabase): Promise<readonly StoredChange[]> => {
@@ -138,13 +138,13 @@ const daysFromTo = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) 
 export const scoreChangeDays = 7
 
 /**
- * Ends the entries that were added more than `scoreChangeDays` days ago (RF-272, Dr. Fatima's ruling of 1 January 2027). At
+ * Ends the entries that were added more than `scoreChangeDays` check-in days ago (RF-272, Dr. Fatima's ruling of 1 January 2027). At
  * every start of the app, also without a valid health agreement: then no score follows them, and they would stay. One without a
  * date, or with a later one than now (the clock was set back), counts from this start.
  */
 export const expireScoreChanges = (db: SqlDatabase, now: Date): Promise<void> =>
   db.transaction(async (transaction) => {
-    const today = now.toISOString().slice(0, 10)
+    const today = checkInDayFor(now)
     const stored = await readStored(transaction)
     const left = stored
       .map((change) => ({ ...change, addedOn: change.addedOn === null || change.addedOn > today ? today : change.addedOn }))

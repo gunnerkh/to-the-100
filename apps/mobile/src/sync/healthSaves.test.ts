@@ -1,9 +1,9 @@
 /**
  * @jest-environment node
  */
-import { createOnboardingRepository, storeConsentFloors, type HealthSaveRefusal, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
+import { createOnboardingRepository, createWeeklyReviewStateRepository, storeConsentFloors, type HealthSaveRefusal, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
 import { storeHealthDecision } from '../healthConsentTestHarness'
-import { createAppSync, type AppSync } from './appSync'
+import { createAppSync, createRecordRepositories, type AppSync } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
 // RF-250: every save of health information, on the app's own repositories, in each state without a valid agreement
@@ -135,4 +135,71 @@ it.each([...refused, ...refusedQuietly, ...allowed])('with a valid agreement $na
   const before = await stored(db)
   await save.save(sync)
   expect(await stored(db)).not.toEqual(before)
+})
+
+// Every function of the app's repositories is in exactly one of the lists below, or a new one could save health information
+// without anyone noticing that it isn't checked.
+
+/** Saves of health information without the check, with the PR of RF-250 that adds it. RF-250 closes only when this is empty. */
+const notYetChecked: Readonly<Record<string, 3 | 4 | 5>> = {
+  'healthNumbers.insertReading': 3,
+  'healthNumbers.updateReading': 3,
+  'healthNumbers.settleImported': 3,
+  'healthNumbers.answerImported': 3,
+  'healthNumberSettings.saveSettings': 3,
+  'periodicAnswers.saveAnswer': 3,
+  // Checked for the app's own saves (`needsHealthConsent`), not for a tap.
+  'weeklyAnswers.saveAnswers': 4,
+  'focus.saveFocus': 4,
+  'focusDays.insertFocusDays': 4,
+  'reviewState.set': 4,
+  'weeklyAnswers.markCompleted': 4,
+  'reviewState.setTypicalDay': 4,
+  // Checked for setup's mood and drinks. Of a tap only alcohol and smoke-free will be refused.
+  'checkIns.saveAnswers': 5,
+  // Only a log with alcohol will be refused.
+  'foodDays.addLog': 5,
+}
+
+/** Checked, with tests of their own because the check or what it saves is another one. */
+const checkedElsewhere: Readonly<Record<string, string>> = {
+  'profile.save': 'wheelchair use, with `needsHealthConsent` (RF-248; the end of profileSync.test.ts). The rest of the profile needs no agreement',
+}
+
+/** May run without the agreement, and why. */
+const needsNoCheck: Readonly<Record<string, readonly string[]>> = {
+  'delete, stop or clear': [
+    'checkIns.deleteDay', 'weeklyAnswers.deleteWeek', 'periodicAnswers.deleteAnswer', 'focus.deleteFocus', 'focusDays.tombstoneFocusDays', 'tobacco.stopPlan',
+    'healthNumbers.deleteReading', 'healthWeights.deleteWeight', 'setupAnswers.deleteUncountedDrinking', 'reviewState.remove',
+  ],
+  'not a health answer ("Done" in the check-in, the review day)': ['checkIns.setDoneAt', 'reviewDays.change', 'reviewDays.settleReviewDay', 'reviewDays.markUnknownDay', 'reviewDays.removeRefused'],
+  'only queues what the phone has already, for a sync that has its own check': ['tobacco.settleOnboardingCopy', 'profile.settleOnboardingCopy'],
+  'sync, which has its own check': ['checkIns.markSent', 'checkIns.hasSleepTimesToSend', 'setupAnswers.setUnknownAnswer'],
+  'only reads': [
+    'checkIns.loadDay', 'checkIns.listDays', 'checkIns.firstDay', 'checkIns.hasFoodBefore', 'foodDays.loadDay', 'foodDays.listDays', 'weeklyAnswers.loadWeek', 'weeklyAnswers.listWeeks',
+    'periodicAnswers.listAnswers', 'periodicAnswers.listAnswersOf', 'focus.listFocus', 'focusDays.listFocusDays', 'tobacco.load', 'tobacco.requireAgreement', 'profile.load',
+    'healthNumbers.listReadings', 'healthNumbers.listImportedReadings', 'healthNumbers.whatBecameOf', 'healthNumberSettings.getSettings', 'scoreSnapshots.listScoreSnapshots',
+    'scoreSnapshots.latestSnapshotDay', 'scoreSnapshots.latestScoreSnapshot', 'scoreSnapshots.earliestSnapshotDay', 'setupAnswers.load', 'setupAnswers.isCopied', 'setupAnswers.hasUncountedDrinking',
+    'reviewDays.load', 'reviewDays.isCopyWaiting', 'reviewDays.hasUnknownDay', 'healthWeights.load', 'reviewState.get', 'reviewState.getTypicalDay',
+  ],
+}
+
+// Every synced repository has these; sync has its own check.
+const syncFunctions = ['getSyncRecords', 'putSyncRecords', 'markDeleted', 'removeRecords', 'listIds']
+
+// `tobacco.save, a plan` is a case of `tobacco.save`.
+const checkedHere = [...new Set([...refused, ...refusedQuietly].map(({ name }) => name.split(',')[0]!))]
+
+it("every function of the app's repositories is in one of the lists", async () => {
+  const db = await openTestDatabase()
+  const repositories = {
+    ...createRecordRepositories(db, async () => undefined, { checkHealthAgreement: async () => null }),
+    reviewState: createWeeklyReviewStateRepository(db),
+  }
+  const functions = Object.entries(repositories).flatMap(([name, repository]) =>
+    Object.keys(repository).filter((key) => !syncFunctions.includes(key)).map((key) => `${name}.${key}`),
+  )
+  // Those with a check for the app's own saves only are in both.
+  const listed = [...new Set([...checkedHere, ...Object.keys(notYetChecked)]), ...Object.keys(checkedElsewhere), ...Object.values(needsNoCheck).flat()]
+  expect([...listed].sort()).toEqual([...functions].sort())
 })

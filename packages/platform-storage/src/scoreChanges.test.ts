@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { scoreChangesKey } from './consts/scoreChangesKey'
 import { migrations } from './consts/migrations'
@@ -110,7 +110,7 @@ describe('clearing', () => {
 // Dr. Fatima's ruling of 1 January 2027: also without a "yes", because then no score takes them off the list.
 describe('the end after 7 days (RF-272)', () => {
   const entry = (kind: string, addedOn?: string) => ({ kind, day: '2026-12-10', token: `t-${kind}`, ...(addedOn ? { addedOn } : {}) })
-  const on = (date: string) => expireScoreChanges(db, new Date(`${date}T12:00:00Z`))
+  const on = (date: string) => expireScoreChanges(db, new Date(`${date}T12:00:00`))
   const kinds = async () => (await readScoreChanges(db)).map(({ kind }) => kind)
 
   it('an entry goes at the first start more than 7 days after it was added, not before', async () => {
@@ -147,6 +147,30 @@ describe('the end after 7 days (RF-272)', () => {
     await addScoreChange(db, { kind: 'waistDeleted', day: '2026-12-10' })
     const entries = JSON.parse((await stored()) ?? '[]') as { kind: string; addedOn: string }[]
     expect(entries.map(({ kind, addedOn }) => [kind, addedOn === '2026-12-10'])).toEqual([['readingDeleted', true], ['waistDeleted', false]])
+  })
+
+  describe('goes by the check-in day, not by the date in Greenwich', () => {
+    const zone = process.env.TZ
+    afterEach(() => {
+      vi.useRealTimers()
+      if (zone === undefined) delete process.env.TZ
+      else process.env.TZ = zone
+    })
+
+    it.each([
+      // Japan is 9 hours ahead: at 08:00 it is still the day before in Greenwich.
+      ['Asia/Tokyo', '2027-01-10T08:00:00', '2027-01-17T09:30:00'],
+      ['Asia/Tokyo', '2027-01-10T23:30:00', '2027-01-18T03:59:00'],
+      ['America/Los_Angeles', '2027-01-10T20:00:00', '2027-01-18T03:59:00'],
+    ])('%s, added at %s: there at %s, gone from 04:00 on 18 January', async (timeZone, added, lastStart) => {
+      process.env.TZ = timeZone
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(added) })
+      await addScoreChange(db, { kind: 'weightDeleted', day: '2027-01-10' })
+      await expireScoreChanges(db, new Date(lastStart))
+      expect(await kinds()).toEqual(['weightDeleted'])
+      await expireScoreChanges(db, new Date('2027-01-18T04:00:00'))
+      expect(await kinds()).toEqual([])
+    })
   })
 
   it('without a list nothing is written', async () => {

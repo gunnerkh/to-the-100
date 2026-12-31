@@ -686,7 +686,7 @@ describe('createAppSync', () => {
   })
 
   it('RF-272: a note for past scores ends at a start more than 7 days after it was added, also without the health agreement', async () => {
-    const dayAgo = (days: number) => new Date(now().getTime() - days * 86_400_000).toISOString().slice(0, 10)
+    const dayAgo = (days: number) => checkInDayFor(new Date(now().getTime() - days * 86_400_000))
     const note = (kind: string, days: number) => ({ kind, day: dayAgo(days), token: kind, addedOn: dayAgo(days) })
     await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [scoreChangesKey, JSON.stringify([note('weightDeleted', 8), note('waistDeleted', 7)])])
     await open({ backend: null, hasHealthConsent: async () => false })

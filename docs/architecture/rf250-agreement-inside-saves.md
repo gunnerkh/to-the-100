@@ -111,6 +111,7 @@ The times leave out Sulaman's work, reviews, GitHub's checks and waiting for the
 ## 6. Tests
 
 - One table test **in the app, with the app's own repositories**: every save function in all four states (no, never answered, asked again, update first), with the result from section 1. In platform-storage the default knows only "yes" and "not yes". A new save function must be added to it.
+- **What isn't checked yet** is a list in the same file (`healthSaves.test.ts`, `notYetChecked`), with the number of its PR. The test fails when a function of the app's repositories is in no list. **RF-250 closes only when that list is empty.**
 - For each kind of save in the app: the agreement ends between the tap and the save. Nothing is stored, the right text shows once, the control goes back.
 - Each delete, clear and stop works in all four states, removing a focus too.
 - A plan whose year has passed can be stopped; another ends by itself after a later "yes".
@@ -122,5 +123,5 @@ The times leave out Sulaman's work, reviews, GitHub's checks and waiting for the
 ## 7. Before anyone outside the team
 
 - **RF-272, the note after a delete ends after 7 days.** The note for past scores (section 2) may stay on this phone only and ends 7 days after the delete, also without a "yes" (ruling). It has no date of the delete today, so it needs one. The app removes it at the first start after the 7 days; a note without a date counts from when the app first sees it. It isn't part of these five PRs; PR 1 adds the row to the [register](../process/review-findings-2026-12-05.md).
-- **RF-272 is built with PR 2** (`expireScoreChanges`): the date is in the note itself, so no phone migration was needed. It is a UTC date without a time, so a note ends on the first start on the eighth day or later.
+- **RF-272 is built with PR 2** (`expireScoreChanges`): the date is in the note itself, so no phone migration was needed. It is the check-in day, as past scores go by, so a note is there for all days it can still change. It ends at the first start on the eighth check-in day or later.
 - **Counsel's answer,** and the sentence in the agreement that earlier check-ins are used and sent after a "yes" (ruling).
