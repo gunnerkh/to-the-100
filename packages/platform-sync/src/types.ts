@@ -301,6 +301,11 @@ export type SyncClientOptions = {
    */
   hasHealthConsent?: () => Promise<boolean>
   /**
+   * Whether sync was stopped for good, asked before every request, tries again included (RF-270). The run then ends as
+   * failed (`stopped`): what waits is neither counted nor parked. A request already on its way is not cut off.
+   */
+  isStopped?: () => boolean
+  /**
    * The server was restored from a backup (architecture 5.3.12): queues what it may have lost and saves its restore id.
    * True: the run starts again, twice at most. False (nothing changed) or without this, the run ends as failed.
    */

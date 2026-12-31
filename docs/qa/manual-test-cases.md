@@ -2684,6 +2684,8 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 |---|---|---|---|
 | 1 | Check in on phone 1; open phone 2 | The check-in shows on phone 2 | |
 | 2 | Edit it offline on both, then go online | Last write wins; no duplicate; nothing deleted comes back | |
+| 3 | From the build with RF-263. Phone 1 in airplane mode with the app open: change an answer. Turn airplane mode off and stay in the app, without another tap. After a minute open phone 2 | The change shows on phone 2 | |
+| 4 | From the build with RF-263. Phone 1 online: change an answer and go to the phone's home screen at once. After a minute, with phone 1 left alone, open phone 2 | The change usually shows on phone 2. The phone may stop the sending: then it shows after phone 1's app is opened again. No change is lost | |
 
 #### MT-BE-04 · Sign out: warnings and the wipe · **P0**
 
