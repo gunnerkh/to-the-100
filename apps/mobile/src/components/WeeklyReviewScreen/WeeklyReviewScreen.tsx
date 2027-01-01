@@ -22,6 +22,7 @@ import {
   useCheckIn,
   useDelayedFlag,
   useFocusOffer,
+  useFocusRows,
   useRecentFocusDaysLoaded,
   useIsOffline,
   useLeaveInFront,
@@ -51,7 +52,6 @@ import {
   monthOf,
   quitOfferFor,
   reviewMinutesFor,
-  runningFocusRows,
   stepLineFor,
   withOtherDayFilled,
   type ReviewWeek,
@@ -194,6 +194,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   // The provider's rows are for the provider's focus week; if that ever differs from the review's focus week the count
   // shows 0. Today that happens only when the focus row is more than 10 days old, which is acceptable (Hirao, MF-19).
   const focusDays = useOptionalFocusDays()?.days ?? noFocusDays
+  const focusRows = useFocusRows(week.reviewDay)
 
   const [session] = useState<ReviewSession>(() =>
     buildReviewSession({
@@ -205,6 +206,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
       answers,
       reviewDays,
       data: weekly.data,
+      focusRows,
       answersFor: checkIn.answersFor,
       mealLogFor: (day) => mealLogs?.forDay(day) ?? null,
       health: checkIn.health,
@@ -499,7 +501,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   const pickerInput: FocusPickerInput | null = result
     ? {
         result,
-        current: latestFocusFor(runningFocusRows(weekly.data, week.reviewDay), week.reviewDay),
+        current: latestFocusFor(focusRows, week.reviewDay),
         focusWeekStart: week.focusWeekStart,
         dismissed: dismissedPillarsFor(weekly.data.focus, week.focusWeekStart),
         fallbackPillar: fallbackFocusPillar(answers),

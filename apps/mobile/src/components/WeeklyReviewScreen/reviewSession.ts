@@ -1,6 +1,6 @@
 import { countsSteps, focusProgress, stepGoalFor, type FocusDay, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
-import type { CheckInAnswers, CheckInRecord, FoodDayRecord } from '@tothe100/platform-storage'
+import type { CheckInAnswers, CheckInRecord, FocusRecord, FoodDayRecord } from '@tothe100/platform-storage'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import { nightlyHours } from '../../checkInScore'
 import { focusIdeaById } from '../../consts'
@@ -10,7 +10,7 @@ import { trendStatusFor, type LastWeeklyScore } from '../../homeState'
 import type { OnboardingAnswers } from '../../onboardingAnswers'
 import type { ReviewDayHistory } from '../../reviewDays'
 import {
-  latestFocusFor,
+  currentFocusFor,
   editScreensFor,
   firstReviewDayFor,
   hasSmartScaleFor,
@@ -22,7 +22,6 @@ import {
   otherDaysFor,
   planReview,
   quarterlyDueFor,
-  runningFocusRows,
   wentWellLines,
   withFilledDays,
   type ReviewLocalState,
@@ -42,6 +41,8 @@ export type ReviewSessionInput = {
   answers: OnboardingAnswers
   reviewDays: ReviewDayHistory
   data: WeeklyReviewSnapshot
+  // The focus rows on the review day (`useFocusRows`).
+  focusRows: readonly FocusRecord[]
   answersFor: (day: string) => CheckInAnswers | null
   mealLogFor: (day: string) => FoodDayRecord | null
   health: HealthCoverageReport | null
@@ -162,13 +163,13 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     quitMode: input.quitMode,
     isDrinker,
   }
-  const runningFocus = latestFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
+  const runningFocus = currentFocusFor(input.focusRows, week.reviewDay, input.reviewDays)
   const currentFocus = runningFocus && isFocusShown(runningFocus, answers.profile.wheelchair) ? runningFocus : null
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
   // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.
   const focusDone =
     currentFocus && focusIdea
-      ? focusProgress(focusWeekFor(currentFocus, data.focus, input.reviewDays, focusIdea), input.focusDays).done
+      ? focusProgress(focusWeekFor(currentFocus, input.focusRows, input.reviewDays, focusIdea), input.focusDays).done
       : 0
 
   const openedState: Partial<ReviewLocalState> = {

@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { largeTextFontScale, spacing } from '../../consts'
 import { focusSlotFor, isPickForNextWeek } from '../../focusDays'
-import { useActionError, useCheckIn, useFocusOffer, useLeaveInFront, useLeaveRefused, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useRecentFocusDaysLoaded, useReviewDays, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
-import { dismissedPillarsFor, runningFocusRows } from '../../weeklyReview'
+import { useActionError, useCheckIn, useFocusOffer, useFocusRows, useLeaveInFront, useLeaveRefused, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useRecentFocusDaysLoaded, useReviewDays, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
+import { dismissedPillarsFor } from '../../weeklyReview'
 import { AppText } from '../OnboardingParts'
 import { checkFocusToSave, FocusScreen, type FocusPicker } from './FocusStep'
 import { ReviewFrame } from './ReviewFrame'
@@ -47,9 +47,10 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   const isForNextWeek = isPickForNextWeek(weekly.data, today)
   // "Choose a focus" for next week has the review's title, "Next week's focus".
   const variant = pickerMode === 'choose' ? (isForNextWeek ? 'review' : 'choose') : isForNextWeek ? 'changeNext' : 'change'
-  const slot = focusSlotFor(runningFocusRows(weekly.data, today), today, reviewDays, isForNextWeek)
+  const focusRows = useFocusRows(today)
+  const slot = focusSlotFor(focusRows, today, reviewDays, isForNextWeek)
   const offer = useFocusOffer(slot.weekStart)
-  const isReady = weekly.status === 'ready' && result !== null && recentLoaded && !offer.isLoadingAlcoholLogs
+  const isReady = weekly.status === 'ready' && result !== null && recentLoaded && !focusDays?.carry.isPending && !offer.isLoadingAlcoholLogs
 
   useEffect(() => {
     // Until the answers are read, the agreement looks like "not given".

@@ -1,0 +1,152 @@
+import { act, render, screen, waitFor } from '@testing-library/react-native'
+import { en } from '@tothe100/core-i18n'
+import type { FocusDay } from '@tothe100/core-scoring'
+import { createFocusRepository } from '@tothe100/platform-storage'
+import { FocusDetailScreen, HomeScreen } from './components'
+import { createMemoryFocusDaysStore } from './focusDaysStore'
+import { storeSyncedHealthYes } from './healthConsentTestHarness'
+import { QuitPlanContext, useFocusDays, useFocusOffer, useFocusRows, type FocusDaysContextValue, type FocusOffer, type QuitPlanContextValue } from './hooks'
+import { emptyBaseline, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
+
+// RF-295: what the providers give the rule in carriedFocus.ts. The focus started on Monday 23 November; the review on Sunday
+// the 29th was skipped. Today is Monday 30 November.
+
+const lastMonday = '2026-11-23'
+const today = '2026-11-30'
+const walk = 'activity.walkAfterDinner'
+const trySomething = 'familyFriends.trySomething'
+
+const onboarding: Partial<OnboardingAnswers> = {
+  tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
+  profile: { birthYear: 1960, sex: 'female', heightCm: 165, weightKg: 70, wheelchair: false, hideWeight: false },
+  baseline: { ...emptyBaseline, closePeople: '3-5' },
+}
+const lowWeight = { ...onboarding, profile: { ...onboarding.profile!, weightKg: 45 } }
+
+const day = (weekStart: string, date: string): FocusDay => ({ id: date, weekStart, day: date, action: trySomething, source: 'tap', markedOn: date })
+
+type Given = WeeklyReviewSetup & { action: string; days?: FocusDay[]; quitPlan?: Partial<QuitPlanContextValue> }
+
+const setUp = async ({ action, days = [], quitPlan, ...setup }: Given) => {
+  const store = createMemoryFocusDaysStore(days)
+  const harness = await setUpWeeklyReview({
+    now: new Date(2026, 10, 30, 15, 0),
+    onboarding,
+    focusDaysStore: store,
+    ...setup,
+    seed: async (db) => {
+      // The focus was chosen while the agreement counted.
+      await storeSyncedHealthYes(db)
+      await createFocusRepository(db).saveFocus({ weekStart: lastMonday, pillar: action.split('.')[0] ?? '', action, progressDays: 0, dismissedPillars: [] }, { updatedAt: 't', newId: () => 'focus' })
+    },
+  })
+  const probe: { rows: [string, string][]; focusDays?: FocusDaysContextValue; offer?: FocusOffer } = { rows: [] }
+  const Probe = () => {
+    probe.rows = useFocusRows(today).map(({ weekStart, action: id }) => [weekStart, id])
+    probe.focusDays = useFocusDays()
+    probe.offer = useFocusOffer()
+    return null
+  }
+  const withPlan = (children: React.ReactNode) =>
+    quitPlan ? <QuitPlanContext.Provider value={quitPlan as QuitPlanContextValue}>{children}</QuitPlanContext.Provider> : <>{children}</>
+  const show = (view: React.ReactNode = null) =>
+    render(
+      withPlan(
+        <harness.Providers>
+          <Probe />
+          {view}
+        </harness.Providers>,
+      ),
+    )
+  return { probe, show, store }
+}
+
+const rowsAfterLoading = async (given: Given) => {
+  const { probe, show } = await setUp(given)
+  await show()
+  await waitFor(() => expect(probe.focusDays).toMatchObject({ status: 'ready', recentLoaded: true }))
+  return probe.rows
+}
+
+const noPlan = { isRead: true, status: 'ready', activeQuitDate: null } as const
+const plan = { isRead: true, status: 'ready', activeQuitDate: '2026-11-25' } as const
+const formerSmoker: Partial<OnboardingAnswers> = { ...onboarding, tobacco: { ...emptyTobacco, status: 'usedTo', smokeAtHome: false } }
+
+it.each<[string, Given]>([
+  ['a normal focus', { action: walk }],
+  ['a one-off that was not done', { action: trySomething }],
+  ['a one-off done after it started again', { action: trySomething, days: [day(today, today)] }],
+  ['Body without the low-weight protection', { action: 'body.eatSlowly' }],
+  ['Smoke-free without a quit plan', { action: 'smokeFree.cravingPlan', onboarding: formerSmoker, quitPlan: noPlan }],
+  ['another area with a quit plan', { action: walk, quitPlan: plan }],
+])('%s starts again', async (_name, given) => {
+  expect(await rowsAfterLoading(given)).toEqual([[today, given.action]])
+})
+
+it.each<[string, Given]>([
+  ['a one-off that was done', { action: trySomething, days: [day(lastMonday, '2026-11-25')] }],
+  ['Body with the low-weight protection on', { action: 'body.eatSlowly', onboarding: lowWeight }],
+  ['Smoke-free with an active quit plan', { action: 'smokeFree.cravingPlan', onboarding: formerSmoker, quitPlan: plan }],
+  ['Smoke-free while the quit plan can not be read', { action: 'smokeFree.cravingPlan', onboarding: formerSmoker, quitPlan: { isRead: false, status: 'error', activeQuitDate: null } }],
+  ['a walking idea without an answer about a wheelchair', { action: walk, onboarding: { ...onboarding, profile: { ...onboarding.profile!, wheelchair: null } } }],
+])('%s does not', async (_name, given) => {
+  expect(await rowsAfterLoading(given)).toEqual([])
+})
+
+it.each([['health information off', false], ['the agreement waiting for a new answer', 'paused'], ['never agreed', 'neverAnswered']] as const)(
+  'no valid health agreement (%s): nothing starts again',
+  async (_name, consent) => {
+    const { probe, show } = await setUp({ action: walk, consent })
+    await show()
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 100))))
+    expect(probe.rows).toEqual([])
+    expect(probe.focusDays?.carry).toEqual({ offer: null, isPending: false })
+  },
+)
+
+it('"An alcohol-free day" does not start again, also when it may be offered', async () => {
+  const noDrinks = Array.from({ length: 8 }, (_, index) => `2026-11-${23 + index}`)
+  const { probe, show } = await setUp({
+    action: 'alcohol.oneMoreFreeDay',
+    onboarding: { ...onboarding, alcohol: 'yes', drinking: { days: '1', usual: 'upTo1', most: '2' } },
+    records: noDrinks.map((date) => ({ id: date, day: date, doneAt: null, updatedAt: 't', mood: null, moodTags: null, rested: null, drinks: 0, smokeFree: null, goodGroups: null, limitAnswer: null, limitGroups: null, extras: null, sleepStart: null }) as never),
+  })
+  await show()
+  await waitFor(() => expect(probe.offer?.canOfferAlcoholFreeDay).toBe(true))
+  await waitFor(() => expect(probe.focusDays?.status).toBe('ready'))
+  expect(probe.rows).toEqual([])
+})
+
+it('while the counted days are read, Home and focus detail wait instead of saying there is no focus', async () => {
+  let release: () => void = () => undefined
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const slow = createMemoryFocusDaysStore()
+  const { probe, show } = await setUp({ action: walk, focusDaysStore: { ...slow, listFocusDays: async (weekStart) => gate.then(() => slow.listFocusDays(weekStart)) } })
+  await show(
+    <>
+      <HomeScreen onOpen={jest.fn()} />
+      <FocusDetailScreen onBack={jest.fn()} onChange={jest.fn()} onChoose={jest.fn()} onClose={jest.fn()} />
+    </>,
+  )
+  await waitFor(() => expect(probe.focusDays?.carry.isPending).toBe(true))
+  expect(screen.queryByText(en.home.focus.pick)).toBeNull()
+  await act(async () => release())
+  expect(await screen.findByTestId('home.focus.action')).toHaveTextContent(en.focusIdea.activity.walkAfterDinner)
+  expect(await screen.findByTestId('focus.detail.action')).toHaveTextContent(en.focusIdea.activity.walkAfterDinner)
+  expect(probe.focusDays?.carry.isPending).toBe(false)
+})
+
+it('the counted days can not be read: a normal focus starts again, a one-off that may be done does not', async () => {
+  for (const [action, rows] of [[walk, [[today, walk]]], [trySomething, []]] as const) {
+    const { probe, show, store } = await setUp({ action })
+    store.failReads = true
+    await show()
+    await waitFor(() => expect(probe.focusDays?.recentLoaded).toBe(true))
+    await waitFor(() => expect(probe.rows).toEqual(rows))
+    expect(probe.focusDays?.carry.isPending).toBe(false)
+    await screen.unmount()
+  }
+})
