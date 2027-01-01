@@ -210,3 +210,24 @@ The rest of the design matches [step 1 ruling 5.10](step1-rulings-2026-12-26.md#
 | 6.4, and "Strength days" in the table of 5 | The start from this section |
 | 12 | The past days of 8.1 have no case yet: each row of the table in my ruling, the three limits, late steps that raise a past result, and two phones with different strength days. Also the tests above |
 | 13, item 15 | Two points the physician must confirm are missing: a past day may keep points from workouts that no longer come back, and a saved strength day may count until its week leaves the 4 weeks. Also the start from this section |
+
+## 6. Six text questions after the meaning check of batches 47 to 50
+
+English signed for team builds. AZ and JA: meaning checked for team builds, not native approval.
+
+| # | Key | Decision | Exact text |
+|---|---|---|---|
+| 1 | `weeklyReview.week.stepsDays` | English signed. AZ approved. JA stays; it says "or more" already | EN: `{steps} steps or more on {count} of 7 days` · AZ: `7 gündən {count} gün: {steps} və ya daha çox addım` |
+| 2 | `checkIn.food.healthyOils` | English changed and signed. "Canola" is the everyday word in the US, Canada and Australia. The claim "healthy" goes too. AZ and JA stay as corrected | EN: `Olive, rapeseed (canola) or sesame oil` |
+| 2 | `pillar.food.goodGroups.help` | The same. "And" keeps the three oils together as one group | EN: `Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, and olive, rapeseed (canola) or sesame oil` |
+| 3 | `focusIdea.fitness.gardening` | JA approved. English and AZ say "heavy" already | JA: `2日、力のいる畑仕事や土を掘る作業をする` |
+| 4 | `pillar.sleep.regularity.help` | AZ approved. It now matches "Yuxuya getmə vaxtı" in the check-in | AZ: `Təxminən eyni vaxtda yuxuya getmək və oyanmaq` |
+| 6 | `checkIn.extras.mindful` | One word in each language. AZ keeps "Sakit dəqiqələr": "Meditasiya" is narrower, and the focus idea says "sakit dəqiqə" too. JA keeps 「心を落ち着ける時間」: plainer than 「マインドフルネス」 for people aged 40 to 80 | AZ: `Sakit dəqiqələr` · JA: `心を落ち着ける時間` |
+
+- **6, what stays:** `pillar.mood.practice.help` has these words already. `pillar.mood.practice.name` (JA 「心を整える時間」) is the heading for any practice, so it stays. The badge uses the same word. Nothing may say that these minutes treat or prevent anything.
+- **2, length:** the chip is much longer now. Halimat checks it at 200% text. Tests and help texts that name "Healthy oils" change with it.
+
+**5. "Çoban salatı": change it now.** The rule: **the salad gives vegetables only. An oil counts only if the dish's name says olive, rapeseed or sesame oil, or the person adds the oil.** "Salad with olive oil" stays as it is.
+- Why now: the score counts only these three oils (scoring spec 6.2), and this salad is usually dressed with sunflower or olive oil, sometimes with none. The app must not give points for a guess. The labelling guide has the same gap for Azerbaijan ("Salad visibly dressed with oil"): an oil that can't be recognised doesn't count. Gunduz, please correct it.
+- Logs that people have saved and confirmed don't change.
+- If the physician says that sunflower oil counts (spec 13, item 6), the spec, the texts in all three languages, the guide and this dish are looked at again together.
