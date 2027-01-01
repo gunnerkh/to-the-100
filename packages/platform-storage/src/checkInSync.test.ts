@@ -54,7 +54,10 @@ const fieldChecks: Record<Exclude<keyof CheckInSyncRecord, 'id' | 'updatedAt' | 
   sleepCleared: (value) => value === undefined || typeof value === 'boolean',
 }
 const isCheckIn = (record: SyncPayload): record is SyncPayload & CheckInSyncRecord => Object.entries(fieldChecks).every(([field, isValid]) => isValid(record[field]))
-const readCheckIn = (record: SyncPayload): CheckInSyncRecord => {
+const notAnswered = { mood: null, moodTags: null, rested: null, drinks: null, smokeFree: null, goodGroups: null, limitAnswer: null, limitGroups: null, extras: null, doneAt: null }
+/** As the app reads it (syncAdapters.ts): what a waiting change doesn't name is empty. */
+const readCheckIn = (queued: SyncPayload): CheckInSyncRecord => {
+  const record: SyncPayload = { ...notAnswered, ...queued }
   if (!isCheckIn(record)) throw new Error('Not a check-in')
   return { ...record }
 }
@@ -76,7 +79,7 @@ beforeEach(async () => {
 })
 
 describe('check-in repository: queueing for sync', () => {
-  it('queues a new day as an insert, without sleep times when none were given', async () => {
+  it('queues a new day as an insert, with only what was answered', async () => {
     await repository.saveAnswers(day, { mood: 4 }, options())
 
     const [entry] = await outbox.peek(10)
@@ -89,17 +92,7 @@ describe('check-in repository: queueing for sync', () => {
       day,
       mood: 4,
       moodTags: null,
-      rested: null,
-      drinks: null,
-      smokeFree: null,
-      goodGroups: null,
-      limitAnswer: null,
-      limitGroups: null,
-      extras: null,
-      doneAt: null,
     })
-    // Left out, not null: null would clear a time another phone saved.
-    expect(entry?.record).not.toHaveProperty('sleepStart')
   })
 
   it('keeps the waiting insert an insert when the day is edited again', async () => {
@@ -107,6 +100,25 @@ describe('check-in repository: queueing for sync', () => {
     await repository.saveAnswers(day, { drinks: 2 }, options('2026-11-29T20:05:00.000Z'))
 
     expect(await outbox.peek(10)).toMatchObject([{ operation: 'insert', record: { mood: 4, drinks: 2 } }])
+  })
+
+  it('queues only the answers that changed, with those that already wait; sync reads the same (RF-312)', async () => {
+    const stored = async () => (await repository.getSyncRecords(['server-1'])).get('server-1')
+    await repository.putSyncRecords([remote()])
+    expect(await stored()).toEqual(remote())
+
+    await repository.saveAnswers(day, { drinks: 2 }, options())
+    await repository.saveAnswers(day, { limitGroups: ['sugaryDrinks'], limitAnswer: true }, options())
+    const waiting = { id: 'server-1', updatedAt: options().updatedAt, deleted: false, deviceId: 'phone-a', day, drinks: 2, limitAnswer: true, limitGroups: ['sugaryDrinks'] }
+    expect((await outbox.peek(10)).map(({ record }) => record)).toEqual([waiting])
+    expect(await stored()).toEqual(waiting)
+  })
+
+  it('a change from before the update waits as the whole record, and stays whole', async () => {
+    await repository.putSyncRecords([remote()])
+    await outbox.enqueue('checkins', remote(), 'update')
+    await repository.saveAnswers(day, { drinks: 2 }, options())
+    expect((await outbox.peek(10))[0]?.record).toEqual(remote({ drinks: 2, updatedAt: options().updatedAt, deviceId: 'phone-a' }))
   })
 
   it('queues an update for a record the server already has', async () => {
@@ -155,7 +167,8 @@ describe('check-in repository: queueing for sync', () => {
     await repository.deleteDay(day, { updatedAt: '2026-11-29T22:00:00.000Z', deviceId: 'phone-a' })
 
     expect(await repository.loadDay(day)).toBeNull()
-    expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', operation: 'update', record: { deleted: true, day, mood: null } }])
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', operation: 'update', record: { deleted: true, day } }])
+    expect((await outbox.peek(10))[0]?.record).not.toHaveProperty('mood')
   })
 })
 
@@ -163,6 +176,7 @@ describe('check-in repository: sync store', () => {
   it('writes pulled records with their doneAt and keeps sleep times the record does not name', async () => {
     await repository.putSyncRecords([remote()])
     await repository.saveAnswers(day, { sleepEnd: '2026-11-29T07:00:00+01:00' }, options())
+    await outbox.discard([{ table: 'checkins', id: 'server-1' }])
     const pulled = remote({ mood: 3, doneAt: '2026-11-29T21:30:00.000+00:00', updatedAt: '2026-11-29T22:00:00.000000+00:00' })
     await repository.putSyncRecords([pulled])
 

@@ -82,6 +82,8 @@ const mockDeviceLock = { unlock: (): void => undefined }
 const mockStoredSession = { neverAnswers: false }
 const mockWipeMarker = { isUnreadable: false }
 const mockPushes: { table: string; records: { record: Record<string, unknown> }[] }[] = []
+// The server's rows by table and id: a push names only what changed, and the answer is the whole row.
+const mockServerRows = new Map<string, Record<string, unknown>>()
 // What the server says is the lowest version it accepts per country; null: no usable answer.
 const mockFloors = { rows: null as { market: string; required_major: number }[] | null }
 const mockLinks = new Set<(event: { url: string }) => void>()
@@ -284,7 +286,13 @@ jest.mock('@tothe100/platform-auth', () => {
             const records = args.p_records ?? []
             mockPushes.push({ table: String(args.p_table), records })
             const updatedAt = new Date().toISOString()
-            return { data: { accepted: records.map(({ record }) => ({ ...record, updated_at: updatedAt })) }, error: null, status: 200 }
+            const accepted = records.map(({ record }) => {
+              const key = `${String(args.p_table)} ${String(record.id)}`
+              const row = { ...mockServerRows.get(key), ...record, updated_at: updatedAt }
+              mockServerRows.set(key, row)
+              return row
+            })
+            return { data: { accepted }, error: null, status: 200 }
           }
           return { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false }, error: null, status: 200 }
         },
@@ -502,6 +510,7 @@ beforeEach(async () => {
   mockLinks.clear()
   mockFloors.rows = null
   mockPushes.length = 0
+  mockServerRows.clear()
   mockAuth.session = null
   mockAuth.nextUser = 'user-b'
   mockAuth.keepsSession = false

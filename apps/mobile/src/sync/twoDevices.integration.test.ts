@@ -346,7 +346,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     const phoneB = await openPhone('B', email)
     const day = '2026-11-29'
 
-    await phoneA.checkIns.saveAnswers(day, { mood: 2 })
+    await phoneA.checkIns.saveAnswers(day, { mood: 2, drinks: 1 })
     await phoneB.checkIns.saveAnswers(day, { mood: 5, rested: 3 })
 
     await syncOk(phoneA)
@@ -356,10 +356,11 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     const live = (await serverRows(userId)).filter((row) => row.day === day && !row.deleted)
     expect(live).toHaveLength(1)
     const serverId = live[0]?.id
-    expect(await phoneB.sync.checkIns.loadDay(day)).toMatchObject({ id: serverId, mood: 5, rested: 3 })
+    // The answer only phone A gave stays (RF-312).
+    expect(await phoneB.sync.checkIns.loadDay(day)).toMatchObject({ id: serverId, mood: 5, rested: 3, drinks: 1 })
 
     await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay(day))?.mood === 5)
-    expect(await phoneA.sync.checkIns.loadDay(day)).toMatchObject({ id: serverId, mood: 5, rested: 3 })
+    expect(await phoneA.sync.checkIns.loadDay(day)).toMatchObject({ id: serverId, mood: 5, rested: 3, drinks: 1 })
   })
 
   it('syncs a confirmed meal log (food day) to the other phone, without grams or the log count', async () => {

@@ -1,4 +1,5 @@
 import { carryKey } from './carriedColumns'
+import { onlyWaitingFields, queueChangedFields, type ChangedFieldsRecord } from './changedFields'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { addAnswerChange, addScoreChangeOfRow } from './scoreChanges'
@@ -55,6 +56,9 @@ export type SaveCheckInOptions = {
   deviceId?: string | null
 }
 
+/** What goes to the server while a change waits: the sync fields, the day and the changed answers (RF-312). */
+export type CheckInSentRecord = ChangedFieldsRecord<CheckInSyncRecord> & Pick<CheckInSyncRecord, 'day'>
+
 export type CheckInRepository = {
   // The day's record, or null when nothing was ever saved for it.
   loadDay: (day: string) => Promise<CheckInRecord | null>
@@ -81,8 +85,9 @@ export type CheckInRepository = {
   // Deletes the day's record (a tombstone, so other devices learn about it) and queues the delete.
   deleteDay: (day: string, options: Omit<SaveCheckInOptions, 'newId'>) => Promise<void>
 
-  // For the sync store (platform-sync SyncStore). Records in the wire format, tombstones included.
-  getSyncRecords: (ids: readonly string[]) => Promise<Map<string, CheckInSyncRecord>>
+  // For the sync store (platform-sync SyncStore). Records in the wire format, tombstones included. While a change waits, only
+  // what waits: sync compares this with what it sent, and moves it onto the server's row when another phone made that one first.
+  getSyncRecords: (ids: readonly string[]) => Promise<Map<string, CheckInSentRecord>>
   // Writes records as given (the merge already happened). Sleep times a record leaves out are kept, and times from before
   // they synced are queued when the account has none (`sleepSync`). The "from a log" mark stays while the
   // number is the same. A live record for a day that already has another live record locally: skipped if that one has unpushed changes (the next push adopts it into the server's record), otherwise
@@ -254,12 +259,26 @@ const forgetRepeatedNoNight = async (db: SqlDatabase, id: string) => {
   await db.run(`UPDATE checkins SET sleep_sync = ${sleepSync.same} WHERE id = ?`, [id])
 }
 
-// Queues the stored row for sync in the same transaction. A record created on this phone is an insert; an
+const sentRow = { table: checkInSyncTable, selectColumns, toSyncRecord: toCheckInSyncRecord }
+
+// In each record that goes up, where the row has them: the day finds another phone's row, and the sleep times say themselves
+// whether they changed (`sleepWireFields`).
+const alwaysNamed = ['day', 'sleepStart', 'sleepEnd', 'sleepCleared'] as const
+
+// Answers that mean nothing apart. The server refuses a list of limit groups without the "Yes" it belongs to. The tags say what
+// affects this mood, not the one another phone saved.
+const answeredTogether: readonly (readonly (keyof CheckInSyncRecord)[])[] = [
+  ['limitAnswer', 'limitGroups'],
+  ['mood', 'moodTags'],
+]
+
+// Queues what changed in the stored row, with what already waits, in the same transaction (RF-312, changedFields.ts). Otherwise
+// old answers, or none, would go along and replace those of another phone. A record created on this phone is an insert; an
 // earlier waiting insert stays one (enqueueSyncChange). Anything else the server already has.
-const queueRow = async (db: SqlDatabase, id: string, operation: SyncOperation) => {
+const queueChanges = async (db: SqlDatabase, id: string, operation: SyncOperation, changed: readonly (keyof CheckInSyncRecord)[]) => {
   await forgetRepeatedNoNight(db, id)
-  const row = await rowById(db, id)
-  if (row) await enqueueSyncChange(db, checkInSyncTable, toCheckInSyncRecord(row), operation)
+  const together = answeredTogether.filter((fields) => fields.some((field) => changed.includes(field))).flat()
+  await queueChangedFields(db, sentRow, id, [...alwaysNamed, ...changed, ...together], operation)
 }
 
 // Sleep times from before they synced (RF-227): only they go, and the server saves them only if it still has none for that
@@ -279,6 +298,9 @@ export const isSleepImportSql = "(json_extract(record, '$.sleepOnlyIfEmpty') IS 
  * the account had them; its answer would then empty them here. So they go once more: with the rows sent again (`ids`) and
  * with every waiting change. "No night" goes only with a row sent again under the server's own stamp, which the server
  * compares. Elsewhere it would remove a night another phone confirmed and this one never downloaded.
+ *
+ * A waiting change goes with the whole row: the server may have lost the row, and the change alone would make one without the
+ * other answers (RF-312).
  */
 export const sendSleepTimesAgain = async (db: SqlDatabase, ids: readonly string[]): Promise<void> => {
   const waiting = await db.getAll<{ id: string }>(`SELECT record_id AS id FROM sync_outbox WHERE table_name = ? AND NOT ${isSleepImportSql}`, [checkInSyncTable])
@@ -372,6 +394,13 @@ const noteNightsClearedByServer = async (transaction: SqlDatabase, apply: () => 
 const isPending = async (db: SqlDatabase, id: string) =>
   (await db.getFirst('SELECT 1 AS pending FROM sync_outbox WHERE table_name = ? AND record_id = ?', [checkInSyncTable, id])) !== null
 
+/** Whether the waiting change names the sleep times: then they are still to be sent. */
+const isSleepPending = async (db: SqlDatabase, id: string) =>
+  (await db.getFirst("SELECT 1 AS pending FROM sync_outbox WHERE table_name = ? AND record_id = ? AND json_type(record, '$.sleepEnd') IS NOT NULL", [
+    checkInSyncTable,
+    id,
+  ])) !== null
+
 /**
  * The answers that are saved also without a valid health agreement: on this phone only, as sync sends nothing and no score is
  * worked out then (RF-250; Dr. Fatima, rulings-2026-12-31-setup-profile.md). Any other new answer is refused, a new field too
@@ -441,7 +470,10 @@ export const saveAnswersIn = async (
       .join(' AND ')}`,
     [id],
   )
-  if (queues) await queueRow(transaction, id, created ? 'insert' : 'update')
+  if (queues) {
+    const isDoneTakenBack = before !== null && before.done_at !== null && (await rowById(transaction, id))?.done_at === null
+    await queueChanges(transaction, id, created ? 'insert' : 'update', isDoneTakenBack ? [...keys, 'doneAt'] : keys)
+  }
   return keys.length > 0
 }
 
@@ -496,7 +528,7 @@ export const createCheckInRepository = (
     await write({
       sleep_start: record.sleepStart,
       sleep_end: record.sleepEnd,
-      sleep_sync: isWaiting ? sleepSync.changed : sleepSync.same,
+      sleep_sync: (await isSleepPending(transaction, record.id)) ? sleepSync.changed : sleepSync.same,
       sleep_cleared: record.sleepCleared === true && record.sleepStart === null && record.sleepEnd === null ? 1 : null,
     })
   }
@@ -539,7 +571,7 @@ export const createCheckInRepository = (
           ...device.values,
           id,
         ])
-        await queueRow(transaction, id, created ? 'insert' : 'update')
+        await queueChanges(transaction, id, created ? 'insert' : 'update', ['doneAt'])
       }),
 
     deleteDay: (day, options) =>
@@ -554,7 +586,7 @@ export const createCheckInRepository = (
           options.updatedAt,
           id,
         ])
-        await queueRow(transaction, id, 'update')
+        await queueChanges(transaction, id, 'update', [])
       }),
 
     getSyncRecords: async (ids) => {
@@ -562,7 +594,16 @@ export const createCheckInRepository = (
       const rows = await db.getAll<CheckInRow>(`SELECT ${selectColumns} FROM checkins WHERE id IN (${placeholders(ids.length)})`, [
         ...ids,
       ])
-      return new Map(rows.map((row) => [row.id, toCheckInSyncRecord(row)]))
+      const records = new Map(rows.map((row) => [row.id, toCheckInSyncRecord(row)]))
+      const imports = await db.getAll<{ id: string }>(`SELECT record_id AS id FROM sync_outbox WHERE table_name = ? AND ${isSleepImportSql}`, [checkInSyncTable])
+      const sent = new Map<string, CheckInSentRecord>()
+      for (const [id, record] of await onlyWaitingFields(db, checkInSyncTable, records)) sent.set(id, { ...record, day: records.get(id)!.day })
+      // Sleep times waiting alone (RF-227) are no change of the row.
+      for (const { id } of imports) {
+        const record = records.get(id)
+        if (record) sent.set(id, record)
+      }
+      return sent
     },
 
     putSyncRecords: (records) =>

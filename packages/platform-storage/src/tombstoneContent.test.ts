@@ -9,7 +9,7 @@ import { createFoodDayRepository } from './foodDayRepository'
 import { createPeriodicAnswersRepository } from './periodicAnswersRepository'
 import { runMigrations } from './runMigrations'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
-import type { SqlDatabase } from './types'
+import type { CheckInSyncRecord, SqlDatabase } from './types'
 import { createWeeklyAnswersRepository } from './weeklyAnswersRepository'
 
 // Dr. Fatima, Export privacy check R2: a tombstone keeps only id, its natural key, deleted, updated_at and device_id.
@@ -73,7 +73,8 @@ describe('a deletion on this phone', () => {
     const entries = await outbox()
     const last = entries[entries.length - 1]
     expect(last).toMatchObject({ table: 'checkins', operation: 'update' })
-    expect(last?.record).toMatchObject({ deleted: true, day: '2026-11-29', mood: null, moodTags: null, doneAt: null })
+    expect(last?.record).toMatchObject({ deleted: true, day: '2026-11-29' })
+    for (const field of ['mood', 'moodTags', 'doneAt']) expect(last?.record).not.toHaveProperty(field)
   })
 
   it('weekly answers: every answer and completed_at go; the week stays', async () => {
@@ -123,9 +124,10 @@ describe('the other ways a row becomes a tombstone', () => {
   it('a tombstone pulled from the server with content is stored empty, and the day is gone', async () => {
     const repository = createCheckInRepository(db)
     await repository.saveAnswers('2026-11-29', { mood: 2 }, options())
+    await db.run('DELETE FROM sync_outbox')
     const [record] = [...(await repository.getSyncRecords([(await db.getFirst<{ id: string }>('SELECT id FROM checkins'))?.id ?? ''])).values()]
     if (!record) throw new Error('no record')
-    await repository.putSyncRecords([{ ...record, mood: 5, deleted: true, updatedAt: '2026-11-30T09:00:00+00:00' }])
+    await repository.putSyncRecords([{ ...(record as CheckInSyncRecord), mood: 5, deleted: true, updatedAt: '2026-11-30T09:00:00+00:00' }])
     await expectEmptied('checkins', record.id)
     expect(await repository.loadDay('2026-11-29')).toBeNull()
   })
@@ -165,7 +167,7 @@ describe('the other ways a row becomes a tombstone', () => {
     const [record] = [...(await checkIns.getSyncRecords([local])).values()]
     if (!record) throw new Error('no record')
     // Another phone's live record for the same day replaces this phone's row (synced, nothing waiting).
-    await checkIns.putSyncRecords([{ ...record, id: 'c-remote', mood: 4, updatedAt: '2026-11-30T09:00:00+00:00' }])
+    await checkIns.putSyncRecords([{ ...(record as CheckInSyncRecord), id: 'c-remote', mood: 4, updatedAt: '2026-11-30T09:00:00+00:00' }])
     await expectEmptied('checkins', local)
     expect(await checkIns.loadDay('2026-11-28')).toMatchObject({ mood: 4 })
   })

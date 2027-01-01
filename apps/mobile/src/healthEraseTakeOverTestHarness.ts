@@ -27,8 +27,12 @@ type ServerRow = Record<string, unknown> & { id: string }
 // One live row for each day (the server's natural key).
 const dayTables = ['checkins', 'food_days']
 
-// What the server gives a new profile for the fields the phone leaves out.
-const profileDefaults = { birth_year: null, sex: null, height_cm: null, wheelchair: null, typical_day: null, region: null, language: null, hide_weight: false }
+// What the server gives a new row for the fields the phone leaves out: a profile and a check-in go up with only some of their
+// fields (RF-252, RF-312). The sleep times aren't here: this server knows them only once a phone sends them.
+const defaults: Record<string, Record<string, unknown>> = {
+  profile: { birth_year: null, sex: null, height_cm: null, wheelchair: null, typical_day: null, region: null, language: null, hide_weight: false },
+  checkins: { mood: null, mood_tags: null, rested: null, drinks: null, smoke_free: null, good_groups: null, limit_answer: null, limit_groups: null, extras: null, done_at: null },
+}
 
 const notHealth = ['user_settings', 'consents', 'events', 'profile']
 
@@ -75,8 +79,8 @@ export const createAccountServer = ({ erasedAt = null as string | null } = {}) =
       const rekeyed: { from_id: string; record: ServerRow }[] = []
       for (const record of pushed) {
         const sameDay = dayTables.includes(table) ? tables.get(table)?.find((row) => row.day === record.day && row.id !== record.id && !row.deleted) : undefined
-        // A profile goes up with only some of its fields (RF-252): the row keeps the others.
-        const kept = table === 'profile' ? { ...profileDefaults, ...tables.get(table)?.find((row) => row.id === record.id) } : {}
+        // The row keeps the fields that the phone leaves out.
+        const kept = defaults[table] ? { ...defaults[table], ...(sameDay ?? tables.get(table)?.find((row) => row.id === record.id)) } : {}
         const stored = { ...kept, ...record, ...(sameDay ? { id: sameDay.id } : {}) }
         write(table, [stored])
         if (sameDay) rekeyed.push({ from_id: record.id, record: stored })

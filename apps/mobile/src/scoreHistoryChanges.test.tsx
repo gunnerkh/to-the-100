@@ -41,9 +41,8 @@ describe('sleep times the person cleared', () => {
   // What the pull brings after the other phone changed the night.
   const pullNight = async (day: string, change: Partial<CheckInSyncRecord>) => {
     const checkIns = createCheckInRepository(db)
-    const { id } = (await checkIns.loadDay(day))!
-    const record = (await checkIns.getSyncRecords([id])).get(id)!
-    await checkIns.putSyncRecords([{ ...record, deviceId: 'phone-b', ...change }])
+    const { drinksFromLog: _mark, ...record } = (await checkIns.loadDay(day))!
+    await checkIns.putSyncRecords([{ ...record, deleted: false, deviceId: 'phone-b', ...change }])
   }
   // The fewest nights for Sleep.
   const fourNightsTo = (day: string) => [-3, -2, -1, 0].map((back) => addDays(day, back))

@@ -236,6 +236,15 @@ describe('no lost day', () => {
     expect([server.days(), await phone.days()]).toEqual([edited, edited])
   })
 
+  // The change alone would make a day without the other answers (RF-312).
+  it('after another answer to a day the server lost: the whole day goes', async () => {
+    const { server, phone } = await lostTwoDays()
+    await phone.sync.checkIns.saveAnswers(day3, { rested: 4 }, saved())
+    await phone.sync.syncNow()
+    expect(server.rows('checkins').filter((row) => row.day === day3)).toMatchObject([{ mood: 3, rested: 4 }])
+    expect(await phone.days()).toEqual(all)
+  })
+
   it.each([['the newer phone first', true], ['the older phone first', false]])('two phones with two versions, %s: the newer version wins on both', async (_name, newerFirst) => {
     const server = createServer()
     const [older, newer] = [await openPhone(server), await openPhone(server)]
