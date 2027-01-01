@@ -480,21 +480,22 @@ export const useCheckInState = (
     (arePastDaysSaved: boolean): Promise<void> => {
       weightQueue.current = weightQueue.current
         .then(async () => {
-          await services.readLatestWeight?.({ arePastDaysSaved })
+          await services.readLatestWeight?.({ arePastDaysSaved, mayRead: mayReadHealth })
         })
         .catch((error: unknown) => logStorageFailure('checkIn', error))
       return weightQueue.current
     },
-    [services],
+    [services, mayReadHealth],
   )
-  // Once per load, and only once the weekly review listens for changes. Older weights stay until the past days are saved.
+  // Once per load, and only once the weekly review listens for changes. Older weights stay until the past days are saved. Also
+  // when the health app was never connected: older weights still have to go, and `readLatest` then doesn't ask it (RF-279).
   const weightReadLoad = useRef(0)
   const isWeeklyLoading = weekly?.status === 'loading'
   useEffect(() => {
-    if (loadCount === weightReadLoad.current || isWeeklyLoading || !mayReadHealth) return
+    if (loadCount === weightReadLoad.current || isWeeklyLoading || !hasScoreConsent) return
     weightReadLoad.current = loadCount
     void readWeight(false)
-  }, [loadCount, isWeeklyLoading, mayReadHealth, readWeight])
+  }, [loadCount, isWeeklyLoading, hasScoreConsent, readWeight])
 
   // After the load's own effect, so a load that starts in the same render is counted first.
   useHealthOnReturn({

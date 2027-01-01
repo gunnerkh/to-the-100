@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react-native'
-import type { DailyWeight } from '@tothe100/platform-health'
+import type { DailyWeight, HealthAdapter } from '@tothe100/platform-health'
 import {
   clearScoreChanges,
   createHealthWeightRepository,
@@ -95,11 +95,25 @@ const settle = async (ticks = 15) => {
   for (let tick = 0; tick < ticks; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 }
 
+// Each call of the health app that `healthWeight.ts` makes.
+let healthAppCalls: string[]
+const watched = (adapter: HealthAdapter): HealthAdapter => ({
+  ...adapter,
+  canReadWeights: async () => {
+    healthAppCalls.push('canReadWeights')
+    return adapter.canReadWeights()
+  },
+  readWeights: async (range) => {
+    healthAppCalls.push('readWeights')
+    return adapter.readWeights(range)
+  },
+})
+
 const start = async ({ isConnected = true, day = today }: { isConnected?: boolean; day?: string } = {}) => {
   const at = new Date(`${day}T15:00:00`)
   const service = createHealthWeightService({
     gate: (inner) => inner,
-    adapter: { ...createFakeHealthAdapter('android'), canReadWeights: async () => true, readWeights: async () => phone.weights },
+    adapter: watched({ ...createFakeHealthAdapter('android'), canReadWeights: async () => true, readWeights: async () => phone.weights }),
     readFloor: async () => ({ canReadHealth: true, healthImportSince: null }),
     hasHealthConsent: async () => true,
     readHealthEraseCount: () => readHealthEraseCount(db),
@@ -168,6 +182,7 @@ beforeEach(async () => {
   })
   ids = 0
   events = []
+  healthAppCalls = []
   holdReading = null
   holdWeekly = null
   phone = { weights: [] }
@@ -197,6 +212,24 @@ describe('when the weights are read', () => {
     expect(reads()).toEqual(['read false'])
   })
 
+  // RF-279: it can be the only phone. The health app is never asked, not even for permission.
+  it('the health app was never connected: the older weight next to one with a wrong date still goes on day 91, not on day 90', async () => {
+    const wrongDay = addDays(today, -90)
+    const add = (day: string, kg: number, at: string) => db.run('INSERT INTO health_daily (id, day, weight_kg, updated_at, device_id) VALUES (?, ?, ?, ?, ?)', [day, day, kg, at, 'old-phone'])
+    await add(wrongDay, 80, `${addDays(wrongDay, -10)}T09:00:00.000Z`)
+    await add(addDays(wrongDay, -1), 48, `${addDays(wrongDay, -1)}T09:00:00.000Z`)
+    const days = async () => (await weights.load()).weights.map(({ day }) => day)
+    // So that yesterday has a row, and the past days can be saved.
+    await openOn(yesterday)
+    await (await start({ isConnected: false })).unmount()
+    expect(reads()).toEqual(['read false', 'read true'])
+    expect(await days()).toEqual([wrongDay, addDays(wrongDay, -1)])
+    healthAppCalls = []
+    await start({ isConnected: false, day: addDays(today, 1) })
+    expect(await days()).toEqual([wrongDay])
+    expect(healthAppCalls).toEqual([])
+  })
+
   it('the second waits for the first', async () => {
     await openOn(yesterday)
     let release: () => void = () => undefined
@@ -216,10 +249,12 @@ describe('when the weights are read', () => {
     expect(reads()).toEqual(['read false'])
   })
 
-  it('never without a connection to the health app', async () => {
+  it('never from the health app without a connection to it, and not on a return', async () => {
     await start({ isConnected: false })
+    events = []
     await comeBack()
     expect(reads()).toEqual([])
+    expect(healthAppCalls).toEqual([])
   })
 })
 
