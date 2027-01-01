@@ -124,7 +124,7 @@ Blood pressure (part E, Sulaman 0.5 day) waits for the physician and counsel and
 
 **2a, the rules for workouts (Kataoka and Dr. Fatima, 27 Dec): team builds only**
 - **Active minutes come from recorded workouts on both phones,** not from Apple's exercise minutes. They count only if they make the Activity result higher than it is without them. This replaces the earlier 28-day rule and changes scoring spec 6.1.
-  - **Text for the Activity page, English signed:** "Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few or none doesn't count against you."
+  - **Text for the Activity page, English signed:** "Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few recorded workouts, or none, doesn't count against you."
   - **Trade-offs:** the score is more generous, and a few minutes may change nothing at first. A brisk walk that nobody recorded gives no active minutes, but still counts as steps.
 - **A strength day needs at least 10 minutes of recorded strength that day,** added together. **Everyone gets the weekly strength question.** Recorded days show as information, and the person's own answer always wins, also when it is 0. A week without an answer and without a recorded strength day is "not answered", never 0.
 - **State:** the scoring part is built in the branch `active-minutes` and is being changed to these rules. Halimat designs the strength line and the Activity page. **You see the pictures of both before we build them.**
