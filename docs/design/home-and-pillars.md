@@ -468,10 +468,130 @@ First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`
 13. Alcohol skipped in setup: it is an item. "Yes": it moves to "Filling in over time". "No or rarely": measured. "No or rarely" with a check-in with drinks in the last 7 days and 3 answered days: "Filling in over time", `pillar.alcohol.updatesItself`, never "3 of 4 days so far". With 4 answered days: measured.
 
 ## Progress tab
-1. **Score history:** line chart, toggle 8 weeks / 6 months / 1 year. Points are weekly scores. Area changes (new area added, scoring update) marked with a small dot and label.
-2. **Why my score moved:** a row that pushes the [Why my score moved](why-score-moved.md) screen (this week vs the last weekly score, up to two area changes such as "Activity · 2 higher", and the What changed lines). Nothing of it is drawn on the tab itself.
-3. **Past weekly reviews:** list by week; each opens the summary and the focus chosen.
-4. Empty (first week): "Your progress appears after your first full week."
+**Step 3a, 2 January 2027 (Halimat): a proposal until the founder has decided.** Pictures: [progress.html](wireframes/progress.html), 10 frames. It replaces the four lines that stood here. Two things are new compared with the app: the Score history card, and that a past week opens.
+
+**For the founder:** the chart shows the last 8 weeks, without the switch to 6 months or 1 year of the old spec. One view needs no choice and stays readable. Older weeks stay in the list, which reads up to 25.
+
+Order on the tab: this week's review (when there is one) · score card · Why your score moved · **Score history** · Past weeks. "Why your score moved" opens [its own screen](why-score-moved.md), as today.
+
+### Score history card
+
+| Part | Rule |
+|---|---|
+| Points | The stored score of the review day of each of the last 8 finished weeks: the same numbers as in Past weeks, from the same read. This week isn't on it; the score card shows today's |
+| When | From 2 weeks with a score among those 8. Before that the card has one sentence: "Your score history starts when two weeks have a score." |
+| Scale | Always 0 to 100, so a small change looks small. Two thin lines mark 0 and 100. No target, average or level bands, and nobody else's score |
+| Colour | Line (3) and dots (radius 5) in `scoreArc`, the same for every value and direction |
+| A week without a score | No dot. The line stops before it and starts again after it, never through it. "—" stands in the number row, never 0. Nothing says why |
+| Scoring rules changed between two weeks (another `config_version`) | No line between them: the numbers aren't comparable |
+| Number row | Under the chart, each number under its dot, weight 600. Under it, the dates of the first and the last week |
+| Few weeks | Up to 4 weeks share the width in 4 parts, 5 or more in 8. It starts at the start side |
+| From 150% text | No number row. Two lines instead: the first week's date and score, and the last week's. The chart keeps its height (112) |
+| Touch | The card isn't a button and the dots can't be tapped. Weeks open from the list |
+| Motion | None |
+
+**Screen reader:** the card is one stop: "Score history, out of 100. First, 8 November: 58. Latest, 27 December: 66. Every week is in the list below." First and latest are the first and last weeks **with** a score. It never says higher, lower, or how many weeks have none. The line and dots are hidden from it.
+
+**Loading, error, off:** the card follows Past weeks. While loading, neither shows (after the usual delay, one "Loading…"). An error replaces both with the one message and "Try again"; it never looks like weeks without a score. With health information off, both are gone.
+
+### Opening a past week
+
+Each row in Past weeks becomes a button with a chevron, also a week without a score. It pushes a page with Back; Back returns to the same place in the list. The page is read only: no primary button, no "Change answers" (that stays at the top of Progress), no next or previous week, and no comparison.
+
+| Order | Part | Rule |
+|---|---|---|
+| 1 | Title | The dates, as in the row: "21 – 27 Dec". The screen reader reads the long dates |
+| 2 | Score card | The ring with that score, "Your score" and the review day, "27 December". Screen reader: `progress.moved.then`. Without a score: "No score for that week" and how a week gets one |
+| 3 | Focus | "Focus · Activity", the action, the bar and "4 of 5 days", with the same count as the review. 0 days: the action alone, no bar and no count. No focus: no card |
+| 4 | Your areas | Home's groups and order, with the level words, worked out from that day's stored row. An area that wasn't measured: "—", and under the list "— means not measured. It didn't lower your score." Not buttons, no points. Without a score there is no stored row, so this part isn't there |
+| 5 | Weekly review | The person's own answers of that week, if any: conversation, strength, sitting, TV, cigarettes. Only answered ones; an own answer of 0 shows as 0. Without any answer: no heading and no card. Nothing ever says that a review was missed or not finished |
+| 6 | Extras | That week's badges, if 3b is approved |
+
+- **Never on this page:** wellbeing, purpose and alcohol questions, weight, waist and readings.
+- **Smoke-free:** the stored row has no level word. A stored 0 means that the person smoked: show "Quit plan" without an arrow, never "Getting started". Sulaman checks this against the scoring code.
+- **Deleted data** is gone here too. A day that is scored again shows the new score.
+- **From 150% text:** the ring stands above its text, a level goes to its own line, and everything wraps.
+
+### Texts
+
+"New" means that Dr. Fatima still has to sign the English. AZ is my draft for Seima; she writes JA.
+
+| Key | English | AZ draft | |
+|---|---|---|---|
+| `progress.history.title` | Score history | Balınızın tarixçəsi | New in the app |
+| `progress.history.range` | Last 8 weeks, out of 100 | Son 8 həftə, 100 baldan | New. With fewer weeks it still says the last 8 |
+| `progress.history.notYet` | Your score history starts when two weeks have a score. | Balınızın tarixçəsi iki həftənin balı olanda başlayır. | New. Replaces `progress.empty`, which was never built |
+| `progress.history.a11y` | Score history, out of 100. First, {firstDate}: {first}. Latest, {lastDate}: {last}. Every week is in the list below. | Seima | New, screen reader |
+| `progress.past.noScore` | No score for that week | As in the app | Signed for the screen reader; now also shown |
+| `progress.week.noScoreWhy` | A week gets its score on your review day, if you open the app that day and at least 6 areas are measured. | Həftənin balı icmal günündə, həmin gün tətbiqi açsanız və ən azı 6 sahə ölçülsə, yadda saxlanılır. | New |
+| `progress.week.focus` | Focus · {area} | Hədəf · {area} | New |
+| `progress.week.notMeasured` | — means not measured. It didn't lower your score. | — ölçülməyib deməkdir. Bu, balınızı azaltmayıb. | New. The screen reader says "Not measured areas didn't lower your score." (also new) |
+
+Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.focus.days`, `settings.notifications.review.heading`, `weeklyReview.stepperLabel.*`, `weeklyReview.value.*`, `progress.moved.then`.
+
+### Test IDs and checks
+
+`progress.history`, `.notYet`; `progress.past.week.<review day>` stays and becomes a button; `progress.week`, `.back`, `.title`, `.score`, `.noScore`, `.focus`, `.area.<pillarId>`, `.notMeasured`, `.answers`, `.extras`.
+
+1. 0 or 1 week with a score: the sentence and no chart. 2: a chart.
+2. Scores 58, none, 62: two dots, no line, "—" between the numbers, and no 0 anywhere.
+3. Another `config_version` between two weeks: no line between them.
+4. The chart and the list always show the same numbers. A score of today is in neither.
+5. An error shows one message and neither chart nor list. Health information off: nothing.
+6. A week with a saved review, one with answers but no "Save my week", and one without answers: the second looks like the first, the third has no answers card. No text says "missed".
+7. A week without a score still opens, and shows its focus and answers.
+8. An area missing in the stored row shows "—", with the sentence under the list. All measured: no sentence.
+9. Smoke-free stored as 0 shows "Quit plan".
+10. 360 wide at 200% in all three languages: nothing is cut; dark mode; the screen reader reads the chart as one stop.
+
+## Extras: badges and the setting
+
+**Step 3b, 2 January 2027 (Halimat): a proposal; the founder decides.** Pictures: [extras-badges.html](wireframes/extras-badges.html), 11 frames. The badge rule is Kataoka's ([feature plan, step 3](../process/feature-plan-2026-12-26.md#step-3-progress-and-extras)).
+
+### Badges
+
+- One badge for each Extra the person ticked that week, with the number of days. It is there from the first tick. Removing the only tick removes it. Nothing is measured.
+- **Home:** the last card, "Extras this week" (item 10 above). No ticks: no card, no grey badges, no message. The card isn't a button. Hidden with the areas when the score is off or paused.
+- **A past week:** the last card on its page, for the 7 days of that review week.
+- **Look:** a round 56 circle in `highlight` with a line icon (30) in `text`, the name under it, then "2 days" in secondary text. Three in a row; from 150% one under the other, with the words beside the circle. Always in the check-in's order, never by number. The same look for 1 day and 7.
+- **Never:** points, levels, streaks, "new", "x of 7", reminders, notifications, animations, congratulations, or a word about Extras that weren't ticked.
+- **Screen reader:** the heading, then one stop per badge: "Water goal, 4 days". The icons are hidden from it.
+
+**For the founder: this week, or the last 7 days?** As proposed, a new week starts empty. Most people see Extras only on Sunday. With a review on Sunday, the week also ends that day, so the badge is gone on Monday morning. I recommend that **Home shows the last 7 days** (today and the 6 days before), with the heading "Extras in the last 7 days". The rest of the rule stays, and a past week still counts its own review week.
+
+**Six or seven:** the check-in has six Extras (water, sunscreen, time outdoors, sauna, mindful minutes, hobby). The plan says seven, because the PRD also names Adventures. I drew the six. Kataoka decides whether Adventures becomes a seventh or belongs to hobby.
+
+### The setting
+
+- **Me → Extras:** a new row after Notifications. It opens a page with one switch, **"Show Extras every day"**, off at first. It saves at once.
+- **On:** the optional row "Anything extra today?" shows in every check-in. **Off:** on Sundays only, as today. Turning it off deletes no tick and no badge.
+- The row stays optional and isn't counted in the answered line or in Home's questions. The switch turns on no reminder.
+- It is the app's existing `extrasTurnedOn`. Where it is stored, and whether it follows to another phone, is for Hirao.
+- A failed save: the switch goes back, with `common.saveError`.
+
+### Texts
+
+| Key | English | AZ draft | |
+|---|---|---|---|
+| `home.extras.title` | Extras this week | Bu həftənin xırda vərdişləri | New in the app. Only with the rule as proposed |
+| `home.extras.title` | Extras in the last 7 days | Son 7 günün xırda vərdişləri | New. Only with my recommendation |
+| `settings.extras.title` | Extras | Xırda vərdişlər | New. The row, the page and the card in a past week |
+| `settings.extras.everyDay` | Show Extras every day | Xırda vərdişləri hər gün göstərmək | New |
+| `settings.extras.helper` | When this is off, you see them on Sundays. | Söndürülü olanda onları bazar günləri görürsünüz. | New |
+| `scoreInfo.extras` | Extras, like water or sunscreen, earn badges only. They never add or take away points. | "işarə" becomes "nişan" | Changed: "ticks" becomes "badges". Also under the switch |
+
+Reused: `checkIn.extras.*`, `weeklyReview.value.days`, `home.rowA11yLabel`.
+
+### Test IDs and checks
+
+`home.extras`, `home.extras.<id>`, `me.extras`, `me.extras.everyDay`, `me.extras.saveError`.
+
+1. No tick: no card. One tick: one badge, "1 day". The tick removed: no card.
+2. The same Extra on 3 days: one badge, "3 days". The score doesn't change.
+3. The day after the week ends (or the 7th day after the tick, with my recommendation): the badge is gone from Home and still in that past week.
+4. Switch on: the row shows on a Wednesday. Off: not on Wednesday, but on Sunday.
+5. The Sunday row and Home's question count don't change with the switch.
+6. 360 wide at 200%, dark mode, and the screen reader order.
 
 ## Acceptance
 - At default text, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone, on normal day, review day (including review day in the baseline week) and day 1: items 1-4 fit the first screen in full, and the focus card's title ("This week's focus · Activity") is fully visible above the fold.

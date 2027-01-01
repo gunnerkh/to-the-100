@@ -29,7 +29,7 @@ Frame conventions:
 - Grey tints stand in for colour. Blue tint = "Good", green tint plus a tick = "Great", plain grey = "Getting started". Every tint has its word.
 - Tags: "As specified" = today's spec; "Recommended" = my proposed change; magenta "Fails" = breaks an acceptance rule.
 
-Not drawn yet: Offline note, onboarding at 200%, How your score works, pillar detail, Progress.
+Not drawn yet: Offline note, onboarding at 200%, How your score works, pillar detail.
 
 ## Verdict: Home first-screen fit
 
@@ -145,6 +145,10 @@ Things to check on a device: K10 at 200% on 360 x 800 and with 3-button navigati
 ## 2 Jan 2027: details found in the health app
 
 [profile-from-health.html](profile-from-health.html), 8 frames. Spec: [profile 10](../profile.md#10-details-found-in-the-health-app-2a). The same way to check one frame as above.
+
+## 2 Jan 2027: Progress and Extras (proposals, step 3a and 3b)
+
+[progress.html](progress.html), 10 frames: the score history and an opened past week. Spec: [Progress tab](../home-and-pillars.md#progress-tab). [extras-badges.html](extras-badges.html), 11 frames: badges and the setting. Spec: [Extras](../home-and-pillars.md#extras-badges-and-the-setting). The same way to check one frame as above.
 
 ## Usability test plan (5 people per language: English, Azerbaijani, Japanese)
 
