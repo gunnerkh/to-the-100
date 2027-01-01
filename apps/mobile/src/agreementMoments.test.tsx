@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { eraseHealthData, type SqlDatabase } from '@tothe100/platform-storage'
+import { createFocusRepository, eraseHealthData, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState, type ReactElement } from 'react'
 import { AccessibilityInfo, BackHandler } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
@@ -60,12 +60,14 @@ const show = async (page: ReactElement, setup: Partial<WeeklyReviewSetup>) => {
   )
   return { ...harness, count: notSavedToast.count() }
 }
-const openReview = async (screens: ScreenId[], week = false) => {
+const nextWeek = '2026-11-30'
+const openReview = async (screens: ScreenId[], week = false, focus = false) => {
   const onClose = jest.fn()
   const harness = await show(<WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenScoreReason={jest.fn()} />, {
     seed: async (db) => {
       await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', ?, 't')", [JSON.stringify({ plan: { weekStart, screens }, reached: { weekStart, screen: screens[1] } })])
       if (week) await db.run(`INSERT INTO weekly_answers (id, week_start, strength_days, updated_at) VALUES ('w', '${weekStart}', 2, 't')`)
+      if (focus) await createFocusRepository(db).saveFocus({ weekStart: nextWeek, pillar: 'activity', action: 'activity.walkAfterLunch', progressDays: 0, dismissedPillars: [] }, { updatedAt: 't', newId: () => 'old' })
     },
   })
   return { ...harness, onClose }
@@ -105,13 +107,15 @@ describe('"Save my week" and all health information deleted on another phone', (
   })
 
   it('the focus deleted on another phone in between: the new one and the week are saved together', async () => {
-    const app = await openReview(['week', 'focus'])
+    const app = await openReview(['week', 'focus'], false, true)
     await press('weeklyReview.focus.idea0')
     await app.db.run('UPDATE focus SET deleted = 1, pillar = NULL, action = NULL')
+    expect(await app.db.getAll('SELECT week_start, deleted, action FROM focus')).toEqual([{ week_start: nextWeek, deleted: 1, action: null }])
     await press('weeklyReview.focus.save')
     expect(app.onClose.mock.calls).toEqual([['weekSaved']])
     const now = await stored(app)
-    expect([now.weeks.length, now.focus.length]).toEqual([1, 1])
+    expect(now.weeks).toMatchObject([{ week_start: weekStart, completed_at: expect.any(String) }])
+    expect(now.focus).toEqual([{ week_start: nextWeek, action: expect.any(String) }])
   })
 })
 

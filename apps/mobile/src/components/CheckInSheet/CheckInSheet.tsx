@@ -96,6 +96,12 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   const [catchUpError, setCatchUpError] = useState<Notice | null>(null)
   // The health agreement refused the weekly question (RF-250). Until the next answer.
   const [refused, setRefused] = useState<RefusedSave | null>(null)
+  // A reason that came while Done was waiting. Kept until the line or the next page says it: Done itself can fail.
+  const untold = useRef<HealthSaveRefusal | null>(null)
+  const tellUntold = () => {
+    if (untold.current) tellOnClose(untold.current)
+    untold.current = null
+  }
   const onCatchUpSaving = (saving: Promise<boolean>) => {
     setRefused(null)
     const result = saving.catch((error: unknown): CatchUpResult => healthSaveRefusalOf(error) ?? false)
@@ -106,22 +112,27 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
       if (typeof outcome === 'boolean') return
       // A number saved by leaving the page: the next page says it. At Done `finishOnce` does.
       if (isClosing.current || isClosed()) tellOnClose(outcome)
-      else if (!isFinishing.current) setRefused({ refusedAs: outcome, notice: newNotice() })
+      else if (isFinishing.current) untold.current = outcome
+      else setRefused({ refusedAs: outcome, notice: newNotice() })
     })
   }
 
   // Android Back: only the typed number is saved here. The system still closes the sheet, or a screen on top of it.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (isInFront()) isClosing.current = true
+      if (isInFront()) {
+        isClosing.current = true
+        if (untold.current) tellOnClose(untold.current)
+      }
       typedNumbers.saveAll()
       return false
     })
     return () => subscription.remove()
-  }, [isInFront, typedNumbers])
+  }, [isInFront, tellOnClose, typedNumbers])
 
   const close = () => {
     isClosing.current = true
+    tellUntold()
     typedNumbers.saveAll()
     leave(onClose)
   }
@@ -196,8 +207,6 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   const finishOnce = async () => {
     // Every save still running can keep the sheet open. One that failed earlier can't: its line is on screen already.
     const results = await Promise.all(runningCatchUpSaves.current)
-    // A refused one can't: it would be refused each time. The next page says it, without "Changes saved.".
-    const refusedAs = results.find((result) => typeof result === 'string')
     // Refused earlier, with its line still here: nothing was changed after it.
     const isLineShown = refused !== null && results.length === 0
     if (results.includes(false)) {
@@ -208,21 +217,24 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     try {
       const finished = await checkIn.finish(plan)
       if (finished) {
-        if (refusedAs) tellOnClose(refusedAs)
+        // A refused one can't keep it open: it would be refused each time. The next page says it, without "Changes saved.".
+        const isRefused = untold.current !== null
+        tellUntold()
         leave(() => {
           if (finished === 'firstDone') {
             onFinished()
             return
           }
           // Only now: Home's toast goes away by itself, also while another screen is on top.
-          if (!refusedAs && !isLineShown) checkIn.showToast('changesSaved')
+          if (!isRefused && !isLineShown) checkIn.showToast('changesSaved')
           onClose()
         })
         return
       }
       // Done is never disabled: with nothing answered it says what to do and moves focus to that line.
       setShowsNothingAnswered(true)
-      if (refusedAs) setRefused({ refusedAs, notice: newNotice() })
+      if (untold.current) setRefused({ refusedAs: untold.current, notice: newNotice() })
+      untold.current = null
       if (isInFront()) focusOn(footerLineRef)
     } catch {
       // The save error line is shown from checkIn.saveError; the sheet stays open.
