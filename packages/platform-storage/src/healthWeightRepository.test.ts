@@ -176,6 +176,10 @@ describe('a weight of a day that has not come yet', () => {
     it('and the health app has another number for it: that one is taken over', async () => {
       await onDay(ahead, [['2026-12-26', 50], [ahead, 51]])
       expect(await kept()).toEqual([{ ...wrong, kg: 51 }, { day: '2026-12-26', kg: 50 }])
+      // Both are still here, so both numbers are remembered, and a delete of the real one is noticed too.
+      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: ahead, kg: 51 }), JSON.stringify({ day: '2026-12-26', kg: 50 })])
+      expect((await onDay(ahead, [[ahead, 51]])).goneDays).toEqual(['2026-12-26'])
+      expect(await kept()).toEqual([{ ...wrong, kg: 51 }])
       expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: ahead, kg: 51 }), null])
     })
 
@@ -225,7 +229,20 @@ describe('a weight of a day that has not come yet', () => {
       await onDay(second, [...inHealthApp, [first, 80]])
       await onDay(first, [...inHealthApp, [first, 80]])
       expect(await kept()).toEqual([{ day: first, kg: 80, dateWasWrong: true }, { day: second, kg: 50 }])
-      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: first, kg: 80 }), null])
+      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: first, kg: 80 }), JSON.stringify({ day: second, kg: 50 })])
+      expect((await onDay(first, [[third, 49], [first, 80]])).goneDays).toEqual([second])
+      expect((await kept())[0]).toEqual({ day: first, kg: 80, dateWasWrong: true })
+      expect((await kept()).filter(({ day }) => day === second)).toEqual([])
+    })
+
+    it('two wrong dates come one after the other: the real one is the one that stays remembered', async () => {
+      const [real, last] = ['2027-01-02', '2027-01-07']
+      const all: [string, number][] = [[real, 50], [first, 80], [last, 82]]
+      await onDay(last, [[last, 82]])
+      await onDay(first, all.slice(1, 2))
+      for (const day of [real, first, last, '2027-01-08']) await onDay(day, all.filter(([other]) => other <= day))
+      expect(await kept()).toEqual([{ day: last, kg: 82, dateWasWrong: true }, { day: real, kg: 50 }])
+      expect((await onDay('2027-01-08', all.slice(1))).goneDays).toEqual([real])
     })
 
     it('the person deleted 80 kg in our app before: it stays deleted, also on its day', async () => {

@@ -271,13 +271,21 @@ const followServerChange: AroundServerChange<HealthDailyRowSyncRecord> = async (
   await dropOrphanedSavedHere(transaction)
 }
 
-// The second place is only for a day that is still to come, next to a newer copy.
+// The second place is only for a copy next to the latest one: a day that is still to come, or the weight a wrong date keeps.
 const dropUnneededCopies = async (transaction: SqlDatabase) => {
   await dropOrphanedSavedHere(transaction)
   const [copy, other] = await readCopies(transaction)
   if (!copy || other || copy.key === healthWeightSavedHereKey) return
   await forgetCopy(transaction, copy.key)
   await markCopy(transaction, { ...copy, key: healthWeightSavedHereKey })
+}
+
+/** Next to a weight with a wrong date the real one stays, so its copy does too: the newest without a yes, else the newest. */
+const copyOfKeptWeight = async (transaction: SqlDatabase, savedDay: string, others: readonly SavedCopy[]): Promise<SavedCopy | undefined> => {
+  const wrongDays = new Set((await readWrongDays(transaction)).map(({ day }) => day))
+  if (!wrongDays.has(savedDay)) return undefined
+  const newestFirst = [...others].sort((a, b) => b.day.localeCompare(a.day))
+  return newestFirst.find(({ day }) => !wrongDays.has(day)) ?? newestFirst[0]
 }
 
 const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, options: SettleHealthWeightOptions) => {
@@ -292,8 +300,10 @@ const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, o
   const copies = await readCopies(transaction)
   for (const copy of copies.filter((other) => other.day === day)) await forgetCopy(transaction, copy.key)
   // Their days still come: only this phone can tell then whether the health app has them.
-  const [nearest, ...further] = copies.filter((copy) => copy.day !== day && copy.day > options.today).sort((a, b) => a.day.localeCompare(b.day))
-  if (nearest) await markCopy(transaction, { ...nearest, key: healthWeightSavedAheadKey })
+  const others = copies.filter((copy) => copy.day !== day)
+  const [nearest, ...further] = others.filter((copy) => copy.day > options.today).sort((a, b) => a.day.localeCompare(b.day))
+  const second = nearest ?? (await copyOfKeptWeight(transaction, day, others))
+  if (second) await markCopy(transaction, { ...second, key: healthWeightSavedAheadKey })
   // The clock went back twice, and there is no third place. Without its mark nobody would notice that it was deleted in the
   // health app, so its number goes; if the health app still has it, it is copied again on its day.
   for (const copy of further) {
