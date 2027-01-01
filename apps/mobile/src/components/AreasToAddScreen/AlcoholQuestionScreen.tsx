@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { longTitleMaxFontSizeMultiplier } from '../../consts'
 import { drinkingOf } from '../../drinking'
-import { useAreasToAdd, useLeaveInFront, useMessageInView, useOnboarding } from '../../hooks'
+import { useAreasToAdd, useLeaveInFront, useLeaveRefused, useMessageInView, useOnboarding } from '../../hooks'
 import { keepAlcoholTitleWhole } from '../../japaneseBreaks'
 import type { DrinkingAnswer, DrinkingQuestion } from '../../onboardingAnswers'
 import { canCalculateScore } from '../../onboardingFlow'
@@ -49,9 +49,10 @@ const LoadedQuestion = ({ question, place, onClose }: AlcoholQuestionScreenProps
   const { t } = useTranslation()
   const { answers, healthConsent } = useOnboarding()
   const areas = useAreasToAdd()
-  const { leave } = useLeaveInFront()
+  const { leave: leaveInFront } = useLeaveInFront()
+  const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
   const close = useCallback(() => leave(onClose), [leave, onClose])
-  const { save, isSaving, message } = useAnswerTap(close)
+  const { save, isSaving, message } = useAnswerTap(close, (refusedAs) => leaveRefused(refusedAs, onClose))
   const messageInView = useMessageInView()
   // Without "Yes" or the health agreement it isn't asked: a link opened it, or another phone changed the answer.
   const isAsked = canCalculateScore(healthConsent) && answers.alcohol === 'yes'

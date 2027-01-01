@@ -11,6 +11,7 @@ import {
 } from './consents'
 import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsentFacts'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
+import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { deleteCopiedSetupWeightIn } from './periodicAnswersRepository'
 import { saveOnboardingProfileIn } from './profileRepository'
 import { changeReviewDayIn, type StoredReviewDay } from './reviewDaysRepository'
@@ -19,7 +20,6 @@ import { allowSetupHealthAnswerIn, clearRefusedSetupAnswersIn, keepsSetupHealthA
 import { StorageError } from './StorageError'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase, WriteOptions } from './types'
 import { setConsentMarketIn, type ConsentMarketSetting } from './userSettingsRepository'
-import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 export { consentSyncTable, toConsentSyncRecord } from './consents'
 
@@ -98,11 +98,15 @@ export type OnboardingRepository = {
 
 // Typed reads and writes for onboarding. Everything stays in the encrypted database on the phone.
 // `onRecordChanged` runs when a profile answer is queued for sync (not for the held onboarding copy).
-// `isHealthConsentOn` holds the version rules (architecture 13.4). The app always gives it: see `openOnboardingRepository`
+// `isHealthConsentOn` and `checkHealthAgreement` (for `saveState`) hold the version rules (architecture 13.4). The app always gives them: see `openOnboardingRepository`
 // in apps/mobile.
 export const createOnboardingRepository = (
   db: SqlDatabase,
-  { onRecordChanged, isHealthConsentOn = latestHealthDecisionIsGrant }: RepositoryHooks & { isHealthConsentOn?: IsHealthConsentOn } = {},
+  {
+    onRecordChanged,
+    isHealthConsentOn = latestHealthDecisionIsGrant,
+    checkHealthAgreement = checkLatestHealthAnswer,
+  }: HealthRepositoryOptions & { isHealthConsentOn?: IsHealthConsentOn } = {},
 ): OnboardingRepository => ({
   loadState: async () => {
     const row = await db.getFirst<OnboardingStateRow>(
@@ -120,9 +124,9 @@ export const createOnboardingRepository = (
   saveState: (state, { unlessHealthErasedSince, needsHealthConsent = false, setupProfile, setupChoices, reviewDay, deletedSetupWeight } = {}) =>
     db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
-      if (needsHealthConsent && !(await isHealthConsentOn(transaction))) throw new StorageError('healthConsentRequired', 'A health answer of setup needs the health-data consent; nothing was written.')
-      if (needsHealthConsent && !(await allowSetupHealthAnswerIn(transaction))) throw new StorageError('healthConsentRequired', 'A "no" to the health-data consent is not handled yet; nothing was written.')
-      if (setupProfile?.keepsHealthAnswers && !(await keepsSetupHealthAnswersIn(transaction))) throw new StorageError('healthConsentRequired', 'The health-data consent was declined; nothing was written.')
+      if (needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
+      if (needsHealthConsent && !(await allowSetupHealthAnswerIn(transaction))) throw new StorageError('healthConsentRequired', 'A "no" to the health-data consent is not handled yet; nothing was written.', { refusedAs: 'healthOff' })
+      if (setupProfile?.keepsHealthAnswers && !(await keepsSetupHealthAnswersIn(transaction))) throw new StorageError('healthConsentRequired', 'The health-data consent was declined; nothing was written.', { refusedAs: 'healthOff' })
       await transaction.run(
         `INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET current_step = excluded.current_step, answers = excluded.answers,

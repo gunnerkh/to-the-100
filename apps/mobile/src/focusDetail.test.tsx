@@ -25,14 +25,17 @@ const focusRow = (action: string, weekStart = '2026-11-30', extra: Partial<Focus
   ...extra,
 })
 
+// What was saved before: the health agreement counted then, also where it is off now.
+const whileItCounted = { checkHealthAgreement: async () => null }
+
 type Seed = { focus?: FocusInput[]; tapped?: string[]; action?: string }
 
 const seedWith =
   ({ focus = [focusRow('activity.walkAfterLunch')], tapped = [], action = 'activity.walkAfterLunch' }: Seed) =>
   async (db: SqlDatabase) => {
-    for (const row of focus) await createFocusRepository(db).saveFocus(row, writeOptions)
+    for (const row of focus) await createFocusRepository(db, whileItCounted).saveFocus(row, writeOptions)
     const rows = tapped.map((day) => ({ weekStart: '2026-11-30', day, action, source: 'tap' as const, markedOn: day }))
-    await createFocusDaysRepository(db).insertFocusDays(rows, writeOptions)
+    await createFocusDaysRepository(db, whileItCounted).insertFocusDays(rows, writeOptions)
   }
 
 const known = {

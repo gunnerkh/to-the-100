@@ -788,6 +788,7 @@ describe('createAppSync', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus_days', listener)
+    await storeSyncedHealthYes(db)
     const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
     const [stored] = await sync.focusDays.insertFocusDays([{ weekStart: '2026-12-01', day: '2026-12-01', action: 'sleep.sameBedtime', source: 'tap', markedOn: '2026-12-01' }], options)
 

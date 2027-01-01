@@ -8,6 +8,7 @@ import { useOnboarding } from './hooks'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { openPersonalDatabase } from './onboardingServices'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
 import { emptyLocalState } from './weeklyReview'
 
@@ -49,7 +50,7 @@ const lines = ['review', 'sleep', 'logs', 'setup']
 const shown = () => lines.filter((line) => screen.queryByTestId(`me.signOut.phoneOnly.${line}`) !== null)
 
 const withHalfReview = async (isCompleted: boolean) => {
-  const db = await openTestDatabase()
+  const db = await openAgreedDatabase()
   const weekStart = '2026-12-14'
   const state = { ...emptyLocalState, who5Draft: { weekStart, answers: [3, null, null, null, null] } }
   await createWeeklyReviewStateRepository(db).set('review', JSON.stringify(state), updatedAt)

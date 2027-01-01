@@ -34,5 +34,5 @@ const LoadedEntry = ({ field, save, onOpenQuitPlan, onClose }: ProfileEntryScree
   if (!isAsked) return null
   if (field === 'tobacco') return <ProfileTobaccoEntry onSaved={close} onRefused={(refusedAs) => leaveRefused(refusedAs, onClose)} onBack={close} onOpenPlan={() => openOnTop(onOpenQuitPlan)} />
   const props = { save, onSaved: close, onBack: close }
-  return field === 'birthYear' || field === 'height' ? <ProfileNumberEntry field={field} {...props} /> : <ProfileChoiceEntry field={field} {...props} />
+  return field === 'birthYear' || field === 'height' ? <ProfileNumberEntry field={field} {...props} /> : <ProfileChoiceEntry field={field} onRefused={(refusedAs) => leaveRefused(refusedAs, onClose)} {...props} />
 }

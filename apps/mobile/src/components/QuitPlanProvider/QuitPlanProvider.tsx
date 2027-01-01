@@ -1,8 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TranslationKey } from '@tothe100/core-i18n'
 import { QuitPlanContext, useOptionalQuitPlan, useQuitPlanState, type QuitPlanToast } from '../../hooks'
-import { notSavedToast } from '../../notSavedToast'
 import type { QuitPlanStore } from '../../quitPlanStore'
 import { Toast } from '../HomeScreen'
 
@@ -30,10 +29,6 @@ export const QuitPlanToastHost = () => {
   const { t } = useTranslation()
   const quitPlan = useOptionalQuitPlan()
   const toast = quitPlan?.toast
-  // It would cover this one for up to 10 seconds.
-  useEffect(() => {
-    if (toast) notSavedToast.dismiss()
-  }, [toast])
   if (!toast) return null
   return <Toast text={t(toastKeys[toast])} onHide={quitPlan.dismissToast} testID="quit.toast" />
 }

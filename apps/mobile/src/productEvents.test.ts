@@ -72,7 +72,7 @@ describe('focus days', () => {
         if (fail) throw new Error('write failed')
         return rows.map((row, index) => ({ ...row, id: `fd-${index}` }))
       },
-    }) as unknown as Pick<FocusDaysRepository, 'listFocusDays' | 'insertFocusDays' | 'tombstoneFocusDays'>
+    }) as unknown as Pick<FocusDaysRepository, 'listFocusDays' | 'insertFocusDays' | 'requireAgreement' | 'tombstoneFocusDays'>
 
   const rows = [{ day: '2026-12-07' }, { day: '2026-12-08' }] as unknown as NewFocusDay[]
 

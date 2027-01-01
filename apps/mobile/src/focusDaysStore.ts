@@ -1,7 +1,7 @@
 import type { FocusDay, NewFocusDay } from '@tothe100/core-scoring'
 import type { FocusDaysRepository } from '@tothe100/platform-storage'
 import type { ProductEventName } from './sync'
-import type { AppSaveGuard } from './weeklyReviewStore'
+import type { HealthEraseGuard } from './weeklyReviewStore'
 
 // Counted focus days (architecture 5.3.6) in the encrypted database: platform-storage's `focus_days` repository. Each
 // insert and undo is queued for sync in the same transaction; a health table, so it syncs under the health-data consent.
@@ -10,9 +10,12 @@ export type FocusDaysStore = {
   listFocusDays: (weekStart: string) => Promise<FocusDay[]>
   /**
    * Stores the rows from `markFocusDay` or `automaticFocusDays`, all or none. Rejects when the write fails. `guard`: the
-   * erase count read before the focus and Health were; after an erase since then nothing is stored (RF-131, RF-165).
+   * erase count read before the focus and Health were; after an erase since then nothing is stored (RF-131, RF-165). Without a
+   * valid health agreement it rejects with the reason (`healthSaveRefusalOf`), also after such an erase.
    */
-  insertFocusDays: (rows: readonly NewFocusDay[], guard?: AppSaveGuard) => Promise<FocusDay[]>
+  insertFocusDays: (rows: readonly NewFocusDay[], guard?: HealthEraseGuard) => Promise<FocusDay[]>
+  /** Rejects with the reason when the health agreement doesn't count. */
+  requireAgreement: () => Promise<void>
   /** Undo: tombstones the rows from `focusDaysToUndo`. Rejects when the write fails. */
   tombstoneFocusDays: (ids: readonly string[]) => Promise<void>
   /** Rows were pulled from another phone, or "Delete my health information" ran: read them again. */
@@ -31,7 +34,7 @@ export type FocusDaysStoreDependencies = {
 }
 
 export const createFocusDaysStore = (
-  repository: Pick<FocusDaysRepository, 'listFocusDays' | 'insertFocusDays' | 'tombstoneFocusDays'>,
+  repository: Pick<FocusDaysRepository, 'listFocusDays' | 'insertFocusDays' | 'requireAgreement' | 'tombstoneFocusDays'>,
   { now, newId, deviceId, onSaved, onEvent, onExternalChange }: FocusDaysStoreDependencies,
 ): FocusDaysStore => ({
   listFocusDays: (weekStart) => repository.listFocusDays(weekStart),
@@ -41,6 +44,7 @@ export const createFocusDaysStore = (
     stored.forEach(() => onEvent?.('focus_day_counted'))
     return stored
   },
+  requireAgreement: () => repository.requireAgreement(),
   tombstoneFocusDays: async (ids) => {
     await repository.tombstoneFocusDays(ids, { updatedAt: now().toISOString(), deviceId })
     onSaved?.()
@@ -72,6 +76,7 @@ export const createMemoryFocusDaysStore = (initial: readonly FocusDay[] = []): M
       store.rows = [...store.rows, ...stored]
       return stored
     },
+    requireAgreement: async () => undefined,
     tombstoneFocusDays: async (ids) => {
       failIfAsked()
       store.rows = store.rows.filter((row) => !ids.includes(row.id))

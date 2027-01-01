@@ -12,8 +12,7 @@ import type { EntryProps } from './types'
 
 // The questions with answer buttons: the tap saves and closes. After a failed save the answer stays ticked, and a tap on
 // it tries again. While one is being saved the others do nothing, so the ticked answer is the saved one.
-// Without `onRefused` the save never says that the health agreement refused it (the setup answers, until RF-250 part 4).
-export const useAnswerTap = (onSaved: () => void, onRefused?: EntryProps['onRefused']) => {
+export const useAnswerTap = (onSaved: () => void, onRefused: EntryProps['onRefused']) => {
   const { t } = useTranslation()
   const { run, isSaving, message, show, clear } = useEntrySave()
   // `onDone`: when this answer doesn't close the screen.
@@ -25,7 +24,7 @@ export const useAnswerTap = (onSaved: () => void, onRefused?: EntryProps['onRefu
         else show(t('common.saveError'))
       } catch (error) {
         const refusedAs = healthSaveRefusalOf(error)
-        if (refusedAs && onRefused) onRefused(refusedAs)
+        if (refusedAs) onRefused(refusedAs)
         else show(t('common.saveError'))
       }
     })

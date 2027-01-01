@@ -303,6 +303,7 @@ describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', (
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = onboardingStoreOf(sync)
     await finishOnboarding(store)
+    await storeSyncedHealthYes(db)
     // The weekly review's typical day, written on the held copy (as the app builds that repository).
     await createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }).setTypicalDay('onFeet', '2026-12-10T09:00:00.000Z')
     expect(await profileOutbox()).toEqual([])
@@ -479,6 +480,7 @@ describe('a second phone (#273)', () => {
 describe('profile writes ask for a pass (RF-89)', () => {
   it('an onboarding answer and the typical day on a synced row are queued and ask for a pass; the held copy asks for nothing', async () => {
     const sync = await open()
+    await storeSyncedHealthYes(db)
     const request = jest.spyOn(sync.scheduler, 'request')
     const store = onboardingStoreOf(sync)
     const state = createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged })

@@ -117,7 +117,7 @@ describe('wheelchair use needs the health-data consent (RF-248)', () => {
     expect(await saveSetupProfile(createOnboardingRepository(db, { isHealthConsentOn: async () => false }), onboardingAnswers, 't1')).toBe(true)
     expect(await wheelchair()).toBe(true)
     expect(await outbox()).toEqual([])
-    const strict = createProfileRepository(db, { isHealthConsentOn: async () => false })
+    const strict = createProfileRepository(db, { checkHealthAgreement: async () => 'agreementNeeded' })
     await expect(strict.save({ wheelchair: true }, { ...options(), needsHealthConsent: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
   })
 

@@ -1,7 +1,6 @@
-import { healthErasedError, isHealthErasedSince } from './healthErase'
-import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
+import { checkLatestHealthAnswer, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
-import type { FocusInput, FocusRecord, FocusSyncRecord, SqlDatabase, WriteOptions } from './types'
+import type { FocusInput, FocusRecord, FocusSyncRecord, RecordChangeHook, SqlDatabase, WriteOptions } from './types'
 
 // pillar and action are null only on a tombstone (CHECK (deleted = 1 OR ... IS NOT NULL), migration 10).
 type FocusRow = {
@@ -25,7 +24,7 @@ export type FocusRepository = SyncedTable<FocusSyncRecord> & {
   // Writes the focus for its week, replacing that week's live row if there is one. `countsFrom` left out keeps the
   // stored value (null for a new row); "Make it my focus" on a week that already has a focus passes today (5.3.6).
   // Queues the row for sync in the same transaction. Throws `healthErased`, nothing written, after an erase since
-  // `unlessHealthErasedSince` (WriteOptions).
+  // `unlessHealthErasedSince` (WriteOptions), and `healthConsentRequired` without a valid health agreement (RF-250).
   saveFocus: (focus: FocusInput, options: WriteOptions) => Promise<void>
   // Deletes the week's focus (a tombstone, so other phones learn about it) and queues the delete.
   deleteFocus: (weekStart: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
@@ -84,6 +83,32 @@ const spec: SyncedTableSpec<FocusRow, FocusSyncRecord> = {
 const liveId = async (db: SqlDatabase, weekStart: string) =>
   (await db.getFirst<{ id: string }>('SELECT id FROM focus WHERE week_start = ? AND deleted = 0', [weekStart]))?.id ?? null
 
+// In the caller's transaction, which has checked the health agreement.
+export const saveFocusIn = async (
+  transaction: SqlDatabase,
+  focus: FocusInput,
+  { updatedAt, newId, deviceId }: WriteOptions,
+  onRecordChanged?: RecordChangeHook,
+): Promise<void> => {
+  const dismissed = JSON.stringify([...new Set(focus.dismissedPillars)])
+  const existing = await liveId(transaction, focus.weekStart)
+  const id = existing ?? newId()
+  if (existing) {
+    const countsFrom = focus.countsFrom === undefined ? { sql: '', values: [] } : { sql: ', counts_from = ?', values: [focus.countsFrom] }
+    const device = deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [deviceId] }
+    await transaction.run(
+      `UPDATE focus SET pillar = ?, action = ?, progress_days = ?, dismissed_pillars = ?${countsFrom.sql}, updated_at = ?${device.sql} WHERE id = ?`,
+      [focus.pillar, focus.action, focus.progressDays, dismissed, ...countsFrom.values, updatedAt, ...device.values, id],
+    )
+  } else {
+    await transaction.run(
+      'INSERT INTO focus (id, week_start, pillar, action, progress_days, dismissed_pillars, counts_from, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [id, focus.weekStart, focus.pillar, focus.action, focus.progressDays, dismissed, focus.countsFrom ?? null, updatedAt, deviceId ?? null],
+    )
+  }
+  await queueRow(transaction, spec, id, existing ? 'update' : 'insert', onRecordChanged)
+}
+
 // Typed reads and writes for `focus` (weekly review step 5 and the focus picker). Each change is queued in
 // sync_outbox in the same transaction.
 export const createFocusRepository = (
@@ -100,28 +125,8 @@ export const createFocusRepository = (
       ])
     ).map(toRecord),
 
-  saveFocus: (focus, { updatedAt, newId, deviceId, unlessHealthErasedSince, needsHealthConsent }) =>
-    db.transaction(async (transaction) => {
-      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
-      if (needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
-      const dismissed = JSON.stringify([...new Set(focus.dismissedPillars)])
-      const existing = await liveId(transaction, focus.weekStart)
-      const id = existing ?? newId()
-      if (existing) {
-        const countsFrom = focus.countsFrom === undefined ? { sql: '', values: [] } : { sql: ', counts_from = ?', values: [focus.countsFrom] }
-        const device = deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [deviceId] }
-        await transaction.run(
-          `UPDATE focus SET pillar = ?, action = ?, progress_days = ?, dismissed_pillars = ?${countsFrom.sql}, updated_at = ?${device.sql} WHERE id = ?`,
-          [focus.pillar, focus.action, focus.progressDays, dismissed, ...countsFrom.values, updatedAt, ...device.values, id],
-        )
-      } else {
-        await transaction.run(
-          'INSERT INTO focus (id, week_start, pillar, action, progress_days, dismissed_pillars, counts_from, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [id, focus.weekStart, focus.pillar, focus.action, focus.progressDays, dismissed, focus.countsFrom ?? null, updatedAt, deviceId ?? null],
-        )
-      }
-      await queueRow(transaction, spec, id, existing ? 'update' : 'insert', onRecordChanged)
-    }),
+  saveFocus: (focus, { unlessHealthErasedSince, ...options }) =>
+    saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, (transaction) => saveFocusIn(transaction, focus, options, onRecordChanged)),
 
   deleteFocus: (weekStart, options) =>
     db.transaction(async (transaction) => {

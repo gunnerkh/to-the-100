@@ -766,7 +766,7 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 - Changes for Sulaman: the local `periodic_answers` table (with the same check); the review saves weight there in kg (converted from lb in app code); the weight input in `core-scoring` takes both sources.
 
 **5 (H5). Yes: `weekly_answers.completed_at timestamptz null`, synced.**
-- It is set once, from the phone clock, when "Save my week" is tapped, and the app never clears it (changing answers after done keeps it). It is information, not a sync time: conflicts are still decided by the server's `updated_at`.
+- It is set once, from the phone clock, when "Save my week" is tapped, and the app never clears it (changing answers after done keeps it). Next week's focus is stored in the same transaction: both or neither (RF-250). It is information, not a sync time: conflicts are still decided by the server's `updated_at`.
 - Trade-off: with whole-row writes (decision 7), an offline edit on a second phone that had not yet pulled the done row could write `null` back. The other phone would then show the review card again, with every answer in place. Rare, harmless, and fixed by the next "Save my week".
 - Changes for Gunduz (about 0.5 day, same migration as decision 4): add the column; `sync_push` and `sync_pull` already copy every column of the table; transport mapping `completedAt`; pgTAP that the column syncs.
 

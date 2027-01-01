@@ -28,10 +28,13 @@ export type FocusDaysRepository = SyncedTable<FocusDayRowSyncRecord> & {
   /**
    * Stores the rows ("Done today" from `markFocusDay`, or `automaticFocusDays` after a Health import), each with a new
    * id, and queues each insert, all in one transaction: all or none. Returns them as stored:
-   * none when `unlessHealthErasedSince` is given and an erase committed since (RF-131). A row outside its week or
+   * none when `unlessHealthErasedSince` is given and an erase committed since (RF-131). Throws `healthConsentRequired` without a
+   * valid health agreement, also then (RF-250). A row outside its week or
    * with a wrong `markedOn` is refused by the table's checks (the same as the server's).
    */
   insertFocusDays: (rows: readonly FocusDayInput[], options: WriteOptions) => Promise<FocusDayRecord[]>
+  /** For a day that needs no row: rejects with the reason when the health agreement doesn't count. */
+  requireAgreement: () => Promise<void>
   /**
    * Undo: tombstones the rows (`focusDaysToUndo` gives them) and queues each delete in one transaction. Delete wins,
    * so another phone can't bring them back. An unknown or already deleted id is skipped.
@@ -91,12 +94,15 @@ export const createFocusDaysRepository = (
       ])
     ).map(toRecord),
 
-  insertFocusDays: async (rows, { updatedAt, newId, deviceId, unlessHealthErasedSince, needsHealthConsent }) => {
+  requireAgreement: () => requireHealthAgreement(db, checkHealthAgreement),
+
+  insertFocusDays: async (rows, { updatedAt, newId, deviceId, unlessHealthErasedSince }) => {
     if (rows.length === 0) return []
     const stored: FocusDayRecord[] = []
     await db.transaction(async (transaction) => {
+      // First: after an erase nothing is thrown, and the page would say "Try again".
+      await requireHealthAgreement(transaction, checkHealthAgreement)
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
-      if (needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
       for (const row of rows) {
         const id = newId()
         await transaction.run(
