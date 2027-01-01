@@ -246,7 +246,8 @@ describe('a weight with a wrong date', () => {
   })
 })
 
-// RF-286: the protection counts exactly the weights that are saved (compliance 6.3).
+// RF-286: here the protection counts both saved weights, and none that is gone (compliance 6.3). A weight without a yes, typed for
+// the same day as the low one or a later one, ends that, even while the low one is still saved.
 it.each([
   ['emptied after day 90', async () => '2027-04-06'],
   ['deleted in our app', async () => {

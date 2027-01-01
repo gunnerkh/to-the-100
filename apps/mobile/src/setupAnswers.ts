@@ -93,11 +93,15 @@ const wrongDateWeightsKg = ({ profile }: OnboardingAnswers, sources: LowWeightSo
   const wrong = dated.filter(({ day, dateWasWrong }) => dateWasWrong && (other === null || day >= other.day))
   const counting = wrong.filter(({ day }) => isWeightCurrent(day, today))
   if (counting.length === 0) return []
-  // The newest other one with a yes counts as long as the newest does. Storage keeps it that long when the health app's weights
-  // all have a yes, also next to an older typed one without (`real` in `settleReading`, healthWeightRepository.ts): change both.
+  // The newest other one with a yes counts as long as the newest does.
   const newest = newestWeight(wrong)
   const beside = newestWeight(wrong.filter((entry) => entry !== newest))
-  return [...counting, beside, other].flatMap((weight) => (weight === null ? [] : [weight.kg]))
+  // The same pair as in storage, which looks only at the health app's weights up to today, so a third one doesn't take a place
+  // (`real` in `settleReading`, healthWeightRepository.ts): change both.
+  const fromHealthApp = wrong.filter((entry) => entry.day <= today && sources.healthWeights.includes(entry))
+  const kept = newestWeight(fromHealthApp)
+  const besideKept = kept !== null && isWeightCurrent(kept.day, today) ? newestWeight(fromHealthApp.filter((entry) => entry !== kept)) : null
+  return [...counting, beside, besideKept, other].flatMap((weight) => (weight === null ? [] : [weight.kg]))
 }
 
 /**
