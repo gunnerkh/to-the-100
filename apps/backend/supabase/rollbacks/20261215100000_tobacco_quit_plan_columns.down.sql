@@ -36,3 +36,5 @@ as $$
   end;
 $$;
 revoke all on function private.tombstone_content_columns(text) from public;
+
+delete from supabase_migrations.schema_migrations where version = '20261215100000';

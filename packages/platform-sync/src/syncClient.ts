@@ -16,6 +16,7 @@ import type {
   SyncClientOptions,
   SyncCursor,
   SyncLocal,
+  SyncRecord,
   SyncRunResult,
   SyncTable,
 } from './types'
@@ -37,6 +38,47 @@ type RunTotals = {
   dropped: OutboxKey[]
   discarded: OutboxKey[]
   heldBack: SyncTable[]
+  skipped: Partial<Record<SyncTable, number>>
+}
+
+const noTotals = (): RunTotals => ({
+  pushed: 0,
+  written: 0,
+  rejected: [],
+  parked: [],
+  rekeyed: [],
+  reconciled: [],
+  dropped: [],
+  discarded: [],
+  heldBack: [],
+  skipped: {},
+})
+
+const addSkipped = (totals: RunTotals, table: SyncTable, count: number) => {
+  if (count > 0) totals.skipped[table] = (totals.skipped[table] ?? 0) + count
+}
+
+/** Adds what one push answer did, once it is saved. */
+const addPushed = (totals: RunTotals, table: SyncTable, answer: RunTotals) => {
+  totals.pushed += answer.pushed
+  totals.written += answer.written
+  totals.rejected.push(...answer.rejected)
+  totals.parked.push(...answer.parked)
+  totals.rekeyed.push(...answer.rekeyed)
+  totals.dropped.push(...answer.dropped)
+  totals.discarded.push(...answer.discarded)
+  addSkipped(totals, table, answer.skipped[table] ?? 0)
+}
+
+/** The server's record that takes the place of this phone's `fromId` can never be stored here (RF-230). */
+class UnstorableRekeyError extends Error {
+  readonly fromId: string
+
+  constructor(fromId: string) {
+    super('The record that replaces a pushed one cannot be stored on this phone.')
+    this.name = 'UnstorableRekeyError'
+    this.fromId = fromId
+  }
 }
 
 type Failure = { phase: 'push' | 'pull'; table: SyncTable; error: unknown }
@@ -229,6 +271,11 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         ? ((await movingCopy()) ?? record)
         : undefined
     const moved = moving === undefined ? undefined : { ...moving, id: record.id }
+    // Left out, the day would be gone from this phone: its own record is removed below. So all of it is undone (pushTable).
+    const putInPlace = async (replacement: SyncRecord) => {
+      const skipped = await store.putRecords(table, [replacement])
+      if (skipped && skipped.length > 0) throw new UnstorableRekeyError(fromId)
+    }
     // The server's record already on the phone (the skip below, or an edit moved onto it) is named, so the store puts
     // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114). A
     // tombstone target holds them in a carry, which the moved record takes when it revives the tombstone.
@@ -245,12 +292,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     await store.removeRecords(table, [fromId], targetIsLocal ? { mergeInto: record.id } : undefined)
     // The pushed insert goes last: until then a stop sends it again, and the server answers with the winner again. A later
     // pull would not bring the day back over the tombstone.
-    if (winnerReplacesDelete) await store.putRecords(table, [record])
+    if (winnerReplacesDelete) await putInPlace(record)
     await outbox.discard([{ table, id: fromId }])
     if (moved) {
-      await store.putRecords(table, [changedFieldsTables.includes(table) ? { ...record, ...moved } : moved])
+      await putInPlace(changedFieldsTables.includes(table) ? { ...record, ...moved } : moved)
     } else if (!pending.has(record.id)) {
-      await store.putRecords(table, [record])
+      await putInPlace(record)
     }
   }
 
@@ -271,11 +318,20 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     }
   }
 
+  /** Counts what the store left out because this phone can never store it (RF-230). It is never a delete, so no waiting change is lost. */
+  const storeWrites = async (store: SyncLocal['store'], table: SyncTable, writes: readonly SyncRecord[], totals: RunTotals) => {
+    if (writes.length === 0) return
+    const skipped = (await store.putRecords(table, writes)) ?? []
+    totals.written += writes.length - skipped.length
+    addSkipped(totals, table, skipped.length)
+  }
+
   const applyPushResult = async (
     local: SyncLocal,
     table: SyncTable,
     batch: readonly OutboxEntry[],
     result: PushResult,
+    unstorableRekeys: ReadonlySet<string>,
     totals: RunTotals,
   ) => {
     const { outbox, store } = local
@@ -294,7 +350,15 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
 
     const rekeyed = result.rekeyed.filter(({ fromId }) => byId.has(fromId) && !answered.has(fromId))
     for (const { fromId } of rekeyed) answered.add(fromId)
-    await handleRekeyed(local, table, byId, rekeyed, totals)
+    await handleRekeyed(local, table, byId, rekeyed.filter(({ fromId }) => !unstorableRekeys.has(fromId)), totals)
+    // The account has the version that was sent, and this phone keeps its own record. Parked at once: sent again on every
+    // pass, it would replace what another phone saves for that day meanwhile. An app update tries it again. An edit made
+    // during the push is not in the account: it stays waiting, and the next pass sends it.
+    const unchanged = await outbox.recordRejection([...unstorableRekeys].flatMap((id) => byId.get(id) ?? []))
+    const unstorable = unchanged.map(({ id }): PushRejection => ({ table, id, reason: 'unstorable' }))
+    await outbox.park(unstorable)
+    totals.parked.push(...unstorable)
+    addSkipped(totals, table, unstorableRekeys.size)
 
     const dropped = result.dropped.filter((id) => byId.has(id)).map((id) => ({ table, id }))
     for (const { id } of dropped) answered.add(id)
@@ -313,11 +377,28 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     await handleRejections(local, table, byId, rejected, totals)
 
     const { writes, discardPendingIds } = mergePushedRecords(accepted, await outbox.pendingIds(table))
-    if (writes.length > 0) await store.putRecords(table, writes)
+    await storeWrites(store, table, writes, totals)
     const discarded = discardPendingIds.map((id) => ({ table, id }))
     await outbox.discard(discarded)
-    totals.written += writes.length
     totals.discarded.push(...discarded)
+  }
+
+  /**
+   * Saves one push answer, all or nothing. When a record that replaces one of this phone's can't be stored, it is done again
+   * with that one set aside; each round sets one more aside, so it ends.
+   */
+  const savePushAnswer = async (table: SyncTable, batch: readonly OutboxEntry[], result: PushResult, totals: RunTotals) => {
+    const unstorableRekeys = new Set<string>()
+    for (;;) {
+      const answer = noTotals()
+      try {
+        await inTransaction((local) => applyPushResult(local, table, batch, result, unstorableRekeys, answer))
+        return addPushed(totals, table, answer)
+      } catch (error) {
+        if (!(error instanceof UnstorableRekeyError) || unstorableRekeys.has(error.fromId)) throw error
+        unstorableRekeys.add(error.fromId)
+      }
+    }
   }
 
   /** One table's waiting changes, in batches, until a call fails. */
@@ -331,14 +412,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         // A failed or refused call says nothing about a single change, so none is counted (decision 5).
         return { phase: 'push', table, error }
       }
-      const parkedBefore = totals.parked.length
-      try {
-        await inTransaction((local) => applyPushResult(local, table, batch, result, totals))
-      } catch (error) {
-        // Undone with the transaction.
-        totals.parked.length = parkedBefore
-        throw error
-      }
+      await savePushAnswer(table, batch, result, totals)
     }
     return undefined
   }
@@ -357,10 +431,9 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // time. By `updatedAt` alone, a decision this phone dated in the future would never be corrected (RF-225).
     const local = table === 'consents' ? new Map() : await store.getRecords(table, records.map((record) => record.id))
     const { writes, discardPendingIds } = mergePulledRecords(local, records, await outbox.pendingIds(table))
-    if (writes.length > 0) await store.putRecords(table, writes)
+    await storeWrites(store, table, writes, totals)
     const discarded = discardPendingIds.map((id) => ({ table, id }))
     await outbox.discard(discarded)
-    totals.written += writes.length
     totals.discarded.push(...discarded)
   }
 
@@ -441,7 +514,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
 
   const run = async (): Promise<SyncRunResult> => {
     await options.beforeRun?.()
-    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: parkedSinceResult, rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
+    const totals: RunTotals = { ...noTotals(), parked: parkedSinceResult }
     const refused = new Map<SyncTable, Failure>()
     const isSkipped = (table: SyncTable): boolean => {
       const earlier = waitsFor[table]

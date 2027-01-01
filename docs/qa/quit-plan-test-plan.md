@@ -141,6 +141,7 @@ Automated in `apps/mobile/src/sync/tobaccoSync.test.ts`, "pull before copying", 
 | ID | Steps | Expected | Level |
 |---|---|---|---|
 | QS1 | (e) Onboarding copy held (`tobacco.copyPending`) after an earlier complete pass; the phone is away until the tobacco cursor expires; the server has **no** row. Sync, then read the quit plan, then sync twice | The full re-pull tombstones the held copy (it has no queued insert) and the settle step drops it: no row, no mark, nothing pushed, the quit plan is told to read again. That read finds no row and copies the onboarding answer again (new id, held). The next pass queues it, the one after sends it: exactly one insert, and the server ends with one live row, the person's answer (status, products, smoking at home, answered on). One expired pull only. Also checked by hand once (not committed): with the read happening inside the pass, before the settle step, it still ends with one insert and one live server row | U (passes) |
+| QS2 | RF-220: phone A has the account's answer. Phone B finished setup without signing in, changes the tobacco answer, then signs in. Once with a running plan on A, once with one on B, once with none or an ended one | A plan running on B wins; otherwise A's running plan stays whole on both phones; otherwise B's answer wins. Nothing of B's answer is sent before the first complete download, and B's change counts in the sign-out warning until then | U (`tobaccoSync.test.ts`, passes); H on two phones |
 
 ### 4.7 Halimat's spec tests, mapped
 

@@ -69,3 +69,5 @@ alter table public.focus add constraint focus_pillar_check check (pillar in (
   'familyFriends', 'alcohol', 'body', 'mood', 'purpose'
 ));
 drop function private.pillar_ids();
+
+delete from supabase_migrations.schema_migrations where version = '20261229100000';

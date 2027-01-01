@@ -183,12 +183,25 @@ it.each([
     account: async () => 'user-1',
     firstFullPullOf: async () => 'user-1',
     waitingIds: async () => new Set(),
+    skippedIds: async () => [],
   })
   const transport = drinkDays.watch(transportOf([]))
   drinkDays.runStarted()
   for (const table of tables) await transport.pull(table, null, 100)
   await drinkDays.runCompleted()
   expect(await drinkDays.read()).toBe(expected)
+})
+
+// RF-230: the day left out can be the one with the drinks.
+it.each(['checkins', 'food_days'])('not known while a record of %s could not be stored here, also after a pass that knew', async (table) => {
+  const { phoneB } = await twoPhones()
+  expect(await stateOf(phoneB)).toBe('known')
+  await phoneB.db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [`skipped.${table}`, '["row-1"]'])
+  await syncOf(phoneB)
+  expect(await stateOf(phoneB)).toBe('notYet')
+  await phoneB.db.run('DELETE FROM sync_state WHERE key = ?', [`skipped.${table}`])
+  await syncOf(phoneB)
+  expect(await stateOf(phoneB)).toBe('known')
 })
 
 describe('finding out about the other phone', () => {
@@ -222,6 +235,7 @@ describe('finding out about the other phone', () => {
       account: async () => 'user-1',
       firstFullPullOf: async () => 'user-1',
       waitingIds: async () => new Set(),
+      skippedIds: async () => [],
     })
     await drinkDays.watch(transportOf([{ deviceId: phoneB.sync.deviceId }])).pull('food_days', null, 100)
     expect(await readOtherPhoneSeen(phoneB.db)).toBe(true)
@@ -242,6 +256,7 @@ describe('finding out about the other phone', () => {
       account: async () => 'user-1',
       firstFullPullOf: async () => 'user-1',
       waitingIds: async () => new Set(),
+      skippedIds: async () => [],
     })
     const transport = drinkDays.watch(transportOf([{ deviceId: sync.deviceId, severalPhones }]))
     await (way === 'pull' ? transport.pull(table, null, 100) : transport.push(table, []))

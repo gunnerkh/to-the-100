@@ -1,4 +1,4 @@
-import type { PillarId, QuitAgoAnswer, TobaccoProduct as ScoringTobaccoProduct } from '@tothe100/core-scoring'
+import type { QuitAgoAnswer, TobaccoProduct as ScoringTobaccoProduct } from '@tothe100/core-scoring'
 import { defaultWeeklyReviewTime } from '@tothe100/platform-notifications'
 
 // The answers collected during onboarding (docs/design/onboarding.md). Kept as one JSON document in the
@@ -125,9 +125,8 @@ export type OnboardingAnswers = {
   drinking: DrinkingAnswers
   baseline: BaselineAnswers
   checkIn: CheckInAnswers
-  // Null for "Choose later", or when no area is measured yet.
-  focusPillar: PillarId | null
-  // The focus library idea screen 8 offered with "Make it my focus" (RF-33). The weekly review store opens only
+  // The focus library idea screen 8 offered with "Make it my focus" (RF-33); null for "Choose later", or when no area is
+  // measured yet. The weekly review store opens only
   // after onboarding, so it saves the focus row then (useWeeklyReview).
   focusAction: string | null
   rhythm: RhythmAnswers
@@ -181,7 +180,6 @@ export const emptyAnswers: OnboardingAnswers = {
   drinking: emptyDrinking,
   baseline: emptyBaseline,
   checkIn: emptyCheckIn,
-  focusPillar: null,
   focusAction: null,
   rhythm: defaultRhythm,
   reminders: defaultReminders,
@@ -199,8 +197,9 @@ export const parseAnswers = (json: string | null | undefined): OnboardingAnswers
   try {
     const stored: unknown = JSON.parse(json)
     if (!isRecord(stored) || stored.version !== emptyAnswers.version) return emptyAnswers
-    // Documents saved before the consents table became the source of truth carried a copy of the decision.
-    const { healthConsent: _staleConsentCopy, ...rest } = stored
+    // Documents saved before the consents table became the source of truth carried a copy of the decision, and older ones the
+    // area of the focus idea (RF-274). Left out here, they go with the next save.
+    const { healthConsent: _staleConsentCopy, focusPillar: _staleFocusArea, ...rest } = stored
     return {
       ...emptyAnswers,
       ...(rest as Partial<OnboardingAnswers>),

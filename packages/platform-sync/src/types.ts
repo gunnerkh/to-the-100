@@ -221,8 +221,11 @@ export type SentEntry = OutboxEntry & { stored: SyncRecord }
 export type SyncStore = {
   /** Local copies of the given ids; missing ids are left out. */
   getRecords: (table: SyncTable, ids: readonly string[]) => Promise<ReadonlyMap<string, SyncRecord>>
-  /** Writes records as given, tombstones included. */
-  putRecords: (table: SyncTable, records: readonly SyncRecord[]) => Promise<void>
+  /**
+   * Writes records as given, tombstones included. May return the ids it left out: only live records this phone can never
+   * store (RF-230, architecture 5.3.2), because the position goes past them. Any other failure is thrown.
+   */
+  putRecords: (table: SyncTable, records: readonly SyncRecord[]) => Promise<readonly string[] | void>
   /**
    * Turns local records into tombstones (`deleted: true`), keeping their `updatedAt` and other
    * fields; missing ids are ignored. Used when the server no longer has a record (architecture
@@ -312,7 +315,8 @@ export type SyncClientOptions = {
   followServerRestore?: (restore: ServerRestore) => Promise<boolean>
 }
 
-export type PushRejection = OutboxKey & { reason: PushRejectionReason | 'unanswered' }
+/** `unstorable`: the server took the change into a record this phone can never store (RF-230). */
+export type PushRejection = OutboxKey & { reason: PushRejectionReason | 'unanswered' | 'unstorable' }
 
 export type SyncRunSummary = {
   /** Changes the server accepted. */
@@ -322,7 +326,7 @@ export type SyncRunSummary = {
   /** Changes the server refused; they stay in the outbox, except rejected `events`, which are removed. */
   rejected: readonly PushRejection[]
   /**
-   * Changes given up on in this run (too many rejections). The app records the neutral event
+   * Changes given up on in this run (too many rejections, or `unstorable`). The app records the neutral event
    * `sync_change_parked` with the table and reason only, never values or ids.
    */
   parked: readonly PushRejection[]
@@ -342,6 +346,8 @@ export type SyncRunSummary = {
    * Such a pull is not the whole table yet: the app does not settle an onboarding copy (tobacco, profile) after it.
    */
   heldBack: readonly SyncTable[]
+  /** How many records from the server this phone can never store and left out, by table (RF-230). A number only. */
+  skipped: Readonly<Partial<Record<SyncTable, number>>>
 }
 
 export type SyncRunResult = SyncRunSummary &

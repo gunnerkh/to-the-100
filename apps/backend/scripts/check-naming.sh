@@ -3,7 +3,9 @@
 # start of scripts/test.sh even when the database tests are skipped. Fails if:
 #   1. two pgTAP files in supabase/tests share a number prefix (NN_), or a file has no prefix;
 #   2. a migration name is not <14-digit version>_<snake_case_name>.sql, or two migrations share a version;
-#   3. a migration has no supabase/rollbacks/<name>.down.sql, or a rollback has no migration;
+#   3. a migration has no supabase/rollbacks/<name>.down.sql, or a rollback has no migration,
+#      or a rollback doesn't delete its own row from supabase_migrations.schema_migrations exactly once (RF-232): with the
+#      row left, the next deployment takes the migration for applied and doesn't run it;
 #   4. a migration added on this branch sorts before (or equal to) the latest migration on the branch it came from,
 #      or a pgTAP file added on this branch uses a number not greater than every number there. "The branch it came
 #      from" is `git merge-base HEAD <base>`, with <base> = $NAMING_BASE_REF, else origin/main, else main. Files
@@ -62,6 +64,8 @@ done
 for down in supabase/rollbacks/*.down.sql; do
   name="$(basename "$down" .down.sql)"
   [ -f "supabase/migrations/${name}.sql" ] || fail "rollback ${down} has no migration supabase/migrations/${name}.sql"
+  history="delete from supabase_migrations.schema_migrations where version = '${name%%_*}';"
+  [ "$(grep -cxF "$history" "$down")" = 1 ] || fail "rollback ${down} must have this line once: ${history}"
 done
 
 # 4. New migrations and new pgTAP files come after everything at the merge base.

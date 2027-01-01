@@ -329,8 +329,6 @@ describe('weekly review flow', () => {
     const history = withReviewDay(historyFromSetup('sun'), { fromDay: '2026-12-05', day: 'sat' })
     const harness = await renderReview({
       ...known,
-      // The area from setup doesn't come back in the place of the ended focus.
-      onboarding: { ...knownOnboarding, focusPillar: 'familyFriends' },
       now: new Date(2026, 11, 5, 15, 0),
       openReviewDays: async () => ({ load: async () => history, change: async () => undefined }),
       seed: async (db) => {
@@ -355,7 +353,6 @@ describe('weekly review flow', () => {
   ])('step 1 has no focus card with %s', async (_name, focusStart) => {
     await renderReview({
       ...known,
-      onboarding: { ...knownOnboarding, focusPillar: 'familyFriends' },
       now: new Date(2026, 11, 6, 15, 0),
       seed: async (db) => {
         await known.seed?.(db)
@@ -920,7 +917,7 @@ describe('score and storage', () => {
       }
     const chosenToday = {
       ...known,
-      onboarding: { ...known.onboarding, focusPillar: 'activity' as const, focusAction: 'activity.walkAfterDinner' },
+      onboarding: { ...known.onboarding, focusAction: 'activity.walkAfterDinner' },
       completedAt: new Date(2026, 10, 29, 10, 0).toISOString(),
     }
 
