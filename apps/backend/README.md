@@ -345,6 +345,14 @@ live before phone migration 24. Test `48_health_weight_deleted.test.sql`.
 phone that deleted a weight while offline still holds its mark, and after the rollback the weight can return. From then on,
 write a new migration instead.
 
+**A weight with a wrong date** (RF-286; migration `20270131100000_weight_date_was_wrong.sql`, test
+`66_weight_date_was_wrong.test.sql`): `health_daily.date_was_wrong` and `periodic_answers.date_was_wrong` (typed weights only)
+are true when the weight was certainly saved before its own day; otherwise null. The phone sends it. The server sets it too, on
+a weight with a number that arrives more than 14 hours before its day begins in UTC. A trigger keeps it true for that row,
+whatever a phone sends or leaves out, and empties it on a deleted row, a weight deleted in the app and any other answer. In the
+export, not for buddies. The server goes live before the phone part. The rollback doesn't refuse, but run it only before anyone
+outside the team uses the app: the low-weight protection needs the mark (see the file).
+
 ## The day a reading got its date
 
 `health_numbers.date_set_on` (date, nullable; `20270115100000_health_numbers_date_set_on.sql`, RF-238, architecture 5.3.7)
@@ -1027,6 +1035,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    `scripts/test-cursor-rollback.sh` pulls with a phone's saved cursor before and after the rollback of `20270120100000`.
    `scripts/test-limits-rollback.sh` pushes a far day and a row above the limit before and after the rollback of
    `20270130100000`, and checks that `sync_push` is the same once the migration has run again.
+   `scripts/test-wrong-date-rollback.sh` pushes before and after the rollback of `20270131100000`, and once more after that
+   migration ran again.
 
 ## Adding a migration or a test
 
@@ -1180,7 +1190,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f supabase/rollbacks/<version>_<name
 Each script also removes its row from `supabase_migrations.schema_migrations`. `20270108200000` refuses while
 there are confirmed sleep times, and `20270113100000` while there are deleted weights (see the files; once any phone has
 phone migration 24, don't run `20270113100000` at all, also when its check passes). `20270119100000` doesn't refuse, but
-run it only before accounts open, or with "An alcohol-free day" switched off (see the file). After `20270120100000`
+run it only before accounts open, or with "An alcohol-free day" switched off (see the file). `20270131100000` doesn't refuse
+either: only before anyone outside the team uses the app. After `20270120100000`
 `sync_pull` still takes the longer cursors phones have saved, but an older version than that refuses them: don't roll back
 `20270109100000` or anything before it once phones have synced. Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
