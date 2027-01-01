@@ -12,6 +12,7 @@
 #      present at the merge base are old; every other file (committed on this branch or not yet committed) is new.
 #      So two PRs that both add 36_ pass alone, and the second fails once it merges main in. Without git or a base
 #      ref (for example a shallow CI checkout), this part is skipped with a printed reason; 1-3 still run.
+#      With REQUIRE_NAMING_BASE=1, as in the Database job on GitHub, that is a failure (RF-309).
 # Why the merge base and not "today": migration versions run ahead of today's date (see the README, "Adding a
 # migration or a test"), so `supabase migration new` (today's timestamp) would sort before existing ones and is
 # exactly what check 4 catches. Comparing against the merge base needs no list kept by hand.
@@ -85,7 +86,9 @@ names_at_base() {
   git ls-tree --full-tree --name-only "${merge_base}:$(git rev-parse --show-prefix)$1" 2>/dev/null | sort || true
 }
 
-if [ -z "$merge_base" ]; then
+if [ -z "$merge_base" ] && [ "${REQUIRE_NAMING_BASE:-}" = 1 ]; then
+  fail "'new files come last' can't be checked: no git merge base with origin/main or main"
+elif [ -z "$merge_base" ]; then
   echo "@tothe100/backend: naming: SKIPPED the 'new files come last' part: no git merge base with origin/main or main"
 else
   old="$(names_at_base supabase/migrations | grep -E '\.sql$' || true)"
