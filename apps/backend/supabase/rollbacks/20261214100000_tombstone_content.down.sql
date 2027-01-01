@@ -55,3 +55,5 @@ $$;
 drop function private.clear_stored_tombstones();
 drop function private.clear_tombstone_content();
 drop function private.tombstone_content_columns(text);
+
+delete from supabase_migrations.schema_migrations where version = '20261214100000';

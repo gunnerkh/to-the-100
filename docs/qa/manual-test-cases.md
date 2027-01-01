@@ -1138,7 +1138,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | 1 | On review day, don't open the review; move the clock to Monday 09:00 | Home: no review card and nothing saying it was missed; no second reminder | |
 | 2 | Open the check-in on Monday | After the last card, one extra card with "From your weekly review · week to {date}" (`weeklyReview.catchUp.tag`) and one question, for example "On how many days last week did you have a real conversation with someone you care about?" (`catchUp.conversationDays`); the footer count doesn't include it. At 200%, also in Azerbaijani and on a small phone, and opened again after Done: tap the number and the whole field comes into view by itself (RF-176), with "Done" visible; only "Close" stays at the top (RF-167) | |
 | 3 | Answer it, Done; move to Tuesday | A different weekly question, one a day | |
-| 4 | Look at the focus card | Last week's focus carried over as a copy, progress 0 | |
+| 4 | Look at the focus card | From the day after the skipped review: "Pick one small step for this week." with "Choose a focus". The copy of last week's focus isn't built yet (RF-295) | |
 | 5 | Next review day | The review is ready again; the monthly or quarterly block, if due, is still due | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only the field in step 2.** AZ at 200%, at the first opening and again after Done: the number is visible, and "Close" and "Done" stay.
@@ -1685,7 +1685,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap the "Health information for your score" row (On) | The dialog "Turn off use of your health information?" (`me.privacy.healthOff.title`) with "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." (`healthOff.bodyWithDelete`), then "Turn off" and "Keep on". The paragraph "AI reading of photos and voice will turn off too." (`healthOff.aiLine`) needs AI reading on, so it is checked on the in-room build | |
+| 1 | Tap the "Health information for your score" row (On) | The dialog "Turn off use of your health information?" (`me.privacy.healthOff.title`) with "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." (`healthOff.bodyWithDeleteNoBuddies`), then "Turn off" and "Keep on". The paragraph "AI reading of photos and voice will turn off too." (`healthOff.aiLine`) needs AI reading on, so it is checked on the in-room build | |
 | 2 | Tap "Keep on" | Nothing changes | |
 | 3 | Open the dialog again and tap "Turn off" | The row says "Off" | |
 | 4 | Go Home | "Your score is off · Turn it on"; no number, review card, focus card or areas. Today's Sleep and Steps rows are hidden; the check-in row stays. No "Snap or say a meal" and no Family tab in this build (RF-192) | |

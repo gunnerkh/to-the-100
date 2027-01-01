@@ -59,3 +59,5 @@ grant execute on function public.erase_my_health_data() to authenticated;
 
 delete from private.user_data_tables where table_schema = 'private' and table_name = 'health_erase_requests';
 drop table private.health_erase_requests;
+
+delete from supabase_migrations.schema_migrations where version = '20270105100000';

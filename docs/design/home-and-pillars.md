@@ -200,7 +200,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 | Saved in today's weekly review (review day, after "Save my week") | The new focus, with "Starts tomorrow" (`home.focus.startsTomorrow`) in place of the bar and count ([weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)) | Focus detail |
 | First day of a focus | Same, with "0 of 5 days · starts today" and an empty bar | Focus detail |
 | Target reached | Full bar · "5 of 5 days · done for this week". No praise word, no confetti, no colour change | Focus detail |
-| No focus chosen ("Choose later" on onboarding screen 8, or a skipped review) | "This week's focus" · "Pick one small step for this week." · text link "Choose a focus" (never a primary button) | Focus picker (weekly review step 5 on its own) |
+| No focus chosen ("Choose later" on onboarding screen 8, or from the day after a skipped review) | "This week's focus" · "Pick one small step for this week." · text link "Choose a focus" (never a primary button) | Focus picker (weekly review step 5 on its own) |
 | The focus area loses its data (for example no steps for 4+ days) | Unchanged; days already counted stay counted. No warning | Focus detail |
 | Consent off (H1) | Hidden | — |
 

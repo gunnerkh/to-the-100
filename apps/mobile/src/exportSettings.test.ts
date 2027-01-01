@@ -4,6 +4,7 @@
 import { clearFirstScoreMark, storeFirstScoreMark, storeLastAppOpenDay, type SqlDatabase } from '@tothe100/platform-storage'
 import { buildExportDocument, checkInTimeFrom, reminderSettingsFrom, type ExportSettings } from './exportFlow'
 import { createBuildExportDocument } from './exportServices'
+import { i18n } from './i18n'
 import { appLockSettingKey, languageChoiceKey, lengthUnitKey, needHelpCountryKey, weightUnitKey } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
 
@@ -57,6 +58,7 @@ describe('buildExportDocument settings', () => {
   const build = (settings: ExportSettings) =>
     buildExportDocument({
       tables: {},
+      translate: (key) => key,
       serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
       settings,
       appVersion: '1.0.0',
@@ -158,6 +160,7 @@ describe('the first score seen mark in the export (RF-100)', () => {
   it('buildExportDocument writes it only for a day', () => {
     const parts = {
       tables: {},
+      translate: (key: string) => key,
       serverSection: { serverIncluded: false as const, server: null, reason: 'noAccount' as const },
       settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, ...reminderDefaults },
       appVersion: '1.0.0',
@@ -194,5 +197,47 @@ describe('the last app-open day in the export (RF-53)', () => {
     const document = await build()
     expect(document.phone).not.toHaveProperty('lastOpenDay')
     expect(JSON.stringify(document)).not.toContain('last opened')
+  })
+})
+
+// RF-224 (Dr. Fatima, 1 Jan 2027): the file itself explains `sleep_sync`, in the app's language, only when it has it.
+describe('the notes at the top of the file (RF-224)', () => {
+  const build = (db: SqlDatabase) => createBuildExportDocument(async () => ({ db, invoke: null, sendWaitingErase: async () => undefined }), { getItem: async () => null })()
+  const addCheckIn = (db: SqlDatabase, { deleted = 0 } = {}) =>
+    db.run("INSERT INTO checkins (id, day, mood, updated_at, deleted) VALUES ('c1', '2026-12-01', ?, '2026-12-01T20:00:00.000Z', ?)", [deleted === 1 ? null : 4, deleted])
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    ['en', "sleep_sync: whether your account has this night's sleep times. 0 = nothing to send, 1 = a change is waiting to be sent, 2 = your account may not have these times yet."],
+    [
+      'az',
+      'sleep_sync: bu gecənin yuxu vaxtlarının hesabınızda olub-olmadığını göstərir. 0 = göndəriləcək heç nə yoxdur, 1 = göndərilməyi gözləyən dəyişiklik var, 2 = bu vaxtlar hələ hesabınızda olmaya bilər.',
+    ],
+    [
+      'ja',
+      'sleep_sync：この夜の寝た時間と起きた時間が、アカウントにあるかどうかを示します。0 = 送るものはありません。1 = 送信を待っている変更があります。2 = これらの時間は、まだアカウントにない可能性があります。',
+    ],
+  ])('explain sleep_sync in %s, before the rows', async (language, note) => {
+    const db = await openTestDatabase()
+    await addCheckIn(db)
+    await i18n.changeLanguage(language)
+    const document = await build(db)
+    expect(document.phone.tables.checkins?.[0]).toHaveProperty('sleep_sync', 0)
+    expect(document.notes).toEqual([note])
+    expect(Object.keys(document)).toEqual(['format', 'formatVersion', 'exportedAt', 'appVersion', 'notes', 'phone', 'serverIncluded', 'serverNotIncludedReason', 'server'])
+  })
+
+  it.each([
+    ['there is no check-in', false],
+    ['the only check-in is deleted', true],
+  ])('are not there when %s: the file has no sleep_sync', async (_name, hasDeleted) => {
+    const db = await openTestDatabase()
+    if (hasDeleted) await addCheckIn(db, { deleted: 1 })
+    const document = await build(db)
+    expect(JSON.stringify(document)).not.toContain('sleep_sync')
+    expect(document).not.toHaveProperty('notes')
   })
 })

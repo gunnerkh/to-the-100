@@ -50,7 +50,7 @@ const setUp = async ({ beforeOpen, open }: Race) => {
   const db = await openAgreedDatabase()
   const onboarding = createMemoryRepository({
     currentStep: 'save',
-    answers: serializeAnswers({ ...emptyAnswers, alcohol: 'yes', focusPillar: 'activity', focusAction: 'activity.walkAfterDinner' }),
+    answers: serializeAnswers({ ...emptyAnswers, alcohol: 'yes', focusAction: 'activity.walkAfterDinner' }),
     completedAt: new Date(2026, 10, 29, 10, 0).toISOString(),
     updatedAt: 't',
   })

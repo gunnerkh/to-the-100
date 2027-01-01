@@ -209,8 +209,8 @@ describe('readings that are not new for the account', () => {
     { ...cholesterol, value: 3 + index / 10 },
   ]).flat()
 
-  // The app of A closed right after a late answer for the review day, so that day's row doesn't have it (an accepted limit of
-  // the spec). Who scores that day again changes it, and a download of old readings is no reason to. Yesterday counts the
+  // The app of A closed right after a late answer for the review day, on a version that didn't put it on the stored list yet
+  // (before RF-243), so that day's row doesn't have it. Who scores that day again changes it, and a download of old readings is no reason to. Yesterday counts the
   // answer too, and every start scores yesterday again.
   const seedStaleDay = async (readings: readonly HealthNumberInput[] = manyReadings) => {
     const account = await seedDays(openedDays, { onDay: saveOn({ [savedOn]: readings }) })
@@ -218,6 +218,7 @@ describe('readings that are not new for the account', () => {
     const app = await openApp(a, { closeBefore: beforeScoresAfter((sql, params) => /^\s*UPDATE checkins/.test(sql) && params.includes(5)) })
     await app.answer(reviewDay, { mood: 5 })
     expect(app.isClosed()).toBe(true)
+    await a.db.run("DELETE FROM sync_state WHERE key = 'scoreSnapshots.changes'")
     await openAndSync(a)
     const stale = await pastScoresOn(a)
     expect({ ...stale, [yesterday]: before[yesterday] }).toEqual(before)

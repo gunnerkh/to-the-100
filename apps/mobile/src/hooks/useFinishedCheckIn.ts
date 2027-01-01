@@ -25,6 +25,6 @@ export const useFinishedCheckIn = (): FinishedCheckIn => {
   const hasFocus = canCalculateScore(healthConsent) && weekly?.status === 'ready'
   return {
     checkInDays: days.filter((day) => hasAnyAnswer(answersFor(day))).length,
-    focus: hasFocus ? focusViewFor(runningFocusRows(weekly.data, checkInDay), checkInDay, answers.profile.wheelchair, focusDays?.view?.done ?? 0) : { kind: 'none' },
+    focus: hasFocus ? focusViewFor(runningFocusRows(weekly.data, checkInDay), checkInDay, answers.profile.wheelchair, history, focusDays?.view?.done ?? 0) : { kind: 'none' },
   }
 }

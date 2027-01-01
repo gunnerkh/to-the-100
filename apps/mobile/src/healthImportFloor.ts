@@ -98,12 +98,13 @@ export const createFlooredHealthAdapter = (
       const [steps, sleep] = await Promise.all([readFrom('steps', startOfNextLocalDay(since)), readFrom('sleep', since)])
       return { steps, sleep }
     },
-    readWorkouts: async (range) => {
+    readWorkouts: async (range, options) => {
       const current = await floor()
       if (!current.canReadHealth) return []
-      const since = sinceOf(current)
+      const floorSince = sinceOf(current)
+      const since = floorSince ? laterOf(floorSince, options.since) : (options.since ?? null)
       if (since && since.getTime() >= range.end.getTime()) return []
-      const workouts = await adapter.readWorkouts(range, since)
+      const workouts = await adapter.readWorkouts(range, { ...options, since })
       return since ? workouts.filter(({ start }) => start.getTime() >= since.getTime()) : workouts
     },
     readWeights: async (range) => {

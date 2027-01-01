@@ -15,7 +15,7 @@ const reads: Record<HealthRead, { read: (adapter: HealthAdapter) => Promise<unkn
   readDailySteps: { read: (adapter) => adapter.readDailySteps(range), noData: range.dateKeys.map((date) => ({ date, steps: null })) },
   readSleepSegments: { read: (adapter) => adapter.readSleepSegments(range), noData: [] },
   readDataSources: { read: (adapter) => adapter.readDataSources(range), noData: { steps: [], sleep: [] } },
-  readWorkouts: { read: (adapter) => adapter.readWorkouts(range), noData: [] },
+  readWorkouts: { read: (adapter) => adapter.readWorkouts(range, { maxMinutes: 480 }), noData: [] },
   readWeights: { read: (adapter) => adapter.readWeights(range), noData: [] },
   readBloodPressure: { read: (adapter) => adapter.readBloodPressure(range), noData: [] },
   readProfileDetails: { read: (adapter) => adapter.readProfileDetails(), noData: { birthYear: null, sex: null, heightCm: null, wheelchair: null } },

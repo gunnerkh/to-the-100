@@ -5,7 +5,7 @@ import { pillarLabelKeys } from './consts'
 import { dateFormat } from './locale'
 import type { ReviewDayHistory } from './reviewDays'
 import { lastReviewDayBefore } from './scoreTrend'
-import { currentFocusFor, firstReviewDayFor, runningFocusRows } from './weeklyReview'
+import { latestFocusFor, firstReviewDayFor, runningFocusRows } from './weeklyReview'
 
 // Progress, the list of past weeks (docs/design/looks-2026-12-25/notes.md 1 and 2). Read only.
 
@@ -52,7 +52,7 @@ export const pastWeeksFor = ({ today, history, startDay, scores, focus, reviews 
   return pastReviewDaysFor(today, history)
     .filter((day) => day >= firstReviewDay)
     .map((lastDay) => {
-      const pillar = currentFocusFor(runningFocusRows({ focus, weeks: reviews }, lastDay), lastDay)?.pillar
+      const pillar = latestFocusFor(runningFocusRows({ focus, weeks: reviews }, lastDay), lastDay)?.pillar
       return { firstDay: addDays(lastDay, -6), lastDay, score: scores.get(lastDay) ?? null, pillar: pillar && isPillar(pillar) ? pillar : null }
     })
 }

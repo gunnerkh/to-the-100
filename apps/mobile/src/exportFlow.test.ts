@@ -15,9 +15,12 @@ const serverCopy: ServerDataExport = {
   tables: { checkins: [] },
 }
 
+const translate = (key: string) => key
+
 const phoneDocument = (): ExportDocument =>
   buildExportDocument({
     tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] },
+    translate,
     serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
     settings: { appLock: true, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false },
     appVersion: '1.0.0 (42)',
@@ -70,7 +73,7 @@ describe('buildExportDocument (F15 plan 4 format)', () => {
     const document = phoneDocument()
     expect(document).toMatchObject({
       format: 'tothe100-export',
-      formatVersion: 1,
+      formatVersion: 2,
       appVersion: '1.0.0 (42)',
       phone: { tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] }, settings: { appLock: true, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false } },
       serverIncluded: false,
@@ -83,6 +86,7 @@ describe('buildExportDocument (F15 plan 4 format)', () => {
   it('has the server section unmerged when signed in and online', () => {
     const document = buildExportDocument({
       tables: {},
+      translate,
       serverSection: { serverIncluded: true, server: serverCopy },
       settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false },
       appVersion: '1.0.0',

@@ -239,6 +239,7 @@ const settle = async () => {
 type Screens = { home?: boolean; progress?: boolean }
 export type OpenApp = {
   checkIn: () => ReturnType<typeof useCheckIn>
+  weekly: () => ReturnType<typeof useWeeklyReview>
   answer: (day: string, change: Partial<CheckInAnswers>) => Promise<void>
   /** Profile's Delete for a weight or waist the person typed. */
   deleteTyped: (type: 'weight' | 'waist', day: string) => Promise<void>
@@ -427,6 +428,7 @@ export const openApp = async (phone: Phone, { closeBefore = () => false, screens
   }
   return {
     checkIn: () => latest.checkIn!,
+    weekly: () => latest.weekly!,
     answer: async (day, change) => {
       await act(async () => latest.checkIn!.answer(day, change))
       await settle()

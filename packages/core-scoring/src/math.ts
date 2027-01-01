@@ -11,6 +11,9 @@ export const lerpIn = (value: number, range: LerpRange): number => lerp(value, r
 
 export const roundTo2 = (value: number): number => Math.round(value * 100) / 100
 
+/** A 2-decimal number as whole hundredths, the precision the score is added up in, so sums are exact integers. */
+export const toHundredths = (value: number): number => Math.round(value * 100)
+
 export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value))
 
 export const clampTo = (value: number, range: InputRange): number => clamp(value, range.min, range.max)

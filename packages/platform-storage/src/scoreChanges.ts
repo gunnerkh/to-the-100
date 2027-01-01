@@ -4,11 +4,12 @@ import { dayBefore } from './dayBefore'
 import type { SqlDatabase } from './types'
 
 // What the stored past scores still have to follow (RF-223, RF-236, RF-237): a deleted or late reading, a deleted weight or
-// waist, cleared sleep times. Stored, not kept in memory, so closing the app before the past days are scored again loses nothing.
+// waist, cleared sleep times, and an answer that counts on a past day (RF-243). Stored, not kept in memory, so closing the app before the past days are scored again loses nothing.
 // One JSON value in `sync_state`: on this phone only, never queued or sent, not in the export. An entry ends after 7 days. Its class is `health` in
 // `syncStateMarkClasses`, so "Delete my health information" removes it, and every wipe deletes it with the database.
 
-export const scoreChangeKinds = ['readingArrived', 'readingDeleted', 'weightDeleted', 'waistDeleted', 'sleepCleared'] as const
+// `checkInAnswered`: the check-in of `day`, and only that day. `weeklyAnswered`: a weekly or periodic answer that counts from `day`.
+export const scoreChangeKinds = ['readingArrived', 'readingDeleted', 'weightDeleted', 'waistDeleted', 'sleepCleared', 'checkInAnswered', 'weeklyAnswered'] as const
 
 export type ScoreChangeKind = (typeof scoreChangeKinds)[number]
 
@@ -25,6 +26,8 @@ export type ScoreChange = {
    */
   isFirstDayGuess?: true
 }
+
+const deletionKinds: ReadonlySet<ScoreChangeKind> = new Set(['readingDeleted', 'weightDeleted', 'waistDeleted', 'sleepCleared'])
 
 type NewScoreChange = Omit<ScoreChange, 'token'>
 
@@ -136,6 +139,16 @@ export const addScoreChangeOfRow = async (transaction: SqlDatabase, { day, ...ch
   if (isDay(day)) await addScoreChange(transaction, { ...change, day })
 }
 
+/**
+ * `addScoreChangeOfRow` for an answer saved at `savedAt`: only when it counts on a day before the check-in day of then that can
+ * still be scored again.
+ */
+export const addAnswerChange = async (transaction: SqlDatabase, { kind, day }: { kind: 'checkInAnswered' | 'weeklyAnswered'; day: string | null }, savedAt: string): Promise<void> => {
+  const savedDay = checkInDayFor(new Date(savedAt))
+  if (day === null || day >= savedDay || (kind === 'checkInAnswered' && daysFromTo(day, savedDay) > scoreChangeDays)) return
+  await addScoreChangeOfRow(transaction, { kind, day })
+}
+
 /** Those of `seen` that are still stored: not cleared, and not added again since. For a pass that works from an older read. */
 export const keepStoredScoreChanges = async (db: SqlDatabase, seen: readonly ScoreChange[]): Promise<readonly ScoreChange[]> => {
   if (seen.length === 0) return []
@@ -178,8 +191,10 @@ export const expireScoreChanges = (db: SqlDatabase, now: Date): Promise<void> =>
 
 /** Whether the score of `day` may count what changed. A night counts for a few days only; a list that can't be read for every day. */
 export const isChangeOnDay = ({ kind, day: from }: ScoreChange, day: string): boolean =>
-  from <= day && (kind !== 'sleepCleared' || from === unreadableChangesDay || daysFromTo(from, day) < currentScoringConfig.windows.sleepNights)
+  from <= day &&
+  (from === unreadableChangesDay ||
+    ((kind !== 'sleepCleared' || daysFromTo(from, day) < currentScoringConfig.windows.sleepNights) && (kind !== 'checkInAnswered' || from === day)))
 
 /** Whether something was deleted that the score of `day` may have used. A day that is only a guess proves nothing. */
 export const isDeletionOnDay = (changes: readonly ScoreChange[], day: string): boolean =>
-  changes.some((change) => change.kind !== 'readingArrived' && change.token !== unreadableToken && isChangeOnDay(change, day) && !(change.isFirstDayGuess && change.day === day))
+  changes.some((change) => deletionKinds.has(change.kind) && change.token !== unreadableToken && isChangeOnDay(change, day) && !(change.isFirstDayGuess && change.day === day))

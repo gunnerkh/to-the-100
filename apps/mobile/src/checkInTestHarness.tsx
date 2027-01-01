@@ -89,9 +89,10 @@ export const createMemoryQuitPlanStore = (checkIns: MemoryCheckInStore, initial:
     },
     requireAgreement: async () => undefined,
     saveOnboardingCopy: async (row) => {
-      if (store.row) return
+      if (store.row) return false
       store.saves.push(row)
       store.row = { ...row, id: 'tobacco-1', updatedAt: 't' }
+      return true
     },
     loadCheckIns: async (firstDay, lastDay) => checkIns.records.filter((record) => record.day >= firstDay && record.day <= lastDay),
   }

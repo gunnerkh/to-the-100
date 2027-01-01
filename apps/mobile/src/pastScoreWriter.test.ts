@@ -77,6 +77,7 @@ const setUp = () => {
     requestFirstPull: () => undefined,
     pastDaysFloor: async () => ({ canWrite: true, floorDay: null }),
     clearedNights: async () => ({ changes: [], cleared: [] }),
+    answeredDays: async () => [],
     isBehindSetupCopy: async () => false,
   }
   // What the hook's refs hold, changed by a test while a pass waits.

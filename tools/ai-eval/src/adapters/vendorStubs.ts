@@ -23,7 +23,7 @@ export type RealVendorConfig = {
 export type VendorStub = {
   id: string
   displayName: string
-  /** Regions to ask for; the run must use an EU (or Japan) region. */
+  /** Regions to ask for; the run must use an EU region. */
   candidateRegions: string[]
   compliance: VendorCompliance
   create: (config: RealVendorConfig) => VendorAdapter
@@ -33,7 +33,7 @@ export class VendorNotEnabledError extends Error {
   constructor(vendorId: string) {
     super(
       `Vendor "${vendorId}" is a stub. Implement its client, verify the compliance gate ` +
-        '(EU or Japan processing, zero retention, no training, signed DPA) and get sign-off before a real run.',
+        '(EU processing, zero retention, no training, signed DPA) and get sign-off before a real run.',
     )
     this.name = 'VendorNotEnabledError'
   }

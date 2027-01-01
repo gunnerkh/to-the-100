@@ -891,3 +891,83 @@ describe('Alcohol', () => {
     expect((await app.storedAnswers()).alcohol).toBe('yes')
   })
 })
+
+describe('the lines for weight and waist on the Body page (RF-296)', () => {
+  const both: Measure[] = [['weight', '2026-11-28', 72.4], ['waist', '2026-11-15', 90]]
+  const openBody = (setup: Setup = {}) => start({ url: '/area/body', ...setup })
+  // Joined text on the screen without the no-break characters, and the whole label a screen reader hears.
+  const plain = (text: string) => text.replace(/[\u00A0\u202F]/g, ' ').replace(/\u2060/g, '')
+  const line = (part: 'bmi' | 'waistToHeight') => plain(String(screen.getByTestId(`area.detail.part.${part}`).props.accessibilityLabel))
+  const waistHelp = 'Waist. Measured around your middle, level with your belly button'
+
+  it('typed: the number and when it was added, on screen and for a screen reader', async () => {
+    await openBody({ measures: both })
+    expect(line('bmi')).toBe('Weight and height. 72.4 kg · added 28 November')
+    expect(line('waistToHeight')).toBe(`${waistHelp}. 90 cm · added 15 November`)
+    expect(screen.getByTestId('area.detail.part.bmi')).toHaveTextContent(/72\.4.kg · added 28 November$/)
+    expect(screen.getByTestId('area.detail.part.waistToHeight')).toHaveTextContent(/90.cm · added 15 November$/)
+  })
+
+  it('in the units in use', async () => {
+    await openBody({ region: 'US', measures: [['weight', '2026-11-28', 72.6], ['waist', '2026-11-15', 91.44]] })
+    expect(line('bmi')).toBe('Weight and height. 160 lb · added 28 November')
+    expect(line('waistToHeight')).toBe(`${waistHelp}. 36 in · added 15 November`)
+  })
+
+  it('a weight from the health app: its date, never "added"', async () => {
+    await openBody({ healthWeights: [['2026-12-01', 73.1]] })
+    expect(line('bmi')).toBe('Weight and height. 73.1 kg · 1 December')
+  })
+
+  it('on one day the typed weight counts, as in Profile', async () => {
+    await openBody({ measures: [['weight', '2026-12-01', 72]], healthWeights: [['2026-12-01', 73.1]] })
+    expect(line('bmi')).toBe('Weight and height. 72 kg · added 1 December')
+  })
+
+  it('the weight from setup', async () => {
+    await openBody({ profile: { weightKg: 75 } })
+    expect(line('bmi')).toBe('Weight and height. 75 kg · From setup')
+  })
+
+  it.each([
+    ['typed', { measures: both }, 'Added 28 November'],
+    ['from the health app', { healthWeights: [['2026-12-01', 73.1]] }, '1 December'],
+    ['from setup', { profile: { weightKg: 75 } }, 'From setup'],
+  ] as [string, Setup, string][])('numbers hidden, %s: no number, also not for a screen reader', async (_name, setup, shown) => {
+    await openBody({ ...setup, profile: { ...setup.profile, hideWeight: true } })
+    expect(line('bmi')).toBe(`Weight and height. ${shown}`)
+    if (setup.measures) expect(line('waistToHeight')).toBe(`${waistHelp}. Added 15 November`)
+    for (const row of ['bmi', 'waistToHeight'] as const) expect(line(row)).not.toMatch(/\d (kg|cm)/)
+  })
+
+  it('a weight older than 90 days has no number, and a waist that counts keeps its line', async () => {
+    await openBody({ measures: [['weight', '2026-08-20', 72.4], ['waist', '2026-11-15', 90]] })
+    expect(line('bmi')).toBe('Weight and height. Last added August 2026. You can add a new one.')
+    expect(line('waistToHeight')).toBe(`${waistHelp}. 90 cm · added 15 November`)
+  })
+
+  it('a low weight has the same line as any other', async () => {
+    await openBody({ measures: [['weight', '2026-11-28', 50]] })
+    expect(line('bmi')).toBe('Weight and height. 50 kg · added 28 November')
+  })
+
+  it.each([
+    ['az', '72,4 kq · əlavə olunub: 28 noyabr', '73,1 kq · 1 dekabr', '75 kq · Başlanğıcda əlavə olunub'],
+    ['ja', '72.4 kg・11月28日に追加', '73.1 kg・12月1日', '75 kg・はじめの設定で入力'],
+  ] as const)('%s: typed, from the health app, from setup', async (language, typedLine, healthLine, setupLine) => {
+    await openBody({ language, measures: [['weight', '2026-11-28', 72.4]] })
+    expect(line('bmi')).toContain(typedLine)
+    await screen.unmount()
+    await openBody({ language, healthWeights: [['2026-12-01', 73.1]] })
+    expect(line('bmi')).toContain(healthLine)
+    await screen.unmount()
+    await openBody({ language, profile: { weightKg: 75 } })
+    expect(line('bmi')).toContain(setupLine)
+  })
+
+  it('at 200% text the line wraps and is never cut off', async () => {
+    mockFontScale = 2
+    await openBody({ measures: both })
+    for (const text of screen.getAllByText(/ · added /)) expect(text.props.numberOfLines).toBeUndefined()
+  })
+})

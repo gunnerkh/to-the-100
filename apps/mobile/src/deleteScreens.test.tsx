@@ -124,6 +124,9 @@ describe('Delete my health information', () => {
     expect(kept).not.toHaveTextContent('You can change them in Me', { exact: false })
     expect(kept).not.toHaveTextContent('typical day.', { exact: false })
     expect(kept).toHaveTextContent('A record of what you agreed to and turned off.', { exact: false })
+    // No buddies before Family is on (RF-299).
+    expect(within(kept).getByText('Your settings and reminders')).toBeOnTheScreen()
+    expect(kept).not.toHaveTextContent(/budd/i)
     expect(screen.getByTestId('me.deleteHealth.undoLine')).toHaveTextContent("This can't be undone.")
     // The health app's name, never the raw placeholder.
     expect(screen.queryByText(/\{healthApp\}/)).toBeNull()
@@ -588,12 +591,12 @@ describe('Delete my account', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
   })
 
-  it('step 1, signed in: the signed-in intro and up to 4 deleted items; the confirm dialog names servers and backups', async () => {
+  it('step 1, signed in: the signed-in intro and 3 deleted items, no buddies before Family is on (RF-299); the confirm dialog names servers and backups', async () => {
     await renderScreen({ context: { isSignedIn: true, storePlan: null } })
     expect(screen.getByTestId('me.deleteAccount.intro')).toHaveTextContent('from this phone and from our servers', { exact: false })
-    expect(listText('me.deleteAccount.deletedList')).toBe(4)
+    expect(listText('me.deleteAccount.deletedList')).toBe(3)
     expect(screen.getByText('Your account and sign-in')).toBeTruthy()
-    expect(screen.getByText('Your buddy connections')).toBeTruthy()
+    expect(screen.queryByText('Your buddy connections')).toBeNull()
     await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
     expect(screen.getByTestId('me.deleteAccountConfirm.body')).toHaveTextContent('from backup copies within 30 days', { exact: false })
   })

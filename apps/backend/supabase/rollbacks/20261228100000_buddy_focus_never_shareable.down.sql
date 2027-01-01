@@ -70,3 +70,5 @@ as $$
 $$;
 revoke all on function public.buddy_shared_status() from public, anon;
 grant execute on function public.buddy_shared_status() to authenticated;
+
+delete from supabase_migrations.schema_migrations where version = '20261228100000';

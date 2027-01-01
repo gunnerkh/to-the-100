@@ -1,6 +1,6 @@
-# The health-off dialog with `bodyWithDelete` (gate G1; other-screens "Health-off and deleting health information" 1;
+# The health-off dialog with `bodyWithDeleteNoBuddies` (gate G1; other-screens "Health-off and deleting health information" 1;
 # decision 51; F15 test plan HO1-HO6, finding F6). Expected:
-#   - Me → Privacy and data → "Health information for your score": the dialog shows the title, `bodyWithDelete`
+#   - Me → Privacy and data → "Health information for your score": the dialog shows the title, `bodyWithDeleteNoBuddies`
 #     ("…What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in
 #     Me."), then "Turn off" and "Keep on". Never the interim `body` ("…You can turn this back on in Me." alone).
 #   - "Keep on" changes nothing (health still On, Home keeps its number).
@@ -10,7 +10,7 @@
 # If Halimat's revision makes "delete it" a link inside the dialog, the flow taps that link (its ID added to
 # privacyTestIds.ts) instead of scrolling to the row; the rest stays.
 # Setup: fresh install, then the `sixAreas` seed (health consent on, a number on Home; AI reading off, so no aiLine).
-# The app shows `bodyWithDelete` now (Sulaman, sulaman-delete-screens; health-off-promise.yaml updated with it).
+# `bodyWithDeleteNoBuddies` until Family is on: nobody can share yet (RF-299).
 # Not pending (T-RS4): the screens are on main and the IDs match apps/mobile/src.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
@@ -57,7 +57,7 @@ env:
     id: me.healthOff.title
 - assertVisible:
     id: me.healthOff.body
-    text: 'Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from .*\. People you share with won.t see your score\. What you.ve already saved stays on this phone but isn.t used\. You can delete it, or turn this back on, in Me\.'
+    text: 'Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from .*\. What you.ve already saved stays on this phone but isn.t used\. You can delete it, or turn this back on, in Me\.'
 - assertNotVisible:
     id: me.healthOff.aiLine
 - assertVisible:

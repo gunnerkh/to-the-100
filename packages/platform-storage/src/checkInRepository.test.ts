@@ -4,7 +4,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository, type CheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { runMigrations } from './runMigrations'
-import { readScoreChanges } from './scoreChanges'
+import { clearScoreChanges, readScoreChanges } from './scoreChanges'
 import type { SqlDatabase } from './types'
 
 let db: SqlDatabase
@@ -50,6 +50,7 @@ describe('check-in repository', () => {
     const setup = { ...options('2026-11-29T21:00:00.000Z'), onlyIfNoRecord: true }
     await repository.saveAnswers(day, { mood: 2, sleepStart: '2026-11-28T22:00:00.000Z', sleepEnd: '2026-11-29T06:00:00.000Z' }, options())
     await db.run('DELETE FROM sync_outbox')
+    await clearScoreChanges(db, await readScoreChanges(db))
     const before = await db.getAll('SELECT * FROM checkins')
     await repository.saveAnswers(day, { mood: 4, drinks: 1, sleepStart: null, sleepEnd: null }, setup)
     expect(await db.getAll('SELECT * FROM checkins')).toEqual(before)

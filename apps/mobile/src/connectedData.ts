@@ -1,4 +1,5 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import {
   coverageDayCount,
   createLocalDayRange,
@@ -79,7 +80,7 @@ export const connectedItems: readonly ConnectedItem[] = [
     platforms: both,
     isOn: false,
     recentOnly: both,
-    read: async (adapter, range) => newestOf((await adapter.readWorkouts(range)).map(({ date }) => date)),
+    read: async (adapter, range) => newestOf((await adapter.readWorkouts(range, { maxMinutes: currentScoringConfig.workoutMaxMinutes })).map(({ date }) => date)),
   },
   {
     // TODO(Sulaman): the day of the saved weight, also an older one, once 2i saves it.

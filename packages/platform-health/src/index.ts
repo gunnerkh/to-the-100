@@ -17,6 +17,7 @@ export { toDailySteps } from './dailySteps'
 export { healthConnectSource, healthKitSource, uniqueSources } from './dataSources'
 export { createHealthConnectAdapter } from './healthConnectAdapter'
 export { createHealthKitAdapter } from './healthKitAdapter'
+export type { Interval } from './intervals'
 export { bucketStartToLocalDateKey, createLocalDayRange, laterOf, sleepQueryStart, toLocalDateKey } from './localDays'
 export {
   isHealthAvailable,
@@ -55,4 +56,5 @@ export type {
   StepsCoverage,
   Workout,
   WorkoutKind,
+  WorkoutReadOptions,
 } from './types'

@@ -1,4 +1,4 @@
-import type { SupportedLanguage } from '@tothe100/core-i18n'
+import type { SupportedLanguage, TranslationKey } from '@tothe100/core-i18n'
 import type { LengthUnit, WeightUnit } from './measureUnits'
 import type { LocalDataExport } from '@tothe100/platform-storage'
 import { WorkCutOffError, type AccountGate } from './accountGate'
@@ -11,9 +11,15 @@ import type { ServerDataExport, ServerExportSection } from '@tothe100/platform-s
  */
 export type ExportDocument = {
   format: 'tothe100-export'
-  formatVersion: 1
+  /** 2: `notes` (RF-224). */
+  formatVersion: 2
   exportedAt: string
   appVersion: string
+  /**
+   * What a column means that nobody could guess, in the app's language (RF-224; signed by Dr. Fatima, 1 Jan 2027). Each
+   * starts with the column's name. Absent when the file has no such column.
+   */
+  notes?: readonly string[]
   phone: {
     tables: LocalDataExport
     /**
@@ -61,7 +67,7 @@ export type ServerNotIncludedReason = 'noAccount' | 'offline' | 'auth' | 'server
 
 /**
  * The first-score mark as the person reads it in the file. `description` is fixed English, like the file's key names
- * and machine words: the export has no translated text.
+ * and machine words; only `notes` is translated.
  */
 export type FirstScoreSeenEntry = { checkInDay: string; description: string }
 
@@ -70,6 +76,8 @@ export type LastOpenDayEntry = { checkInDay: string; description: string }
 
 export type ExportDocumentParts = {
   tables: LocalDataExport
+  /** Gives the text of a key in the app's language. */
+  translate: (key: TranslationKey) => string
   serverSection: ServerExportSection
   settings: ExportSettings
   /** The mark's check-in day (`readFirstScoreMark`), or null without one. */
@@ -144,8 +152,13 @@ export const lastOpenDayEntry = (checkInDay: string): LastOpenDayEntry => ({
   description: `The app was last opened on ${checkInDay}; Home uses it to say "Welcome back". Kept on this phone only.`,
 })
 
+// The server's export has no `sleep_sync`. Without a check-in no row shows it, so there is nothing to explain.
+const notesFor = (tables: LocalDataExport, translate: ExportDocumentParts['translate']): Pick<ExportDocument, 'notes'> =>
+  tables.checkins?.some((row) => 'sleep_sync' in row) ? { notes: [translate('me.privacy.export.sleepSyncNote')] } : {}
+
 export const buildExportDocument = ({
   tables,
+  translate,
   serverSection,
   settings,
   firstScoreSeenDay = null,
@@ -154,9 +167,10 @@ export const buildExportDocument = ({
   now,
 }: ExportDocumentParts): ExportDocument => ({
   format: 'tothe100-export',
-  formatVersion: 1,
+  formatVersion: 2,
   exportedAt: now.toISOString(),
   appVersion,
+  ...notesFor(tables, translate),
   phone: {
     tables,
     settings: {

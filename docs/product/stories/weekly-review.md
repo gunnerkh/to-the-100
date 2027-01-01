@@ -54,7 +54,7 @@ As a user, I want only the 2-4 questions that apply to me, so that the review ta
 
 Acceptance criteria:
 - Asked of everyone: days with a real conversation with someone I care about, then "Mostly in person or by phone?"; hours sitting outside work and hours of TV or videos (half hours; no device data is used).
-- Strength days: only for users without automatic strength workouts from Health.
+- Strength days: asked of everyone. If workouts from Health show strength exercise that week, a line says on how many days; nothing is filled in (27 Dec).
 - Cigarettes a day: only for smokers not in quit mode. If lower than last time, a soft offer "You're smoking less. Want a quit plan?" that can be ignored.
 - "Fill in other days this week?": only for users with fewer than 4 check-in days this week, listing up to 6 earlier days with quick food and drinks taps. In the first review, only days since onboarding count.
 - "Your typical day": after "No" to the wheelchair question, whenever it hasn't been answered (normally the first review only).
@@ -105,7 +105,7 @@ As a busy user, I want to close the review halfway or skip it, without losing an
 
 Acceptance criteria:
 - Answers save as the user goes; closing halfway keeps them, and opening the review again (Home "Finish your weekly review" or Progress) continues at the first screen not yet reached.
-- A skipped review's questions move into the next daily check-ins, one per day, as a small extra card (weekly review 12.1; listed in daily check-in 2). This week's focus carries over as a copy.
+- A skipped review's questions move into the next daily check-ins, one per day, as a small extra card (weekly review 12.1; listed in daily check-in 2). This week's focus carries over as a copy (not built yet, RF-295: until then it ends on the review day, and Home says "Pick one small step for this week." from the next day).
 - One review reminder, on review day only; never "You missed…".
 - Works fully offline; answers sync later. The later save of the week's `weekly_answers` row wins as a whole (per row, as for check-ins), and `completed_at` syncs the done state between phones ([Hirao H5, H7, architecture 5.3.4](../../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao)).
 

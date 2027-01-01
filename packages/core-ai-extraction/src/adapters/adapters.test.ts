@@ -75,8 +75,12 @@ describe('Vertex Gemini adapter', () => {
     expect(JSON.parse(requests[0]?.body ?? '{}')).toEqual(buildVertexRequestBody(photoCall()))
   })
 
-  it('refuses non-EU regions and hides vendor error bodies', async () => {
-    expect(() => createVertexGeminiAdapter({ projectId: 'tothe100-eval', region: 'us-central1', model: 'm', tokenSource: async () => 't' })).toThrow(/not an allowed/)
+  // RF-298: EU only. Tokyo, London and Zurich are regional too, but outside the EU.
+  it.each(['asia-northeast1', 'us-central1', 'europe-west2', 'europe-west6', 'global', ''])('refuses the region %j', (region) => {
+    expect(() => createVertexGeminiAdapter({ projectId: 'tothe100-eval', region, model: 'm', tokenSource: async () => 't' })).toThrow(/not an allowed EU region/)
+  })
+
+  it('hides vendor error bodies', async () => {
     const fetchImpl: typeof fetch = async () => new Response('{"error":"your photo of soup..."}', { status: 429 })
     const adapter = createVertexGeminiAdapter({ projectId: 'tothe100-eval', region: 'europe-west4', model: 'm', tokenSource: async () => 't', fetchImpl })
     const error = await adapter.generate(photoCall(), new AbortController().signal).catch((caught: unknown) => caught)
