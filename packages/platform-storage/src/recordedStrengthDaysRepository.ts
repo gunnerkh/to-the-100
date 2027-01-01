@@ -28,10 +28,14 @@ const daysPerWeek = 7
 
 export type SaveStrengthDaysOptions = {
   /**
-   * The last day of the first week that may count: the person's first weekly review day. No day before that week gets a row
-   * (Dr. Fatima, 2 January 2027, rulings-2027-01-02-step3.md, section 5). Null: not known, so nothing is saved.
+   * Whether the day may get a new row: it is in at least one review week that may count from recordings (Dr. Fatima,
+   * 2 January 2027, rulings-2027-01-02-step3.md, section 5), so not before the first weekly review, and not in a week whose
+   * review day fell between a "no" to health information and the new "yes". A day that has a row keeps it until its end date
+   * and is still corrected: another review day can put it in another week. Null: not known, so nothing is saved or corrected.
+   * While this phone misses a "yes" given on another phone, those days get no new row: an old week can become "not
+   * answered". If it misses a "no", it can save a week that should stay out, until it syncs.
    */
-  firstWeekEnd: string | null
+  mayCount: ((day: string) => boolean) | null
   /** The erase count from before the reading (`readHealthEraseCount`). */
   unlessHealthErasedSince: number
 }
@@ -97,11 +101,9 @@ export const createRecordedStrengthDaysRepository = (
   { checkHealthAgreement }: { checkHealthAgreement: CheckHealthAgreement },
 ): RecordedStrengthDaysRepository => {
   return {
-    saveReading: async (reading, { firstWeekEnd, unlessHealthErasedSince }) => {
-      if (!reading || !isKnown(reading) || firstWeekEnd === null) return []
-      const firstKeptDay = addDays(reading.readOn, -strengthDayKeptDays)
-      const firstCountingDay = addDays(firstWeekEnd, 1 - daysPerWeek)
-      const firstDay = firstCountingDay > firstKeptDay ? firstCountingDay : firstKeptDay
+    saveReading: async (reading, { mayCount, unlessHealthErasedSince }) => {
+      if (!reading || !isKnown(reading) || mayCount === null) return []
+      const firstDay = addDays(reading.readOn, -strengthDayKeptDays)
       const changedDays: string[] = []
       await db.transaction(async (transaction) => {
         if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
@@ -112,6 +114,7 @@ export const createRecordedStrengthDaysRepository = (
         for (const { day, hasStrength } of reading.days) {
           const isFinished = day < reading.readOn
           if (!isFinished || day < firstDay || (erasedDay !== null && day <= erasedDay)) continue
+          if (!saved.has(day) && !mayCount(day)) continue
           await transaction.run(
             'INSERT INTO recorded_strength_days (day, has_strength) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET has_strength = excluded.has_strength',
             [day, hasStrength ? 1 : 0],

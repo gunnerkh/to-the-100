@@ -900,9 +900,9 @@ describe('leaving the check-in while typing', () => {
     const harness = await renderCheckIn()
     await typeIn(catchUp, '5')
     await act(async () => {
-      fireEvent.press(screen.getByTestId('checkIn.footer.done'))
-      fireEvent.press(screen.getByTestId('checkIn.footer.done'))
-      fireEvent.press(screen.getByTestId('checkIn.sheet.close'))
+      void fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+      void fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+      void fireEvent.press(screen.getByTestId('checkIn.sheet.close'))
     })
     await settle()
     expect(harness.onClose).toHaveBeenCalledTimes(1)

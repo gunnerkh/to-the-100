@@ -620,7 +620,7 @@ describe('weekly review flow', () => {
       } })
       await openFamilyIdeas()
       expect(screen.queryByText(tryNewLabel)).toBeNull()
-      screen.unmount()
+      await screen.unmount()
 
       await reachFocusStep({ ...known, seed: async (db) => {
         await known.seed?.(db)

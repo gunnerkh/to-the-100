@@ -125,7 +125,7 @@ const saveScore = (sync: AppSync) => sync.scoreSnapshots.saveScoreSnapshot('2026
 const saveStrengthDays = (hasStrength: boolean) => (_sync: AppSync, db: SqlDatabase) =>
   createRecordedStrengthDaysRepository(db, { checkHealthAgreement: healthAgreementCheck('GB') }).saveReading(
     { readOn: '2026-12-10', canRead: true, hasWorkouts: true, days: [{ day: '2026-12-09', hasStrength }] },
-    { firstWeekEnd: '2026-12-13', unlessHealthErasedSince: 0 },
+    { mayCount: () => true, unlessHealthErasedSince: 0 },
   )
 
 // What the app works out by itself: nobody waits for it, so it says `refused` and doesn't throw.

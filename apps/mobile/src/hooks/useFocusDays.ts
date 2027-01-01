@@ -1,12 +1,14 @@
 import { automaticFocusDays, focusDayView, focusDaysToUndo, markFocusDay, type FocusClock, type FocusDay, type FocusDayView, type FocusWeek } from '@tothe100/core-scoring'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import { healthSaveRefusalOf, type FocusRecord } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
+import { focusRowsOn, recentFocusWeekStarts } from '../carriedFocus'
 import { focusClockFor, focusTodayFor, focusWeekFor, stepMeasuresFor, type FocusToday } from '../focusDays'
 import type { FocusDaysStore } from '../focusDaysStore'
 import { canCalculateScore } from '../onboardingFlow'
 import { logStorageFailure } from '../storageFailureLog'
 import { useCheckIn } from './useCheckIn'
+import { useCarry, type Carry } from './useCarry'
 import { useOnboarding } from './useOnboarding'
 import { useReviewDays } from './useReviewDays'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
@@ -26,12 +28,17 @@ export type FocusDaysContextValue = {
   // The focus week that counts today: this week's focus, also on review day after "Save my week" (S7, Q-H5).
   week: FocusWeek | null
   days: readonly FocusDay[]
+  // `days` are of this `week`, or couldn't be read. False for a moment when the week changes. The weekly review waits for it:
+  // it takes the count once, when it opens.
+  areDaysRead: boolean
   // Counted days of the latest focus rows (`recentFocusRowsLoaded`), with this week's live rows: which one-off ideas are
   // held back for 4 focus weeks (weekly review 8.1, `heldBackOneOffsFor`). Empty until loaded or when the read fails.
   recentDays: readonly FocusDay[]
   // `recentDays` has been read (or the read failed) for the focus rows as they are now. Until then a picker shows
   // "Loading…", so a held-back one-off never flashes up or gets ticked and then dropped (Hirao, RF-112 note 9).
   recentLoaded: boolean
+  // Whether the focus may start again after a skipped review (RF-295). For `useFocusRows`; `status` is 'loading' while it is pending.
+  carry: Carry
   view: FocusDayView | null
   // Both reject when the write fails; the screen keeps the button and says so (S13). `mark` resolves false, with nothing
   // stored, when a health erase came after the focus on screen was read: that focus is gone (RF-165). `mark` also rejects
@@ -58,10 +65,8 @@ export const useFocusDays = (): FocusDaysContextValue => {
 export const useOptionalFocusDays = (): FocusDaysContextValue | null => useContext(FocusDaysContext)
 
 // The target week's row and the 4 before it, whichever week a picker chooses for (next week's row may exist already).
+// `recentFocusWeekStarts` adds the week each can start again in.
 export const recentFocusRowsLoaded = 6
-
-const recentWeekStartsOf = (rows: readonly FocusRecord[]): string[] =>
-  [...new Set(rows.map((row) => row.weekStart))].sort((a, b) => b.localeCompare(a)).slice(0, recentFocusRowsLoaded)
 
 /**
  * Whether a focus picker may show its ideas: the recent counted days are loaded (or no provider is mounted). Once true
@@ -93,11 +98,14 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   // The rows as the last write left them (RF-52): a queued write reads this, not the `days` of the render it was
   // tapped in, so a second quick tap sees the first tap's row.
   const daysRef = useRef<readonly FocusDay[]>([])
+  // The week `days` were read for. Undefined: nothing was read yet.
+  const [readWeekKey, setReadWeekKey] = useState<string | null | undefined>(undefined)
   const [attempt, setAttempt] = useState(0)
   const [retries, setRetries] = useState(0)
   const [toast, setToast] = useState<FocusSavedToast | null>(null)
   // The counted days of the latest focus rows; see `recentDays` below.
   const [history, setHistory] = useState<readonly FocusDay[]>([])
+  const [isHistoryUnread, setIsHistoryUnread] = useState(false)
   const storeRef = useRef<FocusDaysStore | null>(null)
   const writes = useRef<Promise<unknown>>(Promise.resolve())
 
@@ -110,18 +118,30 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
   const weeks = weekly?.status === 'ready' ? weekly.data.weeks : null
   const { history: reviewDays } = useReviewDays()
+  const isReadyToLoad = onboardingStatus === 'ready' && completed && hasConsent && weekly?.status === 'ready'
+  const recentStarts = rows ? recentFocusWeekStarts(rows, reviewDays, recentFocusRowsLoaded) : []
+  const recentKey = recentStarts.join(',')
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
+  const recentLoaded = isReadyToLoad && loadedKey === recentKey
+  // A focus saved for tomorrow has no days to wait for, so today's doesn't go away while they are read.
+  const loadedStarts = loadedKey?.split(',')
+  const areDaysLoaded = isReadyToLoad && loadedStarts !== undefined && recentStarts.every((start) => start > clock.today || loadedStarts.includes(start))
+  const carry = useCarry(clock.today, { isLoaded: areDaysLoaded, days: isHistoryUnread ? null : history })
+  const todaysRows = useMemo(
+    () => (rows && weeks ? focusRowsOn({ focus: rows, weeks }, clock.today, reviewDays, carry.offer) : []),
+    [rows, weeks, clock.today, reviewDays, carry.offer],
+  )
   const focus = useMemo(
-    () => (rows && weeks ? focusTodayFor({ focus: rows, weeks }, clock.today, wheelchair, reviewDays) : ({ kind: 'none' } as const)),
-    [rows, weeks, clock.today, wheelchair, reviewDays],
+    () => (rows && weeks ? focusTodayFor({ focus: rows, weeks }, clock.today, wheelchair, reviewDays, todaysRows) : ({ kind: 'none' } as const)),
+    [rows, weeks, clock.today, wheelchair, reviewDays, todaysRows],
   )
   const counting = countingRowOf(focus)
   const week = useMemo(
-    () => (counting && rows ? focusWeekFor(counting.row, rows, reviewDays, counting.idea) : null),
-    [counting, rows, reviewDays],
+    () => (counting ? focusWeekFor(counting.row, todaysRows, reviewDays, counting.idea) : null),
+    [counting, todaysRows, reviewDays],
   )
   const check = counting?.idea.check ?? null
   const weekKey = week ? JSON.stringify(week) : null
-  const isReadyToLoad = onboardingStatus === 'ready' && completed && hasConsent && weekly?.status === 'ready'
 
   const refresh = useCallback(() => setRefreshedAt(services.now()), [services])
 
@@ -139,8 +159,11 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
 
   useEffect(() => {
     if (!isReadyToLoad) return undefined
+    // Whether there is a focus isn't known yet: still loading, so the weekly review doesn't open with 0 days.
+    if (!week && carry.isPending) return undefined
     if (!week) {
       storeDays([])
+      setReadWeekKey(null)
       setStatus(weekly?.status === 'ready' ? 'ready' : 'loading')
       return undefined
     }
@@ -162,10 +185,13 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         if (!isActive) return
         storeRef.current = store
         storeDays(loaded)
+        setReadWeekKey(weekKey)
         setStatus('ready')
       } catch (error) {
         logStorageFailure('focusDays', error)
-        if (isActive) setStatus('error')
+        if (!isActive) return
+        setReadWeekKey(weekKey)
+        setStatus('error')
       }
     }
     void load()
@@ -173,7 +199,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
       isActive = false
     }
     // `week` and `check` are covered by `weekKey` and the counting idea.
-  }, [isReadyToLoad, openStore, weekKey, check, health, healthEraseCount, clock, attempt, storeDays])
+  }, [isReadyToLoad, openStore, weekKey, carry.isPending, check, health, healthEraseCount, clock, attempt, storeDays])
 
   // Rows from another phone: read again, also when no focus counts now, for the history below.
   useEffect(() => {
@@ -237,8 +263,6 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
 
   // Weekly review 8.1: the counted days of the latest focus rows, for the one-off hold-back. A failed read is logged and
   // leaves it empty, so marking days still works.
-  const recentKey = rows ? recentWeekStartsOf(rows).join(',') : ''
-  const [loadedKey, setLoadedKey] = useState<string | null>(null)
   useEffect(() => {
     if (!isReadyToLoad) {
       setHistory([])
@@ -257,11 +281,13 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         const loaded = await Promise.all(recentKey.split(',').map((weekStart) => store.listFocusDays(weekStart)))
         if (!isActive) return
         setHistory(loaded.flat())
+        setIsHistoryUnread(false)
         setLoadedKey(recentKey)
       } catch (error) {
         logStorageFailure('focusDays', error)
         if (!isActive) return
         setHistory([])
+        setIsHistoryUnread(true)
         setLoadedKey(recentKey)
       }
     }
@@ -287,13 +313,15 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   }
 
   return {
-    status: hasNoFocusRows ? 'error' : isReadyToLoad ? status : 'loading',
+    status: hasNoFocusRows ? 'error' : isReadyToLoad && !carry.isPending ? status : 'loading',
     clock,
     focus,
     week,
     days,
+    areDaysRead: readWeekKey === weekKey,
     recentDays,
-    recentLoaded: isReadyToLoad && loadedKey === recentKey,
+    recentLoaded,
+    carry,
     view,
     mark,
     undo,

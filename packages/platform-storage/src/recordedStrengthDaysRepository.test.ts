@@ -29,9 +29,10 @@ const iPhone = { canRead: null }
 const nothingBack = { hasWorkouts: false }
 
 const repository = () => createRecordedStrengthDaysRepository(db, { checkHealthAgreement: checkLatestHealthAnswer })
-const longAgo = '2026-01-04'
-const save = async (reading: StrengthDaysReading | null, firstWeekEnd: string | null = longAgo) =>
-  repository().saveReading(reading, { firstWeekEnd, unlessHealthErasedSince: await readHealthEraseCount(db) })
+type MayCount = ((day: string) => boolean) | null
+const everyDay = () => true
+const save = async (reading: StrengthDaysReading | null, mayCount: MayCount = everyDay) =>
+  repository().saveReading(reading, { mayCount, unlessHealthErasedSince: await readHealthEraseCount(db) })
 const weekFromDatabase = async (weekEnd: string, reading: StrengthDaysReading | null = null) =>
   strengthDaysOfWeek(weekEnd, { saved: await repository().listDays(daysAgo(strengthDayKeptDays)), today, reading })
 const rows = () => db.getAll<{ day: string; has_strength: number }>('SELECT * FROM recorded_strength_days ORDER BY day')
@@ -86,20 +87,36 @@ describe('2. which days get a row', () => {
   })
 })
 
-describe('the first week that may count (ruling for step 3, section 5)', () => {
-  it('no day before that week gets a row; its own days do, also those before setup', async () => {
-    await save(readingOf(), daysAgo(3))
-    expect((await savedDays())[0]).toBe(daysAgo(9))
+describe('the weeks that may count (ruling for step 3, section 5)', () => {
+  const notBetween = (from: number, to: number) => (day: string) => day < daysAgo(from) || day > daysAgo(to)
+
+  it('no other day gets a new row, also in the middle', async () => {
+    await save(readingOf({ lastDayAgo: 6 }), (day) => day >= daysAgo(5) && notBetween(3, 2)(day))
+    expect(await savedDays()).toEqual([daysAgo(5), daysAgo(4), daysAgo(1)])
   })
 
-  it('is still going: its finished days are saved', async () => {
-    await save(readingOf(), daysAgo(-2))
-    expect(await savedDays()).toEqual([daysAgo(4), daysAgo(3), daysAgo(2), daysAgo(1)])
+  it('a day that has a row keeps it and is still corrected, both ways, when it no longer may count', async () => {
+    await insert(daysAgo(40))
+    await save(readingOf({ strength: [3], lastDayAgo: 3 }))
+    expect(await save(readingOf({ strength: [2], lastDayAgo: 3 }), () => false)).toEqual([daysAgo(3), daysAgo(2)])
+    expect(await rows()).toEqual([
+      { day: daysAgo(40), has_strength: 1 },
+      { day: daysAgo(3), has_strength: 0 },
+      { day: daysAgo(2), has_strength: 1 },
+      { day: daysAgo(1), has_strength: 0 },
+    ])
   })
 
   it('not known: nothing is saved', async () => {
     expect(await save(readingOf(), null)).toEqual([])
     expect(await rows()).toEqual([])
+  })
+
+  it('not known: nothing is corrected', async () => {
+    await save(readingOf({ strength: [2], lastDayAgo: 3 }))
+    const before = await rows()
+    expect(await save(readingOf({ strength: [1], lastDayAgo: 3 }), null)).toEqual([])
+    expect(await rows()).toEqual(before)
   })
 })
 
@@ -266,7 +283,7 @@ describe('7. the health agreement', () => {
         expect(from).not.toBe(inTransaction)
         return checkLatestHealthAnswer(from)
       },
-    }).saveReading(readingOf({ lastDayAgo: 1 }), { firstWeekEnd: longAgo, unlessHealthErasedSince: 0 })
+    }).saveReading(readingOf({ lastDayAgo: 1 }), { mayCount: everyDay, unlessHealthErasedSince: 0 })
     expect(asked).toContain(healthEraseStateKeys.eraseCount)
     expect(await rows()).toHaveLength(1)
   })
@@ -302,7 +319,7 @@ describe('8. deleting', () => {
   it('a reading from before the deletion is not saved after it', async () => {
     const eraseCount = await readHealthEraseCount(db)
     await eraseHealthData(db, { at: '2027-03-01T09:00:00.000Z', serverErasePending: false })
-    expect(await repository().saveReading(readingOf(), { firstWeekEnd: longAgo, unlessHealthErasedSince: eraseCount })).toEqual([])
+    expect(await repository().saveReading(readingOf(), { mayCount: everyDay, unlessHealthErasedSince: eraseCount })).toEqual([])
     expect(await rows()).toEqual([])
   })
 

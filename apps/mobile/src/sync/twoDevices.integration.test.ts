@@ -486,6 +486,40 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     await syncUntil(phoneB, async () => (await phoneB.sync.focus.listFocus(focusWeek, focusWeek)).length === 0)
   })
 
+  // After a skipped review the focus starts again; the new week is never saved, only its counted days.
+  it('RF-295: syncs the counted days of a week without a focus row to the other phone, then an Undo', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    const week = '2026-12-14'
+    const options = () => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId })
+    const daysOn = async (phone: Phone) => (await phone.sync.focusDays.listFocusDays(week)).map(({ day, source }) => ({ day, source }))
+    const tapped = { day: '2026-12-14', source: 'tap' }
+    const counted = { day: '2026-12-15', source: 'automatic' }
+
+    const [first] = await phoneA.sync.focusDays.insertFocusDays(
+      [
+        { weekStart: week, day: '2026-12-14', action: 'activity.steps', source: 'tap', markedOn: '2026-12-14' },
+        { weekStart: week, day: '2026-12-15', action: 'activity.steps', source: 'automatic', markedOn: '2026-12-15' },
+      ],
+      options(),
+    )
+    if (!first) throw new Error('The days were not stored on phone A')
+    expect(await phoneA.sync.focus.listFocus(week, week)).toEqual([])
+    const pushed = await syncOk(phoneA)
+    expect(pushed.pushed).toBe(2)
+    expect(pushed.parked).toEqual([])
+    expect(await phoneA.sync.outbox.size()).toBe(0)
+
+    await syncUntil(phoneB, async () => (await daysOn(phoneB)).length === 2)
+    expect(await daysOn(phoneB)).toEqual([tapped, counted])
+    expect(await phoneB.sync.focus.listFocus(week, week)).toEqual([])
+
+    await phoneA.sync.focusDays.tombstoneFocusDays([first.id], options())
+    expect((await syncOk(phoneA)).pushed).toBe(1)
+    await syncUntil(phoneB, async () => (await daysOn(phoneB)).length === 1)
+    expect(await daysOn(phoneB)).toEqual([counted])
+  })
+
   it('keeps one weekly answers row when both phones answer the same week offline', async () => {
     const phoneA = await openPhone('A', email)
     const phoneB = await openPhone('B', email)

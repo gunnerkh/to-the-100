@@ -97,8 +97,8 @@ const openScreen = async ({ platform = 'android', saved = 'connected', consent =
     consent,
     language,
     services: {
-      healthAdapter: floor ? createFlooredHealthAdapter(phone.adapter, floor) : phone.adapter,
-      healthReader: (isWanted) => (pageFloor ? createFlooredHealthAdapter(pageAdapter, pageFloor, isWanted) : pageAdapter),
+      healthAdapter: floor ? createFlooredHealthAdapter(phone.adapter, floor, async () => true) : phone.adapter,
+      healthReader: (isWanted) => (pageFloor ? createFlooredHealthAdapter(pageAdapter, pageFloor, async () => true, isWanted) : pageAdapter),
       healthImportFloor: pageFloor,
       openUrl,
     },
@@ -483,7 +483,7 @@ describe('health information turned off while the page is open', () => {
     const app = await openScreen({ platform: 'ios' })
     await press('connectedData.help')
     await act(async () => {
-      fireEvent.press(screen.getByTestId('connectedData.helpPage.back'))
+      void fireEvent.press(screen.getByTestId('connectedData.helpPage.back'))
       void app.answerElsewhere(false)
     })
     await settle()

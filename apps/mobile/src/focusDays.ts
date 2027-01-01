@@ -2,12 +2,13 @@ import { checkInDayFor, isMorningWindow } from '@tothe100/core-scoring'
 import type { FocusClock, FocusDayMeasures, FocusWeek } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { FocusRecord } from '@tothe100/platform-storage'
+import { focusRowsOn } from './carriedFocus'
 import { addDays } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, type FocusIdea } from './consts'
 import type { AlcoholAnswer } from './onboardingAnswers'
 import type { ReviewDayHistory } from './reviewDays'
 import type { DrinkDaysAnswer } from './sync'
-import { currentFocusFor, isFocusShown, lastFocusDayFor, reviewWeekFor, runningFocusRows } from './weeklyReview'
+import { currentFocusFor, isFocusShown, lastFocusDayFor, reviewWeekFor, type runningFocusRows } from './weeklyReview'
 
 /** The focus rule's clock from the screen's last refresh time (5.3.6): the buttons never change under a finger. */
 export const focusClockFor = (refreshedAt: Date): FocusClock => ({ today: checkInDayFor(refreshedAt), inMorningWindow: isMorningWindow(refreshedAt) })
@@ -41,8 +42,14 @@ type FocusAndReviews = Parameters<typeof runningFocusRows>[0]
 export const isPickForNextWeek = ({ focus, weeks }: FocusAndReviews, today: string): boolean =>
   focus.some((row) => row.weekStart === addDays(today, 1)) || weeks.some((week) => week.completedAt && week.weekStart === reviewWeekFor(today).weekStart)
 
-export const focusTodayFor = (data: FocusAndReviews, today: string, wheelchair: boolean | null, history: ReviewDayHistory): FocusToday => {
-  const rows = runningFocusRows(data, today)
+/** `rows`: today's (`focusRowsOn`). Left out, a focus that started again isn't in them; what starts tomorrow is. */
+export const focusTodayFor = (
+  data: FocusAndReviews,
+  today: string,
+  wheelchair: boolean | null,
+  history: ReviewDayHistory,
+  rows: readonly FocusRecord[] = focusRowsOn(data, today, history, null),
+): FocusToday => {
   const withIdea = (row: FocusRecord | null | undefined) => {
     const idea = row && isFocusShown(row, wheelchair) ? focusIdeaById(row.action) : undefined
     return row && idea ? { row, idea } : null
@@ -153,7 +160,8 @@ export const nextFreeDayOpening = (opening: FreeDayOpening, isAllowedByDays: boo
 /**
  * Where a focus chosen outside the weekly review is saved (focus-detail 7, area detail 13, architecture 5.3.6). With a
  * focus already running this week its row is replaced and counting starts today (`countsFrom`); the old action's days
- * stay stored but no longer count. Once the running focus is over, a new one starts its own week today (RF-294). `forTomorrow` (S7) replaces next week's row, which has nothing counted yet.
+ * stay stored but no longer count. A focus that started again after a skipped review is replaced by a row for its week (RF-295). With none running, a new one
+ * starts its own week today (RF-294). `forTomorrow` (S7) replaces next week's row, which has nothing counted yet.
  */
 export const focusSlotFor = (
   rows: readonly FocusRecord[],

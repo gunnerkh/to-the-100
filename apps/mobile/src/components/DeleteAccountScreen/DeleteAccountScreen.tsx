@@ -123,7 +123,7 @@ export const DeleteAccountScreen = ({
 
   useEffect(() => {
     let isActive = true
-    loadContext()
+    void loadContext()
       // Unreadable: the phone-only words, which claim nothing about servers or a plan's store (G2).
       .catch(() => phoneOnlyContext)
       .then((loaded) => {
