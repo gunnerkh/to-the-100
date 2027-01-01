@@ -4,40 +4,40 @@
 |---|---|
 | Author | Kataoka, 26 December 2026 |
 | For | The founder and the team |
-| Status | **Step 1 is finished (27 December) and step 2 has started.** Questions 2 and 3 in section 5 are answered (decisions 97 and 96); 4 and 5 are still open. The pictures for the alcohol questions and Connected data are approved (decision 98), and so are those for All readings (decision 99). Dates for steps 2 to 4 corrected on 27 December (section 3), and once more after a new piece in step 2, the saved weight (2i). **Hirao checked the dates on 27 December:** the likely ones are fair, and the late ones here are his. Earlier: step 1 started on 26 December (decision 92), with the screens approved the same day (decision 93). Hirao approved the plan and its first update on 26 December |
+| Status | **Updated on 1 January 2027** after the [status meeting](../meetings/2027-01-01-status-meeting.md): sections 1, 3, 4 and 6 and the step 2 states. Step 1 is finished; most of step 2 is merged, but the app still asks the phone only for steps and sleep. **Before that (27 December):** Step 1 is finished and step 2 has started. Questions 2 and 3 in section 5 are answered (decisions 97 and 96); 4 and 5 are still open. The pictures for the alcohol questions and Connected data are approved (decision 98), and so are those for All readings (decision 99). Dates for steps 2 to 4 corrected on 27 December (section 3), and once more after a new piece in step 2, the saved weight (2i). **Hirao checked the dates on 27 December:** the likely ones are fair, and the late ones here are his. Earlier: step 1 started on 26 December (decision 92), with the screens approved the same day (decision 93). Hirao approved the plan and its first update on 26 December |
 | Based on | The code and specs on `main` at ed9f33ed (#562), and founder decision 88: "No, finish first" |
 | Replaces | The order and dates in the [25 Dec minutes](../meetings/2026-12-25-team-review.md), the February plan, and the 1 February plan on the [status page](status.md) |
 
 ## The short answer
 
 - **Step 1 is finished,** on Sun 27 December instead of Sat 2 January. It took about a day and a half, with the lost setup answers (RF-210) fixed too.
-- **Steps 2 to 4 are likely done by Thu 7 January,** and by Sat 16 January if things go slowly. That is 5 and 7 days earlier than the plan of 26 December. Step 2 has no spare time left.
-- **Family and lab photos come after that.** Until step 2 is done I keep the old dates: likely by Tue 26 January, late by Wed 17 February.
-- **Ready for real phones:** also unchanged for now, likely Thu 28 January, late Tue 23 February.
+- **Steps 2 to 4 are likely done by Thu 14 January,** late by Mon 25 January. ~~Thu 7 January, late Sat 16 January.~~
+- **Family and lab photos:** likely by Thu 28 January, late by Sun 21 February. ~~Tue 26 January, late Wed 17 February.~~
+- **Ready for real phones: likely Thu 4 February, late Sun 7 March.** ~~Thu 28 January, late Tue 23 February.~~ An estimate, not a promise; what it leaves out is in section 3.
 - **"Done" means** merged, tested on the simulator, and the English signed by Dr. Fatima. It doesn't mean ready for outsiders. That still needs both advisors, lawyers, native reviewers, accounts and real phones.
 - **1 February for the beta and 2 March for the launch are no longer possible** (section 6).
 
 ## 1. The 16 features today
 
-From the code and specs, not run by me. Updated on 27 December for step 1. "Outside" is what we can't finish alone. Every feature also needs real phones and a native check of Azerbaijani and Japanese.
+**State of 1 January 2027,** from the [team's reports](../meetings/2027-01-01-status-meeting.md), which read the code at 71587726. Nobody ran the app for it. "Works" means built and connected in the code. "Outside" is what we can't finish alone. Every feature also needs real phones and a native check of Azerbaijani and Japanese.
 
 | Feature | On `main` today | Missing | Outside |
 |---|---|---|---|
-| F1 Setup | All setup screens, language choice, kg or lb | Our alcohol questions, profile filled in from the health app, a shorter return on a new phone | Email service for sign-in codes (RF-194); counsel's 1.0 texts |
-| F2 Home | Score, Today, focus, areas, Areas to add card | "Check settings", Family card, Extras | |
-| F3 Check-in | Works, with the new finished screen and a text link about drink sizes | Better words for drink sizes, then pictures | Physician checks drink sizes |
-| F4 Snap or say | Works with a test reader; hidden in release builds that can't read meals | Saving activities and time with people | AI account and contract, 50 meal photos, accuracy test, server |
+| F1 Setup | All setup screens, language choice, kg or lb, our three alcohol questions (#607) | Profile filled in from the health app, a shorter return on a new phone. Three questions nothing uses are still asked (section 5) | Email service for sign-in codes (RF-194); Apple and Google accounts for their sign-in; counsel's 1.0 texts; signatures for the alcohol questions |
+| F2 Home | Score, Today, focus, areas, Areas to add card, "Check settings" (#597) | Family card, Extras | |
+| F3 Check-in | Works, with drink sizes in words (#607) | Drink pictures | Physician checks drink sizes |
+| F4 Snap or say | Works only with a test reader; hidden in release builds that can't read meals | Saving activities and time with people; the app says they aren't saved (#613) | AI account, model and contract, 50 meal photos, accuracy test, server |
 | F5 Weekly review | Works; monthly wellbeing questions (WHO-5) switched off | Personal insights (step 4) | WHO-5 licence |
-| F6 Health data | Steps and sleep only | Workouts, weight, blood pressure, Connected data | Google's approval of the new permissions |
-| F7 Health numbers | Add a number for today or yesterday. It is saved but doesn't reach the score | Readings counting in the score, other dates, all readings, change, delete, leave blood sugar out, lab photo | Physician: texts and the rule in RF-193. AI account for the photo |
-| F8 Area pages, How your score works | Works | Source links, pregnancy line | Physician signs the pregnancy line |
+| F6 Health data | **Steps and sleep only,** shown in Connected data (#597). Readers for workouts, weight, profile and blood pressure are merged, and so are the storage and screens for weight (#603) and blood pressure (#628, #634). **The app asks permission for none of them** | Permissions; workouts in the score; strength line and Activity page; switching on weight | Google's approval of the new permissions. Blood pressure: physician and counsel |
+| F7 Health numbers | Add a number for any date, see all, change, delete, leave blood sugar out. Numbers count in the score (#595, #596, #612, #616) | Lab photo | Physician: texts, the rule in RF-193 and the blood sugar choice. AI account for the photo |
+| F8 Area pages, How your score works | Works; sources are plain text | Source links, pregnancy line | Physician signs the pregnancy line |
 | F9 Quit plan | Works. Money saved and craving help are already set for later | | |
-| F10 Family | First server part and the design. Tab hidden | All screens, most of the server | Server, counsel's consent text, web address. Part 2 also needs push messages |
-| F11 Extras | Ticks in the check-in | Badges | |
-| F12 Progress | Score, past weeks, "Why my score moved" | Chart, opening a past week | |
-| F13 Need help | Works | Nothing to build | Mental-health advisor, four signed phrase lists, checked helplines |
-| F14 Subscriptions | Design, plan table and AI limits on the server | Everything a person sees | Apple and Google accounts, tax and bank forms, RevenueCat |
-| F15 Privacy, account | Consent, app lock, export, both deletions, crash reports (off), profile, help and contact, setup answers kept in the account (RF-210) | RF-199, RF-200, RF-172 | Server, counsel, support address, web pages for the privacy policy and terms |
+| F10 Family | First server part and the design. Tab hidden. **A person can do nothing yet** | All screens, most of the server | Server, counsel's consent text, web address. Part 2 also needs push messages |
+| F11 Extras | Ticks in the check-in, on Sundays only | Badges, and the setting for other days | |
+| F12 Progress | Score, past weeks as a list, "Why my score moved" | Chart, opening a past week | |
+| F13 Need help | Works; release builds show only the fallback until the helplines are checked | Nothing to build | Mental-health advisor, four signed phrase lists, checked helplines |
+| F14 Subscriptions | Design, plan table and AI limits on the server. **A person sees nothing yet** | Everything a person sees | Apple and Google accounts, tax and bank forms, RevenueCat |
+| F15 Privacy, account | Consent, app lock, export, both deletions, crash reports (off), profile, help and contact, setup answers kept in the account (RF-210), starting again when saved data can't be read (#619), the agreement checked in every save (RF-250) | RF-199, RF-200, RF-172; the privacy policy inside the app (RF-289) | Server, counsel, support address, web pages for the privacy policy and terms |
 | F16 Reminders | Both reminders and their settings work | Nothing to build. Home's "Turn on reminders?" card waits for an update after launch, because the settings cover the need (my decision, 23 Dec) | |
 
 ## 2. The steps
@@ -80,7 +80,14 @@ From the code and specs, not run by me. Updated on 27 December for step 1. "Outs
 
 Founder, 27 December: "start step 2 after the lawyer files are ready".
 
-**The order (Hirao, 27 December):**
+**State on 1 January:** 2c to 2h are merged; 2b and 2i are merged but not switched on. Left: the rest of 2a, switching on weight (2i), and 2j. In this order:
+1. **RF-241 (Sulaman), before the app asks for any new health permission.**
+2. #598, then workouts, weight and the profile details: separate pull requests, but **one permission question for the person** (Sulaman, 3.75 days). Workouts wait for the founder's yes to the pictures. Also needed: Dr. Fatima's Android privacy text, and how we ask people who are already connected (Halimat, Dr. Fatima).
+3. 2j (Hirao), as soon as the founder says yes to the pictures and an Android emulator.
+
+Blood pressure (part E, Sulaman 0.5 day) waits for the physician and counsel and isn't in the dates.
+
+**The order of 27 December (Hirao), history:**
 - **Readings:** 2h as soon as 2g is merged, then 2c, then 2d. 2c comes straight after 2h: otherwise a mistyped reading counts and can't be corrected. ~~2d also needs 2b.~~ (31 December: only the screen for a blood pressure from the health app needs 2b, see "2d and 2b, the split".)
 - **Active minutes and strength:** after 2h.
 - **Phone database, one at a time:** the restore fix (22), 2i, 2b, 2f. The restore fix is likely merged on Mon 28 December, and 2i waits for it.
@@ -97,16 +104,16 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 | PR | Work | Owner | Needs first |
 |---|---|---|---|
 | 2g | **Merged.** The rule for "No" and "Not sure" (**RF-193**), in `core-scoring` | Hirao; Gunduz reviews | Your yes: **given on 27 Dec** (decision 96) |
-| 2h, new | **Built, approved by Sulaman (27 Dec).** Saved readings count in the score. A past day counts a reading only if it was measured and saved by that day | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again. It changes `scoreSnapshots.ts`, so the separate session is told first |
+| 2h, new | **Merged** (#595). Saved readings count in the score. A past day counts a reading only if it was measured and saved by that day | Hirao; Sulaman reviews | 2g. Dr. Fatima: the line about saved readings again. It changes `scoreSnapshots.ts`, so the separate session is told first |
 | RF-211 | A confirmed logged drink fills in the check-in after "No or rarely" | Hirao; Gunduz reviews | **Built early, with step 1** |
-| 2a | Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: after 2h. Halimat's pictures of the strength line and the Activity page, then your yes: **still open** |
-| 2i, new | **Storage built, in review (27 Dec); waits for the restore fix. Server part written, its tests wait for Docker.** Save the latest weight from the health app, on the phone and in the account; in the export and both deletions. Phone migration 23 and one new server column | Gunduz: storage, sync (1). Sulaman: phone, screens (1) | The weight reader from 2a. **When it is merged, we tell the separate session** (below) |
-| 2j, new | **Android: the page "How Hale uses your health data",** which Health Connect opens from its own screens ([spec](../design/permissions.md#33-health-connect-rationale-screen-how-hale-uses-your-health-data)). First version: only the "Health Connect data" section of the privacy policy | Hirao (2.5 days, with a 0.5-day trial first); Sulaman reviews; Malik tests (0.5) | Your yes to an Android emulator or phone for the trial, and your yes to the pictures: **both still open.** Details below |
-| 2b | **Reader approved. Server part written, its tests wait for Docker (27 Dec).** Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. The storage rule (RF-39) is written and accepted (below) |
-| 2c | **Pull request 596 (27 Dec).** All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready. Pictures: **approved on 27 Dec** (decision 99) |
-| 2d | Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2c; 2b for the imported screen. Pictures approved 31 Dec (decision 101) |
-| 2e | **Built, in its last review (27 Dec).** Connected data; "Check settings" comes back | Sulaman | 2a. Pictures: **approved on 27 Dec** (decision 98). Spec ready. Doesn't wait for the score history fix (below) |
-| 2f | **Server part written, its tests wait for Docker (27 Dec).** Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information". Needs a server migration, even if it reuses `setup_answers`: that table accepts only the alcohol answer and the main focus | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Pictures: **approved on 27 Dec** (decision 98). Dr. Fatima's English is signed for team builds. Screens: after 2e |
+| 2a | **Readers merged (#592); nothing is switched on.** The scoring rules are in #598, still open on 1 January. Missing: permissions, workouts in the score, strength line, Activity page, filling in the profile. Workouts and weight; the profile filled in from the health app, where it has the data | Gunduz: readers on both phones. Sulaman: permissions, score, screens | Dr. Fatima: Android privacy text. Active minutes and strength: after 2h. Halimat's pictures of the strength line and the Activity page, then your yes: **still open** |
+| 2i, new | **Storage, sync and screens merged (#603), not switched on:** the app doesn't ask for weight yet, so none can arrive. Save the latest weight from the health app, on the phone and in the account; in the export and both deletions. Phone migration 23 and one new server column | Gunduz: storage, sync (1). Sulaman: phone, screens (1) | The weight reader from 2a. **When it is merged, we tell the separate session** (below) |
+| 2j, new | **Not started (1 Jan).** **Android: the page "How Hale uses your health data",** which Health Connect opens from its own screens ([spec](../design/permissions.md#33-health-connect-rationale-screen-how-hale-uses-your-health-data)). First version: only the "Health Connect data" section of the privacy policy | Hirao (2.5 days, with a 0.5-day trial first); Sulaman reviews; Malik tests (0.5) | Your yes to an Android emulator or phone for the trial, and your yes to the pictures: **both still open.** Details below |
+| 2b | **Merged, switched off** (parts C1 to D2 below; #609, #610, #625, #628, #634). Only part E is left. Blood pressure, with a server migration | Gunduz: readers, storage. Sulaman: score | 2g merged. The storage rule (RF-39) is written and accepted (below) |
+| 2c | **Merged** (#596). All readings, change, delete | Sulaman | Straight after 2h. Spec and words ready. Pictures: **approved on 27 Dec** (decision 99) |
+| 2d | **Merged** (#612, #616, #634). The blood sugar choice waits for the physician. Any date (calendar), leave blood sugar out, imported blood pressure screen | Sulaman | 2g, 2c; 2b for the imported screen. Pictures approved 31 Dec (decision 101) |
+| 2e | **Merged** (#597). It shows only steps and sleep until 2a and 2i are switched on. Connected data; "Check settings" is back | Sulaman | 2a. Pictures: **approved on 27 Dec** (decision 98). Spec ready. Doesn't wait for the score history fix (below) |
+| 2f | **Merged** (#607), team builds only until three people have signed. Our three alcohol questions, safety note, better words for drink sizes. Saved on phone and server, in the export, removed with "Delete my health information". Needs a server migration, even if it reuses `setup_answers`: that table accepts only the alcohol answer and the main focus | Gunduz: storage. Sulaman: screens. The build block comes from 2g | Your yes: **given on 27 Dec** (decision 97). Pictures: **approved on 27 Dec** (decision 98). Dr. Fatima's English is signed for team builds. Screens: after 2e |
 
 **Pictures:** Connected data and the alcohol questions are approved (decision 98), and All readings, change and delete (2c) too (decision 99). You see the real screens before we merge them (decision 90). **At the same time:** Gunduz in the health readers, Sulaman in the screens, Hirao in the scoring. 2g and 2b are never in `core-scoring` at the same time.
 
@@ -171,10 +178,16 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 | PR | Work | Owner | Needs first |
 |---|---|---|---|
 | 3a | Progress chart and opening a past week | Sulaman | Halimat: full spec (four lines today) |
-| 3b | Badges for Extras | Sulaman | Halimat: spec. Kataoka: when a badge is earned |
+| 3b | Badges for Extras, and the setting that shows Extras on other days than Sunday | Sulaman | Halimat: spec and pictures, with the proposed rule below |
 | 3c | Save activities and time with people. The server has no place for time with people yet | Gunduz: server. Sulaman: phone | Hirao: short design. Dr. Fatima checks that the AI agreement covers time with people. If its text must change, that goes in together with 4e, so people are asked again only once |
 | 3d | Coming back on a new phone | Gunduz: server. Sulaman: phone | Hirao: short design |
 | 3e | Source links, pregnancy line, drink pictures, **RF-203** | Sulaman | After 3c: both may change the weekly review. Dr. Fatima: links and line. Halimat: drink pictures |
+
+**When a badge is earned (Kataoka's proposal, 1 January; the founder decides with the pictures):**
+- Each of the seven Extras has one badge. It is earned the first time the person ticks that Extra in a week. The week is the same as in the weekly review. The tick is the person's own answer; we measure nothing.
+- Home shows this week's badges with the number of days ticked, and nothing when there are none. A new week starts empty. An opened past week (3a) shows the badges of that week.
+- Removing the tick removes the badge.
+- No points, levels, streaks, reminders, congratulations or "missed" (PRD 6.4 and F11, decision 19).
 
 **Pictures:** chart, past week, badges, drink pictures. **At the same time:** 3a and 3b beside the server part of 3c.
 
@@ -212,9 +225,31 @@ Founder, 27 December: "start step 2 after the lawyer files are ready".
 
 ## 3. Dates
 
-The size is in Hirao's estimated days, without the work added on 26 December. A step ends when the slower person is done.
+**Dates of 1 January 2027.** Days are team days, one step after another, weekends included; day 1 is 2 January. The person sizes are what is left, in Hirao's plan days.
 
-| Step | Size: Sulaman / Gunduz | Plan of 26 Dec: likely / late | **Now, likely** | **Now, late** |
+| Step | Left: Sulaman / Gunduz | Team days: likely / late | **Likely** | **Late** | Old: likely / late |
+|---|---|---|---|---|---|
+| 2. Health data and health numbers | 4.25 (0.5 of it, blood pressure, waits outside) / 0 | 3 / 6 | **Mon 4 Jan** | Thu 7 Jan | ~~2 Jan / 8 Jan~~ |
+| 3. Progress and Extras | 9.25 / 2.5 | 5 / 9 | **Sat 9 Jan** | Sat 16 Jan | ~~5 Jan / 12 Jan~~ |
+| 4. Subscriptions, stand-in store | 9.5 / 3 | 5 / 9 | **Thu 14 Jan** | Mon 25 Jan | ~~7 Jan / 16 Jan~~ |
+| 5. Family | 23.25 / 13 | 13 / 24 | **Wed 27 Jan** | Thu 18 Feb | ~~25 Jan / 16 Feb~~ |
+| 6. Lab photos | 3, during step 5 / 2 | 1 / 3 | **Thu 28 Jan** | Sun 21 Feb | ~~26 Jan / 17 Feb~~ |
+| Findings (section 4) | about 5 / about 4; Hirao 3.5 | 4 / 7 | **Mon 1 Feb** | Sun 28 Feb | not counted before |
+| Full check and fixes, ready for real phones | | 3 / 7 | **Thu 4 Feb** | **Sun 7 Mar** | ~~28 Jan / 23 Feb~~ |
+| **Total** | | **34 / 65** | | | |
+
+- **Basis (Hirao):** about 2.5 plan days a day for Sulaman and 1.6 for Gunduz, the pace of step 2, when much time went to the engineering audit. Late is about half that pace.
+- **Why not 22 January (Sulaman):** 49.25 days plus about 5 for findings, at about 2.6 a day, is 21 days. That sum is right, but it covers one person. It leaves out waiting for Family's server and the full check.
+- **Why I add nothing to Hirao's dates:** Malik's runs after steps 3 to 6 (2 days) and text recognition for lab photos (up to 1 day) aren't in them. But the findings are counted as 4 separate days, and part of them is fixed beside the features. I judge that these balance. If findings are fixed earlier, the steps end a little later and the end date stays.
+- **Malik needs about 5 days before real phones, slow case 8:** catch-up run 1, runs after steps 3 to 6 together 2, full check 2. The 3 and 7 days of the last row also hold the fixes.
+- **Not in the dates:** waiting for the founder's answers, signatures (advisors, lawyers, native reviewers), accounts, the hosted server, real AI reading, real purchases, part E of 2b, and Android runs. 2j runs beside the steps if the yes comes soon. I assume an answer about pictures on the same day; each extra day can move the end by a day.
+- **Next checkpoint:** after step 3, about Sat 9 January.
+
+### Dates of 26 and 27 December (history, replaced on 1 January)
+
+The size is in Hirao's estimated days, without the work added on 26 December. A step ends when the slower person is done. "Now" in this part means 27 December.
+
+| Step | Size: Sulaman / Gunduz | Plan of 26 Dec: likely / late | **27 Dec, likely** | **27 Dec, late** |
 |---|---|---|---|---|
 | 1. Areas to add, language, reminders, profile, RF-210 | 15 / 2.75, plus RF-210 | Sat 2 Jan / Wed 6 Jan | **Done Sun 27 Dec** | |
 | 2. Health data and health numbers | 17.25 / 9.25 | Thu 7 Jan / Fri 15 Jan | **Sat 2 Jan** | Fri 8 Jan |
@@ -263,26 +298,28 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 - **Family** is the least certain. Nobody has tried the family plan yet.
 - **The final check** can find more than three days of fixes.
 
-**Next checkpoint:** after step 2, about Sat 2 January, I compare these dates with the real pace and give you corrected ones, Family and the phone test included.
+~~**Next checkpoint:** after step 2, about Sat 2 January.~~ Done on 1 January (top of this section).
 
 ## 4. Open findings
 
-Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-211. Hirao checked the places for RF-212 to RF-232 on 27 December. RF-215 was already set for step 3. RF-234 and RF-235 are taken (Gunduz); the next free number is RF-236.
+**59 open on 1 January** (286 rows: 189 fixed, 18 partly). The places follow Hirao's sorting: what must be done before outsiders, before accounts, or before one feature. The five small pull requests close 12 and add 3 (RF-290, RF-291, RF-295), so about 50 stay open after them.
 
 | When | Findings |
 |---|---|
-| **Step 2** | RF-193 (2g), which stays open until the physician signs. Readings are in the score since 2h, with this rule. RF-212 and RF-214 (Hirao): logged drinks and the alcohol answer. RF-234 (Gunduz, Sulaman), before the app reads weights: a past day can lose Body when a newer weight replaces the older one. RF-235 (Gunduz), a small fix after #592: the list of data sources still names apps after "Delete my health information". Only on the debug screen. Its register row comes with the fix |
-| **Step 3** | RF-203 and RF-215 (3e); RF-218, RF-221, RF-222 |
-| **In the separate session, no date yet** | RF-226 (P1, before accounts), then RF-223 (score history) |
-| **Step 4** | RF-153, before any new notification; RF-172 (4e) |
-| **Step 5** | RF-110. While Sulaman waits for Family's server: RF-170, RF-199, RF-151, RF-171, RF-187 |
-| **Step 6, before the full check** | RF-188 (Sulaman): texts the screen reader misses |
-| **After lab photos, before the full check ends** | RF-200 (Gunduz), with a phone migration |
-| **This week, no code in the app** | RF-202 leftovers: Hirao adds the decision to the F15 plan; Malik updates the walk-throughs and `docs/qa/e2e.md` |
-| **After the first lawyer files are sent** | RF-189 (Kataoka, Dr. Fatima): a short addition for the lawyers |
-| **With accounts and the server, before outsiders** | RF-159, RF-194, RF-195, RF-217, RF-220 (can replace a running quit plan at sign-in), RF-224, RF-230 (can stop sync completely), RF-232 |
+| **Now, in the separate session** | The five small pull requests: RF-203, RF-213, RF-220, RF-224, RF-230, RF-232, RF-243, RF-244, RF-260, RF-262, RF-274, RF-280 |
+| **Now, first** | **RF-241 (Sulaman), before any new health permission.** RF-267 part 3 (Gunduz), before accounts |
+| **Beside steps 2 and 3** | Hirao: RF-212 with RF-214, then RF-254 with RF-255 (about 3.5 days, late 6). Gunduz: RF-256, RF-258, RF-246. Sulaman: RF-240, RF-257 |
+| **Step 3** | RF-215 (3e); RF-218 and RF-222 (small, and they help our age group); RF-221; RF-239 (Dr. Fatima's new English first, then Seima) |
+| **Step 4** | RF-153, before any new notification; RF-172 (4e), before lab photos and real AI reading |
+| **Step 5** | RF-110, RF-259, RF-271: before Family is used. While Sulaman waits for Family's server: RF-151, RF-170, RF-171, RF-187. Gunduz, before accounts: RF-199, RF-268 |
+| **Step 6, before the full check ends** | RF-188 (Sulaman): texts the screen reader misses. RF-275 (Gunduz). RF-200 (Gunduz), with a phone migration |
+| **No code in the app** | RF-202: Hirao and Malik. RF-189 (Kataoka, Dr. Fatima): goes into the corrected lawyer files if ready, otherwise as an addition |
+| **Waits for the founder or an advisor** | RF-193 (physician), RF-159 (two-step sign-in), RF-194 (email service), RF-195 (AI model) |
 | **On real phones** | RF-185, RF-166, RF-163 |
-| **No fixed place** | RF-59 (waits for the native reviewer), RF-96 (package updates), RF-213, RF-216 (what is left). RF-229: before any screen can delete one day's check-in |
+| **Can wait** | RF-59 (native reviewer), RF-96 (package updates), RF-229 (before any screen can delete one day's check-in), RF-269, RF-273, RF-287, RF-288, RF-293 |
+| **When their rows are merged** | RF-290, before accounts; RF-291 and RF-295, before outsiders |
+
+Partly fixed and still needed before outsiders: RF-289, the privacy policy inside the app (second part of 2j).
 
 ## 5. What only you can decide
 
@@ -292,15 +329,20 @@ Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-21
 | 2 | ~~May we use our own three alcohol questions, and keep the monthly wellbeing questions off?~~ (Decision C) | **Answered on 27 Dec: "yes, build our own three questions, add it to memory"** (decision 97). Team builds only until the physician, the mental-health advisor and counsel have signed | Done |
 | 3 | ~~Should a reading with "No" or "Not sure" about the doctor's target be left out of the score?~~ | **Answered on 27 Dec: "yes, leave them out for now, add memory so we do not forget it"** (decision 96). Team builds only until the physician signs. **One thing stays:** if an earlier "Yes" gave points, a newer "No" can still take those points away | Done |
 | 4 | **Do we drop 1 February and 2 March,** and set new dates after the first real-phone test? (Decision D) | **Yes** | Mon 4 Jan |
-| 5 | **May we remove three setup questions that nothing in the app uses?** Why you want to stay healthy, how many days a week you eat vegetables, and whether you know your blood pressure | **Yes, remove all three.** Setup gets shorter, and we don't keep personal answers without a reason. What we lose: the personal "why" at the start. It can come back when a feature uses it. "Main focus" stays, because the app uses it | Wed 30 Dec |
+| 5 | **May we remove three setup questions that nothing in the app uses?** Why you want to stay healthy, how many days a week you eat vegetables, and whether you know your blood pressure | **Yes, remove all three.** Setup gets shorter, and we don't keep personal answers without a reason. What we lose: the personal "why" at the start. It can come back when a feature uses it. "Main focus" stays, because the app uses it | Wed 30 Dec, **overdue** |
 
 I read decision 88 as your answer to A and B: Family, badges, charts, pounds and feet, drink pictures and lab photos all stay in Version 1. Tell me if that's wrong.
 
-**To send, no decision needed:** the native-review files by **Mon 28 Dec**, and the lawyer files by **Mon 4 Jan**. They are ready. Signing both advisors by 4 January still matters most: their work takes about four weeks and can run beside ours.
+**To send (corrected on 1 January):**
+- **Lawyer files: not yet.** Attachments A, B and D must be corrected first (Dr. Fatima; Hirao checks the facts). ~~Ready, by Mon 4 Jan.~~
+- **Native-review package of 28 December:** send it now if it hasn't gone out, without batch 13 rows 23-30, then batch 22. We don't know whether it was sent.
+- **Signing both advisors by 4 January still matters most:** about 6 weeks to the crisis sign-off, so about 15 February. ~~About four weeks.~~ It can run beside our work.
+
+All open questions in order of urgency: [minutes of 1 January](../meetings/2027-01-01-status-meeting.md#what-only-you-can-decide-or-do-most-urgent-first).
 
 ## 6. What this does to the beta and the launch
 
-- **The 1 February beta isn't possible.** Even on the likely dates, real phones start around 28 January. Allowing about two weeks for phone tests and fixes and one for the outside build, the beta starts **around 18 February at the earliest, or mid-March on the late dates.** Those three weeks are my assumption.
+- **The 1 February beta isn't possible.** Even on the likely dates, real phones start around 4 February (~~28 January~~). Allowing about two weeks for phone tests and fixes and one for the outside build, the beta starts **around 25 February at the earliest, or the end of March on the late dates** (~~18 February, mid-March~~). Those three weeks are my assumption.
 - **It starts later still** if the advisors, lawyers, accounts or server aren't ready. As far as our list shows, none is signed or active. Without the signatures for 2f and 2g, no build for outsiders can be made at all.
-- **The 2 March launch isn't possible.** The beta lasts at least 4 weeks and store review takes 2 to 3. On paper that gives about 1 April at the earliest. I still expect **late April to late June**, because purchases, the server and AI reading must first be tested with real people.
+- **The 2 March launch isn't possible.** The beta lasts at least 4 weeks and store review takes 2 to 3. On paper that gives about 8 April at the earliest (~~1 April~~). I still expect **late April to late June**, because purchases, the server and AI reading must first be tested with real people.
 - **What we gain:** testers see a complete app. **What we risk:** health data, camera, notifications and screen readers meet a real phone late, so faults there also show up late.
