@@ -176,6 +176,7 @@ it('"Change focus": an older focus comes from another phone, and the ticked idea
   const onClose = jest.fn()
   await show(<FocusPickerScreen mode="change" onClose={onClose} />)
   const idea = await screen.findByTestId('weeklyReview.focus.idea0')
+  const tickedLabel = String(idea.props.accessibilityLabel)
   await fireEvent.press(idea)
   expect(screen.getByTestId('weeklyReview.focus.idea0')).toBeSelected()
   const release = await pullOlderFocus({ probe, store, harness })
@@ -188,7 +189,7 @@ it('"Change focus": an older focus comes from another phone, and the ticked idea
   const saved = await harness.repositories.focus.listFocus(today, today)
   expect(saved).toHaveLength(1)
   const [area = '', name = ''] = (saved[0]?.action ?? '').split('.')
-  expect(idea).toHaveTextContent((en.focusIdea as Record<string, Record<string, string>>)[area]?.[name] ?? 'no such idea')
+  expect(tickedLabel).toContain((en.focusIdea as Record<string, Record<string, string>>)[area]?.[name] ?? 'no such idea')
 })
 
 describe('the next weekly review, on Sunday 6 December', () => {
