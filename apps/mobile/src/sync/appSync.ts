@@ -690,7 +690,7 @@ const noEdgeFunctions: EdgeFunctionCaller = async () => {
 // lists each function (healthSaves.test.ts).
 export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement }) => ({
   checkIns: createCheckInRepository(db, health),
-  foodDays: createFoodDayRepository(db),
+  foodDays: createFoodDayRepository(db, health),
   weeklyAnswers: createWeeklyAnswersRepository(db, health),
   periodicAnswers: createPeriodicAnswersRepository(db, health),
   focus: createFocusRepository(db, health),

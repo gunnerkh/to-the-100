@@ -1,8 +1,10 @@
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useAutoHelpSheet, useCheckIn, useIsOffline, useLeaveInFront, useMealLogs, useSnapFlow, useThemeColors, type CheckInToastPlace, type SnapServices } from '../../hooks'
+import { useAutoHelpSheet, useCheckIn, useIsOffline, useLeaveInFront, useMealLogs, useOnboarding, useSnapFlow, useThemeColors, type CheckInToastPlace, type SnapServices } from '../../hooks'
 import type { NeedHelpServices } from '../../needHelpServiceTypes'
+import { canCalculateScore } from '../../onboardingFlow'
 import { snapLanguageOf } from '../../snapDrinks'
 import type { SnapItem, SnapSource } from '../../snapItems'
 import { AutoHelpSheet, type ReturnFocusTarget } from '../NeedHelpScreen'
@@ -107,6 +109,8 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
   const { i18n } = useTranslation()
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
+  // Also when the agreement stops while a log is open. What is in the list already stays; "Looks right" then says why not.
+  const offersAlcohol = canCalculateScore(useOnboarding().healthConsent)
   const isOffline = useIsOffline()
   const flow = useSnapFlow({ services, isOffline, locale: snapLanguageOf(i18n.language), startWith })
   // The check-in day when the screen opened (04:00-03:59): a read across midnight still lands on that day.
@@ -135,7 +139,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
     } catch (error) {
       // Open: the confirm screen says it, with "Looks right" to try again. Closed: Home or the check-in does.
       if (!isClosed.current) throw error
-      sayNotSaved(messagePlace())
+      sayNotSaved(messagePlace(), healthSaveRefusalOf(error))
       return true
     }
     // Closed with ✕ or Back while it was saving: only the message is left.
@@ -153,6 +157,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
         transcript={null}
         initialItems={[]}
         newId={services.newId}
+        offersAlcohol={offersAlcohol}
         onLooksRight={(items) => save(items, 'voice')}
         onRedo={() => {
           setIsTyping(false)
@@ -277,6 +282,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
           initialItems={phase.items}
           hasLeftOut={phase.hasLeftOut}
           newId={services.newId}
+          offersAlcohol={offersAlcohol}
           onLooksRight={(items) => save(items, phase.source)}
           onRedo={phase.source === 'photo' ? flow.takePhoto : flow.sayIt}
           onDiscard={onClose}

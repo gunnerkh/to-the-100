@@ -1,4 +1,4 @@
-import type { FoodDayRecord } from '@tothe100/platform-storage'
+import type { CheckInAnswers, FoodDayRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays } from '../checkInAnswers'
 import { alcoholCaution } from '../consts'
@@ -30,7 +30,8 @@ export type MealLogContextValue = {
   readDrinkDaysNow: () => Promise<{ answer: DrinkDaysAnswer; drinkDayFor: (day: string) => DrinkDay }>
   // "Looks right": stores the AI result in `food_days` and writes the day's check-in answers (food groups, and
   // drinks only now that the user confirmed). False when nothing was written, because the items hold nothing to store.
-  // Rejects when the write fails, so the screen can stay open and say so.
+  // Rejects when the write fails, so the screen can stay open and say so, and with the reason (`healthSaveRefusalOf`) when a
+  // log has alcohol above 0 g and the health agreement doesn't count: then nothing of it is stored (RF-250).
   confirm: (day: string, items: readonly SnapItem[], source: SnapSource, language: string) => Promise<boolean>
   retry: () => void
 }
@@ -170,7 +171,16 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
       // From the stored day, not from memory: after a delete the earlier meals are gone.
       const previousGrams = Math.max(0, saved.alcoholGrams - log.alcoholGrams)
       const writesDrinks = isHealthOn && fillsDrinksAnswer(alcoholAnswer, log.alcoholGrams)
-      answer(day, (answers) => checkInPatchFor(answers, { log, previousGrams, writesDrinks }), { dropIfErasedSince })
+      void answer(day, (answers) => checkInPatchFor(answers, { log, previousGrams, writesDrinks: false }), { dropIfErasedSince })
+      // On its own: when the health agreement stops after the log was saved, the food still fills in its question, and this
+      // is left out without a message (RF-250).
+      if (writesDrinks) {
+        const drinksPatchFor = (answers: CheckInAnswers) => {
+          const { drinks } = checkInPatchFor(answers, { log, previousGrams, writesDrinks })
+          return drinks === undefined ? {} : { drinks }
+        }
+        void answer(day, drinksPatchFor, { dropIfErasedSince }).catch(() => false)
+      }
       return true
     },
     [alcoholAnswer, answer, isHealthOn, setAll],

@@ -38,6 +38,12 @@ type Unsaved<Store, Answers> = {
   isMadeAgain: boolean
 }
 
+/** For the `catch` of a save: false for a failure with its own notice. A refusal by the health agreement goes on to the page (RF-250). */
+export const falseUnlessRefused = (error: unknown): false => {
+  if (healthSaveRefusalOf(error) !== null) throw error
+  return false
+}
+
 /**
  * Answers held in memory and saved one change at a time, in order (RF-165). Each save carries the health erase count of
  * the answers it was made on. When it is refused, a delete came in between: the stored answers are read again and only
@@ -129,7 +135,7 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
         unsaved.current = unsaved.current.filter((other) => other !== entry)
       }
       const next = localWrites.current.then(write)
-      localWrites.current = next.then(
+      const settled = next.then(
         () => {
           isDone()
           setSaveErrorNotice(null)
@@ -142,7 +148,9 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
           await readAgain(store).catch(() => undefined)
         },
       )
-      return next
+      localWrites.current = settled
+      // Only once the answers in memory are the stored ones again: "Done" counts them, and a message mustn't come before them.
+      return settled.then(() => next)
     },
     [readAgain, show],
   )

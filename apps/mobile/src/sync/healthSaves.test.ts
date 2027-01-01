@@ -31,6 +31,10 @@ const states: readonly [string, HealthSaveRefusal, (db: SqlDatabase) => Promise<
   }],
 ]
 
+type CheckInPatch = Parameters<AppSync['checkIns']['saveAnswers']>[1]
+const answer = (answers: CheckInPatch) => (sync: AppSync) => sync.checkIns.saveAnswers('2026-12-10', answers, options)
+const addLog = (alcoholGrams: number) => (sync: AppSync) => sync.foodDays.addLog('2026-12-10', { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams, source: 'photo' }, options)
+
 const smoker: TobaccoInput = { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: false, answeredOn: '2026-11-20', stoppedAgo: null }
 const plan: TobaccoInput = { ...smoker, status: 'quitting', quitDate: '2026-12-04' }
 
@@ -55,7 +59,7 @@ const periodicAnswers: readonly PeriodicAnswer[] = [
 
 type Save = { name: string; prepare?: (sync: AppSync, db: SqlDatabase) => Promise<unknown>; save: (sync: AppSync, db: SqlDatabase) => Promise<unknown> }
 
-// For functions that save other things too: the check-in (PR 5) and the profile.
+// For functions that save other things too: setup's part of the check-in, and the profile.
 const withHealth = { ...options, needsHealthConsent: true }
 
 const week = '2026-12-07'
@@ -82,7 +86,14 @@ const refused: readonly Save[] = [
     save: (_sync, db) => reviewState(db).setTypicalDay('onFeet', at),
   },
   { name: 'profile.save, wheelchair use', save: (sync) => sync.profile.save({ wheelchair: false }, withHealth) },
+  { name: "checkIns.saveAnswers, setup's mood alone", save: (sync) => sync.checkIns.saveAnswers('2026-12-10', { mood: 4 }, { ...withHealth, onlyIfNoRecord: true }) },
   { name: "checkIns.saveAnswers, setup's mood and drinks", save: (sync) => sync.checkIns.saveAnswers('2026-12-10', { mood: 4, drinks: 0 }, { ...withHealth, onlyIfNoRecord: true }) },
+  { name: 'checkIns.saveAnswers, alcohol', save: answer({ drinks: 2 }) },
+  { name: 'checkIns.saveAnswers, no alcohol', save: answer({ drinks: 0 }) },
+  { name: 'checkIns.saveAnswers, smoke-free', save: answer({ smokeFree: true }) },
+  { name: 'checkIns.saveAnswers, mood together with alcohol', save: answer({ mood: 4, drinks: 0 }) },
+  { name: 'foodDays.addLog, food and alcohol', save: addLog(0.1) },
+  { name: 'foodDays.addLog, alcohol after a meal', prepare: addLog(0), save: addLog(14) },
   { name: 'tobacco.save, first answer', save: (sync) => sync.tobacco.save(smoker, options) },
   { name: 'tobacco.save, a plan', prepare: (sync) => sync.tobacco.save(smoker, options), save: (sync) => sync.tobacco.save(plan, options) },
   { name: 'tobacco.edit', prepare: (sync) => sync.tobacco.save(smoker, options), save: (sync) => sync.tobacco.edit((row) => ({ ...row, products: ['vape'] }), options) },
@@ -136,7 +147,23 @@ const refusedQuietly: readonly (Save & { says?: unknown })[] = [
   { name: 'scoreSnapshots.removeScoreSnapshot', prepare: saveScore, save: (sync) => sync.scoreSnapshots.removeScoreSnapshot('2026-12-09', removal) },
 ]
 
+// Saved on this phone only (the exception in Dr. Fatima's ruling): sync and the score have their own check.
+const onThisPhone: readonly CheckInPatch[] = [
+  { mood: 4 },
+  { moodTags: ['lonely'] },
+  { rested: 3 },
+  { sleepStart: '2026-12-09T23:00:00+00:00', sleepEnd: '2026-12-10T07:00:00+00:00' },
+  { goodGroups: ['vegetables'] },
+  { limitAnswer: true, limitGroups: ['sweets'] },
+  { extras: ['sauna'] },
+]
+
 const allowed: readonly Save[] = [
+  ...onThisPhone.map((answers) => ({ name: `checkIns.saveAnswers, ${Object.keys(answers).join(' and ')}`, save: answer(answers) })),
+  { name: 'checkIns.saveAnswers, alcohol and smoke-free cleared', prepare: answer({ drinks: 2, smokeFree: true }), save: answer({ drinks: null, smokeFree: null }) },
+  { name: 'checkIns.setDoneAt', save: (sync) => sync.checkIns.setDoneAt('2026-12-10', at, options) },
+  { name: 'checkIns.deleteDay', prepare: answer({ mood: 4 }), save: (sync) => sync.checkIns.deleteDay('2026-12-10', options) },
+  { name: 'foodDays.addLog, without alcohol', save: addLog(0) },
   { name: 'tobacco.stopPlan', prepare: (sync) => sync.tobacco.save(plan, options), save: (sync) => sync.tobacco.stopPlan(options) },
   { name: 'weeklyAnswers.saveAnswers, only cleared', prepare: saveWeekAnswers, save: (sync) => sync.weeklyAnswers.saveAnswers(week, { strengthDays: null }, options) },
   { name: 'weeklyAnswers.deleteWeek', prepare: saveWeekAnswers, save: (sync) => sync.weeklyAnswers.deleteWeek(week, options) },
@@ -200,10 +227,11 @@ describe.each(states)('%s', (_state, refusedAs, change) => {
     expect(await stored(db)).toEqual(before)
   })
 
-  it('clearing the answers of a week without a row creates none', async () => {
+  it('clearing the answers of a week or a day without a row creates none', async () => {
     const { db, sync } = await open({ name: '', save: async () => undefined }, change)
     const before = await stored(db)
     await sync.weeklyAnswers.saveAnswers(week, { strengthDays: null }, options)
+    await answer({ drinks: null })(sync)
     expect(await stored(db)).toEqual(before)
   })
 
@@ -232,14 +260,6 @@ it.each<[string, (sync: AppSync) => Promise<unknown>]>([
 
 // Every function of the app's repositories is in exactly one of the lists below, or a new one could save health information
 // without anyone noticing that it isn't checked.
-
-/** Saves of health information without the check, with the PR of RF-250 that adds it. RF-250 closes only when this is empty. */
-const notYetChecked: Readonly<Record<string, 5>> = {
-  // Checked for setup's mood and drinks. Of a tap only alcohol and smoke-free will be refused.
-  'checkIns.saveAnswers': 5,
-  // Only a log with alcohol will be refused.
-  'foodDays.addLog': 5,
-}
 
 /** May run without the agreement, and why. */
 const needsNoCheck: Readonly<Record<string, readonly string[]>> = {
@@ -274,7 +294,6 @@ it("every function of the app's repositories is in one of the lists", async () =
   const functions = Object.entries(repositories).flatMap(([name, repository]) =>
     Object.keys(repository).filter((key) => !syncFunctions.includes(key)).map((key) => `${name}.${key}`),
   )
-  // `checkIns.saveAnswers` is in both.
-  const listed = [...new Set([...checkedHere, ...Object.keys(notYetChecked)]), ...Object.values(needsNoCheck).flat()]
+  const listed = [...checkedHere, ...Object.values(needsNoCheck).flat()]
   expect([...listed].sort()).toEqual([...functions].sort())
 })

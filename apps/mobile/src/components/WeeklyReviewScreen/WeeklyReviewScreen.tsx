@@ -9,7 +9,7 @@ import { focusNow, type FocusTarget } from '../../accessibilityFocus'
 import type { LastWeeklyScore } from '../../homeState'
 import { measureText, measureUnitFor, unitLabelKeys, type TypedMeasure } from '../../measureUnits'
 import { checkMeasure, lastWeightFor, type MeasureCheck } from '../../measureCheck'
-import { addDays } from '../../checkInAnswers'
+import { addDays, type AnswersChange, type AnswersPatch } from '../../checkInAnswers'
 import { canCalculateScore } from '../../onboardingFlow'
 import { nextReviewWeekday } from '../../reviewDays'
 import type { ScoreReasonLink } from '../../scoreReasonLink'
@@ -291,6 +291,13 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
     [closeIfRefused, letGo, weekly, week.weekStart],
   )
 
+  // "Fill in other days": the check-in stores these, in an order of its own. Done waits for them too, so a refused one is never
+  // "saved"; a failed one has its line.
+  const lastOtherDaySave = useRef<Promise<unknown>>(Promise.resolve())
+  const answerOtherDay = (day: string, change: AnswersPatch | AnswersChange) => {
+    lastOtherDaySave.current = checkIn.answer(day, change).catch(closeIfRefused)
+  }
+
   const isFinishing = useRef(false)
   // From the tap on "Save my week": a second tap does nothing. While it is written, Back doesn't either; before that it takes
   // the tap back.
@@ -299,6 +306,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   const finish = useCallback(async () => {
     if (isFinishing.current) return
     isFinishing.current = true
+    await lastOtherDaySave.current
     const isSaved = await lastSave.current
     isFinishing.current = false
     if (isSaved) onClose(mode === 'edit' ? 'changesSaved' : 'weekSaved')
@@ -569,7 +577,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
           />
         )
       case 'otherDays':
-        return <OtherDaysQuestion days={session.otherDays} scrollRef={scrollRef} />
+        return <OtherDaysQuestion days={session.otherDays} onAnswer={answerOtherDay} scrollRef={scrollRef} />
       case 'who5.0':
       case 'who5.1':
       case 'who5.2':

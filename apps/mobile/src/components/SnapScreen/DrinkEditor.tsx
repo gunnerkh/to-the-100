@@ -22,6 +22,8 @@ import { SnapFrame } from './SnapFrame'
 
 export type DrinkEditorProps = {
   item: SnapItem
+  // False: only the drink's own kind is shown, if it is alcoholic already.
+  offersAlcohol: boolean
   onDone: (item: SnapItem) => void
   onBack: () => void
   onRemove: () => void
@@ -31,17 +33,17 @@ type KindChip = DrinkKind | 'notAlcohol'
 type SizeChip = number | 'other'
 type StrengthChip = DrinkStrengthPercent | 'notSure'
 
-const fallbackDrink: DrinkDetail = { kind: 'beer', volumeMl: null, count: 1, strengthPercent: null }
+const fallbackDrink = (kind: DrinkKind): DrinkDetail => ({ kind, volumeMl: null, count: 1, strengthPercent: null })
 
 // The drink editor (snap-confirm 5.3): kind, size, strength (chuhai and "Something else" only), how many, and a live
 // "About 2.6 drinks" line. No slider.
-export const DrinkEditor = ({ item, onDone, onBack, onRemove }: DrinkEditorProps) => {
+export const DrinkEditor = ({ item, offersAlcohol, onDone, onBack, onRemove }: DrinkEditorProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const language = snapLanguageOf(i18n.language)
   const [draft, setDraft] = useState<SnapItem>(item)
-  const [showsSoftDrinks, setShowsSoftDrinks] = useState(item.drink ? !isAlcoholic(item.drink.kind) : false)
-  const drink = draft.drink ?? fallbackDrink
+  const [showsSoftDrinks, setShowsSoftDrinks] = useState(item.drink ? !isAlcoholic(item.drink.kind) : !offersAlcohol)
+  const drink = draft.drink ?? fallbackDrink(offersAlcohol ? 'beer' : 'water')
   const alcoholic = isAlcoholic(drink.kind)
   const sizes = drinkSizeOptionsMl[language][drink.kind] ?? []
   const volume = volumeOf(drink, language)
@@ -67,7 +69,7 @@ export const DrinkEditor = ({ item, onDone, onBack, onRemove }: DrinkEditorProps
   }
 
   const kindOptions: { value: KindChip; label: string; testID: string }[] = [
-    ...alcoholKindChoices[language].map((kind) => ({ value: kind, label: t(`snap.drinkKind.${kind}`), testID: `snap.editDrink.kind.${kind}` })),
+    ...alcoholKindChoices[language].filter((kind) => offersAlcohol || kind === drink.kind).map((kind) => ({ value: kind, label: t(`snap.drinkKind.${kind}`), testID: `snap.editDrink.kind.${kind}` })),
     { value: 'notAlcohol', label: t('snap.edit.notAlcohol'), testID: 'snap.editDrink.kind.notAlcohol' },
   ]
   const softOptions = softDrinkChoices.map((kind) => ({ value: kind, label: t(`snap.drinkKind.${kind}`), testID: `snap.editDrink.kind.${kind}` }))

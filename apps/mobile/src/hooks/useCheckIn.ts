@@ -19,7 +19,7 @@ import { useHealthOnReturn } from './useHealthOnReturn'
 import { useOnboarding } from './useOnboarding'
 import type { Notice } from './useReadOnShow'
 import { useReviewDays } from './useReviewDays'
-import { useStoredAnswers, type AnswersRead } from './useStoredAnswers'
+import { falseUnlessRefused, useStoredAnswers, type AnswersRead } from './useStoredAnswers'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
 import { useSavedReadings } from './useSavedReadings'
@@ -110,7 +110,8 @@ export type CheckInContextValue = {
   // Saves one tap at once, for the day the card records. Writes run in order. A change that builds on the day's answers (a
   // list) is a function: after a health erase it is made again on the answers read after it (RF-165).
   // `dropIfErasedSince`: not saved after an erase since that count, for what was worked out from other stored data.
-  answer: (day: string, change: AnswersPatch | AnswersChange, options?: { dropIfErasedSince?: number }) => void
+  // Resolves false when nothing was stored. Rejects only when the health agreement refused alcohol or smoke-free (`healthSaveRefusalOf`).
+  answer: (day: string, change: AnswersPatch | AnswersChange, options?: { dropIfErasedSince?: number }) => Promise<boolean>
   // True after a write failed, until the next one succeeds.
   saveError: boolean
   // The last failed save: a new one each time an answer isn't saved.
@@ -554,7 +555,7 @@ export const useCheckInState = (
         const patch = typeof change === 'function' ? change(answersNow) : change
         return { patch, isChange: changesAnything(answersNow, patch) }
       }
-      void commit({
+      return commit({
         apply: (current) => {
           const { patch, isChange } = patchFor(current)
           if (!isChange) return current
@@ -566,7 +567,7 @@ export const useCheckInState = (
           if (Object.keys(patch).length > 0) await store.saveAnswers(day, patch, guard)
         },
         dropAfterErase: dropIfErasedSince === undefined ? false : { since: dropIfErasedSince },
-      }).catch(() => undefined)
+      }).catch(falseUnlessRefused)
     },
     [commit, services],
   )

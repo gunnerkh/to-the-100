@@ -17,6 +17,7 @@ import {
   type SqlDatabase,
   readOtherAccountSeen,
   createCheckInRepository,
+  storeConsentFloors,
 } from '@tothe100/platform-storage'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -361,6 +362,35 @@ describe('createAppSync', () => {
     expect(await sync.outbox.size()).toBe(1)
   })
 
+  it.each<[string, () => Promise<unknown>, number]>([
+    ['"no"', () => storeHealthDecision(db, { granted: false, recordedAt: '2026-11-30T08:00:00.000Z' }), 0],
+    ['never answered', async () => undefined, 0],
+    ['asked again after a new country', async () => (await storeSyncedHealthYes(db), await db.run("UPDATE user_settings SET consent_market = 'jp'")), 0],
+    ['update the app first', () => storeHealthDecision(db, { recordedAt: '2026-11-30T08:00:00.000Z' }), 9],
+  ])('RF-250: a check-in and a meal log without alcohol stay on this phone (%s), and go after a "yes"', async (_state, prepare, required) => {
+    await prepare()
+    const server = fakeRpc()
+    let requiredMajor = required
+    const rpc: RpcCaller = async (fn, args) => (fn === 'health_consent_floors' ? { data: [{ market: 'uk', required_major: requiredMajor }], error: null } : server.rpc(fn, args))
+    const sync = await open({ backend: { auth: fakeAuth(), rpc }, hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent() })
+    // Reads the floors.
+    await sync.syncNow()
+    const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
+    await sync.checkIns.saveAnswers('2026-11-30', { mood: 4, rested: 3, extras: ['sauna'], goodGroups: ['vegetables'] }, options)
+    await sync.checkIns.setDoneAt('2026-11-30', now().toISOString(), options)
+    await sync.foodDays.addLog('2026-11-30', { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 0, source: 'photo' }, options)
+    const sent = () => server.pushes.filter(({ p_table }) => p_table === 'checkins' || p_table === 'food_days').map(({ p_table, p_records }) => [p_table, p_records[0]?.record.day])
+    await sync.syncNow()
+    expect(sent()).toEqual([])
+
+    // As after an update of the app, whose text is new enough.
+    requiredMajor = 0
+    await storeConsentFloors(db, { uk: 0 })
+    await storeHealthDecision(db, { recordedAt: '2026-11-30T09:30:00.000Z' })
+    await sync.syncNow()
+    expect(sent().sort()).toEqual([['checkins', '2026-11-30'], ['food_days', '2026-11-30']])
+  })
+
   describe('the server floors (RF-127, C5)', () => {
     const floorServer = () => {
       const control = { floors: [{ market: 'uk', required_major: 0 }], isDown: false, refusesHealth: false, reads: 0 }
@@ -671,6 +701,7 @@ describe('createAppSync', () => {
   it('pushes a confirmed meal log as a food day, without grams or the log count', async () => {
     const server = fakeRpc()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await storeSyncedHealthYes(db)
     await sync.foodDays.addLog(
       day,
       { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 13.02, source: 'voice' },

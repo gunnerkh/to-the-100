@@ -154,8 +154,9 @@ The person taps to save health information, and the agreement stops counting bef
 | **The page stays, with what was tapped still on it** | The line in place, where that page shows that a save failed ("Try again."). It takes that line's place; never both | Check-in: above "Done", only for what is refused there (alcohol, smoke-free, the weekly question); mood, food and sleep are saved on this phone only, without a message. Quit plan, if its page stays: a changed date, "Yes, keep my quit date" |
 
 - **One message, one place.** A page that closes in this state shows only the toast, never the line first.
-- **What was tapped goes back at once** to what is saved: a switch turns back, a choice is unticked, a link stays as it was. It never looks saved. No "Reading saved." or "Changes saved.".
+- **What was tapped goes back at once** to what is saved: a switch turns back, a choice is unticked, a link stays as it was. It never looks saved. No "Reading saved." or "Changes saved.". In an open check-in, the alcohol and smoke-free cards stay until it closes.
 - **The toast** is the usual one with two differences: the information icon of the line in place, not the tick, and 10 seconds instead of 4, because the text is longer and it isn't good news. The time starts when the page has closed. No button: Home's score card already says that the score is off or paused, and opens the agreement.
+- **Exception, a meal or drink log closed with ✕ while it was being saved:** no toast, but the message that already exists for a log that wasn't saved ([snap-confirm 7.3](snap-confirm.md)), with the text from the table above, on Home or the check-in until "Close", because a whole log is lost and not one tap.
 - **The line in place** stays until the next tap on an answer, or until the page closes.
 - **A typed number that is saved by leaving the page** counts as tapped: the toast shows on the next page.
 - **No message** for what the app saves by itself. Deleting, clearing and stopping work, with their usual messages.

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { createFoodDayRepository, type FoodDayRepository } from './foodDayRepository'
@@ -31,6 +32,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
   repository = createFoodDayRepository(db)
   outbox = createSyncOutboxRepository(db)
 })

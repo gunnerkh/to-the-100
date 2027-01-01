@@ -1,5 +1,6 @@
 import { carryKey } from './carriedColumns'
 import { readOtherPhoneSeen } from './otherPhone'
+import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { enqueueSyncChange } from './syncOutboxRepository'
 import type { FoodDayLog, FoodDayRecord, FoodDaySyncRecord, SqlDatabase, SyncOperation } from './types'
 
@@ -38,6 +39,8 @@ export type FoodDayRepository = {
   listDays: (fromDay: string, toDay: string) => Promise<FoodDayRecord[]>
   // One confirmed log ("Looks right"): its groups join the day's groups and its grams are added. Returns the day.
   // Queues the record for sync in the same transaction (an insert for the day's first log, else an update).
+  // Without a valid health agreement (RF-250) a log with alcohol above 0 g throws `healthConsentRequired`, its food too. One
+  // without alcohol is stored, on this phone only, as sync sends nothing then.
   addLog: (day: string, log: FoodDayLog, options: SaveFoodDayOptions) => Promise<FoodDayRecord>
 
   // For the sync store (platform-sync SyncStore), like the check-in repository. Records in the wire format
@@ -154,7 +157,10 @@ const upsertSyncRecord = (db: SqlDatabase, record: FoodDaySyncRecord, { carried,
 
 // Typed reads and writes for the AI meal results. Everything stays in the encrypted database on the phone; the
 // day's groups and source are queued in sync_outbox and leave the phone only through sync (health-data consent).
-export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
+export const createFoodDayRepository = (
+  db: SqlDatabase,
+  { checkHealthAgreement = checkLatestHealthAnswer }: Pick<HealthRepositoryOptions, 'checkHealthAgreement'> = {},
+): FoodDayRepository => {
   const listDays = async (fromDay: string, toDay: string): Promise<FoodDayRecord[]> => {
     const rows = await db.getAll<LiveFoodDayRow>(
       `SELECT ${selectColumns} FROM food_days WHERE deleted = 0 AND day BETWEEN ? AND ? ORDER BY day`,
@@ -212,6 +218,7 @@ export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
         saved = toRecord(row)
       }
       await db.transaction(async (transaction) => {
+        if (log.alcoholGrams > 0) await requireHealthAgreement(transaction, checkHealthAgreement)
         const existing = await liveRow(transaction, day)
         if (!existing) {
           const id = newId()

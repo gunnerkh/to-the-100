@@ -13,7 +13,7 @@ import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
 import type { Notice } from './useReadOnShow'
 import { useReviewDays } from './useReviewDays'
-import { useStoredAnswers } from './useStoredAnswers'
+import { falseUnlessRefused, useStoredAnswers } from './useStoredAnswers'
 import { logStorageFailure } from '../storageFailureLog'
 
 export type WeeklyReviewStatus = 'loading' | 'error' | 'ready'
@@ -103,11 +103,6 @@ const mergeFocus = (records: readonly FocusRecord[], focus: FocusInput, now: str
   [...records.filter((record) => record.weekStart !== focus.weekStart), { id: '', ...focus, updatedAt: now }].sort((a, b) =>
     a.weekStart.localeCompare(b.weekStart),
   )
-
-const falseUnlessRefused = (error: unknown): false => {
-  if (healthSaveRefusalOf(error) !== null) throw error
-  return false
-}
 
 // Loads the review's answers once onboarding is finished and saves every answer at once, in order.
 export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>): WeeklyReviewContextValue => {
