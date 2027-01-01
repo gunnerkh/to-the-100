@@ -315,7 +315,11 @@ For women the second and third rows collapse into one (7 drinks), so the "within
   - While the mark is there, "Alcohol yesterday" shows in the morning with the number chosen ([daily check-in 4.3](../design/daily-check-in.md#43-which-day-each-card-records)). Leaving it as it is changes nothing.
   - Numbers from before this update count as the person's own. The mark stays on the phone that logged the drink until RF-267 part 3, so another phone treats the number as the person's own.
 - After "No or rarely" the drinks card shows only for a day with a logged drink, or, while the logs aren't read or can't be read, for a day that has a drinks answer. The other days stay unanswered.
-- The setup answer doesn't change. Without a valid health agreement, or with the alcohol question skipped, nothing is filled in. Drinks logged before this rule aren't filled in afterwards; only a new drink on the same day brings them in, because it fills in the day's total.
+- The setup answer doesn't change. Without a valid health agreement, or with the alcohol question skipped, nothing is filled in. Drinks logged before this rule aren't filled in by themselves: a new drink on the same day brings them in, because it fills in the day's total, and so does the next rule.
+- **Drinks logged before the alcohol question was answered** (RF-214, ruling 5.10). When the person gives or changes the alcohol answer, "Yes" or "No or rarely", today and the 6 days before it are filled in from the logs: only days with logged alcohol above 0 g and no drinks answer. Each gets the day's total, rounded as for a log, with the same mark. The other days stay unanswered.
+  - The answer and these days are stored together or not at all, and the score is worked out only after both. So full points never show first. Scores already saved for past days don't change.
+  - Nothing is filled in when the answer arrives from another phone, or for drinks that were logged on another phone.
+- A log never replaces the person's own number, also when a download stored that number after the log was made.
 - Under 5 g rounds to 0 drinks, so the day counts as a day without drinks, as after "Yes". The safety note still counts it.
 
 ### 6.9 Body (6)
@@ -620,7 +624,7 @@ Test 19 comes from Dr. Fatima's [health numbers ruling](../compliance/health-num
 
 Tests 20-22 come from Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) section 3. They are in `core-scoring` `latestHealthNumbers.test.ts`, with the rest of the 6.5 reading rules. The physician confirms "latest across both markers" (open item 11). Test 32 (RF-193) and tests 33-37 (blood pressure from the health app, [rulings of 27 December, section 6](../compliance/rulings-2026-12-27.md#6-blood-pressure-from-the-health-app-without-an-answer-2b)) are in the same file. The results of 5, 20 and 21 changed with RF-193 on 27 Dec 2026.
 
-Tests 23-26 come from Dr. Fatima's [step 1 ruling](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer) section 5.3, and 27 and 28 from 5.10 (in the app's `loggedAlcohol.test.tsx`). 23-26 are in `core-scoring` `checkInInputs.test.ts`; the daily snapshots are covered in the app's `scoreSnapshots.test.ts` and `scoreSnapshotWriter.test.tsx`.
+Tests 23-26 come from Dr. Fatima's [step 1 ruling](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer) section 5.3, and 27 and 28 from 5.10 (in the app's `loggedAlcohol.test.tsx`; drinks logged before the answer in `drinksBeforeAlcoholAnswer.test.tsx`). 23-26 are in `core-scoring` `checkInInputs.test.ts`; the daily snapshots are covered in the app's `scoreSnapshots.test.ts` and `scoreSnapshotWriter.test.tsx`.
 
 Tests 38-44 come from Dr. Fatima's [active minutes ruling](../compliance/rulings-2026-12-27-active-minutes.md). 38 and 40-43 are in `core-scoring` `workoutInputs.test.ts`, 39, 39a and 39b in `specRules.test.ts`, 39c in `properties.test.ts`, and 44 is with the reader in `platform-health` `workouts.test.ts`.
 

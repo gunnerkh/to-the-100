@@ -181,10 +181,10 @@ export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
   { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
-  const { status: onboardingStatus, completed, completedAt, answers, answersHealthEraseCount, healthConsent, healthAccessVersion, healthCheckCount, pauseReason, services, update } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, storedAlcohol, answersHealthEraseCount, healthConsent, healthAccessVersion, healthCheckCount, pauseReason, services, update } = useOnboarding()
   // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
-  const onboardingRef = useRef({ answers, healthConsent, completedAt, answersHealthEraseCount })
-  onboardingRef.current = { answers, healthConsent, completedAt, answersHealthEraseCount }
+  const onboardingRef = useRef({ answers, storedAlcohol, healthConsent, completedAt, answersHealthEraseCount })
+  onboardingRef.current = { answers, storedAlcohol, healthConsent, completedAt, answersHealthEraseCount }
   const weekly = useOptionalWeeklyReview()
   const quitPlanState = useOptionalQuitPlan()
   // Card E asks only while a plan is active; a finished plan stops it (quit-plan 6.2, 6.3).
@@ -235,7 +235,12 @@ export const useCheckInState = (
     commit,
     readStored,
     setStored,
+    reload,
   } = useStoredAnswers<CheckInStore, CheckInRecord[]>({ initial: noRecords, read: readDays })
+  // The alcohol answer the score uses: the stored one the check-ins were read after. Storing it can fill in days with logged
+  // drinks, and "No or rarely" without them would show full points for a moment (RF-214).
+  const [scoredAlcohol, setScoredAlcohol] = useState(storedAlcohol)
+  const scoredAnswers = useMemo(() => (answers.alcohol === scoredAlcohol.answer ? answers : { ...answers, alcohol: scoredAlcohol.answer }), [answers, scoredAlcohol])
   const [health, setHealth] = useState<HealthCoverageReport | null>(null)
   const [loggedAlcoholOn, setLoggedAlcoholOn] = useState<LoggedAlcoholLookup>(() => noLogsRead)
   const setLoggedAlcohol = useCallback((lookup: LoggedAlcoholLookup) => setLoggedAlcoholOn(() => lookup), [])
@@ -397,6 +402,7 @@ export const useCheckInState = (
         const keys = checkInHistoryFor(today)
         let now = services.now()
         let loaded: CheckInRecord[] = []
+        let alcohol = onboarding.storedAlcohol
         let isFoodLoggedBefore = false
         let writes: Promise<void> | null = null
         // Only while this load is active: a newer one shares `hasMissedChange`.
@@ -407,6 +413,7 @@ export const useCheckInState = (
             writes = localWrites.current
             await writes.catch(() => undefined)
             now = services.now()
+            alcohol = onboardingRef.current.storedAlcohol
             loaded = await store.loadDays(keys)
             // Only the words on the Food page depend on it, so a failed read doesn't stop the check-in.
             isFoodLoggedBefore =
@@ -440,6 +447,7 @@ export const useCheckInState = (
         setLoadCount((count) => count + 1)
         // The count from before the days were read.
         setStored({ answers: loaded, eraseCount: store.healthEraseCount })
+        setScoredAlcohol(alcohol)
         setDateKeys(keys)
         setHealth(report)
         setHealthEraseCount(store.healthEraseCount)
@@ -558,6 +566,17 @@ export const useCheckInState = (
   )
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites, hasMissedChange, load: readStored, apply: applyPulled })
 
+  useEffect(() => {
+    if (status !== 'ready' || scoredAlcohol === storedAlcohol) return undefined
+    let isActive = true
+    void reload().then((isRead) => {
+      if (isActive && isRead) setScoredAlcohol(storedAlcohol)
+    })
+    return () => {
+      isActive = false
+    }
+  }, [status, scoredAlcohol, storedAlcohol, reload])
+
   // The current day straight away; its records arrive with the quiet reload above.
   const checkInDay = today
   const answersFor = useCallback((day: string) => records.find((record) => record.day === day) ?? null, [records])
@@ -662,15 +681,15 @@ export const useCheckInState = (
       setupDay,
       health,
       hasFoodBefore,
-      weekly: weeklyData ? weeklyScoringSources(weeklyData, scoreDay, answers.profile.heightCm) : undefined,
+      weekly: weeklyData ? weeklyScoringSources(weeklyData, scoreDay, scoredAnswers.profile.heightCm) : undefined,
       quitPlan,
       tobaccoRow,
       readings,
     }
-    const input = checkInScoringInputFor(answers, records, context)
-    const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
+    const input = checkInScoringInputFor(scoredAnswers, records, context)
+    const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(scoredAnswers, records, context, config), config).score
     return { state: { status: 'ready', result: calculateScore(input), input, day: scoreDay }, day: scoreDay, records, isNewDayLoading, scoreUnder }
-  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, hasFoodBefore, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
+  }, [scoredAnswers, dateKeys, hasScoreConsent, pauseReason, health, hasFoodBefore, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
   const score = scored.state
 
   // The score writer (pastScoreWriter.ts holds what a pass does, and in which order). Here is when: after each recalculation.
@@ -678,8 +697,8 @@ export const useCheckInState = (
   // saved readings, also for a write that already waits in the queue when they are read again.
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
-  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled })
-  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled }
+  const snapshotSources = useRef({ answers: scoredAnswers, country: '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled })
+  snapshotSources.current = { answers: scoredAnswers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled }
   const scoringSources = useCallback((): Omit<DayScoringSources, 'records'> => {
     const { answers: answersNow, country, health: healthNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow } = snapshotSources.current
     return { answers: answersNow, country, health: healthNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow }
