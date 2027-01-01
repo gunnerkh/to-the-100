@@ -154,7 +154,7 @@ The minimum of 6 areas stays: 10 others can count. So a score can fall, rise or 
 - The rule is only for active minutes. It isn't a model for other parts.
 - **Today waits until it is over,** as for steps. Someone with one workout a week keeps it until the next one. Until it counts, today's workout takes no shared time from yesterday's.
 - **Nothing counts twice.** Recordings of the same workout are one workout. Time that two workouts share counts once: for strength first, then for the kind that counts more. The strength part of another workout counts in 6.4 only. Time in a pause isn't shared; if the phone doesn't know the pauses, the whole time from start to end is.
-- **A recording of more than 8 hours is left out completely,** before recordings are joined, here and for strength days. Exactly 8 hours counts in full. Pauses are not part of the length.
+- **A recording of more than 8 hours is left out completely,** before recordings are joined, here and for strength days. Exactly 8 hours counts in full. Pauses are not part of the length. The length is in rounded whole minutes, as everywhere for workouts, so 8 hours and 20 seconds still counts.
 - No minimum length.
 
 **Sitting and TV (2).** From the weekly review answers (two half-hour steppers), asked of everyone whose Activity can be measured ("No" to the wheelchair question; since 31 Dec 2026). No device data is used.

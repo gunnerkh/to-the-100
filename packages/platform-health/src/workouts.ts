@@ -56,6 +56,13 @@ const strengthActiveOf = (recordings: readonly RecordedWorkout[]): Interval[] | 
   return mergeIntervals(parts)
 }
 
+const strengthBoundsOf = (recordings: readonly RecordedWorkout[]): Interval[] =>
+  mergeIntervals(
+    recordings
+      .filter(({ kind }) => kind === 'strength')
+      .flatMap(({ active, start, end }) => active ?? [{ start: start.getTime(), end: end.getTime() }]),
+  )
+
 const toWorkout = (recordings: readonly RecordedWorkout[], longest: RecordedWorkout): Workout => ({
   date: toLocalDateKey(longest.start),
   start: longest.start,
@@ -65,6 +72,7 @@ const toWorkout = (recordings: readonly RecordedWorkout[], longest: RecordedWork
   kind: kindOf(recordings, longest),
   strengthMinutes: strengthMinutesOf(recordings, longest),
   strengthActive: strengthActiveOf(recordings),
+  strengthBounds: strengthBoundsOf(recordings),
   sourceIds: [...new Set(recordings.map(({ sourceId }) => sourceId))].sort(),
 })
 
@@ -75,7 +83,7 @@ export const startedFrom = (recordings: readonly RecordedWorkout[], since: Date 
 
 // Each workout once, oldest first, on the local day it started. Times and minutes come from its longest recording; minutes
 // of several recordings are never added together, except separate strength parts inside one workout (`strengthMinutes`).
-// A recording of more than `maxMinutes`, pauses not counted, was forgotten. It is left out before the others are put
+// A recording of more than `maxMinutes` whole minutes, pauses not counted, was forgotten. It is left out before the others are put
 // together, or it would take the real workout inside it along.
 export const toWorkouts = (recordings: readonly RecordedWorkout[], range: LocalDayRange, maxMinutes: number): Workout[] => {
   // Longest first, so every group is compared with its longest recording and can't grow from one workout into the next.

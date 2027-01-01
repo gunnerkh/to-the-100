@@ -18,7 +18,7 @@ const workout = (kind: WorkoutKind, daysAgo: number, minutes: number, over: Over
   const endMs = startMs + minutes * minuteMs
   const whole = pauses === 'unknown' ? null : [{ start: startMs, end: endMs }]
   const strength = kind === 'strength'
-  return { kind, daysAgo, minutes, startMs, endMs, active: whole, strengthMinutes: strength ? minutes : 0, strengthActive: strength ? whole : [], ...rest }
+  return { kind, daysAgo, minutes, startMs, endMs, active: whole, strengthMinutes: strength ? minutes : 0, strengthActive: strength ? whole : [], strengthBounds: strength ? [{ start: startMs, end: endMs }] : [], ...rest }
 }
 
 /** Part of a workout, in minutes from its start. */
@@ -63,7 +63,8 @@ describe('active minutes from recorded workouts (scoring spec 6.1)', () => {
   })
 
   it('weights inside a longer workout count as strength only', () => {
-    expect(minutesOf([workout('sport', 1, 60, { pauses: 'unknown', strengthMinutes: 20, strengthActive: null })])).toBe(40)
+    const sport = workout('sport', 1, 60, { pauses: 'unknown' })
+    expect(minutesOf([{ ...sport, strengthMinutes: 20, strengthActive: null, strengthBounds: [part(sport, 10, 40)] }])).toBe(40)
   })
 
   it('no minimum length', () => {
@@ -139,6 +140,12 @@ describe('active minutes from recorded workouts (scoring spec 6.1)', () => {
     expect(minutesOf([withWeights, workout('running', 1, 60, { at: 40 })])).toBe(40 + 80)
   })
 
+  it('without known pauses, only the weights inside the workout are taken off, not those before it', () => {
+    const sport = { ...workout('sport', 1, 60, { pauses: 'unknown' }), minutes: 40 }
+    const weights = [part(sport, -10, 10)]
+    expect(minutesOf([{ ...sport, strengthMinutes: 20, strengthActive: weights, strengthBounds: weights }])).toBe(30)
+  })
+
   it('unusable minutes count as 0', () => {
     const walk = workout('walking', 1, 60)
     expect(minutesOf([{ ...walk, minutes: Number.NaN }])).toBe(0)
@@ -181,7 +188,25 @@ describe('strength days from recorded workouts (scoring spec 6.4)', () => {
   })
 
   it('without known pauses, the strength minutes count', () => {
-    expect(week([workout('other', 1, 60, { pauses: 'unknown', strengthMinutes: 12, strengthActive: null })])).toEqual([1])
+    const other = workout('other', 1, 60, { pauses: 'unknown' })
+    expect(week([{ ...other, strengthMinutes: 12, strengthActive: null, strengthBounds: [part(other, 0, 20)] }])).toEqual([1])
+  })
+
+  it('without known pauses, inside a sport workout: the minutes it shares with other strength count once', () => {
+    // 5 minutes of strength between 10:57 and 11:03, pauses not known, and 6 minutes from 11:01: 2 minutes are shared.
+    const alone = workout('strength', 1, 6, { at: 57, pauses: 'unknown', minutes: 5, strengthMinutes: 5 })
+    const sport = workout('sport', 1, 60)
+    const insideSport = { ...sport, strengthMinutes: 5, strengthActive: null, strengthBounds: [part(sport, 57, 63)] }
+    const next = workout('strength', 1, 6, { at: 61 })
+    expect(week([alone, next])).toEqual([])
+    expect(week([insideSport, next])).toEqual([])
+  })
+
+  it('without known pauses, a few minutes in a long recording do not take away a real strength workout', () => {
+    const long = workout('strength', 1, 60, { pauses: 'unknown', minutes: 5, strengthMinutes: 5 })
+    const real = workout('strength', 1, 30, { at: 40, pauses: 'unknown', minutes: 22, strengthMinutes: 22 })
+    expect(week([long, real])).toEqual([1])
+    expect(week([real, long])).toEqual([1])
   })
 
   it('whole minutes, as in the reader: 9 minutes 40 seconds are 10', () => {

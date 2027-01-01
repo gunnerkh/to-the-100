@@ -341,7 +341,7 @@ const thirtyDaysOfHealth = (): HealthAdapter => ({
   readDataSources: jest.fn(async () => ({ steps: [{ id: 'phone', name: 'iPhone', isBuiltInDevice: true }], sleep: [] })),
   // Every morning at 08:00: a walk, a weight and a blood pressure reading.
   readWorkouts: jest.fn(async (range: LocalDayRange) =>
-    range.dateKeys.map((date) => ({ date, start: at(date, 8), end: at(date, 9), minutes: 60, active: null, kind: 'walking' as const, strengthMinutes: 0, strengthActive: [], sourceIds: ['watch'] })),
+    range.dateKeys.map((date) => ({ date, start: at(date, 8), end: at(date, 9), minutes: 60, active: null, kind: 'walking' as const, strengthMinutes: 0, strengthActive: [], strengthBounds: [], sourceIds: ['watch'] })),
   ),
   canReadWeights: jest.fn(async () => null),
   readWeights: jest.fn(async (range: LocalDayRange) => range.dateKeys.map((date) => ({ date, measuredAt: at(date, 8), kilograms: 70, sourceId: 'scale' }))),

@@ -30,7 +30,7 @@ describe('toWorkouts', () => {
     const phone = recording(3, 38, { sourceId: 'phone' })
 
     for (const recordings of [[watch, phone], [phone, watch]]) {
-      expect(toWorkouts(recordings, range, maxMinutes)).toEqual([{ date: '2026-11-02', start: watch.start, end: watch.end, minutes: 40, active: [active(0, 40)], kind: 'walking', strengthMinutes: 0, strengthActive: [], sourceIds: ['phone', 'watch'] }])
+      expect(toWorkouts(recordings, range, maxMinutes)).toEqual([{ date: '2026-11-02', start: watch.start, end: watch.end, minutes: 40, active: [active(0, 40)], kind: 'walking', strengthMinutes: 0, strengthActive: [], strengthBounds: [], sourceIds: ['phone', 'watch'] }])
     }
   })
 
@@ -126,6 +126,13 @@ describe('toWorkouts', () => {
   ])('when the strength was: %s', (_name, others, strengthActive) => {
     const watch = recording(0, 60, { kind: 'other', minutes: 50, active: [active(0, 30), active(40, 60)] })
     expect(toWorkouts([watch, ...others], range, maxMinutes)).toMatchObject([{ strengthActive }])
+  })
+
+  it('strength without known pauses keeps its start and end, also inside another kind', () => {
+    const gym = [strength(57, 63, { minutes: 5, active: null }), strength(0, 20, { minutes: 14, active: [active(0, 10), active(16, 20)] })]
+    expect(toWorkouts([recording(0, 60, { kind: 'sport' }), ...gym], range, maxMinutes)).toMatchObject([
+      { kind: 'sport', strengthActive: null, strengthBounds: [active(0, 10), active(16, 20), active(57, 63)] },
+    ])
   })
 
   it('a recording without a length is left out', () => {

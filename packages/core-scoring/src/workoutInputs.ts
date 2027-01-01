@@ -27,6 +27,8 @@ export type WorkoutInput = {
    * be more than `strengthMinutes`. Empty: no strength. Null: the pauses of a strength recording aren't known.
    */
   strengthActive: readonly TimeSpan[] | null
+  /** As `strengthActive`, but a strength recording whose pauses aren't known is here from start to end. Never null. */
+  strengthBounds: readonly TimeSpan[]
 }
 
 export type WorkoutsReadOptions = {
@@ -71,19 +73,19 @@ const wholeTimeOf = ({ startMs, endMs }: WorkoutInput): TimeSpan[] => [{ start: 
 /** Without known pauses, the whole time from start to end. */
 const activeTimeOf = (workout: WorkoutInput): readonly TimeSpan[] => workout.active ?? wholeTimeOf(workout)
 
-/** Strength inside another kind without known pauses can't be placed: only its minutes are known. */
-const strengthTimeOf = (workout: WorkoutInput): readonly TimeSpan[] =>
-  workout.strengthActive ?? (workout.kind === 'strength' ? wholeTimeOf(workout) : [])
+/** Without known pauses, the whole time of the strength recording, also inside another kind. */
+const strengthTimeOf = ({ strengthActive, strengthBounds }: WorkoutInput): readonly TimeSpan[] => strengthActive ?? strengthBounds
 
 /** Minutes of a workout that are neither strength nor already counted in an earlier one. */
 const minutesLeft = (workout: WorkoutInput, others: readonly WorkoutInput[], earlier: readonly WorkoutInput[]): number => {
   const taken = [...others.flatMap(strengthTimeOf), ...earlier.flatMap(activeTimeOf)]
   if (workout.active === null || workout.strengthActive === null) {
-    // `strengthMinutes` already takes the own strength off, so only what the others share beyond it comes off too.
+    // The own strength comes off once, and only its part inside the workout. Then what the others share beyond it.
     const time = activeTimeOf(workout)
     const ownStrength = strengthTimeOf(workout)
+    const strengthInside = Math.min(workout.strengthMinutes, minutesShared(time, ownStrength))
     const sharedBeyondStrength = minutesShared(time, [...taken, ...ownStrength]) - minutesShared(time, ownStrength)
-    return nonNegative(workout.minutes - workout.strengthMinutes - sharedBeyondStrength)
+    return nonNegative(workout.minutes - strengthInside - sharedBeyondStrength)
   }
   return nonNegative(workout.minutes - minutesShared(workout.active, [...taken, ...workout.strengthActive]))
 }
@@ -116,7 +118,8 @@ export const activeMinutesFromWorkouts = (
 /** Each workout's day and strength minutes. Shared time counts once; where the time is known, it goes first. */
 const strengthMinutesEach = (workouts: readonly WorkoutInput[]) => {
   const known = workouts.filter(({ strengthActive }) => strengthActive !== null)
-  const unknown = workouts.filter(({ strengthActive }) => strengthActive === null)
+  // Most strength first: a few minutes somewhere in a long recording must not take away a real strength workout.
+  const unknown = workouts.filter(({ strengthActive }) => strengthActive === null).sort((a, b) => nonNegative(b.strengthMinutes) - nonNegative(a.strengthMinutes))
   const ordered = [...known, ...unknown]
   return ordered.map((workout, index) => {
     const taken = ordered.slice(0, index).flatMap(strengthTimeOf)

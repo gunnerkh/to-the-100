@@ -188,7 +188,7 @@ describe('createHealthKitAdapter workouts and weight', () => {
 
     expect(healthKit.queryWorkoutSamples).toHaveBeenCalledWith({ limit: 0, ascending: true, filter: { date: { startDate: range.start, endDate: range.end } } })
     expect(workouts).toEqual([
-      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 50, active: null, kind: 'walking', strengthMinutes: 0, strengthActive: [], sourceIds: ['com.apple.health.watch', 'com.example.run'] },
+      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 50, active: null, kind: 'walking', strengthMinutes: 0, strengthActive: [], strengthBounds: [], sourceIds: ['com.apple.health.watch', 'com.example.run'] },
     ])
   })
 
@@ -242,8 +242,14 @@ describe('createHealthKitAdapter workouts and weight', () => {
 
     it('from the floor on: a deleted recording leaves nothing in the workout that started after it', async () => {
       expect(await read([sample(50, -5, 45, 'gym'), sample(52, 5, 65, 'watch')], at(0))).toEqual([
-        { date: '2026-11-02', start: at(5), end: at(65), minutes: 60, active: [{ start: at(5).getTime(), end: at(65).getTime() }], kind: 'walking', strengthMinutes: 0, strengthActive: [], sourceIds: ['watch'] },
+        { date: '2026-11-02', start: at(5), end: at(65), minutes: 60, active: [{ start: at(5).getTime(), end: at(65).getTime() }], kind: 'walking', strengthMinutes: 0, strengthActive: [], strengthBounds: [], sourceIds: ['watch'] },
       ])
+    })
+
+    it('the 8-hour limit is in whole minutes: 20 seconds more still counts, 40 seconds more does not', async () => {
+      expect(await read([sample(52, 0, 480, 'watch')])).toHaveLength(1)
+      expect(await read([sample(52, 0, 480 + 20 / 60, 'watch')])).toHaveLength(1)
+      expect(await read([sample(52, 0, 480 + 40 / 60, 'watch')])).toEqual([])
     })
 
     it('from the floor on: a longer deleted recording does not take a later workout with it', async () => {

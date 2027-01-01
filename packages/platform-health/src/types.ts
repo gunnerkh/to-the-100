@@ -96,11 +96,14 @@ export type Workout = {
   // `end`, and all parts can be more than `strengthMinutes`: a gym app recorded while the watch was paused or not started
   // yet. Empty: no strength. null: the pauses of a strength recording aren't known.
   strengthActive: readonly Interval[] | null
+  // As `strengthActive`, but a strength recording whose pauses aren't known is here from start to end, so that the time it
+  // shares with another workout can be found. Never null, never saved or sent.
+  strengthBounds: readonly Interval[]
   sourceIds: readonly string[]
 }
 
 export type WorkoutReadOptions = {
-  // A recording with more minutes than this was forgotten and is left out: `workoutMaxMinutes` of the scoring config.
+  // A recording with more whole minutes than this was forgotten and is left out: `workoutMaxMinutes` of the scoring config.
   maxMinutes: number
   // Recordings that started earlier are left out (the Health import floor, after a deletion).
   since?: Date | null

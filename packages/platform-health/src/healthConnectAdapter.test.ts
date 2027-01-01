@@ -311,7 +311,7 @@ describe('createHealthConnectAdapter workouts and weight', () => {
       { timeRangeFilter: { operator: 'between', startTime: range.start.toISOString(), endTime: range.end.toISOString() }, ascendingOrder: true, pageSize: 1000 },
     ])
     expect(workouts).toEqual([
-      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 60, active: [{ start: at(0).getTime(), end: at(60).getTime() }], kind: 'walking', strengthMinutes: 0, strengthActive: [], sourceIds: ['com.garmin', 'com.google.android.apps.fitness'] },
+      { date: '2026-11-02', start: new Date(2026, 10, 2, 8), end: new Date(2026, 10, 2, 9), minutes: 60, active: [{ start: at(0).getTime(), end: at(60).getTime() }], kind: 'walking', strengthMinutes: 0, strengthActive: [], strengthBounds: [], sourceIds: ['com.garmin', 'com.google.android.apps.fitness'] },
     ])
   })
 
@@ -329,6 +329,16 @@ describe('createHealthConnectAdapter workouts and weight', () => {
     const segments = [segment(63, at(0), at(20)), segment(39, at(20), at(30)), segment(39, at(25), at(35))]
 
     expect(toRecordedWorkout(session(at(0), at(60), 79, 'a', segments)).minutes).toBe(45)
+  })
+
+  it('the 8-hour limit is in whole minutes: 20 seconds more still counts, 40 seconds more does not', async () => {
+    const read = async (seconds: number) => {
+      healthConnect.readRecords.mockResolvedValueOnce({ records: [session(at(0), at(480, seconds), 79, 'a')] })
+      return createHealthConnectAdapter().readWorkouts(range, { maxMinutes })
+    }
+    expect(await read(0)).toHaveLength(1)
+    expect(await read(20)).toHaveLength(1)
+    expect(await read(40)).toEqual([])
   })
 
   it('rounds once, after the pauses are taken out', () => {
@@ -353,7 +363,7 @@ describe('createHealthConnectAdapter workouts and weight', () => {
     healthConnect.readRecords.mockResolvedValue({ records: [session(at(-5), at(45), 70, 'gym'), session(at(5), at(65), 79, 'watch')] })
 
     expect(await createHealthConnectAdapter().readWorkouts(range, { maxMinutes, since: at(0) })).toEqual([
-      { date: '2026-11-02', start: at(5), end: at(65), minutes: 60, active: [{ start: at(5).getTime(), end: at(65).getTime() }], kind: 'walking', strengthMinutes: 0, strengthActive: [], sourceIds: ['watch'] },
+      { date: '2026-11-02', start: at(5), end: at(65), minutes: 60, active: [{ start: at(5).getTime(), end: at(65).getTime() }], kind: 'walking', strengthMinutes: 0, strengthActive: [], strengthBounds: [], sourceIds: ['watch'] },
     ])
   })
 
