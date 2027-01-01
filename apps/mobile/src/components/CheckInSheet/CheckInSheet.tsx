@@ -224,8 +224,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
 
   // Every save still running can keep the sheet open, also one that starts during the wait. One that failed earlier can't: its
   // line is on screen already.
-  const areRunningSaved = async () => {
-    const before = { ...failedSaves.current }
+  const areRunningSaved = async (before: typeof failedSaves.current) => {
     while (runningSaves.current.size > 0) await Promise.all(runningSaves.current.keys())
     const isCatchUpFailed = failedSaves.current.catchUp > before.catchUp
     const isCardFailed = failedSaves.current.card > before.card
@@ -235,21 +234,26 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     return !isCatchUpFailed && !isCardFailed
   }
 
+  // Kept when an answer fails after the day was marked as done: the next "Done" still opens the finished page.
+  const isFirstDone = useRef(false)
   const finishOnce = async () => {
     // Refused earlier, with its line still here: nothing was changed after it.
     const isSaidHere = isLineShown && runningSaves.current.size === 0
     setUnsavedNotice(null)
-    if (!(await areRunningSaved())) return
+    // From here on, also one that fails while the day is being marked as done.
+    const failedBefore = { ...failedSaves.current }
+    if (!(await areRunningSaved(failedBefore))) return
     try {
       const finished = await checkIn.finish(plan)
       if (finished) {
+        if (finished === 'firstDone') isFirstDone.current = true
         // Changed while the day was marked as done.
-        if (!(await areRunningSaved())) return
+        if (!(await areRunningSaved(failedBefore))) return
         // A refused one can't: it would be refused each time. The next page says it, without "Changes saved.".
         const isRefused = untold.current !== null
         tellUntold()
         leave(() => {
-          if (finished === 'firstDone') {
+          if (isFirstDone.current) {
             onFinished()
             return
           }

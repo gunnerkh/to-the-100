@@ -37,10 +37,20 @@ const press = async (testID: string) => {
 // One day on this phone: a start of the app at 15:00, on the same database.
 const startOn = async (day: number, { db, withSheet = false, ...setup }: AreasToAddSetup & { db?: SqlDatabase; withSheet?: boolean } = {}) => {
   const app = await setUpAreasToAdd({ now: at(day), onboarding, storesScores: true, restartOn: db, ...setup })
-  const seen = {} as { checkIn: CheckInContextValue; onboarding: ReturnType<typeof useOnboarding> }
+  const mounted: { checkIn?: CheckInContextValue; onboarding?: ReturnType<typeof useOnboarding> } = {}
+  const seen = {
+    get checkIn() {
+      if (!mounted.checkIn) throw new Error('The check-in is not mounted yet')
+      return mounted.checkIn
+    },
+    get onboarding() {
+      if (!mounted.onboarding) throw new Error('The onboarding is not mounted yet')
+      return mounted.onboarding
+    },
+  }
   const Probe = () => {
-    seen.checkIn = useCheckIn()
-    seen.onboarding = useOnboarding()
+    mounted.checkIn = useCheckIn()
+    mounted.onboarding = useOnboarding()
     return null
   }
   await render(
