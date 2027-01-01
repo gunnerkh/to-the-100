@@ -1,8 +1,9 @@
 import type { HealthPlatform, Workout } from '@tothe100/platform-health'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays } from './checkInAnswers'
-import { activeMinutesAt, agreementDaysOf, createWorkoutsReader, recordedStrengthAt, unlessLate, workoutsWaitMs } from './healthWorkouts'
+import { activeMinutesAt, agreementDaysOf, createWorkoutsReader, recordedStrengthAt, strengthWeeksFrom, unlessLate, workoutsWaitMs } from './healthWorkouts'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
+import { historyFromSetup } from './reviewDays'
 import { recordedWorkout, workoutsReadOn } from './workoutsTestHarness'
 
 const now = new Date(2026, 11, 16, 15)
@@ -117,6 +118,16 @@ describe('the days health information was on', () => {
         { from: '2027-03-10', until: null },
       ],
     })
+  })
+
+  it.each([
+    ['"no", then "yes"', [at(2, 7, false), { decidedAt: new Date(2027, 1, 7, 20).toISOString(), isOn: true }], true],
+    ['"yes", then "no"', [at(2, 1, false), at(2, 7, true), { decidedAt: new Date(2027, 1, 7, 20).toISOString(), isOn: false }], false],
+    ['"no" at 03:00 that night, still the same check-in day', [{ decidedAt: new Date(2027, 1, 8, 3).toISOString(), isOn: false }], false],
+    ['"no" at 05:00, the next check-in day', [{ decidedAt: new Date(2027, 1, 8, 5).toISOString(), isOn: false }], true],
+  ])('on a review day the later answer counts: %s', (_, decisions, counts) => {
+    const agreement = agreementDaysOf([at(1, 6, true), ...decisions])
+    expect(strengthWeeksFrom({ setupDay: '2027-01-06', agreement, reviewDays: historyFromSetup('sun') })!('2027-02-07')).toBe(counts)
   })
 
   it('without a "yes" nothing is known', () => {
