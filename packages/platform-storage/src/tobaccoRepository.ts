@@ -1,6 +1,7 @@
+import { checkInDayFor, quitPlanEndingFor } from '@tothe100/core-scoring'
 import { checkLatestHealthAnswer, requireHealthAgreement, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
 import { setupCopyStamp } from './knownRestores'
-import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import { createSyncedTable, queueRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
 
@@ -24,7 +25,9 @@ import type { RepositoryHooks } from './weeklyAnswersRepository'
  *   `held_back`): if a live row came from the server, the copy is dropped (with any outbox entry); if nothing came, the
  *   copy is queued as an insert. Either way the mark goes.
  * - `save` is a real write (a quit date set or moved, Stop, "Yes", the anniversary end, a change in Me): queued at
- *   once, last write wins. A real write on the marked copy queues it as an insert and clears the mark.
+ *   once, last write wins. A real write on the marked copy waits with it (`tobaccoCopyEditedKey`, RF-220). When the pull
+ *   brings the account's answer, a plan running on this phone wins, then a plan running in the account, whole, then the
+ *   changed answer.
  * Migration 12 marks the live row stored before sync the same way, so the first pull decides for it too.
  */
 export type TobaccoRowStatus = 'never' | 'former' | 'current' | 'quitting'
@@ -99,18 +102,26 @@ export type TobaccoRepository = SyncedTable<TobaccoRowSyncRecord> & {
    * The one-time copy of the onboarding answer: stored only when there is no live row, not queued, and marked as an
    * untouched copy until `settleOnboardingCopy`. Returns false (and stores nothing) when a live row exists, or when
    * the stored onboarding answer's tobacco status is empty (cleared by a health erase, MF-20).
+   * `phoneAnswer`: a first answer given after setup, as JSON (`$.tobacco` of the setup answers). It is stored with its copy
+   * in the same transaction: both or neither (RF-213).
    */
-  saveOnboardingCopy: (input: TobaccoInput, options: WriteOptions) => Promise<boolean>
+  saveOnboardingCopy: (input: TobaccoInput, options: WriteOptions & { phoneAnswer?: string }) => Promise<boolean>
   /**
    * After a complete pull of `tobacco` that held nothing back (RF-111; the app checks): `queued` (no server row, the
-   * copy goes up as an insert), `dropped` (a server row is the answer; the copy and its outbox entry are gone) or `none`
-   * (no untouched copy).
+   * copy goes up as an insert), `merged` (the changed copy took the place of the server's answer and waits as an update),
+   * `dropped` (a server row is the answer; the copy and its outbox entry are gone) or `none` (no copy waits).
    */
-  settleOnboardingCopy: () => Promise<'queued' | 'dropped' | 'none'>
+  settleOnboardingCopy: () => Promise<'queued' | 'merged' | 'dropped' | 'none'>
 }
 
-/** `sync_state` key: the id of the untouched onboarding copy that waits for the first complete pull. */
+/** `sync_state` key: the id of the onboarding copy that waits for the first complete pull. */
 export const tobaccoCopyPendingKey = 'tobacco.copyPending'
+
+/** `sync_state` key: the same id, once the person changed that copy (RF-220). The answer itself is in the row. */
+export const tobaccoCopyEditedKey = 'tobacco.copyEdited'
+
+/** `now`: the time by which a quit plan still runs. */
+export type TobaccoRepositoryOptions = HealthRepositoryOptions & { now?: () => Date }
 
 type TobaccoRow = {
   id: string
@@ -185,10 +196,18 @@ const spec: SyncedTableSpec<StoredTobaccoRow, TobaccoRowSyncRecord> = {
   naturalKey: 'singleRow',
 }
 
-const pendingCopyId = async (db: SqlDatabase): Promise<string | null> =>
-  (await db.getFirst<{ value: string | null }>('SELECT value FROM sync_state WHERE key = ?', [tobaccoCopyPendingKey]))?.value ?? null
+const readMark = async (db: SqlDatabase, key: string): Promise<string | null> =>
+  (await db.getFirst<{ value: string | null }>('SELECT value FROM sync_state WHERE key = ?', [key]))?.value ?? null
 
-const clearPendingCopy = (db: SqlDatabase) => db.run('DELETE FROM sync_state WHERE key = ?', [tobaccoCopyPendingKey])
+const setMark = (db: SqlDatabase, key: string, id: string) =>
+  db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, id])
+
+const pendingCopyId = (db: SqlDatabase) => readMark(db, tobaccoCopyPendingKey)
+
+const clearPendingCopy = (db: SqlDatabase) => db.run('DELETE FROM sync_state WHERE key IN (?, ?)', [tobaccoCopyPendingKey, tobaccoCopyEditedKey])
+
+const storePhoneAnswer = (db: SqlDatabase, phoneAnswer: string) =>
+  db.run("UPDATE onboarding_state SET answers = json_set(answers, '$.tobacco', json(?)) WHERE json_valid(answers)", [phoneAnswer])
 
 const insertRow = (db: SqlDatabase, id: string, input: TobaccoInput, { updatedAt, deviceId }: Omit<WriteOptions, 'newId'>) =>
   db.run(
@@ -197,24 +216,31 @@ const insertRow = (db: SqlDatabase, id: string, input: TobaccoInput, { updatedAt
     [id, ...valuesOf(input), updatedAt, deviceId ?? null],
   )
 
+const writeLiveRow = (db: SqlDatabase, id: string, input: TobaccoInput, { updatedAt, deviceId }: Omit<WriteOptions, 'newId'>) => {
+  const deviceSql = deviceId === undefined ? '' : ', device_id = ?'
+  return db.run(
+    `UPDATE tobacco SET status = ?, quit_date = ?, products = ?, smoking_at_home = ?, answered_on = ?, stopped_ago = ?,
+       updated_at = ?${deviceSql} WHERE id = ?`,
+    [...valuesOf(input), updatedAt, ...(deviceId === undefined ? [] : [deviceId]), id],
+  )
+}
+
 // A real write on the live row, queued in the same transaction.
 const updateLiveRow = async (
   transaction: SqlDatabase,
   id: string,
   input: TobaccoInput,
-  { updatedAt, deviceId }: Omit<WriteOptions, 'newId'>,
+  options: Omit<WriteOptions, 'newId'>,
   onRecordChanged: RepositoryHooks['onRecordChanged'],
 ): Promise<void> => {
-  const deviceSql = deviceId === undefined ? '' : ', device_id = ?'
-  await transaction.run(
-    `UPDATE tobacco SET status = ?, quit_date = ?, products = ?, smoking_at_home = ?, answered_on = ?, stopped_ago = ?,
-       updated_at = ?${deviceSql} WHERE id = ?`,
-    [...valuesOf(input), updatedAt, ...(deviceId === undefined ? [] : [deviceId]), id],
-  )
-  // The untouched copy never reached the server: this real write sends it as new.
-  const wasHeldCopy = (await pendingCopyId(transaction)) === id
+  await writeLiveRow(transaction, id, input, options)
+  // Not sent before the first complete pull: it could replace a quit plan this phone has not seen (RF-220).
+  if ((await pendingCopyId(transaction)) === id) {
+    await setMark(transaction, tobaccoCopyEditedKey, id)
+    return
+  }
   await clearPendingCopy(transaction)
-  await queueRow(transaction, spec, id, wasHeldCopy ? 'insert' : 'update', onRecordChanged)
+  await queueRow(transaction, spec, id, 'update', onRecordChanged)
 }
 
 const loadLiveRow = async (db: SqlDatabase): Promise<TobaccoRecord | null> => {
@@ -222,11 +248,51 @@ const loadLiveRow = async (db: SqlDatabase): Promise<TobaccoRecord | null> => {
   return row ? toRecord(row) : null
 }
 
+/** A plan ends a year after its quit date, also when no phone has stored that yet. */
+const isPlanRunning = ({ status, quitDate }: TobaccoInput, today: string): boolean =>
+  status === 'quitting' && quitDate !== null && !quitPlanEndingFor({ quitDate, checkInDay: today, checkInDays: [] }).ended
+
+const loadChangedCopy = async (db: SqlDatabase): Promise<(TobaccoRecord & { deviceId?: string }) | null> => {
+  const id = await readMark(db, tobaccoCopyEditedKey)
+  const row = id === null ? null : await db.getFirst<TobaccoRow & { device_id: string | null }>(`SELECT ${selectColumns}, device_id FROM tobacco WHERE id = ? AND deleted = 0`, [id])
+  return row ? { ...toRecord(row), ...(row.device_id === null ? {} : { deviceId: row.device_id }) } : null
+}
+
+/**
+ * The account's answer takes the place of this phone's copy. In the same transaction, so no screen shows the wrong one in
+ * between, a changed copy is put back over it, unless only the account has a running plan (RF-220; Kataoka, 1 Jan 2027).
+ */
+const keepChangedCopy =
+  ({ onRecordChanged, now = () => new Date() }: TobaccoRepositoryOptions): AroundServerChange<TobaccoRowSyncRecord> =>
+  async (transaction, apply) => {
+    const copy = await loadChangedCopy(transaction)
+    await apply()
+    const account = copy && (await loadLiveRow(transaction))
+    if (!account || account.id === copy.id) return
+    await transaction.run('DELETE FROM sync_state WHERE key = ?', [tobaccoCopyEditedKey])
+    const today = checkInDayFor(now())
+    if (isPlanRunning(account, today) && !isPlanRunning(copy, today)) return
+    await writeLiveRow(transaction, account.id, copy, copy)
+    await queueRow(transaction, spec, account.id, 'update', onRecordChanged)
+  }
+
+const createSyncedTobacco = (db: SqlDatabase, options: TobaccoRepositoryOptions): SyncedTable<TobaccoRowSyncRecord> => {
+  const table = createSyncedTable(db, spec, keepChangedCopy(options))
+  return {
+    ...table,
+    // A full pull doesn't have a copy that was never sent. A changed one stays; an untouched one is made again.
+    markDeleted: async (ids) => {
+      const copyId = (await loadChangedCopy(db))?.id
+      await table.markDeleted(ids.filter((id) => id !== copyId))
+    },
+  }
+}
+
 export const createTobaccoRepository = (
   db: SqlDatabase,
-  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer, now }: TobaccoRepositoryOptions = {},
 ): TobaccoRepository => ({
-  ...createSyncedTable(db, spec),
+  ...createSyncedTobacco(db, { onRecordChanged, now }),
 
   load: () => loadLiveRow(db),
 
@@ -250,7 +316,7 @@ export const createTobaccoRepository = (
       if (!current) return
       const next = change(current)
       const phoneAnswer = options.phoneAnswer?.() ?? null
-      if (phoneAnswer !== null) await transaction.run("UPDATE onboarding_state SET answers = json_set(answers, '$.tobacco', json(?)) WHERE json_valid(answers)", [phoneAnswer])
+      if (phoneAnswer !== null) await storePhoneAnswer(transaction, phoneAnswer)
       if (!next) return
       await updateLiveRow(transaction, current.id, next, options, onRecordChanged)
       isWritten = true
@@ -270,10 +336,11 @@ export const createTobaccoRepository = (
 
   requireAgreement: () => requireHealthAgreement(db, checkHealthAgreement),
 
-  saveOnboardingCopy: (input, { updatedAt, newId, deviceId, unlessHealthErasedSince }) => {
+  saveOnboardingCopy: (input, { updatedAt, newId, deviceId, unlessHealthErasedSince, phoneAnswer }) => {
     let saved = false
     return saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, async (transaction) => {
       if (await transaction.getFirst('SELECT 1 AS live FROM tobacco WHERE deleted = 0')) return
+      if (phoneAnswer !== undefined) await storePhoneAnswer(transaction, phoneAnswer)
       // MF-20: a copy of an onboarding answer that is no longer stored (a health erase cleared it) is never made. The
       // app may still hold the old answer in memory for a moment after the erase; checked here, in the same
       // transaction, the stored answer decides. Without an onboarding row (tests of this table alone) nothing changes.
@@ -283,31 +350,31 @@ export const createTobaccoRepository = (
       if (cleared) return
       const id = newId()
       await insertRow(transaction, id, input, { updatedAt, deviceId })
-      await transaction.run(
-        'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-        [tobaccoCopyPendingKey, id],
-      )
+      await setMark(transaction, tobaccoCopyPendingKey, id)
       saved = true
     }).then(() => saved)
   },
 
   settleOnboardingCopy: () => {
-    let outcome: 'queued' | 'dropped' | 'none' = 'none'
+    let outcome: 'queued' | 'merged' | 'dropped' | 'none' = 'none'
     return db
       .transaction(async (transaction) => {
         const copyId = await pendingCopyId(transaction)
         if (copyId === null) return
+        const isChanged = (await readMark(transaction, tobaccoCopyEditedKey)) === copyId
         await clearPendingCopy(transaction)
         const live = await transaction.getFirst<{ id: string }>('SELECT id FROM tobacco WHERE deleted = 0')
         if (live?.id === copyId) {
-          await queueRow(transaction, spec, copyId, 'insert', onRecordChanged, setupCopyStamp)
+          await queueRow(transaction, spec, copyId, 'insert', onRecordChanged, isChanged ? null : setupCopyStamp)
           outcome = 'queued'
           return
         }
         // A server row took the slot (the pull tombstoned the copy) or the copy is gone: nothing of it may go up.
         await transaction.run('DELETE FROM tobacco WHERE id = ? AND deleted = 1', [copyId])
         await transaction.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco' AND record_id = ?", [copyId])
-        outcome = 'dropped'
+        // Put over the account's answer by `keepChangedCopy`, and not sent yet.
+        const isWaiting = live && (await transaction.getFirst("SELECT 1 AS waiting FROM sync_outbox WHERE table_name = 'tobacco' AND record_id = ? AND parked = 0", [live.id]))
+        outcome = isWaiting ? 'merged' : 'dropped'
       })
       .then(() => outcome)
   },

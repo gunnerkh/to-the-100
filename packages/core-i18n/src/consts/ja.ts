@@ -1072,7 +1072,8 @@ export const ja: TranslationResource = {
       addHeight: '身長を追加してください。',
       why: '身長に対する腹囲と体重は、長い目で見た健康と関連しています。65歳からは、範囲が広くなります。',
       pointsHidden: '体重の数値を表示しない設定のため、点数は表示していません。',
-      bmi: { name: '体重と身長', statusHidden: '{date}に追加' },
+      // `status` and `statusWith`: NEEDS NATIVE REVIEW (batch 40).
+      bmi: { name: '体重と身長', status: '{value}・{date}に追加', statusWith: '{value}・{detail}', statusHidden: '{date}に追加' },
       waistToHeight: { name: '腹囲', help: 'おへその高さで、お腹まわりを測ります' },
     },
     purpose: {
@@ -2039,6 +2040,9 @@ export const ja: TranslationResource = {
         failed: 'ファイルを準備できませんでした。何も変更されていません。',
         authReason: 'データを書き出すには、ご本人であることを確認してください。',
         linkWords: 'データを書き出して',
+        // In the exported file itself (RF-224). By Seima; meaning approved by Dr. Fatima, 1 Jan 2027; needs native review.
+        sleepSyncNote:
+          'sleep_sync：この夜の寝た時間と起きた時間が、アカウントにあるかどうかを示します。0 = 送るものはありません。1 = 送信を待っている変更があります。2 = これらの時間は、まだアカウントにない可能性があります。',
       },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // is onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
@@ -2103,6 +2107,8 @@ export const ja: TranslationResource = {
         kept: {
           account: 'アカウントと、ご利用中の有料プラン。削除しても、有料プランは解約されません。',
           profile: '生まれた年、性別、身長、ふだんの1日',
+          // RF-299. NEEDS NATIVE REVIEW (batch 40).
+          settingsNoBuddies: '設定とお知らせ',
           settings: '設定、お知らせ、仲間',
           // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
           settingsAndSharing: '設定、お知らせ、仲間と、仲間に共有すると選んだ内容',

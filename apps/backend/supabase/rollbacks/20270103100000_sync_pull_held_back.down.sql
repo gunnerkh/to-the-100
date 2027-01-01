@@ -92,3 +92,5 @@ $$;
 
 revoke all on function public.sync_pull(text, text, integer, integer) from public, anon;
 grant execute on function public.sync_pull(text, text, integer, integer) to authenticated;
+
+delete from supabase_migrations.schema_migrations where version = '20270103100000';

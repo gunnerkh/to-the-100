@@ -7,7 +7,6 @@ import {
   effectiveSocialDays,
   familyFriendsFromWeeks,
   fitnessFromWeeks,
-  isAutomaticStrengthUser,
   latestPeriodicValue,
   latestWeightKg,
   sittingTvFromWeeklyAnswers,
@@ -53,18 +52,14 @@ describe('strength days (H2, H3)', () => {
   })
 
   it('the answer wins over logged days and workouts', () => {
-    expect(strengthDaysForWeek(week(0, { strengthDays: 1, strengthLoggedDays: 3, strengthAutomatic: true }))).toBe(1)
+    expect(strengthDaysForWeek(week(0, { strengthDays: 1, strengthLoggedDays: 3 }))).toBe(1)
   })
 
   it('logged days fill a skipped answer', () => {
     expect(strengthDaysForWeek(week(0, { strengthLoggedDays: 2 }))).toBe(2)
   })
 
-  it('an automatic user with no workout that week counts 0', () => {
-    expect(strengthDaysForWeek(week(0, { strengthAutomatic: true }))).toBe(0)
-  })
-
-  it('otherwise not answered (null)', () => {
+  it('without an answer and without a recorded day: not answered, never 0', () => {
     expect(strengthDaysForWeek(week(0, { strengthLoggedDays: 0 }))).toBeNull()
   })
 
@@ -75,12 +70,6 @@ describe('strength days (H2, H3)', () => {
 
   it('is undefined without any answered week', () => {
     expect(fitnessFromWeeks([week(0), week(7)])).toBeUndefined()
-  })
-
-  it('uses the 28-day automatic window from config', () => {
-    expect(isAutomaticStrengthUser(28)).toBe(true)
-    expect(isAutomaticStrengthUser(29)).toBe(false)
-    expect(isAutomaticStrengthUser(null)).toBe(false)
   })
 })
 

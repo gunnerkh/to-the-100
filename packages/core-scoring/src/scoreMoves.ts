@@ -1,4 +1,5 @@
-import { measuredPillars, pillarOrder, toHundredths } from './calculateScore'
+import { measuredPillars, pillarOrder } from './calculateScore'
+import { toHundredths } from './math'
 import type { PillarId, ScoreResult } from './types'
 
 // Why your score moved (docs/design/why-score-moved.md 3.1-3.4, Hirao on #425; scoring spec 8). Shared by Home's row 8

@@ -62,7 +62,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  * itself is `syncInternal`, so it is never exported). The erase deletes the `health` marks in its transaction; every
  * wipe deletes all of them with the database. Add a key here when a new mark is stored; the erase test sets every
  * `health` mark and checks it is gone.
- * - `tobacco.copyPending`: the untouched tobacco copy's id (tobaccoRepository.ts); goes with the row.
+ * - `tobacco.copyPending`, `tobacco.copyEdited`: the id of the tobacco copy that waits for the first complete pull, and
+ *   that the person changed it (tobaccoRepository.ts); they go with the row.
  * - `firstScore.seenDay`: the "first score seen" check-in day (RF-100, firstScoreMark.ts).
  * - `profile.copyPending`, `profile.copyEdited`: the held profile copy (profileRepository.ts); kept, its wheelchair
  *   answer removed below.
@@ -83,6 +84,7 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  */
 export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableClass, 'health' | 'setting'>>> = {
   'tobacco.copyPending': 'health',
+  'tobacco.copyEdited': 'health',
   [firstScoreMarkKey]: 'health',
   'profile.copyPending': 'setting',
   'profile.copyEdited': 'setting',
@@ -126,7 +128,7 @@ export const localHealthTables: readonly string[] = Object.entries(localTableCla
   .filter(([, tableClass]) => tableClass === 'health')
   .map(([table]) => table)
 
-/** `sync_state` keys of the health erase (F15 5.2 and 5.3). The pull-cursor keys are the app's (`cursor.`, `fullPull.`). */
+/** `sync_state` keys of the health erase (F15 5.2 and 5.3). The pull-cursor keys are the app's (`cursor.`, `fullPull.`, `skipped.`). */
 export const healthEraseStateKeys = {
   /** The server's health epoch this phone has caught up with; sent with every push and pull. */
   epoch: 'healthEpoch',
@@ -173,12 +175,12 @@ const healthTableEraseFilter: Readonly<Record<string, string>> = {
   weekly_review_state: "key <> 'typicalDay'",
 }
 
-const cursorKeys = (table: string) => [`cursor.${table}`, `fullPull.${table}`]
+const cursorKeys = (table: string) => [`cursor.${table}`, `fullPull.${table}`, `skipped.${table}`]
 
 // The answers of onboarding that are health data (Dr. Fatima, 1 Dec 2026): reasons and "stay healthy for", main focus,
 // tobacco, alcohol, baseline answers, the first check-in, weight and wheelchair use. The main focus includes screen 8's
 // focus idea (`focusAction`, RF-33): left in place, the weekly review wrote the onboarding focus again on the next start
-// (MF-20). Birth year, sex, height, the
+// (MF-20). Only answers from an older version have its area, `focusPillar` (RF-274). Birth year, sex, height, the
 // hide-weight flag, rhythm (check-in time, review day, app lock), the reminder settings and the Health connection choice stay.
 const clearOnboardingHealthAnswers = `UPDATE onboarding_state SET answers = json_set(answers,
     '$.reasons', json('[]'),

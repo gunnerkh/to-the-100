@@ -130,3 +130,5 @@ drop table if exists private.event_names;
 
 comment on table public.events is
   'Pseudonymised product events with neutral names; written only with product_improvement consent.';
+
+delete from supabase_migrations.schema_migrations where version = '20261220100000';

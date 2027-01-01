@@ -206,7 +206,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         if (mayWrite() && onboardingDay && onboardingIdea && !snapshot.state.onboardingFocusWritten) {
           let isKept = true
           if (isOnboardingFocusDue(snapshot.focus, today, onboardingDay)) {
-            const { weekStart, countsFrom } = focusSlotFor(snapshot.focus, today)
+            const { weekStart, countsFrom } = focusSlotFor(snapshot.focus, today, reviewDayHistory.current)
             isKept = await write(() => store.saveFocus({ weekStart, pillar: onboardingIdea.pillar, action: onboardingIdea.id, progressDays: 0, dismissedPillars: [], countsFrom }, guard))
           }
           if (isKept) await write(() => store.saveState({ ...snapshot.state, onboardingFocusWritten: true }, guard))
@@ -255,12 +255,23 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     [storeRef],
   )
 
+  // An answer that counts on past days is on the stored list of changes too. Read again with the answers, it goes from the list
+  // once the past days are scored (RF-243).
+  const thenReadChanges = useCallback(
+    async (save: Promise<boolean>, countsFrom: string): Promise<boolean> => {
+      const isSaved = await save
+      if (isSaved && countsFrom < checkInDayFor(services.now())) void reload()
+      return isSaved
+    },
+    [reload, services],
+  )
+
   const answerWeek = useCallback(
     (weekStart: string, change: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
       const now = nowIso()
       const isClearing = Object.values(change).every((value) => value === null)
       if (weekChangeFor(dataRef.current.weeks, weekStart, change)) answeredFrom.current = [...answeredFrom.current, weekCountsFrom(weekStart)]
-      const save = commit({
+      const commitWeek = commit({
         apply: (current) => {
           const saved = weekChangeFor(current.weeks, weekStart, change)
           return saved ? { ...current, weeks: mergeWeek(current.weeks, weekStart, saved, now) } : current
@@ -271,9 +282,10 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         },
         dropAfterErase: dropSince(typedAtEraseCount),
       })
+      const save = thenReadChanges(commitWeek, weekCountsFrom(weekStart))
       return (isClearing ? save : withReasonWhenDropped(save)).then(() => true, falseUnlessRefused)
     },
-    [commit, dataRef, nowIso, withReasonWhenDropped],
+    [commit, dataRef, nowIso, thenReadChanges, withReasonWhenDropped],
   )
 
   const savePeriodic = useCallback(
@@ -285,9 +297,9 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         save: (store, _before, guard) => store.savePeriodic(answer, guard),
         dropAfterErase: dropSince(typedAtEraseCount),
       })
-      return withReasonWhenDropped(save).catch(falseUnlessRefused)
+      return withReasonWhenDropped(thenReadChanges(save, answer.answeredOn)).catch(falseUnlessRefused)
     },
-    [commit, nowIso, withReasonWhenDropped],
+    [commit, nowIso, thenReadChanges, withReasonWhenDropped],
   )
 
   const deletePeriodic = useCallback(
@@ -309,7 +321,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     (answer: ItemAnswer) => {
       const now = nowIso()
       answeredFrom.current = [...answeredFrom.current, answer.today]
-      return commit({
+      const save = commit({
         apply: (current) => {
           const { state, completed } = withItemAnswer(current.state, answer)
           return { ...current, state, periodic: completed ? mergePeriodic(current.periodic, completed, now) : current.periodic }
@@ -319,9 +331,10 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
           if (completed) await store.savePeriodic(completed, { ...guard, state })
           else await store.saveState(state, guard)
         },
-      }).catch(falseUnlessRefused)
+      })
+      return thenReadChanges(save, answer.today).catch(falseUnlessRefused)
     },
-    [commit, nowIso],
+    [commit, nowIso, thenReadChanges],
   )
 
   const saveFocus = useCallback(

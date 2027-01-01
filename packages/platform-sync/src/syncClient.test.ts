@@ -143,6 +143,8 @@ const createFakeServer = () => {
 }
 
 const createFakeStore = () => {
+  /** Records the phone can never store: left out, and named to the client (RF-230). */
+  const unstorable = new Set<string>()
   const tables = new Map<SyncTable, Map<string, Row>>()
   const cursors = new Map<SyncTable, SyncCursor>()
   const fullPulls = new Map<SyncTable, FullPullState>()
@@ -158,7 +160,9 @@ const createFakeStore = () => {
       return new Map(ids.flatMap((id) => (rows.has(id) ? [[id, rows.get(id) as Row] as const] : [])))
     },
     putRecords: async (table, records) => {
-      for (const row of records) rowsOf(table).set(row.id, row as Row)
+      const skipped = records.filter(({ id, deleted }) => !deleted && unstorable.has(id)).map(({ id }) => id)
+      for (const row of records) if (!skipped.includes(row.id)) rowsOf(table).set(row.id, row as Row)
+      return skipped
     },
     getCursor: async (table) => cursors.get(table) ?? null,
     setCursor: async (table, cursor) => {
@@ -183,7 +187,7 @@ const createFakeStore = () => {
       }
     },
   }
-  return { store, rows: rowsOf, cursors, fullPulls, removals }
+  return { store, rows: rowsOf, cursors, fullPulls, removals, unstorable }
 }
 
 /** A local write: the app saves the record and queues it, as the repositories will. */
@@ -1505,7 +1509,7 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
         const store: SyncStore = {
           ...local.store,
           removeRecords: (...args) => step('remove', () => local.store.removeRecords(...args)),
-          putRecords: (...args) => step('store', () => local.store.putRecords(...args)),
+          putRecords: (...args) => step('store', async () => void (await local.store.putRecords(...args))),
         }
         const discarding: Outbox = {
           ...outbox,
@@ -1700,5 +1704,42 @@ describe('a table the server refuses (RF-264)', () => {
 
   it('a table that waits for another comes after it in the list of synced tables', () => {
     for (const [first, second] of pairs) expect(syncTables.indexOf(first)).toBeLessThan(syncTables.indexOf(second))
+  })
+})
+
+describe('a record the phone can never store (RF-230)', () => {
+  it('in a page: the others are stored, it is counted, and the next pass goes on after it', async () => {
+    const { server, local, client } = setup({ pullTables: ['checkins', 'food_days'] })
+    for (const id of ['a', 'bad', 'c']) server.seed('checkins', record(id))
+    server.seed('food_days', record('meal'))
+    local.unstorable.add('bad')
+
+    expect(await client.sync()).toMatchObject({ status: 'complete', written: 3, skipped: { checkins: 1 } })
+    expect([...local.rows('checkins').keys()]).toEqual(['a', 'c'])
+    expect([...local.rows('food_days').keys()]).toEqual(['meal'])
+    expect(await client.sync()).toMatchObject({ status: 'complete', written: 0, skipped: {} })
+  })
+
+  it('in a full download: the older copy on the phone is not taken for one the server deleted', async () => {
+    const { server, local, client } = setup()
+    server.seed('checkins', record('bad', { drinks: 99 }))
+    local.rows('checkins').set('bad', record('bad'))
+    local.fullPulls.set('checkins', { seenIds: [] })
+    local.unstorable.add('bad')
+
+    expect(await client.sync()).toMatchObject({ status: 'complete', reconciled: [] })
+    expect(local.rows('checkins').get('bad')).toMatchObject({ deleted: false, drinks: 1 })
+  })
+
+  it('in a push answer: the others are stored, the phone keeps what it sent, and it is not sent again', async () => {
+    const { server, local, outbox, client } = setup({ pullTables: [] })
+    await saveLocally(local, outbox, record('bad'), 'insert')
+    await saveLocally(local, outbox, record('good'), 'insert')
+    local.unstorable.add('bad')
+
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 2, written: 1, skipped: { checkins: 1 } })
+    expect(local.rows('checkins').get('bad')).toEqual(record('bad'))
+    expect(local.rows('checkins').get('good')?.updatedAt).toBe(server.rows('checkins').get('good')?.updatedAt)
+    expect(await outbox.size()).toBe(0)
   })
 })

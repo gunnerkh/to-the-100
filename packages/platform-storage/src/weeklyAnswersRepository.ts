@@ -1,6 +1,9 @@
 import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { saveFocusIn } from './focusRepository'
 import { checkLatestHealthAnswer, requireHealthAgreement, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
+import { weekCountsFrom } from './weekCountsFrom'
+import { noteAnswersFromServer } from './answersFromServer'
+import { addAnswerChange } from './scoreChanges'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type {
   FocusInput,
@@ -103,6 +106,14 @@ const spec: SyncedTableSpec<WeeklyAnswersRow, WeeklyAnswersSyncRecord> = {
   naturalKey: { column: 'week_start', value: (record) => record.weekStart },
 }
 
+// Without "Save my week" (`completed_at`): it changes no score.
+const liveAnswers = async (db: SqlDatabase) => {
+  const rows = await db.getAll<{ id: string; week_start: string; answers: string }>(
+    `SELECT id, week_start, json_array(${Object.values(columns).join(', ')}) AS answers FROM weekly_answers WHERE deleted = 0`,
+  )
+  return rows.map((row) => ({ id: row.id, countsFrom: weekCountsFrom(row.week_start), answers: row.answers }))
+}
+
 const liveId = async (db: SqlDatabase, weekStart: string) =>
   (await db.getFirst<{ id: string }>('SELECT id FROM weekly_answers WHERE week_start = ? AND deleted = 0', [weekStart]))?.id ?? null
 
@@ -139,7 +150,7 @@ export const createWeeklyAnswersRepository = (
     ).map(toRecord)
 
   return {
-    ...createSyncedTable(db, spec),
+    ...createSyncedTable(db, spec, (transaction, apply) => noteAnswersFromServer(transaction, liveAnswers, apply)),
     loadWeek: async (weekStart) => (await listWeeks(weekStart, weekStart))[0] ?? null,
     listWeeks,
 
@@ -156,6 +167,7 @@ export const createWeeklyAnswersRepository = (
           `UPDATE weekly_answers SET ${[...keys.map((key) => `${columns[key]} = ?`), ...stamp.sql].join(', ')} WHERE id = ?`,
           [...keys.map((key) => answers[key] ?? null), ...stamp.values, id],
         )
+        if (keys.length > 0) await addAnswerChange(transaction, { kind: 'weeklyAnswered', day: weekCountsFrom(weekStart) }, options.updatedAt)
         await queueRow(transaction, spec, id, created ? 'insert' : 'update', onRecordChanged)
       }),
 

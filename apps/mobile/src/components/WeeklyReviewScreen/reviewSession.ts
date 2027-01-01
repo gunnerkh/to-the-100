@@ -10,7 +10,7 @@ import { trendStatusFor, type LastWeeklyScore } from '../../homeState'
 import type { OnboardingAnswers } from '../../onboardingAnswers'
 import type { ReviewDayHistory } from '../../reviewDays'
 import {
-  currentFocusFor,
+  latestFocusFor,
   editScreensFor,
   firstReviewDayFor,
   hasSmartScaleFor,
@@ -18,11 +18,13 @@ import {
   isQuietWeek,
   monthlyDueFor,
   monthOf,
+  otherDaysFilledIn,
   otherDaysFor,
   planReview,
   quarterlyDueFor,
   runningFocusRows,
   wentWellLines,
+  withFilledDays,
   type ReviewLocalState,
   type ReviewWeek,
   type ScreenId,
@@ -103,10 +105,12 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     return record ? [record] : []
   })
   const isDrinker = answers.alcohol === 'yes'
-  const otherDays = otherDaysFor({ week, today, onboardingDay, records, isDrinker })
+  const otherDays = withFilledDays(otherDaysFor({ week, today, onboardingDay, records, isDrinker }), otherDaysFilledIn(data.state, week.weekStart))
   const isActivityPossible = countsSteps(answers.profile.wheelchair)
   const savedScreens = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens : null
-  const savedPlan = savedScreens?.filter((screen) => isActivityPossible || !activityScreens.includes(screen)) ?? null
+  // Without days to list, "Fill in other days" would be a step with nothing on it.
+  const isStillAsked = (screen: ScreenId) => (isActivityPossible || !activityScreens.includes(screen)) && (screen !== 'otherDays' || otherDays.length > 0)
+  const savedPlan = savedScreens?.filter(isStillAsked) ?? null
 
   const monthly = monthlyDueFor({
     isFirstReview,
@@ -120,6 +124,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   })
   const quarterly = quarterlyDueFor({
     reviewDay: week.reviewDay,
+    today,
     firstReviewDay: firstReviewDayFor(onboardingDay, input.reviewDays),
     periodic: data.periodic,
     state: data.state,
@@ -129,7 +134,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     savedPlan ??
     planReview({
       asksTypicalDay: isActivityPossible && data.typicalDay === null,
-      // TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read.
+      // Everyone, also with recorded strength: a watch doesn't see everything (architecture 5.3.4, H3).
       asksStrength: true,
       asksSitting: isActivityPossible,
       asksCigarettes: asksCigarettesFor(answers, input.quitMode),
@@ -157,7 +162,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     quitMode: input.quitMode,
     isDrinker,
   }
-  const runningFocus = currentFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
+  const runningFocus = latestFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
   const currentFocus = runningFocus && isFocusShown(runningFocus, answers.profile.wheelchair) ? runningFocus : null
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
   // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.

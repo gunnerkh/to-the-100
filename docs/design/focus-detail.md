@@ -26,7 +26,7 @@
 | Check-in day | 04:00 to 03:59 local (`checkIn.dayStartsAt`), from `checkInDayFor(now)`. "Today" and "yesterday" always mean check-in days |
 | Morning window | 04:00 to 11:59 (`checkIn.morningUntil`, default 12:00). The only time "yesterday" can be marked or undone |
 | Focus | The latest live `focus` row with `week_start` on or before today, unless a saved review ended it (weekly review 8) (architecture H8). The exception is review day after "Save my week": see state S7 |
-| Focus range | From the row's `week_start` (its start day) to the day before the next live row's `week_start`; with no next row, to the next review day. Interim reading; Hirao confirms (Q-H5) |
+| Focus range | From the row's `week_start` (its start day) to the earliest of: the day before the next live row's `week_start`, the first review day from two days after it starts (a change of focus starts on the day of the change), and day 10 (RF-294, 1 Jan 2027). After that day no screen shows it |
 | Target | The idea's `targetDays` from the library (1 to 7). One-off idea = target 1 and check `tap`, from the list in section 10.2 (weekly review 8.1) |
 | Check type | The idea's `check` (Hirao's `FocusCheck`, section 10.1). `tap`: counts only by "Done today". `automatic`: also counts by itself when the day's steps reach `measure.atLeast` (K6; in v1 only the steps idea, section 10) |
 | Counted day | A check-in day in the focus range stored as counted, with its source: `tap` or `steps` (Q-H1) |
@@ -108,8 +108,8 @@ G exists only in the morning window **and** only when yesterday is inside this f
 
 ### 5.3 Crossing 04:00 or 12:00 while the screen is open
 
-- Same rule as the check-in (daily check-in 4.3): **nothing changes under the user's eyes, and a tap acts on the day its button showed** when the screen last refreshed. So "Done today" tapped at 04:01 on a screen opened at 03:55 counts the day it showed (now yesterday, which is allowed in the morning window anyway). "Done yesterday" or a yesterday Undo tapped at 12:01 on a screen opened before 12:00 still applies to yesterday.
-- The screen works its state out again **when it appears and when the app returns to the foreground** (`AppState` active). It doesn't tick by itself.
+- Same rule as the check-in (daily check-in 4.3): **nothing changes under the user's eyes, and a tap acts on the day its button showed** when the screen last refreshed. The one exception is the start of a new check-in day (next point). "Done yesterday" or a yesterday Undo tapped at 12:01 on a screen opened before 12:00 still applies to yesterday.
+- The screen works its state out again **when it appears, when the app returns to the foreground** (`AppState` active) **and when a new check-in day starts at 04:00** (RF-292, 1 Jan 2027, Hirao): the focus itself can change then, so its days and buttons change with it, here, on Home and on the area page. At 12:00 it doesn't change by itself. Nothing is announced at 04:00, no toast shows, and screen reader focus is not moved (Halimat).
 - Hirao's rule takes the time the screen last refreshed as `now` for these taps (Q-H3).
 
 ### 5.4 What Undo never does

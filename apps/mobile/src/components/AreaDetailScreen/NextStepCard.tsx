@@ -182,6 +182,15 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth,
             <TextLink isFlush label={t('pillar.detail.seeFocus')} onPress={() => onOpen({ to: 'focusDetail' })} testID="area.detail.nextStep.seeFocus" />
           </View>
         )
+      // No link: "See your focus" is for this week's.
+      case 'nextFocus':
+        return (
+          <View testID="area.detail.nextStep.nextFocus" style={styles.lines}>
+            <AppText variant="secondary">{t('weeklyReview.focus.title')}</AppText>
+            <AppText>{t(step.actionKey)}</AppText>
+            <AppText variant="secondary">{t('home.focus.startsTomorrow')}</AppText>
+          </View>
+        )
       // Nothing to add beside it, even with a part missing: that part has its own link under "What counts" (5, rule 2).
       case 'allPoints':
         return (

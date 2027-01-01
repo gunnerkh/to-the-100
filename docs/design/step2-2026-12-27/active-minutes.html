@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step 2: recorded workouts in the weekly review and on the Activity page</title>
+<!-- Light row, then the same four in dark. Open with #light or #dark to show one row only. 1740 px wide.
+     3 and 4 are taller than a phone, to show the whole page; the app scrolls.
+     Words: ../../compliance/rulings-2026-12-27-active-minutes.md (Dr. Fatima, signed for team builds).
+     Spec: ../weekly-review.md 5.3 and 12.1, ../pillar-detail.md 9.1 -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1740px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:23px;padding:40px 0 48px}
+.light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--border:#8C7355;--track:#EAD9B8;--arc:#BD5D14;--card:#FFFFFF;--div:#F0E4CF;--good:#FBE6C0;--circle:#DCEBF7}
+.dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--border:#A88A5E;--track:#59442F;--arc:#F0A04B;--card:#3B2D21;--div:#59442F;--good:#59431F;--circle:#2E3A5A}
+.set{width:1668px;margin:0 auto;display:grid;grid-template-columns:repeat(4,390px);justify-content:space-between}
+.set + .set{margin-top:44px}
+.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;min-height:52px;display:flex;align-items:flex-end}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text)}
+.phone.tall{height:auto;min-height:1180px;padding-bottom:32px}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{padding:0 16px;display:flex;flex-direction:column}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px}
+h2{font-size:21px;line-height:27px;font-weight:600}
+b{font-weight:600}
+.small{font-size:15px;line-height:20px;color:var(--sec)}
+.top{height:48px;display:flex;align-items:center;gap:8px;color:var(--accent);font-weight:600}
+.top svg{width:24px;height:24px;flex:none}
+.top .bar{flex:1}
+.back{height:48px;display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600}
+.back svg{width:24px;height:24px}
+.link{min-height:48px;display:flex;align-items:center;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.bar{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--arc)}
+.step{display:flex;align-items:center;justify-content:space-between;margin-top:20px}
+.step i{width:56px;height:56px;border-radius:28px;border:2px solid var(--accent);background:var(--card);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.step svg{width:24px;height:24px}
+.step span{font-size:21px;line-height:27px;font-weight:600}
+.btn{width:100%;min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px}
+.pri{background:var(--accent);color:var(--on)}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 34px;background:var(--bg)}
+.card{background:var(--card);border-radius:28px;padding:16px}
+.pill{margin-left:auto;background:var(--good);border-radius:16px;padding:4px 12px;font-weight:600;font-size:15px;line-height:20px}
+.part{padding:10px 0}
+.part + .part{border-top:1px solid var(--div)}
+.note{margin-top:8px}
+.note div + div{margin-top:4px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="close"><path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></g>
+    <g id="minus"><path d="M5 12 H19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></g>
+    <g id="plus"><path d="M5 12 H19 M12 5 V19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></g>
+    <g id="shoe" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 V9 C5 11 8 11 9 8 L15 13 C17 14 21 14 21 17 Z M3 20 H21"/></g>
+  </defs>
+</svg>
+
+<div class="set light" id="light">
+
+<!-- 1. The line is information. The stepper stays at the dash. -->
+<div><div class="label">1. Weekly review, with recorded workouts</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="top"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back<div class="bar"><i style="width:60%"></i></div><svg viewBox="0 0 24 24"><use href="#close"/></svg></div>
+    <div style="display:flex;align-items:center;justify-content:space-between"><span class="small">This week's questions · 2 of 3</span><span class="link">Skip</span></div>
+    <h2 style="margin-top:8px">On how many days this week did you do strength exercise?</h2>
+    <div class="small" style="margin-top:8px">For example weights, resistance bands, exercises like push-ups and squats, or heavy gardening such as digging.</div>
+    <div style="margin-top:16px">Your recorded workouts show strength exercise on 2 days this week. Include any days you didn't record.</div>
+    <div class="step"><i><svg viewBox="0 0 24 24"><use href="#minus"/></svg></i><span>—</span><i><svg viewBox="0 0 24 24"><use href="#plus"/></svg></i></div>
+    <div class="link" style="margin-top:12px;justify-content:center">Same as last week · 3 days</div>
+  </div>
+  <div class="foot"><div class="btn pri">Continue</div></div>
+</div></div>
+
+<!-- 2. 0 days, no access, or a week that couldn't be read completely: nothing in the line's place. -->
+<div><div class="label">2. Weekly review, nothing recorded: no line</div>
+<div class="phone">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="top"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back<div class="bar"><i style="width:60%"></i></div><svg viewBox="0 0 24 24"><use href="#close"/></svg></div>
+    <div style="display:flex;align-items:center;justify-content:space-between"><span class="small">This week's questions · 2 of 3</span><span class="link">Skip</span></div>
+    <h2 style="margin-top:8px">On how many days this week did you do strength exercise?</h2>
+    <div class="small" style="margin-top:8px">For example weights, resistance bands, exercises like push-ups and squats, or heavy gardening such as digging.</div>
+    <div class="step"><i><svg viewBox="0 0 24 24"><use href="#minus"/></svg></i><span>—</span><i><svg viewBox="0 0 24 24"><use href="#plus"/></svg></i></div>
+    <div class="link" style="margin-top:12px;justify-content:center">Same as last week · 3 days</div>
+  </div>
+  <div class="foot"><div class="btn pri">Continue</div></div>
+</div></div>
+
+<!-- 3 and 4: only the number in the row and the Points card differ. Points worked out by hand from the scoring config,
+     for someone aged 60 or over. -->
+<div><div class="label">3. Activity page: the minutes add to the score</div>
+<div class="phone tall">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div>
+    <div style="display:flex;align-items:center;gap:14px;margin:6px 0 16px"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="26" fill="var(--circle)"/><svg x="12" y="12" width="28" height="28" viewBox="0 0 24 24"><use href="#shoe"/></svg></svg><h1>Activity</h1><span class="pill">Good</span></div>
+    <div class="card">
+      <h2>Your next step</h2>
+      <div style="margin:6px 0 14px">A 10-minute walk after dinner</div>
+      <div class="btn pri">Make it my focus</div>
+    </div>
+    <h2 style="margin:24px 4px 10px">What counts</h2>
+    <div class="card" style="padding-top:6px;padding-bottom:6px">
+      <div class="part"><b>Steps</b><div>6,240 steps a day on average</div></div>
+      <div class="part"><b>Active minutes</b>
+        <div class="small">From your recorded workouts. Running and interval training count double.</div>
+        <div>160 active minutes in the last 7 days</div>
+        <div class="small note"><div>Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few recorded workouts, or none, doesn't count against you.</div><div>Today's workouts count from tomorrow.</div><div>Workouts longer than 8 hours aren't counted.</div></div>
+      </div>
+      <div class="part"><b>Sitting outside work</b><div class="small">Include time at home, in the car and on transport.</div><div>About 5 hours a day</div></div>
+      <div class="part"><b>TV and videos</b><div>About 2 hours a day</div></div>
+    </div>
+    <h2 style="margin:24px 4px 10px">Points</h2>
+    <div class="card"><b>11 of 15 points</b><div class="bar" style="margin:9px 0 10px"><i style="width:73%"></i></div>
+      <div class="small">Steps: 4 of 8</div><div class="small">Active minutes: 5 of 5</div><div class="small">Sitting outside work: 1 of 1</div><div class="small">TV and videos: 1 of 1</div>
+    </div>
+    <div class="small" style="margin:12px 4px 0">Activity is worth up to 15 of the 100 points in your score.</div>
+  </div>
+</div></div>
+
+<div><div class="label">4. Activity page: the minutes don't add to it. No points line, nothing else</div>
+<div class="phone tall">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  <div class="page">
+    <div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div>
+    <div style="display:flex;align-items:center;gap:14px;margin:6px 0 16px"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="26" fill="var(--circle)"/><svg x="12" y="12" width="28" height="28" viewBox="0 0 24 24"><use href="#shoe"/></svg></svg><h1>Activity</h1><span class="pill">Good</span></div>
+    <div class="card">
+      <h2>Your next step</h2>
+      <div style="margin:6px 0 14px">A 10-minute walk after dinner</div>
+      <div class="btn pri">Make it my focus</div>
+    </div>
+    <h2 style="margin:24px 4px 10px">What counts</h2>
+    <div class="card" style="padding-top:6px;padding-bottom:6px">
+      <div class="part"><b>Steps</b><div>6,240 steps a day on average</div></div>
+      <div class="part"><b>Active minutes</b>
+        <div class="small">From your recorded workouts. Running and interval training count double.</div>
+        <div>30 active minutes in the last 7 days</div>
+        <div class="small note"><div>Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few recorded workouts, or none, doesn't count against you.</div><div>Today's workouts count from tomorrow.</div><div>Workouts longer than 8 hours aren't counted.</div></div>
+      </div>
+      <div class="part"><b>Sitting outside work</b><div class="small">Include time at home, in the car and on transport.</div><div>About 5 hours a day</div></div>
+      <div class="part"><b>TV and videos</b><div>About 2 hours a day</div></div>
+    </div>
+    <h2 style="margin:24px 4px 10px">Points</h2>
+    <div class="card"><b>6 of 10 points</b><div class="bar" style="margin:9px 0 10px"><i style="width:60%"></i></div>
+      <div class="small">Steps: 4 of 8</div><div class="small">Sitting outside work: 1 of 1</div><div class="small">TV and videos: 1 of 1</div>
+    </div>
+    <div class="small" style="margin:12px 4px 0">Activity is worth up to 15 of the 100 points in your score.</div>
+  </div>
+</div></div>
+
+</div>
+
+<script>
+// The dark row is a copy of the light one, so the two can't differ in words.
+const light = document.getElementById('light')
+const dark = light.cloneNode(true)
+dark.id = 'dark'
+dark.className = 'set dark'
+light.after(dark)
+if (location.hash === '#light') dark.remove()
+if (location.hash === '#dark') light.remove()
+</script>
+</body>
+</html>

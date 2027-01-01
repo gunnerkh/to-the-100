@@ -1072,7 +1072,8 @@ export const az: TranslationResource = {
       addHeight: 'Boyunuzu əlavə edin.',
       why: 'Boyunuza nisbətdə bel ölçünüz və çəkiniz uzunmüddətli sağlamlıqla əlaqəlidir. 65 yaşdan sonra aralıqlar daha genişdir.',
       pointsHidden: 'Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün xallar göstərilmir.',
-      bmi: { name: 'Çəki və boy', statusHidden: 'Əlavə olunub: {date}' },
+      // `status` and `statusWith`: NEEDS NATIVE REVIEW (batch 40).
+      bmi: { name: 'Çəki və boy', status: '{value} · əlavə olunub: {date}', statusWith: '{value} · {detail}', statusHidden: 'Əlavə olunub: {date}' },
       waistToHeight: { name: 'Bel ölçüsü', help: 'Göbək səviyyəsində, belin ətrafından ölçülür' },
     },
     purpose: {
@@ -2037,6 +2038,9 @@ export const az: TranslationResource = {
         failed: 'Faylınızı hazırlamaq mümkün olmadı. Heç nə dəyişmədi.',
         authReason: 'Məlumatlarınızı ixrac etmək üçün kimliyinizi təsdiqləyin.',
         linkWords: 'məlumatlarınızı ixrac edin',
+        // In the exported file itself (RF-224). By Seima; meaning approved by Dr. Fatima, 1 Jan 2027; needs native review.
+        sleepSyncNote:
+          'sleep_sync: bu gecənin yuxu vaxtlarının hesabınızda olub-olmadığını göstərir. 0 = göndəriləcək heç nə yoxdur, 1 = göndərilməyi gözləyən dəyişiklik var, 2 = bu vaxtlar hələ hesabınızda olmaya bilər.',
       },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // follows onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
@@ -2103,6 +2107,8 @@ export const az: TranslationResource = {
         kept: {
           account: 'Hesabınız və varsa, ödənişli tarifiniz. Silmək tarifinizi ləğv etmir.',
           profile: 'Doğum iliniz, cinsiniz, boyunuz və adi gününüz',
+          // RF-299. NEEDS NATIVE REVIEW (batch 40).
+          settingsNoBuddies: 'Ayarlarınız və xatırlatmalarınız',
           settings: 'Ayarlarınız, xatırlatmalarınız və sağlamlıq yoldaşlarınız',
           // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
           settingsAndSharing: 'Ayarlarınız, xatırlatmalarınız, sağlamlıq yoldaşlarınız və onlarla nəyi paylaşmağı seçdiyiniz',

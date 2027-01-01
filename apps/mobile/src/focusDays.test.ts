@@ -199,6 +199,8 @@ describe('offer inputs', () => {
 })
 
 describe('focus week and clock', () => {
+  const sundays = historyFromSetup('sun')
+
   it('the clock comes from the refresh time: before 04:00 is still yesterday; the morning window is 04:00-11:59', () => {
     expect(focusClockFor(new Date(2026, 11, 4, 3, 30))).toEqual({ today: '2026-12-03', inMorningWindow: false })
     expect(focusClockFor(new Date(2026, 11, 4, 10, 0))).toEqual({ today: '2026-12-04', inMorningWindow: true })
@@ -208,20 +210,52 @@ describe('focus week and clock', () => {
   it('runs to the next review day, or the day before the next row, at most 10 days', () => {
     const idea = focusIdeaById('activity.walkAfterLunch')
     if (!idea) throw new Error('missing idea')
-    expect(nextReviewDay(historyFromSetup('sun'), '2026-11-30')).toBe('2026-12-06')
+    expect(nextReviewDay(sundays, '2026-11-30')).toBe('2026-12-06')
     const current = row('2026-11-30', idea.id, { countsFrom: '2026-12-02' })
-    expect(focusWeekFor(current, [current], historyFromSetup('sun'), idea)).toEqual({ weekStart: '2026-11-30', lastDay: '2026-12-06', action: idea.id, countsFrom: '2026-12-02', targetDays: 5 })
-    expect(focusWeekFor(current, [current, row('2026-12-04', idea.id)], historyFromSetup('sun'), idea).lastDay).toBe('2026-12-03')
+    expect(focusWeekFor(current, [current], sundays, idea)).toEqual({ weekStart: '2026-11-30', lastDay: '2026-12-06', action: idea.id, countsFrom: '2026-12-02', targetDays: 5 })
+    expect(focusWeekFor(current, [current, row('2026-12-04', idea.id)], sundays, idea).lastDay).toBe('2026-12-03')
     const early = row('2026-11-24', idea.id)
-    expect(focusWeekFor(early, [early], historyFromSetup('sun'), idea).lastDay).toBe('2026-11-29')
+    expect(focusWeekFor(early, [early], sundays, idea).lastDay).toBe('2026-11-29')
+  })
+
+  // Sunday reviews. A normal focus starts on Monday 30 November.
+  it.each<[string, string, string | null, string]>([
+    ['Monday', '2026-11-30', null, '2026-12-06'],
+    ['Friday', '2026-12-04', null, '2026-12-06'],
+    ['Saturday, the day before the review', '2026-12-05', null, '2026-12-13'],
+    ['Sunday, the review day', '2026-12-06', null, '2026-12-13'],
+    ['Monday, changed on Friday', '2026-11-30', '2026-12-04', '2026-12-06'],
+    ['Monday, changed on the review day: no longer than 10 days', '2026-11-30', '2026-12-06', '2026-12-09'],
+  ])('started on %s: the last day (RF-294)', (_name, weekStart, countsFrom, lastDay) => {
+    const idea = focusIdeaById('activity.walkAfterLunch')!
+    const focus = row(weekStart, idea.id, { countsFrom })
+    expect(focusWeekFor(focus, [focus], sundays, idea).lastDay).toBe(lastDay)
+    expect(focusTodayFor({ focus: [focus], weeks: [] }, lastDay, false, sundays)).toMatchObject({ kind: 'active' })
+    expect(focusTodayFor({ focus: [focus], weeks: [] }, addDays(lastDay, 1), false, sundays)).toEqual({ kind: 'none' })
+  })
+
+  it("a focus that ended after a skipped review stays ended when the next review saves a row (RF-294)", () => {
+    const idea = focusIdeaById('activity.walkAfterLunch')!
+    // Started on Friday 4 December; the review on the 6th was skipped. The one on the 13th wrote next week's row.
+    const over = row('2026-12-04', idea.id)
+    const both = [over, row('2026-12-14', 'sleep.sameBedtime')]
+    expect(focusWeekFor(over, both, sundays, idea).lastDay).toBe('2026-12-06')
+    const reviewed = { focus: both, weeks: [{ weekStart: '2026-12-07', completedAt: 't' }] }
+    expect(focusTodayFor(reviewed, '2026-12-13', false, sundays)).toMatchObject({ kind: 'startsTomorrow', current: null })
+  })
+
+  it('a focus chosen after the running one is over starts its own week today (RF-294)', () => {
+    const over = row('2026-11-30', 'sleep.sameBedtime')
+    expect(focusSlotFor([over], '2026-12-06', sundays)).toEqual({ weekStart: '2026-11-30', countsFrom: '2026-12-06', current: over })
+    expect(focusSlotFor([over], '2026-12-07', sundays)).toEqual({ weekStart: '2026-12-07', countsFrom: null, current: null })
   })
 
   it('this week, starts tomorrow (S7), none (S8); an idea no longer in the library reads as none (10.4 item 3)', () => {
-    expect(focusTodayFor({ focus: [], weeks: [] }, '2026-12-04', false)).toEqual({ kind: 'none' })
-    expect(focusTodayFor({ focus: [row('2026-11-30', 'healthNumbers.writeDown')], weeks: [] }, '2026-12-04', false)).toEqual({ kind: 'none' })
-    expect(focusTodayFor({ focus: [row('2026-11-30', 'sleep.sameBedtime')], weeks: [] }, '2026-12-04', false)).toMatchObject({ kind: 'active', isWeekSaved: false, idea: { id: 'sleep.sameBedtime' } })
+    expect(focusTodayFor({ focus: [], weeks: [] }, '2026-12-04', false, sundays)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [row('2026-11-30', 'healthNumbers.writeDown')], weeks: [] }, '2026-12-04', false, sundays)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [row('2026-11-30', 'sleep.sameBedtime')], weeks: [] }, '2026-12-04', false, sundays)).toMatchObject({ kind: 'active', isWeekSaved: false, idea: { id: 'sleep.sameBedtime' } })
     const both = [row('2026-11-30', 'sleep.sameBedtime'), row('2026-12-05', 'activity.walkAfterLunch')]
-    expect(focusTodayFor({ focus: both, weeks: [] }, '2026-12-04', false)).toMatchObject({ kind: 'startsTomorrow', idea: { id: 'activity.walkAfterLunch' }, current: { idea: { id: 'sleep.sameBedtime' } } })
+    expect(focusTodayFor({ focus: both, weeks: [] }, '2026-12-04', false, sundays)).toMatchObject({ kind: 'startsTomorrow', idea: { id: 'activity.walkAfterLunch' }, current: { idea: { id: 'sleep.sameBedtime' } } })
   })
 
   it.each([
@@ -229,19 +263,19 @@ describe('focus week and clock', () => {
     ['not answered', null],
   ])('wheelchair answer %s: a walking focus is not shown, this week or from tomorrow', (_name, wheelchair) => {
     const walk = row('2026-11-30', 'activity.walkAfterLunch')
-    expect(focusTodayFor({ focus: [walk], weeks: [] }, '2026-12-04', wheelchair)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [walk], weeks: [] }, '2026-12-04', wheelchair, sundays)).toEqual({ kind: 'none' })
     const both = [row('2026-11-30', 'sleep.sameBedtime'), row('2026-12-05', 'activity.walkAfterLunch')]
-    expect(focusTodayFor({ focus: both, weeks: [] }, '2026-12-04', wheelchair)).toMatchObject({ kind: 'active', isWeekSaved: true, idea: { id: 'sleep.sameBedtime' } })
+    expect(focusTodayFor({ focus: both, weeks: [] }, '2026-12-04', wheelchair, sundays)).toMatchObject({ kind: 'active', isWeekSaved: true, idea: { id: 'sleep.sameBedtime' } })
     // The older focus never comes back in its place.
-    expect(focusTodayFor({ focus: [row('2026-11-27', 'sleep.sameBedtime'), walk], weeks: [] }, '2026-12-04', wheelchair)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [row('2026-11-27', 'sleep.sameBedtime'), walk], weeks: [] }, '2026-12-04', wheelchair, sundays)).toEqual({ kind: 'none' })
   })
 
   it('where a chosen focus is saved: today without one; the running week from today with one; tomorrow in S7', () => {
-    expect(focusSlotFor([], '2026-12-04')).toEqual({ weekStart: '2026-12-04', countsFrom: null, current: null })
+    expect(focusSlotFor([], '2026-12-04', sundays)).toEqual({ weekStart: '2026-12-04', countsFrom: null, current: null })
     const current = row('2026-11-30', 'sleep.sameBedtime')
-    expect(focusSlotFor([current], '2026-12-04')).toEqual({ weekStart: '2026-11-30', countsFrom: '2026-12-04', current })
-    expect(focusSlotFor([row('2026-12-04', 'sleep.sameBedtime')], '2026-12-04')).toMatchObject({ weekStart: '2026-12-04', countsFrom: null })
-    expect(focusSlotFor([current], '2026-12-04', true)).toEqual({ weekStart: '2026-12-05', countsFrom: null, current: null })
+    expect(focusSlotFor([current], '2026-12-04', sundays)).toEqual({ weekStart: '2026-11-30', countsFrom: '2026-12-04', current })
+    expect(focusSlotFor([row('2026-12-04', 'sleep.sameBedtime')], '2026-12-04', sundays)).toMatchObject({ weekStart: '2026-12-04', countsFrom: null })
+    expect(focusSlotFor([current], '2026-12-04', sundays, true)).toEqual({ weekStart: '2026-12-05', countsFrom: null, current: null })
   })
 })
 

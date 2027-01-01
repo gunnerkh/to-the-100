@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **18 Dec 2026:** new 8.2 (`tellSomeone` dropped, `cravingPlan` filter, no-ideas rule, RF-112); H1-H8 marked decided. **14 Dec 2026 (Halimat), wording PR:** 4.1 gains the sleep line note (RF-75, Dr. Fatima F-12(c)) and the AZ number example follows the provisional glossary rule ("8.000", RF-59). No key or English changed. **1.0 for build**, 30 Nov 2026 (Halimat). Dr. Fatima's answers to F1-F8 added the same day ([section](#dr-fatimas-answers-f1-f8-30-nov-2026)); copy changed in 4.1, 4.2, 5.3, 5.5, 6.1, 7, 16 and tests 15-15b. **1 Dec 2026:** new 8.1 (focus library check type and target; one-off ideas with a 1-day target; ICU plurals for the focus progress keys) and tests 34-38. Every step and card with final English copy, the first-review rules, monthly and quarterly blocks, what is stored, how the review updates the score and focus, the focus picker, edit after done, skipped week, offline, consent off, 200% text, AZ/JA length risks, accessibility and test cases. What changed since the 29 Nov draft is listed in [Build notes for Sulaman](#build-notes-for-sulaman) |
+| Status | **27 Dec 2026 (Halimat):** the strength question is asked of everyone, with a line about recorded workouts (5.3, 12.1, tests 4 and 12-12e; [ruling](../compliance/rulings-2026-12-27-active-minutes.md), 6.3). For team builds only until a physician signs. **18 Dec 2026:** new 8.2 (`tellSomeone` dropped, `cravingPlan` filter, no-ideas rule, RF-112); H1-H8 marked decided. **14 Dec 2026 (Halimat), wording PR:** 4.1 gains the sleep line note (RF-75, Dr. Fatima F-12(c)) and the AZ number example follows the provisional glossary rule ("8.000", RF-59). No key or English changed. **1.0 for build**, 30 Nov 2026 (Halimat). Dr. Fatima's answers to F1-F8 added the same day ([section](#dr-fatimas-answers-f1-f8-30-nov-2026)); copy changed in 4.1, 4.2, 5.3, 5.5, 6.1, 7, 16 and tests 15-15b. **1 Dec 2026:** new 8.1 (focus library check type and target; one-off ideas with a 1-day target; ICU plurals for the focus progress keys) and tests 34-38. Every step and card with final English copy, the first-review rules, monthly and quarterly blocks, what is stored, how the review updates the score and focus, the focus picker, edit after done, skipped week, offline, consent off, 200% text, AZ/JA length risks, accessibility and test cases. What changed since the 29 Nov draft is listed in [Build notes for Sulaman](#build-notes-for-sulaman) |
 | Goal | A rewarding 1-minute look back, the slower-changing answers, and one focus for next week |
 | Entry points | Home review card (review day); the review-day reminder; Progress → Past weekly reviews (continue or change answers) |
 | Related | [PRD F5](../product/prd.md), [scoring spec 5, 6.1, 6.4, 6.7, 6.10, 6.11, 8, 9](../scoring/scoring-spec.md), [glossary](../process/glossary.md) (G40 weekly review, G41 focus), [string inventory 276-305](../localisation/string-inventory.md), [score display rules](score-display-rules.md), [Home](home-and-pillars.md), [daily check-in](daily-check-in.md), [paywall 3.6](paywall.md#3-when-the-paywall-appears) |
@@ -28,10 +28,10 @@
 | Review window | The review day's check-in day: **04:00 on the review day to 03:59 the next day**, local time (same as `checkIn.dayStartsAt`). The Home card and the reminder belong to this window |
 | Review week | The **7 local days ending on the review day**: review day − 6 to review day. It is the same as the scoring 7-day window on review day (scoring spec 2). Every question says "this week" and means these 7 days |
 | `weekly_answers.week_start` | The first day of the review week: **review day − 6** |
-| Focus week | The 7 days after the review day: review day + 1 to the next review day. `focus.week_start` = **review day + 1**. So the focus chosen in a review has the same `week_start` as the weekly answers of the review that will look back on it |
+| Focus week | The 7 days after the review day: review day + 1 to the next review day. A focus that starts on the review day or the day before (after setup, say) runs to the review day after that one (RF-294). `focus.week_start` = **review day + 1**. So the focus chosen in a review has the same `week_start` as the weekly answers of the review that will look back on it |
 | Check-in day (for "fewer than 4 check-ins") | A local day in the review week with at least one stored check-in answer (any card) |
 
-**Changing the review day** (Me → Notifications): the new day applies from the first one at least 4 days after the last review day, so a review week is never shorter than 4 days of new data. The focus week in between may be 4 to 10 days long; the focus row stays until the next review is saved, whether that review writes a new one or none. Without a saved review it ends after day 10.
+**Changing the review day** (Me → Notifications): the new day applies from the first one at least 4 days after the last review day, so a review week is never shorter than 4 days of new data. The focus week in between may be 4 to 10 days long; the focus row stays until the next review is saved, whether that review writes a new one or none. Without a saved review it ends on the review day, at most day 10 (RF-294, 1 Jan 2027).
 
 **If that first new review day has already passed (26 Dec 2026, Hirao and Halimat):** the coming review stays on the old day, and the new day applies from the first one at least 4 days after it. A change never makes a review disappear. "Passed" means before today's check-in day; if it is today, the review is today. Example: the last review day was Monday 21 December, and on Sunday 27 the person changes Monday to Saturday. Saturday 26 has passed, so the next review is Monday 28 December, and the one after it is Saturday 2 January.
 
@@ -62,7 +62,7 @@
 | Step 5 | Next week's focus, as normal |
 | Target | Under 1 minute |
 
-The questions still matter in week 1: they are the only source for sitting and TV, strength days and social days (Kataoka, team decision 2 below). Sitting and TV count at once; strength days and social days start their 2-week count (section 10).
+The questions still matter in week 1: they are the only source for sitting and TV and social days, and for strength exercise that no watch or app recorded (Kataoka, team decision 2 below). Sitting and TV count at once; strength days and social days start their 2-week count (section 10).
 
 **Home in the first days**
 - The score card follows [score display rules](score-display-rules.md): during baseline days the review card sits beside the baseline line ("Building your baseline · day 4 of 7"); the line never changes because of the review.
@@ -106,10 +106,10 @@ A **pushed screen** without the tab bar (design foundations 2). One step per scr
 | 1 | Your week | Always |
 | 2a | Your typical day | After "No" to the wheelchair question (section 14), when `profile.typical_day` is empty (normally the first review only) |
 | 2b | Social days (+ in person or by phone) | Always |
-| 2c | Strength days | No strength workout from Apple Health or Health Connect in the last 28 days (section 5.3) |
+| 2c | Strength days | Always (27 Dec 2026, section 5.3) |
 | 2d | Sitting and TV | After "No" to the wheelchair question (31 Dec 2026, section 14; team decision 1 below) |
 | 2e | Cigarettes | Current smoker of cigarettes, not in quit mode (section 5.5) |
-| 2f | Fill in other days | Fewer than 4 check-in days in the review week and at least one day to fill (section 5.6) |
+| 2f | Fill in other days | At least one day to fill, and fewer than 4 check-in days in the review week, or a half-answered food day while fewer than 3 days have both food answers (section 5.6) |
 | 3 | Monthly block: WHO-5 (5 screens), weight | Due (section 6) |
 | 4 | Quarterly block: purpose (2), close people, groups, waist | Due, and the monthly block is not due this week (section 7) |
 | 5 | Next week's focus | Always |
@@ -222,11 +222,20 @@ Only after "No" to the wheelchair question (Dr. Fatima, 31 Dec 2026; section 14)
 |---|---|---|
 | Question | On how many days this week did you do strength exercise? | `weeklyReview.q.strengthDays` **changed** ("this week") |
 | Helper | For example weights, resistance bands, exercises like push-ups and squats, or heavy gardening such as digging. | `weeklyReview.q.strengthHelper` **new** (heavy gardening added, Dr. Fatima F6) |
-| Note when strength sessions were logged by voice this week | You logged strength exercise on 2 days. | `weeklyReview.q.strengthLogged` **new** |
+| Recorded line, under the helper and above the stepper | Your recorded workouts show strength exercise on {days, plural, one {# day} other {# days}} this week. Include any days you didn't record. | `weeklyReview.q.strengthRecorded` **new**, signed 27 Dec 2026 |
 | Stepper 0-7 | as 5.2 | `weeklyReview.value.days` |
 
-- **Shown only to users without automatic strength workouts:** no strength-type workout (Apple Health traditional or functional strength training, core training; Health Connect strength training, weightlifting, calisthenics) in the last 28 days (config `weeklyReview.strengthAutoWindowDays`). Those users' strength days are counted from their workouts.
-- The voice-log note is information, not a pre-fill: the stepper still starts at "—". If the user answers, the answer is the week's value; if they skip, the logged days count (Hirao H3).
+Drawing: [active-minutes.html](step2-2026-12-27/active-minutes.html), 1 and 2.
+
+- **Everyone is asked, every week** (27 Dec 2026, [ruling 6.3](../compliance/rulings-2026-12-27-active-minutes.md#63-the-weekly-strength-question-accepted)). A watch doesn't see push-ups at home, so "nothing recorded" isn't "nothing done". This replaces the rule that left out people with recorded strength workouts.
+- **The recorded line** is plain body text, in the normal text colour, with no icon, no box and no button.
+  - It shows only when the review week was read completely and has 1 day or more. **Never "0 days".** At 0 days, without access, or when the week couldn't be read completely, there is no line and nothing in its place.
+  - Only days with at least 10 recorded minutes of strength are in the number (scoring spec 6.4).
+  - **Nothing is filled in.** The stepper starts at "—" and its first tap goes to 1, whatever the line says.
+  - The number is read when the screen opens and doesn't change while the person is on it.
+- **What counts:** the person's answer, also 0. Without one, the recorded days. Without both, the week is "not answered", never 0. Skip and an untouched "—" are the same. No message says which one was used, and there is no reminder.
+- **`/add/strength`** shows the same line, because it asks the same question about the same week.
+- **Voice logs (not built yet):** still one line, with each day counted once, never two numbers. Its words go to Dr. Fatima when it is built. This replaces `weeklyReview.q.strengthLogged`.
 - **Already answered this review week in Areas to add (`/add/strength`, 26 Dec 2026):** the stepper opens with that answer filled in. A change replaces it; leaving it keeps it. One answer per week, never two.
 
 ### 5.4 Sitting and TV
@@ -270,15 +279,19 @@ Only after "No" to the wheelchair question (Dr. Fatima, 31 Dec 2026; section 14)
 | Food question 2 | Any of these that day? + helper, Yes · No, then the limit chips | `weeklyReview.otherDays.limitQuestion` **new**; `checkIn.food.limitHelper`, chips `checkIn.food.*` |
 | Alcohol (drinkers) | Alcohol that day: None · 1 · 2 · 3 or more | `weeklyReview.otherDays.drinksTitle` **new**; answers `checkIn.drinks.*` |
 
-- **Shown when** the review week has fewer than 4 check-in days (config `weeklyReview.catchUpBelowCheckInDays` = 4) and at least one day qualifies.
-- **Days listed:** days of the review week, on or after the onboarding day, before today, where Food question 1 **and** question 2 are both unanswered, or (drinkers) Alcohol is unanswered. Newest first, at most 6.
+- **Shown when** at least one day qualifies, and:
+  - the review week has fewer than 4 check-in days (config `weeklyReview.catchUpBelowCheckInDays` = 4), or
+  - it has 4 or more, but fewer than 3 days with both food answers (the days Food needs for the score, scoring config `minimumData.foodLoggedDays`). Then only half-answered food days are listed (RF-260; Dr. Fatima and Kataoka, 1 Jan 2027).
+- **Half-answered food day:** only one of Food question 1 and question 2 is answered. "Yes" to question 2 with no food chosen makes a day half-answered too. Such a day counts for Food only once both are answered; scoring each half isn't planned for Version 1.
+- **Days listed:** days of the review week, on or after the onboarding day, before today, where Food question 1 **or** question 2 is unanswered, or (drinkers) Alcohol is unanswered. Newest first, at most 6. With 4 or more check-in days: the half-answered food days only, with the same limits.
 - Tapping a row opens it in place (one open at a time; opening another closes the first). The controls behave exactly like check-in cards D and C ([daily check-in 3](daily-check-in.md#3-cards-final-copy)): same answer rules, "Clear", nothing untapped stored. Answers already given for that day are shown in place.
 - **After opening (look part 5):** the screen scrolls so that the opened day's row is at the top, with the food question right under it. No animation with reduced motion. Screen reader focus stays on the row. Closing a day doesn't scroll.
-- **What each row shows (RF-203, not built yet):** existing texts only, normal colours, no warning.
-  - Nothing answered: "Add".
-  - Drinkers with only one of Food and Alcohol answered: two lines, "Food · Added ✓" and "Alcohol · Add", or the reverse. The screen reader says the date and both lines.
+- **A half-answered food day says "Add"** (RF-260), on the row and for the screen reader, and "Added ✓" once both food questions are answered. It opens with the given answer filled in and the other one empty. No "incomplete", no "missing"; leaving it changes nothing, and an open question is never saved as "No".
+- **What each row shows (RF-203):** existing texts only, normal colours, no warning.
+  - Nothing complete yet, also with one of the two food questions answered: "Add".
+  - Drinkers with only one of Food and Alcohol complete: two lines, "Food · Added ✓" and "Alcohol · Add", or the reverse. A half-answered food day with Alcohol answered reads "Food · Add" and "Alcohol · Added ✓". The screen reader says the date and both lines.
   - Everything asked for that day is answered (non-drinkers: Food only): "Added ✓".
-- **Opening the step again (RF-203, not built yet):** days filled in during this review stay listed with their row text, so a wrong answer can be corrected here, and the step stays even if those days bring the week to 4 check-in days. Days completed in the normal check-in stay hidden.
+- **Opening the step again, also after "Change answers" (RF-203):** days filled in during this review stay listed with their row text, so a wrong answer can be corrected here, and the step stays even if those days bring the week to 4 check-in days. Days completed in the normal check-in stay hidden. With no day left to list, the step is left out. The phone remembers the days filled in with the review's other local state; a health erase deletes them.
 - Answers save on tap to `checkins` for that day and trigger the past-date recalculation (scoring spec 10). Mood, sleep and smoke-free are never asked for past days.
 - Continue leaves at any time. This screen is outside the 1-minute budget (about 15 seconds a day).
 
@@ -301,7 +314,7 @@ Uses the existing `Stepper` component (`apps/mobile/src/components/OnboardingPar
 
 ## 6. Step 3: Monthly block
 
-**Due** at a review when all are true: it isn't the first review; no complete WHO-5 has been saved in this calendar month; WHO-5 wasn't skipped in an earlier review this calendar month. So a skipped **review** brings it back next week; a skipped **WHO-5** waits for next month. Weight has its own rule (6.2). If only weight is due, the block is just the weight screen.
+**Due** at a review when all are true: it isn't the first review; no complete WHO-5 has been saved in this calendar month; WHO-5 wasn't skipped in an earlier review this calendar month. So a skipped **review** brings it back next week; a skipped **WHO-5** waits for next month. Weight has its own rule (6.2). If only weight is due, the block is just the weight screen. An answer dated after today (the phone's clock was ahead) doesn't count as given, here, for weight and in section 7 (RF-277, RF-280).
 
 ### 6.1 WHO-5 wellbeing
 
@@ -342,6 +355,8 @@ Uses the existing `Stepper` component (`apps/mobile/src/components/OnboardingPar
 | Close people | Missing or older than 22 weeks (valid 6 months) | 1 |
 | Groups | Missing or older than 22 weeks | 1 |
 | Waist | The user has added a waist before, and the latest is older than 22 weeks | 1 |
+
+An answer or a last quarterly block dated after today (the phone's clock was ahead) doesn't count, so it delays nothing (RF-280).
 
 Intro line on the first quarterly screen only: **"A few questions we ask every 3 months."** (`weeklyReview.quarterly.intro` **new**).
 
@@ -393,7 +408,7 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 - Marks the review done (Build notes, `completed_at`), closes to Home and shows the toast. "See you next {weekday}." uses the user's review day. The toast is announced and stays at least 4 seconds. **Changed in 1.0:** the closing line is in the toast at every size (no second line in the footer), so the footer keeps one button.
 - **Home after saving on review day:** the focus card shows the new focus with **"Starts tomorrow"** in place of the bar (`home.focus.startsTomorrow` **new**, [Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e)). From tomorrow it reads "0 of 5 days · starts today" (a one-off idea: "0 of 1 day · starts today", 8.1), then counts.
 - **A one-off focus that was done this week** (8.1) is never copied forward: no "Keep" answer for it, and with nothing ticked no row is written, so Home shows "Pick one small step for this week."
-- **A saved review that writes no row ends the focus:** from the day after the review there is none, on Home, the area pages and the picker (31 Dec 2026; before, the old one stayed until day 10). A focus chosen on review day before the review is saved goes on. One chosen that day after the review was saved is for next week: it starts tomorrow, and this week's row stays as it is (Kataoka, 1 Jan 2027). After a skipped review the 10-day rule stays. The same for a hidden walking focus: a later "No" to the wheelchair question brings it back only until then.
+- **A saved review that writes no row ends the focus:** from the day after the review there is none, on Home, the area pages and the picker (31 Dec 2026; before, the old one stayed until day 10). A focus chosen on review day before the review is saved goes on. One chosen that day after the review was saved is for next week: it starts tomorrow, and this week's row stays as it is (Kataoka, 1 Jan 2027). After a skipped review the focus ends on the review day; one chosen on that day, or the day before, runs on to the next review day, at most 10 days from the start of its week (RF-294, 1 Jan 2027). The same for a hidden walking focus: a later "No" to the wheelchair question brings it back only until then.
 
 ### 8.1 The focus library: check type and target (one-off ideas, 1 Dec 2026)
 
@@ -432,7 +447,7 @@ The "0 of 1 day" line is plain and neutral, as "0 of 5 days" is on a first day. 
 - Counted days are 0 or 1 (`done_days` holds at most one date, H9; `progress_days` at most 1). Reached = 1. Focus progress never changes the score and adds no "What went well" line (4.1).
 - **Step 1, focus result card:** done: full bar and "1 of 1 day · done for this week". Not done: the action only, no bar and no count (the "Focus with 0 days" row), so "0 of 1 day" never appears in the review.
 - **Step 5, focus picker:** done: no "Keep this week's focus" and not among the three ideas (rule above); nothing ticked writes no row. Not done: "Keep" is offered as usual, and next week starts again at "0 of 1 day".
-- **Skipped review:** a done one-off is not carried over (the carried-over focus would read "done" for a week the user never did it in); Home shows "Pick one small step for this week." A not-done one-off is carried over as usual.
+- **Skipped review** (carrying over is not built yet, RF-295: see 12): a done one-off is not carried over (the carried-over focus would read "done" for a week the user never did it in); Home shows "Pick one small step for this week." A not-done one-off is carried over as usual.
 
 **Strings: ICU plurals on `target`** (Seima, aligned with her one/other conversion; whole sentence inside each branch so AZ and JA can reorder). English is final:
 
@@ -515,7 +530,7 @@ The score is recalculated on the phone after each saved answer, as after a check
 | Answer | Area and component | When it counts |
 |---|---|---|
 | Sitting, TV (asked only after "No" to the wheelchair question) | Activity: sitting (1), TV (1) | At once; each half valid 21 days. Only scores when Activity is measured (steps, its required component) |
-| Strength days | Fitness and strength: strength days (3) | Average of the last 4 weeks; measured once 2 weeks are answered (scoring 6.4). Onboarding's strength answer counts as one week (Hirao H2, decided) |
+| Strength days | Fitness and strength: strength days (3) | Average of the last 4 weeks; measured once 2 weeks are answered (scoring 6.4). A week without an answer counts with its recorded days, if there are any (5.3). Onboarding's strength answer counts as one week, for everyone (Hirao H2; 27 Dec 2026) |
 | Social days and call share | Family and friends: social days (4) | Effective days = `social_days × (1 − 0.5 × call_share)`, averaged over the last 4 answered weeks; measured from 2 answered weeks. Close people from onboarding already measures the area |
 | Cigarettes | None | Never scored |
 | Fill in other days | Food, Alcohol | That day's answers join the 7-day window; past days recalculated (scoring 10). In a break Food keeps its last value for up to 14 days (scoring 5); nothing about it shows here |
@@ -544,12 +559,12 @@ A review counts as **skipped** when the review window ends without "Save my week
 | Part | What happens |
 |---|---|
 | Reminder | One on review day only ([notifications](notifications.md)). No follow-up reminder, never "You missed…" |
-| Home the next day | No review card, nothing about the review. The focus card carries on (below) |
+| Home the next day | No review card, nothing about the review. The focus: see below |
 | Answers given before closing | Kept for that week |
 | Unanswered weekly questions (social, strength, sitting and TV, cigarettes) | Move into the next daily check-ins, **one a day**, as an extra card (12.1), for the 6 days after the review day. They stop earlier if the next review day comes sooner, and are not extended if it comes later (up to 10 days, after a change): the questions say "last week", and that must stay true |
 | Monthly and quarterly blocks | Stay due; they come in the next review (sections 6, 7) |
 | "Your typical day" (only after "No" to the wheelchair question) | Asked in the next review |
-| Focus | This week's focus is carried into next week as a copy (same area and action, progress 0), as if "Keep" was chosen. No focus: Home keeps "Choose a focus" |
+| Focus | **Not built yet: until then the focus ends on the review day, and Home says "Pick one small step for this week." from the next day.** (RF-295) This week's focus is carried into next week as a copy (same area and action, progress 0), as if "Keep" was chosen. No focus: Home keeps "Choose a focus" |
 | Progress → Past weekly reviews | The week shows its weekly score only, no "missed" label |
 | Two skipped weeks in a row | Only the latest week's questions are asked in check-ins |
 
@@ -559,7 +574,9 @@ A review counts as **skipped** when the review window ends without "Save my week
 |---|---|---|
 | Tag line above the card title | From your weekly review · week to 29 November | `weeklyReview.catchUp.tag` **new** (`{date}`; AZ: no suffix on the date, Seima) |
 | Questions ("last week" versions) | On how many days last week did you have a real conversation with someone you care about? · On how many days last week did you do strength exercise? · Last week, on a typical day, how many hours did you sit, not counting work? (+ TV on the same card) · About how many cigarettes a day last week? | `weeklyReview.catchUp.conversationDays`, `.strengthDays`, `.sittingHours`, `.screenHours`, `.cigarettes` **new** |
+| Recorded line on the strength card, above the stepper (27 Dec 2026) | Your recorded workouts show strength exercise on {days, plural, one {# day} other {# days}} last week. Include any days you didn't record. | `weeklyReview.catchUp.strengthRecorded` **new**, signed 27 Dec 2026 |
 
+- The recorded line follows the rules in 5.3, for the skipped week. The strength card comes for everyone who hasn't answered, also with recorded days. If it is left too, the recorded days count.
 - Same stepper rules as 5.7 (the social follow-up appears on the card). Saves to the **skipped week's** `weekly_answers` row.
 - Sits after the last check-in card, before the Extras row. Optional: it isn't counted in the check-in's "2 of 3 answered" line or Home's question count, like the Extras row. Answered or skipped, it is gone; each question is offered once.
 - Not shown with score consent off. This section is the spec for the card; the [daily check-in](daily-check-in.md#2-layout) layout now lists it (team decision K7).
@@ -662,7 +679,7 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 
 - **Text and targets:** body 17-18 pt, secondary at least 15 pt; every target at least 48 x 48 pt with 8 pt between; answer buttons 56 pt; stepper buttons 56 pt; contrast 4.5:1 for text, 3:1 for borders and the ring.
 - **No colour alone:** selected answers have a tick; the trend arrow is grey with words; no red or amber anywhere.
-- **Screen reader order on every screen:** Back, step line (including "Skip" as its own button), question, helper, answers or stepper, "Same as last week", "Clear", footer button, Close. Focus starts on the step line when a screen opens.
+- **Screen reader order on every screen:** Back, step line (including "Skip" as its own button), question, helper, the recorded line (strength), answers or stepper, "Same as last week", "Clear", footer button, Close. Focus starts on the step line when a screen opens.
 - **Auto-advance off with a screen reader** (VoiceOver or TalkBack on): answer-button screens don't move by themselves; the footer shows "Continue". This avoids focus jumping while an answer is read out.
 - **Labels:** score card as Home ("Your score: 68 out of 100, 3 higher than last week"); answer buttons "Most of the time, 2 of 6" and "selected"; steppers are adjustable ("Days with a real conversation, not set, adjustable"; swipe up or down to change); "Same as last week, 6 hours, button"; day rows "Thursday 26 November, add food and drinks, button" or "…, added".
 - **Announcements:** the quit offer is announced when it appears; the toast is announced; "More answers below" is read as "6 answers".
@@ -675,7 +692,7 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 1. Review day = onboarding day 2: no Home card, no reminder; first review a week later (day 9).
 2. Review day = onboarding day 3: review runs; step 1 says "Your first week · here's your baseline", no trend, no insight, no teaser; no monthly or quarterly block; "Your typical day" is the first question after "No" to the wheelchair question, and "Social days" otherwise.
 3. First review with 5 areas: segmented ring, "Building your score · add 1 more area", no number anywhere (also not in the screen reader label).
-4. Normal week: step 1, social, sitting and TV, focus; completes in under 60 seconds for a tester aged 60+.
+4. Normal week: step 1, social, strength, sitting and TV, focus; completes in under 60 seconds for a tester aged 60+, also with the recorded line on the strength screen.
 5. Open the review, Close at once: nothing stored, no `weekly_answers` row.
 6. Social stepper untouched, Continue: `social_days` is null, not 0. Set 0: stored 0, follow-up not shown, `call_share` null.
 7. Social 4, follow-up "About half and half": `social_days` 4, `call_share` 0.5.
@@ -683,9 +700,16 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 9. "Same as last week · 6 hours": stores 6; shown only when last week has a value.
 10. Tap the hours value, type 6.5: stored 6.5; AZ shows "6,5 saat".
 11. "Clear" after a value: back to "—", stored null.
-12. Strength workout in Health 10 days ago: no strength question. None in 28 days: question shown.
+12. Strength recorded on 2 days of the review week: the question shows, with "…on 2 days this week. Include any days you didn't record." The stepper shows "—"; its first tap goes to 1. With 1 day: "on 1 day".
+12a. No line, and the question as usual: no strength recorded; 9 minutes on one day; no access to workouts; the week not read completely, also when some strength days were seen in it. "0 days" is nowhere in the line.
+12b. 2 days recorded: skip, and the week counts 2; answer 3, it counts 3; answer 0, it counts 0; "Clear" after an answer, it counts 2 again. `strength_days` is `null` after a skip.
+12c. Nothing recorded and skipped: the week is "not answered", not 0, also with a strength workout 10 days ago.
+12d. Review skipped, 2 days recorded in that week: the strength card in the check-in says "…last week…", with "—".
+12e. `/add/strength` shows the same line. If this week is answered there, the review opens with that answer and still shows the line.
 13. Smoker not in quit mode, answer lower than last week: offer appears in place; "Not now" hides it for 4 weeks; "See the quit plan" opens and Back returns with the answer kept. Quit mode: no cigarettes question; "6 smoke-free days this week" is the first "went well" line.
 14. 2 check-in days this week: "Fill in other days" lists up to 6 earlier days, newest first, never today or days before onboarding; answers save to those days' `checkins`; Food question 2 untouched stays null.
+    14a. Half-answered food day (RF-260), each half, "Yes" with no food chosen, and a snapped meal: 3 check-in days, listed with the others; 4 check-in days and 2 complete food days, listed alone; 3 complete food days, not listed. The row says "Add" until both are answered.
+    14b. Drinkers (RF-203): only food, only alcohol, and both answered: two lines, two lines, "Added". Fill in the third complete food day and open the review again, and then "Change answers": the day is still listed and can be corrected. A day completed in the check-in isn't listed; with no day left, the step isn't there. A plan saved by an older version opens.
 15. Second review in a new month: WHO-5 shown, the official instruction on statement 1 only and "Over the last two weeks" on 2-5, official answer order ("All of the time" first in EN, 「いつも」 first in JA), "Need help?" link on every statement in the same place; answering "At no time" five times opens nothing and shows nothing. AZ: no WHO-5 screens (flag off).
 15a. Cigarettes answer 0 (smoker not in quit mode): "No cigarettes this week. Would a quit plan help you stay smoke-free?"; smoking status and score unchanged. The offer shown in week 1 (no tap on "Not now") doesn't show in weeks 2-4.
 15b. Insight: 4 alcohol-free and 4 drinking days with sleep in the last 28, median difference 40 minutes: "Over the last 4 weeks, you slept about 40 minutes longer after alcohol-free days." 3 days in one group, or a difference in the other direction: no card.
@@ -698,7 +722,7 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 22. Choose another area → Sleep → idea → Save: new focus Sleep; the suggested area is in `dismissed_pillars`; it isn't suggested for 4 weeks.
 23. After saving on review day: toast "Week saved. See you next Sunday."; Home focus card "Starts tomorrow"; review card gone.
 24. Change answers from Progress: hint "You can change these until Sunday."; change sitting; "Done" → "Changes saved."; no step 1, no focus step.
-25. Review not saved by 04:00 the next day: next check-ins show one extra card a day ("From your weekly review · week to …"), saved to the skipped week's row; not counted in "2 of 3 answered"; focus carried over.
+25. Review not saved by 04:00 the next day: next check-ins show one extra card a day ("From your weekly review · week to …"), saved to the skipped week's row; not counted in "2 of 3 answered"; focus carried over (not built yet, RF-295: see 12).
 26. Airplane mode: the whole review works; teaser hidden; Home shows "Offline · will sync"; data syncs later.
 27. Score consent off: no card, no reminder, no extra check-in cards, no Progress entry.
 28. Screen reader on: no auto-advance; "Continue" in the footer; focus starts on the step line; steppers adjustable.
@@ -737,7 +761,7 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 | `week_start` | `date` | — | Review day − 6 (section 2). Extra check-in cards write to the **skipped** week's row |
 | `social_days` | `smallint` 0-7 | 5.2 stepper | `null` until set; 0 is an answer |
 | `call_share` | `numeric(3,2)` 0-1 | 5.2 follow-up | In person 0 · About half and half 0.5 · By phone or video 1. `null` when not answered **or** `social_days` is 0 (and set back to `null` if social days is changed to 0) |
-| `strength_days` | `smallint` 0-7 | 5.3 stepper | `null` when not asked (automatic workouts) or not answered |
+| `strength_days` | `smallint` 0-7 | 5.3 stepper | `null` when not answered. Recorded days are never written here |
 | `sitting_hours` | `numeric(3,1)` 0-24 | 5.4 | Half hours; the stepper stops at 16 |
 | `tv_hours` | `numeric(3,1)` 0-24 | 5.4 | As above |
 | `cigarettes` | `smallint` 0-1000 | 5.5 | The stepper stops at 99. Not a score input |
@@ -759,13 +783,13 @@ Other tables:
 
 **Storage decided (built)** ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao)):
 1. **Review done state** on every phone (Home card, edit window, skipped-week cards): `weekly_answers.completed_at timestamptz null`, synced, set once from the phone clock at "Save my week" and never cleared by the app (H5, decision 5). Migration `20261205100000_weekly_answers_completed_at.sql`. The weight type and its 20-400 range on `periodic_answers` (H4, decision 4) are in a separate migration, `20261206100000_weekly_review_sync.sql`.
-2. **Local-only state** (not synced, in `platform-storage`): review opened today; WHO-5 skipped this month; quit offer hidden until; teaser shown this month; WHO-5 and purpose drafts.
+2. **Local-only state** (not synced, in `platform-storage`): review opened today; WHO-5 skipped this month; quit offer hidden until; teaser shown this month; WHO-5 and purpose drafts; the days filled in on "Fill in other days" (dates only, for that week's review).
 3. The local SQLite tables `weekly_answers`, `periodic_answers` and `focus` are built with the same columns (`packages/platform-storage/src/consts/migrations.ts`).
 
 ### Score input builder
 
 - `sittingHoursPerDay`, `tvHoursPerDay`: the latest non-null value of each, separately, within 21 days. From `weekly_answers` only (scoring 6.1 team decision).
-- Strength: automatic workouts (distinct local days with a strength-type workout) for automatic users; otherwise `strength_days`. `fitness.weeksAnswered` = weeks in the last 4 with a non-null value.
+- Strength, per week: `strength_days` when answered, also 0; otherwise the recorded days when there is at least one and the week was read completely; otherwise the week has no value (27 Dec 2026; the automatic 0 goes). `fitness.weeksAnswered` = weeks in the last 4 with a value.
 - Social: effective days per week as in section 10; weeks with `social_days` null are not "answered weeks". `call_share` null scores as 0.5 (`familyFriends.callShareWhenUnanswered`; storage keeps `null`), worked out in `core-scoring` (H1, decided).
 - WHO-5, purpose, close people, groups, waist: latest row of each type within its validity (scoring 5).
 - Every saved answer triggers a recalculation; answers for past days (Fill in other days) trigger the past-date recalculation.
@@ -781,13 +805,13 @@ Other tables:
 7. Focus picker usable on its own from Home's "Choose a focus".
 8. Toast after save at every size; no footer note.
 9. Edit after done from Progress; "Continue" entry in Progress while a started review isn't saved.
-10. Skipped week: extra check-in card, one a day, not counted in the check-in footer line or Home's count; focus carried over.
+10. Skipped week: extra check-in card, one a day, not counted in the check-in footer line or Home's count; focus carried over (not built yet, RF-295: see 12).
 11. Consent off: no review anywhere.
 12. WHO-5 behind `weeklyReview.who5Enabled` per language.
 
 ### Config (`weeklyReview` block)
 
-`firstReviewOnboardingDay` 3 (exists) · `autoAdvanceMs` 300 · `catchUpBelowCheckInDays` 4 · `catchUpMaxDays` 6 · `strengthAutoWindowDays` 28 · `smartScaleWindowDays` 35 · `weightDueAfterDays` 28 · `quarterlyEveryWeeks` 13 · `purposeDueAfterWeeks` 10 · `closePeopleDueAfterWeeks` 22 · `groupsDueAfterWeeks` 22 · `waistDueAfterWeeks` 22 · `quitOfferHideWeeks` 4 · `insightMinDays` 14 · `teaserPerMonth` 1 · stepper ranges and `start` values (5.7) · `who5Enabled` `{ en, az, ja }`.
+`firstReviewOnboardingDay` 3 (exists) · `autoAdvanceMs` 300 · `catchUpBelowCheckInDays` 4 · `catchUpMaxDays` 6 · `smartScaleWindowDays` 35 · `weightDueAfterDays` 28 · `quarterlyEveryWeeks` 13 · `purposeDueAfterWeeks` 10 · `closePeopleDueAfterWeeks` 22 · `groupsDueAfterWeeks` 22 · `waistDueAfterWeeks` 22 · `quitOfferHideWeeks` 4 · `insightMinDays` 14 · `teaserPerMonth` 1 · stepper ranges and `start` values (5.7) · `who5Enabled` `{ en, az, ja }`.
 
 ### Test IDs
 
@@ -798,7 +822,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 | `weeklyReview.week` | `.score` (card, label as Home), `.status` (the status line), `.trendIcon` (its arrow, hidden from screen readers), `.seeWhy`, `.wentWell`, `.wentWell.line0` / `.line1`, `.quiet`, `.noticed`, `.teaser`, `.focusResult` |
 | `weeklyReview.typicalDay` | `.option.mostlySitting`, `.option.onFeet`, `.option.physicalWork`, `.option.shiftWork`, `.option.notWorking` |
 | `weeklyReview.social` | `.days` (stepper: `.days.increase`, `.days.decrease`, `.days.value`), `.days.sameAsLastWeek`, `.days.clear`, `.answer.inPerson`, `.answer.half`, `.answer.byPhone` |
-| `weeklyReview.strength` | `.days` (as above), `.logged` |
+| `weeklyReview.strength` | `.days` (as above), `.recorded` (the recorded line) |
 | `weeklyReview.sitting` | `.sitting`, `.tv` (each with `.increase`, `.decrease`, `.value`, `.sameAsLastWeek`, `.clear`) |
 | `weeklyReview.cigarettes` | `.count` (stepper), `.quitOffer`, `.quitOffer.open`, `.quitOffer.notNow` |
 | `weeklyReview.otherDays` | `.day0` … `.day5` (rows, newest first), then the check-in IDs under `weeklyReview.otherDays.open` (`.food.option.<group>`, `.limit.answer.yes` / `.no`, `.drinks.answer.none` / `.one` / `.two` / `.threeOrMore`) |
@@ -813,13 +837,15 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 | `weeklyReview.edit` | `.hint`, `.done` |
 | Toasts | `home.toast.weekSaved`, `home.toast.changesSaved` (exists) |
 | Progress | `progress.past.thisWeek`, `.continue`, `.changeAnswers`; past weeks: `progress.past`, `.title`, `.week.<review day>`, `.loading`, `.error`, `.tryAgain` |
-| Check-in extra card | `checkIn.catchUp` with `.tag` and the stepper IDs as above |
+| Check-in extra card | `checkIn.catchUp` with `.tag`, the stepper IDs as above, and `.recorded` on the strength card |
 
 ### Strings
 
 **Changed** (inventory rows; Seima redoes AZ and JA): 277 `weeklyReview.week.stepsDays`, 278 `.alcoholFreeDays`, 281 `.focusResult` (**retired**: step 1 reuses the Home focus card keys), 284 `.smokeFreeDays`, 285 `q.conversationDays`, 286 `q.inPersonOrPhone` (+ buttons), 287 `q.strengthDays`, 288 `q.sittingHours`, 289 `q.screenHours`, 290 `q.cigarettes`, 291 `q.quitOffer`, 292 `q.missedDays`, 293 `monthly.intro`, 297 `typicalDay.onFeet`, 301-304 renamed from `weeklyReview.goal.*` to `weeklyReview.focus.*` (`title`, `keep`, `otherArea`, `save`), 305 `goal.closing` **retired** (now in `focus.savedToast`).
 
 **New:** `weeklyReview.week.title`, `.insightTeaser`, `.vegetableDays`, `.sleepNights`, `.checkInDays`; `weeklyReview.typicalDay.helper`; `weeklyReview.value.days`, `.hours`, `.cigarettes`; `weeklyReview.sameAsLastWeek`; `weeklyReview.q.halfAndHalf`, `.strengthHelper`, `.strengthLogged`, `.sittingHoursAll`, `.sittingHelper`, `.quitOfferOpen`; `weeklyReview.otherDays.helper`, `.add`, `.added`, `.foodQuestion`, `.limitQuestion`, `.drinksTitle`; `weeklyReview.who5.timeFrame` and the five statements and six answers (licensed text, per language); `weeklyReview.weight.title`; `weeklyReview.quarterly.intro`, `.purpose1`, `.purpose2`, purpose answers, close people answers; `weeklyReview.waist.title`; `weeklyReview.focus.ideasFor`, `.savedToast`; `weeklyReview.areaPicker.title`, `.helper`; `weeklyReview.edit.open`, `.hint`; `weeklyReview.continue`; `weeklyReview.moreBelow`; `weeklyReview.step.time` (plural minutes), `.questions`, `.monthly`, `.quarterly`, `.last`; `weeklyReview.catchUp.tag`, `.conversationDays`, `.strengthDays`, `.sittingHours`, `.screenHours`, `.cigarettes`; `home.focus.startsTomorrow`; `common.clear`, `common.changesSaved`, `common.done` (move from `checkIn` or alias).
+
+**27 Dec 2026 (strength for everyone), signed by Dr. Fatima, ready for Seima:** new `weeklyReview.q.strengthRecorded` (5.3) and `weeklyReview.catchUp.strengthRecorded` (12.1). `weeklyReview.q.strengthLogged` **retired** (it was never built).
 
 **Changed 1 Dec 2026 (one-off focus ideas, 8.1):** `home.focus.days`, `home.focus.reached`, `home.focus.startsToday` become ICU plurals on `target` (one / other in EN, AZ and JA; exact English in 8.1). No new keys.
 
@@ -840,13 +866,13 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 | K7 | ~~Skipped-week extra card in the check-in spec.~~ **Decided:** Kataoka added the line to [daily check-in 2](daily-check-in.md#2-layout) in this change; this page stays the spec for the card | — |
 | H9 | ~~Focus days storage.~~ **Decided (Hirao, 4 Dec 2026):** one `focus_days` row per counted day (not an array), `focus.counts_from` for mid-week changes, `progress_days` deprecated; rule in `core-scoring` ([architecture 5.3.6](../architecture/architecture.md)) | — |
 | H1 | ~~`call_share`: three answers, and `null` scored as 0.5.~~ **Decided (Hirao, 30 Nov 2026):** three answers (0, 0.5, 1); a skipped follow-up stays `null` in storage and scores as 0.5 (`familyFriends.callShareWhenUnanswered` in config) ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 1) | — |
-| H2 | ~~Onboarding strength answer counts as one answered week?~~ **Decided (Hirao, 30 Nov 2026):** yes, stored as a `weekly_answers` row with only `strength_days`, for the week before the first review week ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 2) | — |
-| H3 | ~~Strength sources.~~ **Decided (Hirao, 30 Nov 2026):** the answer wins; else logged or Health strength days; else 0 for an automatic user (28 days, `fitness.automaticWindowDays`); else not answered ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 3) | — |
+| H2 | ~~Onboarding strength answer counts as one answered week?~~ **Decided (Hirao, 30 Nov 2026):** yes, stored as a `weekly_answers` row with only `strength_days`, for the week before the first review week ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 2). **Changed 27 Dec 2026:** for everyone, also people with recorded strength workouts | — |
+| H3 | ~~Strength sources.~~ **Decided (Hirao, 30 Nov 2026):** the answer wins; else logged or Health strength days; else 0 for an automatic user (28 days, `fitness.automaticWindowDays`); else not answered ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 3). **Changed 27 Dec 2026:** the automatic 0 and the 28 days go; everyone is asked (5.3) | — |
 | H4 | ~~Manual weight: `weight_source` or `periodic_answers`?~~ **Decided (Hirao, 30 Nov 2026):** typed weight goes in `periodic_answers` (`answer_type 'weight'`); on the same day the typed weight wins ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 4) | — |
 | H5 | ~~`weekly_answers.completed_at`.~~ **Decided (Hirao, 30 Nov 2026):** yes, nullable and synced, set once at "Save my week" and never cleared ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 5) | — |
 | H6 | ~~Row creation and all-null rows.~~ **Decided (Hirao, 30 Nov 2026):** fine as specified; clearing every answer never deletes the row ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 6) | — |
 | H7 | ~~Sync mode `edit`: per row or per column?~~ **Decided (Hirao, 30 Nov 2026):** last write wins **per row**, as for check-ins; the later save of the week wins as a whole ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 7) | — |
-| H8 | ~~Focus weeks of 4-10 days and the buddy view.~~ **Decided (Hirao, 30 Nov 2026):** the latest live focus row that started on or before the day, at most 10 days back (`focus_week_max_days()`); Home uses the same rule; `progress_days` 0-10 ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 8) | — |
+| H8 | ~~Focus weeks of 4-10 days and the buddy view.~~ **Decided (Hirao, 30 Nov 2026):** the latest live focus row that started on or before the day, at most 10 days back (`focus_week_max_days()`); Home uses the same rule, and since 1 Jan 2027 only up to the focus's last day (RF-294); `progress_days` 0-10 ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 8) | — |
 | F1 | ~~WHO-5 answer order, Azerbaijani version, "Need help?" on WHO-5 screens~~ **Answered** ([Dr. Fatima's answers](#dr-fatimas-answers-f1-f8-30-nov-2026)): official order per language (EN and JA start with "all of the time"); AZ off at launch; "Need help?" on every WHO-5 screen. Still open: WHO licence and the AZ authors' permission | Founder (licence), Seima |
 | F2 | ~~Insight wording~~ **Answered:** new wording and stricter rules (4.2) | — |
 | F3 | ~~Quit offer~~ **Answered:** new wording, a separate line for 0, at most once every 4 weeks | — |

@@ -100,3 +100,5 @@ update public.health_numbers set source = 'lab_import' where source = 'lab_photo
 alter table public.health_numbers
   add constraint health_numbers_source_check check (source in ('manual', 'voice', 'lab_import', 'health'));
 comment on column public.health_numbers.source is null;
+
+delete from supabase_migrations.schema_migrations where version = '20261217100000';

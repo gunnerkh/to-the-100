@@ -143,7 +143,7 @@ describe('onboarding flow', () => {
       alcohol: 'noOrRarely',
       baseline: { closePeople: '3-5' },
       checkIn: { mood: 4, drinksToday: null },
-      focusPillar: expect.any(String),
+      focusAction: expect.any(String),
       rhythm: { checkInTime: '08:00', reviewDay: 'sun' },
     })
   })
@@ -523,6 +523,16 @@ describe('first score', () => {
     expect(screen.getByText('Activity: based on your steps')).toBeOnTheScreen()
   })
 
+  // RF-274: an older version stored the area too.
+  it('the next save leaves out a focus area from an older version, and keeps the idea', async () => {
+    const older = { ...emptyAnswers, focusPillar: 'activity', focusAction: 'activity.walkAfterDinner' }
+    const { repository } = await start({ step: 'mainFocus', answers: older })
+    await press('onboarding.focus.option.stress')
+    await waitFor(() => expect(storedAnswers(repository).mainFocus).toBe('stress'))
+    expect(repository.state?.answers).not.toContain('focusPillar')
+    expect(storedAnswers(repository).focusAction).toBe('activity.walkAfterDinner')
+  })
+
   it('lets the user choose a focus later', async () => {
     const { repository } = await start({
       step: 'firstScore',
@@ -533,7 +543,7 @@ describe('first score', () => {
     await press('onboarding.firstScore.chooseLater')
 
     await screen.findByTestId('onboarding.rhythm')
-    expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
+    expect(storedAnswers(repository)).toMatchObject({ focusAction: null })
   })
 
   // RF-249: steps alone measure Activity only after "No", so with nothing else to improve there is no first step to choose.
@@ -550,7 +560,7 @@ describe('first score', () => {
     expect(screen.queryByTestId('onboarding.firstScore.firstStep')).toBeNull()
     await press('onboarding.firstScore.continue')
     await screen.findByTestId('onboarding.rhythm')
-    expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
+    expect(storedAnswers(repository)).toMatchObject({ focusAction: null })
   })
 
   // Dr. Fatima, RF-146. On day 1 Alcohol isn't measured yet for someone who drinks, so the first step is another area.
@@ -587,22 +597,22 @@ describe('first score', () => {
       const firstStep = await screen.findByTestId('onboarding.firstScore.firstStep')
       await press('onboarding.firstScore.makeFocus')
       await screen.findByTestId('onboarding.rhythm')
-      const { focusPillar, focusAction } = storedAnswers(repository)
-      return { firstStep, focusPillar, idea: focusAction ? focusIdeaById(focusAction) : undefined }
+      const answers = storedAnswers(repository)
+      // Only the idea is kept: it has its area (RF-274).
+      expect(answers).not.toHaveProperty('focusPillar')
+      return { firstStep, idea: answers.focusAction ? focusIdeaById(answers.focusAction) : undefined }
     }
 
     it('175 cm and 52 kg: the first step is not a Body idea, and "Make it my focus" keeps an idea from another area', async () => {
-      const { firstStep, focusPillar, idea } = await makeFocusWith(52)
+      const { firstStep, idea } = await makeFocusWith(52)
       expect(firstStep).not.toHaveTextContent(/Body/)
-      expect(focusPillar).not.toBe('body')
-      expect(focusPillar).toEqual(expect.any(String))
-      expect(idea?.pillar).toBe(focusPillar)
+      expect(idea?.pillar).toEqual(expect.any(String))
+      expect(idea?.pillar).not.toBe('body')
       expect(firstStep).toHaveTextContent(en.t(idea!.labelKey), { exact: false })
     })
 
     it('175 cm and 100 kg: a Body idea is shown and kept for the focus row', async () => {
-      const { firstStep, focusPillar, idea } = await makeFocusWith(100)
-      expect(focusPillar).toBe('body')
+      const { firstStep, idea } = await makeFocusWith(100)
       expect(idea?.pillar).toBe('body')
       // The screen shows the idea it keeps, not the area name.
       expect(firstStep).toHaveTextContent(en.t(idea!.labelKey), { exact: false })
@@ -1269,6 +1279,29 @@ describe('the person\'s own reason (RF-210)', () => {
 })
 
 describe('I already have an account (Kataoka, 29 Nov)', () => {
+  // RF-276.
+  const buttons = () => screen.queryAllByTestId(/^onboarding\.signIn\.(apple|google|email)$/).map((button) => button.props.testID.replace('onboarding.signIn.', ''))
+  it.each([
+    ['ios', ['apple', 'google', 'email'], ['apple', 'google', 'email']],
+    ['android', ['apple', 'google', 'email'], ['google', 'apple', 'email']],
+    ['ios', ['apple', 'email'], ['apple', 'email']],
+    ['android', ['google', 'email'], ['google', 'email']],
+    ['android', ['email'], ['email']],
+  ] as const)('shows only the ways this build has: on %s with %j: %j', async (platform, ways, shown) => {
+    await start({ services: { healthAdapter: createFakeHealthAdapter(platform), canSignInWith: (provider) => (ways as readonly string[]).includes(provider) } })
+    await press('onboarding.welcome.haveAccount')
+    await screen.findByTestId('onboarding.signIn')
+    expect(buttons()).toEqual(shown)
+  })
+
+  it('with no way to sign in: says it is not ready and how to go on', async () => {
+    await start({ services: { canSignInWith: () => false } })
+    await press('onboarding.welcome.haveAccount')
+    await screen.findByTestId('onboarding.signIn')
+    expect(buttons()).toEqual([])
+    expect(screen.getByText("Signing in isn't ready yet. Go back and tap Continue to start on this phone.")).toBeOnTheScreen()
+  })
+
   it('opens sign-in, explains it is not ready, and goes back to welcome', async () => {
     const { repository } = await start()
 

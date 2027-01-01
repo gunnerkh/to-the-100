@@ -37,6 +37,8 @@ export type DrinkDaysOptions = {
   firstFullPullOf: () => Promise<string | null>
   // Changes of this table that aren't on the server yet, parked ones included.
   waitingIds: (table: SyncTable) => Promise<ReadonlySet<string>>
+  // Records of this table from the server that this phone can't store (RF-230).
+  skippedIds: (table: SyncTable) => Promise<readonly string[]>
 }
 
 // What the rule reads: the drinks answers, and the days with a meal log.
@@ -44,7 +46,7 @@ const drinkTables = ['checkins', 'food_days'] as const satisfies readonly SyncTa
 
 type Opening = { count: number; day: string }
 
-export const createDrinkDays = ({ db, deviceId, checkInDay, account, firstFullPullOf, waitingIds }: DrinkDaysOptions): DrinkDaysTracker => {
+export const createDrinkDays = ({ db, deviceId, checkInDay, account, firstFullPullOf, waitingIds, skippedIds }: DrinkDaysOptions): DrinkDaysTracker => {
   const listeners = new Set<() => void>()
   // The app's start is the first opening.
   let openings = 1
@@ -132,6 +134,13 @@ export const createDrinkDays = ({ db, deviceId, checkInDay, account, firstFullPu
       const finished = run
       // Health information went on or off during the run, or the server refused a table: the days didn't come.
       if (!finished || drinkTables.some((table) => !finished.pulled.has(table))) return
+      // A day is missing here, also after a pass that did know all of them.
+      const skipped = await Promise.all(drinkTables.map(skippedIds))
+      if (skipped.some((ids) => ids.length > 0)) {
+        if (synced === null) return
+        synced = null
+        return changed()
+      }
       // A row with a change waiting here wasn't taken over from the server.
       const waiting = await Promise.all(drinkTables.map(waitingIds))
       if (waiting.some((ids) => ids.size > 0)) return

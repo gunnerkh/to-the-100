@@ -61,6 +61,8 @@ const context = (overrides: Partial<NextStepContext>): NextStepContext => {
     canOfferAlcoholFreeDay: true,
     heldBackIdeas: [],
     focus: null,
+    nextFocus: null,
+    isUnread: false,
     ...overrides,
   }
 }
@@ -124,7 +126,7 @@ describe('parts the app has no source for', () => {
     const today = '2026-11-30'
     const daysBack = Array.from({ length: 30 }, (_, index) => addDays(today, index - 29))
     const everyAnswer = { mood: 4, drinks: 1, goodGroups: ['vegetables' as const], limitAnswer: false, rested: 4 }
-    const week = { socialDays: 4, callShare: 0, strengthDays: 2, strengthLoggedDays: null, strengthAutomatic: false, sittingHours: 5, tvHours: 2 }
+    const week = { socialDays: 4, callShare: 0, strengthDays: 2, strengthLoggedDays: null, sittingHours: 5, tvHours: 2 }
     const periodic = { who5: 80, purpose: 4, closePeople: 3, groups: 1, waist: 85, weight: 75 }
     const reading = { measuredOn: today, savedAt: `${today}T08:00:00.000Z`, inTargetRange: 'yes' as const }
     const onboarding: OnboardingAnswers = { ...emptyAnswers, profile: { ...emptyAnswers.profile, wheelchair: false }, alcohol: 'yes', tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false } }
@@ -234,6 +236,26 @@ describe('nextStepFor (section 5)', () => {
   it('shows the focus when this area is this week\'s focus', () => {
     const focus = { pillar: 'activity' as const, action: 'activity.moveEveryHour', actionKey: 'focusIdea.activity.moveEveryHour' as const, daysDone: 3, target: 5 }
     expect(nextStepFor(context({ focus }))).toEqual({ kind: 'focus', actionKey: 'focusIdea.activity.moveEveryHour', daysDone: 3, target: 5 })
+  })
+
+  // RF-262.
+  it("shows next week's focus, before this week's in the same area and before all points", () => {
+    const nextFocus = { pillar: 'activity' as const, actionKey: 'focusIdea.activity.walkAfterLunch' as const }
+    const focus = { pillar: 'activity' as const, action: 'activity.moveEveryHour', actionKey: 'focusIdea.activity.moveEveryHour' as const, daysDone: 3, target: 5 }
+    const shown = { kind: 'nextFocus', actionKey: 'focusIdea.activity.walkAfterLunch' }
+    const full = pillarResult({ earned: 15, available: 15, components: [part('steps', 8, 8), part('activeMinutes', 5, 5), part('sitting', 1, 1), part('tv', 1, 1)] })
+    expect(nextStepFor(context({ nextFocus }))).toEqual(shown)
+    expect(nextStepFor(context({ nextFocus, focus }))).toEqual(shown)
+    expect(nextStepFor(context({ nextFocus, pillar: full }))).toEqual(shown)
+  })
+
+  it("next week's focus changes nothing for another area, nor for one that is building, not added or with the score off", () => {
+    const nextFocus = { pillar: 'activity' as const, actionKey: 'focusIdea.activity.walkAfterLunch' as const }
+    expect(nextStepFor(context({ nextFocus: { ...nextFocus, pillar: 'sleep' } }))).toMatchObject({ kind: 'idea' })
+    const building = pillarResult({ measured: false, level: 'notMeasured', progress: { have: 2, need: 4, unit: 'days' }, components: [] })
+    expect(nextStepFor(context({ nextFocus, pillar: building }))).toMatchObject({ kind: 'building' })
+    expect(nextStepFor(context({ nextFocus: { ...nextFocus, pillar: 'purpose' }, pillar: pillarResult({ id: 'purpose', weight: 3, measured: false, level: 'notMeasured', components: [part('purpose', 3, null)] }) }))).toMatchObject({ kind: 'add' })
+    expect(nextStepFor({ ...context({ nextFocus }), state: 'scoreOff' })).toEqual({ kind: 'scoreOff' })
   })
 
   it('says all points when the area has them, and otherwise offers the first fitting idea', () => {
@@ -382,8 +404,38 @@ describe('nextStepFor: the check-in areas follow the open card (5.2, RF-208)', (
   })
 })
 
+describe('no next step while an answer inside a measured area could not be read (RF-216)', () => {
+  const body = (bmi: number, waist: number | null) => pillarResult({ id: 'body', earned: 6, available: 6, components: [part('bmi', 3, bmi), part('waistToHeight', 3, waist)] })
+  const familyFriends = pillarResult({ id: 'familyFriends', components: [part('socialDays', 4, 2), part('closePeople', 4, 3), part('groups', 2, null)] })
+
+  it.each([
+    ['all points', body(3, null)],
+    ['an idea', familyFriends],
+  ])('%s: none, and as before once it is read', (_name, pillar) => {
+    expect(nextStepFor(context({ pillar, isUnread: true }))).toBeNull()
+    expect(nextStepFor(context({ pillar }))).not.toBeNull()
+  })
+
+  it('"nothing to change" goes too', () => {
+    const lowBody = { ...body(1, null), earned: 1 }
+    expect(nextStepFor(context({ pillar: lowBody, lowBmi: true }))).toEqual({ kind: 'nothing' })
+    expect(nextStepFor(context({ pillar: lowBody, lowBmi: true, isUnread: true }))).toBeNull()
+  })
+
+  it("a focus for this area still shows, this week's or tomorrow's", () => {
+    const focus = { pillar: 'familyFriends' as const, action: 'familyFriends.callSomeone', actionKey: 'focusIdea.familyFriends.callSomeone' as const, daysDone: 1, target: 3 }
+    expect(nextStepFor(context({ pillar: familyFriends, isUnread: true, focus }))).toMatchObject({ kind: 'focus', daysDone: 1 })
+    expect(nextStepFor(context({ pillar: familyFriends, isUnread: true, nextFocus: { pillar: 'familyFriends', actionKey: focus.actionKey } }))).toMatchObject({ kind: 'nextFocus' })
+  })
+
+  it('an area whose parts that ask for an answer all have one keeps its step', () => {
+    const purpose = pillarResult({ id: 'purpose', earned: 5, available: 5, components: [part('purpose', 5, 5)] })
+    expect(nextStepFor(context({ pillar: purpose, isUnread: true }))).toEqual({ kind: 'allPoints', points: 5 })
+  })
+})
+
 describe('partGapFor (6.2)', () => {
-  const gapContext: PartGapContext = { card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false }
+  const gapContext: PartGapContext = { card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false, isUnread: false }
   const notAdded = { key: 'pillar.detail.notAddedYet' }
 
   it('never says missing: device, weekly review or not added, with the right link', () => {
@@ -403,6 +455,16 @@ describe('partGapFor (6.2)', () => {
     ['alcohol', 'pattern', 'alcohol'],
   ] as const)('"Add" on %s.%s asks %s', (pillar, part, question) => {
     expect(partGapFor(pillar, part, gapContext)).toEqual({ line: notAdded, action: 'addNow', question })
+  })
+
+  it('answers that could not be read: no line and no "Add" for a part that asks a question, the others as they were (RF-216)', () => {
+    const unread = { ...gapContext, isUnread: true }
+    for (const [pillar, part] of [['body', 'waistToHeight'], ['familyFriends', 'groups'], ['fitness', 'strength']] as const) {
+      expect(partGapFor(pillar, part, unread)).toEqual({ line: 'unread', action: null })
+    }
+    for (const [pillar, part] of [['familyFriends', 'socialDays'], ['fitness', 'cardio']] as const) {
+      expect(partGapFor(pillar, part, unread)).toEqual(partGapFor(pillar, part, gapContext))
+    }
   })
 
   it('asks the height when only that is missing', () => {

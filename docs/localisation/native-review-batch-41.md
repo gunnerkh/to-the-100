@@ -19,7 +19,7 @@
 | 2 | Rows 8 to 12 are legal texts: the lawyers see them too. This doesn't hold up sending | Founder | People outside the team |
 | 3 | Row 8: which word Health Connect shows for "Exercise" on a real phone, in AZ and JA | Malik | People outside the team |
 | 4 | The texts are merged, so the rows here are the texts in the app | Sulaman, then Kataoka | Sending |
-| 5 | Founder sends it. It can go together with batch 39 (workouts) | Founder | Answers |
+| 5 | Founder sends it. It can go together with batch 42 (workouts) | Founder | Answers |
 
 ## 2. Brief for the reviewers
 

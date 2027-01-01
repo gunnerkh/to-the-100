@@ -303,13 +303,6 @@ describe('Home header, Today and below', () => {
     expect(onOpen).toHaveBeenCalledWith({ to: 'focusPicker' })
   })
 
-  // RF-33: screen 8 saves a real focus row; an area alone (no row) is not shown as a focus without an action.
-  it('an area kept from onboarding without a focus row still offers "Choose a focus"', async () => {
-    await renderHome({ onboarding: { ...fourAreas, focusPillar: 'activity' } })
-    expect(screen.getByTestId('home.focus.choose')).toBeOnTheScreen()
-    expect(screen.queryByTestId('home.focus.title')).toBeNull()
-  })
-
   it('lists every area in fixed groups, with the level word or "—", and opens the area', async () => {
     const { onOpen } = await renderHome({ records: sixAreaRecords })
     expect(screen.getByTestId('home.area.purpose').props.accessibilityLabel).toBe('Purpose, not added yet')

@@ -454,7 +454,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Key | English | When |
 |---|---|---|
 | `me.privacy.healthOff.body` (**changed**) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can turn this back on in Me. | **Now, internal builds only**, until "Delete my health information" ships (F15) |
-| `me.privacy.healthOff.bodyWithDelete` (new) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me. | From F15, when section 2 is built. Then `body` is retired. **Replaced with F10 by the two rows below** |
+| `me.privacy.healthOff.bodyWithDelete` (new) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me. | From F15, when section 2 is built. Then `body` is retired. **Replaced with F10 by the two rows below** **Not shown since 1 Jan 2027 (RF-299):** it names people someone shares with, and sharing isn't built |
 | `me.privacy.healthOff.bodyWithDelete` (**changes with F10**; Dr. Fatima, 22 Dec 2026) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. **Sharing with your buddies will stop too, and won't start again by itself. If you turn this back on, you choose again what each buddy sees.** What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me. | F10: the person has a buddy, **or the app can't tell** (signed in, no stored list) |
 | `me.privacy.healthOff.bodyWithDeleteNoBuddies` (**new with F10**; Dr. Fatima, 22 Dec 2026) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me. | F10: the app knows there are no buddies (signed out, or a stored list with none) |
 
@@ -466,7 +466,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 - Offline, if something was being shared, Family says "Your buddies may still see what you shared until you're online."
 - `healthOff.body` gets no F10 version: the app no longer shows it, so it can be deleted from the code.
 - The dialog is longer now. At 200% it must scroll, buttons at the end. **`ConfirmDialog` has no scroll view today** (read in the code, 22 Dec); RF-130 adds it ([family.md 2](family.md#2-screens-and-how-they-connect)).
-- Test ID unchanged for both: `me.healthOff.body`. Until F10's flag is on, the old text stays.
+- Test ID unchanged for both: `me.healthOff.body`. Until F10's flag (`isFamilyOn`) is on, everyone sees `bodyWithDeleteNoBuddies`, signed in or not: nobody can share yet (RF-299, 1 Jan 2027).
 
 - The first three sentences are Dr. Fatima's words exactly. **Ruled (Dr. Fatima, 1 Dec 2026):** the interim "To delete everything, use Delete my account." is **removed**. "Delete my account" is the right name, but the row doesn't exist until F15, and a dialog that points to a missing row is a broken promise. Nor may it say "delete the app" (backups, the sign-in kept by the phone, and it isn't "in Me"). So until F15 the body ends at "You can turn this back on in Me."
 - **Gate (Dr. Fatima):** compliance 3.3 says withdrawal "offers deletion", and onboarding screen 3 promises "You can delete everything at any time". Neither is true without F15. The interim body is acceptable **only while builds are internal** (decision 42: team and founder, no real users). **No build goes to anyone outside the team until F15 ships "Delete my health information" and "Delete my account" together and `bodyWithDelete` replaces `body`.** This answers Kataoka's open point below: build both delete rows together in F15.
@@ -510,7 +510,8 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Heading | `me.privacy.deleteHealth.keptTitle` (new) | What stays | Always |
 | Item | `me.privacy.deleteHealth.kept.account` (new; **changed by Dr. Fatima**: "paid plan", so it isn't read as the quit plan above) | Your account, and your paid plan if you have one. Deleting doesn't cancel it. | Always |
 | Item | `me.privacy.deleteHealth.kept.profile` (new; **changed by Dr. Fatima**: names exactly what stays; MF-03: "You can change them in Me." dropped until Me has a Profile row, Dr. Fatima; no full stop as a single noun phrase, Halimat) | Your birth year, sex, height and typical day | Always |
-| Item | `me.privacy.deleteHealth.kept.settings` (new) | Your settings, reminders and buddies | Always. **With F10:** only when the app knows that nothing is shared with any buddy |
+| Item | `me.privacy.deleteHealth.kept.settingsNoBuddies` (RF-299; Dr. Fatima, 1 Jan 2027) | Your settings and reminders | Until F10's flag (`isFamilyOn`) is on, for everyone: nobody has buddies yet |
+| Item | `me.privacy.deleteHealth.kept.settings` (new) | Your settings, reminders and buddies | **Only with F10:** when the app knows that nothing is shared with any buddy |
 | Item | `me.privacy.deleteHealth.kept.settingsAndSharing` (**new with F10**; Dr. Fatima, 22 Dec 2026) | Your settings, reminders and buddies, and what you chose to share with them | With F10, in place of the row above: at least one item is on for a buddy, **or the app can't tell** (signed in, no stored list) |
 | Item | `me.privacy.deleteHealth.kept.choices` (new; **changed by Dr. Fatima**: no unconfirmed legal duty) | A record of what you agreed to and turned off. We keep it to show we followed your choices. | Always |
 | Item | `me.privacy.deleteHealth.kept.healthApp` (new) | Everything in {healthApp}. We only delete our copy. | Always |
@@ -644,7 +645,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | 7 | `deleted.account` | Your account and sign-in | Signed in only | **New** (Round 19) |
 | 8 | `deleted.health` | Your health information, score history, check-ins and logs | Always | **New** (Round 19 words, 9.2 item 1) |
 | 9 | `deleted.profile` | Your profile and settings, including reminders and app lock | Always | **New** (Round 19: names app lock) |
-| 10 | `deleted.buddies` | Your buddy connections. **With F10:** Your buddies, invites, cheers and blocked list, and the name your buddies see | Signed in only (no buddies without an account) | **New** (Round 19; replaces `deleted.people`). F10 text: Dr. Fatima, 22 Dec 2026; LEGAL until counsel, like the other deletion lines (W10). It replaces the first text when F10's flag is on |
+| 10 | `deleted.buddies` | Your buddy connections. **With F10:** Your buddies, invites, cheers and blocked list, and the name your buddies see | Signed in only (no buddies without an account), and only once F10's flag is on (RF-299) | **New** (Round 19; replaces `deleted.people`). F10 text: Dr. Fatima, 22 Dec 2026; LEGAL until counsel, like the other deletion lines (W10). It replaces the first text when F10's flag is on |
 | 11 | `deleted.family` | Your family plan membership | Signed in and in a family plan (payer or member), **once Family exists** | **New** (Round 19; replaces `deleted.people`) |
 | 12 | `keptTitle` (heading) | What stays | Always | **New** |
 | 13 | `keptHealthApp` | Everything in {healthApp}. We only delete our copy. | Always | **Changed** (list item now; same words as `deleteHealth.kept.healthApp`, so Seima reuses the translation) |
@@ -761,7 +762,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | `deleteAccount.deleted.account` | Your account and sign-in | New |
 | `deleteAccount.deleted.health` | Your health information, score history, check-ins and logs | New |
 | `deleteAccount.deleted.profile` | Your profile and settings, including reminders and app lock | New |
-| `deleteAccount.deleted.buddies` | Your buddy connections | New; changes with F10 (step 1 table, row 10) |
+| `deleteAccount.deleted.buddies` | Your buddy connections | New; not shown until F10's flag is on, and changes with it (step 1 table, row 10) |
 | `deleteAccount.deleted.family` | Your family plan membership | New (ships with Family) |
 | `deleteAccount.keptTitle` | What stays | New (same as `deleteHealth.keptTitle`) |
 | `deleteAccount.keptHealthApp` | Everything in {healthApp}. We only delete our copy. | Changed (same as `deleteHealth.kept.healthApp`) |
@@ -1075,7 +1076,7 @@ Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `
 
 **Status: English checked by Halimat, 11 Dec 2026, against the build on `main` (#256, #261).** One line changes (`account.signIn.body`); the rest is confirmed as is. **Dr. Fatima, review of #271:** the new `account.signIn.body` is approved as English, on one condition: **no build with a backend reaches anyone outside the team before RF-89's phone half lands.** Sulaman changes `packages/core-i18n/src/consts/en.ts` line 1719 and its test, `apps/mobile/src/accountSignIn.test.tsx` line 31 (which checks the English text), in the same PR or in a named follow-up PR. Then Seima translates the whole of this section (AZ, JA) and removes the `TODO(Halimat)` and `TODO(Seima)` notes. The `erasePending` lines are Dr. Fatima's own wording (her review on #261), so they need no new sign-off in English.
 
-**Sign in outside onboarding.** Built screen: `apps/mobile/src/components/AccountSignInScreen/AccountSignInScreen.tsx`, which reuses onboarding's `SignInPanel`. Reached from the Me row (only while signed out, in a build with a backend: `apps/mobile/src/accountRow.ts`), from the mismatch screen's "Sign in with the earlier account", and after a lost session. The phone-only build shows neither the Sign in row nor the Sign out row.
+**Sign in outside onboarding.** Built screen: `apps/mobile/src/components/AccountSignInScreen/AccountSignInScreen.tsx`, which reuses onboarding's `SignInPanel`. Reached from the Me row (only while signed out, in a build with a backend: `apps/mobile/src/accountRow.ts`), from the mismatch screen's "Sign in with the earlier account", and after a lost session. The phone-only build shows neither the Sign in row nor the Sign out row. Only the ways to sign in that the build has are shown (RF-276, [onboarding](onboarding.md)).
 
 | Part | Key | English | Result |
 |---|---|---|---|
