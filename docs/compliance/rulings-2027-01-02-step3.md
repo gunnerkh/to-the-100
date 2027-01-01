@@ -259,7 +259,7 @@ English signed for team builds. AZ and JA: meaning checked for team builds, not 
 **Conditions**
 1. Only for someone who answered "Yes" to alcohol in setup or Profile, and only with a valid health agreement. "No or rarely" stays as it is (RF-211).
 2. The limit is the scoring setting (`minimumData.alcoholDaysAnswered`, 4 today), not a second number.
-3. **On a day listed only for this reason, only Alcohol is asked.** Food is asked only when that day is a half-answered food day.
+3. **On a day listed only for this reason, only Alcohol is asked.** Food is asked only while the rule for half-answered food days itself lists that day; once the week has its 3 food days, it isn't asked (made clearer by Dr. Fatima, 2 January 2027).
 4. Existing texts only. The step never says why it shows, how many answers are missing, or that Alcohol isn't measured. Nothing is chosen beforehand, and an empty day is never saved as "None".
 5. A number that a log filled in counts as an answer here, so that day isn't listed. The morning card is the place to correct it.
 6. No notification, and no comment on the number.
