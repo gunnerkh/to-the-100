@@ -1,8 +1,8 @@
-import { act, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { en } from '@tothe100/core-i18n'
 import type { FocusDay } from '@tothe100/core-scoring'
 import { createFocusRepository } from '@tothe100/platform-storage'
-import { CheckInFinishedScreen, FocusDetailScreen, HomeScreen } from './components'
+import { CheckInFinishedScreen, FocusDetailScreen, HomeScreen, WeeklyReviewScreen } from './components'
 import { createMemoryFocusDaysStore } from './focusDaysStore'
 import { storeSyncedHealthYes } from './healthConsentTestHarness'
 import { QuitPlanContext, useFocusDays, useFocusOffer, useFocusRows, type FocusDaysContextValue, type FocusOffer, type QuitPlanContextValue } from './hooks'
@@ -59,7 +59,7 @@ const setUp = async ({ action, days = [], quitPlan, ...setup }: Given) => {
         </harness.Providers>,
       ),
     )
-  return { probe, show, store }
+  return { probe, show, store, harness }
 }
 
 const rowsAfterLoading = async (given: Given) => {
@@ -155,4 +155,55 @@ it('the counted days can not be read: a normal focus starts again, a one-off tha
     expect(probe.focusDays?.carry.isPending).toBe(false)
     await screen.unmount()
   }
+})
+
+describe('the next weekly review, on Sunday 6 December', () => {
+  const sunday = new Date(2026, 11, 6, 15, 0)
+  const review = <WeeklyReviewScreen mode="review" onClose={jest.fn()} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenScoreReason={jest.fn()} />
+  const marked = ['2026-12-01', '2026-12-03'].map((date) => ({ ...day(today, date), action: walk }))
+
+  // An older focus from another phone, whose counted days are still being read until the returned function is called.
+  const pullOlderFocus = async ({ probe, store, harness }: Pick<Awaited<ReturnType<typeof setUp>>, 'probe' | 'store' | 'harness'>) => {
+    const read = store.listFocusDays
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    store.listFocusDays = (weekStart) => gate.then(() => read(weekStart))
+    await createFocusRepository(harness.db).saveFocus({ weekStart: '2026-11-16', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, { updatedAt: 't', newId: () => 'older' })
+    await act(async () => harness.pullFromOtherPhone())
+    await waitFor(() => expect(probe.focusDays?.carry.isPending).toBe(true))
+    return release
+  }
+
+  it('opened straight away, without Home first: it counts the days of the focus that started again', async () => {
+    const { show } = await setUp({ action: walk, now: sunday, days: marked })
+    await show(review)
+    expect(await screen.findByTestId('weeklyReview.week.focusDays')).toHaveTextContent('2 of 5 days')
+  })
+
+  it('an older focus comes from another phone while it is open: the person stays at their step', async () => {
+    const { probe, show, store, harness } = await setUp({ action: walk, now: sunday, days: marked })
+    await show(review)
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    const step = await screen.findByTestId('weeklyReview.skip')
+    const release = await pullOlderFocus({ probe, store, harness })
+    expect(screen.queryByTestId('weeklyReview.screen')).toBeNull()
+    expect(screen.getByTestId('weeklyReview.skip')).toBe(step)
+    await act(async () => release())
+    expect(screen.getByTestId('weeklyReview.skip')).toBe(step)
+  })
+
+  it('the same at the last step: "Save my week" waits, so this week\'s focus is not lost', async () => {
+    const { probe, show, store, harness } = await setUp({ action: walk, now: sunday, days: marked })
+    await show(review)
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    while (screen.queryByTestId('weeklyReview.skip')) await fireEvent.press(screen.getByTestId('weeklyReview.skip'))
+    expect(await screen.findByTestId('weeklyReview.focus.save')).toBeOnTheScreen()
+    const release = await pullOlderFocus({ probe, store, harness })
+    expect(screen.queryByTestId('weeklyReview.focus.save')).toBeNull()
+    await act(async () => release())
+    await fireEvent.press(await screen.findByTestId('weeklyReview.focus.save'))
+    await waitFor(async () => expect((await harness.repositories.focus.listFocus('2026-12-07', '2026-12-07')).map(({ action }) => action)).toEqual([walk]))
+  })
 })

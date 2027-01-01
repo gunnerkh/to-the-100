@@ -120,12 +120,12 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   const isUnavailable = weekly.status === 'ready' && checkIn.status === 'ready' && (!reviewToday.hasConsent || !week)
   // Step 1 is fixed when the review opens, so its focus result waits for the counted days (MF-19). A failed read
   // does not block the review: the card then shows the action only, as with 0 days.
-  const isFocusDaysLoading = useOptionalFocusDays()?.status === 'loading'
   // Step 1's trend is fixed when it opens too, so a review waits for the last weekly score Home compares with (a moment
   // after load); otherwise a review opened at once would never show the trend. Only before it opens, and for at most
   // `weeklyScoreWaitMs`: then step 1 shows the number alone. Once open, a quiet reload (a new check-in day) makes the
   // score pending again, and that must never take the open review down to the spinner (Hirao, #447).
   const hasOpened = useRef(false)
+  const isFocusDaysLoading = useOptionalFocusDays()?.status === 'loading' && !hasOpened.current
   const isWeeklyScorePending = props.mode === 'review' && checkIn.score.status === 'ready' && checkIn.lastWeeklyScore.status === 'pending'
   const isWeeklyWaitOver = useDelayedFlag(isWeeklyScorePending && !hasOpened.current, weeklyReviewConfig.weeklyScoreWaitMs)
   const isWeeklyScoreLoading = isWeeklyScorePending && !hasOpened.current && !isWeeklyWaitOver
@@ -571,7 +571,8 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   }
 
   // No "Save my week" until the ideas are shown: a save then could not keep this week's focus.
-  const focusFooter = focusIdeasLoaded ? { label: t('weeklyReview.focus.save'), onPress: () => void saveWeek(), testID: 'weeklyReview.focus.save' } : null
+  const isCarryPending = useOptionalFocusDays()?.carry.isPending === true
+  const focusFooter = focusIdeasLoaded && !isCarryPending ? { label: t('weeklyReview.focus.save'), onPress: () => void saveWeek(), testID: 'weeklyReview.focus.save' } : null
   const footer =
     screen === 'focus'
       ? focusFooter

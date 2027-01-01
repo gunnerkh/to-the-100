@@ -154,6 +154,8 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
 
   useEffect(() => {
     if (!isReadyToLoad) return undefined
+    // Whether there is a focus isn't known yet: still loading, so the weekly review doesn't open with 0 days.
+    if (!week && carry.isPending) return undefined
     if (!week) {
       storeDays([])
       setStatus(weekly?.status === 'ready' ? 'ready' : 'loading')
@@ -188,7 +190,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
       isActive = false
     }
     // `week` and `check` are covered by `weekKey` and the counting idea.
-  }, [isReadyToLoad, openStore, weekKey, check, health, healthEraseCount, clock, attempt, storeDays])
+  }, [isReadyToLoad, openStore, weekKey, carry.isPending, check, health, healthEraseCount, clock, attempt, storeDays])
 
   // Rows from another phone: read again, also when no focus counts now, for the history below.
   useEffect(() => {
