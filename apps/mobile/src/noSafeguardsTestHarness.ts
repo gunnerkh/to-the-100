@@ -33,7 +33,7 @@ export const noSavedReadingsSafeguards = {
 
 export const noPastReadingsSafeguards = { onExternalChange: undefined, readHealthEraseCount: undefined } satisfies PastReadingsStoreOptions
 
-export const noMealLogSafeguards = { onExternalChange: undefined, drinkDays: undefined, loadCheckIns: undefined, readHealthEraseCount: undefined }
+export const noMealLogSafeguards = { onExternalChange: undefined, drinkDays: undefined, loadCheckIns: undefined }
 
 export const noFocusDaysSafeguards = { onExternalChange: undefined }
 

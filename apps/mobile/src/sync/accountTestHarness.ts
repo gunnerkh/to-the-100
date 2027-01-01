@@ -5,6 +5,7 @@ import { hasUnsentSleepTimes, type CheckInAnswers } from '@tothe100/platform-sto
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { openAgreedDatabase } from '../healthConsentTestHarness'
 import { createAppSync, type AppSyncDependencies } from './appSync'
+import { checkInAsStored } from './checkInServerRules'
 
 let ids = 0
 export const newId = () => `00000000-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`
@@ -58,7 +59,7 @@ export const createAccount = () => {
       const kept = isImport && hadTimes ? { sleep_start: before?.sleep_start, sleep_end: before?.sleep_end } : {}
       // sync_push ignores columns the table doesn't have.
       if (!account.hasSleepColumns) for (const column of ['sleep_start', 'sleep_end']) delete (sent as Row)[column]
-      const stored: Row = { ...columns, ...before, ...sent, ...kept, id: before?.id ?? record.id, updated_at: stamp() }
+      const stored: Row = { ...columns, ...before, ...(table === 'checkins' ? checkInAsStored(before, sent) : sent), ...kept, id: before?.id ?? record.id, updated_at: stamp() }
       if (account.hasSleepColumns && table === 'checkins') stored.sleep_cleared = hadTimes && !stored.sleep_end ? true : null
       tables[table] = [...rows.filter(({ id }) => id !== stored.id), stored]
       return stored
@@ -134,7 +135,7 @@ export const openPhone = async (account: Account, { db, ...overrides }: Partial<
   return {
     db: database,
     sync,
-    save: (answers: Partial<CheckInAnswers>) => sync.checkIns.saveAnswers(day, answers, saved()),
+    save: (answers: Partial<CheckInAnswers>) => sync.checkIns.saveAnswers(day, answers, { ...saved(), deviceId: sync.deviceId }),
     times: async () => {
       const record = await sync.checkIns.loadDay(day)
       return record && { sleepStart: record.sleepStart, sleepEnd: record.sleepEnd }

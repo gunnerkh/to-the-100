@@ -285,7 +285,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // pushed insert stays queued until the local row is gone. A crash before the discard pushes the insert again and
     // the server rekeys it again; after it, the queued update (or, with nothing to move, the next pull, as the server
     // stamped its record on this write) brings the day back. Never a tombstone with nothing pending.
-    if (moved) await outbox.enqueue(table, moved, 'update')
+    if (moved) await outbox.enqueue(table, moved, 'update', record.updatedAt)
     // The delete goes before the winner is stored, or the store would take the winner for a waiting edit of this phone.
     if (winnerReplacesDelete) await outbox.discard([{ table, id: record.id }])
     await store.removeRecords(table, [fromId], targetIsLocal ? { mergeInto: record.id } : undefined)
@@ -421,8 +421,16 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     if (waiting === 0) return undefined
     // A snapshot: changes made during the run are pushed by the next run.
     const snapshot = await outbox.peek(waiting)
-    const groups = groupByTable(snapshot)
-    return eachTable([...groups.keys()], (table) => pushTable(table, groups.get(table) ?? [], totals))
+    const pushEntries = (entries: readonly OutboxEntry[]) => {
+      const groups = groupByTable(entries)
+      return eachTable([...groups.keys()], (table) => pushTable(table, groups.get(table) ?? [], totals))
+    }
+    const failure = await pushEntries(snapshot)
+    if (failure || !snapshot.some(({ originalStamp }) => originalStamp !== null)) return failure
+    // After a restore of the server, a row goes first and the changes that waited behind it now (RF-312), before the pull.
+    const sent = new Set(snapshot.map(({ sequence }) => sequence))
+    const left = await outbox.size()
+    return left === 0 ? undefined : pushEntries((await outbox.peek(left)).filter(({ sequence }) => !sent.has(sequence)))
   }
 
   const mergePage = async ({ outbox, store }: SyncLocal, table: SyncTable, records: PullPage['records'], totals: RunTotals) => {

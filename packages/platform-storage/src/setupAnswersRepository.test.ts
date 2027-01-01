@@ -353,16 +353,16 @@ describe('migration 26: the three alcohol questions', () => {
     await older.run(insert, ['m', 'main_focus', 'sleep', 't2', 0, null])
     await older.run(insert, ['gone', 'alcohol', 'noOrRarely', 't0', 1, 'phone-b'])
     await older.run("INSERT INTO review_days (id, from_day, day, updated_at) VALUES ('r', '2026-12-20', 'mon', 't3')")
-    await createSyncOutboxRepository(older).enqueue('setup_answers', { id: 'a', updatedAt: 't1', deleted: false, deviceId: 'phone-a' }, 'insert')
+    await older.run("INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence) VALUES ('setup_answers', 'a', 'insert', '{\"id\":\"a\"}', 1)")
     return older
   }
   const upgrade = async (older: SqlDatabase) =>
-    expect(await runMigrations(older, migrations)).toMatchObject({ fromVersion: 25, applied: ['setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'checkins_drinks_from_log'] })
+    expect(await runMigrations(older, migrations)).toMatchObject({ fromVersion: 25, applied: ['setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'checkins_drinks_from_log', 'outbox_changes_after_restore'] })
 
   it('keeps every row and what waits to be sent, and takes the three questions', async () => {
     const older = await olderDatabase()
     const rows = () => older.getAll('SELECT * FROM setup_answers ORDER BY id')
-    const outboxRows = () => older.getAll('SELECT * FROM sync_outbox')
+    const outboxRows = () => older.getAll('SELECT table_name, record_id, operation, record, sequence, rejections, parked, original_stamp FROM sync_outbox')
     const [before, waiting] = [await rows(), await outboxRows()]
     expect(before).toHaveLength(3)
     await upgrade(older)

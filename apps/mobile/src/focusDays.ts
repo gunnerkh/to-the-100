@@ -92,7 +92,7 @@ export type DrinkDay = 'drinks' | 'noDrinks' | 'otherPhone' | 'unknown'
 
 /**
  * Dr. Fatima's rule for one day (RF-147), for the offer and the safety note only: the score uses the person's answer
- * instead, which a confirmed log can fill in (`checkInPatchFor`). An answer above 0 or any logged alcohol is a day with drinks. `hasLoggedAlcohol` null: the logs are
+ * instead, which a confirmed log can fill in (platform-storage `saveLogIn`). An answer above 0 or any logged alcohol is a day with drinks. `hasLoggedAlcohol` null: the logs are
  * loading or can't be read, so an answer of 0 can't be trusted either.
  */
 export const drinkDayOf = (drinksAnswer: number | null, hasLoggedAlcohol: LoggedAlcohol): DrinkDay => {

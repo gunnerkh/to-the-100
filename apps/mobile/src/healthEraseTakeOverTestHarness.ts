@@ -1,5 +1,6 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { checkInAsStored } from './sync/checkInServerRules'
 
 // Test helper only: nothing in the app imports this file. The account of the RF-134, RF-157 and RF-161 tests: its session on this
 // phone and its server, with the real one's rules for an erase and for one day on two phones.
@@ -81,7 +82,7 @@ export const createAccountServer = ({ erasedAt = null as string | null } = {}) =
         const sameDay = dayTables.includes(table) ? tables.get(table)?.find((row) => row.day === record.day && row.id !== record.id && !row.deleted) : undefined
         // The row keeps the fields that the phone leaves out.
         const kept = defaults[table] ? { ...defaults[table], ...(sameDay ?? tables.get(table)?.find((row) => row.id === record.id)) } : {}
-        const stored = { ...kept, ...record, ...(sameDay ? { id: sameDay.id } : {}) }
+        const stored = { ...kept, ...(table === 'checkins' ? checkInAsStored(kept, record) : record), ...(sameDay ? { id: sameDay.id } : {}) }
         write(table, [stored])
         if (sameDay) rekeyed.push({ from_id: record.id, record: stored })
         else accepted.push(stored)

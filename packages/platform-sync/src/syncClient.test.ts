@@ -1487,11 +1487,29 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
         pullTables: [],
       })
 
-    it('an edit made during the push still moves onto it as an update', async () => {
+    // In the same run, before the download (RF-312): as for the changes that waited behind a row sent again.
+    it('an edit made during the push still moves onto it as an update, and goes right after it', async () => {
       const { local, outbox } = await arrange()
-      await clientFor(local.store, outbox, () => saveLocally(local, outbox, record('from-b', { day, drinks: 5 }), 'update')).sync()
+      const pushes: unknown[] = []
+      const client = createMemorySyncClient({
+        transport: {
+          ...createFakeServer().transport,
+          push: async (_table, changes) => {
+            pushes.push(changes)
+            if (pushes.length > 1) return { accepted: changes.map((change) => change.record), rejected: [], dropped: [], rekeyed: [] }
+            await saveLocally(local, outbox, record('from-b', { day, drinks: 5 }), 'update')
+            return { accepted: [], rejected: [], dropped: [], rekeyed: [{ fromId: 'from-b', record: winner }] }
+          },
+        },
+        outbox: sendingAgain(outbox, 'from-b', '2026-11-28T08:00:00+00:00'),
+        store: local.store,
+        pullTables: [],
+      })
+      await client.sync()
       expect([...local.rows('checkins').values()]).toMatchObject([{ id: 'from-a', drinks: 5, deleted: false }])
-      expect(await outbox.peek(10)).toMatchObject([{ id: 'from-a', operation: 'update', originalStamp: null, record: { drinks: 5 } }])
+      expect(pushes).toHaveLength(2)
+      expect(pushes[1]).toEqual([{ operation: 'update', record: expect.objectContaining({ id: 'from-a', drinks: 5 }) }])
+      expect(await outbox.size()).toBe(0)
     })
 
     it('the app stops after any step: the next pass ends with the winner, and nothing waits', async () => {

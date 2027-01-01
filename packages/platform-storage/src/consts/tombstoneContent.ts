@@ -173,7 +173,7 @@ const sleepClearedContent: ContentColumns = {
   },
 }
 
-// Migration 30, frozen: checkins gains `drinks_from_log`, which only this phone has (its triggers are re-created).
+// Migration 30, frozen: checkins gains `drinks_from_log` (its triggers are re-created).
 const drinksFromLogContent: ContentColumns = {
   checkins: {
     ...sleepClearedContent.checkins,

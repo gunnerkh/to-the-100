@@ -86,7 +86,7 @@ const syncFields = ['id', 'updatedAt', 'deleted', 'deviceId']
 const queuedFields: Readonly<Record<string, readonly string[]>> = {
   checkins: [
     ...syncFields,
-    ...['day', 'mood', 'moodTags', 'rested', 'drinks', 'smokeFree', 'goodGroups', 'limitAnswer', 'limitGroups', 'extras', 'doneAt'],
+    ...['day', 'mood', 'moodTags', 'rested', 'drinks', 'drinksFromLog', 'drinksSeen', 'smokeFree', 'goodGroups', 'limitAnswer', 'limitGroups', 'extras', 'doneAt'],
   ],
   weekly_answers: [
     ...syncFields,
@@ -124,7 +124,8 @@ const checkQueued = (entry: Row, from: number, after: FileContent): string[] => 
   const skipped = table === 'consents' ? ['purpose', 'item'] : []
   const wrongValues = Object.entries(record)
     .filter(([field]) => !skipped.includes(field))
-    .filter(([field, value]) => wireValue(value) !== row[names[field] ?? snakeCase(field)])
+    // `drinksSeen` is in no row: nobody knows it for a number from before migration 31.
+    .filter(([field, value]) => wireValue(value) !== (field === 'drinksSeen' ? null : row[names[field] ?? snakeCase(field)]))
     .map(([field, value]) => `sync_outbox ${table} ${String(row.id)}: ${field} is ${String(value)}, not the row's value`)
   return [...problems, ...wrongValues]
 }
@@ -209,8 +210,8 @@ export const findLosses = (before: FileContent, after: FileContent): string[] =>
         continue
       }
       if (table === 'sync_state' && row.key === 'outbox.sequence') continue // checkSequence
-      // Check-ins are downloaded again once, with the account's sleep times (RF-210 part S).
-      if (table === 'sync_state' && row.key === 'cursor.checkins' && from < 21) {
+      // Check-ins are downloaded again once, with the account's sleep times (RF-210 part S) and the marks of logs (RF-312).
+      if (table === 'sync_state' && row.key === 'cursor.checkins' && from < 31) {
         if (found.has(key)) losses.push('sync_state: the download position of the check-ins is still there')
         continue
       }

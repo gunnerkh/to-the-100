@@ -73,7 +73,7 @@ export type OutboxEntry<TFields extends object = object> = OutboxKey & {
   originalStamp: string | null
 }
 
-export type OutboxAcknowledgement = OutboxKey & Pick<OutboxEntry, 'sequence' | 'operation'>
+export type OutboxAcknowledgement = OutboxKey & Pick<OutboxEntry, 'sequence' | 'operation'> & { stored?: SyncRecord }
 
 export type OutboxVersion = OutboxKey & Pick<OutboxEntry, 'sequence'>
 
@@ -86,12 +86,13 @@ export type OutboxVersion = OutboxKey & Pick<OutboxEntry, 'sequence'>
 export type Outbox = {
   /**
    * Queues the latest state of a record. A waiting `insert` stays an `insert` when the record is
-   * edited again before it is pushed.
+   * edited again before it is pushed. `serverStamp`: the server's time of the row the change is made on.
    */
   enqueue: <TFields extends object>(
     table: SyncTable,
     record: SyncRecord<TFields>,
     operation: SyncOperation,
+    serverStamp?: string,
   ) => Promise<void>
   /** Oldest first, at most `limit` entries, parked ones left out. Does not remove them. */
   peek: (limit: number) => Promise<readonly OutboxEntry[]>
@@ -99,7 +100,8 @@ export type Outbox = {
    * Removes pushed entries. An entry is removed only if its sequence still matches, so an edit
    * made while the push was in flight stays queued; if the pushed entry was an `insert`, the
    * waiting edit becomes an `update`, because the server now has the record. A waiting row with an original stamp stays
-   * an `insert`: the server refuses the stamp on an `update`.
+   * an `insert`: the server refuses the stamp on an `update`. Changes that waited behind such a row
+   * come after it, as an entry of their own.
    */
   acknowledge: (entries: readonly OutboxAcknowledgement[]) => Promise<void>
   /**

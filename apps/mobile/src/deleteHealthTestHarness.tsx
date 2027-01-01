@@ -294,7 +294,7 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
                 openStore={async () => createFocusDaysStore(sync.focusDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, ['focus_days']) })}
               >
                 <MealLogProvider
-                  openStore={async () => createMealLogStore(sync.foodDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables), drinkDays: sync.drinkDays, loadCheckIns: (fromDay, toDay) => sync.checkIns.listDays(fromDay, toDay), readHealthEraseCount: () => readHealthEraseCount(db) })}
+                  openStore={async () => createMealLogStore(sync.foodDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables), drinkDays: sync.drinkDays, loadCheckIns: (fromDay, toDay) => sync.checkIns.listDays(fromDay, toDay) })}
                 >
                   {children}
                 </MealLogProvider>

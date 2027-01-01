@@ -172,7 +172,8 @@ export type CheckInRecord = CheckInAnswers & {
   updatedAt: string
   // Local only: the person removed the times this night had, here or on another phone. Only there when true.
   sleepCleared?: true
-  // Local only: a confirmed log filled in the number of drinks, and the person hasn't answered since (RF-212). Only there when true.
+  // A confirmed log filled in the number of drinks, here or on another phone, and the person hasn't answered since (RF-212). It
+  // syncs with its number (RF-312). Only there when true.
   drinksFromLog?: true
 }
 
@@ -227,6 +228,14 @@ export type CheckInSyncRecord = {
   // The person removed the times this night had, so older ones don't come back: from before they synced (RF-227), or from
   // another phone after a restore of the server (architecture 5.3.12). With empty times only, and never false.
   sleepCleared?: boolean
+  // A confirmed log filled in `drinks` (RF-212, RF-267). Null: the person's own answer, or no number. Always with `drinks`.
+  drinksFromLog?: true | null
+  // Only in what this phone sends (RF-312). With `drinks`: the number it was showing before the first change that isn't sent
+  // yet, -1 for none, -2 for a row sent again after a restore. Null: not known, a change from before this.
+  drinksSeen?: number | null
+  // Only in what this phone sends: the food groups of a new log. The server adds them to the day's answers.
+  logGoodGroups?: readonly string[] | null
+  logLimitGroups?: readonly string[] | null
 }
 
 export type ProfileInput = {

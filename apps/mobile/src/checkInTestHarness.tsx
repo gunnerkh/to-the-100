@@ -6,12 +6,42 @@ import type { CheckInStore } from './checkInStore'
 import { CheckInProvider, QuitPlanProvider, QuitPlanToastHost } from './components'
 import { consentMarketFor } from './consts'
 import type { CheckInSettings, OnboardingServices } from './hooks'
+import type { MealLogStore } from './mealLogStore'
+import { drinksAnswerFor } from './snapItems'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import type { OnboardingStoreDependencies, SyncedProfile } from './onboardingStore'
 import type { QuitPlanStore } from './quitPlanStore'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, type MemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 
 export type MemoryCheckInStore = CheckInStore & { records: CheckInRecord[]; failNextWrite: boolean; refusesAs: HealthSaveRefusal | null }
+
+/** As the repository does in one transaction: a meal log also fills in that day's check-in, here in the memory store. */
+export const fillsIn = <Store extends MealLogStore>(mealLogs: Store, checkIns: MemoryCheckInStore): Store => {
+  const { addLog } = mealLogs
+  mealLogs.addLog = async (day, log, options) => {
+    if (checkIns.failNextWrite) {
+      checkIns.failNextWrite = false
+      throw new Error('disk full')
+    }
+    const saved = await addLog(day, log, options)
+    const current = checkIns.records.find((record) => record.day === day)
+    const isOwnAnswer = (current?.drinks ?? null) !== null && !current?.drinksFromLog
+    const fillsDrinks = options.fillsDrinks && !isOwnAnswer && checkIns.refusesAs === null
+    const { goodGroups, limitGroups } = log
+    const filled: Partial<CheckInRecord> = {
+      ...(goodGroups.length > 0 ? { goodGroups: [...new Set([...(current?.goodGroups ?? []), ...goodGroups])] } : {}),
+      ...(limitGroups.length > 0 ? { limitAnswer: true, limitGroups: [...new Set([...(current?.limitGroups ?? []), ...limitGroups])] } : {}),
+      ...(fillsDrinks ? { drinks: drinksAnswerFor(saved.alcoholGrams), drinksFromLog: true } : {}),
+    }
+    if (Object.keys(filled).length === 0) return saved
+    checkIns.records = [
+      ...checkIns.records.filter((record) => record.day !== day),
+      { ...emptyCheckIn, id: `logged-${day}`, doneAt: null, ...current, ...filled, day, updatedAt: 't' },
+    ].sort((a, b) => a.day.localeCompare(b.day))
+    return saved
+  }
+  return mealLogs
+}
 
 const answerKeys = Object.keys(emptyCheckIn) as (keyof CheckInAnswers)[]
 
@@ -41,7 +71,7 @@ export const createMemoryCheckInStore = (initial: CheckInRecord[] = []): MemoryC
       const isRefusable = guard?.needsHealthConsent || (answers.drinks ?? null) !== null || (answers.smokeFree ?? null) !== null
       if (store.refusesAs && isRefusable) throw new StorageError('healthConsentRequired', 'RF-250', { refusedAs: store.refusesAs })
       if (guard?.onlyIfNoRecord && store.records.some((record) => record.day === day)) return
-      const next = upsert(day, { ...answers, ...(answers.drinks === undefined ? {} : { drinksFromLog: guard?.isFromLog && answers.drinks !== null ? true : undefined }) })
+      const next = upsert(day, { ...answers, ...(answers.drinks === undefined ? {} : { drinksFromLog: undefined }) })
       if (answerKeys.every((key) => next[key] === null)) upsert(day, { doneAt: null })
     },
     setDoneAt: async (day, doneAt) => {

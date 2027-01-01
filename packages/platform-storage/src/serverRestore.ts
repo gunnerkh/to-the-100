@@ -1,4 +1,4 @@
-import { checkInSyncTable, createCheckInRepository, isSleepImportSql, sendSleepTimesAgain } from './checkInRepository'
+import { asSentAgain, checkInSyncTable, createCheckInRepository, isSleepImportSql, sendSleepTimesAgain, sendWaitingCheckInsAgain } from './checkInRepository'
 import { consentSyncTable, queueConsentsAgain } from './consents'
 import { createFocusDaysRepository, focusDaysSyncTable } from './focusDaysRepository'
 import { createFocusRepository, focusSyncTable } from './focusRepository'
@@ -107,7 +107,9 @@ const queueRows = async (db: SqlDatabase, rows: readonly ResentRow[]) => {
     const records = await readRecords(db, table, ofTable.map(({ id }) => id))
     for (const { id, originalStamp } of ofTable) {
       const record = records.get(id)
-      if (record) await enqueueSyncChange(db, table, record, 'insert', isFinal(table, record) ? null : originalStamp)
+      if (!record) continue
+      const resent = table === checkInSyncTable ? asSentAgain(record) : record
+      await enqueueSyncChange(db, table, resent, 'insert', isFinal(table, record) ? null : originalStamp)
     }
   }
 }
@@ -116,6 +118,7 @@ const queueEverythingSince = async (db: SqlDatabase, since: number) => {
   // Before the updates become inserts: only those need the rest of their row (RF-251, RF-252).
   await queueWholeSettingsAgain(db)
   await queueWholeProfileAgain(db)
+  await sendWaitingCheckInsAgain(db, { since, unknownStamp: fromMicroseconds(since + gapMicroseconds) })
   // An update of a row the server lost would be dropped, and the row deleted here. An insert of one it has is an update.
   // Sleep times alone can't make a row, so they stay an update.
   await db.run(`UPDATE sync_outbox SET operation = 'insert' WHERE operation = 'update' AND NOT ${isSleepImportSql}`)

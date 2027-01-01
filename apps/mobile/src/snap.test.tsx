@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { createAiConsentGate } from './aiConsent'
 import { createMemoryAiConsentGate, type MemoryAiConsentGate } from './aiConsentTestHarness'
 import type { AiExtractClient } from './aiExtractClient'
-import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
+import { fillsIn, checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
 import { CheckInSheet, MealLogProvider, SnapScreen } from './components'
 import { aiLogLimits } from './consts'
 import { createFakeAiExtractClient, type FakeAiExtractClient, type FakeScenario } from './fakeAiExtractClient'
@@ -61,7 +61,7 @@ const renderSnap = async ({
 }: Setup = {}) => {
   const fake: FakeAiExtractClient = createFakeAiExtractClient({ delayMs: 0, now: () => new Date(2026, 10, 30, 15, 0) })
   const { Providers, store } = setUpCheckIn(checkIn)
-  const mealStore = createMemoryMealLogStore()
+  const mealStore = fillsIn(createMemoryMealLogStore(), store)
   let ids = 0
   const services: SnapServices = { isAvailable, client: client ?? fake, capture, consent, timeZone: 'Asia/Baku', newId: () => `item-${(ids += 1)}` }
   const handlers = { onClose: jest.fn(), onChooseFoods: jest.fn(), onSeePlus: jest.fn(), onSaved: jest.fn() }
@@ -808,7 +808,7 @@ describe('the check-in cards', () => {
   it('open Snap or say, and say where logged answers came from', async () => {
     const { Providers } = setUpCheckIn()
     const mealStore = createMemoryMealLogStore()
-    await mealStore.addLog(today, { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 26.04, source: 'voice' })
+    await mealStore.addLog(today, { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 26.04, source: 'voice' }, { fillsDrinks: false })
     const onSnapOrSay = jest.fn()
     await render(
       <Providers>

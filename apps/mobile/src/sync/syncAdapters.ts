@@ -65,7 +65,7 @@ const toOutboxEntry = (entry: SyncOutboxEntry): OutboxEntry[] =>
   isSyncTable(entry.table) ? [{ ...entry, table: entry.table }] : []
 
 export const createOutboxAdapter = (repository: SyncOutboxRepository): Outbox => ({
-  enqueue: (table, record, operation) => repository.enqueue(table, { ...record }, operation),
+  enqueue: (table, record, operation, serverStamp) => repository.enqueue(table, { ...record }, operation, serverStamp),
   peek: async (limit) => (await repository.peek(limit)).flatMap(toOutboxEntry),
   acknowledge: (entries) => repository.acknowledge(entries),
   discard: (keys) => repository.discard(keys),
@@ -97,6 +97,8 @@ export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord | nul
     moodTags: listOrNull(fields.moodTags),
     rested: numberOrNull(fields.rested),
     drinks: numberOrNull(fields.drinks),
+    // RF-267. Without the mark, the number is somebody's answer.
+    drinksFromLog: fields.drinksFromLog === true ? true : null,
     smokeFree: booleanOrNull(fields.smokeFree),
     goodGroups: listOrNull(fields.goodGroups),
     limitAnswer: booleanOrNull(fields.limitAnswer),
@@ -109,6 +111,10 @@ export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord | nul
       ? {}
       : { sleepStart: stringOrNull(fields.sleepStart), sleepEnd: stringOrNull(fields.sleepEnd) }),
     ...(fields.sleepCleared === true ? { sleepCleared: true } : {}),
+    // Only in this phone's own change (RF-312): what it sent, or what moves onto the server's row.
+    ...(typeof fields.drinksSeen === 'number' ? { drinksSeen: fields.drinksSeen } : {}),
+    ...(Array.isArray(fields.logGoodGroups) ? { logGoodGroups: listOrNull(fields.logGoodGroups) } : {}),
+    ...(Array.isArray(fields.logLimitGroups) ? { logLimitGroups: listOrNull(fields.logLimitGroups) } : {}),
   }
 }
 
@@ -314,7 +320,7 @@ export const localSyncTables = ({
         entries.flatMap(({ record: pushed, sequence, stored }) => {
           const record = toCheckInSyncRecord(pushed)
           // A server without the sleep columns took the other answers only: these times aren't in the account.
-          return record && toCheckInSyncRecord(stored)?.sleepEnd !== undefined ? [{ record, sequence }] : []
+          return record ? [{ record, sequence, tookSleepTimes: toCheckInSyncRecord(stored)?.sleepEnd !== undefined }] : []
         }),
       ),
   },

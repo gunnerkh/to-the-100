@@ -52,6 +52,10 @@ const fieldChecks: Record<Exclude<keyof CheckInSyncRecord, 'id' | 'updatedAt' | 
   sleepStart: (value) => value === undefined || value === null || typeof value === 'string',
   sleepEnd: (value) => value === undefined || value === null || typeof value === 'string',
   sleepCleared: (value) => value === undefined || typeof value === 'boolean',
+  drinksFromLog: (value) => value === undefined || value === null || value === true,
+  drinksSeen: (value) => value === undefined || value === null || typeof value === 'number',
+  logGoodGroups: (value) => value === undefined || isTextList(value),
+  logLimitGroups: (value) => value === undefined || isTextList(value),
 }
 const isCheckIn = (record: SyncPayload): record is SyncPayload & CheckInSyncRecord => Object.entries(fieldChecks).every(([field, isValid]) => isValid(record[field]))
 const notAnswered = { mood: null, moodTags: null, rested: null, drinks: null, smokeFree: null, goodGroups: null, limitAnswer: null, limitGroups: null, extras: null, doneAt: null }
@@ -105,11 +109,11 @@ describe('check-in repository: queueing for sync', () => {
   it('queues only the answers that changed, with those that already wait; sync reads the same (RF-312)', async () => {
     const stored = async () => (await repository.getSyncRecords(['server-1'])).get('server-1')
     await repository.putSyncRecords([remote()])
-    expect(await stored()).toEqual(remote())
+    expect(await stored()).toEqual(remote({ drinksFromLog: null }))
 
     await repository.saveAnswers(day, { drinks: 2 }, options())
     await repository.saveAnswers(day, { limitGroups: ['sugaryDrinks'], limitAnswer: true }, options())
-    const waiting = { id: 'server-1', updatedAt: options().updatedAt, deleted: false, deviceId: 'phone-a', day, drinks: 2, limitAnswer: true, limitGroups: ['sugaryDrinks'] }
+    const waiting = { id: 'server-1', updatedAt: options().updatedAt, deleted: false, deviceId: 'phone-a', day, drinks: 2, drinksFromLog: null, drinksSeen: 0, limitAnswer: true, limitGroups: ['sugaryDrinks'] }
     expect((await outbox.peek(10)).map(({ record }) => record)).toEqual([waiting])
     expect(await stored()).toEqual(waiting)
   })
@@ -118,7 +122,7 @@ describe('check-in repository: queueing for sync', () => {
     await repository.putSyncRecords([remote()])
     await outbox.enqueue('checkins', remote(), 'update')
     await repository.saveAnswers(day, { drinks: 2 }, options())
-    expect((await outbox.peek(10))[0]?.record).toEqual(remote({ drinks: 2, updatedAt: options().updatedAt, deviceId: 'phone-a' }))
+    expect((await outbox.peek(10))[0]?.record).toEqual(remote({ drinks: 2, drinksFromLog: null, drinksSeen: 0, updatedAt: options().updatedAt, deviceId: 'phone-a' }))
   })
 
   it('queues an update for a record the server already has', async () => {
@@ -575,7 +579,7 @@ describe('a cleared night says so', () => {
   const send = async (edit?: () => Promise<void>) => {
     const pushed = await outbox.peek(10)
     // As it was pushed, so read before the edit.
-    const sent = pushed.map(({ record, sequence }) => ({ record: readCheckIn(record), sequence }))
+    const sent = pushed.map(({ record, sequence }) => ({ record: readCheckIn(record), sequence, tookSleepTimes: true }))
     await edit?.()
     await repository.markSent(sent)
     await outbox.acknowledge(pushed)
@@ -808,7 +812,7 @@ describe('a cleared night says so', () => {
     await runMigrations(old, migrations)
 
     expect(await old.getAll('SELECT * FROM checkins ORDER BY id')).toEqual(rows.map((row) => ({ ...row, sleep_cleared: null, drinks_from_log: null })))
-    expect(await old.getAll('SELECT * FROM sync_outbox ORDER BY sequence')).toEqual(queue.map((row) => ({ ...row, original_stamp: null })))
+    expect(await old.getAll('SELECT * FROM sync_outbox ORDER BY sequence')).toEqual(queue.map((row) => ({ ...row, original_stamp: null, server_stamp: null, changes_after: null })))
     // The column holds yes or nothing, and a row that becomes a tombstone loses it.
     await expect(old.run("UPDATE checkins SET sleep_cleared = 0 WHERE id = 'empty'")).rejects.toThrow()
     await old.run("UPDATE checkins SET sleep_cleared = 1 WHERE id = 'empty'")
@@ -817,7 +821,7 @@ describe('a cleared night says so', () => {
   })
 })
 
-// RF-212: who gave the number of drinks. The mark stays on this phone until RF-267 part 3.
+// RF-212: who gave the number of drinks. The mark goes with it to the account (RF-267 part 3).
 describe('the number of drinks a log filled in', () => {
   const log = (drinks: number | null, updatedAt?: string) => repository.saveAnswers(day, { drinks }, { ...options(updatedAt), isFromLog: true })
   const tap = (drinks: number | null, updatedAt?: string) => repository.saveAnswers(day, { drinks }, options(updatedAt))
@@ -826,15 +830,14 @@ describe('the number of drinks a log filled in', () => {
   const carried = () => db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")
   const later = '2026-11-29T21:30:00.000Z'
 
-  it('has the mark, and nothing of it is sent or exported', async () => {
+  it('is sent with its mark and the number shown before, and exported with the mark only', async () => {
     await log(2)
     expect(await isMarked()).toBe(true)
     const sent = [(await outbox.peek(10))[0]?.record, (await repository.getSyncRecords(['id-1'])).get('id-1')]
-    for (const record of sent) expect(record).toMatchObject({ drinks: 2 })
-    expect(JSON.stringify(sent)).not.toMatch(/from_?log/i)
+    for (const record of sent) expect(record).toMatchObject({ drinks: 2, drinksFromLog: true, drinksSeen: -1 })
     const exported = await exportLocalData(db)
-    expect(exported.checkins).toMatchObject([{ drinks: 2 }])
-    expect(JSON.stringify(exported)).not.toContain('drinks_from_log')
+    expect(exported.checkins).toMatchObject([{ drinks: 2, drinks_from_log: 1 }])
+    expect(JSON.stringify(exported)).not.toMatch(/seen/i)
   })
 
   it('another answer leaves the mark, and another number from the person takes it away', async () => {
@@ -847,7 +850,7 @@ describe('the number of drinks a log filled in', () => {
     expect(await isMarked()).toBe(false)
   })
 
-  it('the same number from the person only takes the mark away: nothing is sent and no past score follows', async () => {
+  it('the same number from the person takes the mark away and is sent; no past score follows', async () => {
     await log(2)
     await outbox.discard([{ table: 'checkins', id: 'id-1' }])
     await clearScoreChanges(db, await readScoreChanges(db))
@@ -855,8 +858,8 @@ describe('the number of drinks a log filled in', () => {
     await tap(2, later)
     const { drinksFromLog, ...rest } = before!
     expect(drinksFromLog).toBe(true)
-    expect(await repository.loadDay(day)).toEqual(rest)
-    expect(await outbox.size()).toBe(0)
+    expect(await repository.loadDay(day)).toEqual({ ...rest, updatedAt: later })
+    expect((await outbox.peek(10))[0]?.record).toMatchObject({ drinks: 2, drinksFromLog: null, drinksSeen: 2 })
     expect(await readScoreChanges(db)).toEqual([])
   })
 
@@ -869,9 +872,10 @@ describe('the number of drinks a log filled in', () => {
   })
 
   it.each([
-    ['another number from another phone takes the mark away', { drinks: 1 }, false],
-    ['no number from another phone takes it away', { drinks: null }, false],
-    ['the same number keeps it', { drinks: 2, mood: 5 }, true],
+    ['another number without the mark takes it away', { drinks: 1 }, false],
+    ['no number takes it away', { drinks: null }, false],
+    ['the same number without the mark takes it away', { drinks: 2, mood: 5 }, false],
+    ['a number with the mark has it', { drinks: 3, drinksFromLog: true as const }, true],
   ])('%s', async (_name, change, expected) => {
     await log(2)
     await outbox.discard([{ table: 'checkins', id: 'id-1' }])
@@ -887,16 +891,16 @@ describe('the number of drinks a log filled in', () => {
 
   // As `applyRekey` does it: the row goes, and the account's row for that day comes with this phone's answers or its own.
   it.each([
-    ["this phone's number: the mark moves with it", 2, true],
-    ["the other phone's number: no mark", 3, false],
-  ])('both phones made the day offline, %s', async (_name, drinks, expected) => {
+    ["this phone's number, with its mark", 2, true],
+    ["the other phone's number, without one", 3, false],
+  ])('both phones made the day offline, and the account has %s', async (_name, drinks, expected) => {
     for (const isHere of [false, true]) {
       if (isHere) await repository.putSyncRecords([remote({ deleted: true })])
       await log(2)
       const { id } = (await repository.loadDay(day))!
       await repository.removeRecords([id], isHere ? { mergeInto: 'server-1' } : undefined)
       await outbox.discard([{ table: 'checkins', id }])
-      await repository.putSyncRecords([remote({ drinks })])
+      await repository.putSyncRecords([remote({ drinks, drinksFromLog: expected ? true : null })])
       expect(await repository.loadDay(day)).toMatchObject({ id: 'server-1', drinks })
       expect(await isMarked()).toBe(expected)
       expect(await carried()).toEqual([])
@@ -923,26 +927,18 @@ describe('the number of drinks a log filled in', () => {
     expect(await repository.loadDay(day)).toBeNull()
   })
 
-  it('the health erase also takes a mark that waits for the account\'s row', async () => {
-    await log(2)
-    await repository.removeRecords(['id-1'])
-    expect(await carried()).toHaveLength(1)
-    await eraseHealthData(db, { at: later, serverErasePending: false })
-    expect(await carried()).toEqual([])
-  })
-
   it('phone migration 30 leaves the check-ins and the queue as they are: every number counts as the person\'s own', async () => {
     const old = await openMemoryDatabase()
     await runMigrations(old, migrations.filter(({ version }) => version < 30))
     await old.run("INSERT INTO checkins (id, day, drinks, updated_at, deleted) VALUES ('live', '2026-11-28', 2, 't1', 0), ('gone', '2026-11-29', NULL, 't2', 1)")
     await old.run("INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence) VALUES ('checkins', 'live', 'update', '{}', 1)")
     const rows = await old.getAll<object>('SELECT * FROM checkins ORDER BY id')
-    const queue = await old.getAll('SELECT * FROM sync_outbox')
+    const queue = await old.getAll<object>('SELECT * FROM sync_outbox')
 
     await runMigrations(old, migrations)
 
     expect(await old.getAll('SELECT * FROM checkins ORDER BY id')).toEqual(rows.map((row) => ({ ...row, drinks_from_log: null })))
-    expect(await old.getAll('SELECT * FROM sync_outbox')).toEqual(queue)
+    expect(await old.getAll('SELECT * FROM sync_outbox')).toEqual(queue.map((row) => ({ ...row, server_stamp: null, changes_after: null })))
     await expect(old.run("UPDATE checkins SET drinks_from_log = 0 WHERE id = 'live'")).rejects.toThrow()
   })
 })

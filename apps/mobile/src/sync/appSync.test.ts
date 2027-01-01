@@ -1285,6 +1285,7 @@ describe('toCheckInSyncRecord', () => {
       moodTags: ['work'],
       rested: null,
       drinks: null,
+      drinksFromLog: null,
       smokeFree: false,
       goodGroups: null,
       limitAnswer: null,

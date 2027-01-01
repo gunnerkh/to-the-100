@@ -1,8 +1,6 @@
 import type { PresentedItem } from '@tothe100/core-ai-extraction'
-import { emptyAnswers } from './checkInAnswers'
 import { dishList } from './consts'
 import {
-  checkInPatchFor,
   confirmedLogOf,
   fillsDrinksAnswer,
   confirmEdit,
@@ -94,54 +92,11 @@ describe('what "Looks right" saves', () => {
     expect(confirmedLogOf(withoutSoup, 'photo', 'en').goodGroups).toEqual([])
   })
 
-  it('switches the logged chips on; "None of these" gives way to them', () => {
-    const log = confirmedLogOf(lunch(), 'photo', 'en')
-    expect(checkInPatchFor({ ...emptyAnswers, goodGroups: [] }, { log, previousGrams: 0, writesDrinks: false }).goodGroups).toEqual([
-      'beansLentilsSoy',
-      'vegetables',
-    ])
-    expect(
-      checkInPatchFor({ ...emptyAnswers, goodGroups: ['fruit'] }, { log, previousGrams: 0, writesDrinks: false }).goodGroups,
-    ).toEqual(['fruit', 'beansLentilsSoy', 'vegetables'])
-  })
-
-  it('a logged limit group switches question 2 to "Yes", even after "No"', () => {
-    const log = confirmedLogOf(lunch(), 'photo', 'en')
-    expect(checkInPatchFor({ ...emptyAnswers, limitAnswer: false }, { log, previousGrams: 0, writesDrinks: false })).toMatchObject({
-      limitAnswer: true,
-      limitGroups: ['sugaryDrinks'],
-    })
-  })
-
-  it('a log without limit groups never answers question 2 (a photo of lunch says nothing about the rest of the day)', () => {
-    const items = toSnapItems([presented({ name: 'Salad', goodGroups: ['vegetables'] })], newId)
-    const patch = checkInPatchFor(emptyAnswers, { log: confirmedLogOf(items, 'photo', 'en'), previousGrams: 0, writesDrinks: true })
-    expect(patch).toEqual({ goodGroups: ['vegetables'] })
-  })
-
-  it('drinks fill the Alcohol answer with the nearest answer, only for a drinker with consent', () => {
-    const log = confirmedLogOf(lunch(), 'photo', 'en')
-    expect(checkInPatchFor(emptyAnswers, { log, previousGrams: 0, writesDrinks: true }).drinks).toBe(3)
-    expect(checkInPatchFor(emptyAnswers, { log, previousGrams: 0, writesDrinks: false }).drinks).toBeUndefined()
-  })
-
   it('after "No or rarely" only alcohol above 0 g fills it; a skipped question never does', () => {
     expect(fillsDrinksAnswer('yes', 0)).toBe(true)
     expect(fillsDrinksAnswer('noOrRarely', 13)).toBe(true)
     expect(fillsDrinksAnswer('noOrRarely', 0)).toBe(false)
     expect(fillsDrinksAnswer(null, 13)).toBe(false)
-  })
-
-  it('a later log adds to the day total; an answer the user changed wins', () => {
-    const log = confirmedLogOf(lunch(), 'voice', 'en')
-    // Earlier log of 13 g pre-selected 1; this log brings the day to 39 g -> 4.
-    expect(checkInPatchFor({ ...emptyAnswers, drinks: 1, drinksFromLog: true }, { log, previousGrams: 13.02, writesDrinks: true }).drinks).toBe(4)
-    // The user changed the card to 2 after the earlier log: their answer stays.
-    expect(checkInPatchFor({ ...emptyAnswers, drinks: 2 }, { log, previousGrams: 13.02, writesDrinks: true }).drinks).toBeUndefined()
-    // The same number, tapped by the user, stays too (RF-212).
-    expect(checkInPatchFor({ ...emptyAnswers, drinks: 1 }, { log, previousGrams: 13.02, writesDrinks: true }).drinks).toBeUndefined()
-    // "None" answered by hand before any log also stays.
-    expect(checkInPatchFor({ ...emptyAnswers, drinks: 0 }, { log, previousGrams: 0, writesDrinks: true }).drinks).toBeUndefined()
   })
 })
 

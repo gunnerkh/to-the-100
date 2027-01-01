@@ -175,7 +175,19 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
     return next
   }, [readAgain])
 
+  // A save by another store that also changes these answers: after everything that is being saved, and before what comes later,
+  // which is then made on the answers as they are stored. Rejects when it fails.
+  const saveTogether = useCallback(
+    <Result>(save: () => Promise<Result>): Promise<Result> => {
+      const next = localWrites.current.then(save)
+      const settled = next.then(() => (storeRef.current ? readAgain(storeRef.current) : undefined)).catch(() => undefined)
+      localWrites.current = settled
+      return settled.then(() => next)
+    },
+    [readAgain],
+  )
+
   const eraseCountNow = useCallback(() => eraseCount.current, [])
 
-  return { answers, answersRef, storeRef, localWrites, saveError: saveErrorNotice !== null, saveErrorNotice, commit, readStored, setStored, reload, eraseCountNow }
+  return { answers, answersRef, storeRef, localWrites, saveError: saveErrorNotice !== null, saveErrorNotice, commit, readStored, setStored, reload, saveTogether, eraseCountNow }
 }
