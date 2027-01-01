@@ -65,7 +65,8 @@ const createPhone = (alcohol: OnboardingAnswers['alcohol'] = 'yes') => {
     await act(async () => void (await app.mealLogs!.confirm(logDay, [item], 'photo', 'en')))
     await act(async () => undefined)
   }
-  return { open, log, loggedDay: () => checkIns?.records.find((record) => record.day === logDay) }
+  const recordOn = (day: string) => checkIns?.records.find((record) => record.day === day)
+  return { open, log, recordOn, loggedDay: () => recordOn(logDay) }
 }
 
 const tapDrinks = (answer: 'none' | '1' | '3plus') => fireEvent.press(screen.getByTestId(`checkIn.drinks.answer.${answer}`))
@@ -84,6 +85,7 @@ describe.each(['yes', 'noOrRarely'] as const)('beer logged in the evening, after
     await phone.open(nextMorning)
     expect(card()).toBeTruthy()
     expect(screen.getByTestId('checkIn.drinks.answer.1')).toBeSelected()
+    expect(screen.getByTestId('checkIn.drinks.fromLogs')).toBeVisible()
     await phone.open(nextNoon)
     expect(card()).toBeNull()
   })
@@ -95,6 +97,14 @@ describe.each(['yes', 'noOrRarely'] as const)('beer logged in the evening, after
     await phone.open(nextMorning)
     expect(card()).toBeTruthy()
     expect(phone.loggedDay()).toEqual(before)
+  })
+
+  it('"Done" without a tap is not an answer: the mark stays', async () => {
+    const phone = await phoneWithLog()
+    await phone.open(nextMorning)
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+    await waitFor(() => expect(phone.recordOn('2026-11-30')?.doneAt).toBeTruthy())
+    expect(phone.loggedDay()).toMatchObject({ drinks: 1, drinksFromLog: true })
   })
 
   it('corrected to "None": another log for that day leaves it, and the card is gone at the next opening', async () => {
