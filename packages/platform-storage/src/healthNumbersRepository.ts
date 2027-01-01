@@ -3,7 +3,7 @@ import { randomUuidSql } from './consts/uuid'
 import { isFirstFullPullDone } from './firstFullPull'
 import { isHealthErasedSince } from './healthErase'
 import { checkLatestHealthAnswer, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
-import { addScoreChangeOfRow, dayDeletedReadingCounted } from './scoreChanges'
+import { addScoreChangeOfRow, firstDayOfDeletedReading } from './scoreChanges'
 import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { RecordChangeHook, SqlDatabase, WriteOptions } from './types'
 
@@ -321,7 +321,7 @@ const forScore = (row: Omit<DatedRow, 'number_type'>) => ({
 const savedDayOf = (row: DatedRow): string => checkInDayFor(new Date(row.saved_at))
 
 const noteDeleted = (transaction: SqlDatabase, row: DatedRow) =>
-  addScoreChangeOfRow(transaction, { kind: 'readingDeleted', day: dayDeletedReadingCounted({ savedAt: row.saved_at, dateSetOn: row.date_set_on }) })
+  addScoreChangeOfRow(transaction, { kind: 'readingDeleted', ...firstDayOfDeletedReading({ savedAt: row.saved_at, dateSetOn: row.date_set_on }) })
 
 const noteArrived = async (transaction: SqlDatabase, row: DatedRow) => {
   const ownDay = readingDayFor(forScore(row))

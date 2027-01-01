@@ -21,6 +21,8 @@ export type SavedReadings = {
 export type ReadingsForScore = Pick<SavedReadings, 'readings' | 'bloodSugarLeftOut' | 'scoreChanges'> & {
   // The days from which a deleted reading may have counted, for a past day scored again (`followDeletions`).
   justDeletedDays?: readonly string[]
+  // Single days on which one may have counted, only guessed (`isFirstDayGuess`, RF-283).
+  maybeDeletedDays?: readonly string[]
 }
 
 export const noSavedReadings: SavedReadings = { latestOn: {}, bloodSugarLeftOut: false, readings: [] }

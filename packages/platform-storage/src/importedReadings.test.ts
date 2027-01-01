@@ -88,7 +88,7 @@ const waiting = async () =>
   (await createSyncOutboxRepository(db).peek(100)).filter(({ table }) => table !== 'consents').map(({ operation, record }) => ({ operation, id: record.id, deleted: record.deleted, measuredAt: record.measuredAt }))
 const pushed = () => db.run('DELETE FROM sync_outbox')
 const row = (id: string) => db.getFirst<Record<string, unknown>>('SELECT * FROM health_numbers WHERE id = ?', [id])
-const changes = async () => (await readScoreChanges(db)).map(({ kind, day }) => `${kind} ${day}`)
+const changes = async () => (await readScoreChanges(db)).map(({ kind, day, isFirstDayGuess }) => `${kind} ${day}${isFirstDayGuess ? ', a guess' : ''}`)
 const followed = async () => clearScoreChanges(db, await readScoreChanges(db))
 const finishFirstPull = async () => {
   await createSyncStateRepository(db).set(syncedUserIdKey, 'account-1')
@@ -463,7 +463,7 @@ describe('past scores', () => {
     await readings().answerImported('hn-1', 'no', { updatedAt: time(24, 9) })
     expect(await changes()).toEqual([])
     await readings().deleteReading('hn-1', { updatedAt: now })
-    expect(await changes()).toEqual([`readingDeleted ${dayKey(21)}`])
+    expect(await changes()).toEqual([`readingDeleted ${dayKey(21)}, a guess`])
   })
 
   it('answered on another phone, here without an answer before: from the day of the answer', async () => {
@@ -478,7 +478,7 @@ describe('past scores', () => {
     await readings().answerImported('hn-1', 'yes', { updatedAt: time(22, 9) })
     await followed()
     await settle([])
-    expect(await changes()).toEqual([`readingDeleted ${dayKey(21)}`])
+    expect(await changes()).toEqual([`readingDeleted ${dayKey(21)}, a guess`])
   })
 })
 
@@ -501,14 +501,14 @@ describe('after a flight east (RF-283)', () => {
   it('a deleted reading is followed from the day that counted it', async () => {
     await answeredInLondon()
     await readings().deleteReading('hn-1', { updatedAt: now })
-    expect(await changes()).toEqual(['readingDeleted 2026-12-20'])
+    expect(await changes()).toEqual(['readingDeleted 2026-12-20, a guess'])
   })
 
   it('and one an erase taken over from the account removes', async () => {
     await answeredInLondon()
     await bindAccount(db, 'user-1', 'email')
     await createHealthEraseStore(db, () => 'request').takeOverErase({ healthEpoch: 1, erasedAt: '2026-12-22T12:00:00.000400+00:00' })
-    expect(await changes()).toEqual(['readingDeleted 2026-12-20'])
+    expect(await changes()).toEqual(['readingDeleted 2026-12-20, a guess'])
   })
 })
 
@@ -545,7 +545,7 @@ describe('export and deletions', () => {
     await createHealthEraseStore(db, () => 'request').takeOverErase({ healthEpoch: 1, erasedAt })
     expect(await db.getAll('SELECT id FROM health_numbers ORDER BY id')).toEqual([{ id: 'hn-1' }, { id: 'hn-4' }])
     expect((await waiting()).map(({ id }) => id).sort()).toEqual(['hn-1', 'hn-4'])
-    expect(await changes()).toEqual([`readingDeleted ${dayKey(19)}`])
+    expect(await changes()).toEqual([`readingDeleted ${dayKey(19)}, a guess`])
   })
 })
 

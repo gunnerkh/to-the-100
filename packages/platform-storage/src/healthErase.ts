@@ -6,7 +6,7 @@ import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { dropOrphanedSavedHere, healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
 import { otherPhoneSeenKey } from './otherPhoneKey'
-import { addScoreChangeOfRow, dayDeletedReadingCounted } from './scoreChanges'
+import { addScoreChangeOfRow, firstDayOfDeletedReading } from './scoreChanges'
 import { scoringAnswersKey } from './scoringAnswersKey'
 import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupHealthDecisionKey } from './setupAnswersKeys'
 import { StorageError } from './StorageError'
@@ -326,7 +326,7 @@ export const takeOverHealthErase = async (db: SqlDatabase, state: { healthEpoch:
       [erasedAt],
     )
     for (const { saved_at: savedAt, date_set_on: dateSetOn } of answered)
-      await addScoreChangeOfRow(transaction, { kind: 'readingDeleted', day: dayDeletedReadingCounted({ savedAt, dateSetOn }) })
+      await addScoreChangeOfRow(transaction, { kind: 'readingDeleted', ...firstDayOfDeletedReading({ savedAt, dateSetOn }) })
     await removeUnsentRows(transaction, 'health_numbers', 'measured_at < ?', [erasedAt])
     await removeUnsentRows(transaction, 'score_snapshots', 'day <= ?', [localDayOf(state.erasedAt, scoreDaysAfterErase)])
     await writeState(transaction, healthEraseStateKeys.vacuumPending, state.erasedAt)
