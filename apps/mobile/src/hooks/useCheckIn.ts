@@ -3,7 +3,7 @@ import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/p
 import { healthSaveRefusalOf, isHealthErasedError, type CheckInAnswers, type CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import { answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersChange, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
+import { answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersChange, type AnswersPatch, type CheckInPlan, type DayAnswers } from '../checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight, type CheckInScoringContext } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { emptyCheckIn } from '../onboardingAnswers'
@@ -78,6 +78,8 @@ export type CheckInSettings = {
 // TODO(Sulaman): read the Extras setting once Me → Extras is built.
 export const defaultCheckInSettings: CheckInSettings = { quitDate: null, extrasTurnedOn: false }
 
+type AnswerOptions = { dropIfErasedSince?: number; isFromLog?: boolean }
+
 export type CheckInContextValue = {
   status: CheckInStatus
   // Today's check-in day ("YYYY-MM-DD"); the day starts at 04:00.
@@ -86,7 +88,7 @@ export type CheckInContextValue = {
   setupDay: string | null
   // Quit mode's quit date (a check-in day), or null when quit mode is off. Area detail picks the quit day 1 row from it.
   quitDate: string | null
-  answersFor: (day: string) => CheckInAnswers | null
+  answersFor: (day: string) => DayAnswers | null
   // Whether the drinks card applies on that day: every day after "Yes", only days with a logged drink after "No or rarely".
   asksDrinksOn: (day: string) => boolean
   // The meal logs sit below this provider and hand in their lookup here, for `asksDrinksOn`.
@@ -97,8 +99,9 @@ export type CheckInContextValue = {
   // Saves one tap at once, for the day the card records. Writes run in order. A change that builds on the day's answers (a
   // list) is a function: after a health erase it is made again on the answers read after it (RF-165).
   // `dropIfErasedSince`: not saved after an erase since that count, for what was worked out from other stored data.
+  // `isFromLog`: a confirmed log fills in the number of drinks; the person can still correct it the next morning (RF-212).
   // Resolves false when nothing was stored. Rejects only when the health agreement refused alcohol or smoke-free (`healthSaveRefusalOf`).
-  answer: (day: string, change: AnswersPatch | AnswersChange, options?: { dropIfErasedSince?: number }) => Promise<boolean>
+  answer: (day: string, change: AnswersPatch | AnswersChange, options?: AnswerOptions) => Promise<boolean>
   // True after a write failed, until the next one succeeds.
   saveError: boolean
   // The last failed save: a new one each time an answer isn't saved.
@@ -153,10 +156,11 @@ export const useCheckIn = (): CheckInContextValue => {
 const answerKeys = Object.keys(emptyAnswers) as (keyof CheckInAnswers)[]
 
 // Same rules as the repository: clearing every answer makes the day not done again, and a night that had times and has none
-// now was cleared.
-const applyPatch = (record: CheckInRecord | undefined, day: string, patch: AnswersPatch, now: string): CheckInRecord => {
-  const { sleepCleared, ...before }: CheckInRecord = record ?? { ...emptyAnswers, id: '', doneAt: null, day, updatedAt: now }
-  const answered = { ...before, ...patch, day, updatedAt: now }
+// now was cleared. A number of drinks is from a log only when the log wrote it last.
+const applyPatch = (record: CheckInRecord | undefined, day: string, patch: AnswersPatch, { now, isFromLog }: { now: string; isFromLog: boolean }): CheckInRecord => {
+  const { sleepCleared, drinksFromLog, ...before }: CheckInRecord = record ?? { ...emptyAnswers, id: '', doneAt: null, day, updatedAt: now }
+  const isLogged = patch.drinks === undefined ? drinksFromLog === true : isFromLog && patch.drinks !== null
+  const answered: CheckInRecord = { ...before, ...patch, day, updatedAt: now, ...(isLogged ? { drinksFromLog: true } : {}) }
   const hadTimes = before.sleepStart !== null || before.sleepEnd !== null || sleepCleared === true
   const isCleared = hadTimes && answered.sleepStart === null && answered.sleepEnd === null
   const next: CheckInRecord = isCleared ? { ...answered, sleepCleared: true } : answered
@@ -559,30 +563,33 @@ export const useCheckInState = (
   const answersFor = useCallback((day: string) => records.find((record) => record.day === day) ?? null, [records])
 
   const answer = useCallback(
-    (day: string, change: AnswersPatch | AnswersChange, { dropIfErasedSince }: { dropIfErasedSince?: number } = {}) => {
-      // An answer for a past day (a card that records yesterday) rewrites that day's score row (RF-23 PR C).
-      if (day < checkInDayFor(services.now())) pastScoreWriter.markAnswered(day)
+    (day: string, change: AnswersPatch | AnswersChange, { dropIfErasedSince, isFromLog = false }: AnswerOptions = {}) => {
       const now = services.now().toISOString()
       const patchFor = (current: readonly CheckInRecord[]) => {
-        const answersNow = recordOf(current, day) ?? emptyAnswers
+        const answersNow: DayAnswers = recordOf(current, day) ?? emptyAnswers
         const patch = typeof change === 'function' ? change(answersNow) : change
-        return { patch, isChange: changesAnything(answersNow, patch) }
+        // A tap on the number that a log filled in: it becomes the person's own, and nothing else changes (RF-212).
+        const takesMarkAway = !isFromLog && answersNow.drinksFromLog === true && patch.drinks !== undefined
+        const isNewAnswer = changesAnything(answersNow, patch)
+        return { patch, isChange: isNewAnswer || takesMarkAway, isOnlyConfirmed: takesMarkAway && !isNewAnswer }
       }
+      // An answer for a past day (a card that records yesterday) rewrites that day's score row (RF-23 PR C).
+      if (day < checkInDayFor(services.now()) && !patchFor(recordsRef.current).isOnlyConfirmed) pastScoreWriter.markAnswered(day)
       return commit({
         apply: (current) => {
           const { patch, isChange } = patchFor(current)
           if (!isChange) return current
-          const next = applyPatch(recordOf(current, day), day, patch, now)
+          const next = applyPatch(recordOf(current, day), day, patch, { now, isFromLog })
           return [...current.filter((record) => record.day !== day), next].sort((a, b) => a.day.localeCompare(b.day))
         },
         save: async (store, before, guard) => {
           const { patch } = patchFor(before)
-          if (Object.keys(patch).length > 0) await store.saveAnswers(day, patch, guard)
+          if (Object.keys(patch).length > 0) await store.saveAnswers(day, patch, { ...guard, isFromLog })
         },
         dropAfterErase: dropIfErasedSince === undefined ? false : { since: dropIfErasedSince },
       }).catch(falseUnlessRefused)
     },
-    [commit, services, pastScoreWriter],
+    [commit, recordsRef, services, pastScoreWriter],
   )
 
   const asksDrinksOn = useCallback(

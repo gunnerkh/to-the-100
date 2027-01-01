@@ -81,6 +81,7 @@ const filledRows: Readonly<Record<string, readonly Row[]>> = {
       done_at: '2027-01-01T20:00:00.000Z',
       sleep_sync: 1,
       sleep_cleared: 1,
+      drinks_from_log: 1,
     },
   ],
   weekly_answers: [

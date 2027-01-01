@@ -358,6 +358,11 @@ describe('areaCardFor: what the check-in asks now (RF-208)', () => {
     expect(cardAt(8, 'mood')).toBe('open')
   })
 
+  it('at 08:00 a number from a log can still be corrected, but the question of today comes at 12:00 (RF-212)', () => {
+    const logged = (asked: string) => (asked === '2026-12-01' ? { ...emptyCheckInAnswers, drinks: 2, drinksFromLog: true as const } : null)
+    expect(cardAt(8, 'alcohol', logged)).toBe('later')
+  })
+
   it('at 08:00 with yesterday not answered they are open, for yesterday', () => {
     expect(cardAt(8, 'food', () => null)).toBe('open')
     expect(cardAt(8, 'alcohol', () => null)).toBe('open')

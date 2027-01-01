@@ -1,5 +1,5 @@
 import { checkInDayFor, isMorningWindow, currentScoringConfig, type ClockTime, type ScoringConfig } from '@tothe100/core-scoring'
-import type { CheckInAnswers } from '@tothe100/platform-storage'
+import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
 import { clockTimeFormat } from './locale'
 import { toggleChange } from './onboardingFlow'
 
@@ -28,9 +28,12 @@ export type CheckInCardId = 'sleep' | 'mood' | 'drinks' | 'food' | 'smokeFree'
 
 export type AnswersPatch = Partial<CheckInAnswers>
 
+/** A day's answers, and whether a confirmed log filled in the number of drinks (RF-212). */
+export type DayAnswers = CheckInAnswers & Pick<CheckInRecord, 'drinksFromLog'>
+
 // What a tap changes, worked out from the day's answers. After a health erase it runs again on the answers read after it
 // (RF-165), so a tap on a list passes this on, never the finished list.
-export type AnswersChange = (answers: CheckInAnswers) => AnswersPatch
+export type AnswersChange = (answers: DayAnswers) => AnswersPatch
 
 export const emptyAnswers: CheckInAnswers = {
   mood: null,
@@ -202,7 +205,7 @@ export type CheckInPlan = {
 
 export type CheckInPlanInput = {
   now: Date
-  answersFor: (day: string) => CheckInAnswers | null
+  answersFor: (day: string) => DayAnswers | null
   // No sleep arrived from Apple Health or Health Connect for last night (or it was confirmed in the check-in).
   asksSleep: boolean
   // Whether the drinks card applies on a day (`asksDrinksFor`).
@@ -220,7 +223,8 @@ export type CheckInPlanInput = {
 
 // Daily check-in 4.3. Now cards (sleep, mood) always record today. Day cards (food, alcohol, smoke-free) record
 // today from 12:00; in the morning they ask about yesterday if yesterday's card is unanswered, and are left out
-// if it is answered. The plan is made when the sheet opens and stays the same while it is open.
+// if it is answered. A number of drinks that a log filled in isn't the person's answer yet, so that card stays
+// (RF-212). The plan is made when the sheet opens and stays the same while it is open.
 // Onboarding day (4.3, Kataoka 11 Dec, MF-15): on the day onboarding finished there is no morning window, so no card
 // records a day before it. From the next day the morning rule applies, and its "yesterday" is the onboarding day.
 export const planCheckIn = ({
@@ -239,9 +243,12 @@ export const planCheckIn = ({
   const isOnboardingDay = checkInDay === onboardingDay
   const isMorning = isMorningWindow(now, config) && !isOnboardingDay
 
+  const isAnsweredByPerson = (card: CheckInCardId, answers: DayAnswers | null) =>
+    isCardAnswered(card, answers) && !(card === 'drinks' && answers?.drinksFromLog)
+
   const dayCard = (card: CheckInCardId, appliesOn: (day: string) => boolean): PlannedCard[] => {
     if (!isMorning) return appliesOn(checkInDay) ? [{ card, day: checkInDay, isYesterday: false }] : []
-    if (!appliesOn(yesterday) || isCardAnswered(card, answersFor(yesterday))) return []
+    if (!appliesOn(yesterday) || isAnsweredByPerson(card, answersFor(yesterday))) return []
     return [{ card, day: yesterday, isYesterday: true }]
   }
 

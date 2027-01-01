@@ -199,6 +199,7 @@ The rule is applied **to each day card on its own** (team decision, Kataoka, 29 
 |---|---|---|---|
 | **Morning window**, 04:00-11:59 | Not answered | **Yesterday**: "What did you eat yesterday?", "Alcohol yesterday", "Smoke-free yesterday?" | Yesterday's date |
 | Morning window | Already answered | **Not shown.** Today's can't be answered yet; it comes at 12:00, or tomorrow morning as "yesterday" | — |
+| Morning window | Alcohol only: a log filled in the number, and the person hasn't tapped an answer since (RF-212) | **Yesterday**: "Alcohol yesterday", with the number already chosen. Tapping any number, also the same one, makes it the person's own answer; the card is then gone at the next opening. Leaving it changes nothing | Yesterday's date |
 | 12:00-03:59 | Either | **Today** (the wording in section 3) | Today's check-in date |
 
 - **The check-in day runs from 04:00 to 03:59** (config `checkIn.dayStartsAt`, default 04:00), so someone who checks in at 00:30 is still finishing the evening they started. The noon end of the morning window is config `checkIn.morningUntil`, default 12:00.

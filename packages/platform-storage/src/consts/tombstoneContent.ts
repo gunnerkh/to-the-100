@@ -173,6 +173,14 @@ const sleepClearedContent: ContentColumns = {
   },
 }
 
+// Migration 30, frozen: checkins gains `drinks_from_log`, which only this phone has (its triggers are re-created).
+const drinksFromLogContent: ContentColumns = {
+  checkins: {
+    ...sleepClearedContent.checkins,
+    drinks_from_log: 'NULL',
+  },
+}
+
 // Migration 24, frozen: the local copy of the server's health_daily, the weight columns only. `day` is the natural key and stays.
 const healthDailyContent: ContentColumns = {
   health_daily: {
@@ -228,6 +236,7 @@ export const tombstoneContent: ContentColumns = {
   ...readingDateSetContent,
   ...importedReadingContent,
   ...weightDateContent,
+  ...drinksFromLogContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -611,6 +620,13 @@ export const sleepClearedStatements = (): string[] => [
   'DROP TRIGGER checkins_tombstone_clear_update',
   'DROP TRIGGER checkins_tombstone_clear_insert',
   ...tombstoneContentStatements(sleepClearedContent),
+]
+
+export const drinksFromLogStatements = (): string[] => [
+  'ALTER TABLE checkins ADD COLUMN drinks_from_log INTEGER CHECK (drinks_from_log = 1)',
+  'DROP TRIGGER checkins_tombstone_clear_update',
+  'DROP TRIGGER checkins_tombstone_clear_insert',
+  ...tombstoneContentStatements(drinksFromLogContent),
 ]
 
 // Migration 24: the weight from Apple Health or Health Connect (architecture 5.3.4, H4). A live row without a weight is a

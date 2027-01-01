@@ -174,6 +174,16 @@ describe('planCheckIn', () => {
     expect(cards({ now: new Date(2026, 10, 30, 8, 0), answersFor }).map((card) => card.card)).toEqual(['mood', 'drinks'])
   })
 
+  it('shows yesterday\'s drinks in the morning while only a log gave the number, and not from 12:00 (RF-212)', () => {
+    const answersFor = (day: string) => (day === '2026-11-29' ? { ...answers({ drinks: 2, goodGroups: ['fruit'] }), drinksFromLog: true as const } : null)
+    expect(cards({ now: new Date(2026, 10, 30, 8, 0), answersFor })).toEqual([
+      { card: 'mood', day: '2026-11-30', isYesterday: false },
+      { card: 'drinks', day: '2026-11-29', isYesterday: true },
+    ])
+    expect(cards({ now: new Date(2026, 10, 30, 12, 0), answersFor })).toContainEqual({ card: 'drinks', day: '2026-11-30', isYesterday: false })
+    expect(cards({ now: new Date(2026, 10, 30, 12, 0), answersFor }).some(({ isYesterday }) => isYesterday)).toBe(false)
+  })
+
   it('always records mood and sleep for today', () => {
     expect(cards({ now: new Date(2026, 10, 30, 8, 0), asksSleep: true }).slice(0, 2)).toEqual([
       { card: 'sleep', day: '2026-11-30', isYesterday: false },
