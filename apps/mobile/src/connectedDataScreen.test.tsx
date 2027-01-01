@@ -97,8 +97,8 @@ const openScreen = async ({ platform = 'android', saved = 'connected', consent =
     consent,
     language,
     services: {
-      healthAdapter: floor ? createFlooredHealthAdapter(phone.adapter, floor) : phone.adapter,
-      healthReader: (isWanted) => (pageFloor ? createFlooredHealthAdapter(pageAdapter, pageFloor, isWanted) : pageAdapter),
+      healthAdapter: floor ? createFlooredHealthAdapter(phone.adapter, floor, async () => true) : phone.adapter,
+      healthReader: (isWanted) => (pageFloor ? createFlooredHealthAdapter(pageAdapter, pageFloor, async () => true, isWanted) : pageAdapter),
       healthImportFloor: pageFloor,
       openUrl,
     },

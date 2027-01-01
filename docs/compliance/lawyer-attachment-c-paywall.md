@@ -2,8 +2,11 @@
 
 | | |
 |---|---|
-| Status | Draft, 23 December 2026. The purchase screens aren't built yet |
+| Status | Draft, 1 January 2027. It replaces the draft of 23 December 2026. The purchase screens aren't built yet |
 | Goes with | The question lists for Japan, and for the EU, UK and US |
+| Name | The app shows the name Hale today (ハレ in Japanese). It is a working name and can still change. Where this page says "To-the-100", the screen will show the app's name |
+
+**Changed on 1 January 2027:** the date, the line about the name, and buddies: sharing isn't in the first version, so the line about what stays free doesn't name them at first. Both versions of that line were in the older copy too. The layout, the prices and the other wording are the same, so an older copy can still be used.
 
 **This is not legal advice.** Text in `{braces}` is filled in by the app.
 
@@ -15,7 +18,7 @@
 | **Decided** | The first month is free on every plan, as the App Store's or Google Play's own free trial. The store decides who can get it. One free month in total, not one per plan |
 | **Not decided** | Prices in other currencies, yen included. The app always shows the price the store gives. The dollar amounts below are examples |
 | **Not decided** | If the family plan is there at launch. It may come later. Until then, the "Just me / Family" choice, the family prices and "Covers up to 5 people, including you" aren't shown |
-| **Not decided** | If buddies are there at launch. They also may not be available in every country. Where they aren't, the line says "Your score and check-ins stay free." |
+| **Not in the first version** | Sharing with family and friends ("buddies"). If it is there at the public launch isn't decided, and it may not be available in every country. Where it isn't, the line says "Your score and check-ins stay free." |
 | **Not built, place not decided** | The reminder before the free month ends. The plan is a choice when the free month starts, "Remind me before my free month ends", ticked in advance. It is free, and the user can untick it. It also needs notifications to be on. We think it may be ticked in advance, because it is free and protects the user. Do you agree in each market? |
 
 ## 2. The screen, from top to bottom
@@ -26,7 +29,7 @@
    - "Photo and voice logging: up to 30 AI logs a day"
    - "Personal insights in your weekly review"
    - Only when Family is chosen: "Covers up to 5 people, including you"
-4. **What stays free:** "Your score, check-ins and buddies stay free." A link, "Compare Free and Plus", opens a table in words, for example "Included", "3 a day" and "Not included". The table says that personal insights come after 14 days of data.
+4. **What stays free:** "Your score and check-ins stay free." Once sharing is there: "Your score, check-ins and buddies stay free." A link, "Compare Free and Plus", opens a table in words, for example "Included", "3 a day" and "Not included". The table says that personal insights come after 14 days of data.
 5. **Who is it for:** "Just me" or "Family". "Just me" is chosen at first, unless the user comes from the Family screen.
 6. **Plans** (the user chooses one):
    - **Yearly**, chosen at first. First line: "$39 a year", the largest price on the card. Second line: "$3.25 a month · Saves $21 a year". Both numbers are worked out from our own store prices. If that isn't possible in a currency, the "Saves" part is hidden.

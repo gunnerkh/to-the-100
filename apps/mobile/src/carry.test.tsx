@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { en } from '@tothe100/core-i18n'
 import type { FocusDay } from '@tothe100/core-scoring'
 import { createFocusRepository } from '@tothe100/platform-storage'
-import { CheckInFinishedScreen, FocusDetailScreen, HomeScreen, WeeklyReviewScreen } from './components'
+import { CheckInFinishedScreen, FocusDetailScreen, FocusPickerScreen, HomeScreen, WeeklyReviewScreen } from './components'
 import { createMemoryFocusDaysStore } from './focusDaysStore'
 import { storeSyncedHealthYes } from './healthConsentTestHarness'
 import { QuitPlanContext, useFocusDays, useFocusOffer, useFocusRows, type FocusDaysContextValue, type FocusOffer, type QuitPlanContextValue } from './hooks'
@@ -157,29 +157,83 @@ it('the counted days can not be read: a normal focus starts again, a one-off tha
   }
 })
 
+// An older focus from another phone, whose counted days are still being read until the returned function is called.
+const pullOlderFocus = async ({ probe, store, harness }: Pick<Awaited<ReturnType<typeof setUp>>, 'probe' | 'store' | 'harness'>) => {
+  const read = store.listFocusDays
+  let release: () => void = () => undefined
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  store.listFocusDays = (weekStart) => gate.then(() => read(weekStart))
+  await createFocusRepository(harness.db).saveFocus({ weekStart: '2026-11-16', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, { updatedAt: 't', newId: () => 'older' })
+  await act(async () => harness.pullFromOtherPhone())
+  await waitFor(() => expect(probe.focusDays?.carry.isPending).toBe(true))
+  return release
+}
+
+it('"Change focus": an older focus comes from another phone, and the ticked idea stays', async () => {
+  const { probe, show, store, harness } = await setUp({ action: walk })
+  const onClose = jest.fn()
+  await show(<FocusPickerScreen mode="change" onClose={onClose} />)
+  const idea = await screen.findByTestId('weeklyReview.focus.idea0')
+  const tickedLabel = String(idea.props.accessibilityLabel)
+  await fireEvent.press(idea)
+  expect(screen.getByTestId('weeklyReview.focus.idea0')).toBeSelected()
+  const release = await pullOlderFocus({ probe, store, harness })
+  expect(screen.getByTestId('weeklyReview.focus.idea0')).toBe(idea)
+  expect(screen.queryByTestId('weeklyReview.focus.save')).toBeNull()
+  await act(async () => release())
+  expect(screen.getByTestId('weeklyReview.focus.idea0')).toBeSelected()
+  await fireEvent.press(await screen.findByTestId('weeklyReview.focus.save'))
+  await waitFor(() => expect(onClose).toHaveBeenCalledWith(true))
+  const saved = await harness.repositories.focus.listFocus(today, today)
+  expect(saved).toHaveLength(1)
+  const [area = '', name = ''] = (saved[0]?.action ?? '').split('.')
+  expect(tickedLabel).toContain((en.focusIdea as Record<string, Record<string, string>>)[area]?.[name] ?? 'no such idea')
+})
+
 describe('the next weekly review, on Sunday 6 December', () => {
   const sunday = new Date(2026, 11, 6, 15, 0)
   const review = <WeeklyReviewScreen mode="review" onClose={jest.fn()} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenScoreReason={jest.fn()} />
   const marked = ['2026-12-01', '2026-12-03'].map((date) => ({ ...day(today, date), action: walk }))
 
-  // An older focus from another phone, whose counted days are still being read until the returned function is called.
-  const pullOlderFocus = async ({ probe, store, harness }: Pick<Awaited<ReturnType<typeof setUp>>, 'probe' | 'store' | 'harness'>) => {
-    const read = store.listFocusDays
-    let release: () => void = () => undefined
-    const gate = new Promise<void>((resolve) => {
-      release = resolve
-    })
-    store.listFocusDays = (weekStart) => gate.then(() => read(weekStart))
-    await createFocusRepository(harness.db).saveFocus({ weekStart: '2026-11-16', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, { updatedAt: 't', newId: () => 'older' })
-    await act(async () => harness.pullFromOtherPhone())
-    await waitFor(() => expect(probe.focusDays?.carry.isPending).toBe(true))
-    return release
-  }
-
   it('opened straight away, without Home first: it counts the days of the focus that started again', async () => {
     const { show } = await setUp({ action: walk, now: sunday, days: marked })
     await show(review)
     expect(await screen.findByTestId('weeklyReview.week.focusDays')).toHaveTextContent('2 of 5 days')
+  })
+
+  it('opened while the days of a focus that only now started again are read: it waits for them', async () => {
+    const { probe, store, harness } = await setUp({ action: trySomething, now: sunday, days: [day(today, '2026-12-01')] })
+    const read = store.listFocusDays
+    store.failReads = true
+    const Probe = () => {
+      probe.focusDays = useFocusDays()
+      return null
+    }
+    const tree = (isReviewOpen: boolean) => (
+      <harness.Providers>
+        <Probe />
+        {isReviewOpen ? review : null}
+      </harness.Providers>
+    )
+    const view = await render(tree(false))
+    await waitFor(() => expect(probe.focusDays).toMatchObject({ status: 'ready', recentLoaded: true, week: null }))
+
+    // The next read of the history works; then the focus starts again, and the read of its own days is held.
+    store.failReads = false
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    store.listFocusDays = (weekStart) => (probe.focusDays?.week ? gate.then(() => read(weekStart)) : read(weekStart))
+    await act(async () => probe.focusDays?.retry())
+    await waitFor(() => expect(probe.focusDays?.week?.weekStart).toBe(today))
+    await view.rerender(tree(true))
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 50))))
+    expect(screen.queryByTestId('weeklyReview.continue')).toBeNull()
+    await act(async () => release())
+    expect(await screen.findByTestId('weeklyReview.week.focusDays')).toHaveTextContent(/^1 of/)
   })
 
   it('an older focus comes from another phone while it is open: the person stays at their step', async () => {
@@ -200,9 +254,12 @@ describe('the next weekly review, on Sunday 6 December', () => {
     await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
     while (screen.queryByTestId('weeklyReview.skip')) await fireEvent.press(screen.getByTestId('weeklyReview.skip'))
     expect(await screen.findByTestId('weeklyReview.focus.save')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('weeklyReview.focus.keep'))
     const release = await pullOlderFocus({ probe, store, harness })
     expect(screen.queryByTestId('weeklyReview.focus.save')).toBeNull()
+    expect(screen.getByTestId('weeklyReview.focus.keep')).toBeSelected()
     await act(async () => release())
+    expect(screen.getByTestId('weeklyReview.focus.keep')).toBeSelected()
     await fireEvent.press(await screen.findByTestId('weeklyReview.focus.save'))
     await waitFor(async () => expect((await harness.repositories.focus.listFocus('2026-12-07', '2026-12-07')).map(({ action }) => action)).toEqual([walk]))
   })
