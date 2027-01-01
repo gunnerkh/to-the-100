@@ -141,7 +141,7 @@ As of 25 Dec 2026. Nothing in the files shows that any batch has gone out yet.
 | [36](native-review-batch-36.md) | The texts aren't merged | Sulaman, then Kataoka |
 | [37](native-review-batch-37.md) | The texts aren't merged | Sulaman, then Kataoka |
 | [38](native-review-batch-38.md) | The texts aren't merged. It can go with batch 23 | Sulaman, then Kataoka |
-| [39](native-review-batch-39.md) | Dr. Fatima hasn't checked the AZ and JA of rows 1, 5 and 7, and the screens aren't built yet | Dr. Fatima, Sulaman, then Kataoka |
+| [39](native-review-batch-39.md) | The screens aren't built yet, and row 1 is true only if the phone asks for the new items alone | Sulaman, then Kataoka |
 | 17, row 110 | Held until the Family feature (F10) is switched on | Kataoka |
 
 ## Open items that touch several batches
