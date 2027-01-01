@@ -6,11 +6,13 @@ Each icon shows the score ring at 68%. The ring is the app's main visual, and it
 
 | | Sample | Idea | Colours |
 |---|---|---|---|
-| 1 | ![Ring and h](icon-1-ring-h.svg) | Ring with a lowercase serif "h" | The app's blue, white |
-| 2 | ![Ring and leaf](icon-2-ring-leaf.svg) | Ring with a leaf at the open end: looking after yourself, growth | Cream, green |
-| 3 | ![Hare sun](icon-3-hare-sun.svg) | A sun inside the ring, for the Japanese reading ハレ (晴れ, a sunny, special day) | Warm cream, orange, yellow |
-| 4 | ![Name in ring](icon-4-wordmark.svg) | The word "hale" inside the ring | White, teal |
-| 5 | ![Night ring](icon-5-night-dot.svg) | Dark ring with a white dot where the progress ends | Navy, light blue |
+| 1 | Ring and h | Ring with a lowercase serif "h" | The app's blue, white |
+| 2 | Ring and leaf | Ring with a leaf at the open end: looking after yourself, growth | Cream, green |
+| 3 | Hare sun | A sun inside the ring, for the Japanese reading ハレ (晴れ, a sunny, special day) | Warm cream, orange, yellow |
+| 4 | Name in ring | The word "hale" inside the ring | White, teal |
+| 5 | Night ring | Dark ring with a white dot where the progress ends | Navy, light blue |
+
+The drawings of these five samples and of round 2 below were removed on 1 January 2027, because the [final set](#final-icon-set-v1-halimat-30-nov-2026) replaced them. Git still has them, up to commit `ecf181e0`.
 
 ## Notes for choosing
 
@@ -32,13 +34,13 @@ The founder liked sample 3. These variations keep the sun-and-ring idea:
 
 | | Sample | Idea |
 |---|---|---|
-| A | ![Sunrise](sun/sun-a-sunrise.svg) | Half a sun rising over a horizon line: a new day, a fresh start |
-| B | ![Rays](sun/sun-b-rays.svg) | A smaller sun with 8 short rays: the most obviously a sun, but busier at small sizes |
-| C | ![Sun on ring](sun/sun-c-sun-on-ring.svg) | The sun sits at the end of the progress arc, like the sun moving across the day |
-| D | ![Sky](sun/sun-d-sky.svg) | Sample 3 on a pale blue sky: the sunny-day feel, cooler |
-| E | ![Warm bold](sun/sun-e-warm-bold.svg) | Orange background with a cream ring: the strongest on a busy home screen |
-| F | ![Big sun](sun/sun-f-big-sun.svg) | Thicker ring with no track and a bigger sun: the clearest at small sizes |
-| G | ![Evening](sun/sun-g-evening.svg) | Navy evening version, a candidate for the iOS dark-mode icon |
+| A | Sunrise | Half a sun rising over a horizon line: a new day, a fresh start |
+| B | Rays | A smaller sun with 8 short rays: the most obviously a sun, but busier at small sizes |
+| C | Sun on ring | The sun sits at the end of the progress arc, like the sun moving across the day |
+| D | Sky | Sample 3 on a pale blue sky: the sunny-day feel, cooler |
+| E | Warm bold | Orange background with a cream ring: the strongest on a busy home screen |
+| F | Big sun | Thicker ring with no track and a bigger sun: the clearest at small sizes |
+| G | Evening | Navy evening version, a candidate for the iOS dark-mode icon |
 
 ## Chosen direction (founder, 30 Nov 2026)
 
@@ -168,7 +170,7 @@ In `apps/mobile/app.json` (or `app.config`), using exported PNGs:
 `final/png/` holds the PNGs, rendered from the SVG sources with headless Chrome:
 
 - **iOS (1024):** `ios-light-1024.png` (opaque), plus `ios-dark-1024.png` and `ios-tinted-1024.png` (transparent).
-- **Android layers (1024 and 432):** `android-foreground`, `android-background` and `android-monochrome`.
+- **Android layers (1024):** `android-foreground` and `android-monochrome`. The app sets the background as a colour. The background PNG and the 432 sizes weren't used and were removed on 1 January 2027; export them from the SVGs if they're needed.
 - **Stores:** `store-1024.png` for the App Store and `store-512.png` for Google Play.
 
 - **Launch screen (1024, transparent):** `launch-ios-light` (ios-light without its background) and `launch-android-dark` (the shape of android-foreground in the dark colours), drawn from their SVGs on 25 Dec 2026. The iPhone's dark one is `ios-dark` and Android's light one is `android-foreground`.
@@ -177,7 +179,7 @@ Re-export from the SVGs after any colour change, then copy the PNGs to `apps/mob
 
 ## The はれ logo (26 Dec 2026, Halimat)
 
-**Founder's choice:** the sun and はれ, in every language, with no "Hale" beside it. Drawing: [hare-logo-final.html](hare-logo-final.html). The three variants before it: [hare-logo.html](hare-logo.html).
+**Founder's choice:** the sun and はれ, in every language, with no "Hale" beside it. Drawing: [hare-logo-final.html](hare-logo-final.html).
 
 **The name doesn't change.** Sentences and notifications keep "Hale", and ハレ in Japanese, until the native reviewers have answered ([Hale rename](../../../localisation/hale-rename.md)). Their answer, on はれ too, comes before outsiders see the Japanese app: 腫れ ("swelling") sounds the same.
 

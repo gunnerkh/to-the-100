@@ -13,7 +13,7 @@ DTServiceHubClient failed to bless service hub for simulator iPhone 17
 
 macOS only lets Xcode's test tools attach to the simulator when they are started by a person in a normal Terminal
 window. An agent's processes don't get that permission, and nothing in the project can change it. Developer mode is
-already on, so started from your Terminal it should work (finding E1 in [e2e-run-2026-11-30.md](e2e-run-2026-11-30.md)).
+already on, so started from your Terminal it should work (finding E1 of the run on 30 November 2026).
 
 Android is not part of this note: it waits for Sulaman's fix of bug A1 (the database does not open on a fresh install).
 
