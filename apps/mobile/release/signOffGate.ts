@@ -11,7 +11,7 @@ export type PendingSignOff = {
 /**
  * Everything still waiting for a signature or a fix. Only a PR that links the signed record, or that makes the fix, takes an
  * entry, or a name in it, away.
- * Feature plan step 2: 2g (RF-193), the two workout rules of 2a, and 2f.
+ * Self-harm lists, native review of whole languages, agreement texts and contact addresses have gates of their own.
  */
 export const pendingSignOffs: readonly PendingSignOff[] = [
   {
@@ -48,6 +48,80 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   {
     what: 'RF-246: alcohol answers from before the latest "No or rarely" can count again when another phone sends them late',
     waitingFor: ['the fix'],
+  },
+  // Found in the check of 2 Jan 2027: health rules and fixes that had no entry here.
+  {
+    // The rules; RF-214 is signed together with RF-211 (step1-rulings-2026-12-26.md 5.10).
+    what: 'RF-211 and RF-214: drinks logged with Snap fill in the drinks answer, also after "No or rarely", and a day with less than 5 g of alcohol counts as "None" (scoring spec 6.8)',
+    waitingFor: ['physician'],
+  },
+  {
+    // Not built yet.
+    what: 'RF-212 and RF-214: correcting yesterday\'s logged drinks in the morning, and counting drinks logged before the alcohol question was answered',
+    waitingFor: ['the fix'],
+  },
+  {
+    // Not built yet. Needed before people can have accounts.
+    what: 'RF-267, part 3: the phone tells the account which drinks it knew about when it sends a lower number',
+    waitingFor: ['the fix'],
+  },
+  {
+    // Advisor brief D4; self-harm-sheet-rulings-2026-12-04.md, last table, item 7.
+    what: 'RF-146 and RF-147: when "An alcohol-free day" is offered, which other ideas show when we don\'t know how much someone drinks, and the safety note for people who drink on 6 or 7 days',
+    waitingFor: ['physician', 'mental-health advisor'],
+  },
+  {
+    // A changed value goes back to the founder (decision 31).
+    what: 'Alcohol limits, heavy days and the size of a standard drink (scoring spec 13, item 4)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'Low-weight protection: the limits 18.5 and 22, an old or deleted weight, a weight with a wrong date (RF-277, RF-279, RF-286), and no extra line at a very low weight',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'BMI bands, also from age 65 (scoring spec 13, item 3)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'The "Is this right?" limits for height, weight and waist',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'Limits and safety lines for blood pressure, blood sugar and cholesterol that people type in',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'Which health reading counts, and that a blood pressure from the health app without an answer is skipped (scoring spec 13, items 11 and 13)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'RF-285: how long a tobacco answer counts, and the points for vaping (scoring spec 13, item 5)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'Food groups and salt, sleep regularity without a watch, and every other score value still marked provisional (scoring spec 13, items 6, 9 and 10)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'The questions about close people, conversations and purpose (scoring spec 13, item 7)',
+    waitingFor: ['mental-health advisor'],
+  },
+  {
+    what: 'Meal photos while weight numbers are hidden',
+    waitingFor: ['mental-health advisor'],
+  },
+  {
+    what: 'The Need help? page, its crisis lines and its test cases',
+    waitingFor: ['mental-health advisor'],
+  },
+  {
+    what: 'RF-250: check-ins made after a "no" to the health agreement are used and sent after a later "yes"',
+    waitingFor: ['counsel'],
+  },
+  {
+    what: 'How we make sure that users are adults',
+    waitingFor: ['counsel', 'product manager'],
   },
 ]
 

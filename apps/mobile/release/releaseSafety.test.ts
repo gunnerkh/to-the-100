@@ -940,6 +940,39 @@ describe('waiting for a signature (RF-193)', () => {
   })
 
   it.each([
+    ['RF-211 and RF-214:', ['physician']],
+    ['RF-212 and RF-214:', ['the fix']],
+    ['RF-267, part 3:', ['the fix']],
+    ['RF-146 and RF-147:', ['physician', 'mental-health advisor']],
+    ['Alcohol limits', ['physician']],
+    ['Low-weight protection', ['physician']],
+    ['BMI bands', ['physician']],
+    ['The "Is this right?" limits', ['physician']],
+    ['Limits and safety lines for blood pressure', ['physician']],
+    ['Which health reading counts', ['physician']],
+    ['RF-285:', ['physician']],
+    ['Food groups and salt', ['physician']],
+    ['The questions about close people', ['mental-health advisor']],
+    ['Meal photos while weight numbers are hidden', ['mental-health advisor']],
+    ['The Need help? page', ['mental-health advisor']],
+    ['RF-250:', ['counsel']],
+    ['How we make sure that users are adults', ['counsel', 'product manager']],
+  ])('"%s" is on the list once, with who must sign: %j', (start, waitingFor) => {
+    expect(pendingSignOffs.filter(({ what }) => what.startsWith(start)).map((entry) => entry.waitingFor)).toEqual([waitingFor])
+  })
+
+  it.each(pendingSignOffs)('"$what" alone stops a preview and a production build, and no team build', (entry) => {
+    expect(signOffReleaseProblem('preview', [entry])).toContain(`${entry.what} (${entry.waitingFor.join(', ')})`)
+    expect(signOffReleaseProblem('production', [entry])).toContain(entry.what)
+    expect(signOffReleaseProblem('local', [entry])).toBeNull()
+    expect(signOffReleaseProblem('development', [entry])).toBeNull()
+  })
+
+  it('every item names someone who must sign, or the fix', () => {
+    expect(pendingSignOffs.filter(({ waitingFor }) => waitingFor.length === 0)).toEqual([])
+  })
+
+  it.each([
     ['local', false],
     ['development', false],
     ['preview', true],
