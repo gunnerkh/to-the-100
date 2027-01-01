@@ -23,7 +23,8 @@ const keepHigherDrinks = (before: Columns | undefined, row: Columns, seen: numbe
   const stays = () => {
     if (seen === null) return stored.drinks !== null && oldNumber > numberOr(drinks, 0) && !isSamePhone
     if (seen === -2 || isSamePhone) return false
-    if (seen === newNumber) return true
+    // A tap on the number shown replaces a lower one from a log. Like the SQL's `coalesce(drinks, -1)`, an empty number is the lowest.
+    if (seen === newNumber) return !(mark === null && stored.drinks_from_log === true && newNumber > oldNumber)
     if (seen === oldNumber) return mark === true && stored.drinks_from_log === null && oldNumber > newNumber
     return oldNumber > newNumber
   }
