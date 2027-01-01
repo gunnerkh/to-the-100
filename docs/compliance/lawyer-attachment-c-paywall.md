@@ -2,8 +2,11 @@
 
 | | |
 |---|---|
-| Status | Draft, 23 December 2026. The purchase screens aren't built yet |
+| Status | Draft, 1 January 2027. It replaces the draft of 23 December 2026. The purchase screens aren't built yet |
 | Goes with | The question lists for Japan, and for the EU, UK and US |
+| Name | The app shows the name Hale today (ハレ in Japanese). It is a working name and can still change. Where this page says "To-the-100", the screen will show the app's name |
+
+**Changed on 1 January 2027:** only the date and the line about the name. The layout, the prices and the wording are the same, so an older copy is still right.
 
 **This is not legal advice.** Text in `{braces}` is filled in by the app.
 
