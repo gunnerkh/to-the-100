@@ -4,8 +4,10 @@
 #   - Up to 6 day rows, newest first, never today ("Sunday 6 December, add food and drinks"); no 7th row.
 #   - A row opens in place with the check-in's Food questions for that day ("What did you eat that day?", "Any of
 #     these that day?") and, for drinkers, "Alcohol that day"; no mood, sleep or smoke-free question.
-#   - Answers save on tap; the row then reads "added". After Close a day with everything answered is gone. One day open at a time: opening
-#     another closes the first, and the next day opens with nothing ticked.
+#   - Answers save on tap; the row then reads "added". With only one of Food and Alcohol answered the row says so for each
+#     ("Food, Added. Alcohol, Add"; RF-203). One day open at a time: opening another closes the first, and the next day opens
+#     with nothing ticked.
+#   - A day filled in here stays in the list after Close, with its answers, so a wrong one can be corrected (RF-203).
 #   - Continue leaves at any time; after Close and "Finish your weekly review" the review reopens here.
 # What is written to `checkins` (only the touched columns) is covered by Sulaman's unit tests.
 # Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml). Tag `seed`: development build with
@@ -38,11 +40,11 @@ env:
     text: "Only if you remember\\. Days you leave empty don't lower your score\\."
 # Rows are dates ("Sunday 6 December" in en-GB), newest first; at most 6.
 # Today is Sunday in the seed (check-in day). Saturday has the seed's food answers but no alcohol answer, so a drinker still
-# gets it in the list, and its row reads "added" from the start (RF-203, not built yet: it will read "Food · Added" and
-# "Alcohol · Add"; change this line then). Friday has only sleep.
+# gets it in the list, and its row says what is open: "Food · Added" and "Alcohol · Add" on screen, read as one label
+# (RF-203, OtherDaysQuestion.tsx). Friday has only sleep.
 - assertVisible:
     id: weeklyReview.otherDays.day0
-    text: 'Saturday,? .+, added'
+    text: 'Saturday,? .+\. Food, Added\. Alcohol, Add'
 - assertVisible:
     id: weeklyReview.otherDays.day1
     text: '[A-Z][a-z]+day,? .+, add food and drinks'
@@ -149,8 +151,8 @@ env:
 - assertNotVisible:
     id: weeklyReview.otherDays.open
 
-# Close and come back: the review reopens here. The answers were kept: Friday has food and alcohol now, so it is no longer
-# a day to fill in, and Thursday follows Saturday (RF-203, not built yet: days filled in here will stay listed).
+# Close and come back: the review reopens here. Friday has food and alcohol now and was filled in here, so it stays between
+# Saturday and Thursday as "added" (RF-203).
 - tapOn:
     id: weeklyReview.close
 - extendedWaitUntil:
@@ -165,12 +167,40 @@ env:
     id: weeklyReview.otherDays
 - assertVisible:
     id: weeklyReview.otherDays.day0
-    text: 'Saturday,? .+, added'
+    text: 'Saturday,? .+\. Food, Added\. Alcohol, Add'
 - assertVisible:
     id: weeklyReview.otherDays.day1
+    text: 'Friday,? .+, added'
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.otherDays.day2
+    centerElement: true
+    timeout: 40000
+- assertVisible:
+    id: weeklyReview.otherDays.day2
     text: 'Thursday,? .+, add food and drinks'
-- assertNotVisible:
-    text: 'Friday,? .+, (added|add food and drinks)'
+# Friday opens with the answer given before, ready to correct.
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.otherDays.day1
+    direction: UP
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: weeklyReview.otherDays.day1
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.otherDays.food
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.otherDays.food.option.vegetables
+    direction: UP
+    centerElement: true
+    timeout: 40000
+- assertVisible:
+    id: weeklyReview.otherDays.food.option.vegetables
+    selected: true
 # Continue goes on to the focus step.
 - tapOn:
     id: weeklyReview.continue
