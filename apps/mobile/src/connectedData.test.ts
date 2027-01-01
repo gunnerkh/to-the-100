@@ -34,7 +34,7 @@ const setUp = ({ platform = 'ios', granted = allTypes, steps = {}, nights = [], 
   } as unknown as jest.Mocked<HealthAdapter>
   const permission = { state: 'granted', canRequest: false, grantedDataTypes: granted } as unknown as HealthPermissionStatus
   const read = async () => {
-    const rows = await readConnectedData({ adapter: floor ? createFlooredHealthAdapter(adapter, floor, () => true) : adapter, permission, now, items, readFloor: floor })
+    const rows = await readConnectedData({ adapter: floor ? createFlooredHealthAdapter(adapter, floor, async () => true, () => true) : adapter, permission, now, items, readFloor: floor })
     return Object.fromEntries(rows.map(({ item, status }) => [item.id, status])) as Partial<Record<ConnectedItemId, (typeof rows)[number]['status']>>
   }
   return { adapter, read }

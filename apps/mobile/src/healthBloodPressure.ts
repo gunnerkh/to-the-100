@@ -46,13 +46,13 @@ export const createHealthBloodPressureService = ({
   deviceId,
   onChanged,
 }: HealthBloodPressureDependencies): HealthBloodPressureService => {
-  // The agreement last, as for the weight (healthWeight.ts): one withdrawn during any wait before that stops the reading itself.
+  // For the checks before and after the reading, as for the weight (healthWeight.ts). The adapter asks for both itself.
   const readFloor = async (): Promise<HealthImportFloor> => {
     const floor = await readImportFloor()
     return (await hasHealthConsent()) ? floor : { canReadHealth: false, reason: 'offline' }
   }
   // `isWanted`: closed, or a check that failed, rejects. As an empty list it would say that the readings were deleted.
-  const adapter = gate(createFlooredHealthAdapter(phoneAdapter, readFloor, () => true))
+  const adapter = gate(createFlooredHealthAdapter(phoneAdapter, readImportFloor, hasHealthConsent, () => true))
 
   // Null: nothing may be read, or the read can't be trusted.
   const read = async (at: Date): Promise<HealthAppReadings | null> => {
