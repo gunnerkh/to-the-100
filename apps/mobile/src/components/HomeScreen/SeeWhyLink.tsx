@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { TrendStatus } from '../../homeState'
+import type { ScoreReasonLink } from '../../scoreReasonLink'
 import { TextLink } from '../OnboardingParts'
-import type { ScoreReasonLink } from './types'
 
 // Row 7 (a fall, no area added or paused): Why your score moved. Row 8 (an area added or paused, either direction):
 // How your score works at What changed this week (score display rules, #424).
