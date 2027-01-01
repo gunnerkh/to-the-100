@@ -275,6 +275,27 @@ describe('nothing takes the yes back', () => {
     expect(await on.kept()).toEqual(['2027-01-09 82 yes', `${realDay} 48`])
   })
 
+  it('the number was emptied while the clock was still ahead and is copied again on its day: known too, and sent once', async () => {
+    const on = await openPhone('phone-c')
+    const wrong: [string, number] = [wrongDay, 80]
+    const further: [string, number] = ['2027-01-07', 82]
+    await on.read(`${wrongDay}T09:00:00.000Z`, [wrong])
+    await on.read('2027-01-07T09:00:00.000Z', [wrong, further])
+    await on.db.run('DELETE FROM sync_outbox')
+    await on.read('2027-01-02T09:00:00.000Z')
+    const sent = await on.waiting()
+    expect(sent.map(({ operation, record }) => [operation, record.day, record.weightKg, record.dateWasWrong])).toEqual(
+      expect.arrayContaining([['update', wrongDay, null, true], ['update', '2027-01-07', 82, true]]),
+    )
+    expect(sent).toHaveLength(2)
+    expect(await on.read('2027-01-02T10:00:00.000Z')).toBe(false)
+    expect(await on.waiting()).toEqual(sent)
+    const real: [string, number] = [realDay, 50]
+    await on.read(`${realDay}T09:00:00.000Z`, [real])
+    for (const time of [`${wrongDay}T09:00:00.000Z`, '2027-01-06T09:00:00.000Z']) await on.read(time, [real, wrong])
+    expect(await on.kept()).toEqual(['2027-01-07 82 yes', `${wrongDay} 80 yes`, `${realDay} 50`])
+  })
+
   it('another number for that day, from the health app or typed again', async () => {
     await phone.read('2027-01-05T09:00:00.000Z', [[wrongDay, 79], [realDay, 48]])
     await phone.type(wrongDay, 81)
@@ -318,6 +339,18 @@ describe('the yes goes with the weight', () => {
       expect(await on.kept()).toEqual([both[1]])
       expect(await on.marks()).toEqual([`${realDay} 0`, `${wrongDay} 0`])
     }
+  })
+
+  it('deleted in Hale while its date is still ahead: the day gets no yes at a later reading, and nothing is sent for it', async () => {
+    const on = await openPhone('phone-c')
+    await on.read(`${wrongDay}T09:00:00.000Z`, [[wrongDay, 80]])
+    await on.weights.deleteWeight(wrongDay, { updatedAt: '2027-01-01T08:00:00.000Z' })
+    const before = await on.waiting()
+    expect(await on.read('2027-01-01T09:00:00.000Z')).toBe(false)
+    expect(await on.marks()).toEqual([`${wrongDay} 0`])
+    expect(await on.waiting()).toEqual(before)
+    await on.read(`${wrongDay}T10:00:00.000Z`, [[wrongDay, 80]])
+    expect(await on.kept()).toEqual([])
   })
 
   it('gone from the health app, then there again on its day: a new row, which is judged by then', async () => {

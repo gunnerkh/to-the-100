@@ -344,9 +344,9 @@ export const createHealthWeightRepository = (
       if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
       if ((await checkHealthAgreement(transaction)) !== null) return
       const { today, updatedAt: phoneTime } = options
-      // First, so that everything below knows them.
+      // First, so that everything below knows them. Emptied days too: the same weight can be copied again on its day.
       const isMarked = [
-        await markWrongDates(transaction, spec, { phoneTime, weights: 'SELECT id, day FROM health_daily WHERE deleted = 0 AND weight_kg IS NOT NULL AND date_was_wrong = 0' }),
+        await markWrongDates(transaction, spec, { phoneTime, weights: 'SELECT id, day FROM health_daily WHERE deleted = 0 AND weight_deleted = 0 AND date_was_wrong = 0' }),
         await markWrongDates(transaction, periodicAnswersSpec, {
           phoneTime,
           weights: "SELECT id, answered_on AS day FROM periodic_answers WHERE deleted = 0 AND answer_type = 'weight' AND date_was_wrong = 0",
