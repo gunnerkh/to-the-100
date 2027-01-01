@@ -278,7 +278,7 @@ Checked: every row marked HW in [batch 27](../localisation/native-review-batch-2
 
 | Key | English |
 |---|---|
-| `scoreInfo.change.paused`, for Health numbers only (new key) | Not counted in your score right now: {area}. |
+| `scoreInfo.change.pausedHealthNumbers` (new key), for Health numbers only, instead of `scoreInfo.change.paused` | Not counted in your score right now: {area}. |
 | `healthNumbers.list.helper` (2c) | The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here. |
 
   - The first is short because it must be true in both cases: a newer "No" or "Not sure", and a reading that is too old. AZ and JA use the first sentence of the checked texts, so their meaning is approved: "{area} sahəsi hazırda balınıza hesablanmır." and 「{area}は、今はスコアに入っていません。」

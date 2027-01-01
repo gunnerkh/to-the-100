@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step 2, Connected data 6 to 10: Android, and deleting a weight from the health app</title>
+<!-- Light row, then the same five in dark. Open with #light or #dark to show one row only. 2150 px wide.
+     Spec and words: ../connected-data.md; the weight window: ../profile.md section 6. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2150px;background:#E7E3DB;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:23px;padding:40px 0 48px}
+.light{--bg:#FFF8EC;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--card:#FFFFFF;--div:#F0E4CF}
+.dark{--bg:#241A12;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--card:#3B2D21;--div:#59442F}
+.set{width:2078px;margin:0 auto;display:grid;grid-template-columns:repeat(5,390px);justify-content:space-between}
+.set + .set{margin-top:44px}
+.label{font-size:20px;line-height:26px;font-weight:600;margin-bottom:12px;color:#3B2A1A;min-height:52px;display:flex;align-items:flex-end}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text)}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{padding:0 16px}
+.back{height:48px;display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600}
+.back svg{width:24px;height:24px}
+h1{font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.2px;margin:8px 0 16px}
+h2{font-size:21px;line-height:27px;font-weight:600}
+.small{font-size:15px;line-height:20px;color:var(--sec)}
+.card{background:var(--card);border-radius:28px;padding:0 16px}
+.note{margin-top:12px}
+.item{padding:8px 0}
+.item + .item,.row + .row{border-top:1px solid var(--div)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 0}
+.link{min-height:48px;display:flex;align-items:center;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.btn{width:100%;min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:4px 16px}
+.pri{background:var(--accent);color:var(--on)}
+.out{border:2px solid var(--accent);color:var(--accent);background:var(--card)}
+.gap{margin-top:12px}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 50px;background:var(--bg);border-top:1px solid var(--div)}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;padding:0 16px}
+.dialog{width:100%;background:var(--bg);border:1px solid var(--div);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </defs>
+</svg>
+<div class="set light" id="light"></div>
+<script>
+var NO30 = 'No data found for the last 30 days.'
+var FOUND = 'Found in Health Connect.' // height has no date
+var OFF = 'Off in Health Connect'
+var SAVED = ["If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved stays, but your recent scores may change.", 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. A few details stay, such as your birth year, sex and height. The app shows you what stays before you delete.']
+var latest = function (date) { return 'Latest data: ' + date }
+var saved = '<div class="small note">' + SAVED[0] + '</div><div class="small" style="margin-top:8px">' + SAVED[1] + '</div>'
+var list = function (s) {
+  var names = ['Steps', 'Sleep', 'Workouts', 'Weight', 'Height']
+  return '<h1>Connected data</h1><div class="card">' + names.map(function (n, i) { return '<div class="item">' + n + '<div class="small">' + s[i] + '</div></div>' }).join('') + '</div><div class="btn out gap">Open Health Connect</div>' + saved
+}
+// The text stands inside its own row, over the full width, so it is clear which weight it means. It never names the health app (profile.md 6).
+var FROM_APP = '<div class="small" style="padding:4px 0">This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too.</div>'
+var weights = '<h1>Weight</h1><div class="card">' + [['72.4 kg', 'Thursday 3 December', FROM_APP], ['73 kg', 'Sunday 15 November', '']].map(function (w) { return '<div class="item"><div class="row" style="padding:0;min-height:48px"><div>' + w[0] + '<div class="small">' + w[1] + '</div></div><span class="link">Delete</span></div>' + w[2] + '</div>' }).join('') + '</div>'
+var add = '<div class="foot"><div class="btn pri">Add weight</div></div>'
+var dialog = '<div class="shade"><div class="dialog"><h2>Delete this weight?</h2><div>72.4 kg · Thursday 3 December</div><div style="margin-bottom:8px">This deletes the weight in this app, on all your phones. It isn\'t deleted from the health app it came from. The app won\'t copy a weight from that day again, but you can type one. Your score will be worked out again without the deleted weight.</div><div class="btn pri">Keep it</div><div class="btn out">Delete</div></div></div>'
+var screens = [
+  ['6. Android: everything on', list([latest('today'), latest('today'), latest('yesterday'), latest('3 December'), FOUND]), ''],
+  ['7. Android: two items off, one without data', list([latest('today'), OFF, NO30, latest('3 December'), OFF]), ''],
+  // Nothing allowed any more counts as "not connected" (permissions 7.1). The text about saved data shows because this phone's saved answer is still "connected".
+  ['8. Android: everything turned off later', '<h1>Connected data</h1><div>The app reads your steps, sleep, workouts, weight and height from Health Connect for your score and suggestions. It never changes anything there.</div><div class="gap">Next, your phone may ask what you want to share.</div><div class="btn pri" style="margin-top:24px">Connect to Health Connect</div>' + saved, ''],
+  ['9. Profile, Weight: the first one is from a health app', weights, add],
+  ['10. Deleting that weight', weights, add + dialog]
+]
+var light = document.getElementById('light')
+light.innerHTML = screens.map(function (s) {
+  return '<div><div class="label">' + s[0] + '</div><div class="phone"><div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div><div class="page"><div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg>Back</div>' + s[1] + '</div>' + s[2] + '</div></div>'
+}).join('')
+// The dark row is a copy of the light one: only the colours change.
+var dark = light.cloneNode(true)
+dark.id = 'dark'
+dark.className = 'set dark'
+light.after(dark)
+if (location.hash === '#light') dark.remove()
+if (location.hash === '#dark') light.remove()
+</script>
+</body>
+</html>

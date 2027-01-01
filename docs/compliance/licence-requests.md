@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. Founder to review, fill in the brackets, sign and send |
+| Status | **Changed 27 Dec 2026 (decision 97, [ruling](rulings-2026-12-27.md#2-the-licence-emails)). Nothing to send now.** AUDIT-C (section 4 and its Japanese request): not sent, kept for the record. WHO-5 (section 3 and its Japanese request): send at least 3 months before the wellbeing questions should go live. Until the written permission is here, WHO-5 stays off in every build |
 | Owner | Founder (sender); Dr. Fatima (drafting and follow-up) |
-| Last updated | 28 November 2026 |
+| Last updated | 27 December 2026 (status, 2, 4, 6.2, 7). 28 November 2026 (first draft) |
 | Related | [compliance 7](compliance.md#7-questionnaire-and-content-licensing), [launch checklist item 13](compliance.md#11-launch-checklist), [scoring spec 6.10](../scoring/scoring-spec.md), [onboarding screen 6](../design/onboarding.md), [advisor brief](advisor-brief.md) |
 
 **This is not legal advice.** Whether we need permission, and whether a permission we receive is enough, must be confirmed by a qualified lawyer. Facts marked **(verify)** come from web searches in November 2026 and have not been checked against a signed licence.
@@ -23,8 +23,10 @@ WHO's permissions page says Creative Commons use covers only non-commercial use,
 
 ## 2. How to send
 
+> **Since 27 Dec 2026 these steps are for WHO-5 only,** when the team plans the wellbeing questions.
+
 1. Founder fills in the brackets below and signs.
-2. Submit the WHO-5 and AUDIT-C requests as **two separate** entries in the WHO form, each with a direct link to the WHO document, and paste the email text into the description field.
+2. Submit the WHO-5 request in the WHO form, with a direct link to the WHO document, and paste the email text into the description field. No request for AUDIT-C: we use our own three questions (decision 97).
 3. Send the WHO-5 courtesy note (section 3.2) to the Psychiatric Research Unit (find the current contact on the Region Hovedstaden Psychiatry website; verify).
 4. Send the Japanese-translation requests (section 5) only after we have confirmed who holds the rights.
 5. Log each reference ID and date in the tracker (section 7). Chase after 3 weeks. If there is no answer after 6 weeks, start the fallback (section 6) so the screens are not blocked.
@@ -82,6 +84,8 @@ Kind regards,
 
 ## 4. AUDIT-C
 
+> **Not sent (27 Dec 2026).** We use our own three questions. Reopen this only if counsel asks for WHO's confirmation, or if we want the original questions.
+
 ### 4.1 Request to WHO
 
 **Subject:** Permission request: commercial use of AUDIT-C (from the WHO AUDIT) in a wellness mobile app
@@ -134,6 +138,9 @@ The scoring does not depend heavily on either instrument, so neither refusal blo
 | C. App-written monthly question | One or two plain questions such as "Over the last two weeks, how often did you feel you enjoyed your days?" | Free | Not validated; must **not** paraphrase or re-order WHO-5 items (that could still be a derivative work: counsel to confirm); never called "WHO-5" or "validated"; mental-health advisor reviews wording |
 
 ### 6.2 AUDIT-C
+
+> **Chosen by the founder, 27 Dec 2026: our own three questions.** The signed words and the rules for the note are in [our three alcohol questions](alcohol-questions-2026-12-27.md). They replace the draft below.
+
 Use app-written drinking questions in onboarding, never called "AUDIT" or "validated", and not using AUDIT's answer options word for word (counsel to confirm that generic frequency and amount questions are fine, verify):
 
 1. "On how many days a week do you usually drink alcohol?" 0-7 stepper
@@ -149,11 +156,11 @@ Put the WHO-5 and AUDIT-C screens behind a remote flag so we can switch to the f
 
 | Request | Sent to | Date sent | Reference | Chase date | Result | Next step |
 |---|---|---|---|---|---|---|
-| WHO-5 commercial use | WHO (copyright request form) | | | +3 weeks | | |
-| WHO-5 courtesy note | Psychiatric Research Unit, Denmark | | — | +3 weeks | | |
-| AUDIT-C commercial use | WHO (copyright request form) | | | +3 weeks | | |
-| Japanese WHO-5 | [rights holder, verify] | | | +3 weeks | | |
-| Japanese AUDIT-C | [rights holder, verify] | | | +3 weeks | | |
+| WHO-5 commercial use | WHO (copyright request form) | | | +3 weeks | | Later: at least 3 months before the questions should go live |
+| WHO-5 courtesy note | Psychiatric Research Unit, Denmark | | — | +3 weeks | | Later, with the request to WHO |
+| AUDIT-C commercial use | WHO (copyright request form) | Not sent | — | — | Not needed (27 Dec 2026) | None |
+| Japanese WHO-5 | [rights holder, verify] | | | +3 weeks | | Later, with the request to WHO |
+| Japanese AUDIT-C | [rights holder, verify] | Not sent | — | — | Not needed (27 Dec 2026) | None |
 
 When a licence arrives: counsel reviews it, the attribution text goes to Halimat and Seima, and compliance 7 and launch checklist item 13 are updated.
 

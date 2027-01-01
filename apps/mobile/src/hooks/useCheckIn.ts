@@ -207,13 +207,16 @@ export const useCheckInState = (
   // A failed read again keeps the number from the last good read on screen, but nothing is stored from it: the plan
   // may have changed since (a pulled row, its anniversary). The writer runs again once a read succeeds.
   const isQuitPlanFailed = quitPlanState?.status === 'error'
-  // No number while the saved readings load, as for the quit plan. After a failed first read Health numbers says "not
-  // measured yet" and the number is the other areas'; a failed read again keeps the last good readings. Nothing is stored
-  // after either, and the writer runs again once a read succeeds.
+  // No number while the saved readings load the first time, as for the quit plan. After a failed first read Health
+  // numbers says "not measured yet" and the number is the other areas'; while they are read again, and when that fails,
+  // the last good readings stay. Nothing is stored in any of these, and the writer runs again once a read succeeds.
   const saved = useSavedReadings()
   const readings = saved?.isRead ? saved.readings : null
-  const areReadingsLoading = saved?.status === 'loading'
-  const haveReadingsFailed = saved?.status === 'error'
+  const areReadingsLoading = saved?.status === 'loading' && !saved.isRead
+  const areReadingsCurrent = saved === null || saved.status === 'ready'
+  // Read by the score writes that wait in the queue.
+  const savedNow = useRef(saved)
+  savedNow.current = saved
   const readingsEraseCount = readings?.healthEraseCount
   const [status, setStatus] = useState<CheckInStatus>('loading')
   const [storedScore, setStoredScore] = useState<StoredScore | null>(null)
@@ -565,7 +568,7 @@ export const useCheckInState = (
   // 3. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
   // A past day that has a row keeps the areas of an answer changed after that day (RF-219, scoringAnswers.ts).
   // None of it runs while the quit plan's read failed (RF-123): a row is never stored without the plan as it is now. The
-  // same for the saved readings.
+  // same for the saved readings, also for a write that already waits in the queue when they are read again.
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
   const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled, mayReadHealth })
@@ -593,6 +596,8 @@ export const useCheckInState = (
   // Bumped when the first full pull ends, so the rows it brought are read again (RF-113 14).
   const [firstPullTick, setFirstPullTick] = useState(0)
   useEffect(() => snapshotStore?.onFirstPullFinished(() => setFirstPullTick((tick) => tick + 1)), [snapshotStore])
+  // Bumped when a queued backfill was thrown away for newer readings whose own pass is already queued without one.
+  const [backfillTick, setBackfillTick] = useState(0)
   const weeklyRecalculation = useRef<WeeklyRecalculationCache['current']>(null)
   const weeklyStatus = weekly?.status ?? null
   const isMounted = useRef(true)
@@ -603,7 +608,7 @@ export const useCheckInState = (
     }
   }, [])
   useEffect(() => {
-    if (!snapshotStore || scored.state.status !== 'ready' || scored.isNewDayLoading || isQuitPlanFailed || haveReadingsFailed) return
+    if (!snapshotStore || scored.state.status !== 'ready' || scored.isNewDayLoading || isQuitPlanFailed || !areReadingsCurrent) return
     const store = storeRef.current
     if (!store) return
     const { result } = scored.state
@@ -628,12 +633,15 @@ export const useCheckInState = (
       }
       readingsSeen.current = now
     }
+    // False once the readings this score comes from are read again, failed to, or were replaced.
+    const areReadingsStillCurrent = () => savedNow.current === null || (savedNow.current.status === 'ready' && savedNow.current.readings === rest.readings)
     const isHealthMissingNow = isHealthMissing(healthExpected, rest.health)
     const shouldBackfill = weeklySettled && backfilledLoad.current !== loadCount
     if (shouldBackfill) backfilledLoad.current = loadCount
     // Each answered day with the tick of its latest answer: a day answered again while it is written stays pending.
     const answered = weeklySettled ? [...pastDaysAnswered.current] : []
     const writePastDays = async (): Promise<boolean> => {
+      if (!areReadingsStillCurrent()) return false
       // First, with every score: a changed answer gets today as its day even when no past day is written (RF-219).
       const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
       // Health data that came on a return ends the count even with no past day to write.
@@ -669,11 +677,13 @@ export const useCheckInState = (
       if (past.length === 0) return true
       // Past days are scored from the stored check-ins, after any answer still being written.
       await localWrites.current.catch(() => undefined)
-      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, guard })
-      return true
+      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources, answerChanges, guard, isStillCurrent: areReadingsStillCurrent })
+      return areReadingsStillCurrent()
     }
     const retryLater = () => {
-      if (shouldBackfill && backfilledLoad.current === loadCount) backfilledLoad.current = null
+      if (!shouldBackfill || backfilledLoad.current !== loadCount) return
+      backfilledLoad.current = null
+      if (isMounted.current && savedNow.current?.status === 'ready' && !areReadingsStillCurrent()) setBackfillTick((tick) => tick + 1)
     }
     // Read once the weekly answers have loaded (or failed to): the backfill waits for them, and a read before it would
     // show the waiting line and then the trend.
@@ -746,13 +756,20 @@ export const useCheckInState = (
         },
       )
       .then(async () => {
-        // Before the weekly answers are in, an area can be missing for a moment.
-        if (weeklySettled) await snapshotStore.noteShownNumber(result.score !== null, guard).catch((error: unknown) => logStorageFailure('checkIn', error))
+        if (!areReadingsStillCurrent()) return
+        const hasNumber = result.score !== null
+        const noteNumber = async () => {
+          // Before the weekly answers are in, an area can be missing for a moment.
+          if (weeklySettled) await snapshotStore.noteShownNumber(hasNumber, guard).catch((error: unknown) => logStorageFailure('checkIn', error))
+        }
+        // A number that is back is stored before the mark goes: if the save fails, the next start doesn't offer the old one.
+        if (!hasNumber) await noteNumber()
         await snapshotStore.save(day, result, guard)
+        if (hasNumber) await noteNumber()
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
       .then(readWeekly)
-  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, isQuitPlanFailed, haveReadingsFailed, healthEraseCount, answersHealthEraseCount, readingsEraseCount])
+  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, isQuitPlanFailed, areReadingsCurrent, healthEraseCount, answersHealthEraseCount, readingsEraseCount, backfillTick])
 
   // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
   const lastWeeklyScore = useMemo(

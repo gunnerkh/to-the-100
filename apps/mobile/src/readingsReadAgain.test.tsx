@@ -46,10 +46,12 @@ const onboarding: Partial<OnboardingAnswers> = {
   baseline: { ...emptyBaseline, closePeople: '3-5' },
   alcohol: 'noOrRarely',
 }
-const seedSix = async (db: SqlDatabase) => {
+const seedSix = async (db: SqlDatabase, savedAt = areasNow) => {
   await createPeriodicAnswersRepository(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 8, itemAnswers: [4, 4] }, options)
-  await createHealthNumbersRepository(db).insertReading(reading('2026-11-30'), options)
+  await createHealthNumbersRepository(db).insertReading(reading('2026-11-30'), { ...options, updatedAt: savedAt.toISOString() })
 }
+// The reading was saved on Monday, so yesterday has 6 areas too.
+const sixSinceMonday = (db: SqlDatabase) => seedSix(db, new Date(2026, 10, 30, 12, 0))
 
 type App = Awaited<ReturnType<typeof setUpAreasToAdd>>
 
@@ -80,6 +82,32 @@ const save = async (app: App, input: HealthNumberInput) => {
   })
 }
 const failNextRead = (app: App) => void jest.spyOn(app.readings, 'listReadings').mockRejectedValueOnce(new Error('disk'))
+
+// Holds the next call until released.
+const hold = <Args extends unknown[], Result>(call: (...args: Args) => Promise<Result>) => {
+  let release = () => undefined as void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  return {
+    release: () => release(),
+    held: async (...args: Args) => {
+      await gate
+      return call(...args)
+    },
+  }
+}
+const scoresOf = ({ scoreSnapshots }: App) => {
+  if (!scoreSnapshots) throw new Error('storesScores is off')
+  return scoreSnapshots
+}
+const holdNextWrite = (app: App) => {
+  const scoreSnapshots = scoresOf(app)
+  const { held, release } = hold(scoreSnapshots.noteAnswers)
+  jest.spyOn(scoreSnapshots, 'noteAnswers').mockImplementationOnce(held)
+  return release
+}
+const allRows = ({ db }: App) => createScoreSnapshotRepository(db).listScoreSnapshots('2026-11-01', today)
 
 const appStateListeners = new Set<(state: AppStateStatus) => void>()
 const returnToApp = async () => {
@@ -141,7 +169,56 @@ describe('a change during the first read', () => {
   })
 })
 
+describe('while the readings are read again', () => {
+  it('the last good number stays on screen, and nothing is stored from the old readings', async () => {
+    const { app } = await start()
+    await app.db.run('DELETE FROM score_snapshots')
+    const { held, release } = hold(app.readings.listReadings)
+    jest.spyOn(app.readings, 'listReadings').mockImplementationOnce(held)
+    await save(app, reading('2026-12-01', 'no'))
+    await act(async () => latest?.answer(today, { mood: 4 }))
+    await settle()
+    expect(isMeasured()).toBe(true)
+    expect(await rowToday(app)).toBeUndefined()
+    release()
+    await settle()
+    expect(isMeasured()).toBe(false)
+    // Five areas: no number, so still no row.
+    expect(await rowToday(app)).toBeUndefined()
+  })
+
+  it('a write of past days that waited is thrown away, and done again with the new readings', async () => {
+    let release = () => undefined as void
+    const { app } = await start({ seed: sixSinceMonday }, (setup) => {
+      release = holdNextWrite(setup)
+    })
+    expect(await allRows(app)).toEqual([])
+    await save(app, reading('2026-12-01', 'yes', { numberType: 'ldl_cholesterol', value: 2.6, valueSecondary: null, unit: 'mmol/L' }))
+    await settle()
+    release()
+    await settle()
+    expect((await allRows(app)).map(({ day }) => day)).toEqual(expect.arrayContaining(['2026-12-01', today]))
+  })
+})
+
 describe('a failed read', () => {
+  it('again: writes that already waited store nothing, today or yesterday, until a read succeeds', async () => {
+    const { app } = await start({ seed: sixSinceMonday })
+    await app.db.run('DELETE FROM score_snapshots')
+    const release = holdNextWrite(app)
+    await act(async () => latest?.answer('2026-12-01', { mood: 4 }))
+    await act(async () => latest?.answer(today, { mood: 4 }))
+    await settle()
+    failNextRead(app)
+    await act(async () => app.readingChanges.notify())
+    await settle()
+    release()
+    await settle()
+    expect(await allRows(app)).toEqual([])
+    await returnToApp()
+    expect((await allRows(app)).map(({ day }) => day)).toEqual(expect.arrayContaining(['2026-12-01', today]))
+  })
+
   it('again: the last good readings stay on screen, nothing is stored from them, and a return to the app reads again', async () => {
     const { app } = await start()
     expect((await rowToday(app))?.pillarFractions.healthNumbers).toBe(1)
@@ -166,6 +243,17 @@ describe('a failed read', () => {
     })
     await settle()
     expect(isMeasured()).toBe(false)
+  })
+
+  it('again, and whether the health information was erased is not known: the old readings do not stay', async () => {
+    const { app } = await start()
+    // The read itself, then the check after it.
+    app.readReadingsEraseCount.mockRejectedValueOnce(new Error('disk')).mockRejectedValueOnce(new Error('disk'))
+    await act(async () => app.readingChanges.notify())
+    await settle()
+    expect(isMeasured()).toBe(false)
+    await returnToApp()
+    expect(isMeasured()).toBe(true)
   })
 
   it('first: a return to the app, or a pull, reads again', async () => {
@@ -233,6 +321,20 @@ describe('a cold start after the number has gone', () => {
 
     await start({ restartOn: first.app.db })
     expect(storedScores).toContain((await rowToday(first.app))?.score)
+  })
+
+  it('a new number that could not be stored: the old one is still not offered', async () => {
+    const first = await start()
+    await save(first.app, reading('2026-12-01', 'no'))
+    await settle()
+    jest.spyOn(scoresOf(first.app), 'save').mockRejectedValue(new Error('disk'))
+    await save(first.app, reading(today))
+    await settle()
+    expect(isMeasured()).toBe(true)
+    await first.view.unmount()
+    storedScores = []
+    const second = await setUpAreasToAdd({ restartOn: first.app.db, storesScores: true })
+    expect(await scoresOf(second).latestRow(today)).toBeNull()
   })
 
   it('a failed read of the readings is not a number that has gone', async () => {

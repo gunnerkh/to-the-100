@@ -22,11 +22,11 @@ grant select, insert on pulls to authenticated;
 select ok(
   (select not p.prosecdef and p.provolatile = 's'
           and p.proconfig @> array['search_path=""']
-   from pg_proc p where p.oid = 'public.sync_pull(text, text, integer, integer)'::regprocedure),
+   from pg_proc p where p.oid = 'public.sync_pull(text, text, integer, integer, uuid)'::regprocedure),
   'sync_pull is still stable, security invoker, with an empty search_path');
 select ok(
-  has_function_privilege('authenticated', 'public.sync_pull(text, text, integer, integer)', 'execute')
-  and not has_function_privilege('anon', 'public.sync_pull(text, text, integer, integer)', 'execute'),
+  has_function_privilege('authenticated', 'public.sync_pull(text, text, integer, integer, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.sync_pull(text, text, integer, integer, uuid)', 'execute'),
   'sync_pull is still for signed-in users only');
 
 -- Phone A writes a quit plan -------------------------------------------------------------------------------------------
