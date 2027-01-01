@@ -1067,7 +1067,8 @@ ones.
 
 Comparing with the merge base catches a `migration new` file, and two PRs that took the same test
 number, without a list kept by hand. Without git or a base ref (a shallow checkout) it skips that
-last part and says so; the other checks still run.
+last part and says so; the other checks still run. With `REQUIRE_NAMING_BASE=1`, as in the Database job on
+GitHub, that is a failure.
 
 ## Release and launch checks
 
