@@ -383,8 +383,8 @@ export const createHealthWeightRepository = (
       // (the clock was behind once) it can't be told, so the newest of them stays.
       const isRealNeeded = kept !== undefined && (await keepsWeightBefore(transaction, kept, today))
       const real = isRealNeeded ? (older.find(({ dateWasWrong }) => dateWasWrong === 0) ?? older[0]) : undefined
-      // On its day the one before it stays too, whoever saved it: of two early ones in both health apps, the first would come
-      // back from a phone that is a day behind with a new time, look real and push the real one out.
+      // On its day the one before it stays too, whoever saved it: of two early ones in both health apps, a phone that is a day
+      // behind would copy the first again, and the two phones would undo each other.
       const replaced = (kept?.day === today && (isOtherPhones || isRealNeeded) ? older.slice(1) : older).filter((row) => row !== real)
       for (const { id } of isOlderNeeded ? [] : replaced) {
         await updateRow(transaction, id, null, options)
