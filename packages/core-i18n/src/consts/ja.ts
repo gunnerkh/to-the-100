@@ -840,6 +840,16 @@ export const ja: TranslationResource = {
     needValue: '先に数値を入力してください。',
     title: 'プロフィール',
     rowEmptyA11y: '{label}、まだ追加していません',
+    // The card of details found in the health app (docs/design/profile.md 10; batch 41).
+    fromHealth: {
+      title: 'プロフィールに保存しますか？',
+      optional: '答えなくてもかまいません。',
+      replaces: '現在のプロフィール：{value}。保存すると、新しい内容に置き換わります。',
+      dontSave: '保存しない',
+      notSaved: '保存しませんでした',
+      buttonA11y: '{action}：{item}、{value}',
+      wheelchairNo: 'これをプロフィールに保存するまで、活動量はスコアに入りません。',
+    },
     wheelchair: {
       row: '車いす',
     },

@@ -55,3 +55,10 @@ export const keepWeekdayWhole = (text: string): string => text.replace(/[月火�
 // The help row of Connected data and the title of its page: the line breaks before データを選ぶ, not inside it, and ぶ never
 // stands alone (Halimat, 27 Dec). Only there, for the same reason.
 export const keepChooseDataWhole = (text: string): string => text.replace(/データを選ぶ/g, joinCharacters)
+
+// Profile's card of details found in the health app (batch 41, 3.2): a line breaks between these words only, and a button's label
+// not at all. Only there, for the same reason.
+const fromHealthWords =
+  /プロフィール(?:に|：)|保存しますか？|答えなくても|かまいません。|現在の|保存すると、|新しい内容に|置き換わります。|保存しませんでした|保存しない|保存するまで、|活動量は|スコアに|入りません。/g
+
+export const keepFromHealthWhole = (text: string): string => text.replace(fromHealthWords, joinCharacters)

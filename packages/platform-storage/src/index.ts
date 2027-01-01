@@ -55,6 +55,9 @@ export {
 } from './healthErase'
 export { lastAppOpenDayKey, readLastAppOpenDay, storeLastAppOpenDay } from './appOpenMark'
 export { isScoreNumberGone, noteScoreNumber } from './scoreNumberGoneMark'
+export { profileFromHealthDetails, profileFromHealthKey } from './consts/profileFromHealthKeys'
+export type { ProfileFromHealthDetail } from './consts/profileFromHealthKeys'
+export { noteProfileDetailNotSaved, readAnsweredProfileDetails } from './profileFromHealthMarks'
 export { scoreChangesKey } from './consts/scoreChangesKey'
 export {
   addScoreChange,

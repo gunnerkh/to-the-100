@@ -12,10 +12,16 @@ export type ProfileRowId = ProfilePage | 'weight' | 'waist' | 'alcohol'
 export type ProfileChange = Partial<Pick<ProfileAnswers, 'birthYear' | 'sex' | 'heightCm' | 'wheelchair' | 'hideWeight'>>
 
 /**
- * Saves a change made after setup, `null` clears. False: nothing was saved (`editProfile` in useOnboarding). Rejects when the
- * health agreement refused it (`healthSaveRefusalOf`).
+ * For "Save" on Profile's card of details found in the health app (docs/design/profile.md 10): the erase count from before they
+ * were read. The save then also marks each detail as answered, and needs the health agreement for all of them.
  */
-export type SaveProfile = (change: ProfileChange) => Promise<boolean>
+export type FromHealthApp = { healthEraseCount: number }
+
+/**
+ * Saves a change made after setup, `null` clears. False: nothing was saved (`editProfile` in useOnboarding). Rejects when the
+ * health agreement refused it (`healthSaveRefusalOf`), and `fromHealthApp` also after an erase (`isHealthErasedError`).
+ */
+export type SaveProfile = (change: ProfileChange, fromHealthApp?: FromHealthApp) => Promise<boolean>
 
 /** Only a new answer about the wheelchair is health information; taking one away is always allowed (RF-250). */
 export const needsHealthAgreement = ({ wheelchair }: ProfileChange): boolean => wheelchair !== undefined && wheelchair !== null

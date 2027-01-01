@@ -1,23 +1,25 @@
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
+import { ScrollView, StyleSheet, View, type Text, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { spacing } from '../../consts'
-import { useEntrySave, useLeaveOnce, useMeasureList, useOnboarding, useQuitPlan, useThemeColors, useUnits, type MeasureList } from '../../hooks'
+import { useEntrySave, useLeaveOnce, useMeasureList, useOnboarding, useProfileFromHealth, useQuitPlan, useThemeColors, useUnits, type MeasureList } from '../../hooks'
 import { localeFor } from '../../locale'
 import { measureAddedText } from '../../measureLine'
 import type { ListedMeasure } from '../../measureList'
 import { measureText, measureUnitFor, typedFrom } from '../../measureUnits'
 import { canCalculateScore } from '../../onboardingFlow'
 import type { ProfileRowId } from '../../profileFields'
+import type { FoundInHealthApp } from '../../profileFromHealth'
 import { EntryStatus } from '../AreasToAddScreen'
 import { AppText, DividedCard, ToggleRow } from '../OnboardingParts'
 import { alcoholOptions } from '../OnboardingSteps'
 import { TopBar } from '../TopBar'
 import { measureListKeys, sexLabelKeys, tobaccoLabelKeys } from './consts'
-import { ProfileGate } from './ProfileGate'
+import { FromHealthCard } from './FromHealthCard'
+import { ProfileGate, ProfileLoading } from './ProfileGate'
 import { ProfileRow } from './ProfileRow'
 
 export type ProfileScreenProps = {
@@ -28,11 +30,17 @@ export type ProfileScreenProps = {
 // Me → Profile (docs/design/profile.md 1). The second and third card only with the health agreement (profile 2).
 export const ProfileScreen = (props: ProfileScreenProps) => (
   <ProfileGate hasMeasures hasTobacco>
-    <ProfileCards {...props} />
+    <ProfileOpening {...props} />
   </ProfileGate>
 )
 
-const ProfileCards = ({ onBack, onOpen }: ProfileScreenProps) => {
+// The card of details from the health app is there from the start or not at all (profile 10).
+const ProfileOpening = (props: ProfileScreenProps) => {
+  const { isFinding, found } = useProfileFromHealth()
+  return isFinding ? <ProfileLoading /> : <ProfileCards {...props} found={found} />
+}
+
+const ProfileCards = ({ onBack, onOpen, found }: ProfileScreenProps & { found: FoundInHealthApp | null }) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -52,6 +60,8 @@ const ProfileCards = ({ onBack, onOpen }: ProfileScreenProps) => {
   const isHealthOn = canCalculateScore(healthConsent)
   const rowRefs = useRef<Partial<Record<ProfileRowId, ViewInstance | null>>>({})
   const opened = useRef<ProfileRowId | null>(null)
+  const titleRef = useRef<ComponentRef<typeof Text> | null>(null)
+  const focusTitle = useCallback(() => void focusOn(titleRef), [])
 
   // Back from an entry screen: its row gets the screen reader's focus.
   useFocusEffect(
@@ -106,9 +116,12 @@ const ProfileCards = ({ onBack, onOpen }: ProfileScreenProps) => {
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="me.profile" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
         <TopBar onBack={() => leave(onBack)} testID="me.profile.back">
-          <AppText variant="title">{t('profile.title')}</AppText>
+          <AppText variant="title" ref={titleRef}>
+            {t('profile.title')}
+          </AppText>
         </TopBar>
         <AppText>{t('onboarding.profile.note')}</AppText>
+        {found === null ? null : <FromHealthCard found={found} onGone={focusTitle} />}
         <DividedCard>
           {row('birthYear', t('onboarding.profile.birthYear'), birthYear === null ? null : String(birthYear))}
           {row('sex', t('onboarding.profile.sex'), sex === null ? null : t(sexLabelKeys[sex]))}
