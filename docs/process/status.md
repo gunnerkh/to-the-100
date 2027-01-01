@@ -13,7 +13,7 @@ Last updated: 1 January 2027, after the [status meeting](../meetings/2027-01-01-
 **Open pull requests tonight:** #598 (scoring rules for workouts; the founder said yes to merging it when all checks pass) and five small low-priority fixes (#646 to #650, a separate session). #645 was merged during the meeting.
 
 **Next:**
-1. Malik: one-day catch-up run on the iPhone simulator, right after #598 and #645. Saving first, because RF-250 changed it; 12 features changed since their last run.
+1. Malik: one-day catch-up run on the iPhone simulator, right after #598 and the five small fixes (#646 to #650) are merged. Saving first, because RF-250 changed it; 12 features changed since their last run.
 2. Sulaman: RF-241 before any new health permission, then the rest of step 2.
 3. Gunduz: RF-267 part 3, RF-256, RF-258, RF-246. Hirao: short designs for step 3, the missing items in the release check, then RF-212 with RF-214.
 4. Halimat: pictures of the strength line and Activity page, then the chart, past week and badges.

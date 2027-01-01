@@ -242,7 +242,7 @@ Blood pressure (part E, Sulaman 0.5 day) waits for the physician and counsel and
 - **Why not 22 January (Sulaman):** 49.25 days plus about 5 for findings, at about 2.6 a day, is 21 days. That sum is right, but it covers one person. It leaves out waiting for Family's server and the full check.
 - **Why I add nothing to Hirao's dates:** Malik's runs after steps 3 to 6 (2 days) and text recognition for lab photos (up to 1 day) aren't in them. But the findings are counted as 4 separate days, and part of them is fixed beside the features. I judge that these balance. If findings are fixed earlier, the steps end a little later and the end date stays.
 - **Malik needs about 5 days before real phones, slow case 8:** catch-up run 1, runs after steps 3 to 6 together 2, full check 2. The 3 and 7 days of the last row also hold the fixes.
-- **Not in the dates:** waiting for the founder's answers, signatures (advisors, lawyers, native reviewers), accounts, the hosted server, real AI reading, real purchases, part E of 2b, and Android runs. 2j runs beside the steps if the yes comes soon. I assume an answer about pictures on the same day; each extra day can move the end by a day.
+- **Not in the dates:** waiting for the founder's answers, signatures (advisors, lawyers, native reviewers), accounts, the hosted server, real AI reading, real purchases, part E of 2b, and Android runs. 2j runs beside the steps if the yes comes soon. I assume an answer about pictures on the same day; each extra day can move the end by a day. Also not in the sizes: the second part of 2j (RF-289, Gunduz, 1.5 days).
 - **Next checkpoint:** after step 3, about Sat 9 January.
 
 ### Dates of 26 and 27 December (history, replaced on 1 January)
@@ -302,7 +302,7 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 
 ## 4. Open findings
 
-**59 open on 1 January** (286 rows: 189 fixed, 18 partly). The places follow Hirao's sorting: what must be done before outsiders, before accounts, or before one feature. The five small pull requests close 12 and add 3 (RF-290, RF-291, RF-295), so about 50 stay open after them.
+**59 open on 1 January** (286 rows at 71587726: 189 fixed, 18 partly). The places follow Hirao's sorting: what must be done before outsiders, before accounts, or before one feature. The five small pull requests close 12 and add 3 (RF-290, RF-291, RF-295), so about 50 stay open after them.
 
 | When | Findings |
 |---|---|
@@ -316,7 +316,7 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 | **No code in the app** | RF-202: Hirao and Malik. RF-189 (Kataoka, Dr. Fatima): goes into the corrected lawyer files if ready, otherwise as an addition |
 | **Waits for the founder or an advisor** | RF-193 (physician), RF-159 (two-step sign-in), RF-194 (email service), RF-195 (AI model) |
 | **On real phones** | RF-185, RF-166, RF-163 |
-| **Can wait** | RF-59 (native reviewer), RF-96 (package updates), RF-229 (before any screen can delete one day's check-in), RF-269, RF-273, RF-287, RF-288, RF-293 |
+| **Can wait** | RF-216 (what is left), RF-59 (native reviewer), RF-96 (package updates), RF-229 (before any screen can delete one day's check-in), RF-269, RF-273, RF-287, RF-288, RF-293 |
 | **When their rows are merged** | RF-290, before accounts; RF-291 and RF-295, before outsiders |
 
 Partly fixed and still needed before outsiders: RF-289, the privacy policy inside the app (second part of 2j).

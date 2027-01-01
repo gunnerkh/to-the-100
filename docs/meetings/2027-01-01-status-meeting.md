@@ -58,7 +58,7 @@ Team working days, one step after another, weekends included. Day 1 is 2 January
 | When | Who | What |
 |---|---|---|
 | First | Main session | Merge 598 when all checks pass, then the five small fixes (645 was merged during the meeting) |
-| Right after both | Malik | **Catch-up run on the iPhone simulator, 1 day.** Saving first: check-in, weekly review, quit plan, readings, meals. Then RF-175, RF-176 and the rest. The Mac must be free |
+| Right after these | Malik | **Catch-up run on the iPhone simulator, 1 day.** Saving first: check-in, weekly review, quit plan, readings, meals. Then RF-175, RF-176 and the rest. The Mac must be free |
 | To 4 Jan | Halimat; Sulaman | Pictures of the strength line and Activity page. Sulaman fixes RF-241 first, then connects workouts, weight and profile |
 | To 4 Jan | Dr. Fatima, Hirao; Seima | Correct the lawyer files. Seima: second package for the native reviewers |
 | To 4 Jan | Hirao | Short designs for step 3; add the missing sign-offs to the release check. Then RF-212, RF-214, RF-254, RF-255 |
