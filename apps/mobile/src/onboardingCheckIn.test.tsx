@@ -236,7 +236,7 @@ describe('a "yes" on the day setup finished, while the check-in is open', () => 
       const { recordHealthConsent } = useOnboarding()
       const { answer, status } = useCheckIn()
       sayYes = () => recordHealthConsent(true, 'en')
-      answerMood = () => answer('2026-11-30', { mood: 2 })
+      answerMood = () => void answer('2026-11-30', { mood: 2 })
       statuses.push(status)
       return null
     }

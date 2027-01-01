@@ -17,7 +17,8 @@ export type AnswersChange<Store, Answers> = {
   // For what must not be made again after an erase ("Done", or what the app worked out itself): an erase since the
   // answers on screen were read, or since the count in `since`.
   dropAfterErase?: boolean | { since: number }
-  // Not an answer (where the person is in the review): the same message isn't read again for it (RF-186).
+  // Not an answer (where the person is in the review): the same message isn't read again for it (RF-186), and the message about
+  // an answer stays when it is saved.
   isBookkeeping?: boolean
 }
 
@@ -38,6 +39,12 @@ type Unsaved<Store, Answers> = {
   isMadeAgain: boolean
 }
 
+/** For the `catch` of a save: false for a failure with its own notice. A refusal by the health agreement goes on to the page (RF-250). */
+export const falseUnlessRefused = (error: unknown): false => {
+  if (healthSaveRefusalOf(error) !== null) throw error
+  return false
+}
+
 /**
  * Answers held in memory and saved one change at a time, in order (RF-165). Each save carries the health erase count of
  * the answers it was made on. When it is refused, a delete came in between: the stored answers are read again and only
@@ -46,6 +53,8 @@ type Unsaved<Store, Answers> = {
 export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial, read }: StoredAnswersOptions<Store, Answers>) => {
   const [answers, setAnswers] = useState<Answers>(initial)
   const [saveErrorNotice, setSaveErrorNotice] = useState<Notice | null>(null)
+  // The message is about an answer: only a later answer that is saved takes it away.
+  const isAboutAnswer = useRef(false)
   const storeRef = useRef<Store | null>(null)
   const answersRef = useRef<Answers>(initial)
   // The erase count of the answers in `answersRef`.
@@ -129,20 +138,27 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
         unsaved.current = unsaved.current.filter((other) => other !== entry)
       }
       const next = localWrites.current.then(write)
-      localWrites.current = next.then(
+      const settled = next.then(
         () => {
           isDone()
+          if (change.isBookkeeping && isAboutAnswer.current) return
+          isAboutAnswer.current = false
           setSaveErrorNotice(null)
         },
         // The screen then shows what is really stored.
         async (error: unknown) => {
           isDone()
           // Not one to try again: whoever saved it says why (RF-250).
-          if (healthSaveRefusalOf(error) === null) setSaveErrorNotice((current) => (isSameFailure && current ? current : newNotice()))
+          if (healthSaveRefusalOf(error) === null) {
+            if (!change.isBookkeeping) isAboutAnswer.current = true
+            setSaveErrorNotice((current) => (isSameFailure && current ? current : newNotice()))
+          }
           await readAgain(store).catch(() => undefined)
         },
       )
-      return next
+      localWrites.current = settled
+      // Only once the answers in memory are the stored ones again: "Done" counts them, and a message mustn't come before them.
+      return settled.then(() => next)
     },
     [readAgain, show],
   )

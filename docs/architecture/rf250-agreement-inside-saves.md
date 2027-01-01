@@ -1,6 +1,6 @@
 # RF-250: the health agreement is checked inside every save
 
-Gunduz, 1 January 2027. **Plan, approved by Hirao on 1 January 2027 with the changes in this text. PRs 1 to 4 are built (1 January); PR 5 is not.** Rules: [Dr. Fatima's ruling](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027). Where the message shows: [design README 7.1](../design/README.md#71-a-save-refused-because-of-the-health-agreement-rf-250-1-jan-2027-halimat).
+Gunduz, 1 January 2027. **Plan, approved by Hirao on 1 January 2027 with the changes in this text. All five PRs are built (1 January).** Rules: [Dr. Fatima's ruling](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027). Where the message shows: [design README 7.1](../design/README.md#71-a-save-refused-because-of-the-health-agreement-rf-250-1-jan-2027-halimat).
 
 The app checks the agreement before most saves. This plan moves the check into the save's own transaction, as setup does since RF-248.
 
@@ -71,23 +71,24 @@ Repositories are in `packages/platform-storage/src`.
 
 With a valid agreement nothing changes.
 
-## 4. The check-in: today and after the plan
+## 4. The check-in
 
-| | Ruling | Today |
+| | Ruling | Before this plan, and now |
 |---|---|---|
 | Mood, food, sleep, Extras | On this phone only: not scored, not sent | The same. They are stored and wait in the queue; sync sends nothing about health until a valid "yes" |
 | After a later "yes" | Used and, when signed in, sent. A past day without a score gets none | The same. A past day that has a score can be worked out again with them |
-| Alcohol, smoke-free | Refused | **Differs:** the cards are hidden when the check-in opens without an agreement, but the save has no check (PR 5) |
-| Weekly question in the check-in | Refused | **Differs:** the same (PR 4) |
-| Log with alcohol | Refused as a whole | **Differs:** the save has no check (PR 5) |
-| Alcoholic drinks while adding to a log | Not offered | **Differs:** always offered. Photo and voice logs ask for the agreement first, so this matters only when it stops while a log is open (PR 5) |
+| Alcohol, smoke-free | Refused | Before: the cards were hidden when the check-in opened without an agreement, but the save had no check. Now the save refuses a new answer; clearing one works |
+| Weekly question in the check-in | Refused | Before: the same. Now refused (PR 4) |
+| Log with alcohol | Refused as a whole | Before: no check. Now refused |
+| Alcoholic drinks while adding to a log | Not offered | Before: always offered. Photo and voice logs ask for the agreement first, so this matters only when it stops while a log is open. Now not offered then |
 | "Done" | Not an answer, so allowed: on this phone only | The same |
-| A score | Never worked out or stored | **Differs inside the save:** the check is before it (PR 2) |
+| A score | Never worked out or stored | Before: the check came before the save. Now it is inside it (PR 2) |
 
 - **Alcohol in a log** means more than 0 g. A 0% beer counts as without alcohol, as in RF-211 (Hirao, 1 January).
 - **A meal log also fills in the check-in.** If the agreement stops between the two saves, the food answer is still saved and the drinks answer is left out, without a message. For that `useMealLogs.ts` saves them as two changes, food first.
 - **A refused log** shows the ruling's text, not "wasn't saved, try again" (`useLogNotSaved`).
-- **An allowed and a refused answer in one save** happens nowhere else today. If it ever does, the save is refused as a whole.
+- **An allowed and a refused answer in one save** happens nowhere else today. If it ever does, the save is refused as a whole, because one save is one tap. Two taps are two saves, each with its own result.
+- **The fields that are allowed** are the list `savedWithoutAgreement` in `checkInRepository.ts`.
 
 ## 5. Pull requests
 
@@ -113,7 +114,7 @@ The times leave out Sulaman's work, reviews, GitHub's checks and waiting for the
 ## 6. Tests
 
 - One table test **in the app, with the app's own repositories**: every save function in all four states (no, never answered, asked again, update first), with the result from section 1. In platform-storage the default knows only "yes" and "not yes". A new save function must be added to it.
-- **What isn't checked yet** is a list in the same file (`healthSaves.test.ts`, `notYetChecked`), with the number of its PR. The test fails when a function of the app's repositories is in no list. **RF-250 closes only when that list is empty.**
+- **No save without a decision:** `healthSaves.test.ts` lists every function of the app's repositories as checked, or as one that needs no check and why. The test fails when a function is in no list. Until PR 5 there was a third list, `notYetChecked`; it became empty and is gone.
 - For each kind of save in the app: the agreement ends between the tap and the save. Nothing is stored, the right text shows once, the control goes back.
 - Each delete, clear and stop works in all four states, removing a focus too.
 - A plan whose year has passed can be stopped; another ends by itself after a later "yes".

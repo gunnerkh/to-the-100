@@ -5,6 +5,7 @@ import type { DrinkDays, DrinkDaysAnswer } from './sync'
 // and source only; grams and the log count stay on the phone); `onSaved` asks sync for a pass.
 export type MealLogStore = {
   loadDays: (fromDay: string, toDay: string) => Promise<FoodDayRecord[]>
+  // Rejects with the reason (`healthSaveRefusalOf`) when it has alcohol above 0 g and the health agreement doesn't count.
   addLog: (day: string, log: FoodDayLog) => Promise<FoodDayRecord>
   // Whether this phone can know the last days' drinks (RF-267). Left out: it is the only phone.
   readDrinkDays?: () => Promise<DrinkDaysAnswer>

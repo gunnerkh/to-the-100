@@ -3,6 +3,7 @@ import { createI18n } from '@tothe100/core-i18n'
 import {
   createCheckInRepository,
   createFoodDayRepository,
+  healthSaveRefusalOf,
   type ConsentRecord,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -208,6 +209,22 @@ const confirmTwoBeers = async () => {
   })
 }
 
+const meal: SnapItem = { ...twoBeers, id: 'salad', section: 'food', name: 'Salad', goodGroups: ['vegetables'], drink: null }
+const confirmMeal = async () => {
+  await act(async () => {
+    await confirmLog?.([meal])
+  })
+}
+
+// With food in it, which isn't kept either.
+const refusalOfTwoBeers = async () => {
+  let refusedAs: ReturnType<typeof healthSaveRefusalOf> = null
+  await act(async () => {
+    await confirmLog?.([meal, twoBeers]).catch((error: unknown) => (refusedAs = healthSaveRefusalOf(error)))
+  })
+  return refusedAs
+}
+
 // The app's sync on this phone's database, signed in, against a server that holds one thing: the "no" given on phone A.
 const openSyncWithNoFromPhoneA = (db: SqlDatabase) => {
   const noFromPhoneA = {
@@ -283,21 +300,23 @@ describe('health-data consent changes reach Home, the check-in and meal logs at 
     await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('none'))
     const readsAfterOff = (healthAdapter.getPermissionStatus as jest.Mock).mock.calls.length
     // Reloading the check-in (here: a confirmed log rewrites today's answers) reads nothing more.
-    await confirmTwoBeers()
+    await confirmMeal()
     expect((healthAdapter.getPermissionStatus as jest.Mock).mock.calls.length).toBe(readsAfterOff)
     expect(healthAdapter.readDailySteps).toHaveBeenCalledTimes(1)
   })
 
-  it('after "Turn off" a confirmed log writes no drinks answer; the food day itself is still kept', async () => {
+  it('after "Turn off" a log with alcohol is refused with the reason, and nothing of it is kept; a meal without is (RF-250)', async () => {
     const { db, checkInRepository } = await renderSession()
 
     await turnHealthOff()
     await waitFor(() => expect(confirmLog).not.toBeNull())
     await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('none'))
-    await confirmTwoBeers()
+    expect(await refusalOfTwoBeers()).toBe('healthOff')
+    expect(await createFoodDayRepository(db).loadDay(today)).toBeNull()
 
-    expect((await checkInRepository.loadDay(today))?.drinks ?? null).toBeNull()
-    expect((await createFoodDayRepository(db).listDays(today, today))[0]?.alcoholGrams).toBeGreaterThan(0)
+    await confirmMeal()
+    expect(await createFoodDayRepository(db).loadDay(today)).toMatchObject({ goodGroups: ['vegetables'], alcoholGrams: 0 })
+    await waitFor(async () => expect(await checkInRepository.loadDay(today)).toMatchObject({ goodGroups: ['vegetables'], drinks: null }))
   })
 
   it('turning it back on shows the score again at once, and AI reading stays off (decision 44)', async () => {
@@ -375,7 +394,7 @@ describe('health-data consent changes reach Home, the check-in and meal logs at 
 
     await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('none'))
     const permissionReads = (healthAdapter.getPermissionStatus as jest.Mock).mock.calls.length
-    await confirmTwoBeers()
+    expect(await refusalOfTwoBeers()).toBe('healthOff')
     expect(healthAdapter.getPermissionStatus).toHaveBeenCalledTimes(permissionReads)
     expect(healthAdapter.readDailySteps).toHaveBeenCalledTimes(1)
     expect(healthAdapter.readSleepSegments).toHaveBeenCalledTimes(1)

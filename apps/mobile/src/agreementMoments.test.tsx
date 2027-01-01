@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { createFocusRepository, eraseHealthData, type SqlDatabase } from '@tothe100/platform-storage'
+import { createFocusRepository, createWeeklyAnswersRepository, eraseHealthData, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState, type ReactElement } from 'react'
 import { AccessibilityInfo, BackHandler } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
@@ -72,6 +72,17 @@ const openReview = async (screens: ScreenId[], week = false, focus = false) => {
   })
   return { ...harness, onClose }
 }
+// "Change answers" of a week that is done.
+const openEdit = async (screens: ScreenId[]) => {
+  const onClose = jest.fn()
+  const harness = await show(<WeeklyReviewScreen mode="edit" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenScoreReason={jest.fn()} />, {
+    seed: async (db) => {
+      await createWeeklyAnswersRepository(db).markCompleted(weekStart, '2026-11-29T14:00:00.000Z', { updatedAt: 't', newId: () => 'week' })
+      await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', ?, 't')", [JSON.stringify({ plan: { weekStart, screens } })])
+    },
+  })
+  return { ...harness, onClose }
+}
 const erase = (db: SqlDatabase) => eraseHealthData(db, { at: '2026-11-29T14:00:00.000Z', serverErasePending: false })
 
 describe('"Save my week" and all health information deleted on another phone', () => {
@@ -128,6 +139,77 @@ it('X during "Save my week" that works: X does nothing, as Back', async () => {
   await act(async () => finish())
   await settle()
   expect(app.onClose.mock.calls).toEqual([['weekSaved']])
+})
+
+it('"Save my week" while an earlier answer is still being saved, and that one fails: the week is not called saved', async () => {
+  const app = await openReview(['week', 'strength', 'focus'])
+  await screen.findByTestId('weeklyReview.strength.days.increase')
+  jest.spyOn(app.weeklyReviewStore, 'saveWeeklyAnswers').mockRejectedValue(new Error('disk full'))
+  const finish = hold(app.weeklyReviewStore, 'saveWeeklyAnswers')
+  await press('weeklyReview.strength.days.increase')
+  await press('weeklyReview.continue')
+  await press('weeklyReview.focus.idea0')
+  await press('weeklyReview.focus.save')
+  await act(async () => finish())
+  await settle()
+  expect(app.onClose).not.toHaveBeenCalled()
+  expect(screen.getByTestId('weeklyReview.saveError')).toBeOnTheScreen()
+  expect((await stored(app)).weeks).toEqual([])
+})
+
+describe('an answer that fails, and where the person is in the review is saved after it', () => {
+  const lineIsShown = () => expect(screen.getByTestId('weeklyReview.saveError')).toBeOnTheScreen()
+  const failOnce = (app: Harness) => jest.spyOn(app.weeklyReviewStore, 'saveWeeklyAnswers').mockRejectedValueOnce(new Error('disk full'))
+
+  it('the line is still there on the next page, until an answer is saved', async () => {
+    const app = await openReview(['week', 'strength', 'social', 'focus'])
+    await screen.findByTestId('weeklyReview.strength.days.increase')
+    failOnce(app)
+    const saveState = jest.spyOn(app.weeklyReviewStore, 'saveState')
+    await press('weeklyReview.strength.days.increase')
+    saveState.mockClear()
+    await press('weeklyReview.continue')
+    await screen.findByTestId('weeklyReview.social')
+    expect(saveState).toHaveBeenCalledTimes(1)
+    lineIsShown()
+    await press('weeklyReview.social.days.increase')
+    expect(screen.queryByTestId('weeklyReview.saveError')).toBeNull()
+  })
+
+  it('"Change answers", with a skipped WHO-5 page at the end: Done stays, and the line says why', async () => {
+    const { onClose, ...app } = await openEdit(['week', 'strength', 'who5.4', 'focus'])
+    await screen.findByTestId('weeklyReview.strength.days.increase')
+    failOnce(app)
+    const saveState = jest.spyOn(app.weeklyReviewStore, 'saveState')
+    await press('weeklyReview.strength.days.increase')
+    await press('weeklyReview.continue')
+    saveState.mockClear()
+    await press('weeklyReview.skip')
+    expect(saveState).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+    lineIsShown()
+  })
+
+  it('only the place fails: the line goes once the place is saved', async () => {
+    const app = await openReview(['week', 'strength', 'social', 'sitting', 'focus'])
+    await screen.findByTestId('weeklyReview.strength.days.increase')
+    jest.spyOn(app.weeklyReviewStore, 'saveState').mockRejectedValueOnce(new Error('disk full'))
+    await press('weeklyReview.continue')
+    lineIsShown()
+    await press('weeklyReview.continue')
+    expect(screen.queryByTestId('weeklyReview.saveError')).toBeNull()
+  })
+})
+
+it('a purpose statement that fails, then Done: the review stays with its line', async () => {
+  const { onClose, ...app } = await openEdit(['week', 'purpose.0', 'focus'])
+  const option = (await screen.findAllByTestId(/^weeklyReview\.purpose\..*\.\d$/))[0]
+  if (!option) throw new Error('no answer')
+  jest.spyOn(app.weeklyReviewStore, 'saveState').mockRejectedValue(new Error('disk full'))
+  await fireEvent.press(option)
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 600)))
+  expect(onClose).not.toHaveBeenCalled()
+  expect(screen.getByTestId('weeklyReview.saveError')).toBeOnTheScreen()
 })
 
 const states: readonly [string, (app: Harness) => Promise<unknown>][] = [
