@@ -16,9 +16,9 @@
     "eslint": "^10.17.0",
     "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-boundaries": "^7.4.5",
-    "globals": "^17.15.0",
-    "turbo": "^2.11.16",
+    "globals": "^17.15.1",
+    "turbo": "^2.11.17",
     "typescript": "^5.8.0",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.77.0"
   }
 }

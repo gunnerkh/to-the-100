@@ -41,7 +41,7 @@ export type UnsyncedLoss = UnsyncedChanges & { heldOnPhone: boolean }
 export type SignOutFlowServices = {
   openSync: () => Promise<SignOutSync>
   /** The wipe finished the first time: start again at onboarding screen 1. */
-  onWiped: () => void
+  onWiped: () => void | Promise<void>
   /** `keepSession` on the account mismatch screen: the account that just signed in stays signed in. */
   wipeMode?: WipeMode
 }
@@ -75,7 +75,7 @@ export const createSignOutFlow = (services: SignOutFlowServices, setPhase: (phas
       // The root layout shows it (RF-145). Errors are not logged: they can carry stored values.
       return
     }
-    services.onWiped()
+    void services.onWiped()
   }
 
   const countsOrWipe = async ({ pending, stuck, heldOnPhone }: UnsyncedLoss) => {

@@ -5,7 +5,7 @@
  * Runs use a fixed seed so CI is deterministic. To explore further locally:
  *   FC_SEED=$RANDOM FC_RUNS=20000 pnpm --filter @tothe100/core-scoring exec vitest run src/focusDays.properties.test.ts
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { calculateScore } from './calculateScore'
 import {
@@ -133,8 +133,8 @@ const scenarioArb = weekArb.chain((week) =>
 const sameSet = (a: readonly string[], b: readonly string[]): void => expect([...a].sort()).toEqual([...b].sort())
 
 describe('focus days properties (focus-days test plan 4.7)', () => {
-  it('1. done is the number of distinct counted days in the range, and 0 <= done <= days in range <= 10 (FD-O6)', () => {
-    fc.assert(
+  it('1. done is the number of distinct counted days in the range, and 0 <= done <= days in range <= 10 (FD-O6)', async () => {
+    await fc.assert(
       fc.property(scenarioArb, ({ week, rows }) => {
         const expectedDays = new Set(
           rows
@@ -154,8 +154,8 @@ describe('focus days properties (focus-days test plan 4.7)', () => {
     )
   })
 
-  it('2. the same row twice, or the same day from another phone, gives the same done', () => {
-    fc.assert(
+  it('2. the same row twice, or the same day from another phone, gives the same done', async () => {
+    await fc.assert(
       fc.property(
         scenarioArb.chain((scenario) =>
           fc.record({
@@ -186,8 +186,8 @@ describe('focus days properties (focus-days test plan 4.7)', () => {
     )
   })
 
-  it('3. row order changes neither countedFocusDays nor focusDayView', () => {
-    fc.assert(
+  it('3. row order changes neither countedFocusDays nor focusDayView', async () => {
+    await fc.assert(
       fc.property(
         scenarioArb.chain((scenario) => fc.record({ scenario: fc.constant(scenario), order: fc.shuffledSubarray(scenario.rows, { minLength: scenario.rows.length }) })),
         ({ scenario: { week, rows, clock }, order }) => {
@@ -200,8 +200,8 @@ describe('focus days properties (focus-days test plan 4.7)', () => {
     )
   })
 
-  it('4. automaticFocusDays and markFocusDay never return a day outside the range or after today', () => {
-    fc.assert(
+  it('4. automaticFocusDays and markFocusDay never return a day outside the range or after today', async () => {
+    await fc.assert(
       fc.property(
         scenarioArb.chain((scenario) =>
           fc.record({ scenario: fc.constant(scenario), tapOffset: fc.integer({ min: -4, max: 13 }) }),
@@ -259,8 +259,8 @@ describe('focus days properties (focus-days test plan 4.7)', () => {
     return value
   }
 
-  it('5. the score never depends on the focus rows (FD-S1)', () => {
-    fc.assert(
+  it('5. the score never depends on the focus rows (FD-S1)', async () => {
+    await fc.assert(
       fc.property(
         scenarioArb,
         fc.constantFrom(...scoringInputs),
@@ -282,8 +282,8 @@ describe('focus days properties (focus-days test plan 4.7)', () => {
     )
   })
 
-  it('6. automaticFocusDays only adds: never a day that already has an automatic row of this focus', () => {
-    fc.assert(
+  it('6. automaticFocusDays only adds: never a day that already has an automatic row of this focus', async () => {
+    await fc.assert(
       fc.property(scenarioArb, ({ week, rows, clock, measures, check }) => {
         const added = automaticFocusDays(week, check, measures, rows, clock)
         const automaticAlready = new Set(

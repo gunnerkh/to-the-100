@@ -1,11 +1,12 @@
 import type { PillarId } from '@tothe100/core-scoring'
 import type { FocusRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import { focusRowsOn } from './carriedFocus'
 import { addDays, dateOf } from './checkInAnswers'
 import { pillarLabelKeys } from './consts'
 import { dateFormat } from './locale'
 import type { ReviewDayHistory } from './reviewDays'
 import { lastReviewDayBefore } from './scoreTrend'
-import { latestFocusFor, firstReviewDayFor, runningFocusRows } from './weeklyReview'
+import { currentFocusFor, firstReviewDayFor } from './weeklyReview'
 
 // Progress, the list of past weeks (docs/design/looks-2026-12-25/notes.md 1 and 2). Read only.
 
@@ -45,14 +46,15 @@ export const pastReviewDaysFor = (today: string, history: ReviewDayHistory): str
   return days
 }
 
-// Newest first: every finished week, with or without a review. This week is not over, so it is never in the list.
+// Newest first: every finished week, with or without a review. This week is not over, so it is never in the list. Only a
+// saved focus that ran on the review day is named, not one that started again by itself (RF-295).
 export const pastWeeksFor = ({ today, history, startDay, scores, focus, reviews }: PastWeeksInput): PastWeek[] => {
   if (startDay === null) return []
   const firstReviewDay = firstReviewDayFor(startDay, history)
   return pastReviewDaysFor(today, history)
     .filter((day) => day >= firstReviewDay)
     .map((lastDay) => {
-      const pillar = latestFocusFor(runningFocusRows({ focus, weeks: reviews }, lastDay), lastDay)?.pillar
+      const pillar = currentFocusFor(focusRowsOn({ focus, weeks: reviews }, lastDay, history, null), lastDay, history)?.pillar
       return { firstDay: addDays(lastDay, -6), lastDay, score: scores.get(lastDay) ?? null, pillar: pillar && isPillar(pillar) ? pillar : null }
     })
 }

@@ -4,7 +4,7 @@
  * Runs use a fixed seed so CI is deterministic. To explore further locally:
  *   FC_SEED=$RANDOM FC_RUNS=20000 pnpm --filter @tothe100/core-scoring exec vitest run src/properties.test.ts
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { calculateScore, pillarOrder } from './calculateScore'
 import { scoringConfigV1 } from './consts/scoringConfig'
@@ -184,8 +184,8 @@ const pillarIdFor: Record<PillarInputKey, PillarId> = {
 const isTwoDecimals = (value: number): boolean => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6
 
 describe('score invariants (property-based)', () => {
-  it('the score is always null or a whole number from 0 to 100', () => {
-    fc.assert(
+  it('the score is always null or a whole number from 0 to 100', async () => {
+    await fc.assert(
       fc.property(scoringInput, (input) => {
         const { score, measuredCount } = calculateScore(input)
         if (score === null) {
@@ -201,8 +201,8 @@ describe('score invariants (property-based)', () => {
     )
   })
 
-  it('every pillar fraction is null or between 0 and 1, and matches its level', () => {
-    fc.assert(
+  it('every pillar fraction is null or between 0 and 1, and matches its level', async () => {
+    await fc.assert(
       fc.property(scoringInput, (input) => {
         const result = calculateScore(input)
         expect(result.pillars.map((entry) => entry.id)).toEqual(pillarOrder)
@@ -230,8 +230,8 @@ describe('score invariants (property-based)', () => {
     )
   })
 
-  it('every component earned is null or between 0 and its maximum, kept to 2 decimals', () => {
-    fc.assert(
+  it('every component earned is null or between 0 and its maximum, kept to 2 decimals', async () => {
+    await fc.assert(
       fc.property(scoringInput, (input) => {
         for (const entry of calculateScore(input).pillars) {
           const maxima: Record<string, number> = scoringConfigV1.components[entry.id]
@@ -248,13 +248,13 @@ describe('score invariants (property-based)', () => {
     )
   })
 
-  it('adding an unmeasured pillar never changes the score or the other pillars', () => {
+  it('adding an unmeasured pillar never changes the score or the other pillars', async () => {
     const keys = Object.keys(unmeasuredInputs) as UnmeasurableKey[]
     const scenario = fc
       .tuple(scoringInput, fc.constantFrom(...keys))
       .chain(([input, key]) => (unmeasuredInputs[key] as fc.Arbitrary<unknown>).map((extra) => ({ input, key, extra })))
 
-    fc.assert(
+    await fc.assert(
       fc.property(scenario, ({ input, key, extra }) => {
         const { [key]: _removed, ...without } = input
         const before = calculateScore(without as ScoringInput)
@@ -271,9 +271,9 @@ describe('score invariants (property-based)', () => {
     )
   })
 
-  it('Building and the progress count never disagree: have >= need exactly when measured', () => {
+  it('Building and the progress count never disagree: have >= need exactly when measured', async () => {
     const oneAnswerPillars: PillarId[] = ['smokeFree', 'healthNumbers', 'body', 'purpose']
-    fc.assert(
+    await fc.assert(
       fc.property(scoringInput, (input) => {
         for (const entry of calculateScore(input).pillars) {
           const { progress } = entry
@@ -292,9 +292,9 @@ describe('score invariants (property-based)', () => {
     )
   })
 
-  it('6.5 (RF-193): readings answered "No" or "Not sure" change nothing, whatever else is measured', () => {
+  it('6.5 (RF-193): readings answered "No" or "Not sure" change nothing, whatever else is measured', async () => {
     const notYes = fc.record({ measuredDaysAgo: anyNumber(0, 800), inTargetRange: fc.constantFrom('no' as const, 'notSure' as const) })
-    fc.assert(
+    await fc.assert(
       fc.property(scoringInput, fc.constantFrom('bloodPressure' as const, 'bloodSugar' as const, 'cholesterol' as const), notYes, (input, number, reading) => {
         const without = { ...input, healthNumbers: { ...input.healthNumbers, [number]: null } }
         const added = { ...input, healthNumbers: { ...input.healthNumbers, [number]: reading } }
@@ -304,8 +304,8 @@ describe('score invariants (property-based)', () => {
     )
   })
 
-  it('6.1: Activity and the score with active minutes are never below the same day without them', () => {
-    fc.assert(
+  it('6.1: Activity and the score with active minutes are never below the same day without them', async () => {
+    await fc.assert(
       fc.property(scoringInput, pillarInputs.activity, anyNumber(-100, 400), (input, activity, activeMinutesWeek) => {
         const activityOf = (minutes: number | null) => {
           const result = calculateScore({ ...input, activity: { ...activity, activeMinutesWeek: minutes } })
@@ -321,8 +321,8 @@ describe('score invariants (property-based)', () => {
     )
   })
 
-  it('is deterministic: the same input always gives the same result', () => {
-    fc.assert(
+  it('is deterministic: the same input always gives the same result', async () => {
+    await fc.assert(
       fc.property(scoringInput, (input) => {
         expect(calculateScore(structuredClone(input))).toEqual(calculateScore(input))
       }),
