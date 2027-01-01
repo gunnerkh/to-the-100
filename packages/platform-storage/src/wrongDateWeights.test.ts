@@ -219,6 +219,14 @@ describe('each weight looks early', () => {
     expect(await phone.kept()).toEqual(['2027-01-07 81', both[0]])
   })
 
+  it('an older typed one without a wrong date changes nothing: both stay until day 90, then only the newest', async () => {
+    await phone.type('2026-12-01', 80)
+    await phone.settle(day90, null)
+    expect(await phone.kept()).toEqual(both)
+    await phone.settle(day91, null)
+    expect(await phone.kept()).toEqual([both[0]])
+  })
+
   it('the older one goes after day 90', async () => {
     await phone.settle(day90, null)
     expect(await phone.kept()).toEqual(both)
