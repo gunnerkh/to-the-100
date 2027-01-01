@@ -3,6 +3,8 @@ import { eraseHealthData } from '@tothe100/platform-storage'
 import { AccessibilityInfo, AppState, BackHandler, ScrollView, type AppStateStatus } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, WeeklyReviewScreen } from './components'
+import { storeHealthDecision } from './healthConsentTestHarness'
+import { notSavedToast } from './notSavedToast'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 import type { ScreenId } from './weeklyReview'
@@ -485,6 +487,42 @@ describe('weight and waist', () => {
     expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.secureTextEntry).toBe(true)
     await press('weeklyReview.continue')
     expect(within(screen.getByTestId('valueCheck.window')).queryByText(/210/)).toBeNull()
+  })
+})
+
+// RF-250: only the database knows of the "no", as when another phone's has just been downloaded.
+describe('a typed weight or waist the health agreement refuses', () => {
+  const sayNo = (harness: Harness) => storeHealthDecision(harness.db, { granted: false, recordedAt: '2026-11-29T14:59:00.000Z' })
+  const openWith = async (kind: 'weight' | 'waist', typed: string) => {
+    const harness = await renderReview({ screens: ['week', kind, 'focus'] })
+    await fireEvent.changeText(await screen.findByTestId(`weeklyReview.${kind}.field`), typed)
+    return { harness, count: notSavedToast.count() }
+  }
+  const expectRefused = async ({ harness, count }: Awaited<ReturnType<typeof openWith>>) => {
+    expect(await loadMeasures(harness)).toEqual([])
+    expect(harness.onClose.mock.calls).toEqual([[null]])
+    expect([notSavedToast.current(), notSavedToast.count()]).toEqual(['healthOff', count + 1])
+    expect(screen.queryByTestId('weeklyReview.saveError')).toBeNull()
+  }
+  afterEach(() => notSavedToast.dismiss())
+
+  it.each((['weight', 'waist'] as const).flatMap((kind) => leaveReview.map(({ name, leave }) => ({ kind, name, leave }))))(
+    '$kind, $name: nothing is stored, the review closes once, and one toast says why',
+    async ({ kind, leave }) => {
+      const opened = await openWith(kind, '90')
+      await sayNo(opened.harness)
+      await leave()
+      await expectRefused(opened)
+    },
+  )
+
+  it('after "Is this right?": the window and the review close, with the toast', async () => {
+    const opened = await openWith('weight', '172')
+    await press('weeklyReview.continue')
+    await sayNo(opened.harness)
+    await press('valueCheck.window.confirm')
+    await expectRefused(opened)
+    expect(screen.queryByTestId('valueCheck.window')).toBeNull()
   })
 })
 

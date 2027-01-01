@@ -1,5 +1,5 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
-import type { HealthNumberInput } from '@tothe100/platform-storage'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { eraseHealthData, type HealthNumberInput } from '@tothe100/platform-storage'
 import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { Text } from 'react-native'
@@ -11,6 +11,7 @@ import PastReadingsRoute from './app/health-numbers/index'
 import { newTestId, setUpAreasToAdd } from './areasToAddTestHarness'
 import { HealthNumbersToastHost, healthNumbersToast, NotSavedToastHost } from './components'
 import { storeHealthDecision } from './healthConsentTestHarness'
+import { useOnboarding } from './hooks'
 import { notSavedToast } from './notSavedToast'
 import { createPastReadingsStore } from './pastReadings'
 import { noPastReadingsSafeguards } from './noSafeguardsTestHarness'
@@ -24,6 +25,13 @@ type App = Awaited<ReturnType<typeof setUpAreasToAdd>>
 let mockApp: App
 // Runs before each write of a reading or of the blood sugar choice.
 let mockBeforeWrite: () => Promise<void>
+// The app itself hears of the "no", as after a download.
+let mockTellApp: () => Promise<unknown>
+const Listener = () => {
+  const { recordHealthConsent } = useOnboarding()
+  mockTellApp = () => recordHealthConsent(false, 'en')
+  return null
+}
 
 const mockReadings = (): App['readings'] => ({
   ...mockApp.readings,
@@ -88,6 +96,7 @@ const open = async (url: string, { fill }: Setup = {}) => {
       _layout: () => (
         <app.Providers>
           <Stack screenOptions={{ headerShown: false }} />
+          <Listener />
           <HealthNumbersToastHost />
           <NotSavedToastHost />
         </app.Providers>
@@ -290,4 +299,126 @@ describe('while a typed reading is being saved', () => {
     if (isRefused) expectRefused()
     expect(await app.readings.listReadings()).toHaveLength(isRefused ? 0 : 1)
   })
+})
+
+describe('a periodic answer is being saved', () => {
+  const hold = (app: App) => {
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    const save = app.weekly.savePeriodic
+    jest.spyOn(app.weekly, 'savePeriodic').mockImplementation(async (...values) => (await held, save(...values)))
+    return async () => {
+      await act(async () => write())
+      await settle()
+    }
+  }
+  const start = async (question: string, before: () => Promise<void>, tap: string) => {
+    const app = await open('/')
+    await act(async () => router.push(`/add/${question}`))
+    await settle()
+    await before()
+    const finish = hold(app)
+    await press(tap)
+    return { app, finish, count: notSavedToast.count() }
+  }
+  const cases = [
+    ['weight', () => type('area.add.field', '75'), 'area.add.save'],
+    ['groups', async () => undefined, 'area.add.answer.no'],
+  ] as const
+
+  it.each(cases)('%s, a second tap and Back, then refused: closed once, one toast, nothing stored', async (question, before, tap) => {
+    const { app, finish, count } = await start(question, before, tap)
+    await press(tap)
+    await press('area.add.back')
+    expect(app.path()).toBe('/')
+    expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+    await app.sayNo()
+    await finish()
+    expect(app.path()).toBe('/')
+    expectRefused()
+    expect(notSavedToast.count()).toBe(count + 1)
+    expect(await app.periodic()).toEqual([])
+  })
+
+  it.each(cases)('%s, another page on top: it stays, and the message comes with the return', async (question, before, tap) => {
+    const { app, finish } = await start(question, before, tap)
+    await act(async () => router.push('/area/food'))
+    await settle()
+    await app.sayNo()
+    await finish()
+    expect(app.path()).toBe('/area/food')
+    expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+    await act(async () => router.back())
+    await settle()
+    expect(app.path()).toBe('/')
+    expectRefused()
+  })
+
+  it('a "no" right after the save: it stays saved, without a message', async () => {
+    const { app, finish } = await start('weight', () => type('area.add.field', '75'), 'area.add.save')
+    await finish()
+    await app.sayNo()
+    await settle()
+    expect(app.path()).toBe('/')
+    expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+    expect(await app.periodic()).toMatchObject([{ answer_type: 'weight', value: 75 }])
+  })
+})
+
+it('a refused weight is not saved later: not after a "yes", not after a restart', async () => {
+  const app = await open('/add/weight')
+  await type('area.add.field', '75')
+  await app.sayNo()
+  await press('area.add.save')
+  expectRefused()
+  await storeHealthDecision(app.db, { recordedAt: '2026-12-02T14:59:30.000Z' })
+  await act(async () => {
+    app.weeklyChanges.notify()
+    app.readingChanges.notify()
+  })
+  await settle()
+  await screen.unmount()
+  const again = await setUpAreasToAdd({ restartOn: app.db })
+  await render(<again.Providers><Text>Home</Text></again.Providers>)
+  await settle()
+  expect(await again.periodic()).toEqual([])
+  expect(await again.readings.listReadings()).toEqual([])
+})
+
+// The app learns of the "no" itself and closes the page while the write still runs.
+it('the page closes by itself during the save, then the save is refused: Home once, and the toast', async () => {
+  const app = await open('/')
+  await act(async () => router.push('/health-numbers/add?number=bloodPressure'))
+  await settle()
+  await typePressure()
+  await press('healthNumbers.add.target.yes')
+  let write: () => void = () => undefined
+  const held = new Promise<void>((resolve) => (write = resolve))
+  mockBeforeWrite = () => held
+  await press('healthNumbers.add.save')
+  await app.sayNo()
+  await act(async () => mockTellApp())
+  await settle()
+  expect(app.path()).toBe('/')
+  await act(async () => write())
+  await settle()
+  expect(app.path()).toBe('/')
+  expectRefused()
+  expect(await app.readings.listReadings()).toEqual([])
+})
+
+describe('all health information deleted on another phone, with its "no", while the page is open', () => {
+  it.each(Object.keys(pages).filter((name) => !['a weight', 'a weight after "Is this right?"', 'a waist'].includes(name)))('%s: nothing comes back, and nothing says "saved" or "Try again"', async (name) => {
+    const { url, fill, before, save } = pages[name] ?? { url: '', save: async () => undefined }
+    const app = await open(url, { fill })
+    await before?.()
+    await eraseHealthData(app.db, { at: 't2', serverErasePending: false })
+    await app.sayNo()
+    await save()
+    expectRefused()
+    expect(await app.readings.listReadings()).toEqual([])
+    expect(await app.readings.listImportedReadings()).toEqual([])
+    expect(await app.periodic()).toEqual([])
+  })
+
 })
