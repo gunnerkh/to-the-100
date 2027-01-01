@@ -6,7 +6,7 @@ import { AppState } from 'react-native'
 import { answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersChange, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight, type CheckInScoringContext } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
-import { unlessLate, type RecordedWorkouts, type WorkoutsRead } from '../healthWorkouts'
+import { firstStrengthWeekEnd, unlessLate, type RecordedWorkouts, type WorkoutsRead } from '../healthWorkouts'
 import { emptyCheckIn } from '../onboardingAnswers'
 import { asksDrinksFor, type LoggedAlcohol } from '../focusDays'
 import { writeOnboardingCheckIn } from '../onboardingCheckIn'
@@ -317,6 +317,8 @@ export const useCheckInState = (
   // What the load below tells the past days' writer, which is made after it.
   const scoreYesterdayAgain = useRef<() => void>(() => undefined)
   const loadsStarted = useRef(0)
+  // How many readings of workouts a return to the app has ended: a load's late one never replaces a newer one.
+  const workoutsReadOnReturn = useRef(0)
   useEffect(() => {
     loadsStarted.current += 1
     if (!isReadyToLoad) return undefined
@@ -421,6 +423,7 @@ export const useCheckInState = (
         if (!isActive) return
         let report: HealthCoverageReport | null = null
         // Apart from steps and sleep, and at the same time: a failed or slow reading of workouts never costs those.
+        const returnsBefore = workoutsReadOnReturn.current
         const readingWorkouts = mayReadHealth && services.readWorkouts ? services.readWorkouts(now).catch(() => null) : null
         if (mayReadHealth) {
           try {
@@ -453,8 +456,8 @@ export const useCheckInState = (
         if (!isActive || !lateWorkouts) return
         // Yesterday was scored without them.
         scoreYesterdayAgain.current()
-        // A return to the app may have read newer ones meanwhile.
-        setWorkoutsRead((current) => current ?? lateWorkouts)
+        // A return to the app may have read them again meanwhile, also with "not known".
+        if (workoutsReadOnReturn.current === returnsBefore) setWorkoutsRead(lateWorkouts)
       } catch (error) {
         // Logged in development builds only, without key material; release builds show the error state alone.
         logStorageFailure('checkIn', error)
@@ -538,7 +541,10 @@ export const useCheckInState = (
     healthCheckCount,
     today,
     onRead: setHealth,
-    onWorkoutsRead: setWorkoutsRead,
+    onWorkoutsRead: (read) => {
+      workoutsReadOnReturn.current += 1
+      setWorkoutsRead(read)
+    },
     readWeight: () => void readWeight(false),
   })
 
@@ -659,8 +665,11 @@ export const useCheckInState = (
   const usesWorkouts = services.readWorkouts !== undefined
   const knownReviewDays = reviewDays.status === 'ready' ? reviewDays.history : null
   const workouts = useMemo(
-    (): RecordedWorkouts | undefined => (usesWorkouts ? { read: workoutsRead, reviewDays: knownReviewDays } : undefined),
-    [usesWorkouts, workoutsRead, knownReviewDays],
+    (): RecordedWorkouts | undefined =>
+      usesWorkouts
+        ? { read: workoutsRead, reviewDays: knownReviewDays, firstWeekEnd: firstStrengthWeekEnd({ setupDay, agreedOn: workoutsRead?.agreedOn ?? null, reviewDays: knownReviewDays }) }
+        : undefined,
+    [usesWorkouts, workoutsRead, knownReviewDays, setupDay],
   )
 
   // Recalculated after every saved tap and on every load, so today's answers count today (scoring spec 8).

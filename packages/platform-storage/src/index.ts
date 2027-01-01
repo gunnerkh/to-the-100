@@ -31,6 +31,7 @@ export {
   healthConsentPurpose,
   productImprovementConsentPurpose,
   consentsHaveMorePagesKey,
+  readFirstHealthYes,
   storeConsentsReadUpTo,
   toConsentSyncRecord,
 } from './consents'

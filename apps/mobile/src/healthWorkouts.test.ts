@@ -10,17 +10,17 @@ const today = '2026-12-16'
 const run = recordedWorkout('2026-12-15', 'running', 30)
 
 const setUp = (platform: HealthPlatform, { isAllowed, workouts = [], floor = { canReadHealth: true, healthImportSince: null } }: { isAllowed?: boolean; workouts?: Workout[]; floor?: HealthImportFloor } = {}) => {
-  const phone = { agrees: true }
+  const phone: { agrees: boolean; firstYes: string | null } = { agrees: true, firstYes: new Date(2026, 10, 21, 2).toISOString() }
   const readWorkouts = jest.fn(async () => workouts)
   const adapter = { ...createFakeHealthAdapter(platform), canReadWorkouts: async () => (platform === 'ios' ? null : (isAllowed ?? true)), readWorkouts }
-  const read = createWorkoutsReader({ adapter, gate: (inner) => inner, readFloor: async () => floor, hasHealthConsent: async () => phone.agrees })
+  const read = createWorkoutsReader({ adapter, gate: (inner) => inner, readFloor: async () => floor, hasHealthConsent: async () => phone.agrees, readFirstHealthYes: async () => phone.firstYes })
   return { phone, adapter, readWorkouts, read: () => read(now) }
 }
 
 describe('reading the workouts: what is known, and what is not (ruling of 2 January 2027, section 1)', () => {
   it.each(['ios', 'android'] as const)('%s, at least one workout: known', async (platform) => {
     const { read, readWorkouts } = setUp(platform, { workouts: [run] })
-    expect(await read()).toEqual({ workouts: [run], firstFullDay: '2026-11-17', lastDay: today })
+    expect(await read()).toEqual({ workouts: [run], firstFullDay: '2026-11-17', lastDay: today, agreedOn: '2026-11-20' })
     expect(readWorkouts).toHaveBeenCalledWith(expect.anything(), { maxMinutes: 480, since: null })
   })
 
@@ -51,13 +51,13 @@ describe('reading the workouts: what is known, and what is not (ruling of 2 Janu
     const at = (day: string) => setUp('android', { workouts: [run], floor: { canReadHealth: true, healthImportSince: new Date(`${day}T12:00:00`).toISOString() } }).read()
     const seven = await at('2026-12-08')
     expect(seven).toMatchObject({ firstFullDay: '2026-12-09' })
-    expect(activeMinutesAt({ read: seven, reviewDays: null }, now)).toBe(60)
-    expect(activeMinutesAt({ read: await at('2026-12-09'), reviewDays: null }, now)).toBeNull()
+    expect(activeMinutesAt({ read: seven }, now)).toBe(60)
+    expect(activeMinutesAt({ read: await at('2026-12-09') }, now)).toBeNull()
   })
 })
 
 describe('calendar days', () => {
-  const of = (...workouts: Workout[]) => ({ read: workoutsReadOn(today, workouts), reviewDays: null })
+  const of = (...workouts: Workout[]) => ({ read: workoutsReadOn(today, workouts) })
 
   it('at 02:00 the day before is over for workouts, as for steps', () => {
     const at2 = new Date(2026, 11, 16, 2)
@@ -82,8 +82,8 @@ describe('calendar days', () => {
     const strength = recordedWorkout('2026-11-20', 'strength', 30)
     expect(recordedStrengthAt(of(strength), now)('2026-11-23')).toBe(1)
     expect(recordedStrengthAt(of(strength), now)('2026-11-22')).toBeNull()
-    expect(recordedStrengthAt({ read: null, reviewDays: null }, now)(addDays(today, -3))).toBeNull()
-    expect(activeMinutesAt({ read: null, reviewDays: null }, now)).toBeNull()
+    expect(recordedStrengthAt({ read: null }, now)(addDays(today, -3))).toBeNull()
+    expect(activeMinutesAt({ read: null }, now)).toBeNull()
   })
 })
 

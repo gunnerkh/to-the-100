@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
-import { createConsentSyncRepository, type ConsentSyncRepository } from './consents'
+import { createConsentSyncRepository, healthConsentPurpose, readFirstHealthYes, type ConsentSyncRepository } from './consents'
 import { migrations } from './consts/migrations'
 import { readFirstScoreMark, storeFirstScoreMark } from './firstScoreMark'
 import { createOnboardingRepository, type OnboardingRepository } from './onboardingRepository'
@@ -56,6 +56,29 @@ beforeEach(async () => {
   consents = createOnboardingRepository(db)
   sync = createConsentSyncRepository(db)
   outbox = createSyncOutboxRepository(db)
+})
+
+describe('the first "yes" to the health agreement', () => {
+  const answer = (day: string, granted: boolean, version = '2026-11-29-eu') =>
+    consents.recordConsent({ id: `h${day}`, purpose: healthConsentPurpose, version, granted, recordedAt: `${day}T09:00:00.000Z` })
+
+  it('is not moved by a later "no" or a new "yes" to a changed text', async () => {
+    expect(await readFirstHealthYes(db)).toBeNull()
+    await answer('2026-11-20', false)
+    expect(await readFirstHealthYes(db)).toBeNull()
+    await answer('2026-12-01', true)
+    await answer('2026-12-05', false)
+    await answer('2026-12-09', true, '2026-12-08-eu')
+    expect(await readFirstHealthYes(db)).toBe('2026-12-01T09:00:00.000Z')
+  })
+
+  it('may come from the account, but not when its order is not known', async () => {
+    await answer('2026-12-01', true)
+    await sync.putSyncRecords([pulled({ decidedAt: '2026-11-25T09:00:00.000Z', orderUnknownWith: 'p2' })])
+    expect(await readFirstHealthYes(db)).toBe('2026-12-01T09:00:00.000Z')
+    await sync.putSyncRecords([pulled({ id: 'p3', decidedAt: '2026-11-26T09:00:00.000Z' })])
+    expect(new Date((await readFirstHealthYes(db))!).toISOString()).toBe('2026-11-26T09:00:00.000Z')
+  })
 })
 
 describe('decision 44: AI logging needs the health-data consent first', () => {

@@ -12,5 +12,5 @@ export const recordedWorkout = (date: string, kind: WorkoutKind, minutes: number
   return { date, start, end, minutes, active, kind, strengthMinutes: kind === 'strength' ? minutes : 0, strengthActive: strength, strengthBounds: strength, sourceIds: ['watch'] }
 }
 
-/** A reading of 30 calendar days, the last one `lastDay`. */
-export const workoutsReadOn = (lastDay: string, workouts: readonly Workout[]): WorkoutsRead => ({ workouts, firstFullDay: addDays(lastDay, -29), lastDay })
+/** A reading of 30 calendar days, the last one `lastDay`. The health agreement is older than all of them. */
+export const workoutsReadOn = (lastDay: string, workouts: readonly Workout[]): WorkoutsRead => ({ workouts, firstFullDay: addDays(lastDay, -29), lastDay, agreedOn: addDays(lastDay, -60) })

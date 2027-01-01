@@ -178,6 +178,18 @@ describe('active minutes from recorded workouts (scoring spec 6.1)', () => {
       expect(minutesOf([workout('running', 1, 60), workout('strength', 1, 20, covering), workout('strength', 1, 20, covering)])).toBe(2 * 40)
     })
 
+    it('minutes it is known to share already are not taken from the others again', () => {
+      const unknown = (at: number, length: number) => workout('strength', 1, length, { at, pauses: 'unknown', minutes: 5, strengthMinutes: 5 })
+      // The run loses 20 to the known strength. The first short one fits in those, the second takes its 5.
+      expect(minutesOf([workout('running', 1, 60), workout('strength', 1, 20), unknown(0, 20), unknown(30, 30)])).toBe(2 * 35)
+    })
+
+    it('minutes already taken from it are not taken by it again', () => {
+      // 30 minutes somewhere in 60, 20 of them under known strength: 10 are left. The walk over the same hour loses 20 + 10.
+      const run = workout('running', 1, 60, { pauses: 'unknown', minutes: 30 })
+      expect(minutesOf([run, workout('strength', 1, 20), workout('walking', 1, 60)])).toBe(2 * 10 + 30)
+    })
+
     it('strength days too: one over two others takes its own minutes once', () => {
       const unknown = (at: number, length: number, minutes: number) => workout('strength', 1, length, { at, pauses: 'unknown', minutes, strengthMinutes: minutes })
       // 8 + 6 + 6, and 8 of them can be the same: 12.

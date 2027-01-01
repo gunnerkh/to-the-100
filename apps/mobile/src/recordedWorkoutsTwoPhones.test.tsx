@@ -39,3 +39,22 @@ it('opened in turn, they do not change the past score back and forth', async () 
     expect((await pastScoresOn(phone))[yesterday]).toEqual(saved)
   }
 })
+
+it('a second phone counts recorded strength from its own, later setup', async () => {
+  goTo(setupDay)
+  const { addPhone } = createAccount()
+  const workouts = strengthOn(0, 2, 8, 9)
+  const a = await addPhone('phone A', { isConnected: true, healthApp: { steps: 6000, sleeps: true, workouts } })
+  // Saturday 28 November: its first review day is 6 December.
+  const b = await addPhone('phone B', { isConnected: true, healthApp: { steps: 6000, sleeps: true, workouts }, setUpOn: new Date(2026, 10, 28, 9, 0) })
+  await typeAnswer(a, 'weight', setupDay, 74)
+  await openAndSync(a)
+  await closeApp()
+  goTo(today)
+  await openAndSync(b)
+  await openAndSync(b)
+  expect(await areasOn(b, today)).toContain('activity')
+  expect(await areasOn(b, today)).not.toContain('fitness')
+  await openAndSync(a)
+  expect(await areasOn(a, today)).toContain('fitness')
+})

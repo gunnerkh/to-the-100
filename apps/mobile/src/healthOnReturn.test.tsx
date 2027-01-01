@@ -10,7 +10,7 @@ import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { createScoreSnapshotStore } from './scoreSnapshots'
 import { openAgreedDatabase } from './healthConsentTestHarness'
-import type { ReadWorkouts } from './healthWorkouts'
+import { workoutsWaitMs, type ReadWorkouts, type WorkoutsRead } from './healthWorkouts'
 import { recordedWorkout, workoutsReadOn } from './workoutsTestHarness'
 
 // RF-190: the app reopened on the same day kept the steps it read the first time, so a walk since then did not count.
@@ -95,7 +95,8 @@ const setUp = async ({ consent = true, connected = true, checkIn = {}, prepareSt
       </Providers>
     </Lock>,
   )
-  await waitFor(() => expect(screen.getByTestId('probe.status')).toHaveTextContent('ready'))
+  // A load waits up to a second for workouts that come late.
+  await waitFor(() => expect(screen.getByTestId('probe.status')).toHaveTextContent('ready'), { timeout: workoutsWaitMs + 1000 })
   await settle()
   readSteps.mockClear()
   statuses = []
@@ -155,6 +156,24 @@ describe('Health on a return to the app (RF-190)', () => {
     phone.steps = 9500
     await comeBack()
     await waitFor(() => expect(screen.getByTestId('probe.steps')).toHaveTextContent('9500'))
+  })
+
+  it.each([
+    ['newer ones', () => workoutsReadOn('2026-11-30', [recordedWorkout('2026-11-29', 'walking', 75)])],
+    ['a newer "not known"', () => null],
+  ])('workouts that the first load gets late never replace %s', async (_, newer) => {
+    let finish = (_read: WorkoutsRead) => undefined as void
+    const late = new Promise<WorkoutsRead>((resolve) => void (finish = resolve))
+    const readWorkouts = jest.fn<ReturnType<ReadWorkouts>, [Date]>(async () => newer())
+    readWorkouts.mockReturnValueOnce(late)
+    await setUp({ readWorkouts, checkIn: { onboarding: { profile: { ...emptyProfile, birthYear: 1965, sex: 'male', wheelchair: false } } } })
+    await comeBack()
+    await settle()
+    expect(readWorkouts).toHaveBeenCalledTimes(2)
+    const afterReturn = screen.getByTestId('probe.activity').props.children as string
+    await act(async () => finish(workoutsReadOn('2026-11-30', [recordedWorkout('2026-11-29', 'running', 150)])))
+    await settle()
+    expect(screen.getByTestId('probe.activity').props.children).toBe(afterReturn)
   })
 
   it('does not read after a Face ID prompt or Control Center (inactive only)', async () => {

@@ -488,17 +488,17 @@ const setupAnswers: OnboardingAnswers = {
   alcohol: 'yes',
 }
 
-type PhoneSetup = { isConnected?: boolean; healthApp?: Partial<HealthApp> }
+type PhoneSetup = { isConnected?: boolean; healthApp?: Partial<HealthApp>; setUpOn?: Date }
 
 /** One account. The first phone brings the check-ins; the others get them with their first sync. */
 export const createAccount = () => {
   const server = createServer()
   let phoneCount = 0
-  /** A phone with setup finished on 20 November, not synced yet. */
-  const addPhone = async (name: string, { isConnected = false, healthApp = {} }: PhoneSetup = {}): Promise<Phone> => {
+  /** A phone with setup finished on 20 November, or on `setUpOn`, not synced yet. */
+  const addPhone = async (name: string, { isConnected = false, healthApp = {}, setUpOn = new Date(2026, 10, 20, 9, 0) }: PhoneSetup = {}): Promise<Phone> => {
     phoneCount += 1
     const phone: Phone = { name, db: await openTestDatabase(), healthApp: { weights: [], steps: null, sleeps: false, ...healthApp }, server }
-    const setupAt = new Date(2026, 10, 20, 9, 0).toISOString()
+    const setupAt = setUpOn.toISOString()
     const options = { updatedAt: setupAt, newId }
     await storeHealthDecision(phone.db, { recordedAt: setupAt })
     await openOnboardingRepository(phone.db).saveState({

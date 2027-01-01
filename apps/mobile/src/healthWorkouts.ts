@@ -1,5 +1,6 @@
 import {
   activeMinutesFromWorkouts,
+  checkInDayFor,
   currentScoringConfig,
   strengthDaysFromWorkouts,
   strengthDaysInWeek,
@@ -12,6 +13,7 @@ import { addDays } from './checkInAnswers'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { daysBetween } from './homeState'
 import type { ReviewDayHistory } from './reviewDays'
+import { firstReviewDayFor } from './weeklyReview'
 
 // Recorded workouts for the score (scoring spec 6.1, 6.4 and 8.1). They stay in memory: never saved or sent.
 
@@ -22,6 +24,8 @@ export type WorkoutsRead = {
   firstFullDay: string
   /** The calendar day it was read on, which was still going. */
   lastDay: string
+  /** The check-in day of the first "yes" to the health agreement (`firstStrengthWeekEnd`). Null: not known. */
+  agreedOn: string | null
 }
 
 /** What a score uses of recorded workouts. Where it is left out, they are switched off (`areRecordedWorkoutsOn`). */
@@ -30,6 +34,18 @@ export type RecordedWorkouts = {
   read: WorkoutsRead | null
   /** For the review weeks without any answer. Null: not known. */
   reviewDays: ReviewDayHistory | null
+  /** The last day of the first week whose strength days may come from recordings (`firstStrengthWeekEnd`). Null: none may. */
+  firstWeekEnd: string | null
+}
+
+/**
+ * Strength from before setup doesn't count (scoring spec 6.4; Dr. Fatima's ruling of 2 January 2027): a week counts from
+ * recordings only when the person could be asked about it too. So the first one ends on the first weekly review day after setup,
+ * or after the first "yes" to the health agreement when that came later. On another phone that can only be later, never earlier.
+ */
+export const firstStrengthWeekEnd = ({ setupDay, agreedOn, reviewDays }: { setupDay: string | null; agreedOn: string | null; reviewDays: ReviewDayHistory | null }): string | null => {
+  if (setupDay === null || agreedOn === null || reviewDays === null) return null
+  return firstReviewDayFor(agreedOn > setupDay ? agreedOn : setupDay, reviewDays)
 }
 
 /** Null as in `RecordedWorkouts.read`. Rejects when the reading failed. */
@@ -42,9 +58,11 @@ export type WorkoutsReaderDependencies = {
   gate: (adapter: HealthAdapter) => HealthAdapter
   readFloor: () => Promise<HealthImportFloor>
   hasHealthConsent: () => Promise<boolean>
+  /** ISO 8601, or null (platform-storage). */
+  readFirstHealthYes: () => Promise<string | null>
 }
 
-export const createWorkoutsReader = ({ adapter: phoneAdapter, gate, readFloor, hasHealthConsent }: WorkoutsReaderDependencies): ReadWorkouts => {
+export const createWorkoutsReader = ({ adapter: phoneAdapter, gate, readFloor, hasHealthConsent, readFirstHealthYes }: WorkoutsReaderDependencies): ReadWorkouts => {
   // `isWanted`: what is held back rejects. An empty list would say that there were no workouts.
   const adapter = gate(createFlooredHealthAdapter(phoneAdapter, readFloor, hasHealthConsent, () => true))
   return async (now) => {
@@ -59,7 +77,13 @@ export const createWorkoutsReader = ({ adapter: phoneAdapter, gate, readFloor, h
     const firstDay = range.dateKeys[0]!
     // Only a part of the floor's own day is read.
     const dayAfterFloor = floor.healthImportSince === null ? firstDay : addDays(toLocalDateKey(new Date(floor.healthImportSince)), 1)
-    return { workouts, firstFullDay: dayAfterFloor > firstDay ? dayAfterFloor : firstDay, lastDay: range.dateKeys.at(-1)! }
+    const firstYes = await readFirstHealthYes()
+    return {
+      workouts,
+      firstFullDay: dayAfterFloor > firstDay ? dayAfterFloor : firstDay,
+      lastDay: range.dateKeys.at(-1)!,
+      agreedOn: firstYes === null ? null : checkInDayFor(new Date(firstYes)),
+    }
   }
 }
 
@@ -104,7 +128,7 @@ const inputsAt = ({ workouts, firstFullDay, lastDay }: WorkoutsRead, now: Date) 
 }
 
 /** Active minutes of the last 7 full days at `now`. Null: not known. */
-export const activeMinutesAt = ({ read }: RecordedWorkouts, now: Date, config: ScoringConfig = currentScoringConfig): number | null => {
+export const activeMinutesAt = ({ read }: Pick<RecordedWorkouts, 'read'>, now: Date, config: ScoringConfig = currentScoringConfig): number | null => {
   if (!read) return null
   const { inputs, fullDaysRead } = inputsAt(read, now)
   return activeMinutesFromWorkouts(inputs, { fullDaysRead }, config)
@@ -115,7 +139,7 @@ export const activeMinutesAt = ({ read }: RecordedWorkouts, now: Date, config: S
  * known. The only place the score gets them from. TODO(Sulaman): the next pull request saves the finished days on the
  * phone; then those come from there and only today from the reading.
  */
-export const recordedStrengthAt = ({ read }: RecordedWorkouts, now: Date): ((weekEnd: string) => number | null) => {
+export const recordedStrengthAt = ({ read }: Pick<RecordedWorkouts, 'read'>, now: Date): ((weekEnd: string) => number | null) => {
   if (!read) return () => null
   const { inputs, fullDaysRead, today } = inputsAt(read, now)
   const days = strengthDaysFromWorkouts(inputs, { fullDaysRead })

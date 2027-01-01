@@ -1,6 +1,6 @@
 import type { PillarId } from '@tothe100/core-scoring'
 import type { Workout } from '@tothe100/platform-health'
-import { createScoreSnapshotRepository, createWeeklyAnswersRepository } from '@tothe100/platform-storage'
+import { createScoreSnapshotRepository, createWeeklyAnswersRepository, readFirstHealthYes } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { createWorkoutsReader } from './healthWorkouts'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
@@ -27,6 +27,7 @@ const readerOf = ({ platform = 'android', isAllowed = true, workouts = [], fails
     gate: (adapter) => adapter,
     readFloor: async () => ({ canReadHealth: true, healthImportSince: null }),
     hasHealthConsent: async () => true,
+    readFirstHealthYes: () => readFirstHealthYes(db),
   })
 
 const startWith = (healthApp: HealthApp, day = today) => start({ day, services: { readWorkouts: readerOf(healthApp) } })

@@ -131,6 +131,17 @@ export const latestConsentIn = async (db: SqlDatabase, purpose: string, at?: str
 
 const isGranted = (consent: ConsentRecord | null) => consent?.granted === true
 
+/**
+ * When the person first said "yes" to the health agreement, as far as this phone knows (ISO 8601). A later "no", or a new "yes" to a
+ * changed text, doesn't move it. Null: never.
+ */
+export const readFirstHealthYes = async (db: SqlDatabase): Promise<string | null> =>
+  (
+    await db.getFirst<{ recorded_at: string }>(`SELECT recorded_at FROM consents WHERE purpose = ? AND deleted = 0 AND ${countsAsGrant} ORDER BY recorded_at LIMIT 1`, [
+      healthConsentPurpose,
+    ])
+  )?.recorded_at ?? null
+
 const insertConsent = (db: SqlDatabase, consent: StoredConsent, updatedAt: string = consent.recordedAt) =>
   db.run(
     `INSERT INTO consents (${consentColumns}) VALUES (${placeholders(11)})`,

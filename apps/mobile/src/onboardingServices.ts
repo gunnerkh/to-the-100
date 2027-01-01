@@ -26,6 +26,7 @@ import {
   isDatabaseUnopenable,
   noteScoringAnswers,
   openEncryptedDatabase,
+  readFirstHealthYes,
   readHealthAnswersDiffer,
   readHealthEraseCount,
   readLastAppOpenDay,
@@ -336,6 +337,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
           gate: (adapter) => gateHealthAdapter(adapter, (work) => appAccountGate().run(work)),
           readFloor: healthImportFloor,
           hasHealthConsent: hasHealthConsentForRead,
+          readFirstHealthYes: async () => readFirstHealthYes(await openAppDatabase()),
         })
       : undefined,
     readLatestWeight: async (options) => (await openAppHealthWeightService()).readLatest(options),
