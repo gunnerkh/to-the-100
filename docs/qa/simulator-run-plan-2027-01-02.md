@@ -103,8 +103,6 @@ Run it last: with a backend, the test links for "Snap or say" don't work.
 
 **Follow [sign-out-local-backend.md](sign-out-local-backend.md), steps 1 to 6.** It makes a backend of its own, in a separate copy with its own name and ports, and it says how to connect the app and clean up. **Never start or stop the backend in `apps/backend` for this run:** our old stopped containers belong to it and must stay untouched.
 
-Gunduz answers the two questions at the end of that file before the start.
-
 | Case | With one simulator |
 |---|---|
 | MT-BE-01 steps 2 to 4 and 6, by email | Yes. Google and Apple sign-in: no |
