@@ -161,10 +161,8 @@ export const pickFocus = (result: ScoreResult, excluded: PillarId[] = []): Pilla
   const candidates = result.pillars.filter(
     (pillar) => pillar.measured && pillar.level !== 'quitPlan' && !excluded.includes(pillar.id),
   )
-  const ranked = [...candidates].sort((a, b) => {
-    const gainA = a.weight * (1 - (a.fraction ?? 0))
-    const gainB = b.weight * (1 - (b.fraction ?? 0))
-    return gainB - gainA || b.weight - a.weight
-  })
+  // In whole hundredths, as the score is added up: with decimals, rounding would decide some ties (RF-308).
+  const pointsToGain = ({ weight, fraction }: PillarResult) => weight * (100 - toHundredths(fraction ?? 0))
+  const ranked = [...candidates].sort((a, b) => pointsToGain(b) - pointsToGain(a) || b.weight - a.weight)
   return ranked[0]?.id ?? null
 }
