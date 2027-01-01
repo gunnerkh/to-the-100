@@ -5,7 +5,7 @@ import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type He
 import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate, pauseReasonFor, type PauseReason } from './healthConsent'
 import { defaultRhythm, emptyDrinking, parseAnswers, serializeAnswers, type DrinkingAnswers, type DrinkingQuestion, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers, type ReviewDay } from './onboardingAnswers'
 import { isOnboardingStep, withoutSetupHealthAnswers, type OnboardingStep } from './onboardingFlow'
-import type { ProfileChange } from './profileFields'
+import { needsHealthAgreement, type ProfileChange } from './profileFields'
 import { chosenReviewDay, historyFromSetup, reviewDayEntryFor, type ReviewDayEntry, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
 import { accountReviewDays } from './reviewDaysStore'
 
@@ -401,7 +401,7 @@ export const createOnboardingStore = (
 
     editProfile: syncedProfile?.save
       ? async (change) => {
-          await syncedProfile.save?.(change, { updatedAt: now().toISOString(), newId, deviceId, needsHealthConsent: change.wheelchair !== undefined })
+          await syncedProfile.save?.(change, { updatedAt: now().toISOString(), newId, deviceId, needsHealthConsent: needsHealthAgreement(change) })
           onProfileSaved?.()
         }
       : undefined,

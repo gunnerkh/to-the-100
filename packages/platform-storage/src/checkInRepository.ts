@@ -63,6 +63,7 @@ export type CheckInRepository = {
   // When this leaves every answer empty, the day is no longer "done". Queues the record for sync.
   // With `unlessHealthErasedSince` (WriteOptions): throws `healthErased`, nothing written, after an erase since that count.
   // With `onlyIfNoRecord`: nothing is written or queued when the day has a record. A deleted one doesn't count.
+  // With `needsHealthConsent` (setup's mood and drinks): throws `healthConsentRequired` while the agreement doesn't count (RF-250).
   saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions & { unlessHealthErasedSince?: number; onlyIfNoRecord?: boolean; needsHealthConsent?: boolean }) => Promise<void>
   // Done tapped (a time) or undone (null). Queued for sync like an answer (decision 9); a call that changes
   // nothing queues nothing. `unlessHealthErasedSince`: as in `saveAnswers` (RF-165).

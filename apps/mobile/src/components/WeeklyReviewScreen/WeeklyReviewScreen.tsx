@@ -282,12 +282,20 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
     (patch: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
       letGo()
       lastAnswer.current = patch
-      lastSave.current = weekly.answerWeek(week.weekStart, patch, typedAtEraseCount)
+      lastSave.current = weekly
+        .answerWeek(week.weekStart, patch, typedAtEraseCount)
+        // Also true for a number dropped after a health erase, which is no "saved".
+        .then((isDone) => isDone && (typedAtEraseCount === undefined || typedAtEraseCount === weekly.eraseCountNow()))
+        .catch(closeIfRefused)
     },
-    [letGo, weekly, week.weekStart],
+    [closeIfRefused, letGo, weekly, week.weekStart],
   )
 
   const isFinishing = useRef(false)
+  // From the tap on "Save my week": a second tap does nothing. While it is written, Back doesn't either; before that it takes
+  // the tap back.
+  const isSavingWeek = useRef(false)
+  const isWritingWeek = useRef(false)
   const finish = useCallback(async () => {
     if (isFinishing.current) return
     isFinishing.current = true
@@ -386,6 +394,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   }
 
   const back = useCallback(() => {
+    if (isWritingWeek.current) return
     if (advanceTimer.current) clearTimeout(advanceTimer.current)
     typedNumbers.saveAll()
     if (index === 0) {
@@ -490,22 +499,28 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   // "Save my week" (section 8): next week's focus, the review marked done, back to Home with the toast.
   const actionError = useActionError()
   const { clear: clearActionError } = actionError
-  const isCheckingFocus = useRef(false)
   const saveWeek = async () => {
-    if (isCheckingFocus.current || focusHandle.current?.isMeantForOldIdea()) return
-    isCheckingFocus.current = true
-    actionError.tryAgain()
-    const checked = await checkFocusToSave(focusHandle, focusOffer.checkIdea).finally(() => {
-      isCheckingFocus.current = false
+    if (isSavingWeek.current || focusHandle.current?.isMeantForOldIdea()) return
+    isSavingWeek.current = true
+    await checkAndSaveWeek().finally(() => {
+      isSavingWeek.current = false
     })
+  }
+  const checkAndSaveWeek = async () => {
+    actionError.tryAgain()
+    const checked = await checkFocusToSave(focusHandle, focusOffer.checkIdea)
     if (checked === 'notYet') actionError.show()
     else clearActionError()
     if (typeof checked === 'string') return
     const { focus } = checked
     try {
+      isWritingWeek.current = true
       if (await weekly.saveWeek(week.weekStart, focus, openedAtEraseCount)) onClose('weekSaved')
-    } catch {
-      // The save error line is shown from weekly.saveError; the screen stays open.
+    } catch (error) {
+      // Any other failure: the save error line is shown from weekly.saveError, and the screen stays open.
+      closeIfRefused(error)
+    } finally {
+      isWritingWeek.current = false
     }
   }
 
@@ -532,7 +547,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
           <TypicalDayQuestion
             value={weekly.data.typicalDay}
             onSelect={(value) => {
-              weekly.setTypicalDay(value)
+              lastSave.current = weekly.setTypicalDay(value).catch(closeIfRefused)
               answered()
             }}
           />

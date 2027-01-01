@@ -48,24 +48,26 @@ export type WeeklyReviewSnapshot = {
 // The health erase count of the answers a write is made on. After an erase since then the write is refused inside its own
 // transaction: it rejects with `healthErased` and stores nothing (RF-101, RF-165).
 export type HealthEraseGuard = { unlessHealthErasedSince?: number }
-// For what the app saves by itself: also not without the health agreement (RF-250). Refused, it rejects (`healthSaveRefusalOf`).
-export type AppSaveGuard = HealthEraseGuard & { needsHealthConsent?: boolean }
 
+// Every save rejects with the reason (`healthSaveRefusalOf`) when the health agreement doesn't count (RF-250). Deletes, and
+// weekly answers that are only cleared, always work.
 export type WeeklyReviewStore = {
   // This phone's health erase count, read while the store was being opened, before anything was loaded (RF-101).
   healthEraseCount?: number
   // The count now: what a save after a refused one is based on (RF-165, useStoredAnswers).
   readHealthEraseCount?: () => Promise<number>
   load: (today: string) => Promise<WeeklyReviewSnapshot>
-  saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, guard?: AppSaveGuard) => Promise<void>
-  markCompleted: (weekStart: string, guard?: HealthEraseGuard) => Promise<void>
-  savePeriodic: (answer: PeriodicAnswer, guard?: HealthEraseGuard) => Promise<void>
-  // Rejects with the reason (`healthSaveRefusalOf`) when the health agreement doesn't count.
+  saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, guard?: HealthEraseGuard) => Promise<void>
+  // `focus`: next week's. Stored together or not at all.
+  markCompleted: (weekStart: string, options?: HealthEraseGuard & { focus?: FocusInput | null }) => Promise<void>
+  // `state`: the review's state without the draft of this answer. Stored together or not at all.
+  savePeriodic: (answer: PeriodicAnswer, options?: HealthEraseGuard & { state?: ReviewLocalState }) => Promise<void>
+  // For what is dropped or needs no save.
   requireAgreement: () => Promise<void>
   // An answer saved since the last read has no id yet (''): it is the one of that type, day and value.
   deletePeriodic: (answer: PeriodicAnswerRecord) => Promise<void>
-  saveFocus: (focus: FocusInput, guard?: AppSaveGuard) => Promise<void>
-  saveState: (state: ReviewLocalState, guard?: AppSaveGuard) => Promise<void>
+  saveFocus: (focus: FocusInput, guard?: HealthEraseGuard) => Promise<void>
+  saveState: (state: ReviewLocalState, guard?: HealthEraseGuard) => Promise<void>
   setTypicalDay: (typicalDay: TypicalDay) => Promise<void>
   // Sync wrote weekly answers, periodic answers, focus or a health-app weight from another phone, or this phone read one. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
@@ -115,7 +117,7 @@ export const createWeeklyReviewStore = (
   { weeklyAnswers, periodicAnswers, healthWeights, focus, state }: WeeklyReviewRepositories,
   { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, healthEraseCount, readHealthEraseCount, readScoreChanges, isSetupCopied }: WeeklyReviewStoreDependencies,
 ): WeeklyReviewStore => {
-  const options = (guard: AppSaveGuard = {}) => ({ updatedAt: now().toISOString(), newId, deviceId, ...guard })
+  const options = (guard: HealthEraseGuard = {}) => ({ updatedAt: now().toISOString(), newId, deviceId, ...guard })
   const andNotify = async (write: Promise<void>) => {
     await write
     onSaved?.()
@@ -154,12 +156,13 @@ export const createWeeklyReviewStore = (
       }
     },
     saveWeeklyAnswers: (weekStart, answers, guard) => andNotify(weeklyAnswers.saveAnswers(weekStart, answers, options(guard))),
-    markCompleted: async (weekStart, guard) => {
-      await andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), options(guard)))
+    markCompleted: async (weekStart, { focus: nextFocus, ...guard } = {}) => {
+      await andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), { ...options(guard), focus: nextFocus }))
       onEvent?.('weekly_review_completed')
     },
     requireAgreement: () => periodicAnswers.requireAgreement(),
-    savePeriodic: (answer, guard) => andNotify(periodicAnswers.saveAnswer(answer, options(guard))),
+    savePeriodic: (answer, { state: next, ...guard } = {}) =>
+      andNotify(periodicAnswers.saveAnswer(answer, { ...options(guard), ...(next ? { reviewState: { key: stateKey, value: JSON.stringify(next) } } : {}) })),
     deletePeriodic: async (answer) => {
       const isSame = ({ answeredOn, value }: PeriodicAnswerRecord) => answeredOn === answer.answeredOn && value === answer.value
       const id = answer.id || (await periodicAnswers.listAnswersOf([answer.answerType])).find(isSame)?.id

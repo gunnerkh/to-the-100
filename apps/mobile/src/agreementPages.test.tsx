@@ -4,11 +4,13 @@ import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { Text } from 'react-native'
 import AddEntryRoute from './app/add/[question]'
+import AddAlcoholRoute from './app/add/alcohol/[question]'
 import AreaRoute from './app/area/[pillar]/index'
 import ReadingRoute from './app/health-numbers/[id]'
 import AddReadingRoute from './app/health-numbers/add'
+import ProfileEntryRoute from './app/profile/[field]'
 import PastReadingsRoute from './app/health-numbers/index'
-import { newTestId, setUpAreasToAdd } from './areasToAddTestHarness'
+import { newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
 import { HealthNumbersToastHost, healthNumbersToast, NotSavedToastHost } from './components'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { useOnboarding } from './hooks'
@@ -85,10 +87,11 @@ const pressure: HealthNumberInput = { numberType: 'blood_pressure', value: 128, 
 const sugar: HealthNumberInput = { ...pressure, numberType: 'hba1c', value: 39, valueSecondary: null, unit: 'mmol/mol' }
 const stamp = { updatedAt: '2026-12-01T10:00:00.000Z', newId: newTestId }
 
-type Setup = { fill?: () => Promise<string | void> }
+type Setup = { fill?: () => Promise<string | void>; onboarding?: AreasToAddSetup['onboarding'] }
+const profile = { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: null, wheelchair: false, hideWeight: false } as const
 // `fill` can return the ID that stands for `$0` in the link.
-const open = async (url: string, { fill }: Setup = {}) => {
-  mockApp = await setUpAreasToAdd({ onboarding: { profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: null, wheelchair: false, hideWeight: false } } })
+const open = async (url: string, { fill, onboarding }: Setup = {}) => {
+  mockApp = await setUpAreasToAdd({ onboarding: { profile, ...onboarding } })
   const id = (await fill?.()) ?? ''
   const app = mockApp
   const view = await renderRouter(
@@ -103,6 +106,9 @@ const open = async (url: string, { fill }: Setup = {}) => {
       ),
       index: () => <Text>Home</Text>,
       'add/[question]': AddEntryRoute,
+      'add/alcohol/[question]': AddAlcoholRoute,
+      'profile/index': () => <Text>Profile</Text>,
+      'profile/[field]': ProfileEntryRoute,
       'area/[pillar]/index': AreaRoute,
       'health-numbers/index': PastReadingsRoute,
       'health-numbers/[id]': ReadingRoute,
@@ -223,6 +229,49 @@ describe('on the Health numbers page', () => {
     expect(screen.queryByTestId('area.detail.state.leaveOutError')).toBeNull()
     expectRefused()
     expect(await app.stored()).toEqual(stored)
+  })
+})
+
+// RF-250, part 4: the answers of setup that can be given and changed later, and the strength days.
+describe('strength, alcohol and wheelchair use', () => {
+  const savedAnswers = async (app: Awaited<ReturnType<typeof open>>) => {
+    const { alcohol, drinking, profile } = await app.storedAnswers()
+    return [alcohol, drinking, profile.wheelchair, await app.db.getAll('SELECT strength_days FROM weekly_answers'), await app.db.getAll('SELECT wheelchair FROM profile')]
+  }
+  it.each<[string, string, AreasToAddSetup['onboarding'], string[], string]>([
+    ['the strength days', '/add/strength', {}, ['area.add.strength.days.increase', 'area.add.save'], '/'],
+    ['alcohol', '/add/alcohol', {}, ['area.add.answer.noOrRarely'], '/'],
+    ['"Yes" to alcohol, which keeps the page open when it is saved', '/add/alcohol', {}, ['area.add.answer.yes'], '/'],
+    // To "Do you drink alcohol?", which then closes too.
+    ['one of the three alcohol questions', '/add/alcohol/days', { alcohol: 'yes' }, ['area.add.alcoholDays.answer.2'], '/'],
+    ['wheelchair use in Profile', '/profile/wheelchair', { profile: { ...profile, wheelchair: false } }, ['profile.edit.wheelchair.answer.yes'], '/profile'],
+  ])('%s: the page closes, the toast says why, and nothing is stored', async (_name, url, onboarding, taps, closesTo) => {
+    const app = await open(url, { onboarding })
+    const before = await savedAnswers(app)
+    for (const tap of taps.slice(0, -1)) await press(tap)
+    await app.sayNo()
+    await press(taps.at(-1) ?? '')
+    expect(app.path()).toBe(closesTo)
+    expectRefused()
+    expect(await savedAnswers(app)).toEqual(before)
+  })
+
+  it('the wheelchair question on the Activity page: the toast, and the question stays', async () => {
+    const app = await open('/area/activity', { onboarding: { profile: { ...profile, wheelchair: null } } })
+    const before = await savedAnswers(app)
+    await app.sayNo()
+    await press('area.detail.wheelchair.answer.no')
+    expectRefused()
+    expect(app.path()).toBe('/area/activity')
+    expect(await savedAnswers(app)).toEqual(before)
+  })
+
+  it('"Clear" on one of the three questions works without the agreement', async () => {
+    const app = await open('/add/alcohol/days', { onboarding: { alcohol: 'yes', drinking: { days: '2', usual: null, most: null } } })
+    await app.sayNo()
+    await press('area.add.alcoholDays.clear')
+    expect((await app.storedAnswers()).drinking?.days ?? null).toBeNull()
+    expect(screen.queryByTestId('notSaved.toast')).toBeNull()
   })
 })
 

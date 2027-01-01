@@ -4,6 +4,7 @@ import { setupDayIn } from './setupDay'
 import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { PeriodicAnswer, PeriodicAnswerRecord, PeriodicAnswerSyncRecord, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
+import { writeReviewStateIn, type ReviewStateEntry } from './weeklyReviewStateRepository'
 
 // answer_type, answered_on and value are null only on a tombstone (CHECK (deleted = 1 OR ... IS NOT NULL), migration 10).
 type PeriodicAnswerRow = {
@@ -31,7 +32,8 @@ export type PeriodicAnswersRepository = SyncedTable<PeriodicAnswerSyncRecord> & 
   // Saves a complete answer. Answering the same type again on the same day (changing answers after done) updates
   // that day's row instead of adding a second one. Queues the row for sync in the same transaction.
   // Throws `healthErased`, nothing written, after an erase since `unlessHealthErasedSince` (WriteOptions).
-  saveAnswer: (answer: PeriodicAnswer, options: WriteOptions) => Promise<void>
+  // `reviewState`: the review's own state without the draft of this answer, in the same transaction.
+  saveAnswer: (answer: PeriodicAnswer, options: WriteOptions & { reviewState?: ReviewStateEntry }) => Promise<void>
   /** For an answer that was dropped before it came to `saveAnswer`: rejects with the reason when the health agreement doesn't count. */
   requireAgreement: () => Promise<void>
   // Deletes one answer (a tombstone, so other phones learn about it) and queues the delete. A weight takes the one still
@@ -183,8 +185,9 @@ export const createPeriodicAnswersRepository = (
 
   requireAgreement: () => requireHealthAgreement(db, checkHealthAgreement),
 
-  saveAnswer: (answer, { updatedAt, newId, deviceId, unlessHealthErasedSince }) =>
+  saveAnswer: (answer, { updatedAt, newId, deviceId, unlessHealthErasedSince, reviewState }) =>
     saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, async (transaction) => {
+      if (reviewState) await writeReviewStateIn(transaction, reviewState, updatedAt)
       const items = answer.itemAnswers === null ? null : JSON.stringify(answer.itemAnswers)
       const existing = await transaction.getFirst<{ id: string }>(
         'SELECT id FROM periodic_answers WHERE answer_type = ? AND answered_on = ? AND deleted = 0',

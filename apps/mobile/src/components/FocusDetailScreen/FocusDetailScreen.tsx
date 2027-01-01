@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ScrollView, StyleSheet, View, type TextInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import { addDays } from '../../checkInAnswers'
 import { alcoholCaution, focusIdeaById, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
-import { useCheckIn, useFocusDays, useFocusOffer, useOnboarding, useThemeColors } from '../../hooks'
+import { useCheckIn, useFocusDays, useFocusOffer, useLeaveInFront, useLeaveRefused, useOnboarding, useThemeColors } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
 import { Toast } from '../HomeScreen'
 import { AppText, PrimaryButton, ProgressBar, SecondaryButton, TextLink } from '../OnboardingParts'
@@ -56,12 +57,16 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const language = i18n.language
   // Dates and numbers in the person's region ("Sunday 6 December" in en-GB), as area detail.
   const locale = services.region ? `${language}-${services.region}` : language
+  // Closes once, and never the picker on top of it.
+  const { leave: leaveInFront, openOnTop } = useLeaveInFront()
+  const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
+  const back = useCallback(() => leave(onBack), [leave, onBack])
   const { status, focus, clock, week, view, days, refresh, toast, dismissToast } = focusDays
 
   // S9: closes at once, at open or while open.
   useEffect(() => {
-    if (mustClose) onClose()
-  }, [mustClose, onClose])
+    if (mustClose) leave(onClose)
+  }, [leave, mustClose, onClose])
 
   // 5.3: worked out again when the screen appears (the app returning to the foreground is in the hook).
   useEffect(() => {
@@ -101,8 +106,13 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
       // False: the focus was deleted meanwhile. Nothing to read out, now or with a later change (RF-165).
       if ((await action()) === false) announcement.current = null
       setSaveErrors(0)
-    } catch {
+    } catch (error) {
       announcement.current = null
+      const refusedAs = healthSaveRefusalOf(error)
+      if (refusedAs) {
+        leaveRefused(refusedAs, onClose)
+        return
+      }
       setSaveErrors((count) => count + 1)
       AccessibilityInfo.announceForAccessibility(t('focusDetail.saveError'))
     }
@@ -113,7 +123,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const frame = (testID: string, children: ReactNode) => (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="focus.detail" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section * 3 }]}>
-        <TopBar onBack={onBack} testID="focus.detail.back">
+        <TopBar onBack={back} testID="focus.detail.back">
           <View testID={testID} style={styles.section}>
             {children}
           </View>
@@ -153,7 +163,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
           {t('home.focus.titleNone')}
         </AppText>
         <AppText>{t('home.focus.pick')}</AppText>
-        <PrimaryButton label={t('home.focus.choose')} onPress={onChoose} testID="focus.detail.choose" />
+        <PrimaryButton label={t('home.focus.choose')} onPress={() => openOnTop(onChoose)} testID="focus.detail.choose" />
       </>,
     )
   }
@@ -272,7 +282,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
           {daysLine}
         </AppText>
       ) : null}
-      <SecondaryButton label={t('home.focus.change')} onPress={onChange} testID="focus.detail.changeFocus" />
+      <SecondaryButton label={t('home.focus.change')} onPress={() => openOnTop(onChange)} testID="focus.detail.changeFocus" />
     </>,
   )
 }

@@ -352,6 +352,15 @@ describe('a number typed before a health delete', () => {
 })
 
 // Areas to add saves the same row (home-and-pillars A4, case 11b).
+it('"Change answers", and the number was typed before a health delete: never "Changes saved."', async () => {
+  const harness = await renderReview({ screens: ['week', 'strength', 'focus'], week: { social_days: 3, completed_at: '2026-11-29T05:00:00.000Z' } }, 'edit')
+  await typeIn('weeklyReview.strength.days', '3')
+  await eraseHealthData(harness.db, { at: 't2', serverErasePending: false })
+  await press('weeklyReview.edit.done')
+  await settle()
+  expect(harness.onClose.mock.calls).toEqual([[null]])
+})
+
 describe('strength days given in Areas to add before the review', () => {
   it('are filled in, and a change replaces them: one weekly answer', async () => {
     const harness = await renderReview({ screens: ['week', 'strength', 'focus'], week: { strength_days: 2 } })

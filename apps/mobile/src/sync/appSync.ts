@@ -113,7 +113,7 @@ import {
   type SyncTable,
   type UnsyncedChanges,
 } from '@tothe100/platform-sync'
-import { healthAgreementCheck, isHealthConsentOnIn } from '../healthConsent'
+import { healthAgreementCheck } from '../healthConsent'
 import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { createDrinkDays, type DrinkDays } from './drinkDays'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
@@ -698,7 +698,7 @@ export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: Recor
   // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
   // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
   // when a Me edit is built (pass `deviceId`).
-  profile: createProfileRepository(db, { onRecordChanged, isHealthConsentOn: isHealthConsentOnIn }),
+  profile: createProfileRepository(db, { onRecordChanged, ...health }),
   healthNumbers: createHealthNumbersRepository(db, health),
   healthNumberSettings: createHealthNumberSettingsRepository(db, health),
   scoreSnapshots: createScoreSnapshotRepository(db, health),

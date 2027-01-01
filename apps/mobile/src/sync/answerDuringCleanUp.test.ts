@@ -4,9 +4,9 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import type { SqlParams } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { openAgreedDatabase } from '../healthConsentTestHarness'
 import { createAppSync } from './appSync'
 import { saveAfter } from './saveAfterTestHelper'
-import { openTestDatabase } from './testDatabase'
 
 // MOB-003: an answer saved while a sync pass handles what the server sent is never lost, with the app's real sync and phone
 // tables. Mostly the clean-up at the end of a full download (architecture 5.3.2, decision 4), which deletes what the server
@@ -91,7 +91,7 @@ const opened: { stop: () => void }[] = []
 afterEach(() => opened.splice(0).forEach((sync) => sync.stop()))
 
 const openPhone = async (account: ReturnType<typeof createAccount>) => {
-  const db = await openTestDatabase()
+  const db = await openAgreedDatabase()
   const sync = await createAppSync({
     db,
     backend: { auth, rpc: account.rpc },

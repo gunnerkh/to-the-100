@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { notSavedToastDurationMs, notSavedToastReadDelayMs } from '../../consts'
-import { useOptionalQuitPlan } from '../../hooks'
 import { notSavedKeys } from '../../notSaved'
 import { notSavedToast } from '../../notSavedToast'
 import { healthNumbersToast } from '../HealthNumbers/healthNumbersToast'
-import { Toast } from '../HomeScreen'
+import { ToastView } from '../HomeScreen'
 
 // Above every screen, so it shows on the page under the one that closed (design README 7.1).
 export const NotSavedToastHost = () => {
@@ -19,16 +18,9 @@ export const NotSavedToastHost = () => {
     notSavedToast.dismiss()
     return notSavedToast.dismiss
   }, [])
-  // One toast at a time: they stand in the same place. The other hosts take this one away for theirs.
-  const dismissQuitToast = useOptionalQuitPlan()?.dismissToast
-  useEffect(() => {
-    if (!refusedAs) return
-    healthNumbersToast.dismiss()
-    dismissQuitToast?.()
-  }, [count, dismissQuitToast, refusedAs])
   if (!refusedAs) return null
   return (
-    <Toast
+    <ToastView
       key={count}
       text={t(notSavedKeys[refusedAs])}
       icon="information-circle"

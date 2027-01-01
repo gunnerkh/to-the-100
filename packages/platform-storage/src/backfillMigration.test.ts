@@ -103,7 +103,8 @@ describe('migration 7 backfill', () => {
     expect(records.get('c-product')).toMatchObject({ purpose: 'product_improvement', granted: false, decidedAt: '2026-11-28T10:00:00.000Z' })
 
     // The sequence carries on after the backfill.
-    await createWeeklyAnswersRepository(db).saveAnswers('2026-11-30', { tvHours: 2 }, { updatedAt: phoneTime, newId: () => 'w-new' })
+    // The agreement can't be read from a table this old.
+    await createWeeklyAnswersRepository(db, { checkHealthAgreement: async () => null }).saveAnswers('2026-11-30', { tvHours: 2 }, { updatedAt: phoneTime, newId: () => 'w-new' })
     expect((await outboxOf(db)).at(-1)).toMatchObject({ id: 'w-new', sequence: 6 })
   })
 

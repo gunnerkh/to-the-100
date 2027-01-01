@@ -33,7 +33,8 @@ export type FocusDaysContextValue = {
   recentLoaded: boolean
   view: FocusDayView | null
   // Both reject when the write fails; the screen keeps the button and says so (S13). `mark` resolves false, with nothing
-  // stored, when a health erase came after the focus on screen was read: that focus is gone (RF-165).
+  // stored, when a health erase came after the focus on screen was read: that focus is gone (RF-165). `mark` also rejects
+  // when the health agreement doesn't count (`healthSaveRefusalOf`), before both results; `undo` is never refused (RF-250).
   mark: (day: string) => Promise<boolean>
   undo: (day: string) => Promise<void>
   // Works the state out again with the time now (the screen appearing, the app returning to the foreground).
@@ -147,7 +148,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         const automatic = check ? automaticFocusDays(week, check, stepMeasuresFor(health), loaded, clock) : []
         if (automatic.length > 0) {
           try {
-            loaded = [...loaded, ...(await store.insertFocusDays(automatic, { unlessHealthErasedSince: healthEraseCount, needsHealthConsent: true }))]
+            loaded = [...loaded, ...(await store.insertFocusDays(automatic, { unlessHealthErasedSince: healthEraseCount }))]
           } catch (error) {
             if (healthSaveRefusalOf(error) === null) logStorageFailure('focusDays', error)
           }
@@ -201,7 +202,10 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         if (!store || !week) throw new Error('Focus days are not loaded')
         const row = markFocusDay(week, daysRef.current, day, clock)
         // Already counted, by a quick second tap for example.
-        if (!row) return true
+        if (!row) {
+          await store.requireAgreement()
+          return true
+        }
         const stored = await store.insertFocusDays([row], { unlessHealthErasedSince: healthEraseCount })
         storeDays([...daysRef.current, ...stored])
         // Also here: once the review ends this focus, its days come only from the history.

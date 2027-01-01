@@ -1,4 +1,4 @@
-import { createOnboardingRepository, readHealthConsentFacts, type CheckHealthAgreement, type HealthConsentFacts, type OnboardingRepository, type RepositoryHooks, type SqlDatabase } from '@tothe100/platform-storage'
+import { createOnboardingRepository, readHealthConsentFacts, type CheckHealthAgreement, type HealthConsentFacts, type HealthSaveRefusal, type OnboardingRepository, type RepositoryHooks, type SqlDatabase } from '@tothe100/platform-storage'
 import { healthConsentStatusFor, healthTextCounts, type HealthConsentFloors, type HealthConsentStatus } from '@tothe100/platform-sync'
 import { consentMarketFor, consentMarkets, healthConsentText, healthConsentVersionFor, type ConsentMarket, type HealthConsentText } from './consts'
 import type { HealthConsentState } from './onboardingAnswers'
@@ -92,23 +92,30 @@ export const needsAppUpdate = (facts: HealthConsentFacts, region: string | null,
 export const isHealthConsentOnIn = async (db: SqlDatabase, text?: HealthConsentText): Promise<boolean> =>
   healthConsentStatusOf(await readHealthConsentFacts(db), text).status === 'granted'
 
+/** Why no health information is saved now, or null. */
+export const healthSaveRefusalFor = (facts: HealthConsentFacts, region: string | null, text?: HealthConsentText): HealthSaveRefusal | null => {
+  const { status } = healthConsentStatusOf(facts, text)
+  if (status === 'granted') return null
+  if (status === 'declined') return 'healthOff'
+  return needsAppUpdate(facts, region, text) ? 'updateFirst' : 'agreementNeeded'
+}
+
 /**
  * The app's check inside every save of health information (RF-250), with the text versions and the saved country. A "no" comes
  * first, also when this build's text is too old. `region`: the phone's, for when no country is saved (`needsAppUpdate`).
  */
 export const healthAgreementCheck =
   (region: string | null, text?: HealthConsentText): CheckHealthAgreement =>
-  async (transaction) => {
-    const facts = await readHealthConsentFacts(transaction)
-    const { status } = healthConsentStatusOf(facts, text)
-    if (status === 'granted') return null
-    if (status === 'declined') return 'healthOff'
-    return needsAppUpdate(facts, region, text) ? 'updateFirst' : 'agreementNeeded'
-  }
+  async (transaction) =>
+    healthSaveRefusalFor(await readHealthConsentFacts(transaction), region, text)
 
-/** The app's onboarding repository. Use this, not `createOnboardingRepository`, whose own rule knows no versions. */
-export const openOnboardingRepository = (db: SqlDatabase, hooks: RepositoryHooks = {}, text?: HealthConsentText): OnboardingRepository =>
+/**
+ * The app's onboarding repository. Use this, not `createOnboardingRepository`, whose own rule knows no versions. `region`: the
+ * phone's, for the reason of a refused save (`healthAgreementCheck`).
+ */
+export const openOnboardingRepository = (db: SqlDatabase, { region = null, ...hooks }: RepositoryHooks & { region?: string | null } = {}, text?: HealthConsentText): OnboardingRepository =>
   createOnboardingRepository(db, {
     ...hooks,
     isHealthConsentOn: (database) => isHealthConsentOnIn(database, text),
+    checkHealthAgreement: healthAgreementCheck(region, text),
   })

@@ -1,7 +1,9 @@
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { radius, spacing } from '../../consts'
 import { useEntrySave, useOnboarding, useThemeColors } from '../../hooks'
+import { notSavedToast } from '../../notSavedToast'
 import { AnswerButton, AppText, StatusMessage, TextLink } from '../OnboardingParts'
 import type { OpenAreaLink } from './types'
 
@@ -37,7 +39,14 @@ const WheelchairQuestion = () => {
   const answer = (wheelchair: boolean) => {
     clear()
     run(async () => {
-      if (!(await editProfile({ wheelchair }))) show(t('common.saveError'))
+      try {
+        if (!(await editProfile({ wheelchair }))) show(t('common.saveError'))
+      } catch (error) {
+        // The card goes when the score is off, so the reason is a toast.
+        const refusedAs = healthSaveRefusalOf(error)
+        if (refusedAs) notSavedToast.show(refusedAs)
+        else show(t('common.saveError'))
+      }
     })
   }
 

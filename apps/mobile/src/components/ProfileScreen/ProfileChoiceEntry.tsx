@@ -1,3 +1,4 @@
+import { healthSaveRefusalOf, type HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { spacing } from '../../consts'
@@ -12,6 +13,8 @@ export type ProfileChoiceEntryProps = {
   field: 'sex' | 'wheelchair'
   save: SaveProfile
   onSaved: () => void
+  // Wheelchair use only: the health agreement refused it. The page closes, and the toast says why.
+  onRefused: (refusedAs: HealthSaveRefusal) => void
   onBack: () => void
 }
 
@@ -24,7 +27,7 @@ const sexIds: readonly (readonly [Sex, string])[] = [
 ]
 
 // Sex, or the wheelchair question: a tap saves and closes (profile 1).
-export const ProfileChoiceEntry = ({ field, save, onSaved, onBack }: ProfileChoiceEntryProps) => {
+export const ProfileChoiceEntry = ({ field, save, onSaved, onRefused, onBack }: ProfileChoiceEntryProps) => {
   const { t } = useTranslation()
   const { sex, wheelchair } = useOnboarding().answers.profile
   const { run, message, show, clear } = useEntrySave()
@@ -41,8 +44,14 @@ export const ProfileChoiceEntry = ({ field, save, onSaved, onBack }: ProfileChoi
   const choose = (change: ProfileChange) => {
     clear()
     run(async () => {
-      if (await save(change)) onSaved()
-      else show(t('common.saveError'))
+      try {
+        if (await save(change)) onSaved()
+        else show(t('common.saveError'))
+      } catch (error) {
+        const refusedAs = healthSaveRefusalOf(error)
+        if (refusedAs) onRefused(refusedAs)
+        else show(t('common.saveError'))
+      }
     })
   }
 
