@@ -19,7 +19,7 @@
 | Save refused without the health agreement (RF-250) | None | MT-QP-07, 08, MT-ME-02 step 5, MT-ME-03 step 4; the rest MT-BE-21 |
 | No reading after "Turn off" (RF-241, #654) | None | **New: MT-ME-33** |
 | Turn off and delete health information, new texts (#648) | `health-off-promise`, `privacy-delete-health-off`, `privacy-health-off-dialog`: changed, not run since | MT-PRIV-03 to 06 |
-| "Fill in other days" (RF-260, RF-203) | `weeklyreview-other-days`: **out of date, see section 2** | MT-WR-04, **new: MT-WR-14** |
+| "Fill in other days" (RF-260, RF-203) | `weeklyreview-other-days` | MT-WR-04, **new: MT-WR-14** |
 | Next week's focus on the area page (RF-262) | `weeklyreview-starts-tomorrow` (Home only) | **New: MT-WR-15** |
 | Last day of a focus (RF-294) | None | **New: MT-FOC-06** |
 | Weight and waist on Body (RF-296) | None | **New: MT-AREA-20** |
@@ -39,8 +39,8 @@ Without a manual case, by unit test only: a wrong phone clock (RF-280), a page l
 
 ## 2. To do before the run
 
-1. **Update `weeklyreview-other-days.yaml`.** It expects "added" on a day with food but no alcohol answer. Since RF-203 that row says "Food · Added" and "Alcohol · Add", so the walk-through will fail although the app is right. Its comment says so too. Owner: Malik, in its own pull request.
-2. **Update the two forced-state patches** ([forced-states.md](forced-states.md)). Neither applies to today's `main`. Until then MT-PRIV-10, MT-PRIV-11 and the other forced failures are **Blocked**. Owner: Malik.
+1. **Done on 2 Jan, on the branch `qa-run-preparation`: `weeklyreview-other-days.yaml` follows RF-203.** The run needs a `main` with that branch merged. The changed walk-through has not run on a simulator yet.
+2. **Update the two forced-state patches** ([forced-states.md](forced-states.md)). Done on 2 Jan on the same branch: both apply to `main` at a65081ea. Check again with `git apply --check` on the commit of the run; if one fails, MT-PRIV-10, MT-PRIV-11 and the other forced failures are **Blocked**.
 3. The Mac is free: no other build, test run or dev server, port 8081 free, more than 20 GB of disk free.
 4. A worktree of `main` that **nobody edits** during the run. A changed file makes a bar appear in the app, and it swallows taps.
 
@@ -101,22 +101,20 @@ Settings for part 10, with `D=6AB2C9DF-80C6-429F-96AB-11493F53B4DF`:
 
 Run it last: with a backend, the test links for "Snap or say" don't work.
 
-1. Start Docker Desktop.
-2. In `apps/backend`: `supabase start`. The database, sign-in and server functions then run only on this Mac. Sign-in emails aren't sent; they can be read at `http://127.0.0.1:55424`.
-3. In `apps/mobile/.env` (never committed): `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:55421` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=` with the publishable key from `supabase status`.
-4. Start the dev server again and install the app fresh.
-5. Gunduz confirms before the run whether the delete and export functions need more settings locally.
+**Follow [sign-out-local-backend.md](sign-out-local-backend.md), steps 1 to 6.** It makes a backend of its own, in a separate copy with its own name and ports, and it says how to connect the app and clean up. **Never start or stop the backend in `apps/backend` for this run:** our old stopped containers belong to it and must stay untouched.
+
+Gunduz answers the two questions at the end of that file before the start.
 
 | Case | With one simulator |
 |---|---|
 | MT-BE-01 steps 2 to 4 and 6, by email | Yes. Google and Apple sign-in: no |
 | **MT-BE-04, sign-out** | Yes. It can't be checked at all without the backend |
-| MT-BE-05, 07, 15, 18 | Yes; offline steps only by stopping the local backend |
+| MT-BE-05, 07, 15, 18 | Yes; offline steps only by stopping a part of the separate backend (step 5 of that file) |
 | MT-BE-06, 17 | Only the steps for one phone; both cases name two phones |
 | MT-GEN-04 step 7 | Yes |
 | MT-BE-02, 03, 09, 16, 19, 20, 21 | **No: two phones.** A second simulator is needed |
 
-Then: `supabase stop`, delete `.env`, quit Docker.
+Then clean up as in step 6 of that file.
 
 ## 6. What this run can't show
 

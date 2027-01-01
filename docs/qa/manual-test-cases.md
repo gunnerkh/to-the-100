@@ -1294,7 +1294,7 @@ By unit test, not by hand: day 36, and health information off (`weeklyReview.tes
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| RF-260, RF-203; weekly-review.md 5.6, cases 14a and 14b | From the build with #648. Drinker, review day today, fewer than 4 check-in days in the week: `tothe100://debug/seed-home?scenario=reviewDay`. In the seed, yesterday has food but no alcohol answer | AZ, JA, 200%, TalkBack, VoiceOver | Partly: `weeklyreview-other-days.yaml`. **It still expects the row from before RF-203, so it must be updated before it can pass** |
+| RF-260, RF-203; weekly-review.md 5.6, cases 14a and 14b | From the build with #648. Drinker, review day today, fewer than 4 check-in days in the week: `tothe100://debug/seed-home?scenario=reviewDay`. In the seed, yesterday has food but no alcohol answer | AZ, JA, 200%, TalkBack, VoiceOver | Partly: `weeklyreview-other-days.yaml` (steps 1 and 6 in part) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -2799,7 +2799,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 
 ## 16. Needs a backend build, not in the take-home APK (MT-BE)
 
-**Do not run these on the take-home APK.** They need a build with `.env` pointing at a Supabase project (local stack or staging, decision 75). Snap here means **fake AI**: the debug build without a backend uses the fake client on the phone (`supabaseAiExtractClient.ts:94`); a backend build reaches the server's fake vendor only with `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1` set on the server. Written now so they are ready. Detailed plans: [tombstone two-phone plan](tombstone-two-phone-test-plan.md), [delete-account receipt plan](delete-account-receipt-test-plan.md), F15 sections 4.6 and 9.
+**Do not run these on the take-home APK.** They need a build with `.env` pointing at a Supabase project (local stack or staging, decision 75). Snap here means **fake AI**: the debug build without a backend uses the fake client on the phone (`supabaseAiExtractClient.ts:94`); a backend build reaches the server's fake vendor only with `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1` set on the server. Written now so they are ready. Detailed plans: [tombstone two-phone plan](tombstone-two-phone-test-plan.md), [delete-account receipt plan](delete-account-receipt-test-plan.md), F15 sections 4.6 and 9. **On the team's Mac, set up the local backend only as in [sign-out-local-backend.md](sign-out-local-backend.md)**, also where these plans say `supabase start` in `apps/backend`: that would start our old stopped containers.
 
 #### MT-BE-01 · Sign in at "Save your score" · **P0**
 
