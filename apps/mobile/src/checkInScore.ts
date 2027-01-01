@@ -28,6 +28,7 @@ import { emptyCheckIn, type OnboardingAnswers } from './onboardingAnswers'
 import type { ReadingsForScore } from './savedReadings'
 import { setupAnswerInputs } from './setupAnswers'
 import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } from './quitPlan'
+import { expiredTobaccoDayFor } from './tobaccoAge'
 
 // Builds today's score input from onboarding answers, saved check-ins and the health import. This file only
 // maps stored records to core-scoring types; every window and rule is in core-scoring.
@@ -153,6 +154,9 @@ const toCheckInScoringInput = (
   // the onboarding answer before the first one.
   const alcohol = answers.alcohol === null ? undefined : (alcoholFromCheckIns(days, { nonDrinker: answers.alcohol === 'noOrRarely' }, config) ?? base.alcohol)
 
+  // Too old to count: not measured, never 0.
+  const isTobaccoExpired = expiredTobaccoDayFor({ answers, tobaccoRow: tobaccoRow ?? null, setupDay }, dateKeys.at(-1) ?? checkInDayFor(now, config), config) !== null
+
   return {
     ...base,
     // Dated answers only (`checkInScoringInputFor`); `toScoringInput` reads them as given today, for the first score.
@@ -162,7 +166,7 @@ const toCheckInScoringInput = (
     alcohol,
     mood: moodFromCheckIns(days, config) ?? base.mood,
     sleep: sleep ? { ...sleep, ...rested } : undefined,
-    tobacco: tobaccoFor(tobaccoRow ? tobaccoScoringBaseFor(tobaccoRow, config) : base.tobacco, days, { now, quitPlan }, config),
+    tobacco: isTobaccoExpired ? undefined : tobaccoFor(tobaccoRow ? tobaccoScoringBaseFor(tobaccoRow, config) : base.tobacco, days, { now, quitPlan }, config),
   }
 }
 

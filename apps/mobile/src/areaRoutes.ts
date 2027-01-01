@@ -20,6 +20,8 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return connectStepHref
     case 'wheelchairQuestion':
       return '/profile/wheelchair'
+    case 'tobaccoAnswer':
+      return '/profile/tobacco'
     case 'connectedData':
       return '/connected-data'
     case 'area':

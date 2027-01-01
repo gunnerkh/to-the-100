@@ -329,7 +329,7 @@ Example, as drawn: 6 measured + 3 to add (Fitness and strength, Health numbers, 
 | `strength` | Fitness and strength | Not added, and this review week's strength question not answered | `pillar.fitness.add` | "Add now" | `/add/strength` |
 | `closePeople` | Family and friends | Not added | `pillar.familyFriends.add` | "Add now" | `/add/closePeople` |
 | `purpose` | Purpose | Not added | `pillar.purpose.add` | "Add now" | `/add/purpose` |
-| `tobacco` | Smoke-free | Tobacco question skipped | `pillar.smokeFree.add` | "Add now" | `/add/tobacco` |
+| `tobacco` | Smoke-free | Tobacco question skipped, or "Never" or "I used to" given 13 months ago or longer (1 Jan 2027) | `pillar.smokeFree.add` | "Add now" | `/add/tobacco` |
 | `activity` | Activity | **The wheelchair question isn't answered** (31 Dec 2026), with or without steps | "Answer one question about using a wheelchair." (`pillar.activity.addQuestion`, **new**, signed 31 Dec) | "Add now" | The Activity page, which has the question |
 | | | Answered "No", and no steps arrived | `pillar.activity.add` | "Check settings" | Me → [Connected data](connected-data.md) (since step 2e). While this phone isn't connected, the Connect text and the connect step instead ([permissions 7.1](permissions.md#71-connecting-after-setup-rf-154)) |
 
@@ -390,7 +390,7 @@ One question per screen, pushed, with Back. **One primary button at most.** Noth
 | `/add/weight`, `/add/height` | The fields, limits and "Is this right?" of [Profile 5](profile.md#5-entry-screens). **In 1a kg and cm only; lb and ft come with 1e.** Height is asked first if it is missing too | Primary "Save" on each. Height to the profile; weight dated today, same storage as weekly review 6.2. With weights hidden: dots, then "Saved" |
 | `/add/alcohol` | Onboarding 6: question, "Why we ask", Yes · No or rarely, and the safety note when it applies ([Profile 7.4](profile.md#74-alcohol)) | Tap saves and closes. After "Yes" the area moves to "Filling in over time": the drinks question is in the check-in. After "No or rarely" it is measured, unless drinks were logged in the last 7 days (Profile 7.4) |
 | `/add/waist` | Weekly review 7: waist screen (number pad, cm; in with 1e; the illustration of where to measure isn't drawn yet, here or in the review), with the check of [Profile 5](profile.md#5-entry-screens) | Primary "Save". `periodic_answers 'waist'` |
-| `/add/tobacco` | Onboarding 5: question, follow-ups and "Why we ask". **Without** the quit plan offer: Smoke-free area detail already shows "Start a quit plan" | Primary "Save" after the last follow-up. Same storage as onboarding 5 |
+| `/add/tobacco` | Onboarding 5: question, follow-ups and "Why we ask". **Without** the quit plan offer: Smoke-free area detail already shows "Start a quit plan" | Primary "Save" after the last follow-up. Same storage as onboarding 5. **With an answer that is too old to count** (1 Jan 2027, RF-285): the page of [Profile 7.2](profile.md#72-tobacco-no-quit-plan-running) with the saved answer, never closed at once; Save and Back return to where the person came from. With an answer that still counts it closes, as before |
 
 - Answers save on the phone at once and the score recalculates on save (scoring spec 8). They sync like the same answer from the review or onboarding.
 - No "Thank you", no praise, no points shown. The new state shows where the user returns.

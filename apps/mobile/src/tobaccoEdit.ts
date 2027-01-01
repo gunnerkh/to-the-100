@@ -1,7 +1,8 @@
 import { tobaccoInputForFinishedQuitPlan, yearsSinceQuitFor, type QuitAgoAnswer } from '@tothe100/core-scoring'
-import { stoppedAgoOptions, tobaccoAnswerMonths } from './consts'
+import { stoppedAgoOptions } from './consts'
 import type { TobaccoAnswers, TobaccoProduct, TobaccoStatus } from './onboardingAnswers'
 import { tobaccoRowFromOnboarding, type TobaccoRowValues } from './quitPlan'
+import { isRowAnswerOld } from './tobaccoAge'
 
 // The tobacco answer in Me → Profile (docs/design/profile.md 7.2, 7.3; architecture 6.3): what the screen starts with, and
 // what a Save writes to the one tobacco row.
@@ -16,10 +17,19 @@ const stoppedAgoFrom = (quitDate: string, today: string): QuitAgoAnswer | null =
   return stoppedAgoOptions.findLast(({ value }) => yearsSinceQuitFor(value) <= (yearsSinceQuit ?? 0))?.value ?? null
 }
 
+/**
+ * "When did you stop?" as it was answered. Empty once the answer is too old, unless it was "More than 15 years ago": more
+ * than a year has passed since, so the next range may be the right one (Halimat, 1 Jan 2027).
+ */
+const savedRangeOf = (row: TobaccoRowValues, setupDay: string | null, today: string): QuitAgoAnswer | null => {
+  const range = row.stoppedAgo as QuitAgoAnswer | null
+  return range !== 'over15' && isRowAnswerOld(row, setupDay, today) ? null : range
+}
+
 /** The screen's first answers: from the row, and the number a day from this phone's own answers, where it stays. */
-export const tobaccoAnswersFrom = (row: TobaccoRowValues, onThisPhone: TobaccoAnswers, today: string): TobaccoAnswers => {
+export const tobaccoAnswersFrom = (row: TobaccoRowValues, onThisPhone: TobaccoAnswers, today: string, setupDay: string | null): TobaccoAnswers => {
   const status = answerStatus[row.status]
-  const stoppedAgo = row.quitDate === null ? (row.stoppedAgo as QuitAgoAnswer | null) : stoppedAgoFrom(row.quitDate, today)
+  const stoppedAgo = row.quitDate === null ? savedRangeOf(row, setupDay, today) : stoppedAgoFrom(row.quitDate, today)
   return {
     status,
     stoppedAgo: status === 'usedTo' ? stoppedAgo : null,
@@ -28,15 +38,6 @@ export const tobaccoAnswersFrom = (row: TobaccoRowValues, onThisPhone: TobaccoAn
     wantsQuitPlan: status === 'yes' ? onThisPhone.wantsQuitPlan : null,
     smokeAtHome: row.smokingAtHome,
   }
-}
-
-/** Too old to count: the same day of the month, 13 months later. Text compares right also for a day the month lacks. */
-const isTooOld = (answeredOn: string | null, today: string): boolean => {
-  if (answeredOn === null) return false
-  const [year = 0, month = 0] = answeredOn.split('-').map(Number)
-  const months = year * 12 + (month - 1) + tobaccoAnswerMonths
-  const dueOn = `${String(Math.floor(months / 12)).padStart(4, '0')}-${String((months % 12) + 1).padStart(2, '0')}${answeredOn.slice(7)}`
-  return today >= dueOn
 }
 
 const isSameAnswer = (a: TobaccoAnswers, b: TobaccoAnswers): boolean =>
@@ -50,13 +51,15 @@ export type TobaccoEdit = {
   row: TobaccoRowValues
   shown: TobaccoAnswers
   answers: TobaccoAnswers
+  /** The day of an answer whose own day isn't known (`setupDayFor`). */
+  setupDay: string | null
 }
 
 /** `write`: the new row. `unchanged`: it says this already. `changedElsewhere`: another phone's plan or answer came between. */
 export type TobaccoEditResult = { outcome: 'write'; row: TobaccoRowValues } | { outcome: 'unchanged' | 'changedElsewhere' }
 
 /** What a Save does to the row as it is now (`current`), on the check-in day `today`. */
-export const tobaccoEditFor = ({ row, shown, answers }: TobaccoEdit, current: TobaccoRowValues, today: string): TobaccoEditResult => {
+export const tobaccoEditFor = ({ row, shown, answers, setupDay }: TobaccoEdit, current: TobaccoRowValues, today: string): TobaccoEditResult => {
   if ((row.status === 'quitting') !== (current.status === 'quitting')) return { outcome: 'changedElsewhere' }
   const smokingAtHome = answers.smokeAtHome === shown.smokeAtHome ? current.smokingAtHome : answers.smokeAtHome
   const result = (next: TobaccoRowValues): TobaccoEditResult =>
@@ -69,11 +72,13 @@ export const tobaccoEditFor = ({ row, shown, answers }: TobaccoEdit, current: To
     const products = isSameSet(answers.products, shown.products) ? current.products : answers.products
     return result({ ...current, products, smokingAtHome })
   }
-  // The same answer keeps its dates, an exact quit date too. One too old to count is answered today.
-  if (isSameAnswer(answers, shown)) {
-    return result({ ...current, smokingAtHome, answeredOn: isTooOld(current.answeredOn, today) ? today : current.answeredOn })
-  }
+  // The same answer keeps its dates, an exact quit date too. One too old to count is answered today, and so is one with a
+  // later day, saved while the phone's clock was ahead. Only the answer on the screen: nobody gave another one today.
+  const isAhead = current.answeredOn !== null && current.answeredOn > today
+  const isGivenToday = isAhead || isRowAnswerOld(current, setupDay, today)
+  if (isSameAnswer(answers, shown) && !isGivenToday) return result({ ...current, smokingAtHome })
   if (!isSameRowAnswer(current, row)) return { outcome: 'changedElsewhere' }
+  if (isSameAnswer(answers, shown)) return result({ ...current, smokingAtHome, answeredOn: today })
   const next = tobaccoRowFromOnboarding(answers, today)
   return next ? result({ ...next, smokingAtHome }) : { outcome: 'unchanged' }
 }

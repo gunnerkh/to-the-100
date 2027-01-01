@@ -10,6 +10,7 @@ import type { HealthWeight, PeriodicAnswer } from '@tothe100/platform-storage'
 import { bodyMassIndex, isLowBmiForIdeas } from './firstScore'
 import { daysBetween } from './homeState'
 import type { OnboardingAnswers } from './onboardingAnswers'
+import { expiredTobaccoDayFor, type TobaccoAgeSources } from './tobaccoAge'
 
 // The weight and close people from setup are answers with a date, as those from the weekly review (Dr. Fatima's step 1
 // rulings, 5.7 item 3): they count for as long as the scoring spec says, from the day setup finished.
@@ -154,13 +155,15 @@ export const expiredDayFor = (answers: OnboardingAnswers, answerType: PeriodicAn
 export type ExpiredAnswers = Partial<Record<PillarId, string>>
 
 /**
- * The areas with an answer that counted on `from` and is too old on `to`, each with the day of that answer (the newest,
- * when there are two): the age "Why your score moved" gives as the reason.
+ * The areas with an answer that counted on `from` and is too old on `to`, the tobacco answer included. Each has the day of
+ * that answer (the newest, when there are two): the age "Why your score moved" gives as the reason.
  */
 export const expiredBetween = (
   answers: OnboardingAnswers,
-  { from, to, ...sources }: AnswerDays & { from: string; to: string },
+  { from, to, tobaccoRow, ...sources }: AnswerDays & Pick<TobaccoAgeSources, 'tobaccoRow'> & { from: string; to: string },
 ): ExpiredAnswers => {
+  const tobacco = { answers, tobaccoRow, setupDay: sources.setupDay }
+  const tobaccoDay = expiredTobaccoDayFor(tobacco, from) === null ? expiredTobaccoDayFor(tobacco, to) : null
   const newestDays = newestDaysFor(answers, sources)
   return Object.values(scoringTypes).reduce<ExpiredAnswers>((expired, { type, pillar }) => {
     const newest = newestDays.get(type)
@@ -168,5 +171,5 @@ export const expiredBetween = (
     const isExpired = isPeriodicAnswerCurrent(type, daysBetween(newest, from)) && !isPeriodicAnswerCurrent(type, daysBetween(newest, to))
     const known = expired[pillar]
     return isExpired && (known === undefined || newest > known) ? { ...expired, [pillar]: newest } : expired
-  }, {})
+  }, tobaccoDay === null ? {} : { smokeFree: tobaccoDay })
 }

@@ -33,6 +33,8 @@ const tobaccoUse: Record<TobaccoStatus, TobaccoUse> = { never: 'never', usedTo: 
 export const onboardingTobaccoStatus = (tobacco: TobaccoAnswers): ScoringTobaccoStatus | null =>
   tobacco.status ? tobaccoStatusFor(tobaccoUse[tobacco.status], tobacco.products) : null
 
+export const tobaccoUseOf = ({ status }: TobaccoAnswers): TobaccoUse | null => (status ? tobaccoUse[status] : null)
+
 const tobaccoInput = (tobacco: TobaccoAnswers, config: ScoringConfig): ScoringInput['tobacco'] => {
   if (!tobacco.status) return undefined
   return {

@@ -81,6 +81,8 @@ export type ScoringConfig = {
     groupsDays: number
     weightDays: number
     waistDays: number
+    /** "Never" and "I used to"; "Yes" keeps counting (`isTobaccoAnswerCurrent`). */
+    tobaccoMonths: number
   }
   minimumData: {
     stepDays: number
@@ -166,7 +168,7 @@ export const focusWeekMaxDays = 10
 /** Scoring config v1. Values marked provisional in the scoring spec need advisor sign-off. */
 export const scoringConfigV1: ScoringConfig = {
   version: 'v1',
-  releasedOn: '2026-12-31',
+  releasedOn: '2027-01-01',
   releaseNotes: [
     'Smoke-free, quit mode (decision 54): the quit date still scores as smoking (0, level quitPlan); from the next check-in day (04:00) the user counts as quit less than 1 year, with the 1, 5 and 15-year steps on the anniversaries of the quit date. Smoking on 3 or more of the last 7 days within the first year counts as current again; the quit date itself is not counted.',
     'Smoke-free, quit mode for vape-only users (decision 59, Dr. Fatima 2 Dec 2026): up to and including the quit date the vape-only points stay (level quitPlan), so starting a plan never lowers the score. From the next check-in day the same steps as for smokers apply. Slips on 3 or more of the last 7 days within the first year count as vape-only again, never as current.',
@@ -175,6 +177,7 @@ export const scoringConfigV1: ScoringConfig = {
     'Health numbers (RF-193, Dr. Fatima, 26 Dec 2026; provisional until a physician signs): a reading counts only when the answer about the doctor\'s target is "Yes", and then gives full points. With "No" or "Not sure" it is not measured, never 0. The latest reading still decides, so a newer "No" can take away the points of an earlier "Yes".',
     'Food in a break (SCO-003, founder and Dr. Fatima, 31 Dec 2026; provisional until a physician signs): with fewer than 3 logged days in the last 7, the last measured value counts until 14 days after the newest logged day in it, that day included. It changes once 3 logged days fall within 7. After that Food is not measured, never 0. No points or limits change.',
     'Activity and the wheelchair question (PRD-002, RF-249, founder and Dr. Fatima, 31 Dec 2026; provisional until a physician signs): steps are scored only after "No" to "Do you use a wheelchair?". After "Yes", and without an answer, Activity is not measured, never 0. Wheelchair pushes are never scored.',
+    'Smoke-free, the age of the answer (RF-285, Dr. Fatima, 1 Jan 2027; for team builds until a physician signs): "Never" and "I used to" count for 13 months from the day they were given. After that Smoke-free is not measured, never 0, until the question is answered again. "Yes" keeps counting, and a running quit plan is not touched. A range ("1 to 5 years ago") moves to the next step only with a new answer; an exact quit date keeps its steps while the answer counts. No points change.',
   ],
   minPillarsForScore: 6,
   checkIn: { dayStartsAt: { hour: 4, minute: 0 }, morningUntil: { hour: 12, minute: 0 } },
@@ -216,6 +219,7 @@ export const scoringConfigV1: ScoringConfig = {
     groupsDays: 183,
     weightDays: 90,
     waistDays: 180,
+    tobaccoMonths: 13,
   },
   minimumData: {
     stepDays: 4,
