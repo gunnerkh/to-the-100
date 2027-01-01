@@ -4,7 +4,7 @@
 // After an app update every table is downloaded once more in full (architecture 5.3.2, RF-242 and RF-261), and a download in
 // pages ends. The server here pages and expires cursors as sync_pull does (pgTAP 55 checks the real one).
 import type { AuthService } from '@tothe100/platform-auth'
-import { createCheckInRepository, createSyncOutboxRepository, createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createCheckInRepository, createHealthWeightRepository, createSyncOutboxRepository, createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { appPullTables, createAppSync, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -240,5 +240,52 @@ describe('a download in pages (RF-261)', () => {
     const { db, sync } = await openPhone(server.rpc)
     expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
     expect(await live(db)).toEqual([2, 3, 4, 5])
+  })
+})
+
+// RF-279: a weight saved while the phone's clock was ahead gets the right time before the first pass.
+describe('a start with the clock right again', () => {
+  const savedAhead = '2027-01-05T09:00:00.000Z'
+  const saveAhead = async (db: SqlDatabase) => {
+    await createHealthWeightRepository(db).settleReading(
+      { weights: [{ day: '2027-01-05', kg: 80 }], fromDay: '2026-12-07', toDay: '2027-01-05', isAllowed: true },
+      { today: '2027-01-05', arePastDaysSaved: true, updatedAt: savedAhead, newId },
+    )
+  }
+  const stampOf = async (db: SqlDatabase) => (await db.getFirst<{ at: string }>('SELECT updated_at AS at FROM health_daily'))?.at
+
+  it('the row and its waiting record get the time now, also without an account; a second start changes nothing', async () => {
+    const db = await openTestDatabase()
+    await saveAhead(db)
+    await openPhone(createServer([]).rpc, { db, backend: null })
+    const waiting = () => db.getAll<{ record: string; sequence: number }>('SELECT record, sequence FROM sync_outbox')
+    const first = await waiting()
+    expect(await stampOf(db)).toBe(now().toISOString())
+    expect(first.map(({ record }) => JSON.parse(record).updatedAt)).toEqual([now().toISOString()])
+    clock += dayMs
+    await openPhone(createServer([]).rpc, { db, backend: null })
+    expect(await waiting()).toEqual(first)
+    expect(await stampOf(db)).toBe(new Date(start).toISOString())
+  })
+
+  it.each([['a new row', null], ['a row with an original stamp', '1970-01-01T00:00:00+00:00']])('%s that the server puts on another row is sent once', async (_name, originalStamp) => {
+    const db = await openTestDatabase()
+    await saveAhead(db)
+    await db.run('UPDATE sync_outbox SET original_stamp = ?', [originalStamp])
+    const server = createServer([])
+    const sent: string[] = []
+    const rpc: RpcCaller = async (fn, args) => {
+      if (fn !== 'sync_push' || args.p_table !== 'health_daily') return server.rpc(fn, args)
+      const [{ record }] = args.p_records as [{ record: Row }]
+      sent.push(record.updated_at)
+      const own = { ...record, id: idOf(1), updated_at: '2026-12-30T10:00:01.000000+00:00' }
+      return { data: { accepted: [], rekeyed: [{ from_id: record.id, record: own }] }, error: null }
+    }
+    const { sync } = await openPhone(rpc, { db })
+    await sync.syncNow()
+    await sync.syncNow()
+    expect(sent).toHaveLength(1)
+    expect(await db.getAll('SELECT id, weight_kg AS kg FROM health_daily WHERE deleted = 0')).toEqual([{ id: idOf(1), kg: 80 }])
+    expect(await db.getAll("SELECT 1 FROM sync_outbox WHERE table_name = 'health_daily'")).toEqual([])
   })
 })
