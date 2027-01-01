@@ -6,7 +6,7 @@ import {
   type PeriodicAnswerType,
   type PillarId,
 } from '@tothe100/core-scoring'
-import { isSavedEarly, type HealthWeight, type PeriodicAnswer } from '@tothe100/platform-storage'
+import type { HealthWeight, PeriodicAnswer } from '@tothe100/platform-storage'
 import { bodyMassIndex, isLowBmiForIdeas } from './firstScore'
 import { daysBetween } from './homeState'
 import type { OnboardingAnswers } from './onboardingAnswers'
@@ -38,7 +38,7 @@ export const setupAnswerInputs = (answers: OnboardingAnswers, setupDay: string |
 
 type LowWeightSources = {
   /** Every answer of the weekly review on this phone, the newest weight included however old it is. */
-  periodic: readonly (DatedAnswer & { updatedAt?: string })[]
+  periodic: readonly (DatedAnswer & { dateWasWrong?: true })[]
   /** The saved weights from the health app, however old. */
   healthWeights: readonly HealthWeight[]
   setupDay: string | null
@@ -47,10 +47,10 @@ type LowWeightSources = {
 
 // On the same day the typed weight wins (H4), so the health app's come last.
 const datedWeights = ({ periodic, healthWeights }: LowWeightSources): HealthWeight[] => [
-  ...periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn, value, updatedAt }) => ({
+  ...periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn, value, dateWasWrong }) => ({
     day: answeredOn,
     kg: value,
-    ...(updatedAt !== undefined && isSavedEarly(answeredOn, updatedAt) ? { savedEarlyAt: updatedAt } : {}),
+    ...(dateWasWrong ? { dateWasWrong } : {}),
   })),
   ...healthWeights,
 ]
@@ -80,21 +80,18 @@ const lastKnownWeightKg = ({ profile }: OnboardingAnswers, sources: LowWeightSou
 const isWeightCurrent = (from: string, today: string): boolean => isPeriodicAnswerCurrent('weight', Math.max(0, daysBetween(from, today)))
 
 /**
- * The weights that were saved before their own day (the phone's date was wrong), and the newest other one they would hide:
- * nobody can tell which is right, so both count (RF-279). One saved early counts until day 90 after its date, or until a
- * weight of a later day that wasn't saved early. Before its day: until 90 days after it was saved.
+ * The weights whose date was certainly wrong (the phone's clock was ahead), and the newest other one they would hide: nobody can
+ * tell which is right, so both count (RF-279, RF-286). One with a wrong date counts from the start until day 90 after its date,
+ * however far ahead that is, or until a weight of a later day whose date wasn't wrong (Dr. Fatima, 1 Jan 2027).
  */
 const wrongDateWeightsKg = ({ profile }: OnboardingAnswers, sources: LowWeightSources): number[] => {
   const today = checkInDayFor(sources.now)
   const dated = datedWeights(sources)
-  // The weight held from setup has no time of its own, so it never looks early. Without a day it is the oldest.
+  // The weight held from setup has no yes of its own. Without a day it is the oldest.
   const setup = profile.weightKg === null ? [] : [{ day: sources.setupDay ?? '', kg: profile.weightKg }]
-  const other = newestWeight([...dated.filter(({ savedEarlyAt }) => savedEarlyAt === undefined), ...setup].filter(({ day }) => day <= today))
-  const early = dated.filter(({ day, savedEarlyAt }) => {
-    if (savedEarlyAt === undefined || (other !== null && day < other.day)) return false
-    return isWeightCurrent(day > today ? checkInDayFor(new Date(savedEarlyAt)) : day, today)
-  })
-  return early.length === 0 ? [] : [...early, ...(other === null ? [] : [other])].map(({ kg }) => kg)
+  const other = newestWeight([...dated.filter(({ dateWasWrong }) => !dateWasWrong), ...setup].filter(({ day }) => day <= today))
+  const wrong = dated.filter(({ day, dateWasWrong }) => dateWasWrong && (other === null || day >= other.day) && isWeightCurrent(day, today))
+  return wrong.length === 0 ? [] : [...wrong, ...(other === null ? [] : [other])].map(({ kg }) => kg)
 }
 
 /**

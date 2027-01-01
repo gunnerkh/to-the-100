@@ -12,7 +12,7 @@ import type { TableSyncRepository } from './tableSync'
 // platform-storage repositories (migration 6) queue every save and delete in sync_outbox in the same transaction
 // and implement TableSyncRepository; createAppSync creates them and pulls the three tables. `weekly_review_state`
 // stays on the phone (Build notes, gap 2). The record shapes must not change without the backend (apps/backend
-// migrations 20261128100300, 20261205100000, 20261206100000).
+// migrations 20261128100300, 20261205100000, 20261206100000, 20270131100000).
 //
 // Natural keys for putSyncRecords (the server's sync_rekey): weekly_answers and focus one live row per
 // `weekStart`; periodic_answers has none (a new answer is a new row).
@@ -58,6 +58,8 @@ export type PeriodicAnswerSyncRecord = SyncMetadataFields & {
   value: number | null
   /** Item answers in statement order (WHO-5 five of 0-5, purpose two of 1-4); null for single answers. */
   itemAnswers: number[] | null
+  /** A weight whose date was certainly wrong (RF-286). Left out when not: that never takes a yes back. */
+  dateWasWrong?: true
 }
 
 export const focusPillars = [
@@ -147,7 +149,8 @@ export const toPeriodicAnswerSyncRecord = (record: SyncRecord): PeriodicAnswerSy
   if (!isOneOf(periodicAnswerTypes, fields.answerType) || !answeredOn || value === null) return null
   if (fields.answerType === 'weight' && (value < weightKg.min || value > weightKg.max)) return null
   const items = Array.isArray(fields.itemAnswers) ? fields.itemAnswers.filter((item): item is number => finiteOrNull(item) !== null) : null
-  return { ...metadata(record), answerType: fields.answerType, answeredOn, value, itemAnswers: items }
+  const isDateWrong = fields.answerType === 'weight' && fields.dateWasWrong === true
+  return { ...metadata(record), answerType: fields.answerType, answeredOn, value, itemAnswers: items, ...(isDateWrong ? { dateWasWrong: true } : {}) }
 }
 
 /**

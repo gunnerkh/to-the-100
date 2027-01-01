@@ -170,17 +170,16 @@ describe('expiredDayFor', () => {
   })
 })
 
-// RF-279: a weight that was certainly saved before its own day (the phone's date was wrong). Nobody can tell which weight is
+// RF-279 and RF-286: a weight whose date was certainly wrong (the phone's clock was ahead). Nobody can tell which weight is
 // right, so both count (Dr. Fatima, 1 Jan 2027).
-describe('hasLowWeight with a weight that was saved before its own day', () => {
+describe('hasLowWeight with a weight whose date was wrong', () => {
   const wrongDay = '2027-01-05'
   const realDay = '2027-01-04'
-  const savedAt = '2027-01-01T09:00:00.000Z'
-  type Weight = { day: string; kg: number; at?: string }
-  const early = (kg: number, day = wrongDay): Weight => ({ day, kg, at: savedAt })
+  type Weight = { day: string; kg: number; dateWasWrong?: true }
+  const early = (kg: number, day = wrongDay): Weight => ({ day, kg, dateWasWrong: true })
   const real = (kg: number, day = realDay): Weight => ({ day, kg })
-  const fromHealthApp = ({ day, kg, at }: Weight) => ({ healthWeights: [{ day, kg, ...(at === undefined ? {} : { savedEarlyAt: at }) }] })
-  const typedIn = ({ day, kg, at }: Weight) => ({ periodic: [{ ...typed('weight', day, kg), updatedAt: at ?? `${day}T10:00:00.000Z` }] })
+  const fromHealthApp = (weight: Weight) => ({ healthWeights: [weight] })
+  const typedIn = ({ day, kg, ...mark }: Weight) => ({ periodic: [{ ...typed('weight', day, kg), ...mark }] })
   type Given = Partial<Pick<Parameters<typeof hasLowWeight>[1], 'periodic' | 'healthWeights'>>
   const isLowOn = (day: string, given: Given[], setupKg: number | null = null) => {
     const [year, month, date] = day.split('-').map(Number)
@@ -231,17 +230,17 @@ describe('hasLowWeight with a weight that was saved before its own day', () => {
     })
   })
 
-  it('dated a year ahead: until 90 days after it was saved, then again from its own day to day 90', () => {
+  it('dated a year ahead: from the start until day 90 after its date, without a pause', () => {
     const wrong = '2028-01-05'
     const given = [fromHealthApp(early(48, wrong)), fromHealthApp(real(80, '2027-01-01'))]
-    expect(isLowOn('2027-01-01', given)).toBe(true)
-    expect(isLowOn('2027-04-01', given)).toBe(true)
-    expect(isLowOn('2027-04-02', given)).toBe(false)
-    // The day before: tomorrow's weight counts (RF-277).
-    expect(isLowOn('2028-01-04', given)).toBe(true)
     const realLow = [fromHealthApp(early(80, wrong)), fromHealthApp(real(48, '2027-01-01'))]
-    for (const day of ['2027-04-02', wrong, addDays(wrong, 90)]) expect(isLowOn(day, realLow)).toBe(true)
+    for (const day of ['2027-01-01', '2027-04-02', '2027-09-01', '2028-01-04', wrong, addDays(wrong, 90)]) {
+      expect(isLowOn(day, given)).toBe(true)
+      expect(isLowOn(day, realLow)).toBe(true)
+    }
     expect(isLowOn(addDays(wrong, 91), realLow)).toBe(false)
+    // Deleted in Profile: off at once.
+    expect(isLowOn('2027-09-01', given.slice(1))).toBe(false)
   })
 
   it('a weight typed on its day counts next to it, whichever is low', () => {
@@ -254,8 +253,8 @@ describe('hasLowWeight with a weight that was saved before its own day', () => {
   })
 
   it('a phone that is really a day ahead: off when nothing is low', () => {
-    // Saved in the morning of its own day in Tokyo.
-    const ahead = { ...typed('weight', wrongDay, 80), updatedAt: '2027-01-04T22:00:00.000Z' }
+    // Saved in the morning of its own day in Tokyo, so it has no yes.
+    const ahead = typed('weight', wrongDay, 80)
     expect(isLowOn(realDay, [{ periodic: [ahead] }, fromHealthApp(real(79))])).toBe(false)
     expect(isLowOn(wrongDay, [{ periodic: [ahead] }, fromHealthApp(real(48))])).toBe(false)
   })

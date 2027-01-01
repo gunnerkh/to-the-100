@@ -215,9 +215,10 @@ describe('when the weights are read', () => {
   // RF-279: it can be the only phone. The health app is never asked, not even for permission.
   it('the health app was never connected: the older weight next to one with a wrong date still goes on day 91, not on day 90', async () => {
     const wrongDay = addDays(today, -90)
-    const add = (day: string, kg: number, at: string) => db.run('INSERT INTO health_daily (id, day, weight_kg, updated_at, device_id) VALUES (?, ?, ?, ?, ?)', [day, day, kg, at, 'old-phone'])
-    await add(wrongDay, 80, `${addDays(wrongDay, -10)}T09:00:00.000Z`)
-    await add(addDays(wrongDay, -1), 48, `${addDays(wrongDay, -1)}T09:00:00.000Z`)
+    const add = (day: string, kg: number, isDateWrong: 0 | 1) =>
+      db.run('INSERT INTO health_daily (id, day, weight_kg, date_was_wrong, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?)', [day, day, kg, isDateWrong, `${day}T09:00:00.000Z`, 'old-phone'])
+    await add(wrongDay, 80, 1)
+    await add(addDays(wrongDay, -1), 48, 0)
     const days = async () => (await weights.load()).weights.map(({ day }) => day)
     // So that yesterday has a row, and the past days can be saved.
     await openOn(yesterday)

@@ -2,15 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
-import { correctFutureStamps } from './futureStamps'
 import { createHealthWeightRepository } from './healthWeightRepository'
 import { createPeriodicAnswersRepository } from './periodicAnswersRepository'
 import { runMigrations } from './runMigrations'
 import { isSavedEarly } from './savedEarly'
-import type { SqlDatabase } from './types'
 
 // RF-279: a weight that was certainly saved before its own day (the phone's date was wrong) doesn't push out the real one
-// next to it, up to day 90 after its date (architecture 5.3.4; Dr. Fatima, 1 Jan 2027).
+// next to it, up to day 90 after its date (architecture 5.3.4; Dr. Fatima, 1 Jan 2027). How a weight gets its yes, and that nothing
+// takes it back: dateWasWrong.test.ts (RF-286).
 
 const wrongDay = '2027-01-05'
 const realDay = '2027-01-04'
@@ -38,15 +37,16 @@ const openPhone = async (deviceId: string) => {
           { today, arePastDaysSaved, updatedAt, newId, deviceId },
         )
       ).isChanged,
-    // As the start-up step or the server leaves it: the right time of the save, the wrong date.
-    early: async (day: string, kg: number, at = savedAt, id = newId()) => {
-      await db.run('INSERT INTO health_daily (id, day, weight_kg, updated_at, device_id) VALUES (?, ?, ?, ?, ?)', [id, day, kg, at, deviceId])
-      return id
+    // A weight that is known to have a wrong date. Its time says nothing: the server writes its own later.
+    early: async (day: string, kg: number, id = newId()) => {
+      await db.run('INSERT INTO health_daily (id, day, weight_kg, date_was_wrong, updated_at, device_id) VALUES (?, ?, ?, 1, ?, ?)', [id, day, kg, `${day}T09:00:00.000000+00:00`, deviceId])
+    },
+    normal: async (day: string, kg: number) => {
+      await db.run('INSERT INTO health_daily (id, day, weight_kg, updated_at, device_id) VALUES (?, ?, ?, ?, ?)', [newId(), day, kg, `${day}T09:00:00.000Z`, deviceId])
     },
     type: (day: string, kg: number, updatedAt = `${day}T10:00:00.000Z`) => typed.saveAnswer({ answerType: 'weight', answeredOn: day, value: kg, itemAnswers: null }, { updatedAt, newId }),
     typedDays: async () => (await db.getAll<{ day: string }>("SELECT answered_on AS day FROM periodic_answers WHERE deleted = 0 ORDER BY answered_on")).map(({ day }) => day),
     kept: async () => (await weights.load()).weights.map(({ day, kg }) => `${day} ${kg}`),
-    waiting: () => db.getAll<Record<string, unknown>>('SELECT table_name, record_id, operation, record, sequence, original_stamp FROM sync_outbox ORDER BY sequence'),
   }
 }
 type Phone = Awaited<ReturnType<typeof openPhone>>
@@ -87,8 +87,8 @@ describe('the day of a weight saved too early has come', () => {
     expect(await phone.kept()).toEqual(both)
   })
 
-  it('load tells when the early one was saved, and nothing about the other', async () => {
-    expect((await phone.weights.load()).weights).toEqual([{ day: wrongDay, kg: 80, savedEarlyAt: savedAt }, { day: realDay, kg: 48 }])
+  it('load tells that the date of the early one was wrong, and nothing about the other', async () => {
+    expect((await phone.weights.load()).weights).toEqual([{ day: wrongDay, kg: 80, dateWasWrong: true }, { day: realDay, kg: 48 }])
   })
 
   it('a weight of a later day ends it: only that one stays', async () => {
@@ -116,7 +116,7 @@ describe('the day of a weight saved too early has come', () => {
   it('no reading is no delete, copies nothing, and waits for the past days as before', async () => {
     expect(await phone.settle('2027-01-06', null)).toBe(false)
     expect(await phone.kept()).toEqual(both)
-    await phone.early('2027-01-07', 49, '2027-01-07T09:00:00.000Z')
+    await phone.normal('2027-01-07', 49)
     expect(await phone.settle('2027-01-07', null, { arePastDaysSaved: false })).toBe(false)
     expect(await phone.settle('2027-01-07', null)).toBe(true)
     expect(await phone.kept()).toEqual(['2027-01-07 49'])
@@ -143,12 +143,13 @@ describe('the day of a weight saved too early has come', () => {
     })
 
     it.each([
-      ['of a later day, saved too early itself', '2027-01-06', savedAt],
-      ['of the same day', wrongDay, `${wrongDay}T10:00:00.000Z`],
-      ['of a day that has not come yet', '2027-01-08', '2027-01-07T12:00:00.000Z'],
-    ])('%s: both stay', async (_name, day, at) => {
-      await phone.type(day, 70, at)
-      expect(await phone.settle('2027-01-06', null)).toBe(false)
+      ['of a later day, saved too early itself', '2027-01-06', 1],
+      ['of the same day', wrongDay, 0],
+      ['of a day that has not come yet', '2027-01-08', 0],
+    ])('%s: both stay', async (_name, day, isWrong) => {
+      await phone.type(day, 70)
+      await phone.db.run('UPDATE periodic_answers SET date_was_wrong = ?', [isWrong])
+      await phone.settle('2027-01-06', null)
       expect(await phone.kept()).toEqual(both)
     })
   })
@@ -178,10 +179,9 @@ describe('three weights', () => {
   })
 
   it.each(['2027-01-02', '2027-01-04'])('RF-277, the real one of %s is copied next to two future ones: the one furthest ahead goes', async (day) => {
-    // The clock goes back twice, and each start or sync puts the right time on the rows.
+    // The clock goes back twice.
     await phone.settle('2027-01-09', [['2027-01-09', 82]])
     await phone.settle('2027-01-07', [['2027-01-07', 80]])
-    await correctFutureStamps(phone.db, new Date(savedAt))
     await phone.settle(day, [[day, 48]])
     expect(await phone.kept()).toEqual(['2027-01-07 80', `${day} 48`])
     await phone.settle('2027-01-07', null)
@@ -197,7 +197,7 @@ describe('three weights', () => {
   })
 })
 
-// The clock was behind at a start, so the real one looks early too (Dr. Fatima, 1 Jan 2027).
+// The clock was behind once, so the real one got a yes too (Dr. Fatima, 1 Jan 2027).
 describe('each weight looks early', () => {
   beforeEach(async () => {
     await phone.early('2027-01-03', 49)
@@ -251,7 +251,7 @@ describe('two phones', () => {
 
   beforeEach(async () => {
     other = await openPhone('phone-b')
-    await phone.early(wrongDay, 80, savedAt, 'wrong')
+    await phone.early(wrongDay, 80, 'wrong')
     await phone.settle(realDay, [[realDay, 48]])
     await other.weights.putSyncRecords([...(await phone.weights.getSyncRecords(await phone.weights.listIds())).values()])
     await phone.db.run('DELETE FROM sync_outbox')
@@ -273,7 +273,7 @@ describe('two phones', () => {
 
   it('a day apart, with two saved too early in both health apps: the real one stays, and nothing changes after the first round', async () => {
     const list: [string, number][] = [['2027-01-07', 82], [wrongDay, 80], [realDay, 48]]
-    await phone.early('2027-01-07', 82, savedAt, 'second')
+    await phone.early('2027-01-07', 82, 'second')
     await other.weights.putSyncRecords([...(await phone.weights.getSyncRecords(['second'])).values()])
     const round = async (ahead: string, behind: string) => {
       await phone.settle(ahead, list)
@@ -301,49 +301,5 @@ describe('two phones', () => {
     await round()
     for (let count = 0; count < 3; count += 1) expect(await round()).toBe(0)
     expect(await phone.kept()).toEqual([`${wrongDay} 80`])
-  })
-})
-
-describe('correctFutureStamps', () => {
-  const now = new Date(savedAt)
-  const stampOf = async (db: SqlDatabase, table: string) => (await db.getFirst<{ at: string }>(`SELECT updated_at AS at FROM ${table}`))?.at
-
-  it('a stamp later than now becomes now, in the row and in its waiting record; nothing is queued, a second start changes nothing', async () => {
-    await phone.settle(wrongDay, [[wrongDay, 80]])
-    await phone.type(wrongDay, 81)
-    const before = await phone.waiting()
-    await correctFutureStamps(phone.db, now)
-    expect([await stampOf(phone.db, 'health_daily'), await stampOf(phone.db, 'periodic_answers')]).toEqual([savedAt, savedAt])
-    const after = await phone.waiting()
-    expect(after).toEqual(before.map((entry) => ({ ...entry, record: JSON.stringify({ ...JSON.parse(String(entry.record)), updatedAt: savedAt }) })))
-    await correctFutureStamps(phone.db, new Date(savedAt))
-    expect(await phone.waiting()).toEqual(after)
-    expect((await phone.weights.load()).weights).toEqual([{ day: wrongDay, kg: 80, savedEarlyAt: savedAt }])
-  })
-
-  it('keeps the original stamp of a waiting record', async () => {
-    await phone.settle(wrongDay, [[wrongDay, 80]])
-    await phone.db.run("UPDATE sync_outbox SET original_stamp = '1970-01-01T00:00:00+00:00'")
-    await correctFutureStamps(phone.db, now)
-    expect((await phone.waiting())[0]).toMatchObject({ operation: 'insert', original_stamp: '1970-01-01T00:00:00+00:00' })
-  })
-
-  it('leaves the server\'s stamps, past ones, other answers and unreadable ones alone', async () => {
-    await phone.early(wrongDay, 80, '2027-01-05T09:00:00.000000+00:00')
-    await phone.early(realDay, 48, '2026-12-31T09:00:00.000Z')
-    await phone.early('2027-01-03', 49, 't')
-    await phone.db.run("INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES ('waist', 'waist', ?, 80, '2027-01-05T09:00:00.000Z')", [wrongDay])
-    const read = () => Promise.all([phone.db.getAll('SELECT * FROM health_daily'), phone.db.getAll('SELECT * FROM periodic_answers')])
-    const before = await read()
-    await correctFutureStamps(phone.db, now)
-    expect(await read()).toEqual(before)
-  })
-
-  it('the clock is behind at the start, without an account: the real weight looks early too, and still stays', async () => {
-    await phone.early(wrongDay, 80, '2026-12-31T09:00:00.000Z')
-    await phone.settle(realDay, [[realDay, 48]])
-    await correctFutureStamps(phone.db, now)
-    await phone.settle(wrongDay, [[realDay, 48], [wrongDay, 80]])
-    expect(await phone.kept()).toEqual(both)
   })
 })

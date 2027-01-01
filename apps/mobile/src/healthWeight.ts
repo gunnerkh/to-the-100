@@ -14,7 +14,7 @@ export type HealthWeightService = {
   /**
    * Reads the health app's weights once and brings the saved one in line: a newer one replaces it, and one deleted in the
    * health app goes (`goneDays`). Does nothing with health information off. When nothing may be read, or the reading fails, it
-   * only clears the older weights that are no longer needed (RF-279).
+   * only marks wrong dates and clears the older weights that are no longer needed (RF-279, RF-286).
    *
    * `arePastDaysSaved`: true only when the past days' scores were just written; until then an older weight stays, or those
    * days would lose Body.
