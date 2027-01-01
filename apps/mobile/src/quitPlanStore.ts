@@ -10,9 +10,9 @@ export type QuitPlanStore = {
   // (`healthSaveRefusalOf`, RF-250); nothing is stored then.
   // A real write of the one live row (synced at once, last write wins).
   save: (row: TobaccoInput) => Promise<void>
-  // A change in Me, worked out from the row as it is at the write (`edit` in tobaccoRepository). Null writes nothing.
+  // A change, worked out from the row as it is at the write (`edit` in tobaccoRepository). Null writes nothing. True: written.
   // `phoneAnswer`: asked after `change`, this phone's own copy of the answer, stored in the same transaction. Null leaves it.
-  edit: (change: (current: TobaccoRecord) => TobaccoInput | null, phoneAnswer?: () => TobaccoAnswers | null) => Promise<void>
+  edit: (change: (current: TobaccoRecord) => TobaccoInput | null, phoneAnswer?: () => TobaccoAnswers | null) => Promise<boolean>
   // Removes the quit date of a running plan, from the row as it is now. Works without the health agreement. False: no plan is
   // running.
   stopPlan: () => Promise<boolean>
@@ -54,7 +54,9 @@ export const createQuitPlanStore = (
       const answer = phoneAnswer?.() ?? null
       return answer && JSON.stringify(answer)
     }
-    if (await repository.edit(change, { updatedAt: now().toISOString(), deviceId, phoneAnswer: phoneAnswerJson })) onSaved?.()
+    const isWritten = await repository.edit(change, { updatedAt: now().toISOString(), deviceId, phoneAnswer: phoneAnswerJson })
+    if (isWritten) onSaved?.()
+    return isWritten
   },
   stopPlan: async () => {
     const isStopped = await repository.stopPlan({ updatedAt: now().toISOString(), deviceId })

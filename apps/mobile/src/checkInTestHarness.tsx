@@ -111,6 +111,7 @@ export const createMemoryQuitPlanStore = (checkIns: MemoryCheckInStore, initial:
     edit: async (change) => {
       const next = store.row && change(store.row)
       if (next) await store.save(next)
+      return Boolean(next)
     },
     stopPlan: async () => {
       if (store.row?.status !== 'quitting') return false

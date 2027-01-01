@@ -15,7 +15,7 @@ import { createScoreSnapshotRepository, scoreSnapshotsSyncTable } from './scoreS
 import { fromMicroseconds, isPhoneStamp, toMicroseconds } from './serverInstant'
 import { createSetupAnswersRepository, setupAnswersSyncTable } from './setupAnswersRepository'
 import { enqueueSyncChange, moveToEndOfQueue } from './syncOutboxRepository'
-import { createTobaccoRepository, tobaccoCopyPendingKey, tobaccoSyncTable } from './tobaccoRepository'
+import { createTobaccoRepository, queueWholeTobaccoAgain, tobaccoCopyPendingKey, tobaccoSyncTable } from './tobaccoRepository'
 import type { SqlDatabase, SyncPayload } from './types'
 import { createUserSettingsRepository, userSettingsSyncTable } from './userSettingsRepository'
 import { createWeeklyAnswersRepository, queueWholeWeeksAgain, weeklyAnswersSyncTable } from './weeklyAnswersRepository'
@@ -115,10 +115,11 @@ const queueRows = async (db: SqlDatabase, rows: readonly ResentRow[]) => {
 }
 
 const queueEverythingSince = async (db: SqlDatabase, since: number) => {
-  // Before the updates become inserts: only those need the rest of their row (RF-251, RF-252, RF-321).
+  // Before the updates become inserts: only those need the rest of their row (RF-251, RF-252, RF-321, RF-326).
   await queueWholeSettingsAgain(db)
   await queueWholeProfileAgain(db)
   await queueWholeWeeksAgain(db)
+  await queueWholeTobaccoAgain(db)
   await sendWaitingCheckInsAgain(db, { since, unknownStamp: fromMicroseconds(since + gapMicroseconds) })
   // An update of a row the server lost would be dropped, and the row deleted here. An insert of one it has is an update.
   // Sleep times alone can't make a row, so they stay an update.

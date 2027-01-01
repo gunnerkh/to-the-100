@@ -29,8 +29,8 @@ export const auth: AuthService = {
 type Row = Record<string, unknown> & { id: string }
 const notHealth = ['user_settings', 'consents', 'events', 'profile', 'review_days']
 
-/** One live row per day, or per week. */
-const naturalKeys: Record<string, string> = { checkins: 'day', weekly_answers: 'week_start' }
+/** One live row per day, per week, or (tobacco) per account. */
+const naturalKeys: Record<string, string | null> = { checkins: 'day', weekly_answers: 'week_start', tobacco: null }
 
 /** The real server's rules that matter here: only the given columns change, one row per day or week, consent and erase refuse. */
 export const createAccount = () => {
@@ -54,7 +54,7 @@ export const createAccount = () => {
     save: (table: string, record: Row) => {
       const rows = tables[table] ?? []
       const key = naturalKeys[table]
-      const sameKey = key === undefined ? undefined : rows.find((row) => row[key] === record[key] && !row.deleted)
+      const sameKey = key === undefined ? undefined : rows.find((row) => (key === null || row[key] === record[key]) && !row.deleted)
       const before = rows.find(({ id }) => id === record.id) ?? sameKey
       const columns = table === 'checkins' && account.hasSleepColumns ? { sleep_start: null, sleep_end: null, sleep_cleared: null } : {}
       const { sleep_only_if_empty: isImport, ...sent } = record

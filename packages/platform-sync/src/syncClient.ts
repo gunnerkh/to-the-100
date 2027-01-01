@@ -116,9 +116,9 @@ const checkSize = (name: string, value: number, max: number): number => {
 // the first settings row would be refused and counted toward parking.
 const firstTables: readonly SyncTable[] = ['user_settings', 'consents']
 
-// Tables that send only the fields the person changed (RF-251, RF-252, RF-312, RF-321). A record of theirs names no others, so the server's
+// Tables that send only the fields the person changed (RF-251, RF-252, RF-312, RF-321, RF-326). A record of theirs names no others, so the server's
 // record fills them in when a change moves onto it.
-const changedFieldsTables: readonly SyncTable[] = ['health_number_settings', 'profile', 'checkins', 'weekly_answers']
+const changedFieldsTables: readonly SyncTable[] = ['health_number_settings', 'profile', 'checkins', 'weekly_answers', 'tobacco']
 
 // A table and the one it follows, both ways, and that it waits for when the server refuses that one (RF-264): another phone
 // must not see an older weight gone without the past days' scores (RF-245), a drinks answer without the day's meals

@@ -129,6 +129,74 @@ const during = (app: Awaited<ReturnType<typeof start>>, method: 'load' | 'edit' 
   }) as never)
 }
 
+// RF-326: another phone's change is downloaded between the app's own read and its write (`edit` alone), or is found by that
+// read (`load`).
+describe('another phone changes the plan just before the write', () => {
+  const at = { updatedAt: now.toISOString() }
+  type App = Awaited<ReturnType<typeof start>>
+  const stopElsewhere = (app: App) => () => app.tobacco.stopPlan(at)
+  const changeElsewhere = (app: App, fields: Partial<TobaccoInput>) => () => app.tobacco.edit((row) => ({ ...row, ...fields }), at)
+
+  it.each(['load', 'edit'] as const)('"Yes, keep my quit date" doesn\'t bring back a stopped plan (%s)', async (method) => {
+    const app = await start(running)
+    during(app, method, stopElsewhere(app), 'before')
+    expect(await app.attempt((plan) => plan.stop('keepQuitDate'))).toBe('planEnded')
+    expect(await app.tobacco.load()).toMatchObject(smoker)
+    expect(app.seen.plan).toMatchObject({ activeQuitDate: null, toast: null })
+  })
+
+  it.each(['load', 'edit'] as const)('"Yes, keep my quit date" is not about a date moved meanwhile (%s)', async (method) => {
+    const app = await start(running)
+    during(app, method, changeElsewhere(app, { quitDate: '2026-12-15' }), 'before')
+    expect(await app.attempt((plan) => plan.stop('keepQuitDate'))).toBe('unchanged')
+    expect(await app.tobacco.load()).toMatchObject({ ...running, quitDate: '2026-12-15' })
+    expect(app.seen.plan).toMatchObject({ activeQuitDate: '2026-12-15', toast: null })
+  })
+
+  it('"Yes, keep my quit date" keeps a product and home answer that came meanwhile', async () => {
+    const app = await start(running)
+    during(app, 'edit', changeElsewhere(app, { products: ['vape'], smokingAtHome: true }), 'before')
+    expect(await app.attempt((plan) => plan.stop('keepQuitDate'))).toBe('saved')
+    expect(await app.tobacco.load()).toMatchObject({ ...running, status: 'former', products: ['vape'], smokingAtHome: true, answeredOn: '2026-12-10' })
+  })
+
+  it('a moved date doesn\'t start a stopped plan again', async () => {
+    const app = await start(running)
+    during(app, 'edit', stopElsewhere(app), 'before')
+    expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toBe('planEnded')
+    expect(await app.tobacco.load()).toMatchObject(smoker)
+    expect(app.seen.plan).toMatchObject({ activeQuitDate: null, toast: null })
+  })
+
+  it('a new plan keeps a product and home answer that came meanwhile', async () => {
+    const app = await start(smoker)
+    during(app, 'edit', changeElsewhere(app, { products: ['vape'], smokingAtHome: true }), 'before')
+    expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toBe('saved')
+    expect(await app.tobacco.load()).toMatchObject({ ...smoker, status: 'quitting', quitDate: '2026-12-11', products: ['vape'], smokingAtHome: true })
+  })
+
+  it('a new plan doesn\'t replace "I used to"', async () => {
+    const app = await start(smoker)
+    const usedTo = { status: 'former', products: [], stoppedAgo: 'under1' } as const
+    during(app, 'edit', changeElsewhere(app, usedTo), 'before')
+    expect(await app.attempt((plan) => plan.setQuitDate('2026-12-11'))).toBe('planEnded')
+    expect(await app.tobacco.load()).toMatchObject({ ...smoker, ...usedTo })
+  })
+
+  it.each<[string, Partial<TobaccoInput>]>([
+    ['stopped', { status: 'current', quitDate: null }],
+    ['moved', { quitDate: '2026-12-15' }],
+  ])('the end after a year leaves a plan that was %s', async (_name, fields) => {
+    const app = await start(overdue, { sayNoFirst: true })
+    await storeHealthDecision(app.db, { recordedAt: '2026-12-10T10:00:00.000Z' })
+    during(app, 'edit', changeElsewhere(app, fields), 'before')
+    await act(async () => app.seen.plan.retry())
+    await settle()
+    expect(await app.tobacco.load()).toMatchObject({ ...overdue, ...fields })
+    expect(app.seen.plan).toMatchObject({ status: 'ready', activeQuitDate: fields.quitDate ?? null, toast: null })
+  })
+})
+
 describe('a "no" at different moments of the save', () => {
   it('after the plan was read again and before the write: refused', async () => {
     const app = await start(running)

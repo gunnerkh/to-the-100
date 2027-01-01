@@ -28,12 +28,13 @@ type ServerRow = Record<string, unknown> & { id: string }
 // One live row for each day (the server's natural key).
 const dayTables = ['checkins', 'food_days']
 
-// What the server gives a new row for the fields the phone leaves out: a profile and a check-in go up with only some of their
-// fields (RF-252, RF-312). The sleep times aren't here: this server knows them only once a phone sends them.
+// What the server gives a new row for the fields the phone leaves out: a profile and a check-in, for example, go up with only
+// some of their fields (RF-252, RF-312, RF-321, RF-326). The sleep times aren't here: this server knows them only once a phone sends them.
 const defaults: Record<string, Record<string, unknown>> = {
   profile: { birth_year: null, sex: null, height_cm: null, wheelchair: null, typical_day: null, region: null, language: null, hide_weight: false },
   checkins: { mood: null, mood_tags: null, rested: null, drinks: null, smoke_free: null, good_groups: null, limit_answer: null, limit_groups: null, extras: null, done_at: null },
   weekly_answers: { social_days: null, call_share: null, strength_days: null, sitting_hours: null, tv_hours: null, cigarettes: null, completed_at: null },
+  tobacco: { quit_date: null, products: [], smoking_at_home: null, answered_on: null, stopped_ago: null },
 }
 
 const notHealth = ['user_settings', 'consents', 'events', 'profile']

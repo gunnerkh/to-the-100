@@ -123,6 +123,33 @@ describe('tobacco (architecture 6.3, migration 11)', () => {
     expect(await db.getAll('SELECT record_id, operation FROM sync_outbox')).toEqual([{ record_id: 't-1', operation: 'update' }])
   })
 
+  const answerNames = ['status', 'quitDate', 'products', 'smokingAtHome', 'answeredOn', 'stoppedAgo']
+  it.each<[string, Partial<TobaccoInput>, string[]]>([
+    ['a plan', { status: 'quitting', quitDate: '2026-12-04' }, ['status', 'quitDate', 'products', 'stoppedAgo']],
+    ['"I used to"', { status: 'former', products: [], stoppedAgo: '1to5', answeredOn: '2026-12-03' }, ['status', 'quitDate', 'products', 'answeredOn', 'stoppedAgo']],
+    ['only the products', { products: ['vape'] }, ['products']],
+    ['only smoking at home', { smokingAtHome: false }, ['smokingAtHome']],
+    ['the same answer given again', { answeredOn: '2026-12-03' }, ['answeredOn']],
+  ])('%s queues only what goes with it, and getSyncRecords gives the same (RF-326)', async (_name, change, names) => {
+    const repository = createTobaccoRepository(db)
+    await repository.save({ ...smoker, smokingAtHome: true }, options())
+    await db.run('DELETE FROM sync_outbox')
+    await repository.edit((current) => ({ ...current, ...change }), options('2026-12-03T11:00:00.000Z'))
+    const [entry] = await createSyncOutboxRepository(db).peek(10)
+    const sent = (await repository.getSyncRecords(['t-1'])).get('t-1')
+    for (const record of [entry?.record, sent]) expect(answerNames.filter((name) => name in (record ?? {}))).toEqual(names)
+    await db.run('DELETE FROM sync_outbox')
+    expect((await repository.getSyncRecords(['t-1'])).get('t-1')).toMatchObject({ ...smoker, smokingAtHome: true, ...change })
+  })
+
+  it('a save that changes nothing queues nothing', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.save(smoker, options())
+    await db.run('DELETE FROM sync_outbox')
+    await repository.save(smoker, options('2026-12-03T11:00:00.000Z'))
+    expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
+  })
+
   it('edit writes and queues nothing for null, or without a live row', async () => {
     const repository = createTobaccoRepository(db)
     const change = vi.fn(() => null)

@@ -631,6 +631,17 @@ it('a weekly answer that waits goes with the whole week: the server may have los
   expect(await queue()).toMatchObject([{ id: 'w1', operation: 'insert', originalStamp: null, record: { ...row, tvHours: 1 } }])
 })
 
+it('a tobacco change that waits goes with the whole row: the server may have lost it (RF-326)', async () => {
+  const tobacco = createTobaccoRepository(db)
+  const row = { id: 't-1', deleted: false, status: 'quitting', quitDate: '2026-12-20', products: ['vape'], smokingAtHome: true, answeredOn: '2026-11-20', stoppedAgo: null } as const
+  await tobacco.putSyncRecords([{ ...row, products: [...row.products], updatedAt: '2026-12-01T09:00:00+00:00', deviceId: null }])
+  await withHealthYes(() => tobacco.edit((current) => ({ ...current, smokingAtHome: false }), { updatedAt: phoneTime }))
+  await followServerRestore(db, restore)
+  expect((await queue()).filter(({ table }) => table === 'tobacco')).toMatchObject([{ operation: 'insert', originalStamp: null }])
+  const [entry] = await db.getAll<{ record: string }>("SELECT record FROM sync_outbox WHERE table_name = 'tobacco'")
+  expect(JSON.parse(entry?.record ?? '{}')).toMatchObject({ ...row, smokingAtHome: false })
+})
+
 it('a profile that went up as a setup copy goes again as a whole row after a restore (RF-217)', async () => {
   const row = { id: 'p1', deleted: false, deviceId: null, birthYear: 1960, sex: null, heightCm: 170, wheelchair: null, typicalDay: null, region: null, language: null, hideWeight: false } as const
   await createProfileRepository(db).putSyncRecords([{ ...row, updatedAt: after }])

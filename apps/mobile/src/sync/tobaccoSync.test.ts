@@ -265,7 +265,7 @@ describe('tobacco sync (architecture 6.3)', () => {
   })
 })
 
-// A server holding one user's tobacco row. An insert that meets the live row is applied to it and comes back rekeyed;
+// A server holding one user's tobacco row. What a record leaves out stays (RF-326). An insert that meets the live row is applied to it and comes back rekeyed;
 // every write gets a later server time; a pull returns the row when it changed since the cursor. `expireCursors` makes
 // every tobacco cursor handed out so far too old (decision 4: the phone was away more than 29 days), so a pull from one
 // is answered with cursor_expired and no records, as sync_pull does. While `control.young` is set the row is younger
@@ -292,10 +292,10 @@ const tobaccoServer = (initial: Record<string, unknown> | null = null) => {
       const rekeyed: unknown[] = []
       for (const { op, record } of push.p_records) {
         if (op === 'insert' && row && row.id !== record.id) {
-          row = { ...record, id: row.id, updated_at: stamp() }
+          row = { ...row, ...record, id: row.id, updated_at: stamp() }
           rekeyed.push({ from_id: record.id, record: row })
         } else {
-          row = { ...record, updated_at: stamp() }
+          row = { ...row, ...record, updated_at: stamp() }
           accepted.push(row)
         }
         rowVersion = version
@@ -380,6 +380,8 @@ describe('a change in Me (profile 7.2, 7.3; architecture 6.3)', () => {
 
     expect(await save(store, opened)).toBe('write')
     await sync.syncNow()
+    expect(server.tobaccoPushes.at(-1)?.record).toMatchObject({ products: ['vape'] })
+    expect(server.tobaccoPushes.at(-1)?.record).not.toHaveProperty('status')
     expect(server.row()).toMatchObject({ status: 'quitting', quit_date: '2026-12-09', products: ['vape'], smoking_at_home: true, answered_on: '2026-11-20' })
   })
 

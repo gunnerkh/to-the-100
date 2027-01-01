@@ -31,8 +31,9 @@ export type QuitPlanStatus = 'loading' | 'error' | 'ready'
 // The toast after a quit-plan change (quit-plan 3.3, 6.1, 6.2). Never one for the anniversary end (decision 61).
 export type QuitPlanToast = 'set' | 'changed' | 'stopped' | 'kept'
 
-// `planEnded`: the plan reached its first anniversary while the screen was open (6.3): it ended quietly, nothing
-// else was saved, and the screen closes to area detail with no toast.
+// `planEnded`: the plan reached its first anniversary while the screen was open (6.3), or another phone stopped it: nothing
+// else was saved, and the screen closes to area detail with no toast. `unchanged`: also when another phone moved the quit
+// date before "Keep my quit date"; the screen stays open with the new date.
 export type QuitPlanWriteResult = 'saved' | 'unchanged' | 'planEnded'
 
 // Ahead and day 1: `stop`. Day 2 and on: the question's two answers (6.2).
@@ -138,10 +139,12 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
         const keys = anniversaryDayKeys(row.quitDate, today)
         const first = keys[0]
         if (first) {
-          const ended = endedQuitPlanRow(row, today, await store.loadCheckIns(first, today))
-          if (ended) {
+          const { quitDate } = row
+          const checkIns = await store.loadCheckIns(first, today)
+          if (endedQuitPlanRow(row, today, checkIns)) {
+            // Only the plan that was read: another phone may have stopped or moved it meanwhile (RF-326).
             // Refused: the plan goes on, and ends at the first read after a "yes".
-            await saveOrWait(store.save(ended))
+            await saveOrWait(store.edit((now) => (activeQuitDateFor(now) === quitDate ? endedQuitPlanRow(now, today, checkIns) : null)))
             row = await store.load()
           }
         }
@@ -223,31 +226,37 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
       const saved = quitDateToSave(quitDate, today)
       if (activeDate === saved) return 'unchanged'
       if (activeDate === null && !canStartQuitPlan(row, true)) throw new Error('A quit plan cannot start here')
-      await store.save(withQuitDate(row, saved))
+      // On the row as it is now. A plan to move that another phone just stopped isn't started again (RF-326).
+      const isSaved = await store.edit((now) =>
+        activeQuitDateFor(now) !== null || (activeDate === null && canStartQuitPlan(now, true)) ? withQuitDate(now, saved) : null,
+      )
       setSnapshot({ row: await store.load(), today })
+      if (!isSaved) return 'planEnded'
       setToast(activeDate === null ? 'set' : 'changed')
       return 'saved'
     },
     [freshStore],
   )
 
+  const shownQuitDate = activeQuitDateFor(snapshot.row)
   const stop = useCallback(
     async (answer: QuitPlanStopAnswer): Promise<QuitPlanWriteResult> => {
       const { store, current, ended } = await freshStore({ needsAgreement: answer === 'keepQuitDate' })
       if (ended) return 'planEnded'
       const { row, today } = current
       if (!row || activeQuitDateFor(row) === null) return 'unchanged'
-      if (answer === 'keepQuitDate') await store.save(withPlanKept(row, today))
-      else if (!(await store.stopPlan())) {
-        // It ended after that read, on another phone.
-        setSnapshot({ row: await store.load(), today })
-        return 'planEnded'
-      }
-      setSnapshot({ row: await store.load(), today })
+      // "Keep my quit date" is about the date on the screen: a plan moved or stopped on another phone stays as it is (RF-326).
+      const isSaved =
+        answer === 'keepQuitDate'
+          ? await store.edit((now) => (activeQuitDateFor(now) === shownQuitDate ? withPlanKept(now, today) : null))
+          : await store.stopPlan()
+      const next = await store.load()
+      setSnapshot({ row: next, today })
+      if (!isSaved) return activeQuitDateFor(next) === null ? 'planEnded' : 'unchanged'
       setToast(answer === 'keepQuitDate' ? 'kept' : 'stopped')
       return 'saved'
     },
-    [freshStore],
+    [freshStore, shownQuitDate],
   )
 
   const saveFirstAnswer = useCallback(
