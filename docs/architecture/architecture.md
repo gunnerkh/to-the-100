@@ -106,6 +106,7 @@ One ESLint flat config at the repo root (`eslint.config.mjs`); each package runs
 | `type` over `interface` | `@typescript-eslint/consistent-type-definitions` (module augmentation that needs declaration merging uses an inline disable with a reason) |
 | Arrow functions | `func-style: expression` |
 | No `any` | `@typescript-eslint/no-explicit-any` |
+| No forgotten `await` (RF-300). Where nobody waits on purpose: `void` in front | `@typescript-eslint/no-floating-promises`, `@typescript-eslint/no-misused-promises`, in `src`, the packages' `index.ts`, `platform-storage/testing` and `apps/mobile/release` |
 
 Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm typecheck` covers types.
 
