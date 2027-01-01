@@ -19,20 +19,25 @@
 | No workout at all, **Android, permission given and the read finished** | "None" is a fact. Worked out normally |
 | **Android without the permission,** or the read failed on either phone | Keeps its saved result if the new one would be lower |
 
-Fitness and strength follows the same table when its points came from recorded strength days.
+**Fitness and strength has its own rule** (from the tech lead, accepted), so that two phones don't change the score back and forth:
+
+- Once a day is over, its Fitness and strength stays as saved. It is worked out again only when a weekly answer changes, or when a saved strength day on this phone changes between yes and no; once per change.
+- Opening the app, or saving a day for the first time, isn't a change.
+- Deletions the app notices still win. The limit of 7 days back stays.
 
 **Why:** an iPhone doesn't tell us if access was refused. Lowering a score because of a missing permission would be unfair. Steps and sleep already stay like this (8.1).
 
 **Accepted limits, to be named in 8.1**
 1. **On an iPhone, someone who deletes their only workouts of the period keeps those points on past days:** at most 7 days back, and fixed after that. "Deletions always win" gets this one exception, because the app can't see the deletion.
 2. A late answer about sitting or TV can't lower such a day either.
+3. A strength workout that arrives after the day is over may count in Fitness and strength only from the next day's score.
 
 **Conditions**
 1. The exception is only for workouts deleted in the health app that the app can't notice. Every deletion the app knows of still wins, and "Delete my health information" removes every saved score.
 2. Only finished past days. Today and later days never use a workout that no longer comes back. (Saved strength days have their own rule, section 2.)
 3. Only the area result stays. The app keeps no minutes, kind or time of the workout, and never shows them for that day.
 4. The app never says why a past result stayed, and never suggests that the person refused access.
-5. Tests: each row of the table, both limits, and a past day where late steps raise the result.
+5. Tests: each row of the table, the three limits, a past day where late steps raise the result, and two phones with different strength days that open the app in turn: the past score doesn't change.
 
 ## 2. Strength days
 
@@ -49,23 +54,23 @@ Fitness and strength follows the same table when its points came from recorded s
 | On the review day, the fourth week back starts (6.4) | 27 days ago |
 | On the last day before the next review | 33 days ago |
 | A past day scored again, at most 7 days back (8.1) | 40 days ago |
-| The review day was changed, so up to 6 more days pass between two reviews | 46 days ago |
+| Before 04:00, when the day before still counts as today | 41 days ago |
 
-49 days (7 weeks) covers this; 60 has no reason. The last line is my reading, so the build checks it with a test. If more is needed, the texts below change first.
+49 days (7 weeks) covers this; 60 has no reason. Changing the review day adds nothing (checked by the tech lead). A test checks the 41 days, also with a changed review day. If more is needed, the texts below change first.
 
 **Conditions**
 1. Saved: the day, and yes or no. "Yes" means at least 10 minutes of recorded strength. No times, kinds, minutes or app names. **When the row was saved isn't kept** unless a rule in the spec needs it: the end date follows from the day itself.
 2. A row only for a day that is over and was fully read. **On an iPhone, "no" is saved only if at least one workout came back in the whole period read.** With an empty read we don't know if "no" is true.
 3. While a day can still be fully read, its row is corrected both ways. An empty read on an iPhone, no access, or a failed read changes no saved row. An empty read on Android with the permission is a fact, so "yes" becomes "no". Once the day can't be read anymore, the row stays until its end date.
-4. A week counts only if all 7 days have a row and at least one is "yes". A complete week without strength days is "not answered", never 0. The same when a day is missing.
+4. A week counts only if all 7 days are known and at least one is "yes". **Today comes from the live reading; the other days need a row.** If today's reading fails, or on an iPhone no workout at all came back in the whole period read (condition 2), today is missing. A day without a workout is an ordinary "no". A complete week without strength days is "not answered", never 0. The same when a day is missing.
 5. The person's own answer always wins, also 0. The rows stay until their end date, because another review day can put them in another week.
 6. **End:** deleted at the first app start more than 49 days after the day.
 7. Saved only with a valid health agreement. When health information is turned off, the rows stay but aren't used (decision 51). The end date still applies.
-8. "Delete my health information", "Delete my account", signing out, switching the account and deleting the app remove them. Days from before "Delete my health information" are never filled in again.
+8. "Delete my health information", "Delete my account", signing out, switching the account and deleting the app remove them. Days up to and including the day of "Delete my health information" are never filled in again. **When a phone that was used without an account signs in to an account that had deleted its health information, the rows up to and including that day are removed from the phone too.**
 9. The app never shows single days from these rows. Never for buddies, AI, notifications, events or crash reports.
 10. **In the export:** yes, in the phone's part, as the day and yes or no. It is information about the person, not a technical note.
 
-**Two phones, accepted for the first version:** each phone knows only its own recorded days, so the scores can differ until the person answers. A new phone may need about 4 weeks to fill up. A missing week is "not answered", never 0, and the app never says that the person did something wrong. The tech lead makes sure that the score doesn't jump back and forth between the two phones. If the account is wanted later, it needs a new ruling and a change of the texts below first.
+**Two phones, accepted for the first version:** each phone knows only its own recorded days, so the scores can differ until the person answers. A new phone may need about 4 weeks to fill up. A missing week is "not answered", never 0, and the app never says that the person did something wrong. The rule for Fitness and strength in section 1 keeps past scores from changing back and forth. If the account is wanted later, it needs a new ruling and a change of the texts below first.
 
 ### 2.1 Row for the data list (compliance 3.4)
 
@@ -114,7 +119,7 @@ The texts for workouts, weight and height exist and are signed for team builds: 
 
 ## 4. For the spec
 
-- **8.1:** add the table and both limits of section 1, and name the exception under "Deletions always win". The row "Health returned nothing of that type" doesn't cover workouts today, because steps can come back while workouts don't.
+- **8.1:** add the table, the rule for Fitness and strength and the three limits of section 1, and name the exception under "Deletions always win". The row "Health returned nothing of that type" doesn't cover workouts today, because steps can come back while workouts don't.
 - **6.4:** the open point "recorded weeks aren't saved yet" is answered by section 2.
 
 ## 5. The physician must confirm
