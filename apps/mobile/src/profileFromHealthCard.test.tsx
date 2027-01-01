@@ -202,6 +202,43 @@ describe('"Save"', () => {
   })
 })
 
+describe('after an answer', () => {
+  const layout = (height: number) => ({ nativeEvent: { layout: { width: 300, height, x: 0, y: 0 } } })
+
+  it.each(['.save', '.dontSave'])('%s: the part keeps the height it had, so nothing below it moves up', async (button) => {
+    await openProfile({ found: { heightCm: 168 }, profile: { heightCm: 164 } })
+    await ready()
+    const part = () => screen.getByTestId(itemId('height', '.part'))
+    await fireEvent(part(), 'layout', layout(243))
+    await press(itemId('height', button))
+    await answered('height')
+    expect(part()).toHaveStyle({ minHeight: 243 })
+    // It is drawn again at that height: that changes nothing.
+    await fireEvent(part(), 'layout', layout(243))
+    expect(part()).toHaveStyle({ minHeight: 243 })
+  })
+
+  it('the focus goes to the result once iPhone has closed the question, or to "Save" when nothing was saved', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+    await openProfile({ found: { heightCm: 238 } })
+    await ready()
+    await press(itemId('height', '.save'))
+    // The window's own view, whose closing iPhone reports.
+    let window = screen.getByTestId('valueCheck.window.confirm').parent
+    while (window && typeof window.props.onDismiss !== 'function') window = window.parent
+    const closed = window!.props.onDismiss as () => void
+    await press('valueCheck.window.change')
+    await act(async () => closed())
+    expect(focus).toHaveBeenLastCalledWith(itemId('height', '.save'))
+    await press(itemId('height', '.save'))
+    await press('valueCheck.window.confirm')
+    await answered('height')
+    focus.mockClear()
+    await act(async () => closed())
+    expect(focus.mock.calls).toEqual([[itemId('height', '.result')]])
+  })
+})
+
 describe('"Don\'t save"', () => {
   it('keeps the profile, says "Not saved", and the value is nowhere on the phone; not asked again', async () => {
     const app = await openProfile({ found: { heightCm: 167.3 }, profile: { heightCm: 164 } })

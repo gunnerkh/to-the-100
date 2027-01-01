@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type Text, type ViewInstance } from 'react-native'
-import { focusOn } from '../../accessibilityFocus'
+import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import { minTapTarget, spacing } from '../../consts'
 import { useEntrySave, useReadOnShow, useThemeColors } from '../../hooks'
 import { keepFromHealthWhole } from '../../japaneseBreaks'
@@ -31,6 +31,16 @@ export const FromHealthItem = ({ part, result, onSave, onDontSave }: FromHealthI
   const [question, setQuestion] = useState<(NumberQuestion & { id: string }) | null>(null)
   const [isAsking, setAsking] = useState(false)
   const saveRef = useRef<ViewInstance | null>(null)
+  const resultRef = useRef<ComponentRef<typeof Text> | null>(null)
+  // Where the focus goes once iPhone has closed the question: "Save" can be gone by then.
+  const returnFocusRef: FocusRef = {
+    get current() {
+      return resultRef.current ?? saveRef.current
+    },
+  }
+  // From the tap on, the part is never lower than it was: what is below would move up under the finger.
+  const height = useRef(0)
+  const [heldHeight, setHeldHeight] = useState(0)
   const testID = `me.profile.fromHealth.item.${part.field}`
   const label = t(part.labelKey)
   // What "Save" would do is over once the person answered.
@@ -42,8 +52,12 @@ export const FromHealthItem = ({ part, result, onSave, onDontSave }: FromHealthI
     run(async () => {
       if (!(await save())) show(t('common.saveError'))
     })
-  const pressSave = () => {
+  const startAnswer = () => {
+    setHeldHeight(height.current)
     clear()
+  }
+  const pressSave = () => {
+    startAnswer()
     if (part.question === null) {
       store(onSave)
       return
@@ -52,7 +66,7 @@ export const FromHealthItem = ({ part, result, onSave, onDontSave }: FromHealthI
     setAsking(true)
   }
   const pressDontSave = () => {
-    clear()
+    startAnswer()
     store(onDontSave)
   }
   const confirm = () => {
@@ -66,7 +80,13 @@ export const FromHealthItem = ({ part, result, onSave, onDontSave }: FromHealthI
   const buttonLabel = (action: string) => t('profile.fromHealth.buttonA11y', { action, item: label, value: part.value })
 
   return (
-    <View style={[styles.item, { borderColor: themeColors.divider }]}>
+    <View
+      style={[styles.item, { borderColor: themeColors.divider, minHeight: heldHeight }]}
+      onLayout={({ nativeEvent }) => {
+        height.current = nativeEvent.layout.height
+      }}
+      testID={`${testID}.part`}
+    >
       <View accessible accessibilityLabel={spoken} testID={testID}>
         <AppText variant="strong">{label}</AppText>
         <AppText>{part.value}</AppText>
@@ -84,25 +104,24 @@ export const FromHealthItem = ({ part, result, onSave, onDontSave }: FromHealthI
           testID={testID}
         />
       ) : (
-        <Result text={t(result === 'saved' ? 'common.saved' : 'profile.fromHealth.notSaved')} testID={`${testID}.result`} />
+        <Result textRef={resultRef} text={t(result === 'saved' ? 'common.saved' : 'profile.fromHealth.notSaved')} testID={`${testID}.result`} />
       )}
       {message ? <StatusMessage text={message.text} notice={message.notice} testID={`${testID}.error`} /> : null}
-      <NumberCheckDialog visible={isAsking} question={question} onConfirm={confirm} onNotAdult={sayNotAdult} onChange={() => setAsking(false)} returnFocusRef={saveRef} />
+      <NumberCheckDialog visible={isAsking} question={question} onConfirm={confirm} onNotAdult={sayNotAdult} onChange={() => setAsking(false)} returnFocusRef={returnFocusRef} />
     </View>
   )
 }
 
-// In place of the two buttons, so nothing else moves under the finger. Read aloud, and then the focus is on it.
-const Result = ({ text, testID }: { text: string; testID: string }) => {
-  const ref = useRef<ComponentRef<typeof Text> | null>(null)
+// In place of the two buttons, right under the value. Read aloud, and then the focus is on it.
+const Result = ({ textRef, text, testID }: { textRef: RefObject<ComponentRef<typeof Text> | null>; text: string; testID: string }) => {
   useReadOnShow(text)
   useEffect(() => {
-    const frame = focusOn(ref)
+    const frame = focusOn(textRef)
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [textRef])
   return (
     <View style={styles.result}>
-      <AppText ref={ref} variant="strong" accessibilityLabel={text} testID={testID}>
+      <AppText ref={textRef} variant="strong" accessibilityLabel={text} testID={testID}>
         {keepFromHealthWhole(text)}
       </AppText>
     </View>
