@@ -92,7 +92,7 @@ type SnapFlowViewProps = SnapScreenProps & {
   setReturnFocus: (node: ReturnFocusTarget) => void
 }
 
-const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onChooseFoods, onSeePlus, onSaved, messagePlace = () => 'home', isHelpSheetOpen, checkText, setReturnFocus }: SnapFlowViewProps) => {
+const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onChooseFoods: openFoods, onSeePlus, onSaved, messagePlace = () => 'home', isHelpSheetOpen, checkText, setReturnFocus }: SnapFlowViewProps) => {
   const { leave } = useLeaveInFront()
   const isClosed = useRef(false)
   useEffect(() => {
@@ -106,6 +106,8 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
       isClosed.current = true
       closeSnap()
     })
+  // It goes back too, so a second tap would close the check-in under it.
+  const onChooseFoods = () => leave(openFoods)
   const { i18n } = useTranslation()
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()

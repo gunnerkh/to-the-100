@@ -95,6 +95,8 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   // True: the weekly question's.
   const runningSaves = useRef(new Map<Promise<AnswerResult>, boolean>())
   const [catchUpError, setCatchUpError] = useState<Notice | null>(null)
+  // A card's answer failed just before Done, and a later one worked and took `checkIn.saveError` away. Until the next answer.
+  const [unsavedNotice, setUnsavedNotice] = useState<Notice | null>(null)
   // The health agreement refused alcohol, smoke-free or the weekly question (RF-250). Until the next answer.
   const [refused, setRefused] = useState<RefusedSave | null>(null)
   // A reason nobody has seen yet: a failed save's line is in its place, or Done is waiting. It is kept until the line or the
@@ -106,6 +108,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   }
   const onSaving = (saving: Promise<boolean>, isCatchUp = false): Promise<AnswerResult> => {
     setRefused(null)
+    setUnsavedNotice(null)
     const result = saving.catch((error: unknown): AnswerResult => healthSaveRefusalOf(error) ?? false)
     runningSaves.current.set(result, isCatchUp)
     void result.then((outcome) => {
@@ -124,7 +127,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   const onCatchUpSaving = (saving: Promise<boolean>) =>
     void onSaving(saving, true).then((outcome) => setCatchUpError(outcome === false ? newNotice() : null))
 
-  const hasSaveError = checkIn.saveError || catchUpError !== null
+  const hasSaveError = checkIn.saveError || catchUpError !== null || unsavedNotice !== null
   const isLineShown = refused !== null && !hasSaveError
   useEffect(() => {
     if (isLineShown) untold.current = null
@@ -221,9 +224,11 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     // Refused earlier, with its line still here: nothing was changed after it.
     const isSaidHere = isLineShown && runningSaves.current.size === 0
     // Every save still running can keep the sheet open. One that failed earlier can't: its line is on screen already.
+    setUnsavedNotice(null)
     const failed = await Promise.all([...runningSaves.current].map(async ([result, isCatchUp]) => (await result) === false && { isCatchUp }))
-    // Also when the second of two numbers was saved after the first one failed. An answer on a card has `checkIn.saveError`.
+    // Also when the second of two numbers was saved after the first one failed.
     if (failed.some((one) => one && one.isCatchUp)) setCatchUpError((current) => current ?? newNotice())
+    if (failed.some((one) => one && !one.isCatchUp)) setUnsavedNotice(newNotice())
     if (failed.some(Boolean)) return
     try {
       const finished = await checkIn.finish(plan)
@@ -341,7 +346,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
         style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider }]}
       >
         {hasSaveError ? (
-          <StatusMessage text={t('checkIn.saveError')} notice={unreadNotice(checkIn.saveErrorNotice, catchUpError)} testID="checkIn.footer.saveError" />
+          <StatusMessage text={t('checkIn.saveError')} notice={unreadNotice(checkIn.saveErrorNotice, catchUpError) ?? unsavedNotice} testID="checkIn.footer.saveError" />
         ) : refused ? (
           <NotSavedLine refused={refused} />
         ) : null}
