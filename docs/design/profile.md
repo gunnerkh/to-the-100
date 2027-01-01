@@ -308,7 +308,7 @@ What the person sees in that time:
 
 ## 10. Details found in the health app (2a)
 
-Halimat, 2 Jan 2027. **Design only, not built; the founder decides on the pictures first:** [profile-from-health.html](wireframes/profile-from-health.html). The app reads height, and on iPhone also birth year, sex and wheelchair use. It asks before it saves each one ([ruling 3 of 27 Dec](../compliance/rulings-2026-12-27.md#3-workouts-weight-and-height-2a)). Weight isn't here: it has its own rules (6).
+Halimat, 2 Jan 2027. **Not built yet. The founder approved the pictures on 2 Jan 2027 (decision 105):** [profile-from-health.html](wireframes/profile-from-health.html). The app reads height, and on iPhone also birth year, sex and wheelchair use. It asks before it saves each one ([ruling 3 of 27 Dec](../compliance/rulings-2026-12-27.md#3-workouts-weight-and-height-2a)). Weight isn't here: it has its own rules (6).
 
 **Where and when (recommended):** a card in Profile, above the first card, each time the person opens Profile while a found detail has no answer yet. Nowhere else: no page that opens by itself, no notification, no mark on Me, nothing in the check-in. Profile is where these details stand, and nobody has to answer.
 
@@ -336,7 +336,7 @@ Halimat, 2 Jan 2027. **Design only, not built; the founder decides on the pictur
 - "Saved" or "Not saved" takes the place of the two buttons until the page is closed, so nothing moves under the finger. Then the part is gone. If saving fails: "That wasn't saved. Try again." (`common.saveError`), and the buttons stay.
 - **Each detail is asked about once on a phone** (changed by Dr. Fatima). After "Save" or "Don't save" it never comes back, also not with a new value in the health app or when the person changes the row later. The row itself can always be changed.
 - The card never appears or grows while Profile is open. What is found later shows the next time.
-- **What the phone remembers** (changed by Dr. Fatima): one mark for each detail, "answered". **No value, and not whether it was "Save" or "Don't save".** On this phone only, never in the account. "Delete my health information" removes all four marks. Birth year, sex and height may then be asked about once more if health information is on; wheelchair use is never read again after that. A new phone may ask once more. Hirao checks this rule.
+- **What the phone remembers** (changed by Dr. Fatima): one mark for each detail, "answered". **No value, and not whether it was "Save" or "Don't save".** On this phone only, never in the account. "Delete my health information" removes all four marks. Birth year, sex and height may then be asked about once more if health information is on; wheelchair use is never read again after that. A new phone may ask once more. Approved by Hirao, with decision 7 below.
 
 **Setup** isn't changed by this. **Wheelchair found but not answered:** the Activity page keeps its own question and never shows what the health app says.
 
@@ -360,7 +360,7 @@ Halimat, 2 Jan 2027. **Design only, not built; the founder decides on the pictur
 | `profile.fromHealth.buttonA11y` | {action}: {item}, {value} | Signed, 2 Jan 2027. Screen reader only |
 | `profile.fromHealth.wheelchairNo` | Activity isn't counted until this is saved in your profile. | **New, signed by Dr. Fatima, 2 Jan 2027.** Only with a found "No" |
 
-Seima then translates; the Azerbaijani in picture 8 is a draft.
+Azerbaijani and Japanese: [batch 41](../localisation/native-review-batch-41.md).
 
 **Dr. Fatima's decisions, 2 January 2027** (for team builds; not legal or medical advice)
 
@@ -374,6 +374,12 @@ Seima then translates; the Azerbaijani in picture 8 is a draft.
 6. **Row for the data list** (compliance 3.4), in the pull request that builds this:
 
 > | For birth year, sex, height and wheelchair use found in the health app: a mark that the person answered the card in Profile. No value, and not which answer. Treated as health data | The person's tap | Phone only (encrypted database) | No. Never sent | Until the person deletes their health information or account, signs out, switches the account, or deletes the app. Not in the export **(counsel: may it be left out?)** |
+
+7. **Order of saving** (from Hirao, accepted):
+   - **Signed in:** the card waits until the first full download from the account has finished. Otherwise it could ask about something the person has already answered. Until then there is no card and no message.
+   - **"Save"** writes the value and its mark together, both or neither, and only after "Are you 18 or older?" and "Is this right?". If the person leaves one of these questions, answers "No" to the age question or taps "Change it", nothing is saved and there is no mark.
+   - **A late tap after "Delete my health information"**, also one made on another phone, saves neither the value nor the mark, and the card never says "Saved". The same for "Don't save": no mark.
+   - Tests: each of these, and a failed save leaves no mark.
 
 **Test IDs:** `me.profile.fromHealth`, `.item.<field>`, `.item.<field>.save`, `.item.<field>.dontSave`, `.item.<field>.result`.
 

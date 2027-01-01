@@ -68,8 +68,8 @@ body.one .phone{border-radius:0}
 
 <div class="intro">
 <h1>Profile: details found in the health app</h1>
-<p>For the founder's decision, 2 January 2027. Nothing here is built. The card shows only when the person opens Profile (Me → Profile). Nobody has to answer. All details are made up. Only the first card of Profile is drawn; the cards under it don't change.</p>
-<p style="margin-top:8px">Dr. Fatima signed the English texts on 2 January. The Azerbaijani in picture 8 is a draft for Seima.</p>
+<p>Approved by the founder on 2 January 2027 (decision 105). Not built yet. The card shows only when the person opens Profile (Me → Profile). Nobody has to answer. All details are made up. Only the first card of Profile is drawn; the cards under it don't change.</p>
+<p style="margin-top:8px">Dr. Fatima signed the English texts on 2 January. The Azerbaijani in picture 8 is Seima's (batch 41); Dr. Fatima's meaning check and the native review are still open.</p>
 </div>
 
 <main class="frames" id="frames"></main>
@@ -84,8 +84,8 @@ const english = {
 }
 const azerbaijani = {
   lang: 'az', back: 'Geri', title: 'Şəxsi məlumatlar', note: 'Bu məlumatlarla balınızı yaşınıza uyğun və ədalətli hesablayırıq.',
-  ask: 'Yadda saxlanılsın?', free: 'Cavab vermək məcburi deyil.',
-  save: 'Yadda saxlayın', dont: 'Yadda saxlamayın', saved: 'Yadda saxlanıldı', notSaved: 'Yadda saxlanılmadı',
+  ask: 'Şəxsi məlumatlarda yadda saxlanılsın?', free: 'Cavab vermək məcburi deyil.',
+  save: 'Yadda saxlayın', dont: 'Yadda saxlamayın', saved: 'Yadda saxlanıldı', notSaved: 'Yadda saxlamamağı seçdiniz',
   names: ['Doğum ili', 'Cins', 'Boy', 'Təkərli kreslo'],
 }
 const inApple = 'Found in Apple Health.'
@@ -108,7 +108,7 @@ const frames = [
   { title: '7. Dark mode', about: 'The same as 2. Dark mode follows the phone.',
     look: 'dark', found: inApple, entries: several, rows: ['—', '—', '—', 'No'] },
   { title: '8. Azerbaijani, 200% text, small phone (360)', about: 'The same case as 3. The buttons stand under each other, and the page scrolls.',
-    text: azerbaijani, size: 2, found: 'Apple Health tətbiqində tapılıb.', entries: [{ name: 'Boy', value: '168&nbsp;sm', note: 'Hazırda burada: 164&nbsp;sm. Yadda saxlasanız, o əvəz olunacaq.' }], rows: ['1962', 'Qadın', '164&nbsp;sm', 'Xeyr'] },
+    text: azerbaijani, size: 2, found: 'Apple Health tətbiqində tapılıb.', entries: [{ name: 'Boy', value: '168&nbsp;sm', note: 'Hazırda şəxsi məlumatlarda: 164&nbsp;sm. Yadda saxlasanız, onun yerinə yenisi yazılacaq.' }], rows: ['1962', 'Qadın', '164&nbsp;sm', 'Xeyr'] },
 ]
 
 const entryHtml = (entry, text) => `<div class="entry"><div class="b">${entry.name}</div><div>${entry.value}</div>${entry.note ? `<div class="small">${entry.note}</div>` : ''}${
