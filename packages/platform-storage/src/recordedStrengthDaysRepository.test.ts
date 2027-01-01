@@ -29,9 +29,10 @@ const iPhone = { canRead: null }
 const nothingBack = { hasWorkouts: false }
 
 const repository = () => createRecordedStrengthDaysRepository(db, { checkHealthAgreement: checkLatestHealthAnswer })
-const longAgo = '2026-01-04'
-const save = async (reading: StrengthDaysReading | null, firstWeekEnd: string | null = longAgo) =>
-  repository().saveReading(reading, { firstWeekEnd, unlessHealthErasedSince: await readHealthEraseCount(db) })
+type MayCount = ((day: string) => boolean) | null
+const everyDay = () => true
+const save = async (reading: StrengthDaysReading | null, mayCount: MayCount = everyDay) =>
+  repository().saveReading(reading, { mayCount, unlessHealthErasedSince: await readHealthEraseCount(db) })
 const weekFromDatabase = async (weekEnd: string, reading: StrengthDaysReading | null = null) =>
   strengthDaysOfWeek(weekEnd, { saved: await repository().listDays(daysAgo(strengthDayKeptDays)), today, reading })
 const rows = () => db.getAll<{ day: string; has_strength: number }>('SELECT * FROM recorded_strength_days ORDER BY day')
@@ -86,20 +87,67 @@ describe('2. which days get a row', () => {
   })
 })
 
-describe('the first week that may count (ruling for step 3, section 5)', () => {
-  it('no day before that week gets a row; its own days do, also those before setup', async () => {
-    await save(readingOf(), daysAgo(3))
-    expect((await savedDays())[0]).toBe(daysAgo(9))
-  })
+describe('the weeks that may count (ruling for step 3, section 5)', () => {
+  const notBetween = (from: number, to: number) => (day: string) => day < daysAgo(from) || day > daysAgo(to)
 
-  it('is still going: its finished days are saved', async () => {
-    await save(readingOf(), daysAgo(-2))
-    expect(await savedDays()).toEqual([daysAgo(4), daysAgo(3), daysAgo(2), daysAgo(1)])
+  it('no other day gets a row, also in the middle', async () => {
+    await save(readingOf({ lastDayAgo: 6 }), (day) => day >= daysAgo(5) && notBetween(3, 2)(day))
+    expect(await savedDays()).toEqual([daysAgo(5), daysAgo(4), daysAgo(1)])
   })
 
   it('not known: nothing is saved', async () => {
     expect(await save(readingOf(), null)).toEqual([])
     expect(await rows()).toEqual([])
+  })
+
+  it('not known: nothing is deleted or corrected', async () => {
+    await save(readingOf({ strength: [2], lastDayAgo: 3 }))
+    const before = await rows()
+    expect(await save(readingOf({ strength: [1], lastDayAgo: 3 }), null)).toEqual([])
+    expect(await rows()).toEqual(before)
+  })
+
+  it('a saved day that no longer may count is deleted, also one the reading no longer has; the others stay', async () => {
+    for (const ago of [41, 40, 3, 2, 1]) await insert(daysAgo(ago), 0)
+    await save(readingOf(), (day) => notBetween(40, 40)(day) && day < daysAgo(3))
+    expect(await savedOn(40)).toBeUndefined()
+    expect(await savedOn(41)).toBe(0)
+    expect((await savedDays()).filter((day) => day >= daysAgo(3))).toEqual([])
+  })
+
+  it('a deleted day is a changed day when it had strength, once, and together with the corrected ones in order', async () => {
+    await save(readingOf({ strength: [5, 2], lastDayAgo: 6 }))
+    const reading = readingOf({ strength: [5, 2, 1], lastDayAgo: 6 })
+    expect(await save(reading, notBetween(5, 4))).toEqual([daysAgo(5), daysAgo(1)])
+    expect(await save(reading, notBetween(5, 4))).toEqual([])
+  })
+
+  it('a deleted day is one change, also when the same reading would correct it', async () => {
+    await save(readingOf({ strength: [3], lastDayAgo: 6 }))
+    expect(await save(readingOf({ lastDayAgo: 6 }), notBetween(3, 3))).toEqual([daysAgo(3)])
+  })
+
+  it.each([
+    ['the reading failed', null],
+    ['an iPhone gave no workout at all', readingOf({ ...iPhone, ...nothingBack })],
+  ])('nothing is deleted when %s', async (_name, reading) => {
+    await insert(daysAgo(3))
+    expect(await save(reading, () => false)).toEqual([])
+    expect(await savedDays()).toEqual([daysAgo(3)])
+  })
+
+  it('nothing is deleted without a valid health agreement', async () => {
+    await insert(daysAgo(3))
+    await storeHealthYes(db, { granted: false, recordedAt: '2027-03-09T09:00:00.000Z' })
+    expect(await save(readingOf(), () => false)).toEqual([])
+    expect(await savedDays()).toEqual([daysAgo(3)])
+  })
+
+  it('saves and deletes in one transaction: when a delete fails, nothing is saved', async () => {
+    await insert(daysAgo(3))
+    await db.execute("CREATE TRIGGER no_delete BEFORE DELETE ON recorded_strength_days BEGIN SELECT RAISE(ABORT, 'no'); END")
+    await expect(save(readingOf(), notBetween(3, 3))).rejects.toThrow()
+    expect(await savedDays()).toEqual([daysAgo(3)])
   })
 })
 
@@ -266,7 +314,7 @@ describe('7. the health agreement', () => {
         expect(from).not.toBe(inTransaction)
         return checkLatestHealthAnswer(from)
       },
-    }).saveReading(readingOf({ lastDayAgo: 1 }), { firstWeekEnd: longAgo, unlessHealthErasedSince: 0 })
+    }).saveReading(readingOf({ lastDayAgo: 1 }), { mayCount: everyDay, unlessHealthErasedSince: 0 })
     expect(asked).toContain(healthEraseStateKeys.eraseCount)
     expect(await rows()).toHaveLength(1)
   })
@@ -302,7 +350,7 @@ describe('8. deleting', () => {
   it('a reading from before the deletion is not saved after it', async () => {
     const eraseCount = await readHealthEraseCount(db)
     await eraseHealthData(db, { at: '2027-03-01T09:00:00.000Z', serverErasePending: false })
-    expect(await repository().saveReading(readingOf(), { firstWeekEnd: longAgo, unlessHealthErasedSince: eraseCount })).toEqual([])
+    expect(await repository().saveReading(readingOf(), { mayCount: everyDay, unlessHealthErasedSince: eraseCount })).toEqual([])
     expect(await rows()).toEqual([])
   })
 
