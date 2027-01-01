@@ -8,10 +8,11 @@ Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the
 |---|---|---|---|
 | [1. 3c](#1-3c-saving-activities-and-time-with-people) | One row per confirmed item, in the account, and a way to delete it. Only strength may count in the score | Gunduz, Sulaman | 1.5 + 3.5 |
 | [2. 3d](#2-3d-coming-back-on-a-new-phone) | Sign in, agreement, download, Home. No new server table | Gunduz, Sulaman | 0.5 + 2 |
-| [3. RF-212](#3-rf-212-correcting-yesterdays-drinks-in-the-morning) | A mark "filled in from a log", on the phone only | Hirao | 1.25 |
+| [3. RF-212](#3-rf-212-correcting-yesterdays-drinks-in-the-morning) | A mark "filled in from a log", first on the phone only | Hirao | 1.25 |
 | [4. RF-214](#4-rf-214-drinks-logged-before-the-alcohol-answer) | Fill in the last 7 days in the same save as the alcohol answer | Hirao | 1 |
+| [3b. RF-267 part 3](#3b-rf-267-part-3-the-mark-goes-to-the-account) | The mark goes to the account with its number, and each logged drink counts once. After RF-214, before accounts for outsiders | Gunduz | 1 + 1.5 |
 
-**Phone database:** only one open pull request may change it at a time. Waiting for a number: the saved strength days (step 2), RF-212, RF-267 part 3, RF-246 and 3c. Each takes the next free number when it opens. RF-212 and RF-267 part 3 both change how `checkInRepository` saves drinks, so they go one after the other. RF-214 and 3d need no migration.
+**Phone database:** only one open pull request may change it at a time. Waiting for a number: the saved strength days (step 2), RF-212, RF-267 part 3, RF-246 and 3c. Each takes the next free number when it opens. RF-212 and RF-267 part 3 both change how `checkInRepository` saves drinks, so they go one after the other: RF-212, RF-214, then RF-267 part 3. RF-214 and 3d need no migration on the phone.
 
 ## 1. 3c: saving activities and time with people
 
@@ -112,10 +113,10 @@ Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the
 - **Set** only by a save that comes from a log. **Cleared** by every tap on the card, also on the same number, and when another phone's number replaces it.
 - **A log may change the number** only if there is no answer or the mark is set. The comparison with the logged total goes.
 - **In the morning** "Alcohol yesterday" also shows when the mark is set, with the number chosen. After "Yes" and after "No or rarely". Leaving it changes nothing.
-- **A tap on the same number** only clears the mark. Nothing is sent and no score is worked out again.
-- **Phone only,** like the grams of the log: it isn't sent and not in the export, as for `sleep_cleared`. It goes with the check-in in every delete. When a check-in gets the account's id, the mark moves with it, as the sleep times do.
+- **A tap on the same number** only clears the mark. No score is worked out again. Nothing is sent until [3b](#3b-rf-267-part-3-the-mark-goes-to-the-account); from then on this tap is sent too.
+- **Phone only until 3b:** it isn't sent and not in the export, as for `sleep_cleared`. It goes with the check-in in every delete. When a check-in gets the account's id, the mark moves with it, as the sleep times do.
 
-**Trade-off.** Another phone doesn't know that the number came from a log, so the morning card shows only on the phone with the log. Sending the mark would tell the account how each number was entered, for a small gain.
+**Trade-off.** Until 3b another phone doesn't know that the number came from a log. The morning card shows only on the phone with the log, and a drink logged on the other phone doesn't raise the number. Dr. Fatima accepts both for team builds only.
 Answers from before the update count as the person's own. That affects team phones for one day.
 
 **Files.** `migrations.ts`, `tombstoneContent.ts`, `checkInRepository.ts`, `types.ts`, `exportLocalData.ts`, `snapItems.ts`, `useMealLogs.ts`, `checkInAnswers.ts` (`planCheckIn`), `useCheckIn.ts`, `DrinksCard.tsx`. Texts: none. Docs: scoring spec 6.8, daily-check-in 4.3.
@@ -124,14 +125,60 @@ Answers from before the update count as the person's own. That affects team phon
 
 **Tests.** Wine in the evening: the card shows at 08:00 with the number, and not at 12:00. Corrected to 0: stays 0 after another log that day. The same number tapped: the card is gone at the next opening, and a later log changes nothing. A drink under 5 g, then the person's own "None", then wine: "None" stays. Another phone's number clears the mark. "Clear", then a log: filled in again. Two phones create the same day offline: the mark is kept. Each delete.
 
-**Dr. Fatima: answered** ([ruling 3](../compliance/rulings-2027-01-02-step3.md#3-rf-212-the-mark-filled-in-from-a-log)). The mark may stay out of the export (counsel, L9), and the morning card only on the phone with the log is acceptable.
+**Dr. Fatima: answered** ([ruling 3.1](../compliance/rulings-2027-01-02-step3.md#31-rf-212-on-the-phone-only)). Until 3b the mark may stay out of the export (counsel, L9).
 
-**Can a drink logged on the second phone raise the day's number? No.** Read from the code, not run:
-- Phone A logs 2 drinks, and phone B downloads the 2. B has neither the mark nor A's grams, so it treats the 2 as the person's own answer. Another drink logged on B changes nothing. **This is so today too;** RF-212 doesn't make it worse.
-- If both log before they sync, the account keeps the higher number, not the sum.
-- **RF-267 part 3 as planned doesn't solve it.** It only decides which of two numbers stays.
-- **What goes wrong:** the day can have too few drinks, so Alcohol can get too many points. The person can correct the number on the card that day.
-- **Recommended before accounts:** send the mark too (yes or empty, no amount), in RF-267 part 3. Then B adds its own logged drinks to a number that came from a log. About 0.5 day more for Gunduz, and two phones that both log offline still give the higher number. It changes "phone only", so Dr. Fatima rules on it first. The other way is to accept the limit for Version 1.
+## 3b. RF-267 part 3: the mark goes to the account
+
+**Problem.** Read from the code, not run: phone A logs 2 drinks and phone B downloads the 2. B treats them as the person's own answer, so a drink logged on B changes nothing. The day has too few drinks, and Alcohol can get too many points. The old plan for part 3 only decided which of two numbers stays.
+
+**Dr. Fatima ruled** ([3.2](../compliance/rulings-2027-01-02-step3.md#32-rf-267-part-3-send-the-mark-too)): send the mark, before anyone outside the team can have an account. It travels with its number, the person's own answer wins on every phone, and each logged drink counts once.
+
+**How each drink counts once.** A log adds only what it changes in this phone's own total:
+
+`new number = number + round(own grams after) - round(own grams before)`, at most 50
+
+- **Number with the mark,** from any phone: add the difference. **No number:** fill in this phone's own total, as today. **Number without the mark:** change nothing.
+- On one phone the result is the same as today. A download replaces the number and never adds, so more syncs can't count a log twice.
+- **The log and the number are saved in one transaction.** Today `useMealLogs` writes the number after the log. With a total, the next log repairs a missed write; with a difference it doesn't.
+- **Deleting a log** (not possible today) takes off the same difference, never below 0, and only while the mark is set. If the day then has no log left, the filled-in number goes too.
+- **The server doesn't add.** A push that is repeated after a lost answer would count twice. It keeps one of two numbers, which is safe to repeat.
+- **Small error:** each phone rounds its own grams, so small drinks on two phones can be off by up to about one drink.
+
+**What the server needs.** One migration, live before the phone part: column `checkins.drinks_from_log` (yes or empty), a new version of the trigger `keep_higher_drinks`, the tombstone list, both parts of the export, the rollback and pgTAP. `sync_push` and `sync_pull` don't change. Number, mark and `drinks_by` are always kept or replaced together:
+
+| What arrives for a live row | What stays |
+|---|---|
+| No `drinks_seen` (older app) | The number as decided today. If it is the arriving number, also the same one, it has no mark |
+| Same number, without the mark (a tap) | The number, without the mark |
+| Same number with the mark, stored without it | The person's own answer. Only the phone that gave the number can set the mark again |
+| A number with the mark that this phone didn't change (`drinks_seen` is that number) | The stored one. So an edited mood on B can't bring back a number corrected on A |
+| A lower number with the mark, stored without it | The person's own answer |
+| Another number, and the phone had seen the stored one | The new one, with its own mark or none |
+| Another number, not seen | The higher one, with its own mark or none |
+
+The last rule gives the same result whichever phone syncs first. A row sent again after a restore (`-2`) keeps its rule from part 2. The new app sends `drinks_seen` with every check-in, also when only the mood changed.
+
+**What the phone needs.** A migration for `drinks_seen`, the number shown before the first change that isn't sent yet; it is kept until the server has accepted the row. Send and receive the mark. A tap on the same number puts the row in the queue. The morning card then shows on every phone that has the mark. Also both parts of the export, the row in compliance 3.4, and the signed sentence in the privacy policy. Without a valid health agreement nothing is sent, as for the whole check-in.
+
+**Files.** Server: new migration, rollback, pgTAP, `apps/backend/README.md`. Phone: `migrations.ts`, `checkInRepository.ts`, `foodDayRepository.ts`, the check-in part of `platform-sync`, `exportLocalData.ts`, `tombstoneContent.ts`, `useMealLogs.ts`, `snapItems.ts`. Docs: architecture 5.3, scoring spec 6.8.
+
+**Order.** RF-212, RF-214, then the server part, then the phone part. RF-214 builds the shared write that the log uses here. No app without this part may sync once outsiders can have accounts.
+
+**Time.** Gunduz, 2.5 days: server 1, phone 1.5. His estimate for the old part 3 was 1 day, and my "0.5 day more" was too low: the trigger gets new rules, and the number moves into the transaction of the log. RF-212 and RF-214 keep their times.
+
+**Tests**
+- 2 logged on A, downloaded on B, 1 logged on B: 3 on both. Still 3 after more syncs and after a repeated push. Then 1 more on A: 4 on both.
+- "2" tapped on A over a logged 2, downloaded on B, 1 logged on B: stays 2. The same with the tap on B.
+- A corrects 3 to 1, then B changes only the mood before it downloads: stays 1.
+- A number from an app without the mark: a log doesn't change it, and no old mark stays next to it.
+- Both log before they sync: the higher number, in both orders.
+- A stop between log and number: both or neither. A new install, then a log: added once.
+- Random order of logs, taps and syncs on two phones: both end with the same number and mark.
+- Health information off: nothing is sent. Each delete, and both parts of the export.
+
+**Limits that stay.** Both phones log before they sync: the higher number, not the sum (physician). Drinks logged on B before the alcohol question was answered on A aren't filled in (RF-214).
+
+**One question for Dr. Fatima.** The person taps "None" or a lower number on A, and logs a drink on B before B has downloaded that answer. Which stays? **Recommended: the higher number, with the mark.** It never makes Alcohol look better, and the card comes back the next morning, so the person can correct it. "The person's own answer wins on every phone" then holds as soon as that phone has the answer.
 
 ## 4. RF-214: drinks logged before the alcohol answer
 
@@ -151,7 +198,7 @@ Answers from before the update count as the person's own. That affects team phon
 
 **Files.** `setupAnswersRepository.ts`, `onboardingRepository.ts` (passes the rounding function, because storage may not import app code), `checkInRepository.ts` (one shared internal write), `onboardingStore.ts`, `useCheckIn.ts` (reads again). No migration, no texts. Docs: scoring spec 6.8, home-and-pillars.
 
-**Order.** After RF-212, because it needs the mark. Hirao, 1 day. It doesn't start before RF-212 is merged.
+**Order.** After RF-212, because it needs the mark. Hirao, 1 day. It doesn't start before RF-212 is merged. RF-267 part 3 comes after it and uses its shared write.
 
 **Tests.** Wine yesterday, then "No or rarely": not measured, never 6 points, also not for a moment. The same with "Yes": yesterday is filled in and shows in the morning. A "None" the person tapped stays. 7 days ago: not filled in; 6 days ago: filled in. A stop in the middle: both or neither. Yesterday's saved score is unchanged, also after the next start. A "no" to the agreement between tap and save: nothing is stored.
 
