@@ -105,9 +105,9 @@ it('older weights stay until the past days are written', async () => {
   await withScores()
   const readLatestWeight = jest.fn(async () => ({ isChanged: false, goneDays: [] }))
   await start({ prepare: sayNoBefore('saveShown'), services: { readLatestWeight } })
-  expect(readLatestWeight).not.toHaveBeenCalledWith({ arePastDaysSaved: true })
+  expect(readLatestWeight).not.toHaveBeenCalledWith(expect.objectContaining({ arePastDaysSaved: true }))
   await say(true, 2)
   phone.steps = 9000
   await start({ services: { readLatestWeight } })
-  expect(readLatestWeight).toHaveBeenCalledWith({ arePastDaysSaved: true })
+  expect(readLatestWeight).toHaveBeenCalledWith(expect.objectContaining({ arePastDaysSaved: true }))
 })
