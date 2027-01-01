@@ -57,7 +57,10 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429
 
+      # The whole history: the check that new migrations and tests come last compares with main (RF-309).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # Third-party action pinned to a commit; the CLI version is pinned too.
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
@@ -79,6 +82,7 @@ jobs:
         run: bash scripts/test.sh
         env:
           REQUIRE_DATABASE: '1'
+          REQUIRE_NAMING_BASE: '1'
 
       - name: Stop local database
         if: always()
