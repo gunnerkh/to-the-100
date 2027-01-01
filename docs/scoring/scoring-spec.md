@@ -471,7 +471,7 @@ Past days keep Activity and Sleep, as in the table. If Home has no number today 
 ## 9. Weekly focus
 
 - Candidates: measured pillars, excluding Smoke-free for current smokers **and for anyone with an active quit plan, smoker or vaper** (they get the quit plan instead), pillars the user dismissed in the last 4 weeks, and pillars with no fitting idea after the focus-idea filters (for example every one-off in the pillar done in the last 4 focus weeks); such a pillar is never the fallback (weekly review 8) and is left out of "Choose an area" until an idea comes back ([weekly review 8.2](../design/weekly-review.md#82-smokefreetellsomeone-dropped-signed-by-dr-fatima-18-dec-2026-405-rf-112); Kataoka, 18 Dec 2026). A plan that has finished (stopped with "Yes, keep my quit date", or by itself at the first anniversary, decision 61) is not active. When a plan starts, an existing Smoke-free focus finishes its week; it is not kept or copied into the next week.
-- Pick the pillar with the most points to gain: `weight_p × (1 − fraction_p)`. Ties go to the higher weight.
+- Pick the pillar with the most points to gain: `weight_p × (1 − fraction_p)`. Compared in whole hundredths of a point, so rounding never decides. Ties go to the higher weight.
 - Each pillar has a short list of starter actions (in the content file, not the config). The user can change the focus at any time.
 
 ## 10. Edge cases
