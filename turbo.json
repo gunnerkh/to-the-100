@@ -2,7 +2,11 @@
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
     "transit": { "dependsOn": ["^transit"] },
-    "lint": { "outputs": [] },
+    "lint": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/eslint.config.mjs", "$TURBO_ROOT$/tsconfig.base.json"],
+      "outputs": []
+    },
     "test": { "dependsOn": ["transit", "//#todo-owners:check"], "outputs": [] },
     "typecheck": { "dependsOn": ["transit", "//#same-basename:check"], "outputs": [] },
     "//#todo-owners:check": {

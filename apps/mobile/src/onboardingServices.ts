@@ -312,15 +312,19 @@ const healthImportFloor = async (): Promise<HealthImportFloor> => {
   return (await openAppSync()).healthImportFloor()
 }
 
+// From the database itself, as the floor: this runs inside the account gate's own work (RF-241).
+const hasHealthConsentForRead = async (): Promise<boolean> => openOnboardingRepository(await openAppDatabase()).hasHealthConsent()
+
 // The real services for the app. Onboarding answers stay on the phone; only signing in talks to the backend.
 export const createAppOnboardingServices = (): OnboardingServices => {
   const auth = appBackend()?.auth ?? null
   const emailSignIn = createAppEmailSignIn()
   // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
-  // information" never come back, and signed in, nothing is read until the server's erase time is known.
+  // information" never come back, and signed in, nothing is read until the server's erase time is known. The floor also asks
+  // for the health agreement, right before each read (RF-241).
   // The account gate is outside the floor, which answers "no data" when it can't be read (RF-126).
   const healthAdapter = gateHealthAdapter(
-    createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor),
+    createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, hasHealthConsentForRead),
     (work) => appAccountGate().run(work),
   )
   return {
@@ -328,7 +332,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     readLatestWeight: async (options) => (await openAppHealthWeightService()).readLatest(options),
     deleteHealthWeight: async (day) => (await openAppHealthWeightService()).deleteWeight(day),
     healthReader: (isWanted) =>
-      gateHealthAdapter(createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, isWanted), (work) => appAccountGate().run(work)),
+      gateHealthAdapter(createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, hasHealthConsentForRead, isWanted), (work) => appAccountGate().run(work)),
     healthImportFloor: () => appAccountGate().run(healthImportFloor),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     region: deviceRegion(),

@@ -155,11 +155,11 @@ describe('scoreMoves: the same pillars in both weeks', () => {
   const weightedHundredths = (result: ScoreResult): number =>
     result.pillars.reduce((sum, entry) => (entry.measured && entry.fraction !== null ? sum + Math.round(entry.fraction * 100) * entry.weight : sum), 0)
 
-  it('the unrounded moves add up to the unrounded score change', () => {
+  it('the unrounded moves add up to the unrounded score change', async () => {
     const fraction = fc.integer({ min: 0, max: 100 }).map((value) => value / 100)
     const weight = fc.integer({ min: 1, max: 20 })
     const week = fc.tuple(...pillarOrder.map(() => fc.tuple(weight, fraction, fraction)))
-    fc.assert(
+    await fc.assert(
       fc.property(week, (entries) => {
         const now: Today = {}
         const before: Today = {}

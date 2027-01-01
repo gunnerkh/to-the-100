@@ -66,7 +66,7 @@ const renderFinished = async ({ daysDone, ...setup }: Setup = {}) => {
   const { Providers } = setUpCheckIn({ records: [doneToday], ...setup })
   const onClose = jest.fn()
   const weekly = daysDone === undefined ? null : ({ status: 'ready', data: { ...emptySnapshot, focus: [walk] } } as unknown as WeeklyReviewContextValue)
-  const focusDays = daysDone === undefined ? null : ({ view: { done: daysDone } } as unknown as FocusDaysContextValue)
+  const focusDays = daysDone === undefined ? null : ({ view: { done: daysDone }, carry: { offer: null, isPending: false } } as unknown as FocusDaysContextValue)
   await render(
     <Providers>
       <WeeklyReviewContext.Provider value={weekly}>

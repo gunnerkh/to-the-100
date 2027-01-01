@@ -1,7 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { alcoholCaution as alcoholRule } from '../consts'
 import { allowsAlcoholFreeDay, needsCautionForDrinking } from '../drinking'
-import { onboardingTobaccoStatus } from '../firstScore'
 import {
   canOfferAlcoholFreeDayFor,
   drinkDayOf,
@@ -14,10 +13,11 @@ import {
   type DrinkDay,
 } from '../focusDays'
 import { canCalculateScore } from '../onboardingFlow'
-import { hasLowWeight } from '../setupAnswers'
-import { heldBackOneOffsFor, runningFocusRows, type IdeaOffer } from '../weeklyReview'
+import { heldBackOneOffsFor, type IdeaOffer } from '../weeklyReview'
 import { useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
+import { useFocusRows } from './useFocusRows'
+import { useIdeaPerson } from './useIdeaPerson'
 import { useMealLogs } from './useMealLogs'
 import { useOnboarding } from './useOnboarding'
 import { useReviewDays } from './useReviewDays'
@@ -57,16 +57,15 @@ export type FocusOfferOptions = {
  * the week a focus chosen today is saved in (`focusSlotFor`).
  */
 export const useFocusOffer = (forWeekStart?: string, { isOpen = true }: FocusOfferOptions = {}): FocusOffer => {
-  const { answers, services, healthConsent } = useOnboarding()
-  const { status: checkInStatus, health, answersFor, checkInDay, setupDay, score } = useCheckIn()
+  const { answers, healthConsent } = useOnboarding()
+  const { status: checkInStatus, health, answersFor, checkInDay } = useCheckIn()
   const mealLogs = useMealLogs()
   const weekly = useOptionalWeeklyReview()
   const focusDays = useOptionalFocusDays()
   const { history: reviewDays } = useReviewDays()
-  const { wheelchair } = answers.profile
-  const smokeAtHome = answers.tobacco.smokeAtHome
+  const { wheelchair, smokeAtHome, drinksAlcohol, lowBmi, tobaccoStatus } = useIdeaPerson()
+  const focusRows = useFocusRows(checkInDay)
   const hasRecentSteps = hasRecentStepsFor(health, checkInDay)
-  const drinksAlcohol = answers.alcohol === 'yes'
   // Off, paused or never answered: no drinks answer or log is read for this, so everyone sees the note and nothing is
   // offered (Dr. Fatima, 23 Dec 2026).
   const isHealthOn = canCalculateScore(healthConsent)
@@ -100,17 +99,11 @@ export const useFocusOffer = (forWeekStart?: string, { isOpen = true }: FocusOff
     },
     [readDrinkDaysNow],
   )
-  const scored = score.status === 'ready' ? score.input : undefined
-  // Null while health isn't on, or the saved weights and setup's date are loading or can't be read: then no weight is
-  // used, not even the one from setup, and the protection counts as on (Dr. Fatima, 26 Dec 2026).
-  const saved = isHealthOn && checkInStatus === 'ready' && weekly?.status === 'ready' ? weekly.data : null
-  const lowBmi = saved === null || hasLowWeight(answers, { periodic: saved.periodic, healthWeights: saved.healthWeights, setupDay, now: services.now() })
-  const tobaccoStatus = scored ? (scored.tobacco?.status ?? null) : onboardingTobaccoStatus(answers.tobacco)
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
   const recentDays = focusDays?.recentDays
   const targetWeekStart =
     forWeekStart ??
-    (weekly?.status === 'ready' ? focusSlotFor(runningFocusRows(weekly.data, checkInDay), checkInDay, reviewDays, isPickForNextWeek(weekly.data, checkInDay)).weekStart : checkInDay)
+    (weekly?.status === 'ready' ? focusSlotFor(focusRows, checkInDay, reviewDays, isPickForNextWeek(weekly.data, checkInDay)).weekStart : checkInDay)
   const heldBackIdeas = useMemo(
     () => (rows && recentDays ? heldBackOneOffsFor(rows, recentDays, targetWeekStart) : []),
     [rows, recentDays, targetWeekStart],

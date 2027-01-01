@@ -42,7 +42,7 @@ const offline = sync(async () => Promise.reject(new Error('offline')))
 
 const press = async (testID: string) => {
   await act(async () => {
-    fireEvent.press(screen.getByTestId(testID))
+    void fireEvent.press(screen.getByTestId(testID))
   })
 }
 

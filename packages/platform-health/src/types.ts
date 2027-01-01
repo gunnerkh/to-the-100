@@ -167,6 +167,7 @@ export type SleepCoverage = {
 }
 
 // One typed surface over HealthKit and Health Connect. Reads run only while the app is open.
+// Every function that reads health data is named `read…`: the app's import floor (healthImportFloor.ts) finds them by that name.
 export type HealthAdapter = {
   platform: HealthPlatform
   getPermissionStatus: () => Promise<HealthPermissionStatus>
