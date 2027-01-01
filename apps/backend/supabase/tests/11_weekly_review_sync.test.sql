@@ -152,9 +152,9 @@ select is(
   (select jsonb_agg(r - 'updated_at' order by r ->> 'id')
    from jsonb_array_elements(public.sync_pull('periodic_answers', null, 100) -> 'records') r),
   '[{"id": "b0000000-0000-0000-0000-000000000011", "answer_type": "who5", "answered_on": "2026-11-29", "value": 17.0,
-     "item_answers": [4, 3, 3, 4, 3], "deleted": false, "device_id": "phone-a"},
+     "item_answers": [4, 3, 3, 4, 3], "date_was_wrong": null, "deleted": false, "device_id": "phone-a"},
     {"id": "b0000000-0000-0000-0000-000000000012", "answer_type": "weight", "answered_on": "2026-11-29", "value": 72.4,
-     "item_answers": null, "deleted": false, "device_id": "phone-a"}]'::jsonb,
+     "item_answers": null, "date_was_wrong": null, "deleted": false, "device_id": "phone-a"}]'::jsonb,
   'periodic answers pull in the wire format, without user_id');
 select is(
   (select jsonb_agg(r ->> 'id' order by r ->> 'id')
