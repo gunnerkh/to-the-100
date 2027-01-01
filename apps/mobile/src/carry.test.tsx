@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react-native'
 import { en } from '@tothe100/core-i18n'
 import type { FocusDay } from '@tothe100/core-scoring'
 import { createFocusRepository } from '@tothe100/platform-storage'
-import { FocusDetailScreen, HomeScreen } from './components'
+import { CheckInFinishedScreen, FocusDetailScreen, HomeScreen } from './components'
 import { createMemoryFocusDaysStore } from './focusDaysStore'
 import { storeSyncedHealthYes } from './healthConsentTestHarness'
 import { QuitPlanContext, useFocusDays, useFocusOffer, useFocusRows, type FocusDaysContextValue, type FocusOffer, type QuitPlanContextValue } from './hooks'
@@ -137,6 +137,12 @@ it('while the counted days are read, Home and focus detail wait instead of sayin
   expect(await screen.findByTestId('home.focus.action')).toHaveTextContent(en.focusIdea.activity.walkAfterDinner)
   expect(await screen.findByTestId('focus.detail.action')).toHaveTextContent(en.focusIdea.activity.walkAfterDinner)
   expect(probe.focusDays?.carry.isPending).toBe(false)
+})
+
+it('the finished check-in screen names it too', async () => {
+  const { show } = await setUp({ action: walk })
+  await show(<CheckInFinishedScreen onClose={jest.fn()} />)
+  expect(await screen.findByTestId('checkIn.finished.focusProgress')).toHaveTextContent('0 of 5 days · starts today')
 })
 
 it('the counted days can not be read: a normal focus starts again, a one-off that may be done does not', async () => {
