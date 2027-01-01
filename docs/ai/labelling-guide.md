@@ -48,7 +48,7 @@ Each photo gets exactly these fields. There is no free-text field. Labellers nev
 | `beansLentilsSoy` | Beans, chickpeas, lentils, peas, and soy foods | Piti chickpeas, lentil soup (mərci şorbası), green beans with egg (lobya) | Tofu, natto, edamame, miso (see 5.3), aburaage | Lentil curry, hummus, bean chili |
 | `nutsSeeds` | Nuts and seeds as a real part of the dish | Walnuts in salad, a plate of nuts | Sesame dressing in goma-ae | Walnuts on oatmeal, a handful of almonds |
 | `fishSeafood` | Fish and seafood, fresh, grilled, canned or raw | Sturgeon kebab (nərə), fried fish (balıq) | Sashimi, grilled salmon, saba, shrimp tempura | Tuna salad, fish and chips, prawns |
-| `healthyOils` | Olive, rapeseed or sesame oil, clearly visible or defining the dish | Salad visibly dressed with oil | Dish visibly glossed with sesame oil | Greek salad with olive oil, bread dipped in olive oil |
+| `healthyOils` | Olive, rapeseed or sesame oil, clearly visible or defining the dish | Salad whose name says olive oil (zeytun yağı). Not Çoban salatı: it is often made with sunflower oil, which doesn't count | Dish visibly glossed with sesame oil | Greek salad with olive oil, bread dipped in olive oil |
 
 ### 3.2 Limit groups (5)
 
