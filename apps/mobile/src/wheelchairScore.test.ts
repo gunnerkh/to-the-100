@@ -7,7 +7,7 @@ import { canCalculateScore } from './onboardingFlow'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, writePastScoreSnapshots, type DayScoringSources } from './scoreSnapshots'
 import { scoringAnswerValues } from './scoringAnswers'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // PRD-002 and RF-249: Activity is scored on steps only after "No" to "Do you use a wheelchair?" (scoring spec 6.1), and
 // past days keep the Activity their row has.
@@ -60,7 +60,7 @@ const activityIn = (result: ReturnType<typeof scoreForDay>) => toScoreSnapshotIn
 
 let ids = 0
 const setUp = async () => {
-  const db = await openTestDatabase()
+  const db = await openAgreedDatabase()
   const repository = createScoreSnapshotRepository(db)
   const store = createScoreSnapshotStore(repository, { now: () => now, newId: () => `s-${(ids += 1)}`, deviceId: 'this-phone', noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options) })
   const rowOf = async (day: string) => (await repository.listScoreSnapshots(day, day))[0]
@@ -69,6 +69,7 @@ const setUp = async () => {
   const load = async (on: string, sources: DayScoringSources) => {
     const { answers, quitPlan, tobaccoRow, readings } = sources
     const answerChanges = await store.noteAnswers(on, { answers, quitPlan, tobaccoRow, readings })
+    if (answerChanges === null) throw new Error('refused')
     await writePastScoreSnapshots(store, [older, yesterday], { loadRecords: async () => records, sources, answerChanges, today: on })
   }
   const show = (result: ReturnType<typeof scoreForDay>, sources: DayScoringSources) =>

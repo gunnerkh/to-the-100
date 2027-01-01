@@ -1,3 +1,4 @@
+import { healthSaveRefusalOf, type HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAreasToAdd, useEntrySave, useQuitPlan } from '../../hooks'
@@ -9,9 +10,12 @@ import { EntryFooter } from './EntryFooter'
 import { EntryFrame } from './EntryFrame'
 import type { EntryProps } from './types'
 
+// `onRefused`: the agreement refused the save. The page closes, and the toast says why.
+export type TobaccoEntryProps = EntryProps & { onRefused: (refusedAs: HealthSaveRefusal) => void }
+
 // The first tobacco answer. One that is there already is changed in Profile, so this screen closes then: opened by an old
 // link, or answered on another phone meanwhile.
-export const TobaccoEntry = ({ onSaved, onBack }: EntryProps) => {
+export const TobaccoEntry = ({ onSaved, onRefused, onBack }: TobaccoEntryProps) => {
   const { t } = useTranslation()
   const { save } = useAreasToAdd()
   const { row } = useQuitPlan()
@@ -31,10 +35,16 @@ export const TobaccoEntry = ({ onSaved, onBack }: EntryProps) => {
         return
       }
       isSaving.current = true
-      const isSaved = await save.tobacco(tobacco)
-      isSaving.current = false
-      if (isSaved) onSaved()
-      else show(t('common.saveError'))
+      try {
+        if (await save.tobacco(tobacco)) onSaved()
+        else show(t('common.saveError'))
+      } catch (error) {
+        const refusedAs = healthSaveRefusalOf(error)
+        if (refusedAs) onRefused(refusedAs)
+        else show(t('common.saveError'))
+      } finally {
+        isSaving.current = false
+      }
     })
 
   return (

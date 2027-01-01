@@ -59,6 +59,7 @@ export { scoreChangesKey } from './consts/scoreChangesKey'
 export {
   addScoreChange,
   clearScoreChanges,
+  expireScoreChanges,
   isChangeOnDay,
   isDeletionOnDay,
   keepStoredScoreChanges,
@@ -80,6 +81,8 @@ export type { EraseHealthDataOptions, HealthEraseState, HealthEraseStore, LocalT
 export { exportedLocalTables, exportLocalData } from './exportLocalData'
 export type { ExportedRow, LocalDataExport } from './exportLocalData'
 export { runMigrations } from './runMigrations'
+export { checkLatestHealthAnswer, healthSaveRefusalOf } from './healthSave'
+export type { CheckHealthAgreement, HealthRepositoryOptions } from './healthSave'
 export { StorageError } from './StorageError'
 export { describeStorageFailure } from './describeStorageFailure'
 export { createWeeklyAnswersRepository, toWeeklyAnswersSyncRecord, weeklyAnswersSyncTable } from './weeklyAnswersRepository'
@@ -148,6 +151,7 @@ export {
 export type {
   PillarFractions,
   RemoveScoreSnapshotOptions,
+  RefusedScoreOutcome,
   RemoveScoreSnapshotOutcome,
   SaveScoreSnapshotOptions,
   SaveScoreSnapshotOutcome,
@@ -210,6 +214,7 @@ export type {
   SqlDatabase,
   SqlParams,
   SqlValue,
+  HealthSaveRefusal,
   StorageErrorCode,
   SyncOperation,
   SyncOutboxEntry,

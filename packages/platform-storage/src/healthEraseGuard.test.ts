@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { createFocusDaysRepository } from './focusDaysRepository'
@@ -17,6 +18,7 @@ const erase = () => eraseHealthData(db, { at, serverErasePending: false })
 beforeEach(async () => {
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('the guarded database of a sync pass (RF-131)', () => {

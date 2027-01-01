@@ -48,6 +48,8 @@ export type WeeklyReviewSnapshot = {
 // The health erase count of the answers a write is made on. After an erase since then the write is refused inside its own
 // transaction: it rejects with `healthErased` and stores nothing (RF-101, RF-165).
 export type HealthEraseGuard = { unlessHealthErasedSince?: number }
+// For what the app saves by itself: also not without the health agreement (RF-250). Refused, it rejects (`healthSaveRefusalOf`).
+export type AppSaveGuard = HealthEraseGuard & { needsHealthConsent?: boolean }
 
 export type WeeklyReviewStore = {
   // This phone's health erase count, read while the store was being opened, before anything was loaded (RF-101).
@@ -55,13 +57,13 @@ export type WeeklyReviewStore = {
   // The count now: what a save after a refused one is based on (RF-165, useStoredAnswers).
   readHealthEraseCount?: () => Promise<number>
   load: (today: string) => Promise<WeeklyReviewSnapshot>
-  saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, guard?: HealthEraseGuard) => Promise<void>
+  saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, guard?: AppSaveGuard) => Promise<void>
   markCompleted: (weekStart: string, guard?: HealthEraseGuard) => Promise<void>
   savePeriodic: (answer: PeriodicAnswer, guard?: HealthEraseGuard) => Promise<void>
   // An answer saved since the last read has no id yet (''): it is the one of that type, day and value.
   deletePeriodic: (answer: PeriodicAnswerRecord) => Promise<void>
-  saveFocus: (focus: FocusInput, guard?: HealthEraseGuard) => Promise<void>
-  saveState: (state: ReviewLocalState, guard?: HealthEraseGuard) => Promise<void>
+  saveFocus: (focus: FocusInput, guard?: AppSaveGuard) => Promise<void>
+  saveState: (state: ReviewLocalState, guard?: AppSaveGuard) => Promise<void>
   setTypicalDay: (typicalDay: TypicalDay) => Promise<void>
   // Sync wrote weekly answers, periodic answers, focus or a health-app weight from another phone, or this phone read one. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
@@ -111,7 +113,7 @@ export const createWeeklyReviewStore = (
   { weeklyAnswers, periodicAnswers, healthWeights, focus, state }: WeeklyReviewRepositories,
   { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, healthEraseCount, readHealthEraseCount, readScoreChanges, isSetupCopied }: WeeklyReviewStoreDependencies,
 ): WeeklyReviewStore => {
-  const options = (guard: HealthEraseGuard = {}) => ({ updatedAt: now().toISOString(), newId, deviceId, ...guard })
+  const options = (guard: AppSaveGuard = {}) => ({ updatedAt: now().toISOString(), newId, deviceId, ...guard })
   const andNotify = async (write: Promise<void>) => {
     await write
     onSaved?.()

@@ -10,7 +10,7 @@ import { SavedReadingsContext, useCheckIn, type CheckInContextValue, type SavedR
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { noSavedReadings } from './savedReadings'
 import { createScoreSnapshotStore } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // Saved health readings in the score and its stored days (2h; scoring spec 6.5). Monday 30 November 2026, 15:00.
 const today = '2026-11-30'
@@ -100,7 +100,7 @@ const isMeasuredNow = () => latest?.score.status === 'ready' && latest.score.res
 
 beforeEach(async () => {
   latest = null
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
 })
 
 it('a reading saved today with an earlier date counts today, and no earlier day, also after a restart', async () => {

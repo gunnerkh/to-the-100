@@ -22,6 +22,7 @@ import { noMealLogSafeguards, noWeeklyReviewSafeguards } from './noSafeguardsTes
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, storeMemoryHealthDecision } from './onboardingTestHarness'
 import type { DrinkDays } from './sync'
+import { storeSyncedHealthYes } from './healthConsentTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
 import type { ReviewDaysStore } from './reviewDays'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
@@ -76,6 +77,7 @@ export const setUpWeeklyReview = async ({
   openReviewDays,
 }: WeeklyReviewSetup = {}) => {
   const db = await openTestDatabase()
+  if (consent === true) await storeSyncedHealthYes(db)
   if (seed) await seed(db)
   const repository = createMemoryRepository({
     currentStep: 'save',

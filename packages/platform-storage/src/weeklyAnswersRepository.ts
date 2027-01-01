@@ -1,4 +1,5 @@
 import { healthErasedError, isHealthErasedSince } from './healthErase'
+import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type {
   RecordChangeHook,
@@ -122,7 +123,10 @@ const stampAssignments = ({ updatedAt, deviceId }: WriteOptions): { sql: string[
 
 // Typed reads and writes for `weekly_answers`. Everything stays in the encrypted database on the phone; each change
 // is queued in sync_outbox and leaves the phone only through sync (health-data consent required).
-export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): WeeklyAnswersRepository => {
+export const createWeeklyAnswersRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): WeeklyAnswersRepository => {
   const listWeeks = async (fromWeekStart: string, toWeekStart: string) =>
     (
       await db.getAll<WeeklyAnswersRow>(
@@ -139,6 +143,7 @@ export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged
     saveAnswers: (weekStart, answers, options) =>
       db.transaction(async (transaction) => {
         if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
+        if (options.needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
         const keys = answerKeys.filter((key) => answers[key] !== undefined)
         const { id, created } = await ensureRow(transaction, weekStart, options)
         const stamp = stampAssignments(options)

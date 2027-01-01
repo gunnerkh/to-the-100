@@ -1,5 +1,6 @@
 import { randomUuidSql } from './consts/uuid'
 import { isHealthErasedSince } from './healthErase'
+import { checkLatestHealthAnswer, type HealthRepositoryOptions } from './healthSave'
 import { dropOrphanedSavedHere, healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
 import { isSavedEarly, keepsWeightBefore } from './savedEarly'
 import { addScoreChangeOfRow } from './scoreChanges'
@@ -91,9 +92,10 @@ export type SettleHealthWeightOptions = WriteOptions & {
 export type HealthWeightRepository = SyncedTable<HealthDailyRowSyncRecord> & {
   load: () => Promise<SavedHealthWeights>
   /**
-   * Brings the saved weight in line with one reading, in one transaction. Call it only with a valid health agreement and
-   * after a reading that worked. `null`, when nothing could be read: only clears the older weights that are no longer needed.
-   * Writes nothing after an erase since the reading (`unlessHealthErasedSince`).
+   * Brings the saved weight in line with one reading, in one transaction. Call it only after a reading that worked. `null`,
+   * when nothing could be read: only clears the older weights that are no longer needed. Changes nothing, not even a weight
+   * that is gone from the health app, without a valid health agreement in that transaction (RF-250), or after an erase since
+   * the reading (`unlessHealthErasedSince`).
    */
   settleReading: (reading: HealthWeightReading | null, options: SettleHealthWeightOptions) => Promise<HealthWeightSettled>
   /**
@@ -268,7 +270,10 @@ const saveWeight = async (transaction: SqlDatabase, { day, kg }: HealthWeight, o
 const isGoneFromHealthApp = (copied: HealthWeight, { weights, fromDay, toDay, isAllowed }: HealthWeightReading): boolean =>
   copied.day >= fromDay && copied.day <= toDay && !weights.some(({ day }) => day === copied.day) && (isAllowed ?? weights.length > 0)
 
-export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepository => ({
+export const createHealthWeightRepository = (
+  db: SqlDatabase,
+  { checkHealthAgreement = checkLatestHealthAnswer }: Pick<HealthRepositoryOptions, 'checkHealthAgreement'> = {},
+): HealthWeightRepository => ({
   ...createSyncedTable(db, spec, followServerChange),
 
   load: () => loadSaved(db),
@@ -278,6 +283,7 @@ export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepos
     const goneDays: string[] = []
     await db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
+      if ((await checkHealthAgreement(transaction)) !== null) return
       const { today } = options
       // Only the phone that copied a weight can tell that it is gone: another phone's health app may never have had it. So
       // another number for the day, which came from another phone, stays. This phone then only forgets its own copy.

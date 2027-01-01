@@ -382,7 +382,7 @@ When a past day is scored again, these areas stay as its row has them. All other
 - **Sleep times the person cleared in the check-in:** Sleep doesn't stay from the row when one of the 7 nights that day counts was cleared, also without any sleep from Health. It is worked out again from the nights that are left, on each of those days that has a row, also when they were cleared on another phone or the whole check-in was deleted. The same holds for keeping today's row.
 - **A deleted reading:** Health numbers is worked out with the readings that are left, from the day the deleted reading was saved to yesterday. The area can go, or an older "Yes" can count in its place. This includes imported readings and readings deleted on another phone. A reading without an answer gave no points, so when it arrives, is replaced or is deleted, no past day follows it (its phone storage isn't built yet).
 - **If the day then has fewer than 6 areas,** its row is removed.
-- To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).
+- To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. An entry ends after 7 days. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).
 
 **Corrected readings**
 

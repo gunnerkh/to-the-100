@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { saveSetupProfile } from '../testing/saveSetupProfile'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository } from './checkInRepository'
 import { createConsentSyncRepository } from './consents'
@@ -67,6 +68,13 @@ const setState = (key: string, value: string) => createSyncStateRepository(db).s
 const everything = async () => {
   const tables = await db.getAll<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
   return Promise.all(tables.map(async ({ name }) => [name, await db.getAll(`SELECT * FROM "${name}"`)]))
+}
+
+// The tobacco saves need a "yes" (RF-250). It goes afterwards: a restore sends the decisions again too, which has its own tests.
+const withHealthYes = async (save: () => Promise<unknown>) => {
+  await storeHealthYes(db)
+  await save()
+  await db.run('DELETE FROM consents')
 }
 
 beforeEach(async () => {
@@ -141,7 +149,7 @@ describe('rows to send again', () => {
 
   it('leaves the held onboarding copies out', async () => {
     const options = { updatedAt: phoneTime, newId: () => 't1' }
-    await createTobaccoRepository(db).saveOnboardingCopy({ status: 'current', quitDate: null, products: [], smokingAtHome: null, answeredOn: null, stoppedAgo: null }, options)
+    await withHealthYes(() => createTobaccoRepository(db).saveOnboardingCopy({ status: 'current', quitDate: null, products: [], smokingAtHome: null, answeredOn: null, stoppedAgo: null }, options))
     await createProfileRepository(db).putSyncRecords([
       { id: 'p1', updatedAt: phoneTime, deleted: false, deviceId: null, birthYear: 1960, sex: null, heightCm: null, wheelchair: null, typicalDay: null, region: null, language: null, hideWeight: false },
     ])
@@ -530,7 +538,7 @@ describe('the one-time setup copies', () => {
     )
   const copies: Record<string, () => Promise<unknown>> = {
     tobacco: async () => {
-      await createTobaccoRepository(db).saveOnboardingCopy({ status: 'current', quitDate: null, products: [], smokingAtHome: null, answeredOn: null, stoppedAgo: null }, options)
+      await withHealthYes(() => createTobaccoRepository(db).saveOnboardingCopy({ status: 'current', quitDate: null, products: [], smokingAtHome: null, answeredOn: null, stoppedAgo: null }, options))
       await createTobaccoRepository(db).settleOnboardingCopy()
     },
     profile: async () => {
@@ -539,7 +547,7 @@ describe('the one-time setup copies', () => {
     },
     setup_answers: async () => {
       await finishSetup({ alcohol: 'yes' })
-      await createSetupAnswersRepository(db).settleSetupAnswers(options)
+      await withHealthYes(() => createSetupAnswersRepository(db).settleSetupAnswers(options))
     },
     review_days: async () => {
       await finishSetup({ rhythm: { reviewDay: 'sat' } })
@@ -549,7 +557,7 @@ describe('the one-time setup copies', () => {
 
   /** A real answer over the copy that waits: a change of the same row. */
   const edits: Record<string, () => Promise<unknown>> = {
-    tobacco: () => createTobaccoRepository(db).save({ status: 'quitting', quitDate: '2026-12-20', products: [], smokingAtHome: null, answeredOn: null, stoppedAgo: null }, options),
+    tobacco: () => withHealthYes(() => createTobaccoRepository(db).save({ status: 'quitting', quitDate: '2026-12-20', products: [], smokingAtHome: null, answeredOn: null, stoppedAgo: null }, options)),
     profile: () => createProfileRepository(db).save({ heightCm: 171 }, options),
     setup_answers: () =>
       createOnboardingRepository(db).saveState(

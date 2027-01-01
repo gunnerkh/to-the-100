@@ -65,7 +65,8 @@ export const onboardingCheckInStep = (
 }
 
 // Writes screen 8's answers as day 1's check-in. Resolves true when the onboarding copy should be cleared now. `guard`:
-// the erase count read with these answers; rejects with `healthErased` when they were erased since (RF-134).
+// the erase count read with these answers; rejects with `healthErased` when they were erased since (RF-134), and without a valid
+// health agreement at the write (RF-250): the copy then waits, for as long as it is that day.
 export const writeOnboardingCheckIn = async (store: CheckInStore, input: OnboardingCheckInInput, guard?: HealthEraseGuard): Promise<boolean> => {
   if (!canCalculateScore(input.healthConsent) || !hasScreen8Answer(input.answers)) return false
   const day = onboardingCheckInDay(input)
@@ -73,6 +74,6 @@ export const writeOnboardingCheckIn = async (store: CheckInStore, input: Onboard
   const [existing] = isDayOne(input) ? await store.loadDays([day]) : []
   const { write, clearCopy } = onboardingCheckInStep(input, existing ?? null)
   // Asked again in the write: another phone's check-in can arrive after the read above.
-  if (write) await store.saveAnswers(day, write, { ...guard, onlyIfNoRecord: true })
+  if (write) await store.saveAnswers(day, write, { ...guard, onlyIfNoRecord: true, needsHealthConsent: true })
   return clearCopy
 }

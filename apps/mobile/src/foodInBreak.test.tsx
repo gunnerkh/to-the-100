@@ -11,7 +11,7 @@ import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, writePastScoreSnapshots, type DayScoringSources } from './scoreSnapshots'
 import { withStoredAreas } from './scoringAnswers'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // SCO-003: in a break Food keeps its last measured value until 14 days after the newest logged day in it, that day
 // included (scoring spec 5).
@@ -386,7 +386,7 @@ describe('scores saved before this rule', () => {
     for (const day of days) await repository.saveScoreSnapshot(day, oldRow(day), { updatedAt: 't', newId: () => `row-${(ids += 1)}` })
   }
   const setUp = async (days: string[]) => {
-    const repository = createScoreSnapshotRepository(await openTestDatabase())
+    const repository = createScoreSnapshotRepository(await openAgreedDatabase())
     await seed(repository, days)
     const store = createScoreSnapshotStore(repository, { now: () => now, newId: () => `s-${(ids += 1)}` })
     const rowOf = async (day: string) => (await repository.listScoreSnapshots(day, day))[0]

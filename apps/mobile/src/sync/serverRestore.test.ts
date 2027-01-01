@@ -6,6 +6,7 @@ import { createOnboardingRepository, followServerRestore, resentTables } from '@
 import { SyncTransportError, type RpcCaller, type RpcFunction } from '@tothe100/platform-sync'
 import { createReviewDaysStore } from '../reviewDaysStore'
 import { appPullTables, createAppSync } from './appSync'
+import { storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { openTestDatabase } from './testDatabase'
 
 // What phones do after the server was restored from a backup (architecture 5.3.12), with the app's real sync and phone
@@ -386,8 +387,10 @@ describe('a night another phone confirmed', () => {
 // A deletes the weight after the backup, so the restored server has neither the weight nor that it was deleted.
 describe('a weight from the health app', () => {
   type Phone = Awaited<ReturnType<typeof openPhone>>
-  const copy = ({ sync }: Phone, day: string, kg: number) =>
-    sync.healthWeights.settleReading({ weights: [{ day, kg }], fromDay: '2026-12-01', toDay: day4, isAllowed: true }, { ...saved(), today: day4, arePastDaysSaved: true })
+  const copy = async ({ db, sync }: Phone, day: string, kg: number) => {
+    await storeSyncedHealthYes(db)
+    return sync.healthWeights.settleReading({ weights: [{ day, kg }], fromDay: '2026-12-01', toDay: day4, isAllowed: true }, { ...saved(), today: day4, arePastDaysSaved: true })
+  }
   const expectEverywhere = async (server: Server, phones: readonly Phone[], row: object, onPhone: object) => {
     expect(server.rows('health_daily')).toMatchObject([row])
     for (const phone of phones) expect(await phone.sync.healthWeights.load()).toEqual(onPhone)
@@ -469,9 +472,9 @@ describe("another phone's setup answer never beats a real one the server lost", 
   type Kind = { copy: (phone: Phone) => Promise<unknown>; settle: (phone: Phone) => Promise<unknown>; answer: (phone: Phone) => Promise<unknown>; read: (phone: Phone) => Promise<unknown>; real: unknown; stored: Record<string, unknown> }
   const kinds: Record<string, Kind> = {
     tobacco: {
-      copy: ({ sync }) => sync.tobacco.saveOnboardingCopy({ ...tobacco, status: 'current' }, saved()),
+      copy: async ({ db, sync }) => (await storeSyncedHealthYes(db), await sync.tobacco.saveOnboardingCopy({ ...tobacco, status: 'current' }, saved())),
       settle: ({ sync }) => sync.tobacco.settleOnboardingCopy(),
-      answer: ({ sync }) => sync.tobacco.save({ ...tobacco, status: 'quitting', quitDate: '2026-12-20' }, saved()),
+      answer: async ({ db, sync }) => (await storeSyncedHealthYes(db), await sync.tobacco.save({ ...tobacco, status: 'quitting', quitDate: '2026-12-20' }, saved())),
       read: async ({ sync }) => (await sync.tobacco.load())?.status,
       real: 'quitting',
       stored: { status: 'quitting' },
@@ -494,10 +497,11 @@ describe("another phone's setup answer never beats a real one the server lost", 
       stored: { height_cm: 180 },
     },
     setup_answers: {
-      copy: (phone) => finishSetup(phone, { alcohol: 'yes' }),
+      copy: async (phone) => (await storeSyncedHealthYes(phone.db), await finishSetup(phone, { alcohol: 'yes' })),
       settle: ({ sync }) => sync.setupAnswers.settleSetupAnswers(saved()),
       // The copy of A's own setup first, then the answer A changes it to.
       answer: async (phone) => {
+        await storeSyncedHealthYes(phone.db)
         await finishSetup(phone, { alcohol: 'yes' })
         await phone.sync.setupAnswers.settleSetupAnswers(saved())
         await finishSetup(phone, {}, 'noOrRarely')

@@ -19,6 +19,7 @@ import {
   type SeedScenarioName,
 } from './debugSeed'
 import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
+import { storeSyncedHealthYes } from './healthConsentTestHarness'
 import { useWeeklyReview } from './hooks'
 import { notBuiltTargetTestID } from './notBuiltTarget'
 import { parseAnswers } from './onboardingAnswers'
@@ -555,6 +556,8 @@ describe('healthWeights scenario', () => {
   const seed = async (saveHealthWeights?: typeof saveAppSeedHealthWeights) => {
     // Sunday 29 November 2026. The seed's own writer, on the tables of the test database.
     const harness = await setUpWeeklyReview({ consent: false })
+    // The seed stores the "yes" through the onboarding store, which is another one here.
+    await storeSyncedHealthYes(harness.db)
     jest.mocked(openAppSync).mockResolvedValue({ healthWeights: harness.repositories.healthWeights, deviceId: 'phone-a' } as unknown as Awaited<ReturnType<typeof openAppSync>>)
     const onFinished = jest.fn()
     await render(

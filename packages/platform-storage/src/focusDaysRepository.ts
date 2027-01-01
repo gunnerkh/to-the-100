@@ -1,7 +1,7 @@
 import { isHealthErasedSince } from './healthErase'
+import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { FocusDayInput, FocusDayRecord, FocusDayRowSyncRecord, FocusDaySource, SqlDatabase, WriteOptions } from './types'
-import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 // Every content column is null only on a tombstone (CHECK (deleted = 1 OR ... IS NOT NULL), migration 13).
 type FocusDayRow = {
@@ -78,7 +78,10 @@ const spec: SyncedTableSpec<FocusDayRow, FocusDayRowSyncRecord> = {
 
 // Typed reads and writes for `focus_days` (focus detail and the Home card, architecture 5.3.6). Each change is queued
 // in sync_outbox in the same transaction.
-export const createFocusDaysRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): FocusDaysRepository => ({
+export const createFocusDaysRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): FocusDaysRepository => ({
   ...createSyncedTable(db, spec),
 
   listFocusDays: async (weekStart) =>
@@ -88,11 +91,12 @@ export const createFocusDaysRepository = (db: SqlDatabase, { onRecordChanged }: 
       ])
     ).map(toRecord),
 
-  insertFocusDays: async (rows, { updatedAt, newId, deviceId, unlessHealthErasedSince }) => {
+  insertFocusDays: async (rows, { updatedAt, newId, deviceId, unlessHealthErasedSince, needsHealthConsent }) => {
     if (rows.length === 0) return []
     const stored: FocusDayRecord[] = []
     await db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
+      if (needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
       for (const row of rows) {
         const id = newId()
         await transaction.run(

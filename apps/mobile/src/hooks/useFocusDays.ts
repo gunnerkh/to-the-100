@@ -1,7 +1,7 @@
 import { automaticFocusDays, focusDayView, focusDaysToUndo, markFocusDay, type FocusClock, type FocusDay, type FocusDayView, type FocusWeek } from '@tothe100/core-scoring'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import type { FocusRecord } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, type FocusRecord } from '@tothe100/platform-storage'
 import { focusClockFor, focusTodayFor, focusWeekFor, stepMeasuresFor, type FocusToday } from '../focusDays'
 import type { FocusDaysStore } from '../focusDaysStore'
 import { canCalculateScore } from '../onboardingFlow'
@@ -143,13 +143,13 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         const store = await openStore()
         let loaded = await store.listFocusDays(week.weekStart)
         // Health on, an automatic idea: days whose step total reached the number count by themselves (K6). Never
-        // removes a day; a failed insert leaves the tap path working, so it is only logged.
+        // removes a day; a failed insert leaves the tap path working, so it is only logged. Without a valid health agreement they wait (RF-250).
         const automatic = check ? automaticFocusDays(week, check, stepMeasuresFor(health), loaded, clock) : []
         if (automatic.length > 0) {
           try {
-            loaded = [...loaded, ...(await store.insertFocusDays(automatic, { unlessHealthErasedSince: healthEraseCount }))]
+            loaded = [...loaded, ...(await store.insertFocusDays(automatic, { unlessHealthErasedSince: healthEraseCount, needsHealthConsent: true }))]
           } catch (error) {
-            logStorageFailure('focusDays', error)
+            if (healthSaveRefusalOf(error) === null) logStorageFailure('focusDays', error)
           }
         }
         if (!isActive) return

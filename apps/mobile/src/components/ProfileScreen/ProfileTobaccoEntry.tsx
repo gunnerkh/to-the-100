@@ -1,3 +1,4 @@
+import { healthSaveRefusalOf, type HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
@@ -12,13 +13,15 @@ import { SmokeAtHomeQuestion, TobaccoPerDayQuestion, TobaccoProductsQuestion, To
 
 export type ProfileTobaccoEntryProps = {
   onSaved: () => void
+  // The agreement refused the save: the page closes, and the toast says why.
+  onRefused: (refusedAs: HealthSaveRefusal) => void
   onBack: () => void
   onOpenPlan: () => void
 }
 
 // The tobacco answer in Me (profile 7.2, 7.3): the setup question, or with a quit plan running only what can change without
 // touching the plan. Nothing here comments on the change.
-export const ProfileTobaccoEntry = ({ onSaved, onBack, onOpenPlan }: ProfileTobaccoEntryProps) => {
+export const ProfileTobaccoEntry = ({ onSaved, onRefused, onBack, onOpenPlan }: ProfileTobaccoEntryProps) => {
   const { t } = useTranslation()
   const { tobacco: onThisPhone } = useOnboarding().answers
   const { row, today, saveFirstAnswer, editAnswer } = useQuitPlan()
@@ -43,8 +46,14 @@ export const ProfileTobaccoEntry = ({ onSaved, onBack, onOpenPlan }: ProfileToba
         show(t('profile.tobacco.needAnswer'))
         return
       }
-      if (await (row ? editAnswer({ row, shown, answers: tobacco }) : saveFirstAnswer(tobacco))) onSaved()
-      else show(t('common.saveError'))
+      try {
+        if (await (row ? editAnswer({ row, shown, answers: tobacco }) : saveFirstAnswer(tobacco))) onSaved()
+        else show(t('common.saveError'))
+      } catch (error) {
+        const refusedAs = healthSaveRefusalOf(error)
+        if (refusedAs) onRefused(refusedAs)
+        else show(t('common.saveError'))
+      }
     })
   }
 

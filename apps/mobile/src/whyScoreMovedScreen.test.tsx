@@ -17,7 +17,7 @@ import { glyph } from './iconTestHarness'
 import type { MemoryRepository } from './onboardingTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 import type { WhyView } from './whyScoreMoved'
 
@@ -375,7 +375,7 @@ let db: SqlDatabase
 let repository: ScoreSnapshotRepository
 let ids = 0
 beforeEach(async () => {
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createScoreSnapshotRepository(db)
   ids = 0
 })

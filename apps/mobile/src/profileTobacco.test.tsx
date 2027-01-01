@@ -1,12 +1,15 @@
-import type { TobaccoInput } from '@tothe100/platform-storage'
+import { createTobaccoRepository, type TobaccoInput } from '@tothe100/platform-storage'
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, Text } from 'react-native'
 import ProfileEntryRoute from './app/profile/[field]'
 import ProfileRoute from './app/profile/index'
 import { newTestId, setUpAreasToAdd } from './areasToAddTestHarness'
+import { NotSavedToastHost } from './components'
+import { storeHealthDecision } from './healthConsentTestHarness'
 import { useCheckIn, useQuitPlan } from './hooks'
+import { notSavedToast } from './notSavedToast'
 import { emptyAnswers, emptyTobacco, type TobaccoAnswers } from './onboardingAnswers'
 import { openTestDatabase } from './sync/testDatabase'
 
@@ -24,7 +27,10 @@ beforeAll(async () => {
 })
 // A failed read or write is written to the console in a development build.
 beforeEach(() => void jest.spyOn(console, 'warn').mockImplementation(() => undefined))
-afterEach(() => jest.restoreAllMocks())
+afterEach(async () => {
+  await act(async () => notSavedToast.dismiss())
+  jest.restoreAllMocks()
+})
 
 // renderRouter turns fake timers on.
 const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(100)))
@@ -50,7 +56,8 @@ const start = async (row: TobaccoInput | null, { onPhone = {}, url = '/profile',
     consent,
     now,
   })
-  if (row) await app.tobacco.save(row, { updatedAt: '2026-11-20T10:00:00.000Z', newId: newTestId })
+  // Saved while the agreement still counted.
+  if (row) await createTobaccoRepository(app.db, { checkHealthAgreement: async () => null }).save(row, { updatedAt: '2026-11-20T10:00:00.000Z', newId: newTestId })
   await app.db.run('DELETE FROM sync_outbox')
   const seen: { plan?: ReturnType<typeof useQuitPlan>; points?: number | null } = {}
   const Probe = () => {
@@ -64,6 +71,7 @@ const start = async (row: TobaccoInput | null, { onPhone = {}, url = '/profile',
     <app.Providers>
       <Probe />
       <Stack screenOptions={{ headerShown: false }} />
+      <NotSavedToastHost />
     </app.Providers>
   )
   const router = await renderRouter(
@@ -405,6 +413,87 @@ describe('another phone, while the page is open (7.5; architecture 6.3)', () => 
     await act(async () => app.tobaccoChanges.notify())
     await settle()
     expect([isShown('openPlan'), isShown('answer.never')]).toEqual([true, false])
+  })
+})
+
+// The agreement stops counting between the tap and the save (RF-250, design README 7.1).
+describe('a save the health agreement refuses', () => {
+  const toast = () => screen.queryByTestId('notSaved.toast')
+  const sayNo = (app: App) => storeHealthDecision(app.db, { granted: false, recordedAt: '2026-12-02T14:59:00.000Z' })
+
+  it.each([
+    ['a changed answer', smoker, ['answer.never']],
+    ['a product with a plan running', plan, ['type.cigarettes']],
+    ['the number a day alone', smoker, ['perDay.increase']],
+    ['the first answer', null, ['answer.never', 'smokeAtHome.no']],
+  ])('%s: the page closes, the toast says why, and nothing is stored', async (_name, stored, taps) => {
+    const app = await start(stored, { onPhone: stored === smoker ? { status: 'yes', products: ['cigarettes'], perDay: 12, smokeAtHome: false } : {} })
+    const before = [await app.stored(), (await app.storedAnswers()).tobacco]
+    const shown = row()
+    await open()
+    await pressAll(...taps)
+    await sayNo(app)
+    await pressAll('save')
+    expectSaved(app)
+    expect(toast()).toHaveTextContent(/That wasn't saved, because health information is off\.$/)
+    expect(row()).toBe(shown)
+    expect([await app.stored(), (await app.storedAnswers()).tobacco]).toEqual(before)
+  })
+
+  it('must be asked again: its own words', async () => {
+    const app = await start(smoker)
+    await open()
+    await pressAll('answer.never')
+    await app.db.run('DELETE FROM consents')
+    await pressAll('save')
+    expect(app.path()).toBe('/profile')
+    expect(toast()).toHaveTextContent(/That wasn't saved\. Answer the health agreement first\.$/)
+    expect(await app.stored()).toEqual(smoker)
+  })
+
+  it.each([
+    ['Save tapped twice', 'save'],
+    ['Back tapped while it is saved', 'back'],
+  ])('%s: closed once, and one toast', async (_name, second) => {
+    const app = await start(smoker, { url: '/me' })
+    await act(async () => router.push('/profile'))
+    await settle()
+    await open()
+    await pressAll('answer.never')
+    await sayNo(app)
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    const edit = app.tobacco.edit
+    jest.spyOn(app.tobacco, 'edit').mockImplementation(async (...values) => (await held, edit(...values)))
+    const count = notSavedToast.count()
+    await pressAll('save')
+    await press(`me.tobacco.${second}`)
+    await act(async () => write())
+    await settle()
+    expect(app.path()).toBe('/profile')
+    expect(toast()).toHaveTextContent(/That wasn't saved, because health information is off\.$/)
+    expect(notSavedToast.count()).toBe(count + 1)
+    expect(await app.stored()).toEqual(smoker)
+  })
+
+  it('the quit plan opened on top while it is saved: the toast waits until this page has closed', async () => {
+    const app = await start(plan)
+    await open()
+    await pressAll('type.cigarettes')
+    await sayNo(app)
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    const edit = app.tobacco.edit
+    jest.spyOn(app.tobacco, 'edit').mockImplementation(async (...values) => (await held, edit(...values)))
+    await pressAll('save', 'openPlan')
+    await act(async () => write())
+    await settle()
+    expect(app.path()).toBe('/quit-plan')
+    expect(toast()).toBeNull()
+    await act(async () => router.back())
+    await settle()
+    expect(app.path()).toBe('/profile')
+    expect(toast()).toHaveTextContent(/That wasn't saved, because health information is off\.$/)
   })
 })
 

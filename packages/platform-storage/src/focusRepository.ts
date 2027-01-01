@@ -1,7 +1,7 @@
 import { healthErasedError, isHealthErasedSince } from './healthErase'
+import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { FocusInput, FocusRecord, FocusSyncRecord, SqlDatabase, WriteOptions } from './types'
-import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 // pillar and action are null only on a tombstone (CHECK (deleted = 1 OR ... IS NOT NULL), migration 10).
 type FocusRow = {
@@ -86,7 +86,10 @@ const liveId = async (db: SqlDatabase, weekStart: string) =>
 
 // Typed reads and writes for `focus` (weekly review step 5 and the focus picker). Each change is queued in
 // sync_outbox in the same transaction.
-export const createFocusRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): FocusRepository => ({
+export const createFocusRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): FocusRepository => ({
   ...createSyncedTable(db, spec),
 
   listFocus: async (fromWeekStart, toWeekStart) =>
@@ -97,9 +100,10 @@ export const createFocusRepository = (db: SqlDatabase, { onRecordChanged }: Repo
       ])
     ).map(toRecord),
 
-  saveFocus: (focus, { updatedAt, newId, deviceId, unlessHealthErasedSince }) =>
+  saveFocus: (focus, { updatedAt, newId, deviceId, unlessHealthErasedSince, needsHealthConsent }) =>
     db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
+      if (needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
       const dismissed = JSON.stringify([...new Set(focus.dismissedPillars)])
       const existing = await liveId(transaction, focus.weekStart)
       const id = existing ?? newId()

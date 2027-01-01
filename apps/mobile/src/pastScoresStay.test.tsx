@@ -16,7 +16,7 @@ import { useCheckIn, type CheckInContextValue } from './hooks'
 import { emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { createScoreSnapshotStore } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // RF-219 (Dr. Fatima): a changed answer counts from the check-in day it is given. Yesterday keeps the areas it decides,
 // and is still updated with late steps, sleep and check-in answers in the others.
@@ -104,7 +104,7 @@ const rowOf = async (day: string): Promise<ScoreSnapshotRecord> => {
 beforeEach(async () => {
   latest = null
   ids = 0
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createScoreSnapshotRepository(db)
 })
 
@@ -269,7 +269,7 @@ describe("this phone's first note of the answers", () => {
     await other.view.unmount()
 
     // Another database: only what sync brought.
-    db = await openTestDatabase()
+    db = await openAgreedDatabase()
     repository = createScoreSnapshotRepository(db)
     await repository.saveScoreSnapshot(yesterday, { score, measuredCount, configVersion, pillarFractions }, { updatedAt: 't', newId: () => 'pulled' })
     await storeTobacco(usedTo, new Date(2026, 10, 30, 9, 0))

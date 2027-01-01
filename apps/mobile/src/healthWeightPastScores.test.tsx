@@ -22,7 +22,7 @@ import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { createScoreSnapshotStore } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // RF-234 and 2i: when the health app's weights are read, and what a saved past score keeps after it. On the phone's tables.
 
@@ -187,7 +187,7 @@ beforeEach(async () => {
   holdWeekly = null
   phone = { weights: [] }
   floor = { canReadHealth: true, healthImportSince: null }
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   weights = createHealthWeightRepository(db)
   scores = createScoreSnapshotRepository(db)
 })
