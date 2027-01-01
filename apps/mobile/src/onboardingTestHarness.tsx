@@ -2,6 +2,7 @@
 import { createI18n } from '@tothe100/core-i18n'
 import type { HealthAdapter, HealthPermissionStatus, HealthPlatform } from '@tothe100/platform-health'
 import type { ConsentFloors, ConsentMarketSetting, ConsentRecord, OnboardingRepository, OnboardingState, ProfileInput } from '@tothe100/platform-storage'
+import { StorageError } from '@tothe100/platform-storage'
 import { Stack } from 'expo-router'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -9,6 +10,9 @@ import { Text } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import OnboardingLayout from './app/onboarding/_layout'
 import AlcoholRoute from './app/onboarding/alcohol'
+import AlcoholDaysRoute from './app/onboarding/alcohol-days'
+import AlcoholMostRoute from './app/onboarding/alcohol-most'
+import AlcoholUsualRoute from './app/onboarding/alcohol-usual'
 import BaselineRoute from './app/onboarding/baseline'
 import CheckInRoute from './app/onboarding/check-in'
 import ConsentRoute from './app/onboarding/consent'
@@ -23,8 +27,9 @@ import TobaccoRoute from './app/onboarding/tobacco'
 import WelcomeRoute from './app/onboarding/welcome'
 import { OnboardingProvider } from './components'
 import { healthConsentPurpose, healthConsentVersionFor } from './consts'
-import { healthConsentStatusOf } from './healthConsent'
+import { healthConsentStatusOf, healthSaveRefusalFor } from './healthConsent'
 import type { OnboardingServices } from './hooks'
+import { noServiceSafeguards } from './noSafeguardsTestHarness'
 import { createMemoryUnits } from './unitTestHarness'
 import { createOnboardingStore, type OnboardingStoreDependencies } from './onboardingStore'
 
@@ -38,6 +43,7 @@ export type MemoryRepository = OnboardingRepository & {
 
 // Same contract as the SQLite repository, kept in memory so the tests can read what was written.
 export const createMemoryRepository = (initial: OnboardingState | null = null): MemoryRepository => {
+  const isLatestYes = async () => (await repository.latestConsent(healthConsentPurpose))?.granted === true
   const repository: MemoryRepository = {
     state: initial,
     consents: [],
@@ -45,7 +51,12 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
     floors: {},
     profile: null,
     loadState: async () => repository.state,
-    saveState: async (state) => {
+    saveState: async (state, options) => {
+      const refusedAs = options?.needsHealthConsent ? healthSaveRefusalFor(await repository.healthConsentFacts(), 'GB') : null
+      if (refusedAs !== null) throw new StorageError('healthConsentRequired', 'RF-248', { refusedAs })
+      const { profile, keepsHealthAnswers = false } = options?.setupProfile ?? {}
+      if (keepsHealthAnswers && !(await isLatestYes())) throw new StorageError('healthConsentRequired', 'RF-248', { refusedAs: 'healthOff' })
+      if (profile) repository.profile = keepsHealthAnswers ? profile : { ...profile, wheelchair: null }
       repository.state = state
     },
     recordConsent: async (consent) => {
@@ -61,14 +72,23 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       const ai = await repository.latestConsent('aiLogging')
       return ai && { ...ai, granted: ai.granted && (await repository.hasHealthConsent()) }
     },
-    recordHealthDecision: async (input) => {
+    clearRefusedSetupAnswers: async (clear) => {
+      if ((await isLatestYes()) || !repository.state || repository.state.completedAt !== null) return false
+      repository.state = { ...repository.state, answers: clear(repository.state.answers) }
+      return true
+    },
+    recordHealthDecision: async (input, { clearSetupAnswers } = {}) => {
       const { granted, version, language, market, recordedAt, newId, skipsRepeat } = input
       const latest = await repository.latestConsent(healthConsentPurpose)
       if (skipsRepeat && latest?.granted === granted && latest.version === version && (!granted || (await repository.hasHealthConsent()))) {
         return { aiWithdrawn: false }
       }
       repository.market = market
-      if (!granted) return repository.withdrawHealthConsent(input)
+      if (!granted) {
+        const outcome = await repository.withdrawHealthConsent(input)
+        if (clearSetupAnswers) await repository.clearRefusedSetupAnswers(clearSetupAnswers)
+        return outcome
+      }
       repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted, recordedAt, language })
       return { aiWithdrawn: false }
     },
@@ -81,9 +101,7 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       if (ai?.granted) repository.consents.push({ id: newId(), purpose: 'aiLogging', version: ai.version, granted: false, recordedAt })
       return { aiWithdrawn: ai?.granted === true }
     },
-    saveProfile: async (profile) => {
-      repository.profile = profile
-    },
+    keepsSetupHealthAnswers: isLatestYes,
   }
   return repository
 }
@@ -114,7 +132,10 @@ export const createFakeHealthAdapter = (
     readSleepSegments: jest.fn(async () => []),
     readDataSources: jest.fn(async () => ({ steps: [], sleep: [] })),
     readWorkouts: jest.fn(async () => []),
+    canReadWeights: jest.fn(async () => null),
     readWeights: jest.fn(async () => []),
+    canReadBloodPressure: jest.fn(async () => null),
+    readBloodPressure: jest.fn(async () => []),
     readProfileDetails: jest.fn(async () => ({ birthYear: null, sex: null, heightCm: null, wheelchair: null })),
     openSettings: jest.fn(async () => undefined),
   }
@@ -122,8 +143,11 @@ export const createFakeHealthAdapter = (
 
 export const fixedNow = new Date(2026, 10, 29, 10, 0, 0)
 
+const withHealthAdapter = (healthAdapter: HealthAdapter) => ({ healthAdapter, healthReader: () => healthAdapter })
+
 export const createFakeServices = (overrides: Partial<OnboardingServices> = {}): OnboardingServices => ({
-  healthAdapter: createFakeHealthAdapter(),
+  ...noServiceSafeguards,
+  ...withHealthAdapter(overrides.healthAdapter ?? createFakeHealthAdapter()),
   timeZone: 'Europe/London',
   region: 'GB',
   now: () => fixedNow,
@@ -185,7 +209,7 @@ export const createRouteMap = (
   repository: MemoryRepository,
   services: OnboardingServices,
   language = 'en',
-  store: Pick<OnboardingStoreDependencies, 'healthConsentText' | 'onHealthConsentChanged'> = {},
+  store: Pick<OnboardingStoreDependencies, 'healthConsentText' | 'onHealthConsentChanged' | 'profile'> = {},
 ) => {
   const RootLayout = () => (
     <OnboardingTestProviders repository={repository} services={services} language={language} {...store}>
@@ -203,6 +227,9 @@ export const createRouteMap = (
     'onboarding/profile': ProfileRoute,
     'onboarding/tobacco': TobaccoRoute,
     'onboarding/alcohol': AlcoholRoute,
+    'onboarding/alcohol-days': AlcoholDaysRoute,
+    'onboarding/alcohol-usual': AlcoholUsualRoute,
+    'onboarding/alcohol-most': AlcoholMostRoute,
     'onboarding/baseline': BaselineRoute,
     'onboarding/check-in': CheckInRoute,
     'onboarding/score': FirstScoreRoute,

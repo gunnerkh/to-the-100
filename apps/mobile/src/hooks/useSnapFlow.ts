@@ -5,7 +5,7 @@ import type { AiConsentGate, FailedHealthAnswer, HealthText } from '../aiConsent
 import type { AiExtractClient, AiExtractRequest, AiExtractResponse, AiLimitKind, AiPlan, AiUnavailableReason } from '../aiExtractClient'
 import { snapReading, type ConsentMarket } from '../consts'
 import type { CapturedPhoto, SnapCapture } from '../snapCapture'
-import { toSnapItems, type SnapItem, type SnapSource } from '../snapItems'
+import { canSaveSection, toSnapItems, type SnapItem, type SnapSource } from '../snapItems'
 
 // Snap or say, from the first tap to the confirm screen (snap-confirm 2, 6 and 7). Counting is the server's job;
 // the phone only asks `quota` first so the limit sheet shows before the camera opens, never after the work.
@@ -32,6 +32,8 @@ export type SnapFailure =
   | 'voiceNotUnderstood'
   // "We didn't find food or drinks in this photo." (7.2)
   | 'notFound'
+  // The read worked and counted, but found only things the app can't save yet (`canSaveSection`).
+  | 'leftOut'
   // The connection dropped while reading (7.1).
   | 'dropped'
 
@@ -58,6 +60,8 @@ export type SnapPhase =
       photo: CapturedPhoto | null
       transcript: string | null
       items: SnapItem[]
+      // Something in the read can't be saved yet and isn't in `items` (`canSaveSection`).
+      hasLeftOut: boolean
     }
   | { name: 'failed'; source: SnapSource; reason: SnapFailure; photo: CapturedPhoto | null; transcript: string | null }
 
@@ -226,13 +230,20 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
           return
         }
         if (response.status === 'ok') {
+          const items = response.result.items.filter((item) => canSaveSection(item.section))
+          const hasLeftOut = items.length < response.result.items.length
+          if (hasLeftOut && items.length === 0) {
+            setPhase({ name: 'failed', source: input.source, reason: 'leftOut', photo, transcript })
+            return
+          }
           setPhase({
             name: 'confirm',
             source: input.source,
             imageKind: response.result.imageKind,
             photo,
             transcript,
-            items: toSnapItems(response.result.items, services.newId),
+            items: toSnapItems(items, services.newId),
+            hasLeftOut,
           })
           return
         }
@@ -326,15 +337,21 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
 
   // A build without AI reading (MF-07, Hirao) stops before the consent check: no consent screen for a vendor this build
   // doesn't have, and nothing recorded. With AI reading the order stays consent first, so it can be given offline.
+  const isStarting = useRef(false)
   const start = useCallback(
     (next: SnapStart, voiceText = '') => {
       if (!services.isAvailable) {
         setPhase({ name: 'unavailable', reason: 'not_configured' })
         return
       }
+      // A second tap in the same moment would open the camera twice.
+      if (isStarting.current) return
+      isStarting.current = true
       void (async () => {
         if (await hasConsent(next, voiceText)) await proceed(next, voiceText)
-      })()
+      })().finally(() => {
+        isStarting.current = false
+      })
     },
     [hasConsent, proceed, services],
   )
@@ -352,8 +369,9 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
     openVoice('')
   }, [openVoice, startWith])
 
+  // In these answers and "Try again", `shownPhase` is ahead of `phase` for a second tap in the same moment.
   const agreeToAi = useCallback(() => {
-    if (phase.name !== 'consent' || phase.isSaving) return
+    if (phase.name !== 'consent' || phase.isSaving || shownPhase.current !== phase) return
     const asked: SnapPhase = { ...phase, isSaving: true, hasSaveError: false }
     setPhase(asked)
     void (async () => {
@@ -372,7 +390,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
   }, [locale, phase, proceed, services])
 
   const declineAi = useCallback(async () => {
-    if (phase.name !== 'consent' || phase.isSaving) return false
+    if (phase.name !== 'consent' || phase.isSaving || shownPhase.current !== phase) return false
     const asked: SnapPhase = { ...phase, isSaving: true, hasSaveError: false }
     setPhase(asked)
     // The tap route opens even if the "no" could not be stored: nothing is sent either way.
@@ -381,7 +399,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
   }, [locale, phase, services])
 
   const agreeToHealth = useCallback(() => {
-    if (phase.name !== 'healthConsent' || phase.isSaving) return
+    if (phase.name !== 'healthConsent' || phase.isSaving || shownPhase.current !== phase) return
     const asked: SnapPhase = { ...phase, isSaving: true, failedAnswer: null }
     setPhase(asked)
     void (async () => {
@@ -402,7 +420,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
   }, [locale, phase, proceed, services])
 
   const declineHealth = useCallback(async () => {
-    if (phase.name !== 'healthConsent' || phase.isSaving) return false
+    if (phase.name !== 'healthConsent' || phase.isSaving || shownPhase.current !== phase) return false
     const asked: SnapPhase = { ...phase, isSaving: true, failedAnswer: null }
     setPhase(asked)
     try {
@@ -419,7 +437,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
   const readTranscript = useCallback(
     (text: string) => {
       const transcript = text.trim()
-      if (transcript.length === 0) return
+      if (transcript.length === 0 || shownPhase.current.name === 'reading') return
       if (isOffline) {
         setPhase({ name: 'choose', showsOfflineLine: true })
         return
@@ -438,7 +456,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
   }, [stopReading])
 
   const tryAgain = useCallback(() => {
-    if (phase.name !== 'failed') return
+    if (phase.name !== 'failed' || shownPhase.current !== phase) return
     if (phase.reason === 'dropped') {
       // Reuses the photo or text still in memory; no new capture (7.1).
       if (phase.photo) read({ source: 'photo', photo: phase.photo })

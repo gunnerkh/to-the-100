@@ -1,0 +1,299 @@
+# Areas to add → Alcohol → "Yes": our three questions (docs/design/alcohol-questions.md 1 and 3; MT-ME-31 step 12).
+# Setup: a fresh install with the health agreement given and the alcohol question skipped.
+# Expected:
+#   - "Yes" saves and stays, with the three rows. Each question saves and goes back; "Clear" empties its row.
+#   - Back closes to the list. Alcohol is now under "Filling in over time": it needs check-ins.
+#   - The link to a question opens it over the list. The link to the question itself, then "No or rarely", closes to the list;
+#     after "Yes" the rows are empty.
+# The way from Home's card and "No or rarely" as the first answer are in home-areas-to-add.yaml.
+# The answers are tapped by their words.
+# English text is checked against core-i18n in homeAndHelpFlows.test.ts.
+appId: com.tothe100.app
+name: Home - Areas to add, the three alcohol questions
+tags:
+  - home
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "skip"
+      SMOKER: "false"
+
+# 1. From the score card to the list and Alcohol.
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: home.score.state.building
+- extendedWaitUntil:
+    visible:
+      id: area.add.measured
+    timeout: 5000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: area.add.row.alcohol.button
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.row.alcohol.button
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcohol
+    timeout: 5000
+- assertNotVisible:
+    id: area.add.alcoholDays
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.answer.yes
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholDays
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholDays
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholDays
+      text: 'In a usual week, on how many days do you drink alcohol\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholUsual
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholUsual
+      text: 'On a day with alcohol, about how much do you have\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholMost
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholMost
+      text: 'In the last 4 weeks, what was the most you had in one day\?, not added yet'
+    timeout: 5000
+- takeScreenshot: home-areas-alcohol-01-rows-${LANGUAGE}
+
+# 2. All three, then "Clear" on question 2.
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.alcoholDays
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholDays.screen
+    timeout: 5000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      text: '2'
+- waitForAnimationToEnd
+- tapOn:
+    text: '2'
+- extendedWaitUntil:
+    notVisible:
+      id: area.add.alcoholDays.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholDays
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholDays
+      text: 'In a usual week, on how many days do you drink alcohol\?, 2'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.alcoholUsual
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholUsual.screen
+    timeout: 5000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      text: 'Not sure'
+- waitForAnimationToEnd
+- tapOn:
+    text: 'Not sure'
+- extendedWaitUntil:
+    notVisible:
+      id: area.add.alcoholUsual.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholUsual
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholUsual
+      text: 'On a day with alcohol, about how much do you have\?, Not sure'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.alcoholMost
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholMost.screen
+    timeout: 5000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      text: 'No alcohol'
+- waitForAnimationToEnd
+- tapOn:
+    text: 'No alcohol'
+- extendedWaitUntil:
+    notVisible:
+      id: area.add.alcoholMost.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholMost
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholMost
+      text: 'In the last 4 weeks, what was the most you had in one day\?, No alcohol'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.alcoholUsual
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholUsual.screen
+    timeout: 5000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholUsual.clear
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.alcoholUsual.clear
+- extendedWaitUntil:
+    notVisible:
+      id: area.add.alcoholUsual.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholUsual
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholUsual
+      text: 'On a day with alcohol, about how much do you have\?, not added yet'
+    timeout: 5000
+- takeScreenshot: home-areas-alcohol-02-cleared-${LANGUAGE}
+
+# 3. Back to the list.
+- scrollUntilVisible:
+    element:
+      id: area.add.back
+    direction: UP
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.back
+- extendedWaitUntil:
+    notVisible:
+      id: area.add.alcohol
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.fillingIn.alcohol
+- assertNotVisible:
+    id: area.add.row.alcohol
+
+# 4. The link to a question.
+- waitForAnimationToEnd
+- openLink: tothe100://add/alcohol/usual
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholUsual.screen
+    timeout: 10000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      text: '3 drinks'
+- tapOn:
+    text: '3 drinks'
+- extendedWaitUntil:
+    notVisible:
+      id: area.add.alcoholUsual.screen
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: area.add.fillingIn.alcohol
+    timeout: 5000
+
+# 5. "No or rarely" removes them.
+- waitForAnimationToEnd
+- openLink: tothe100://add/alcohol
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcohol
+    timeout: 10000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholUsual
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholUsual
+      text: 'On a day with alcohol, about how much do you have\?, 3 drinks'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.answer.noOrRarely
+    direction: UP
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.answer.noOrRarely
+- extendedWaitUntil:
+    notVisible:
+      id: area.add.alcohol
+    timeout: 5000
+- waitForAnimationToEnd
+- openLink: tothe100://add/alcohol
+- extendedWaitUntil:
+    visible:
+      id: area.add.answer.noOrRarely
+      selected: true
+    timeout: 10000
+- assertNotVisible:
+    id: area.add.alcoholDays
+- waitForAnimationToEnd
+- tapOn:
+    id: area.add.answer.yes
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholDays
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholDays
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholDays
+      text: 'In a usual week, on how many days do you drink alcohol\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholUsual
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholUsual
+      text: 'On a day with alcohol, about how much do you have\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.add.alcoholMost
+- extendedWaitUntil:
+    visible:
+      id: area.add.alcoholMost
+      text: 'In the last 4 weeks, what was the most you had in one day\?, not added yet'
+    timeout: 5000
+- takeScreenshot: home-areas-alcohol-03-empty-again-${LANGUAGE}

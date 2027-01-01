@@ -13,7 +13,8 @@ The sync layer between the phone and the backend (architecture 5.3 and 5.3.1): r
 | `mergePushedRecords(accepted, pendingIds)` | Decides what to store from a push response (same return shape). |
 | `Outbox` | Contract for the queue of local changes waiting to be pushed. |
 | `createMemoryOutbox()` | In-memory reference implementation, for tests. |
-| `createSyncClient({ transport, outbox, store })` | Pushes the outbox, then pulls each table, with retries and back-off. |
+| `createSyncClient({ transport, outbox, store, inTransaction })` | Pushes the outbox, then pulls each table, with retries and back-off. `inTransaction` runs what is read and written around one server answer as one transaction of the phone's database. |
+| `onlyForMemoryStore({ outbox, store })` | The `inTransaction` for a store in memory. Never for the phone's database: an answer saved between two steps would be lost. |
 | `createSupabaseTransport(rpc)`, `isRetryableSyncError`, `SyncTransportError` | The transport for the `sync_push` and `sync_pull` RPCs (section below). |
 | `SyncTransport`, `SyncStore` | What the app supplies: the network calls, and the local copies plus pull cursors and full-pull state. |
 | `toFocusDaySyncRecord`, `focusDaysSyncTable` | The `focus_days` wire record (architecture 5.3.6): one row per counted focus day, no natural key. Drops a pulled live row the phone table would refuse (unknown source, day outside its week, wrong `markedOn`); a tombstone comes back empty. |
@@ -54,9 +55,10 @@ One entry per record, with an operation: `insert` for a record created on this d
 
 - **Push:** takes a snapshot of the outbox, groups it by table and sends batches (default 200, server maximum 500). Accepted changes are acknowledged and the server copies stored, except for records edited again meanwhile (still pending), unless the server copy is a tombstone. Rejected changes stay queued with `rejections` counted; after 3 (10 for `unanswered`) they are parked and listed in `parked`, which the app turns into the neutral event `sync_change_parked` (table and reason only). Rejected `events` are removed at once. **Same day on two phones:** an insert for a day (week, extra type, or the one profile or tobacco row) that already has a live record on the server is stored over that record and comes back in `rekeyed`. The client removes its own row (`SyncStore.removeRecords`, a hard delete: no other device knows that id) and stores the server row; an edit made during the push moves onto the server's id as an `update`. A dropped update is discarded and the local copy becomes a tombstone (`SyncStore.markDeleted`), keeping its last server `updatedAt`; it is not pushed.
 - **Pull:** for each table, from the saved cursor, pages (default 500, server maximum 1000) are merged and written, and the cursor is saved after each page. A server that says more pages follow without moving the cursor stops the pass (`stalledCursor`).
-- **Expired cursor:** a cursor more than 29 days old comes back with `cursorExpired` (the server purges tombstones after 30 days, so it may have missed a delete). The client pulls the table again from `null`, keeping the ids it sees in the store (`FullPullState`) page by page. When the last page is in, local records the full pull did not return are tombstoned (`reconciled`) and their pending updates discarded; pending inserts stay. A pass that fails half way resumes the full pull next time and reconciles only when it completes.
+- **Expired cursor:** a cursor holds the position of the last row and a time up to which this phone knows all deletes. That time says how far deletes are known, not how old the latest delete is. Only when both are more than 29 days old (RF-261) does the server answer `cursorExpired`: it purges tombstones after 30 days, so the phone may have missed a delete. An old position with a recent time is still valid. The client pulls the table again from `null`, keeping the ids it sees in the store (`FullPullState`) page by page. When the last page is in, local records the full pull did not return are tombstoned (`reconciled`) and their pending updates discarded; pending inserts stay. A pass that fails half way resumes the full pull next time and reconciles only when it completes; if it stopped before the first cursor was saved, it starts with no seen ids. A second `cursorExpired` for one table in a pass is `unexpectedCursorExpiry`: that table counts as refused (below), so a download can't start over without end. The table that waits for it is skipped too, and the others go on. For `user_settings` and `consents` the whole pass stops.
 - **Buddy links** are not synced (F10, `docs/architecture/f10-family-plan.md`). The phone will read them through the family functions, and what a buddy shares live through `buddy_shared_status()`; it never stores another person's sharing switches.
 - **Retries:** each call is tried up to 4 times with exponential back-off (500 ms doubling, capped at 30 s, jitter between half and the full delay). `retry.isRetryable` lets the app stop retrying errors such as a signed-out session. The pass stops at the first call that still fails; work done before it is kept.
+- **Refused table (RF-264):** when the server refuses one table (`request`, but not `PGRST202`), the pass skips it in both directions, and the table that waits for it (`waitsFor` in `syncClient.ts`), and goes on with the others. It ends as `failed` and names the first refused table, unless another failure stopped it later. `user_settings` and `consents` still stop the pass.
 
 ## Supabase transport
 
@@ -95,10 +97,11 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   country and pulls nothing; its guard needs `runsWhileErasePending`. A
   `health_erased` answer (PT409, another phone erased) erases this phone and runs the pass again. Give the transport
   `healthEpoch` so every call sends `p_health_epoch`.
-- **An erase while a pass runs (RF-131).** `beforeRun` starts each run: the app reads the erase count and the epoch there
+- **An erase, or a restore another pass followed, while a pass runs (RF-131, RF-231).** `beforeRun` starts each run: the app reads the erase count and the epoch there
   (platform-storage `createHealthEraseGuard(db).begin`), and the transport sends that saved epoch for the whole run. The
-  client's store and outbox write through `guard.db`, which writes nothing after an erase and throws; the wrapper
-  (`isErasedDuringPass: isHealthErasedError`) then runs the pass again, at most twice. Each client needs its own guard.
+  client's store and outbox write through `guard.db`, which writes nothing after an erase, or after another pass followed
+  a server restore, and throws; the wrapper (`isOutdatedPass: isOutdatedPassError`) then runs the pass again, at most
+  twice. Each client needs its own guard.
 - `hasHealthConsent` is asked before every try of every call except `user_settings` and `consents`. After a "no" the pass
   ends as `failed` with `consentRequired`; what was queued stays queued.
 - `twoPhoneHealthErase.test.ts` runs the whole two-phone script
@@ -139,7 +142,8 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   opens "Delete my account" at `unknown` when it is true.
 - `createKeyValueDeletionReceiptStore(store)`: the receipt store over a key-value secure store (key
   `deletionReceiptStorageKey`).
-- `createPrivacyDeletionServices`: the two shapes the F15 screens take (`deleteHealthData: () => Promise<void>`,
+- `createPrivacyDeletionServices`: used only by this package's tests; the app has its own in
+  `apps/mobile/src/privacyDeletionServices.ts`. The two shapes the F15 screens take (`deleteHealthData: () => Promise<void>`,
   `deleteAccountOnServer: () => Promise<'deleted' | 'noAccount' | 'offline' | 'unknown'>`; `unknown` only with receipts).
 
 ## Export my data (F15 4)
@@ -157,12 +161,12 @@ market row exists and refuses health tables until a grant (`syncClient.test.ts`,
 
 - **Persistent outbox and store:** `platform-storage` (`sync_outbox` and `sync_state` tables, migration 4; `createSyncOutboxRepository`, `createSyncStateRepository`, the check-in repository's sync methods). A check-in save and its outbox entry commit in one transaction. Platform packages cannot import each other, so the app joins the two (`apps/mobile/src/sync/syncAdapters.ts`). Only `checkins` has a local table so far; the app pulls only `checkins` until the other repositories get sync methods.
 - **When sync runs:** `apps/mobile/src/sync/syncScheduler.ts`: app start, foreground, 2 seconds after a check-in save, sign-in; retries with back-off from 30 s to 15 min; never blocks the UI. Nothing syncs without sign-in **and** the health-data consent.
-- **Parked changes:** the app queues the neutral event `sync_change_parked` (name, time, app version and device id only: the events table has no properties column, so the table and reason cannot be sent; only with product-improvement consent) and calls `outbox.unparkAll()` once per app version.
+- **Parked changes:** the app queues the neutral event `sync_change_parked` (name, time, app version and device id only: the events table has no properties column, so the table and reason cannot be sent; only with product-improvement consent) and calls `outbox.unparkAll()` once when the app version or the recorded commit changes. Two builds with the same version and commit count as one, and a local build without a commit goes by its version only.
 - **Tombstone purge:** `apps/backend` migration `20261203100000_purge_job.sql`, daily with pg_cron.
 
 ## Not built yet
 
-- Sync for the other tables (`activities`, `health_daily`, `extras`, `score_snapshots`): each needs a local table with the sync columns and the four store operations. The profile has both halves in the packages (RF-89); the app wiring is Sulaman's.
+- Sync for the other tables (`activities`, `extras`, and the other columns of `health_daily`: today only the weight, `toHealthDailySyncRecord`): each needs a local table with the sync columns and the four store operations. The profile has both halves in the packages (RF-89); the app wiring is Sulaman's.
 - Carrying the table and reason with `sync_change_parked`: needs two enum-checked columns on `events` (Dr. Fatima to agree first).
 
 ## Round 2 decisions (architecture 5.3.2): all coded
@@ -172,7 +176,7 @@ market row exists and refuses health tables until a grant (`syncClient.test.ts`,
 | 1 | Same day on two phones: an insert that hits a live natural-key row is applied to that row and comes back in `rekeyed`; the client swaps its id for the server's | `20261202100200_sync_rekey.sql` (`sync_natural_key`, `sync_push`), `applyRekey` in `syncClient.ts` |
 | 2 | Live-only unique keys (`where not deleted`) on every table, guarded | `20261202100000_live_unique_keys.sql`, guard in `01_schema_guards` |
 | 3 | Dropped update leaves a local tombstone (`SyncStore.markDeleted`), keeping the last server `updatedAt` | `handleDropped` in `syncClient.ts` |
-| 4 | Cursor older than 29 days: `cursorExpired`, full re-pull, tombstone what was not returned (pending inserts excepted), resumable | `20261202100300_sync_cursor_expiry.sql`, `pullTable` and `reconcile` in `syncClient.ts` |
+| 4 | Position and known deletes both older than 29 days: `cursorExpired`, full re-pull, tombstone what was not returned (pending inserts excepted), resumable | `20261202100300_sync_cursor_expiry.sql`, `20270120100000_cursor_deletes_known.sql`, `pullTable` and `reconcile` in `syncClient.ts` |
 | 5 | Parked after 3 server rejections (10 for `unanswered`); network failures not counted; rejected `events` removed at once; `unparkAll` after an app update | `memoryOutbox.ts`, `handleRejections` in `syncClient.ts`, `consts/rejectionLimits.ts` |
 | 6 | Buddy links pulled only by their owner. Replaced by F10: `buddies` is not synced at all | `20270104100000_buddy_links_end_together.sql`, Pull section above |
 | 7 | `authenticated` statement timeout pinned at 8 s; settle window in `sync_settle_window()`; guard that timeout + 2 s <= window | `20261202100100_settle_window_and_timeout.sql`, guard in `34_sync_round_two`, PR checklist L |

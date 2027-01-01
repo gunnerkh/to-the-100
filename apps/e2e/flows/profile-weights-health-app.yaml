@@ -1,0 +1,239 @@
+# Me → Profile → Weight with two weights from the health app (docs/design/profile.md 6; Dr. Fatima, 27 Dec 2026, section 5,
+# conditions 2, 5 and 9).
+# Setup: a fresh install without the health agreement and with Health never connected, then the `healthWeights` seed: 74.6 kg from
+# yesterday and 75.2 kg from 4 days ago, no weight from setup. Not with setup-check-in-user.yaml: there Health counts as connected on
+# iPhone, also after "Don't Allow", and the app's own reading then keeps only the newest weight.
+# Expected:
+#   - Profile's row shows the newest. The list has both, newest first, each with its date and the text about the health app.
+#   - Hidden: the date and that text, no number.
+#   - The window names the weight and has the health app text in place of the usual one. "Keep it" keeps both.
+#   - "Delete" takes only that one away. It doesn't come back after a restart, or when the same weights are read again.
+# Not here: a real reading (no build may read weights yet), a weight that goes by itself after a delete in the health app, two phones,
+# the score, AZ, JA, large text, screen readers.
+# English text is checked against core-i18n in profileFlows.test.ts.
+appId: com.tothe100.app
+name: Profile - weights from the health app
+tags:
+  - profile
+  - seed
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=healthWeights
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 15000
+- assertNotVisible:
+    id: debug.seed.state.error
+
+# 1. The row and the list, without a restart after the seed.
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, 74\.6.kg'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.weights.row0
+    timeout: 5000
+- assertVisible:
+    id: me.weights.row1
+- assertVisible:
+    text: '.*74\.6.kg.*'
+- assertVisible:
+    text: '.*75\.2.kg.*'
+# One for each row.
+- assertVisible:
+    text: '.*This weight comes from another health app\. If you delete it there, it may stay here\. You can delete it here too\.'
+    index: 0
+- assertVisible:
+    text: '.*This weight comes from another health app\. If you delete it there, it may stay here\. You can delete it here too\.'
+    index: 1
+- assertNotVisible:
+    text: '.*From setup.*'
+- waitForAnimationToEnd
+- takeScreenshot: profile-health-weights-01-list-${LANGUAGE}
+
+# 2. Hidden.
+- waitForAnimationToEnd
+- tapOn:
+    id: me.weights.back
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.profile.hideWeight
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.hideWeight
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, [0-9]{1,2} [A-Z][a-z]+( [0-9]{4})?'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.weights.row1
+    timeout: 5000
+- assertVisible:
+    text: '.*This weight comes from another health app\. If you delete it there, it may stay here\. You can delete it here too\.'
+- assertNotVisible:
+    text: '.*7[45]\.[26].*'
+- waitForAnimationToEnd
+- takeScreenshot: profile-health-weights-02-hidden-${LANGUAGE}
+- waitForAnimationToEnd
+- tapOn:
+    id: me.weights.back
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.profile.hideWeight
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.hideWeight
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, 74\.6.kg'
+    timeout: 5000
+
+# 3. The window, and "Keep it".
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.weights.row0
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.weights.row0.delete
+- extendedWaitUntil:
+    visible:
+      id: me.weights.delete.detail
+      text: '74\.6.kg · \w+ \d+ \w+'
+    timeout: 5000
+- assertVisible:
+    text: 'Delete this weight\?'
+- assertVisible:
+    text: 'This deletes the weight in this app, on all your phones\. It isn''t deleted from the health app it came from\. The app won''t copy a weight from that day again, but you can type one\. Your score will be worked out again without the deleted weight\.'
+- waitForAnimationToEnd
+- takeScreenshot: profile-health-weights-03-window-${LANGUAGE}
+- tapOn:
+    id: me.weights.keep
+- extendedWaitUntil:
+    notVisible:
+      id: me.weights.delete.detail
+    timeout: 5000
+- assertVisible:
+    id: me.weights.row1
+
+# 4. "Delete": only the newest goes.
+- waitForAnimationToEnd
+- tapOn:
+    id: me.weights.row0.delete
+- extendedWaitUntil:
+    visible:
+      id: me.weights.delete.detail
+      text: '74\.6.kg · \w+ \d+ \w+'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.weights.confirm
+- extendedWaitUntil:
+    visible:
+      id: home.toast.healthNumbers
+    timeout: 5000
+- takeScreenshot: profile-health-weights-04-deleted-${LANGUAGE}
+- extendedWaitUntil:
+    notVisible:
+      id: me.weights.delete.detail
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: me.weights.row1
+    timeout: 5000
+- assertVisible:
+    id: me.weights.row0
+- assertVisible:
+    text: '.*75\.2.kg.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: me.weights.back
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, 75\.2.kg'
+    timeout: 5000
+
+# 5. After a restart, and after the same weights are read again (the seed writes them as a reading would).
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, 75\.2.kg'
+    timeout: 5000
+- waitForAnimationToEnd
+- openLink: tothe100://debug/seed-home?scenario=healthWeights
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 15000
+- assertNotVisible:
+    id: debug.seed.state.error
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.profile.weight
+      text: 'Weight, 75\.2.kg'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.weight
+- extendedWaitUntil:
+    visible:
+      id: me.weights.row0
+    timeout: 5000
+- assertNotVisible:
+    id: me.weights.row1

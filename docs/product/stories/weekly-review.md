@@ -57,7 +57,7 @@ Acceptance criteria:
 - Strength days: asked of everyone. If workouts from Health show strength exercise that week, a line says on how many days; nothing is filled in (27 Dec).
 - Cigarettes a day: only for smokers not in quit mode. If lower than last time, a soft offer "You're smoking less. Want a quit plan?" that can be ignored.
 - "Fill in other days this week?": only for users with fewer than 4 check-in days this week, listing up to 6 earlier days with quick food and drinks taps. In the first review, only days since onboarding count.
-- "Your typical day": whenever it hasn't been answered (normally the first review only).
+- "Your typical day": after "No" to the wheelchair question, whenever it hasn't been answered (normally the first review only).
 - Sitting and TV use steppers with a typed value and "Same as last week" (team decision K3; range buttons only tested in the usability round).
 - Steppers start empty ("—"); an untouched stepper is "not answered", never 0.
 - Every question step has "Skip"; Back is allowed and shows the earlier answer.
@@ -116,7 +116,7 @@ As a new user, I want my first review to be short and still worth doing.
 Acceptance criteria:
 - With a score number: "Your first week · here's your baseline", the ring with no trend, "What went well" only if there is data, the focus result if a focus was chosen in onboarding.
 - With fewer than 6 areas: "X of 11" and "Building your score · add N more areas", same strings as Home.
-- No insight, no WHO-5, no quarterly block. "Your typical day" is added to step 2.
+- No insight, no WHO-5, no quarterly block. "Your typical day" is added to step 2, after "No" to the wheelchair question.
 - The quarterly count starts from this review.
 - Target: under 1 minute.
 
@@ -150,7 +150,7 @@ Acceptance criteria (team decision K6, [weekly review](../../design/weekly-revie
 As a user, I want focus ideas whose target makes sense, so that "1 of 1 day" means I did a one-time thing and "0 of 2 days" means a habit.
 
 Acceptance criteria (Kataoka with Halimat, 4 Dec 2026, answering focus detail 14 K-a and K-b):
-- **New automatic idea:** `activity.steps` "{steps} steps or more in a day", `checkType: automatic`, target 5, `minSteps` 7,000, `usesSteps: true`. Counted from steps only; never offered to wheelchair users or while health information is off (no step data). 7,000 sits below the full-points value on purpose (scoring 6.1).
+- **New automatic idea:** `activity.steps` "{steps} steps or more in a day", `checkType: automatic`, target 5, `minSteps` 7,000, `onlyWithoutWheelchair: true`. Counted from steps only; offered only after "No" to the wheelchair question, and never while health information is off (no step data). 7,000 sits below the full-points value on purpose (scoring 6.1).
 - **One-off ideas (`tap`, target 1):** `smokeFree.smokeFreeHome`, `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. Each is something done once. Weekly review 8.1 changes from "exactly one one-off" to "the one-offs in this list", and the content test checks this list. (`smokeFree.tellSomeone` was dropped by Dr. Fatima on 18 Dec 2026, #405: a social prompt about quitting, decision 62; [weekly review 8.2](../../design/weekly-review.md#82-smokefreetellsomeone-dropped-signed-by-dr-fatima-18-dec-2026-405-rf-112).)
 - **`cravingPlan` only where it fits:** `smokeFree.cravingPlan` is offered only when the tobacco answer is vape-only or former (former smokers and former vapers, including a finished quit plan); never to a never-smoker ([weekly review 8.2](../../design/weekly-review.md#82-smokefreetellsomeone-dropped-signed-by-dr-fatima-18-dec-2026-405-rf-112)).
 - **No dead-end areas (Kataoka, 18 Dec 2026):** an area with no fitting idea after the `ideasFor` filters (one-offs done in the last 4 focus weeks included) is never the suggested area, never the fallback, and is left out of "Choose an area". It comes back when an idea fits again ([weekly review 8.2](../../design/weekly-review.md#82-smokefreetellsomeone-dropped-signed-by-dr-fatima-18-dec-2026-405-rf-112); [scoring spec 9](../../scoring/scoring-spec.md#9-weekly-focus)).

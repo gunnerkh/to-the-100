@@ -28,7 +28,7 @@ From the repo root. Paste the last lines of each into the record.
 
 | # | Command or check | Pass when | Gate row |
 |---|---|---|---|
-| 3.1 | `pnpm test`, `pnpm lint`, `pnpm typecheck` | Green, locally and in the four jobs on GitHub | E.1 |
+| 3.1 | `pnpm test`, `pnpm lint`, `pnpm typecheck` | Green, locally and in every job on GitHub | E.1 |
 | 3.2 | `pnpm --filter @tothe100/mobile test` | Green; includes `deleteFlows.test.ts` (unknown never becomes offline or failed) and `deleteScreens.test.tsx` | G1.1, F16.2 |
 | 3.3 | `grep -rn "healthOff.body'" apps/mobile/src` and `grep -rn "bodyWithDelete" apps/mobile/src/components/PrivacySection` | No use of the old `body` key; the dialog renders `bodyWithDelete`; no TODO(Seima) left there | G1.2 |
 | 3.4 | `grep -n "bodyWithDelete\|unknownTitle\|unknownBody\|doneTitle" packages/core-i18n/src/consts/{en,az,ja}.ts` | All present in all three; Seima's review recorded in #131 | G1.3, F16.1 |
@@ -74,7 +74,7 @@ All seven are `pending` and `seed`, so each needs `--include-pending` and the de
 | Check | Run A (23:20 on D) | Runs B and C (00:20 or 03:20 on D: the check-in day is still D-1) |
 |---|---|---|
 | Home → Today → Steps row | A number: **6,654** of the goal (111 + 6,543) | A number: **4,321** of the goal (D-1) |
-| `tothe100://debug/health` (development only; reads Health Connect directly, **without** the app's floor) | D-1 4,321; D 6,654 | D-1 4,321; D 111 |
+| `tothe100://debug/health` (development only; reads steps and sleep from Health Connect directly, **without** the app's floor; only the list of apps uses it) | D-1 4,321; D 6,654 | D-1 4,321; D 111 |
 
 If C1 shows no number, Health Connect isn't feeding the app: stop and record Env, the rest of the run would prove nothing.
 

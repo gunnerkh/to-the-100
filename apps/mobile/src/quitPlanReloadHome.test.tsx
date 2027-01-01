@@ -11,7 +11,7 @@ import type { ScoreCardView } from './homeState'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { scoringQuitPlanFor } from './quitPlan'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // RF-121 follow-up (Halimat, after #485): once Home is ready the check-in keeps its loaded records, but the quit plan can
 // read the tobacco row again mid-session (a tobacco row pulled from another phone, the app back on a later check-in
@@ -106,7 +106,7 @@ const waitUntil = async (check: () => boolean) => {
 
 let repository: ScoreSnapshotRepository
 beforeEach(async () => {
-  repository = createScoreSnapshotRepository(await openTestDatabase())
+  repository = createScoreSnapshotRepository(await openAgreedDatabase())
   cards = []
   quitPlanStatus = null
 })

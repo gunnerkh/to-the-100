@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router'
 import { hrefForAreaLink } from '../../areaRoutes'
 import { HomeScreen, type HomeLink } from '../../components'
-import { connectStepHref } from '../../connectStepReturn'
 import { useConnectStepReturn } from '../../hooks'
 import { scoreReasonHref } from '../../scoreReasonHref'
 
@@ -27,10 +26,6 @@ const HomeRoute = () => {
       router.push('/health-consent')
       return
     }
-    if (link.to === 'connectHealth') {
-      router.push(connectStepHref)
-      return
-    }
     if (link.to === 'focusPicker') {
       router.push('/focus-picker')
       return
@@ -49,7 +44,7 @@ const HomeRoute = () => {
       router.push('/add')
       return
     }
-    if (link.to === 'addQuestion' || link.to === 'healthNumberEntry') {
+    if (link.to === 'addQuestion' || link.to === 'healthNumberEntry' || link.to === 'connectHealth' || link.to === 'connectedData') {
       router.push(hrefForAreaLink(link))
       return
     }

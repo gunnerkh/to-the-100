@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository, type CheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { runMigrations } from './runMigrations'
+import { clearScoreChanges, readScoreChanges } from './scoreChanges'
 import { createSyncOutboxRepository, type SyncOutboxRepository } from './syncOutboxRepository'
-import type { CheckInSyncRecord, SqlDatabase } from './types'
+import type { CheckInSyncRecord, SqlDatabase, SyncPayload } from './types'
 
 let db: SqlDatabase
 let repository: CheckInRepository
@@ -32,10 +34,41 @@ const remote = (overrides: Partial<CheckInSyncRecord> = {}): CheckInSyncRecord =
   ...overrides,
 })
 
+const isTextList = (value: unknown) => Array.isArray(value) && value.every((item) => typeof item === 'string')
+const fieldChecks: Record<Exclude<keyof CheckInSyncRecord, 'id' | 'updatedAt' | 'deleted' | 'deviceId'>, (value: unknown) => boolean> = {
+  day: (value) => typeof value === 'string',
+  mood: (value) => value === null || typeof value === 'number',
+  moodTags: (value) => value === null || isTextList(value),
+  rested: (value) => value === null || typeof value === 'number',
+  drinks: (value) => value === null || typeof value === 'number',
+  smokeFree: (value) => value === null || typeof value === 'boolean',
+  goodGroups: (value) => value === null || isTextList(value),
+  limitAnswer: (value) => value === null || typeof value === 'boolean',
+  limitGroups: (value) => value === null || isTextList(value),
+  extras: (value) => value === null || isTextList(value),
+  doneAt: (value) => value === null || typeof value === 'string',
+  sleepStart: (value) => value === undefined || value === null || typeof value === 'string',
+  sleepEnd: (value) => value === undefined || value === null || typeof value === 'string',
+  sleepCleared: (value) => value === undefined || typeof value === 'boolean',
+}
+const isCheckIn = (record: SyncPayload): record is SyncPayload & CheckInSyncRecord => Object.entries(fieldChecks).every(([field, isValid]) => isValid(record[field]))
+const readCheckIn = (record: SyncPayload): CheckInSyncRecord => {
+  if (!isCheckIn(record)) throw new Error('Not a check-in')
+  return { ...record }
+}
+
+it('the reader of a queued check-in refuses anything else', () => {
+  const queued: SyncPayload = { ...remote() }
+  expect(readCheckIn(queued)).toEqual(remote())
+  expect(() => readCheckIn({ ...queued, mood: '4' })).toThrow('Not a check-in')
+  expect(() => readCheckIn({ id: 'a', updatedAt: 't', deleted: false, deviceId: null })).toThrow('Not a check-in')
+})
+
 beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
   repository = createCheckInRepository(db)
   outbox = createSyncOutboxRepository(db)
 })
@@ -511,5 +544,259 @@ describe('migration 4 backfill', () => {
     // The sequence carries on after the backfill.
     await createCheckInRepository(older).saveAnswers('2026-11-29', { mood: 1 }, options())
     expect((await createSyncOutboxRepository(older).peek(10)).map((entry) => entry.sequence)).toEqual([1, 2])
+  })
+})
+
+// Architecture 5.3.12: the server fills an empty night from an older row after a restore, unless the phone says it was cleared.
+describe('a cleared night says so', () => {
+  const night = { sleepStart: '2026-11-28T22:00:00.000Z', sleepEnd: '2026-11-29T06:00:00.000Z' }
+  const none = { sleepStart: null, sleepEnd: null }
+  const cleared = { ...none, sleepCleared: true }
+  const later = (seconds: number) => `2026-11-29T22:00:0${seconds}.000000+00:00`
+  const queued = async () => (await outbox.peek(10))[0]?.record
+  const marks = async () => (await db.getAll<{ sleep_cleared: number | null }>('SELECT sleep_cleared FROM checkins ORDER BY id')).map((row) => row.sleep_cleared)
+  const save = (answers: Parameters<CheckInRepository['saveAnswers']>[1]) => repository.saveAnswers(day, answers, options())
+  const send = async (edit?: () => Promise<void>) => {
+    const pushed = await outbox.peek(10)
+    // As it was pushed, so read before the edit.
+    const sent = pushed.map(({ record, sequence }) => ({ record: readCheckIn(record), sequence }))
+    await edit?.()
+    await repository.markSent(sent)
+    await outbox.acknowledge(pushed)
+  }
+
+  it('when its times are removed, until there are new ones', async () => {
+    await repository.putSyncRecords([remote(night)])
+    await save(none)
+    expect(await queued()).toMatchObject(cleared)
+    expect(await marks()).toEqual([1])
+
+    // Removed again: nothing new, still cleared.
+    await save(none)
+    expect(await queued()).toMatchObject(cleared)
+
+    await save(night)
+    expect(await queued()).toMatchObject(night)
+    expect(await queued()).not.toHaveProperty('sleepCleared')
+    expect(await marks()).toEqual([null])
+  })
+
+  it('the app sees it on the record, also when another phone removed them; not on a night without times', async () => {
+    const isCleared = async () => (await repository.loadDay(day))?.sleepCleared
+    await repository.putSyncRecords([remote()])
+    await save(none)
+    expect(await repository.loadDay(day)).not.toHaveProperty('sleepCleared')
+    await repository.putSyncRecords([remote({ ...cleared, updatedAt: later(1) })])
+    await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+    expect(await isCleared()).toBe(true)
+    await save(night)
+    expect(await isCleared()).toBeUndefined()
+    await save(none)
+    expect((await repository.listDays(day, day))[0]?.sleepCleared).toBe(true)
+  })
+
+  describe('and is on the list past scores follow (RF-223)', () => {
+    const entry = [`sleepCleared ${day}`]
+    const list = async () => (await readScoreChanges(db)).map((change) => `${change.kind} ${change.day}`)
+    const pull = (fields: Partial<CheckInSyncRecord>, seconds = 1) => repository.putSyncRecords([remote({ ...fields, updatedAt: later(seconds) })])
+
+    it('cleared here, in the transaction of the change', async () => {
+      await save(night)
+      await save({ sleepStart: night.sleepStart, sleepEnd: '2026-11-29T05:00:00.000Z' })
+      await save({ mood: 5 })
+      expect(await list()).toEqual([])
+      await db.transaction(async (transaction) => {
+        await createCheckInRepository({ ...transaction, transaction: (run) => run(transaction) }).saveAnswers(day, none, options())
+        throw new Error('stopped')
+      }).catch(() => undefined)
+      expect(await list()).toEqual([])
+      await save(none)
+      expect(await list()).toEqual(entry)
+    })
+
+    it('cleared here again, or a night that never had times: nothing', async () => {
+      await save({ mood: 4 })
+      await save(none)
+      expect(await list()).toEqual([])
+      await save(night)
+      await save(none)
+      await clearScoreChanges(db, await readScoreChanges(db))
+      await save(none)
+      expect(await list()).toEqual([])
+    })
+
+    it('cleared on the other phone: once, and only when this phone had the times', async () => {
+      await pull(cleared, 1)
+      expect(await list()).toEqual([])
+      await pull(night, 2)
+      await pull({ ...night, sleepEnd: '2026-11-29T05:00:00.000Z' }, 3)
+      // The account only lost the times (a restore), or doesn't say: nobody cleared them.
+      await pull({ mood: 1 }, 4)
+      expect(await list()).toEqual([])
+      await pull(cleared, 5)
+      expect(await list()).toEqual(entry)
+      await clearScoreChanges(db, await readScoreChanges(db))
+      await pull(cleared, 6)
+      expect(await list()).toEqual([])
+    })
+
+    it('empty on the account without the mark: nobody cleared it', async () => {
+      await pull(night, 1)
+      await pull(none, 2)
+      expect(await list()).toEqual([])
+    })
+
+    it.each<[string, () => Promise<void>]>([
+      ['here', () => repository.deleteDay(day, options())],
+      ['on the other phone', () => pull({ deleted: true, ...none })],
+      ['on the other phone, and made again without times', () => repository.putSyncRecords([remote({ id: 'server-2', ...none }), remote({ deleted: true, ...none })])],
+      ['by the server, which no longer has it', () => repository.markDeleted(['server-1'])],
+    ])('the whole check-in deleted %s: only when it had times', async (_name, remove) => {
+      await pull({ ...none })
+      await remove()
+      expect(await list()).toEqual([])
+      await repository.putSyncRecords([remote({ id: 'server-2', deleted: true, ...none }), remote({ ...night, updatedAt: later(2) })])
+      await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+      await remove()
+      expect(await list()).toEqual(entry)
+    })
+
+    it('a record moved onto the server\'s row: its times are carried, so only a clear there counts', async () => {
+      await save(night)
+      const id = (await repository.loadDay(day))!.id
+      await repository.removeRecords([id])
+      expect(await list()).toEqual([])
+      await pull(cleared)
+      expect(await list()).toEqual(entry)
+    })
+  })
+
+  it('not when it never had times, or when its times can\'t be sent', async () => {
+    await repository.putSyncRecords([remote()])
+    await save(none)
+    expect(await queued()).toMatchObject(none)
+    expect(await queued()).not.toHaveProperty('sleepCleared')
+    expect(await marks()).toEqual([null])
+
+    await save({ sleepStart: night.sleepEnd, sleepEnd: night.sleepStart })
+    expect(await queued()).toMatchObject(none)
+    expect(await queued()).not.toHaveProperty('sleepCleared')
+  })
+
+  it('cleared offline and sent later, also with another answer; once sent, the next change leaves it out', async () => {
+    await save({ mood: 4, ...night })
+    await save(none)
+    await save({ mood: 5 })
+    expect(await outbox.peek(10)).toMatchObject([{ operation: 'insert', record: { mood: 5, ...cleared } }])
+
+    await send(() => save({ mood: 1 }))
+    expect(await queued()).toMatchObject({ mood: 1 })
+    for (const field of ['sleepStart', 'sleepEnd', 'sleepCleared']) expect(await queued()).not.toHaveProperty(field)
+    expect(await marks()).toEqual([1])
+  })
+
+  it('still has to say so when times came and went while "no times" was being sent', async () => {
+    await repository.putSyncRecords([remote()])
+    await save(none)
+    await send(async () => {
+      await save(night)
+      await save(none)
+    })
+    expect(await queued()).toMatchObject(cleared)
+    await send()
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('the mark arrives from the server, and goes with new times or a delete', async () => {
+    const fromServer = (fields: Partial<CheckInSyncRecord>, seconds: number) => repository.putSyncRecords([remote({ ...none, ...fields, updatedAt: later(seconds) })])
+    await fromServer({ sleepCleared: true }, 1)
+    expect(await marks()).toEqual([1])
+    // Another answer says nothing about the night.
+    await save({ mood: 5 })
+    expect(await queued()).not.toHaveProperty('sleepEnd')
+    expect(await queued()).not.toHaveProperty('sleepCleared')
+    await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+
+    await fromServer(night, 2)
+    expect(await marks()).toEqual([null])
+    await fromServer({ sleepCleared: true }, 3)
+    await fromServer({}, 4)
+    expect(await marks()).toEqual([null])
+
+    await fromServer({ sleepCleared: true }, 5)
+    await repository.deleteDay(day, options())
+    expect(await marks()).toEqual([null])
+    expect(await queued()).not.toHaveProperty('sleepCleared')
+  })
+
+  it('a night cleared on the account\'s row stays cleared when older times come with the row that goes', async () => {
+    await repository.putSyncRecords([remote({ ...cleared, updatedAt: later(1) })])
+    await db.run("INSERT INTO checkins (id, day, updated_at, deleted) VALUES ('id-1', '2026-11-28', ?, 1)", [later(0)])
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('carry.checkins.2026-11-28', ?)", [JSON.stringify({ sleep_start: night.sleepStart, sleep_end: night.sleepEnd })])
+    await repository.removeRecords(['id-1'], { mergeInto: 'server-1' })
+    expect(await repository.loadDay(day)).toMatchObject(none)
+    expect(await marks()).toEqual([1])
+    expect(await repository.listIds()).toEqual(['server-1'])
+  })
+
+  it.each([
+    ['a check-in that isn\'t here yet', false],
+    ['one that is here', true],
+  ])('goes along when the row moves onto the account\'s: %s', async (_name, isHere) => {
+    await save({ mood: 4, ...night })
+    await save(none)
+    await send()
+    if (isHere) {
+      // The day's row was deleted here, so the account's own can be here too.
+      await db.run("UPDATE checkins SET day = '2026-11-28'")
+      await repository.putSyncRecords([remote()])
+    }
+    // Older times that wait for this day don't fill the night again.
+    await db.run("INSERT INTO sync_state (key, value) VALUES (?, ?)", [`carry.checkins.${isHere ? '2026-11-28' : '2026-11-27'}`, '{"sleep_start":"a","sleep_end":"b"}'])
+    await repository.removeRecords(['id-1'], isHere ? { mergeInto: 'server-1' } : undefined)
+    await outbox.enqueue('checkins', remote({ mood: 1 }), 'update')
+    await repository.putSyncRecords([remote({ mood: 1 })])
+    expect(await repository.loadDay(day)).toMatchObject({ mood: 1, ...none })
+    expect(await marks()).toEqual([1])
+  })
+
+  // The steps of `applyRekey` when a row sent again lands on a row whose delete still waits (architecture 5.3.12).
+  it('a night that never reached the account survives when the account\'s row replaces a waiting delete', async () => {
+    await repository.putSyncRecords([remote()])
+    await repository.deleteDay(day, options())
+    await save({ mood: 4, ...night })
+    await db.run('UPDATE checkins SET sleep_sync = 2 WHERE deleted = 0')
+    await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+    await repository.removeRecords(['id-1'], { mergeInto: 'server-1' })
+    await repository.putSyncRecords([remote({ ...none, updatedAt: later(1) })])
+    await outbox.discard([{ table: 'checkins', id: 'id-1' }])
+    expect(await repository.loadDay(day)).toMatchObject({ id: 'server-1', mood: 2, ...night })
+    // Only the store's own sending of the night waits.
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', record: { ...night, sleepOnlyIfEmpty: true } }])
+  })
+
+  it('phone migration 22 leaves the check-ins and a full queue as they are, with no night marked', async () => {
+    const old = await openMemoryDatabase()
+    await runMigrations(old, migrations.filter(({ version }) => version < 22))
+    await old.run(
+      `INSERT INTO checkins (id, day, mood, sleep_start, sleep_end, sleep_sync, updated_at, deleted) VALUES
+         ('times', '2026-11-27', 3, ?, ?, 1, 't1', 0), ('empty', '2026-11-28', 4, NULL, NULL, 1, 't2', 0), ('gone', '2026-11-29', 5, NULL, NULL, 0, 't3', 1)`,
+      [night.sleepStart, night.sleepEnd],
+    )
+    for (const [index, id] of ['times', 'empty', 'gone'].entries()) {
+      await old.run('INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence, rejections, parked) VALUES (?, ?, ?, ?, ?, ?, ?)', ['checkins', id, 'update', JSON.stringify({ id, ...none }), index, index, index % 2])
+    }
+    const rows = await old.getAll<object>('SELECT * FROM checkins ORDER BY id')
+    const queue = await old.getAll<object>('SELECT * FROM sync_outbox ORDER BY sequence')
+
+    await runMigrations(old, migrations)
+
+    expect(await old.getAll('SELECT * FROM checkins ORDER BY id')).toEqual(rows.map((row) => ({ ...row, sleep_cleared: null })))
+    expect(await old.getAll('SELECT * FROM sync_outbox ORDER BY sequence')).toEqual(queue.map((row) => ({ ...row, original_stamp: null })))
+    // The column holds yes or nothing, and a row that becomes a tombstone loses it.
+    await expect(old.run("UPDATE checkins SET sleep_cleared = 0 WHERE id = 'empty'")).rejects.toThrow()
+    await old.run("UPDATE checkins SET sleep_cleared = 1 WHERE id = 'empty'")
+    await old.run("UPDATE checkins SET deleted = 1 WHERE id = 'empty'")
+    expect(await old.getFirst("SELECT sleep_cleared FROM checkins WHERE id = 'empty'")).toEqual({ sleep_cleared: null })
   })
 })

@@ -1,11 +1,11 @@
 import type { PillarId } from '@tothe100/core-scoring'
-import type { FocusRecord } from '@tothe100/platform-storage'
+import type { FocusRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { pillarLabelKeys } from './consts'
-import { safeLocale } from './locale'
+import { dateFormat } from './locale'
 import type { ReviewDayHistory } from './reviewDays'
 import { lastReviewDayBefore } from './scoreTrend'
-import { currentFocusFor, firstReviewDayFor } from './weeklyReview'
+import { currentFocusFor, firstReviewDayFor, runningFocusRows } from './weeklyReview'
 
 // Progress, the list of past weeks (docs/design/looks-2026-12-25/notes.md 1 and 2). Read only.
 
@@ -32,6 +32,8 @@ export type PastWeeksInput = {
   startDay: string | null
   scores: ReadonlyMap<string, number>
   focus: readonly FocusRecord[]
+  // A saved review ends the focus of its week.
+  reviews: readonly Pick<WeeklyAnswersRecord, 'weekStart' | 'completedAt'>[]
 }
 
 const isPillar = (pillar: string): pillar is PillarId => pillar in pillarLabelKeys
@@ -44,13 +46,13 @@ export const pastReviewDaysFor = (today: string, history: ReviewDayHistory): str
 }
 
 // Newest first: every finished week, with or without a review. This week is not over, so it is never in the list.
-export const pastWeeksFor = ({ today, history, startDay, scores, focus }: PastWeeksInput): PastWeek[] => {
+export const pastWeeksFor = ({ today, history, startDay, scores, focus, reviews }: PastWeeksInput): PastWeek[] => {
   if (startDay === null) return []
   const firstReviewDay = firstReviewDayFor(startDay, history)
   return pastReviewDaysFor(today, history)
     .filter((day) => day >= firstReviewDay)
     .map((lastDay) => {
-      const pillar = currentFocusFor(focus, lastDay)?.pillar
+      const pillar = currentFocusFor(runningFocusRows({ focus, weeks: reviews }, lastDay), lastDay)?.pillar
       return { firstDay: addDays(lastDay, -6), lastDay, score: scores.get(lastDay) ?? null, pillar: pillar && isPillar(pillar) ? pillar : null }
     })
 }
@@ -63,7 +65,7 @@ export const weekDatesLabel = ({ firstDay, lastDay }: Pick<PastWeek, 'firstDay' 
     const end = isOneMonth ? `${last.getDate()}日` : `${last.getMonth() + 1}月${last.getDate()}日`
     return `${first.getMonth() + 1}月${first.getDate()}日〜${end}`
   }
-  const format = new Intl.DateTimeFormat(safeLocale(locale), { day: 'numeric', month })
+  const format = dateFormat(locale, { day: 'numeric', month })
   if (!isOneMonth) return `${format.format(first)} – ${format.format(last)}`
   return format
     .formatToParts(last)

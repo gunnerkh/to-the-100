@@ -29,9 +29,11 @@ describe('Profile flows', () => {
   const row = (label: string, value: string) => `${label}, ${value}`
   const { t } = createI18n({ language: 'en' })
 
-  it('run by default and need no seed', () => {
-    expect(profileFlows.map((flow) => flow.name).sort()).toEqual(['profile-and-units.yaml', 'profile-tobacco.yaml', 'profile-weights-alcohol.yaml'])
-    expect(profileFlows.every((flow) => isRunnableByDefault(flow) && !needsSeedLink(flow))).toBe(true)
+  it('none is pending, and only the one for weights from the health app needs a seed', () => {
+    const withoutSeed = ['profile-alcohol-links.yaml', 'profile-alcohol-questions.yaml', 'profile-and-units.yaml', 'profile-tobacco.yaml', 'profile-weights-alcohol.yaml']
+    expect(profileFlows.map((flow) => flow.name).sort()).toEqual([...withoutSeed, 'profile-weights-health-app.yaml'])
+    expect(profileFlows.every((flow) => isRunnableByDefault(flow))).toBe(true)
+    expect(profileFlows.filter((flow) => !needsSeedLink(flow)).map((flow) => flow.name).sort()).toEqual(withoutSeed)
   })
 
   it('selects only test IDs the app sets', () => {
@@ -77,6 +79,51 @@ describe('Profile flows', () => {
       `${kg} · Saturday 26 December`,
     ]
     expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
+  })
+
+  // A row is "<question>, <answer>", or "<question>, not added yet".
+  it('the flows of the three alcohol questions expect the strings from core-i18n', () => {
+    const questions = { days: t('alcoholQuestions.days.title'), usual: t('alcoholQuestions.usual.title'), most: t('alcoholQuestions.most.title') }
+    const empty = Object.values(questions).map((label) => t('profile.rowEmptyA11y', { label }))
+    const alcohol = t('term.pillar.alcohol')
+    const expected: Record<string, string[]> = {
+      'onboarding-alcohol-questions.yaml': [
+        ...Object.values(questions),
+        row(questions.days, '3'),
+        row(questions.usual, t('alcoholQuestions.answer.two')),
+        row(questions.most, t('alcoholQuestions.answer.three')),
+        (t('checkIn.drinks.oneDrinkExamples').split('\n')[0] ?? '').replace(' | ', ', '),
+        row(alcohol, t('common.yes')),
+      ],
+      'profile-alcohol-questions.yaml': [
+        ...empty,
+        row(questions.days, t('alcoholQuestions.answer.lessThan1')),
+        row(questions.usual, t('alcoholQuestions.answer.upTo1')),
+        row(questions.most, t('alcoholQuestions.answer.two')),
+        row(alcohol, t('common.yes')),
+        row(alcohol, t('onboarding.alcohol.noOrRarely')),
+      ],
+      'profile-alcohol-links.yaml': [questions.most, t('profile.rowEmptyA11y', { label: questions.days }), row(questions.most, t('alcoholQuestions.answer.fourTo5'))],
+    }
+    for (const [name, lines] of Object.entries(expected)) {
+      const text = flows.find((flow) => flow.name === name)?.text ?? ''
+      expect(lines.filter((line) => !flowMatchesText(text, line)), name).toEqual([])
+    }
+  })
+
+  it('profile-weights-health-app.yaml expects the strings from core-i18n, and in the window only the health app text', () => {
+    const text = textOf('profile-weights-health-app.yaml')
+    const label = t('onboarding.profile.weight')
+    const [newest, older] = ['74.6', '75.2'].map((value) => t('onboarding.profile.weightValue', { value }))
+    const expected = [
+      ...[newest, older, '27 December', '31 December 2025'].map((value) => row(label, value ?? '')),
+      `${newest} · Sunday 27 December`,
+      t('profile.weights.fromHealthApp'),
+      t('profile.weights.deleteTitle'),
+      t('profile.weights.deleteBodyHealthApp'),
+    ]
+    expect(expected.filter((line) => !flowMatchesText(text, line))).toEqual([])
+    expect(flowMatchesText(text, t('profile.weights.deleteBody'))).toBe(false)
   })
 
   it('profile-tobacco.yaml expects the strings from core-i18n, and shows the page without and with a running plan', () => {

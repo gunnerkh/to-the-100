@@ -18,7 +18,17 @@ export const profileTestIds: readonly string[] = [
   ...['me.weights', 'me.waists'].flatMap((list) =>
     ['', '.back', '.empty', '.add', '.row0', '.row0.delete', '.row1', '.delete', '.delete.detail', '.delete.error', '.keep', '.confirm'].map((part) => `${list}${part}`),
   ),
+  'me.weights.row0.fromHealthApp',
   ...['', '.title', '.back', '.whyWeAsk', '.answer.yes', '.answer.noOrRarely', '.caution', '.message'].map((part) => `me.alcohol${part}`),
+  // Our three questions under "Yes" (docs/design/alcohol-questions.md 3): the row, then its page.
+  ...['days', 'usual', 'most'].flatMap((question) => ['', '.screen', '.back', '.intro', '.caution', '.clear', '.message'].map((part) => `me.alcohol.${question}${part}`)),
+  'me.alcohol.days.answer.3',
+  'me.alcohol.days.answer.lessThan1',
+  'me.alcohol.usual.answer.upTo1',
+  'me.alcohol.most.answer.2',
+  'me.alcohol.most.answer.4to5',
+  'me.alcohol.usual.sizes',
+  'me.alcohol.most.sizes',
   ...['birthYear', 'height'].flatMap((field) => ['', '.back', '.field', '.save', '.clear', '.error'].map((part) => `profile.edit.${field}${part}`)),
   'profile.edit.height.field.inches',
   ...['sex', 'wheelchair'].flatMap((field) => ['', '.back', '.error'].map((part) => `profile.edit.${field}${part}`)),

@@ -54,11 +54,43 @@ const sentryImports = {
   message: 'Only packages/platform-crash-reports may use Sentry (architecture 11.2).',
 }
 
+/** Test helpers hold fakes and "none" for the safeguards (noSafeguardsTestHarness.ts): never in the app itself. */
+const testHarnessImports = {
+  group: ['**/*TestHarness', '**/*TestHarness.ts', '**/*TestHarness.tsx'],
+  message: 'Only tests and test harnesses may import a test harness.',
+}
+
+/** Architecture 3.2: logic never depends on a screen. A type that both need lives beside the logic (areaLink.ts). */
+const componentImports = {
+  group: ['**/components', '**/components/**'],
+  message: 'Logic never imports from components (architecture 3.2). Put the type in a small file beside the logic.',
+}
+
+/** The one exception: the health number screens still hold this type. Move it out the next time they change. */
+const healthNumberComponentImports = { ...componentImports, allowImportNames: ['HealthNumberEntryServices'] }
+
 const noDefaultExport = [
   { selector: 'ExportDefaultDeclaration', message: 'Use named exports only (see docs/architecture/architecture.md).' },
   {
     selector: "ExportNamedDeclaration > ExportSpecifier[exported.name='default']",
     message: 'Use named exports only (see docs/architecture/architecture.md).',
+  },
+]
+
+/** A phone's region can bring its own calendar (Thailand: 2569 for 2026). A fixed locale in quotes is for reading a clock, not for people. */
+const calendarOfTheRegion = [
+  {
+    selector: "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat'][arguments.0.type!='Literal']",
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
+  },
+  {
+    // Without arguments it only reads the time zone.
+    selector: "CallExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat'][arguments.length>0][arguments.0.type!='Literal']",
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
+  },
+  {
+    selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar. For a number, use Intl.NumberFormat.',
   },
 ]
 
@@ -90,6 +122,28 @@ export default tseslint.config(
       'func-style': ['error', 'expression'],
       'no-restricted-syntax': ['error', ...noDefaultExport],
       'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports] }],
+    },
+  },
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*TestHarness.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports, testHarnessImports] }] },
+  },
+  {
+    // This rule replaces the one above for these files, so the list repeats its patterns.
+    files: ['apps/mobile/src/*.{ts,tsx}', 'apps/mobile/src/{hooks,sync,consts,consents}/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*TestHarness.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports, testHarnessImports, componentImports] }],
+    },
+  },
+  {
+    files: ['apps/mobile/src/healthNumberServices.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [deepPackageImports, sentryImports, testHarnessImports, healthNumberComponentImports] },
+      ],
     },
   },
   {
@@ -136,9 +190,18 @@ export default tseslint.config(
     },
   },
   {
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['apps/mobile/src/locale.ts', '**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...noDefaultExport, ...calendarOfTheRegion] },
+  },
+  {
     // Expo Router requires a default export per route file; tool config files require one too.
     files: ['apps/mobile/src/app/**/*.tsx', '**/*.config.{js,mjs,cjs,ts}', 'eslint.config.mjs'],
     rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
+    files: ['apps/mobile/src/app/**/*.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...calendarOfTheRegion] },
   },
   {
     files: ['**/*.{js,cjs}'],

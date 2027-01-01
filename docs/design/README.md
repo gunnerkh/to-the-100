@@ -103,6 +103,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
   - **A second question on the same screen (RF-175):** in the weekly review, Continue doesn't pass a second question that hasn't been in view ([weekly review 15](weekly-review.md#15-large-text-150-and-up)). Done in the daily check-in never waits for a second question.
   - With reduced motion on, these scrolls jump instead of gliding.
 - Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt) and stay on one line. If a label still doesn't fit, it shrinks slightly, never below 14 pt, and is never cut. The full label is always read by screen readers and shown in the iOS long-press large-content viewer.
+- Exception: in a calendar's seven columns, day numbers grow up to 1.5x (27 pt) and weekday names up to 1.2x (18 pt), so that neighbours don't run together. Days stay at least 48 x 48 pt, and the chosen day is written out below at full size ([health numbers 4.6](health-numbers.md#46-date-and-time)).
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
 - Screen readers: every control labelled; the score reads "Your score: 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".
@@ -131,6 +132,35 @@ Every screen spec covers these where they apply:
 | Error | Say what happened and what to do: "Couldn't read the photo. Try again or choose the foods instead." |
 | Permission denied | Explain what the app can't do and offer the manual alternative; never block the screen (per-permission detail in [permissions.md](permissions.md)) |
 | Large text | Content stacks vertically; cards keep one column |
+| Save refused: the health agreement doesn't count | 7.1 |
+
+### 7.1 A save refused because of the health agreement (RF-250, 1 Jan 2027, Halimat)
+
+The person taps to save health information, and the agreement stops counting before it is stored, for example because of a "no" on another phone. Nothing is stored ([ruling](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027)). This rule is for every page. Where a spec says that a page closes "with no message" when the agreement goes off, that holds only when no save was tapped.
+
+**The words** (English signed for team builds; Azerbaijani and Japanese: Seima):
+
+| State | Text | Key |
+|---|---|---|
+| "No" | That wasn't saved, because health information is off. | `common.notSaved.healthOff` |
+| Must be asked again, or never answered | That wasn't saved. Answer the health agreement first. | `common.notSaved.agreementNeeded` |
+| Update the app first | That wasn't saved. Update the app first, then answer the health agreement. | `common.notSaved.updateFirst` |
+
+**Where they show:** the page closes or changes as it already does for that state. Then:
+
+| After the tap | Message | Examples |
+|---|---|---|
+| **The page closes, or the row or card that was tapped goes away** | The toast, on the page the person then sees | Reading, weight, waist, one answer from Profile or Areas to add, weekly review; "Leave blood sugar out of my score" and "Count it again" on the area page |
+| **The page stays, with what was tapped still on it** | The line in place, where that page shows that a save failed ("Try again."). It takes that line's place; never both | Check-in: above "Done", only for what is refused there (alcohol, smoke-free, the weekly question); mood, food and sleep are saved on this phone only, without a message. Quit plan, if its page stays: a changed date, "Yes, keep my quit date" |
+
+- **One message, one place.** A page that closes in this state shows only the toast, never the line first.
+- **What was tapped goes back at once** to what is saved: a switch turns back, a choice is unticked, a link stays as it was. It never looks saved. No "Reading saved." or "Changes saved.". In an open check-in, the alcohol and smoke-free cards stay until it closes.
+- **The toast** is the usual one with two differences: the information icon of the line in place, not the tick, and 10 seconds instead of 4, because the text is longer and it isn't good news. The time starts when the page has closed. No button: Home's score card already says that the score is off or paused, and opens the agreement.
+- **Exception, a meal or drink log closed with ✕ while it was being saved:** no toast, but the message that already exists for a log that wasn't saved ([snap-confirm 7.3](snap-confirm.md)), with the text from the table above, on Home or the check-in until "Close", because a whole log is lost and not one tap.
+- **The line in place** stays until the next tap on an answer, or until the page closes.
+- **A typed number that is saved by leaving the page** counts as tapped: the toast shows on the next page.
+- **No message** for what the app saves by itself. Deleting, clearing and stopping work, with their usual messages.
+- **Screen readers:** the message is read once. For the toast: after the page has closed and the next page has the focus, so that the new page's title doesn't cut it off. For the line: the control is back in its old state first, and the focus stays on it. The same thing again is read again (section 5).
 
 ## 8. Privacy patterns
 

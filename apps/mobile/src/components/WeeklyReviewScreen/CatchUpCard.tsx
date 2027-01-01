@@ -1,3 +1,4 @@
+import { countsSteps } from '@tothe100/core-scoring'
 import type { WeeklyAnswers } from '@tothe100/platform-storage'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,18 +7,18 @@ import { dateOf } from '../../checkInAnswers'
 import { radius, spacing } from '../../consts'
 import { useOnboarding, useOptionalWeeklyReview, useReviewToday, useThemeColors } from '../../hooks'
 import { catchUpQuestionFor, withCatchUpOffered } from '../../weeklyReview'
-import { localeFor } from '../../locale'
+import { dateFormat, localeFor } from '../../locale'
 import { AppText } from '../OnboardingParts'
 import { CigarettesQuestion, SittingQuestion, SocialQuestion, StrengthQuestion } from './QuestionScreens'
 import { asksCigarettesFor } from './reviewSession'
 
 export type CatchUpCardProps = {
   isLarge: boolean
-  // Each answer as it is being saved; false when it could not be.
+  // Each answer as it is being saved; false when it could not be, rejected when the health agreement refused it.
   onSaving: (saving: Promise<boolean>) => void
 }
 
-const formatDate = (language: string, day: string) => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long' }).format(dateOf(day))
+const formatDate = (locale: string, day: string) => dateFormat(locale, { day: 'numeric', month: 'long' }).format(dateOf(day))
 
 // Section 12.1: after a skipped review, one of its unanswered weekly questions a day, as an optional card after the
 // last check-in card. Saves to the skipped week's row; not counted in the check-in's "2 of 3 answered" line.
@@ -31,7 +32,7 @@ export const CatchUpCard = ({ isLarge, onSaving }: CatchUpCardProps) => {
   const asksCigarettes = asksCigarettesFor(answers, false)
   const question =
     weekly?.status === 'ready' && skipped && hasConsent
-      ? catchUpQuestionFor({ week: skipped, today, weeks: weekly.data.weeks, state: weekly.data.state, asksStrength: true, asksCigarettes })
+      ? catchUpQuestionFor({ week: skipped, today, weeks: weekly.data.weeks, state: weekly.data.state, asksStrength: true, asksSitting: countsSteps(answers.profile.wheelchair), asksCigarettes })
       : null
   const updateState = weekly?.updateState
 

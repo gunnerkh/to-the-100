@@ -6,7 +6,7 @@ import { TobaccoQuestions } from './TobaccoQuestions'
 // Screen 5: tobacco. Follow-ups appear on the same screen depending on the answer.
 export const TobaccoStep = () => {
   const { t } = useTranslation()
-  const { answers, update } = useOnboarding()
+  const { answers, updateHealthAnswer } = useOnboarding()
   const { goNext } = useOnboardingNavigation('tobacco')
 
   return (
@@ -18,7 +18,7 @@ export const TobaccoStep = () => {
     >
       <TobaccoQuestions
         tobacco={answers.tobacco}
-        onChange={(change) => update((current) => ({ ...current, tobacco: change(current.tobacco) }))}
+        onChange={(change) => updateHealthAnswer((current) => ({ ...current, tobacco: change(current.tobacco) }))}
         hasQuitOffer
         testIDPrefix="onboarding.tobacco"
       />

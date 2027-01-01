@@ -1,8 +1,10 @@
-import { healthErasedError, isHealthErasedSince } from './healthErase'
+import { checkLatestHealthAnswer, requireHealthAgreement, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
+import { addScoreChangeOfRow, type ScoreChangeKind } from './scoreChanges'
 import { setupDayIn } from './setupDay'
-import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { PeriodicAnswer, PeriodicAnswerRecord, PeriodicAnswerSyncRecord, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
+import { writeReviewStateIn, type ReviewStateEntry } from './weeklyReviewStateRepository'
 
 // answer_type, answered_on and value are null only on a tombstone (CHECK (deleted = 1 OR ... IS NOT NULL), migration 10).
 type PeriodicAnswerRow = {
@@ -30,7 +32,10 @@ export type PeriodicAnswersRepository = SyncedTable<PeriodicAnswerSyncRecord> & 
   // Saves a complete answer. Answering the same type again on the same day (changing answers after done) updates
   // that day's row instead of adding a second one. Queues the row for sync in the same transaction.
   // Throws `healthErased`, nothing written, after an erase since `unlessHealthErasedSince` (WriteOptions).
-  saveAnswer: (answer: PeriodicAnswer, options: WriteOptions) => Promise<void>
+  // `reviewState`: the review's own state without the draft of this answer, in the same transaction.
+  saveAnswer: (answer: PeriodicAnswer, options: WriteOptions & { reviewState?: ReviewStateEntry }) => Promise<void>
+  /** For an answer that was dropped before it came to `saveAnswer`: rejects with the reason when the health agreement doesn't count. */
+  requireAgreement: () => Promise<void>
   // Deletes one answer (a tombstone, so other phones learn about it) and queues the delete. A weight takes the one still
   // held from setup with it only when that is the same weight: the list shows another one on its own row (RF-210).
   deleteAnswer: (id: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
@@ -97,6 +102,27 @@ export const insertPeriodicAnswerIn = async (
   await queueRow(transaction, spec, id, 'insert', onRecordChanged)
 }
 
+// The answers whose delete the past scores follow (scoreChanges.ts).
+const deletedKinds: Partial<Record<PeriodicAnswer['answerType'], ScoreChangeKind>> = { weight: 'weightDeleted', waist: 'waistDeleted' }
+
+const liveMeasures = (db: SqlDatabase) =>
+  db.getAll<Pick<LivePeriodicAnswerRow, 'id' | 'answer_type' | 'answered_on'>>(
+    "SELECT id, answer_type, answered_on FROM periodic_answers WHERE deleted = 0 AND answer_type IN ('weight', 'waist') ORDER BY answered_on, id",
+  )
+
+const noteDeleted = async (transaction: SqlDatabase, { answer_type, answered_on }: Pick<LivePeriodicAnswerRow, 'answer_type' | 'answered_on'>) => {
+  const kind = deletedKinds[answer_type]
+  if (kind) await addScoreChangeOfRow(transaction, { kind, day: answered_on })
+}
+
+// Only a row this phone held: one it never had is in none of its scores, and a new phone's first pull is no deletion.
+const noteMeasuresDeletedByServer: AroundServerChange = async (transaction, apply) => {
+  const before = await liveMeasures(transaction)
+  await apply()
+  const left = new Set((await liveMeasures(transaction)).map(({ id }) => id))
+  for (const row of before) if (!left.has(row.id)) await noteDeleted(transaction, row)
+}
+
 type DeletedAnswer = Pick<LivePeriodicAnswerRow, 'answer_type' | 'answered_on' | 'value'>
 
 const clearHeldAnswer = (transaction: SqlDatabase, path: string) =>
@@ -123,6 +149,8 @@ export const deleteCopiedSetupWeightIn = async (
 ): Promise<void> => {
   const setupDay = await setupDayIn(transaction, completedAt)
   if (setupDay === null) return
+  // Also when it had no row yet: past scores used the weight held from setup.
+  await addScoreChangeOfRow(transaction, { kind: 'weightDeleted', day: setupDay })
   const copies = await transaction.getAll<{ id: string }>(
     "SELECT id FROM periodic_answers WHERE deleted = 0 AND answer_type = 'weight' AND answered_on = ? AND value = ?",
     [setupDay, weightKg],
@@ -132,8 +160,11 @@ export const deleteCopiedSetupWeightIn = async (
 
 // Typed reads and writes for `periodic_answers` (WHO-5, purpose, close people, groups, waist, typed weight). Each
 // change is queued in sync_outbox in the same transaction.
-export const createPeriodicAnswersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): PeriodicAnswersRepository => ({
-  ...createSyncedTable(db, spec),
+export const createPeriodicAnswersRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): PeriodicAnswersRepository => ({
+  ...createSyncedTable(db, spec, noteMeasuresDeletedByServer),
 
   listAnswers: async (fromDay) =>
     (
@@ -152,9 +183,11 @@ export const createPeriodicAnswersRepository = (db: SqlDatabase, { onRecordChang
       )
     ).map(toRecord),
 
-  saveAnswer: (answer, { updatedAt, newId, deviceId, unlessHealthErasedSince }) =>
-    db.transaction(async (transaction) => {
-      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
+  requireAgreement: () => requireHealthAgreement(db, checkHealthAgreement),
+
+  saveAnswer: (answer, { updatedAt, newId, deviceId, unlessHealthErasedSince, reviewState }) =>
+    saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, async (transaction) => {
+      if (reviewState) await writeReviewStateIn(transaction, reviewState, updatedAt)
       const items = answer.itemAnswers === null ? null : JSON.stringify(answer.itemAnswers)
       const existing = await transaction.getFirst<{ id: string }>(
         'SELECT id FROM periodic_answers WHERE answer_type = ? AND answered_on = ? AND deleted = 0',
@@ -178,5 +211,6 @@ export const createPeriodicAnswersRepository = (db: SqlDatabase, { onRecordChang
       if (row?.answer_type === 'close_people') await clearHeldAnswer(transaction, '$.baseline.closePeople')
       if (row?.answer_type === 'weight' && (await isHeldSetupWeight(transaction, row))) await clearHeldAnswer(transaction, '$.profile.weightKg')
       await tombstoneRow(transaction, spec, id, options, onRecordChanged)
+      if (row) await noteDeleted(transaction, row)
     }),
 })

@@ -2,6 +2,7 @@
 # Runs the database tests against the local Supabase stack, after a naming check that needs no database:
 #   0. scripts/check-naming.sh (RF-69): unique pgTAP prefixes, migration names and versions, a rollback per
 #      migration, and new migrations sorting after the latest on main. Runs even when the database tests skip
+#      Then what the restore rehearsal refuses to touch (scripts/test-server-restore-refusals.sh), also without a database
 #   1. pgTAP tests in supabase/tests (RLS isolation, buddy sharing, export and deletion, guards),
 #      plus two-session checks of the AI log quota, the buddy locks, the health erase and corrected consent times
 #   2. rollback check: every down script, in reverse order, removes everything its migration
@@ -18,8 +19,9 @@ cd "$(dirname "$0")/.."
 # shellcheck source=lib/docker-timeout.sh
 source scripts/lib/docker-timeout.sh
 
-# No database needed, so it runs before any skip below.
+# No database needed, so they run before any skip below.
 bash scripts/check-naming.sh
+bash scripts/test-server-restore-refusals.sh
 
 skip() {
   if [ "${REQUIRE_DATABASE:-0}" = "1" ]; then
@@ -96,13 +98,21 @@ bash scripts/test-health-erase-locks.sh "$db_container"
 bash scripts/test-consent-time-locks.sh "$db_container"
 # The purge procedure commits per batch, so it is called outside pgTAP too.
 bash scripts/test-purge-job.sh "$db_container"
-# The pre-launch check is a plain SQL file run by psql, not a migration, so it is tested here.
+# The pre-launch checks are plain SQL files run by psql, not migrations, so they are tested here.
 bash scripts/test-launch-consents-check.sh "$db_container"
+bash scripts/test-launch-sign-in-check.sh "$db_container"
 
 echo "@tothe100/backend: checking rollback scripts"
 # With real buddy links and decisions; the check below runs on whatever rows the database has.
 bash scripts/test-buddy-rollback.sh "$db_container"
 bash scripts/test-sleep-rollback.sh "$db_container"
+bash scripts/test-weight-rollback.sh "$db_container"
+bash scripts/test-reading-day-rollback.sh "$db_container"
+bash scripts/test-alcohol-rollback.sh "$db_container"
+bash scripts/test-health-readings-rollback.sh "$db_container"
+bash scripts/test-several-phones-rollback.sh "$db_container"
+bash scripts/test-cursor-rollback.sh "$db_container"
+bash scripts/test-limits-rollback.sh "$db_container"
 check_empty_sql="
 do \$\$
 declare leftovers text;
@@ -131,8 +141,13 @@ end
 
 {
   echo "begin;"
-  # This database may have sleep times; nothing here is kept (test-sleep-rollback.sh checks the refusal).
+  # This database may have sleep times, deleted weights, readings (typed or from the health app) and alcohol answers;
+  # nothing here is kept (the scripts above check the refusals).
   echo "set local tothe100.accept_sleep_time_loss = 'yes';"
+  echo "set local tothe100.accept_weight_mark_loss = 'yes';"
+  echo "set local tothe100.accept_reading_day_loss = 'yes';"
+  echo "set local tothe100.accept_alcohol_answer_loss = 'yes';"
+  echo "set local tothe100.accept_health_reading_loss = 'yes';"
   for down in $(ls supabase/rollbacks/*.down.sql | sort -r); do
     echo "\\echo rollback $(basename "$down")"
     cat "$down"

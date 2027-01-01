@@ -1,14 +1,19 @@
 import type { Migration } from '../types'
 import {
+  alcoholQuestionsStatements,
   foodDayMarkStatements,
+  healthDailyStatements,
   healthNumbersSavedAtStatements,
   healthNumbersStatements,
+  importedReadingStatements,
   migration10Statements,
   migration11Statements,
   migration13Statements,
   migration9Statements,
+  readingDateSetStatements,
   scoreSnapshotsStatements,
   setupAnswersStatements,
+  sleepClearedStatements,
   sleepTimesStatements,
 } from './tombstoneContent'
 import { randomUuidSql, uuidGlob } from './uuid'
@@ -523,5 +528,67 @@ export const migrations: readonly Migration[] = [
     // erase deletes it. Nothing is queued here. Rollback: none on the phone (migrations only move forward); an older build
     // refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: sleepTimesStatements(),
+  },
+  {
+    version: 22,
+    name: 'outbox_original_stamp',
+    // Architecture 5.3.12: a row sent again after the server was restored from a backup carries the `updated_at` the server
+    // gave it before (serverRestore.ts). Null for every other entry, so for all that wait now. Never synced as a field of
+    // the record, never exported. `checkins.sleep_cleared`: the person removed the times this night had, so the server doesn't
+    // fill it from an older row. Null for all nights stored now: nobody knows which were cleared. Health data like the rest
+    // of the row: the health erase deletes it. Never exported. Rollback: none on the phone (migrations only move forward); an
+    // older build refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: ['ALTER TABLE sync_outbox ADD COLUMN original_stamp TEXT', ...sleepClearedStatements()],
+  },
+  {
+    version: 23,
+    name: 'consents_order',
+    // RF-226 (architecture 5.3.13): what the server needs to place a decision between those of another phone, and its mark
+    // when it can't tell which came first. Rows stored before this keep null, which the server treats as before; nothing
+    // is guessed and nothing is queued. Rollback: none on the phone (migrations only move forward); an older build refuses to
+    // open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: ['phone_decided_at', 'made_after', 'order_unknown_with'].map((column) => `ALTER TABLE consents ADD COLUMN ${column} TEXT`),
+  },
+  {
+    version: 24,
+    name: 'create_health_daily',
+    // The latest weight from Apple Health or Health Connect (architecture 5.3.4, H4; Dr. Fatima, 27 Dec 2026, section 5): the
+    // local copy of the server's health_daily, its weight columns only. Health data: the health erase deletes it, the
+    // export has the days with a weight, every wipe deletes it with the database. Starts empty, nothing is queued.
+    // Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer database and
+    // keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: healthDailyStatements(),
+  },
+  {
+    version: 25,
+    name: 'health_numbers_date_set_on',
+    // RF-238 (architecture 5.3.7): the check-in day in which a reading got its date, after the server's 20270115100000.
+    // Readings stored before this keep none: it can't be worked out later, and `readingDayFor` then goes by the times.
+    // Health data like the rest of the row: the health erase deletes it, the export has it. Readings are downloaded once
+    // more. Nothing is queued here. Rollback: none on the phone (migrations only move forward); an older build refuses to
+    // open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: readingDateSetStatements(),
+  },
+  {
+    version: 26,
+    name: 'setup_answers_alcohol_questions',
+    // 2f (docs/design/alcohol-questions.md): setup_answers takes our three alcohol questions, after the server's
+    // 20270117100000. Every row and everything that waits to be sent stays as it is, and nothing is queued: answers
+    // that still wait in onboarding_state go up with the one-time copy (setupAnswersRepository.ts). The setup answers are
+    // downloaded once more, completely. Health data like the rest of the table: the health erase deletes them, the export
+    // has them. Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer
+    // database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: alcoholQuestionsStatements(),
+  },
+  {
+    version: 27,
+    name: 'health_numbers_from_health',
+    // 2b (architecture 5.3.7, "the storage rule"): blood pressure from the health app, after the server's 20270118100000. Its
+    // numbers stay in two columns that never sync; a tombstone may keep the time of a reading deleted in our app. Every row and
+    // everything that waits to be sent stays as it is, and nothing is queued. Readings are downloaded once more, completely.
+    // Health data like the rest of the table: the health erase deletes it all, the export has live rows with their numbers.
+    // Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer database and
+    // keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: importedReadingStatements(),
   },
 ]

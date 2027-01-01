@@ -11,7 +11,7 @@ import { expectFlushLink } from './linkTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { derivationOnlyConfig, historyAfter, olderScoringConfig, sameScoreConfig } from './scoringUpdateTestConfigs'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase, storeSyncedHealthYes } from './healthConsentTestHarness'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // Score display rules row 6, "Scoring updated" (RF-113 item 8), worked out in memory from the versioned configs (Hirao,
@@ -54,9 +54,9 @@ let ids = 0
 const floor = async (): Promise<HealthImportFloor> => ({ canReadHealth: true, healthImportSince: null })
 
 // The review day's row as the writer saves it under the current config: without row 6, Home shows the trend.
-const seedReviewDay = async (repository: ScoreSnapshotRepository, records: CheckInRecord[]) => {
-  const row = toScoreSnapshotInput(scoreForDay(reviewDay, sourcesFor(records)))
-  await repository.saveScoreSnapshot(reviewDay, row, { updatedAt: 't', newId: () => `seed-${(ids += 1)}` })
+const seedReviewDay = async (repository: ScoreSnapshotRepository, records: CheckInRecord[], day = reviewDay) => {
+  const row = toScoreSnapshotInput(scoreForDay(day, sourcesFor(records)))
+  await repository.saveScoreSnapshot(day, row, { updatedAt: 't', newId: () => `seed-${(ids += 1)}` })
 }
 
 const settle = async () => {
@@ -66,11 +66,11 @@ const settle = async () => {
 // Thursday 3 December 2026, 15:00: day 2 of v1. Onboarding on 20 November, so the baseline week is over.
 const inWindow = new Date(2026, 11, 3, 15, 0)
 
-const renderWithCheckIn = async (node: ReactNode, { now = inWindow, services = {} }: { now?: Date; services?: Partial<OnboardingServices> } = {}) => {
+const renderWithCheckIn = async (node: ReactNode, { now = inWindow, services = {}, lastReviewDay = reviewDay }: { now?: Date; services?: Partial<OnboardingServices>; lastReviewDay?: string } = {}) => {
   const today = addDays('2026-12-03', Math.round((now.getTime() - inWindow.getTime()) / 86_400_000))
   const records = recordsUpTo(today)
-  const repository = createScoreSnapshotRepository(await openTestDatabase())
-  await seedReviewDay(repository, records)
+  const repository = createScoreSnapshotRepository(await openAgreedDatabase())
+  await seedReviewDay(repository, records, lastReviewDay)
   const { Providers, store } = setUpCheckIn({ onboarding, records: [...records], now, services })
   store.scoreSnapshots = createScoreSnapshotStore(repository, { now: () => now, newId: () => `s-${(ids += 1)}`, readHealthImportFloor: floor })
   await render(<Providers>{node}</Providers>)
@@ -112,7 +112,7 @@ describe('Home (row 6)', () => {
   })
 
   it('the trend again from the 8th day after the release (Wednesday 9 December)', async () => {
-    await renderWithCheckIn(<HomeScreen onOpen={jest.fn()} />, { now: new Date(2026, 11, 9, 15, 0), services: updatedServices })
+    await renderWithCheckIn(<HomeScreen onOpen={jest.fn()} />, { now: new Date(2026, 11, 9, 15, 0), services: updatedServices, lastReviewDay: '2026-12-06' })
     expect(screen.getByTestId('home.score.status')).toHaveTextContent(trendLine)
     expect(screen.queryByTestId('home.score.seeWhatChanged')).toBeNull()
   })
@@ -141,6 +141,7 @@ describe('Weekly review step 1 (row 6)', () => {
         await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('typicalDay', 'mostlySitting', 't')")
       },
     })
+    await storeSyncedHealthYes(harness.db)
     const repository = createScoreSnapshotRepository(harness.db)
     await seedReviewDay(repository, records)
     harness.checkInStore.scoreSnapshots = createScoreSnapshotStore(repository, { now: () => reviewSunday, newId: () => `s-${(ids += 1)}`, readHealthImportFloor: floor })

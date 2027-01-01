@@ -28,6 +28,7 @@ export const createMemoryOutbox = (): Outbox & UnsyncedCountSource => {
       sequence: nextSequence,
       rejections: 0,
       parked: false,
+      originalStamp: null,
     })
     nextSequence += 1
   }
@@ -46,7 +47,7 @@ export const createMemoryOutbox = (): Outbox & UnsyncedCountSource => {
       if (!waiting) continue
       if (waiting.sequence === pushed.sequence) {
         entries.delete(key)
-      } else if (pushed.operation === 'insert') {
+      } else if (pushed.operation === 'insert' && waiting.originalStamp === null) {
         // Edited while its insert was in flight: the server has the record now.
         entries.set(key, { ...waiting, operation: 'update' })
       }

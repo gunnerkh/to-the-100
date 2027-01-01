@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { ConnectStepReturn } from '../../connectStepReturn'
 import { addDays } from '../../checkInAnswers'
@@ -9,6 +9,7 @@ import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useOptiona
 import { AreasSection } from './AreasSection'
 import { AreasToAddCard } from './AreasToAddCard'
 import { FocusCard } from './FocusCard'
+import { HealthAnswersDifferDialog } from './HealthAnswersDifferDialog'
 import { HomeHeader } from './HomeHeader'
 import { localeFor } from '../../locale'
 import { nextReviewWeekday } from '../../reviewDays'
@@ -44,6 +45,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const { services } = useOnboarding()
   const { history: reviewDays } = useReviewDays()
   const { checkInDay, toast, toastPlace, dismissToast, logNotSaved, dismissLogNotSaved } = useCheckIn()
+  const contentRef = useRef<ViewInstance | null>(null)
   const [messageHeight, setMessageHeight] = useState(0)
   const messageOnHome = logNotSaved?.place === 'home' ? logNotSaved : null
   const home = useHomeView()
@@ -60,7 +62,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
 
   return (
     // The top inset is outside the scroll view: the status-bar strip stays solid and clear (design README 2, MF-22).
-    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+    <View ref={contentRef} collapsable={false} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="tabs.home" contentContainerStyle={styles.content}>
         <HomeHeader
           greeting={home.greeting}
@@ -76,7 +78,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
           onOpen={onOpen}
         />
         {isLarge ? null : review}
-        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} connectStepReturn={connectStepReturn} isErrorSilent={loadError !== null} />
+        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} isHealthDataMissing={home.isHealthDataMissing} locale={locale} onOpen={onOpen} connectStepReturn={connectStepReturn} isErrorSilent={loadError !== null} />
         {isLarge ? review : null}
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
         {home.showAreas && home.result ? <AreasSection result={home.result} quitPhase={quitPhase} onOpen={onOpen} /> : null}
@@ -86,6 +88,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
       {messageOnHome ? (
         <LogNotSavedMessage
           notice={messageOnHome.notice}
+          refusedAs={messageOnHome.refusedAs}
           onClose={dismissLogNotSaved}
           onHeight={setMessageHeight}
           testID="home.logNotSaved"
@@ -102,6 +105,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
           testID={toastTestId[toast]}
         />
       ) : null}
+      <HealthAnswersDifferDialog returnFocusRef={contentRef} />
     </View>
   )
 }

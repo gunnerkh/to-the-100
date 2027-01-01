@@ -1,10 +1,14 @@
 import { lastAppOpenDayKey } from './appOpenMark'
 import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
-import { healthEmptyLoadsKey } from './healthEmptyLoads'
+import { healthEmptyLoadsKey } from './consts/healthEmptyLoadsKey'
+import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
+import { dropOrphanedSavedHere, healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
+import { otherPhoneSeenKey } from './otherPhoneKey'
+import { addScoreChangeOfRow, firstDayOfDeletedReading } from './scoreChanges'
 import { scoringAnswersKey } from './scoringAnswersKey'
-import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey } from './setupAnswersKeys'
+import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupHealthDecisionKey } from './setupAnswersKeys'
 import { StorageError } from './StorageError'
 import type { SqlDatabase } from './types'
 
@@ -38,7 +42,9 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   health_number_settings: 'health',
   // The daily score (RF-23, migration 16): erased with the answers it is calculated from, exported live only.
   score_snapshots: 'health',
-  // The alcohol answer and the main focus (RF-210, migration 20).
+  // The latest weight from Apple Health or Health Connect (migration 24), exported only while there is a weight.
+  health_daily: 'health',
+  // The alcohol answer, the main focus (RF-210, migration 20) and the three alcohol questions (migration 26).
   setup_answers: 'health',
   // The weekly review day (RF-210): kept by the erase, as on the server.
   review_days: 'setting',
@@ -61,13 +67,19 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  * - `profile.copyPending`, `profile.copyEdited`: the held profile copy (profileRepository.ts); kept, its wheelchair
  *   answer removed below.
  * - `home.lastOpenDay`: the last app-open check-in day (RF-53, appOpenMark.ts); kept, it is not health data.
- * - `scoreSnapshots.healthEmptyLoads`: the score writer's count of loads with Health connected but empty (RF-113 12,
- *   healthEmptyLoads.ts); erased, so the past days wait again after an erase.
+ * - `scoreSnapshots.healthEmptyLoads`: a count that older versions kept; nothing writes it now.
  * - `scoreSnapshots.numberGone`: the score last had no number (scoreNumberGoneMark.ts); it comes from health answers.
  * - `scoreSnapshots.answers`: the answers the score last used and the day each changed (RF-219, scoringAnswers.ts).
+ * - `scoreSnapshots.changes`: the deletions and late readings past scores still have to follow, with their days
+ *   (scoreChanges.ts).
+ * - `healthWeight.savedHere`: the day and number of the weight this phone copied from its health app (healthWeightRepository.ts).
+ * - `healthWeight.savedAhead`: the same for a copied weight whose day has not come yet (RF-277).
  * - `setupAnswers.copied`: the one-time copy of the setup answers is done (RF-210); kept, so it never runs again.
+ * - `setupAnswers.healthDecision`: the health agreement answer the setup answers have followed (setupHealthAnswers.ts); kept,
+ *   it says nothing about health.
  * - `setupAnswers.unknown.<question>`: the account's answer is one this app doesn't know; goes with the row.
  * - `reviewDays.copied`, `reviewDays.unknown`: the same for the review day; kept, it is a setting.
+ * - `otherPhoneSeen`: another phone uses this account (RF-267, otherPhone.ts); kept, it says nothing about health.
  */
 export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableClass, 'health' | 'setting'>>> = {
   'tobacco.copyPending': 'health',
@@ -78,11 +90,19 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [healthEmptyLoadsKey]: 'health',
   [scoreNumberGoneKey]: 'health',
   [scoringAnswersKey]: 'health',
+  [scoreChangesKey]: 'health',
+  [healthWeightSavedHereKey]: 'health',
+  [healthWeightSavedAheadKey]: 'health',
   [setupAnswersCopiedKey]: 'setting',
+  [setupHealthDecisionKey]: 'setting',
   [reviewDayCopiedKey]: 'setting',
   [reviewDayUnknownKey]: 'setting',
+  [otherPhoneSeenKey]: 'setting',
   [setupAnswerUnknownKey('alcohol')]: 'health',
   [setupAnswerUnknownKey('main_focus')]: 'health',
+  [setupAnswerUnknownKey('alcohol_days')]: 'health',
+  [setupAnswerUnknownKey('alcohol_usual')]: 'health',
+  [setupAnswerUnknownKey('alcohol_most')]: 'health',
 }
 
 const healthStateMarks = Object.entries(syncStateMarkClasses)
@@ -168,6 +188,7 @@ const clearOnboardingHealthAnswers = `UPDATE onboarding_state SET answers = json
     '$.focusAction', NULL,
     '$.tobacco', json('{"status":null,"stoppedAgo":null,"products":[],"perDay":null,"wantsQuitPlan":null,"smokeAtHome":null}'),
     '$.alcohol', NULL,
+    '$.drinking', json('{"days":null,"usual":null,"most":null}'),
     '$.baseline', json('{"vegDays":null,"closePeople":null,"strengthDays":null,"bloodPressure":null}'),
     '$.checkIn', json('{"mood":null,"drinksToday":null}'),
     '$.profile.weightKg', NULL,
@@ -224,9 +245,10 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
     await deleteCarried(transaction, localHealthTables)
     // Back to unanswered, never "No": Activity asks again before it scores steps.
     await transaction.run('UPDATE profile SET wheelchair = NULL WHERE wheelchair IS NOT NULL')
-    // A profile change still waiting to upload carries the old answer: it goes up without it (RF-89). Nothing new is
-    // queued: the server's erase clears the answer and stamps the row, so the other phones pull it (#249).
-    await transaction.run("UPDATE sync_outbox SET record = json_set(record, '$.wheelchair', NULL) WHERE table_name = 'profile' AND json_valid(record)")
+    // A profile change still waiting to upload may carry the old answer: it goes up without it (RF-89). Without the field,
+    // not with null: null would clear an answer given on another phone after the erase (RF-252). Nothing new is queued: the
+    // server's erase clears the answer and stamps the row, so the other phones pull it (#249).
+    await transaction.run("UPDATE sync_outbox SET record = json_remove(record, '$.wheelchair') WHERE table_name = 'profile' AND json_valid(record)")
     // The same for an edit made on the held onboarding copy (profile.copyEdited, profileRepository.ts): settling it
     // must not bring the answer back.
     await transaction.run("UPDATE sync_state SET value = json_remove(value, '$.wheelchair') WHERE key = 'profile.copyEdited' AND json_valid(value)")
@@ -268,7 +290,7 @@ export const isHealthErasedSince = async (transaction: SqlDatabase, healthEraseC
 export const healthErasedError = () => new StorageError('healthErased', 'The health data was erased since it was read; nothing was written.')
 
 // Rows of a health table and their queued changes, together. Not tombstones: these rows never left the phone.
-const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 'score_snapshots', where: string, params: readonly string[]) => {
+const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 'score_snapshots' | 'health_daily' | 'health_numbers', where: string, params: readonly string[]) => {
   await transaction.run(`DELETE FROM sync_outbox WHERE table_name = '${table}' AND record_id IN (SELECT id FROM ${table} WHERE ${where})`, [...params])
   await transaction.run(`DELETE FROM ${table} WHERE ${where}`, [...params])
 }
@@ -277,7 +299,8 @@ const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 
  * The account's health erase on a database that never belonged to it before (RF-134; Dr. Fatima, 22 Dec 2026), in one
  * transaction: stores the server's epoch and erase time and clears the mark. What the person entered stays, whatever its
  * date. What was worked out from Health data the import floor no longer allows goes: automatic focus days up to the
- * erase day, and daily scores up to 29 days after it (a row doesn't say whether it used Health). The erase count goes up,
+ * erase day, weights from the health app up to that day, blood pressure from there measured before the erase (answered too,
+ * and the marks of deleted ones), and daily scores up to 29 days after it (a row doesn't say whether it used Health). The erase count goes up,
  * so a score being worked out now is not stored either.
  *
  * Does nothing without the mark, and while an erase of this phone waits: that one is sent first. True when the account
@@ -294,6 +317,17 @@ export const takeOverHealthErase = async (db: SqlDatabase, state: { healthEpoch:
     isTakenOver = true
     await keepLaterImportSince(transaction, state.erasedAt)
     await removeUnsentRows(transaction, 'focus_days', "source = 'automatic' AND day <= ?", [localDayOf(state.erasedAt)])
+    await removeUnsentRows(transaction, 'health_daily', 'day <= ?', [localDayOf(state.erasedAt)])
+    await dropOrphanedSavedHere(transaction)
+    // Both sides are `toISOString` times. Only a reading from the health app, or its tombstone, has `measured_at`.
+    const erasedAt = new Date(state.erasedAt).toISOString()
+    const answered = await transaction.getAll<{ saved_at: string; date_set_on: string | null }>(
+      'SELECT saved_at, date_set_on FROM health_numbers WHERE deleted = 0 AND in_target_range IS NOT NULL AND measured_at < ?',
+      [erasedAt],
+    )
+    for (const { saved_at: savedAt, date_set_on: dateSetOn } of answered)
+      await addScoreChangeOfRow(transaction, { kind: 'readingDeleted', ...firstDayOfDeletedReading({ savedAt, dateSetOn }) })
+    await removeUnsentRows(transaction, 'health_numbers', 'measured_at < ?', [erasedAt])
     await removeUnsentRows(transaction, 'score_snapshots', 'day <= ?', [localDayOf(state.erasedAt, scoreDaysAfterErase)])
     await writeState(transaction, healthEraseStateKeys.vacuumPending, state.erasedAt)
     await writeState(transaction, healthEraseStateKeys.eraseCount, String((await readHealthEraseCount(transaction)) + 1))

@@ -15,12 +15,13 @@ const keptWhenDeleted: Readonly<Record<string, readonly string[]>> = {
   periodic_answers: [],
   focus: ['week_start'],
   focus_days: [],
-  health_numbers: [],
+  health_numbers: ['measured_at'],
   score_snapshots: ['day'],
   tobacco: [],
   health_number_settings: [],
   setup_answers: ['question'],
   review_days: ['from_day'],
+  health_daily: ['day'],
 }
 const syncColumns = ['id', 'updated_at', 'deleted', 'device_id']
 const emptyValues: readonly unknown[] = [null, 0, '[]', '{}']
@@ -210,6 +211,12 @@ export const findLosses = (before: FileContent, after: FileContent): string[] =>
       // Check-ins are downloaded again once, with the account's sleep times (RF-210 part S).
       if (table === 'sync_state' && row.key === 'cursor.checkins' && from < 21) {
         if (found.has(key)) losses.push('sync_state: the download position of the check-ins is still there')
+        continue
+      }
+      // The setup answers are too, completely and from the start: an older app left out the three alcohol questions.
+      if (table === 'sync_state' && row.key === 'fullPull.setup_answers' && from < 26) expected = { ...row, value: '[]' }
+      if (table === 'sync_state' && row.key === 'cursor.setup_answers' && from < 26) {
+        if (found.has(key)) losses.push('sync_state: the download position of the setup answers is still there')
         continue
       }
       if (table === 'profile' && row.id === profileIdBeforeSync) {

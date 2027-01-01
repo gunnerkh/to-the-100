@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
 import { appAiConsentGate } from '../../aiConsentServices'
-import { connectStepHref, noConnectStepReturn, takeConnectStepShown } from '../../connectStepReturn'
+import { takeConnectStepShown } from '../../connectStepReturn'
 import { appCrashReports } from '../../crashReportServices'
 import { createAppExportMyData } from '../../exportServices'
 import { accountRowFor } from '../../accountRow'
 import { keepHelpContactWhole } from '../../japaneseBreaks'
 import { appLanguage } from '../../i18n'
 import { appReminderPermission } from '../../notificationServices'
+import { canCalculateScore } from '../../onboardingFlow'
 import { appAccountGate, canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
 import { DividedCard, LanguageRow, MenuRow, NotificationsRow, PlaceholderScreen, PrivacySection, Toast } from '../../components'
 import { takeKeptToastRequest } from '../../pendingDeleteReminder'
@@ -31,7 +32,7 @@ const MeScreen = () => {
   // Read the AI reading row again whenever Me comes back into view (after the consent screen).
   const [reloadKey, setReloadKey] = useState(0)
   // And when it changes while Me is open (a sync brings a new required version, or another phone's answer).
-  const { healthConsent, healthLink } = useOnboarding()
+  const { healthConsent } = useOnboarding()
   useEffect(() => setReloadKey((value) => value + 1), [healthConsent])
   // The delete screens' export link lands here with the Export row in view and focused (other-screens "Export my data").
   const { scrollRef, focusExportRequest, onScreenFocus, scrollTo } = useExportRowFocus()
@@ -48,14 +49,19 @@ const MeScreen = () => {
     isCrashReportsOpen.current = true
     router.push('/crash-reports')
   }
-  // The same for Profile, the language screen and Help and contact.
+  // The same for Profile, Connected data, the language screen and Help and contact.
   const openedRow = useRef<RefObject<ViewInstance | null> | null>(null)
   const profileRowRef = useRef<ViewInstance | null>(null)
+  const connectedDataRowRef = useRef<ViewInstance | null>(null)
   const languageRowRef = useRef<ViewInstance | null>(null)
   const helpContactRowRef = useRef<ViewInstance | null>(null)
   const openProfile = () => {
     openedRow.current = profileRowRef
     router.push('/profile')
+  }
+  const openConnectedData = () => {
+    openedRow.current = connectedDataRowRef
+    router.push('/connected-data')
   }
   const openLanguage = () => {
     openedRow.current = languageRowRef
@@ -65,8 +71,8 @@ const MeScreen = () => {
     openedRow.current = helpContactRowRef
     router.push('/help-and-contact')
   }
-  // After the Connect step (permissions 7.1): its row, or the health row when that is gone.
-  const [connectStepReturn, setConnectStepReturn] = useState(noConnectStepReturn)
+  // The health row after the Connect step that followed a "yes" (permissions 7.1).
+  const [focusHealthRequest, setFocusHealthRequest] = useState(0)
   const openCountry = () => {
     isCountryOpen.current = true
     router.push('/country')
@@ -76,8 +82,7 @@ const MeScreen = () => {
       setReloadKey((value) => value + 1)
       onScreenFocus()
       if (takeKeptToastRequest()) setShowsKeptToast(true)
-      const openedFrom = takeConnectStepShown()
-      if (openedFrom && !isCountryOpen.current) setConnectStepReturn(({ count }) => ({ count: count + 1, openedFrom }))
+      if (takeConnectStepShown() === 'agreement' && !isCountryOpen.current) setFocusHealthRequest((value) => value + 1)
       if (isCountryOpen.current) setFocusCountryRequest((value) => value + 1)
       isCountryOpen.current = false
       if (isCrashReportsOpen.current) setFocusCrashReportsRequest((value) => value + 1)
@@ -85,6 +90,11 @@ const MeScreen = () => {
       const rowRef = openedRow.current
       openedRow.current = null
       if (!rowRef) return undefined
+      // Connected data has no row once health information is off: the health row instead.
+      if (!rowRef.current) {
+        setFocusHealthRequest((value) => value + 1)
+        return undefined
+      }
       const frame = focusOn(rowRef)
       return () => cancelAnimationFrame(frame)
     }, [onScreenFocus]),
@@ -123,6 +133,7 @@ const MeScreen = () => {
         <View style={styles.firstCard}>
           <DividedCard>
             <MenuRow ref={profileRowRef} label={t('profile.title')} onPress={openProfile} testID="tabs.me.profile" />
+            {canCalculateScore(healthConsent) ? <MenuRow ref={connectedDataRowRef} label={t('settings.connectedData')} onPress={openConnectedData} testID="me.connectedData" /> : null}
             <NotificationsRow access={appReminderPermission} onOpen={() => router.push('/notifications')} />
             <LanguageRow ref={languageRowRef} setting={appLanguage} onOpen={openLanguage} />
           </DividedCard>
@@ -133,9 +144,7 @@ const MeScreen = () => {
           onTurnOnHealthData={() => router.push('/health-consent')}
           onOpenCountry={openCountry}
           focusCountryRequest={focusCountryRequest}
-          healthLink={healthLink}
-          onConnectHealth={() => router.push(connectStepHref)}
-          connectStepReturn={connectStepReturn}
+          focusHealthRequest={focusHealthRequest}
           reloadKey={reloadKey}
           crashReports={appCrashReports()}
           onOpenCrashReports={openCrashReports}

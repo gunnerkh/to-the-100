@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
-import { BackHandler, KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { useEffect, type ReactNode, type RefObject } from 'react'
+import { BackHandler, KeyboardAvoidingView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -17,10 +17,11 @@ export type EntryFrameProps = {
   footer?: ReactNode
   // The height of the footer while it stays at the bottom, the phone's own bar included.
   onFooterHeight?: (height: number) => void
+  scrollRef?: RefObject<ScrollViewInstance | null>
 }
 
 // One question with Back. The footer stays at the bottom, above the keyboard; from 150% text it scrolls with the rest.
-export const EntryFrame = ({ testID, backTestID = 'area.add.back', onBack, children, footer, onFooterHeight }: EntryFrameProps) => {
+export const EntryFrame = ({ testID, backTestID = 'area.add.back', onBack, children, footer, onFooterHeight, scrollRef }: EntryFrameProps) => {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const isFooterPinned = !doesFooterScroll(useWindowDimensions().fontScale)
@@ -50,7 +51,7 @@ export const EntryFrame = ({ testID, backTestID = 'area.add.back', onBack, child
       <View style={styles.bar}>
         <BackButton onBack={onBack} testID={backTestID} />
       </View>
-      <FieldScrollView testID={`${testID}.scroll`} contentContainerStyle={footerView ? undefined : { paddingBottom: bottom }}>
+      <FieldScrollView scrollRef={scrollRef} testID={`${testID}.scroll`} contentContainerStyle={footerView ? undefined : { paddingBottom: bottom }}>
         <View style={styles.content}>{children}</View>
         {isFooterPinned ? null : footerView}
       </FieldScrollView>

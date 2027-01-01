@@ -185,6 +185,8 @@ describe('the storage codes', () => {
     databaseNewerThanApp: true,
     migrationFailed: true,
     invalidStoredKey: true,
+    randomSourceFailed: true,
+    databaseDamaged: true,
     encryptionUnavailable: true,
     openFailed: true,
     keyMissing: true,
@@ -192,6 +194,8 @@ describe('the storage codes', () => {
     healthConsentRequired: false,
     aiWithdrawalRequired: false,
     healthErased: false,
+    // Names no health topic, but the pass runs again by itself, so there is nothing to report.
+    restoreFollowed: false,
   }
   it('are the reviewed ones', () => {
     const reviewed = Object.entries(isReported).flatMap(([code, isSent]) => (isSent ? [code] : []))

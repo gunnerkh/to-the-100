@@ -1,0 +1,26 @@
+# From any tab: Me → "Connected data", under Profile. Health information must be on.
+appId: com.tothe100.app
+---
+# The tool reads a place while the screen still slides in and then taps beside it (25 Dec, iPhone simulator).
+- waitForAnimationToEnd
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.connectedData
+      above:
+        id: tabs.bar.home
+    centerElement: true
+    timeout: 40000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.connectedData
+- extendedWaitUntil:
+    visible:
+      id: connectedData.title
+    timeout: 5000
+- waitForAnimationToEnd

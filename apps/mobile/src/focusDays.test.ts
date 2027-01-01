@@ -16,6 +16,7 @@ import {
   stepMeasuresFor,
 } from './focusDays'
 import { createFocusDaysStore, createMemoryFocusDaysStore } from './focusDaysStore'
+import { noFocusDaysSafeguards } from './noSafeguardsTestHarness'
 import { canCarryFocusForward, focusToSave, ideasFor, type IdeaOffer } from './weeklyReview'
 
 const offer: IdeaOffer = { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, drinksAlcohol: true, canOfferAlcoholFreeDay: true, lowBmi: false, tobaccoStatus: null, heldBackIdeas: [] }
@@ -55,7 +56,7 @@ describe('focus library (focus-detail 10)', () => {
     const activity = focusLibrary.filter((idea) => idea.pillar === 'activity').map((idea) => idea.id)
     expect(activity[1]).toBe('activity.steps')
     const steps = focusIdeaById('activity.steps')
-    expect(steps).toMatchObject({ targetDays: 5, usesSteps: true, check: { type: 'automatic', measure: { kind: 'steps', atLeast: focusStepsAtLeast } } })
+    expect(steps).toMatchObject({ targetDays: 5, onlyWithoutWheelchair: true, check: { type: 'automatic', measure: { kind: 'steps', atLeast: focusStepsAtLeast } } })
     expect(Number(labelOf('activity.steps').match(/[\d,]+/)?.[0].replace(/,/g, ''))).toBe(focusStepsAtLeast)
   })
 
@@ -216,11 +217,23 @@ describe('focus week and clock', () => {
   })
 
   it('this week, starts tomorrow (S7), none (S8); an idea no longer in the library reads as none (10.4 item 3)', () => {
-    expect(focusTodayFor([], '2026-12-04')).toEqual({ kind: 'none' })
-    expect(focusTodayFor([row('2026-11-30', 'healthNumbers.writeDown')], '2026-12-04')).toEqual({ kind: 'none' })
-    expect(focusTodayFor([row('2026-11-30', 'sleep.sameBedtime')], '2026-12-04')).toMatchObject({ kind: 'active', idea: { id: 'sleep.sameBedtime' } })
+    expect(focusTodayFor({ focus: [], weeks: [] }, '2026-12-04', false)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [row('2026-11-30', 'healthNumbers.writeDown')], weeks: [] }, '2026-12-04', false)).toEqual({ kind: 'none' })
+    expect(focusTodayFor({ focus: [row('2026-11-30', 'sleep.sameBedtime')], weeks: [] }, '2026-12-04', false)).toMatchObject({ kind: 'active', isWeekSaved: false, idea: { id: 'sleep.sameBedtime' } })
     const both = [row('2026-11-30', 'sleep.sameBedtime'), row('2026-12-05', 'activity.walkAfterLunch')]
-    expect(focusTodayFor(both, '2026-12-04')).toMatchObject({ kind: 'startsTomorrow', idea: { id: 'activity.walkAfterLunch' }, current: { idea: { id: 'sleep.sameBedtime' } } })
+    expect(focusTodayFor({ focus: both, weeks: [] }, '2026-12-04', false)).toMatchObject({ kind: 'startsTomorrow', idea: { id: 'activity.walkAfterLunch' }, current: { idea: { id: 'sleep.sameBedtime' } } })
+  })
+
+  it.each([
+    ['yes', true],
+    ['not answered', null],
+  ])('wheelchair answer %s: a walking focus is not shown, this week or from tomorrow', (_name, wheelchair) => {
+    const walk = row('2026-11-30', 'activity.walkAfterLunch')
+    expect(focusTodayFor({ focus: [walk], weeks: [] }, '2026-12-04', wheelchair)).toEqual({ kind: 'none' })
+    const both = [row('2026-11-30', 'sleep.sameBedtime'), row('2026-12-05', 'activity.walkAfterLunch')]
+    expect(focusTodayFor({ focus: both, weeks: [] }, '2026-12-04', wheelchair)).toMatchObject({ kind: 'active', isWeekSaved: true, idea: { id: 'sleep.sameBedtime' } })
+    // The older focus never comes back in its place.
+    expect(focusTodayFor({ focus: [row('2026-11-27', 'sleep.sameBedtime'), walk], weeks: [] }, '2026-12-04', wheelchair)).toEqual({ kind: 'none' })
   })
 
   it('where a chosen focus is saved: today without one; the running week from today with one; tomorrow in S7', () => {
@@ -241,7 +254,7 @@ describe('focus days store', () => {
     }
     const onSaved = jest.fn()
     const newId = () => 'id'
-    const store = createFocusDaysStore(repository as never, { now: () => new Date('2026-12-04T10:00:00Z'), newId, deviceId: 'phone', onSaved })
+    const store = createFocusDaysStore(repository as never, { ...noFocusDaysSafeguards, now: () => new Date('2026-12-04T10:00:00Z'), newId, deviceId: 'phone', onSaved })
     const day = { weekStart: '2026-11-30', day: '2026-12-04', action: 'sleep.sameBedtime', source: 'tap' as const, markedOn: '2026-12-04' }
     await store.insertFocusDays([day])
     expect(repository.insertFocusDays).toHaveBeenCalledWith([day], { updatedAt: '2026-12-04T10:00:00.000Z', newId, deviceId: 'phone' })

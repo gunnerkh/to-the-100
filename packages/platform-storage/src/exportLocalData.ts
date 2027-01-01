@@ -15,8 +15,18 @@ export const exportedLocalTables: readonly string[] = Object.entries(localTableC
   .map(([table]) => table)
   .sort()
 
+// Which live rows, and which columns not, when not all: a day whose weight was replaced or deleted holds nothing of the
+// person's, and `weight_deleted` only keeps it from coming back. The server's export leaves out that column too, but not
+// the days without a number.
+const exportFilters: Readonly<Record<string, { where: string; without: readonly string[] }>> = {
+  health_daily: { where: 'weight_kg IS NOT NULL', without: ['weight_deleted'] },
+}
+
+// Says that sleep times were removed. Only sync needs it, and the server's export leaves it out too (compliance 3.4).
+const columnLeftOut = 'sleep_cleared'
+
 /**
- * Every user-data table on the phone, rows exactly as stored (F15 plan 4; PD4). Classification comes from
+ * Every user-data table on the phone, rows as stored apart from `columnLeftOut` and `exportFilters` (F15 plan 4; PD4). Classification comes from
  * `localTableClasses`, whose test fails for a table without a class, so a new table can't be missed here either. Reads
  * in one transaction, so a sync pass can't change the file half way. Allowed with the health consent off (E13).
  *
@@ -29,8 +39,12 @@ export const exportLocalData = async (db: SqlDatabase): Promise<LocalDataExport>
   await db.transaction(async (tx) => {
     for (const table of exportedLocalTables) {
       const columns = await tx.getAll<{ name: string }>(`PRAGMA table_info("${table}")`)
-      const liveOnly = columns.some(({ name }) => name === 'deleted') ? ' WHERE deleted = 0' : ''
-      tables[table] = await tx.getAll<ExportedRow>(`SELECT * FROM "${table}"${liveOnly} ORDER BY rowid`)
+      const filter = exportFilters[table]
+      const leftOut = [columnLeftOut, ...(filter?.without ?? [])]
+      const exported = columns.filter(({ name }) => !leftOut.includes(name)).map(({ name }) => `"${name}"`)
+      const conditions = [...(columns.some(({ name }) => name === 'deleted') ? ['deleted = 0'] : []), ...(filter ? [filter.where] : [])]
+      const where = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : ''
+      tables[table] = await tx.getAll<ExportedRow>(`SELECT ${exported.join(', ')} FROM "${table}"${where} ORDER BY rowid`)
     }
   })
   return tables

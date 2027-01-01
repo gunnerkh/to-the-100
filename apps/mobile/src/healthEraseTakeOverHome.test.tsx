@@ -11,7 +11,7 @@ import type { OnboardingStore } from './onboardingStore'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 
 // RF-134 on the screens: signing in on a new phone when the account once ran "Delete my health information". Home reads
-// Health again under the import limit and rebuilds the last 7 days. The sync part is sync/healthEraseTakeOver.test.ts.
+// Health again under the import limit and works out today's score again; past days stay without one (RF-223). The sync part is sync/healthEraseTakeOver.test.ts.
 
 jest.mock('expo-secure-store', () => ({}))
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -20,7 +20,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }))
 
 const today = '2026-12-12'
-const erasedAt = new Date(2026, 11, 2, 12, 0).toISOString()
+const erasedAt = new Date(2026, 11, 7, 12, 0).toISOString()
 const lastSevenDays = [-7, -6, -5, -4, -3, -2, -1].map((back) => addDays(today, back))
 
 const answers: OnboardingAnswers = {
@@ -28,7 +28,7 @@ const answers: OnboardingAnswers = {
   reasons: ['grandchildren'],
   healthConnection: 'connected',
   alcohol: 'yes',
-  profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
+  profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74, wheelchair: false },
   tobacco: { ...emptyTobacco, status: 'never' },
   baseline: { ...emptyBaseline, closePeople: '3-5', strengthDays: '2+' },
 }
@@ -36,7 +36,7 @@ const answers: OnboardingAnswers = {
 // More steps up to the erase day than after it: a score whose last 7 days still reach the old days is higher in Activity.
 const stepsAdapter = () => {
   const adapter = createFakeHealthAdapter('android', { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] })
-  adapter.readDailySteps = async (range) => range.dateKeys.map((date) => ({ date, steps: date <= '2026-12-02' ? 12_000 : 5_000 }))
+  adapter.readDailySteps = async (range) => range.dateKeys.map((date) => ({ date, steps: date <= '2026-12-07' ? 12_000 : 5_000 }))
   return adapter
 }
 
@@ -62,6 +62,9 @@ const saveCheckIns = async ({ sync }: Phone, days: readonly string[]) => {
   }
 }
 
+const saveOldScore = ({ sync }: Phone, day: string) =>
+  sync.scoreSnapshots.saveScoreSnapshot(day, { score: 70, measuredCount: 7, configVersion: '1', pillarFractions: { activity: 1 } }, { updatedAt: now.toISOString(), newId })
+
 const activityByDay = async ({ sync }: Phone) =>
   new Map((await sync.scoreSnapshots.listScoreSnapshots('2026-11-01', today)).map((row) => [row.day, row.pillarFractions.activity ?? null]))
 
@@ -75,16 +78,12 @@ const startHome = async (phone: Phone, options?: AppOptions) => {
 
 afterEach(() => jest.restoreAllMocks())
 
-it('9: ten days after the delete: older scores go, the last 7 days are rebuilt without steps from before it, entries stay', async () => {
+it('9: five days after the delete: older scores go, today is worked out without steps from before it, entries stay', async () => {
   const { phone, auth, server } = await openSignedOutPhone({ completedAt: new Date(2026, 10, 20, 9, 0).toISOString() })
   const entered = enteredDays()
   await saveCheckIns(phone, entered)
-  // An older score, as the app saved it back then.
-  await phone.sync.scoreSnapshots.saveScoreSnapshot(
-    '2026-12-04',
-    { score: 70, measuredCount: 7, configVersion: '1', pillarFractions: { activity: 1 } },
-    { updatedAt: now.toISOString(), newId },
-  )
+  // Older scores, as the app saved them back then.
+  for (const day of ['2026-12-04', ...lastSevenDays]) await saveOldScore(phone, day)
   await startHome(phone)
   await eventually(async () => expect([...(await activityByDay(phone)).keys()]).toEqual(['2026-12-04', ...lastSevenDays, today]))
   const before = await activityByDay(phone)
@@ -94,21 +93,21 @@ it('9: ten days after the delete: older scores go, the last 7 days are rebuilt w
     await phone.sync.syncNow()
   })
   await settle()
-  // The old day stays without a score: not zero, no row at all.
-  await eventually(async () => expect([...(await activityByDay(phone)).keys()]).toEqual([...lastSevenDays, today]))
+  // The past days stay without a score: not zero, no row at all.
+  await eventually(async () => expect([...(await activityByDay(phone)).keys()]).toEqual([today]))
   await settle()
   const after = await activityByDay(phone)
-  // Every rebuilt day counts only steps from after the delete, or has too few of them for Activity.
+  expect([...after.keys()]).toEqual([today])
+  // Today counts only steps from after the delete.
   const fromNewSteps = after.get(today) ?? 0
   expect(fromNewSteps).toBeGreaterThan(0)
-  expect(before.get('2026-12-06')).toBeGreaterThan(fromNewSteps)
-  expect([...after.values()].filter((activity) => activity !== null && activity !== fromNewSteps)).toEqual([])
+  expect(before.get(today)).toBeGreaterThan(fromNewSteps)
 
   await act(async () => {
     await phone.sync.syncNow()
   })
   expect(server.days('checkins')).toEqual(entered)
-  expect(server.days('score_snapshots')).toEqual([...lastSevenDays, today])
+  expect(server.days('score_snapshots')).toEqual([today])
   expect(screen.getByTestId('home.today')).toBeTruthy()
 })
 
@@ -116,29 +115,29 @@ it('8: a score being saved during the takeover is not stored from the old Health
   const { phone, auth, server } = await openSignedOutPhone({ completedAt: new Date(2026, 10, 20, 9, 0).toISOString() })
   const entered = enteredDays()
   await saveCheckIns(phone, entered)
-  const { saveScoreSnapshot } = phone.sync.scoreSnapshots
+  await saveOldScore(phone, addDays(today, -1))
+  const { saveShownScore } = phone.sync.scoreSnapshots
   const outcomes: { day: string; activity: number | undefined; outcome: string }[] = []
   let isSignedIn = false
-  jest.spyOn(phone.sync.scoreSnapshots, 'saveScoreSnapshot').mockImplementation(async (day, input, options) => {
+  jest.spyOn(phone.sync.scoreSnapshots, 'saveShownScore').mockImplementation(async (day, input, options) => {
     if (!isSignedIn) {
       isSignedIn = true
       auth.signIn('user-1')
       await phone.sync.syncNow()
     }
-    const outcome = await saveScoreSnapshot(day, input, options)
+    const outcome = await saveShownScore(day, input, options)
     outcomes.push({ day, activity: input.pillarFractions.activity, outcome })
     return outcome
   })
   await startHome(phone)
-  await eventually(async () => expect((await activityByDay(phone)).size).toBe(8))
+  await eventually(async () => expect(outcomes.some(({ outcome }) => outcome === 'stored')).toBe(true))
   await settle()
   const rows = await activityByDay(phone)
   const fromNewSteps = rows.get(today) ?? 0
   const fromOldSteps = outcomes.filter(({ activity }) => activity !== undefined && activity > fromNewSteps)
   expect(fromOldSteps.length).toBeGreaterThan(0)
   expect(fromOldSteps.filter(({ outcome }) => outcome !== 'unchanged')).toEqual([])
-  expect([...rows.keys()]).toEqual([...lastSevenDays, today])
-  expect([...rows.values()].filter((activity) => activity !== null && activity !== fromNewSteps)).toEqual([])
+  expect([...rows.keys()]).toEqual([today])
   expect(server.receivedDays('checkins')).toEqual(entered)
 })
 

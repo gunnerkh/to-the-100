@@ -9,7 +9,7 @@ import type { ScoreCardView } from './homeState'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { scoringQuitPlanFor } from './quitPlan'
 import { createScoreSnapshotStore, scoreForDay, type DayScoringSources } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // RF-123 (Malik's #489 check; Sulaman and Hirao, #489 reviews): the quit plan is read before anything is scored
 // (architecture 6.3 section 3). A failed read must never let Home score from the onboarding tobacco answer instead,
@@ -125,12 +125,17 @@ const setUp = (load: (original: () => Promise<MemoryQuitPlanStore['row']>) => Pr
 const storedToday = async () => (await repository.listScoreSnapshots(today, today))[0]?.score ?? null
 
 beforeEach(async () => {
-  repository = createScoreSnapshotRepository(await openTestDatabase())
+  repository = createScoreSnapshotRepository(await openAgreedDatabase())
   saves = []
   const save = repository.saveScoreSnapshot
   repository.saveScoreSnapshot = (day, input, options) => {
     saves.push({ day, score: input.score })
     return save(day, input, options)
+  }
+  const saveShown = repository.saveShownScore
+  repository.saveShownScore = (day, input, options) => {
+    saves.push({ day, score: input.score })
+    return saveShown(day, input, options)
   }
   cards = []
   quitPlanStatus = null

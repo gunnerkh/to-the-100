@@ -54,6 +54,8 @@ So RF-23 is mainly a phone storage and sync job, plus one small server migration
 - `listScoreSnapshots(fromDay, toDay)`: live rows, for the Home trend and What changed.
 - `latestSnapshotDay()`: for the backfill below.
 
+**There is no backfill any more (RF-223).** [Scoring spec 8.1](../scoring/scoring-spec.md#81-past-scores-what-changes-them-and-what-doesnt) replaces what this plan says about it: a past day without a row stays empty.
+
 **Wire record** in `platform-sync` (`ScoreSnapshotSyncRecord`, camelCase as for the other tables) and the adapter in `apps/mobile/src/sync/syncAdapters.ts`. `score_snapshots` joins `appPullTables` (after `focus_days`) and `healthEraseSyncTables`. Edit mode and the `{day}` rekey are already on the server, so two phones that save the same day end with one row, last write wins. That is fine because both phones calculate from the same synced inputs.
 
 **When the phone writes (the writer, PR C):**
@@ -98,7 +100,7 @@ Renamed on 16 Dec: the `20261228100000` migration slot and pgTAP 30 were taken t
 
 - `apps/backend/supabase/migrations/20261229100000_score_snapshots_shape_and_drop_progress_days.sql`: `private.pillar_ids()` and the `focus.pillar` check that uses it, `private.valid_pillar_fractions`, the check (added `not valid` then validated, in case a test row on staging has a bad shape), the table comment, the `progress_days` drop and `tombstone_content_columns()`.
 - `apps/backend/supabase/rollbacks/20261229100000_score_snapshots_shape_and_drop_progress_days.down.sql`: drop the check and both functions, restore the written-out `focus.pillar` check, re-add the column and restore the previous function.
-- Phone migration 16 `create_score_snapshots`. Phone migrations only move forward. A phone that goes back to an older build can't open the newer database: it shows "Your answers can't be opened right now" and keeps the data. Updating the app opens it again (existing behaviour).
+- Phone migration 16 `create_score_snapshots`. Phone migrations only move forward. A phone that goes back to an older build can't open the newer database: it asks the person to look for an update (since MOB-006, 31 Dec 2026) and keeps the data. Updating the app opens it again (existing behaviour).
 
 ## 8. Tests
 

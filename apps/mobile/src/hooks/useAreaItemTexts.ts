@@ -21,15 +21,17 @@ export const useAreaItemTexts = (): ((item: AreaItem) => AreaItemTexts) => {
   return useCallback(
     (item) => {
       const line = itemLineFor(item, answers, isBloodSugarLeftOut)
-      const link = itemLinkFor(item, answers, healthLink === 'notConnected')
+      const link = itemLinkFor(item, answers, healthLink)
       const buttonKeys = {
+        area: 'pillar.detail.addNow',
         connectHealth: connectHealthLabelKeys[services.healthAdapter.platform],
+        connectedData: 'home.checkSettings',
         healthNumberEntry: 'pillar.healthNumbers.addReading',
         addQuestion: 'pillar.detail.addNow',
       } as const
       return {
         area: t(pillarLabelKeys[item.pillar]),
-        line: 'expiredOn' in line ? t('pillar.detail.gapExpired', { monthYear: monthYear(line.expiredOn, language, localeFor(language, services.region)) }) : t(line.key),
+        line: 'expiredOn' in line ? t('pillar.detail.gapExpired', { monthYear: monthYear(line.expiredOn, localeFor(language, services.region)) }) : t(line.key),
         buttonLabel: t(buttonKeys[link?.to ?? 'addQuestion']),
         link,
       }

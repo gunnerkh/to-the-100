@@ -1,7 +1,7 @@
 import { describeStorageFailure } from '@tothe100/platform-storage'
 import { appCrashReports } from './crashReportServices'
 
-export type StorageFailureContext = 'onboarding' | 'checkIn' | 'mealLog' | 'weeklyReview' | 'quitPlan' | 'focusDays' | 'savedReadings' | 'reviewDays' | 'appOpen'
+export type StorageFailureContext = 'onboarding' | 'checkIn' | 'mealLog' | 'weeklyReview' | 'quitPlan' | 'focusDays' | 'savedReadings' | 'pastReadings' | 'reviewDays' | 'appOpen' | 'healthAnswersDiffer'
 
 // Development builds: logs the StorageError code and its causes, with key material removed.
 // Release builds log nothing and keep the friendly error screen. After a yes to crash reports the error is reported, without

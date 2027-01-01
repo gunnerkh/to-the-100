@@ -8,16 +8,19 @@ export const syncTables = [
   'food_days',
   'checkins',
   'activities',
-  'health_daily',
   'extras',
-  'health_numbers',
+  // Before the numbers: a blood sugar number must not arrive without "Leave blood sugar out of my score" (RF-264).
   'health_number_settings',
+  'health_numbers',
   'weekly_answers',
   'periodic_answers',
   'tobacco',
   'focus',
   'focus_days',
   'score_snapshots',
+  // After the scores: a phone empties a replaced weight only once the past days' scores are saved, so another phone must
+  // get those scores before it sees the older weight gone.
+  'health_daily',
   'setup_answers',
   'review_days',
   'events',

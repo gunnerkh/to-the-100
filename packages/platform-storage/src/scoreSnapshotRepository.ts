@@ -1,7 +1,9 @@
 import { isHealthErasedSince } from './healthErase'
-import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
-import type { SqlDatabase, WriteOptions } from './types'
-import type { RepositoryHooks } from './weeklyAnswersRepository'
+import { checkLatestHealthAnswer, type HealthRepositoryOptions } from './healthSave'
+import { isDeletionOnDay, keepStoredScoreChanges, type ScoreChange } from './scoreChanges'
+import { setScoreNumberGone } from './scoreNumberGoneMark'
+import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import type { RecordChangeHook, SqlDatabase, WriteOptions } from './types'
 
 // The daily score (RF-23, docs/architecture/rf-23-score-snapshots-plan.md; phone migration 16, server `score_snapshots`).
 // One live row per check-in day (natural key `day`, edit mode: two phones that save the same day end with one row).
@@ -64,8 +66,41 @@ export type ScoreSnapshotRowSyncRecord = {
   pillarFractions: PillarFractions
 }
 
-/** `stored` and `updated` queued a change; `unchanged` and `noScore` wrote and queued nothing. */
-export type SaveScoreSnapshotOutcome = 'stored' | 'updated' | 'unchanged' | 'noScore'
+export type SaveScoreSnapshotOptions = WriteOptions & {
+  /** Only rewrites the day's live row, looked up in the same transaction: a row that sync just removed isn't made again (`noRow`). */
+  onlyExisting?: boolean
+}
+
+/**
+ * The health agreement doesn't count (RF-250): nothing was written, and whoever scored has to try again after a "yes". Not an
+ * error, because the app works out a score by itself and nobody waits for it.
+ */
+export type RefusedScoreOutcome = 'refused'
+
+/** `stored` and `updated` queued a change; `unchanged`, `noScore` and `noRow` (`onlyExisting`) wrote and queued nothing. */
+export type SaveScoreSnapshotOutcome = 'stored' | 'updated' | 'unchanged' | 'noScore' | 'noRow' | RefusedScoreOutcome
+
+/** `removed` queued a tombstone; `kept` left the row, because this phone may not remove it; `noRow`: there was none. */
+export type RemoveScoreSnapshotOutcome = 'removed' | 'kept' | 'noRow' | RefusedScoreOutcome
+
+export type RemoveScoreSnapshotOptions = Omit<WriteOptions, 'newId'> & {
+  /** The changes the score was worked out with (`readScoreChanges`, read before its data). Only those still stored count. */
+  changes: readonly ScoreChange[]
+  /**
+   * False when the number can be missing for another reason than the person's data: this phone's first full pull isn't
+   * finished, or a type of Health data came back empty. The row then stays.
+   */
+  canRemove: boolean
+}
+
+export type ShownScoreOptions = WriteOptions &
+  RemoveScoreSnapshotOptions & {
+    /** True while answers the score needs still load. A number is then saved; without one nothing changes, not even the mark. */
+    isStillLoading: boolean
+  }
+
+/** `unchanged`: the row already had this score, answers still load, or the health data was erased since. */
+export type ShownScoreOutcome = Exclude<SaveScoreSnapshotOutcome, 'noScore'> | RemoveScoreSnapshotOutcome
 
 export type ScoreSnapshotRepository = SyncedTable<ScoreSnapshotRowSyncRecord> & {
   /**
@@ -73,10 +108,22 @@ export type ScoreSnapshotRepository = SyncedTable<ScoreSnapshotRowSyncRecord> & 
    * Writes nothing for a null score (`noScore`) or when the row already holds the same score, measured count, version
    * and fractions (`unchanged`): the score is recalculated on every app open and answer, and each one must not queue a
    * push. With `unlessHealthErasedSince`, also nothing after a health erase: the score was calculated from deleted data
-   * (`unchanged`, RF-131). The caller doesn't call it with the health consent off (no score is calculated then). Throws for fractions
+   * (`unchanged`, RF-131). Without a valid health agreement in the same transaction: `refused`. Throws for fractions
    * that are not a known pillar with a number from 0 to 1.
    */
-  saveScoreSnapshot: (day: string, input: ScoreSnapshotInput, options: WriteOptions) => Promise<SaveScoreSnapshotOutcome>
+  saveScoreSnapshot: (day: string, input: ScoreSnapshotInput, options: SaveScoreSnapshotOptions) => Promise<SaveScoreSnapshotOutcome>
+  /**
+   * Today's score as Home shows it: the row and the cold-start mark (scoreNumberGoneMark.ts) in one transaction, so a start
+   * never shows a number that is gone. With a number the row is saved (as `saveScoreSnapshot`) and the mark removed. Without
+   * one the row is removed (as `removeScoreSnapshot`) and the mark set, also when the row has to stay.
+   */
+  saveShownScore: (day: string, input: ScoreSnapshotInput, options: ShownScoreOptions) => Promise<ShownScoreOutcome>
+  /**
+   * Removes the row of a day that no longer has a number: a tombstone, queued in the same transaction. Only when this phone
+   * wrote the row last, or a stored deletion covers the day: another phone may have scored it from data that isn't here yet,
+   * and nobody would write a past day again. The mark stays as it is. After a health erase: `kept`.
+   */
+  removeScoreSnapshot: (day: string, options: RemoveScoreSnapshotOptions) => Promise<RemoveScoreSnapshotOutcome>
   /** Live rows with `day` from `fromDay` to `toDay` (inclusive), oldest first. */
   listScoreSnapshots: (fromDay: string, toDay: string) => Promise<ScoreSnapshotRecord[]>
   /** The latest day with a live row, or null: where the 7-day backfill starts (plan section 3). */
@@ -169,46 +216,112 @@ const spec: SyncedTableSpec<ScoreSnapshotRow, ScoreSnapshotRowSyncRecord> = {
   naturalKey: { column: 'day', value: (record) => record.day },
 }
 
-export const createScoreSnapshotRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): ScoreSnapshotRepository => ({
+type NumberedInput = ScoreSnapshotInput & { score: number }
+
+const hasNumber = (input: ScoreSnapshotInput): input is NumberedInput => input.score !== null
+
+const liveRowOf = (transaction: SqlDatabase, day: string) =>
+  transaction.getFirst<LiveScoreSnapshotRow>(`SELECT ${selectColumns} FROM score_snapshots WHERE day = ? AND deleted = 0`, [day])
+
+const saveRow = async (
+  transaction: SqlDatabase,
+  day: string,
+  input: NumberedInput,
+  { updatedAt, newId, deviceId, onlyExisting = false }: SaveScoreSnapshotOptions,
+  onRecordChanged: RecordChangeHook | undefined,
+): Promise<Exclude<SaveScoreSnapshotOutcome, 'noScore' | RefusedScoreOutcome>> => {
+  const fractions = canonicalFractions(input.pillarFractions)
+  const existing = await liveRowOf(transaction, day)
+  if (
+    existing &&
+    existing.score === input.score &&
+    existing.measured_count === input.measuredCount &&
+    existing.config_version === input.configVersion &&
+    existing.pillar_fractions === fractions
+  ) {
+    return 'unchanged'
+  }
+  const device = deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [deviceId] }
+  if (existing) {
+    await transaction.run(
+      `UPDATE score_snapshots SET score = ?, measured_count = ?, config_version = ?, pillar_fractions = ?, updated_at = ?${device.sql} WHERE id = ?`,
+      [input.score, input.measuredCount, input.configVersion, fractions, updatedAt, ...device.values, existing.id],
+    )
+    await queueRow(transaction, spec, existing.id, 'update', onRecordChanged)
+    return 'updated'
+  }
+  if (onlyExisting) return 'noRow'
+  const id = newId()
+  await transaction.run(
+    'INSERT INTO score_snapshots (id, day, score, measured_count, config_version, pillar_fractions, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [id, day, input.score, input.measuredCount, input.configVersion, fractions, updatedAt, deviceId ?? null],
+  )
+  await queueRow(transaction, spec, id, 'insert', onRecordChanged)
+  return 'stored'
+}
+
+const removeRow = async (
+  transaction: SqlDatabase,
+  day: string,
+  { updatedAt, deviceId, changes, canRemove }: RemoveScoreSnapshotOptions,
+  onRecordChanged: RecordChangeHook | undefined,
+): Promise<RemoveScoreSnapshotOutcome> => {
+  const row = await liveRowOf(transaction, day)
+  if (!row) return 'noRow'
+  if (!canRemove) return 'kept'
+  // A row without a device could be anyone's.
+  const isOwn = row.device_id !== null && row.device_id === deviceId
+  if (!isOwn && !isDeletionOnDay(await keepStoredScoreChanges(transaction, changes), day)) return 'kept'
+  await tombstoneRow(transaction, spec, row.id, { updatedAt, deviceId }, onRecordChanged)
+  return 'removed'
+}
+
+export const createScoreSnapshotRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): ScoreSnapshotRepository => ({
   ...createSyncedTable(db, spec),
 
-  saveScoreSnapshot: async (day, input, { updatedAt, newId, deviceId, unlessHealthErasedSince }) => {
-    if (input.score === null) return 'noScore'
+  saveScoreSnapshot: async (day, input, options) => {
+    if (!hasNumber(input)) return 'noScore'
     checkFractions(input.pillarFractions)
-    const fractions = canonicalFractions(input.pillarFractions)
     let outcome: SaveScoreSnapshotOutcome = 'unchanged'
     await db.transaction(async (transaction) => {
-      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
-      const existing = await transaction.getFirst<LiveScoreSnapshotRow>(
-        `SELECT ${selectColumns} FROM score_snapshots WHERE day = ? AND deleted = 0`,
-        [day],
-      )
-      if (
-        existing &&
-        existing.score === input.score &&
-        existing.measured_count === input.measuredCount &&
-        existing.config_version === input.configVersion &&
-        existing.pillar_fractions === fractions
-      ) {
+      if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
+      if ((await checkHealthAgreement(transaction)) !== null) {
+        outcome = 'refused'
         return
       }
-      const device = deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [deviceId] }
-      if (existing) {
-        await transaction.run(
-          `UPDATE score_snapshots SET score = ?, measured_count = ?, config_version = ?, pillar_fractions = ?, updated_at = ?${device.sql} WHERE id = ?`,
-          [input.score, input.measuredCount, input.configVersion, fractions, updatedAt, ...device.values, existing.id],
-        )
-        await queueRow(transaction, spec, existing.id, 'update', onRecordChanged)
-        outcome = 'updated'
+      outcome = await saveRow(transaction, day, input, options, onRecordChanged)
+    })
+    return outcome
+  },
+
+  saveShownScore: async (day, input, options) => {
+    checkFractions(input.pillarFractions)
+    let outcome: ShownScoreOutcome = 'unchanged'
+    await db.transaction(async (transaction) => {
+      if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
+      if ((await checkHealthAgreement(transaction)) !== null) {
+        outcome = 'refused'
         return
       }
-      const id = newId()
-      await transaction.run(
-        'INSERT INTO score_snapshots (id, day, score, measured_count, config_version, pillar_fractions, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, day, input.score, input.measuredCount, input.configVersion, fractions, updatedAt, deviceId ?? null],
-      )
-      await queueRow(transaction, spec, id, 'insert', onRecordChanged)
-      outcome = 'stored'
+      if (hasNumber(input)) outcome = await saveRow(transaction, day, input, options, onRecordChanged)
+      else if (!options.isStillLoading) outcome = await removeRow(transaction, day, options, onRecordChanged)
+      if (!options.isStillLoading) await setScoreNumberGone(transaction, !hasNumber(input))
+    })
+    return outcome
+  },
+
+  removeScoreSnapshot: async (day, options) => {
+    let outcome: RemoveScoreSnapshotOutcome = 'kept'
+    await db.transaction(async (transaction) => {
+      if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
+      if ((await checkHealthAgreement(transaction)) !== null) {
+        outcome = 'refused'
+        return
+      }
+      outcome = await removeRow(transaction, day, options, onRecordChanged)
     })
     return outcome
   },

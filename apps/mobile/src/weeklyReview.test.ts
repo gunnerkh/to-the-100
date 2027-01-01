@@ -2,7 +2,7 @@ import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring
 import type { FocusRecord, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { historyFromSetup } from './reviewDays'
 import { checkInRecord } from './checkInTestHarness'
-import { focusIdeaById } from './consts'
+import { focusIdeaById, focusLibrary } from './consts'
 import {
   canCarryFocusForward,
   catchUpQuestionFor,
@@ -14,10 +14,14 @@ import {
   focusToSave,
   ideasFor,
   isFirstReview,
+  isFocusShown,
+  isOfferedIdea,
   isQuietWeek,
   isReviewEligible,
+  hasSmartScaleFor,
   monthlyDueFor,
   onboardingStrengthWeekStart,
+  runningFocusRows,
   otherDaysFor,
   planReview,
   quarterlyDueFor,
@@ -113,8 +117,9 @@ describe('review weeks', () => {
 
 describe('the plan (section 3)', () => {
   const base = {
-    typicalDayKnown: true,
+    asksTypicalDay: false,
     asksStrength: true,
+    asksSitting: true,
     asksCigarettes: false,
     hasOtherDays: false,
     monthly: { who5: false, weight: false },
@@ -125,8 +130,12 @@ describe('the plan (section 3)', () => {
     expect(planReview(base)).toEqual(['week', 'social', 'strength', 'sitting', 'focus'])
   })
 
+  it('without sitting and TV for someone whose steps do not count (PRD-002)', () => {
+    expect(planReview({ ...base, asksSitting: false })).toEqual(['week', 'social', 'strength', 'focus'])
+  })
+
   it('the first review asks "Your typical day" first', () => {
-    expect(planReview({ ...base, typicalDayKnown: false })[1]).toBe('typicalDay')
+    expect(planReview({ ...base, asksTypicalDay: true })[1]).toBe('typicalDay')
   })
 
   it('test 18: monthly and quarterly both due shows only the monthly block', () => {
@@ -149,6 +158,7 @@ describe('monthly block (section 6)', () => {
   const input = {
     isFirstReview: false,
     reviewDay: sunday,
+    today: '2026-11-30',
     language: 'en' as const,
     periodic: [],
     state: emptyLocalState,
@@ -168,6 +178,26 @@ describe('monthly block (section 6)', () => {
     expect(monthlyDueFor({ ...input, onboardingWeightDay: '2026-10-01' }).weight).toBe(true)
     expect(monthlyDueFor({ ...input, periodic: [periodic('weight', '2026-11-15', 70)] }).weight).toBe(false)
     expect(monthlyDueFor({ ...input, hasSmartScale: true }).weight).toBe(false)
+  })
+
+  it('a smart scale: a saved weight from the health app of the last 35 days, only with health information on', () => {
+    const from = (days: string[], isHealthOn = true) => hasSmartScaleFor(days.map((day) => ({ day, kg: 72.4 })), { reviewDay: sunday, today: '2026-11-30', isHealthOn })
+    expect(from(['2026-10-25'])).toBe(true)
+    expect(from(['2026-10-24'])).toBe(false)
+    expect(from(['2026-10-24', '2026-11-20'])).toBe(true)
+    // The review day was Sunday and it is opened on Monday, after stepping on the scale.
+    expect(from(['2026-11-30'])).toBe(true)
+    expect(from([])).toBe(false)
+    expect(from(['2026-11-28'], false)).toBe(false)
+  })
+
+  // RF-277: saved while the clock was ahead, it would keep the question away until its day.
+  it('a weight of a day that has not come yet, from the health app or typed: the question still comes', () => {
+    expect(hasSmartScaleFor([{ day: '2026-12-01', kg: 72.4 }], { reviewDay: sunday, today: '2026-11-30', isHealthOn: true })).toBe(false)
+    const old = periodic('weight', '2026-10-01', 70)
+    expect(monthlyDueFor({ ...input, periodic: [periodic('weight', '2027-03-01', 80), old] }).weight).toBe(true)
+    expect(monthlyDueFor({ ...input, periodic: [old], onboardingWeightDay: '2027-03-01' }).weight).toBe(true)
+    expect(monthlyDueFor({ ...input, periodic: [periodic('weight', '2026-11-30', 70)] }).weight).toBe(false)
   })
 })
 
@@ -276,6 +306,71 @@ describe('focus (section 8, H8)', () => {
     expect(currentFocusFor([focusRow('2026-11-19')], sunday)).toBeNull()
   })
 
+  it('a saved review ends the focus of its week from the next day; a skipped one, or a focus chosen on review day, does not', () => {
+    const running = focusRow('2026-11-23')
+    const next = focusRow('2026-11-30')
+    const saved = [weekRow('2026-11-23', { completedAt: 't' })]
+    expect(runningFocusRows({ focus: [running], weeks: saved }, '2026-11-29')).toEqual([running])
+    expect(runningFocusRows({ focus: [running], weeks: saved }, '2026-11-30')).toEqual([])
+    expect(runningFocusRows({ focus: [running, next], weeks: saved }, '2026-11-30')).toEqual([next])
+    expect(runningFocusRows({ focus: [running], weeks: [weekRow('2026-11-23')] }, '2026-11-30')).toEqual([running])
+    const changedOnReviewDay = focusRow('2026-11-23', { countsFrom: '2026-11-29' })
+    expect(runningFocusRows({ focus: [changedOnReviewDay], weeks: saved }, '2026-11-30')).toEqual([changedOnReviewDay])
+    const newOnReviewDay = focusRow('2026-11-29')
+    expect(runningFocusRows({ focus: [newOnReviewDay], weeks: saved }, '2026-11-30')).toEqual([newOnReviewDay])
+  })
+
+  describe('the focus on the day after a review, from what "Save my week" writes', () => {
+    const monday = '2026-11-30'
+    const reviewed = [weekRow('2026-11-23', { completedAt: 't' })]
+    const focusAfter = (current: FocusRecord, choice: FocusChoice, options: { hasActiveQuitPlan?: boolean; offer?: IdeaOffer } = {}) => {
+      const next = focusToSave(choice, { focusWeekStart: monday, current, suggested: null, ...options })
+      const rows = next ? [current, focusRow(monday, next)] : [current]
+      const focus = currentFocusFor(runningFocusRows({ focus: rows, weeks: reviewed }, monday), monday)
+      return focus && { weekStart: focus.weekStart, action: focus.action }
+    }
+    const walk = focusRow('2026-11-23')
+    const oneOff = focusRow('2026-11-23', { pillar: 'familyFriends', action: 'familyFriends.trySomething' })
+    const smokeFree = focusRow('2026-11-23', { pillar: 'smokeFree', action: 'smokeFree.cravingPlan' })
+
+    it.each<[string, FocusChoice]>([['"Keep"', { kind: 'keep' }], ['nothing ticked', { kind: 'none' }]])('%s: a normal focus is carried on', (_name, choice) => {
+      expect(focusAfter(walk, choice)).toEqual({ weekStart: monday, action: walk.action })
+    })
+
+    it('a one-off that was done ends; one that was not done is carried on', () => {
+      expect(focusAfter(oneOff, { kind: 'none' }, { offer: { ...plainOffer, heldBackIdeas: [oneOff.action] } })).toBeNull()
+      expect(focusAfter(oneOff, { kind: 'none' }, { offer: plainOffer })).toEqual({ weekStart: monday, action: oneOff.action })
+    })
+
+    it('with a quit plan only a Smoke-free focus ends', () => {
+      expect(focusAfter(smokeFree, { kind: 'none' }, { hasActiveQuitPlan: true })).toBeNull()
+      expect(focusAfter(walk, { kind: 'none' }, { hasActiveQuitPlan: true })).toEqual({ weekStart: monday, action: walk.action })
+      expect(focusAfter(smokeFree, { kind: 'none' })).toEqual({ weekStart: monday, action: smokeFree.action })
+    })
+  })
+
+  it('a skipped review: the focus stays up to day 10', () => {
+    const running = focusRow('2026-11-23')
+    const skipped = { focus: [running], weeks: [weekRow('2026-11-23', { socialDays: 2 })] }
+    expect(currentFocusFor(runningFocusRows(skipped, '2026-12-02'), '2026-12-02')).toEqual(running)
+    expect(currentFocusFor(runningFocusRows(skipped, '2026-12-03'), '2026-12-03')).toBeNull()
+  })
+
+  it('a changed review day: the focus ends the day after the review that was saved, not after the old day', () => {
+    // Started after the review of Sunday 22 November, which must not end it.
+    const running = focusRow('2026-11-23')
+    const sundayBefore = weekRow('2026-11-16', { completedAt: 't' })
+    const focusOn = (day: string, reviewWeekStart: string) =>
+      currentFocusFor(runningFocusRows({ focus: [running], weeks: [sundayBefore, weekRow(reviewWeekStart, { completedAt: 't' })] }, day), day)
+    // Earlier: Friday 27 November.
+    expect(focusOn('2026-11-27', '2026-11-21')).toEqual(running)
+    expect(focusOn('2026-11-28', '2026-11-21')).toBeNull()
+    // Later: Tuesday 1 December, so Monday still has it.
+    expect(focusOn('2026-11-30', '2026-11-25')).toEqual(running)
+    expect(focusOn('2026-12-01', '2026-11-25')).toEqual(running)
+    expect(focusOn('2026-12-02', '2026-11-25')).toBeNull()
+  })
+
   it('test 21: nothing ticked keeps this week\'s focus as a copy with progress 0', () => {
     const current = focusRow('2026-11-23', { progressDays: 4 })
     expect(focusToSave({ kind: 'none' }, { focusWeekStart: '2026-11-30', current, suggested: 'activity' })).toEqual({
@@ -295,11 +390,35 @@ describe('focus (section 8, H8)', () => {
     expect(dismissedPillarsFor([focusRow('2026-11-23', { dismissedPillars: ['activity'] })], '2026-11-30')).toEqual(['activity'])
   })
 
-  it('filters ideas for shift work and wheelchair users, and leaves out this week\'s action', () => {
+  it('filters ideas for shift work, and leaves out this week\'s action', () => {
     const noSteps = { ...plainFilter, hasRecentSteps: false }
     expect(ideasFor('activity', { ...noSteps, typicalDay: 'shiftWork' }).map((idea) => idea.id)).not.toContain('activity.walkAfterLunch')
-    expect(ideasFor('activity', { ...noSteps, wheelchair: true }).map((idea) => idea.id)).toEqual(['activity.moveEveryHour'])
     expect(ideasFor('sleep', { ...noSteps, excludeAction: 'sleep.sameBedtime' })).toHaveLength(2)
+  })
+
+  // Dr. Fatima, 31 December 2026 (PRD-002): walking, standing and garden ideas are only for someone who answered "No".
+  describe.each([
+    ['uses a wheelchair', true],
+    ["hasn't answered the wheelchair question", null],
+  ])('someone who %s', (_name, wheelchair) => {
+    const offer: IdeaOffer = { ...plainOffer, wheelchair }
+    const everyIdeaOf = (pillar: PillarId) => focusLibrary.filter((idea) => idea.pillar === pillar && isOfferedIdea(idea, offer)).map((idea) => idea.id)
+
+    it('is offered no Activity idea, one Fitness idea, and no walk after a meal', () => {
+      expect(everyIdeaOf('activity')).toEqual([])
+      expect(everyIdeaOf('fitness')).toEqual(['fitness.strengthTwice'])
+      expect(everyIdeaOf('body')).toEqual(['body.halfPlateVegetables', 'body.eatSlowly'])
+    })
+
+    it('cannot keep a focus with such an idea, and it is not shown; its row is saved for a later "No"', () => {
+      for (const action of ['activity.steps', 'activity.moveEveryHour', 'fitness.chairStands', 'fitness.gardening', 'body.walkAfterMeal']) {
+        const row = focusRow('2026-11-23', { action, pillar: action.split('.')[0]! as PillarId })
+        expect(canCarryFocusForward(row, false, offer)).toBe(false)
+        expect(isFocusShown(row, wheelchair)).toBe(false)
+        expect(isFocusShown(row, false)).toBe(true)
+      }
+      expect(isFocusShown(focusRow('2026-11-23', { action: 'fitness.strengthTwice', pillar: 'fitness' }), wheelchair)).toBe(true)
+    })
   })
 })
 
@@ -313,12 +432,20 @@ describe('skipped week (section 12)', () => {
   })
 
   it('test 25: one unanswered question a day, each offered once', () => {
-    const input = { week, weeks: [weekRow(week.weekStart, { socialDays: 3 })], asksStrength: true, asksCigarettes: false }
+    const input = { week, weeks: [weekRow(week.weekStart, { socialDays: 3 })], asksStrength: true, asksSitting: true, asksCigarettes: false }
     const first = catchUpQuestionFor({ ...input, today: '2026-11-30', state: emptyLocalState })
     expect(first).toBe('strength')
     const offered = withCatchUpOffered(emptyLocalState, week.weekStart, '2026-11-30', 'strength')
     expect(catchUpQuestionFor({ ...input, today: '2026-11-30', state: offered })).toBe('strength')
     expect(catchUpQuestionFor({ ...input, today: '2026-12-01', state: offered })).toBe('sitting')
+  })
+
+  it('never sitting and TV for someone whose steps do not count, also when it was today\'s question before the answer', () => {
+    const input = { week, weeks: [weekRow(week.weekStart, { socialDays: 3, strengthDays: 1 })], asksStrength: true, asksSitting: false, asksCigarettes: false, today: '2026-12-01' }
+    expect(catchUpQuestionFor({ ...input, state: emptyLocalState })).toBeNull()
+    const offered = withCatchUpOffered(emptyLocalState, week.weekStart, '2026-12-01', 'sitting')
+    expect(catchUpQuestionFor({ ...input, state: offered })).toBeNull()
+    expect(catchUpQuestionFor({ ...input, asksSitting: true, state: offered })).toBe('sitting')
   })
 })
 

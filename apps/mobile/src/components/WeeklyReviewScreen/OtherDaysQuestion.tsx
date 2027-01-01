@@ -1,10 +1,10 @@
 import { useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
-import { dateOf, emptyAnswers, isCardAnswered } from '../../checkInAnswers'
+import { dateOf, emptyAnswers, isCardAnswered, type AnswersChange, type AnswersPatch } from '../../checkInAnswers'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useCheckIn, useOnboarding, useScrollRowToTop, useThemeColors } from '../../hooks'
-import { localeFor } from '../../locale'
+import { dateFormat, localeFor } from '../../locale'
 import { DrinksCard, FoodCard } from '../CheckInCards'
 import { AppText } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
@@ -12,16 +12,17 @@ import { SmallIcon } from '../SmallIcon'
 export type OtherDaysQuestionProps = {
   // Fixed when the screen opens (newest first, at most 6), so a row doesn't vanish once it is filled in.
   days: readonly string[]
+  onAnswer: (day: string, change: AnswersPatch | AnswersChange) => void
   // The page's scroll view.
   scrollRef: RefObject<ScrollViewInstance | null>
 }
 
-const formatDay = (language: string, day: string) =>
-  new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
+const formatDay = (locale: string, day: string) =>
+  dateFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
 
 // 5.6 Fill in other days: one day open at a time, with the check-in's Food and Alcohol cards for that day. Answers
 // save on tap to that day's check-in, with the check-in's rules; untouched questions stay unanswered.
-export const OtherDaysQuestion = ({ days, scrollRef }: OtherDaysQuestionProps) => {
+export const OtherDaysQuestion = ({ days, onAnswer, scrollRef }: OtherDaysQuestionProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const checkIn = useCheckIn()
@@ -85,9 +86,9 @@ export const OtherDaysQuestion = ({ days, scrollRef }: OtherDaysQuestionProps) =
             </Pressable>
             {isOpen ? (
               <View style={styles.open} testID="weeklyReview.otherDays.open">
-                <FoodCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => checkIn.answer(day, change)} onFinished={() => undefined} />
+                <FoodCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => onAnswer(day, change)} onFinished={() => undefined} />
                 {asksDrinks ? (
-                  <DrinksCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => checkIn.answer(day, change)} onFinished={() => undefined} />
+                  <DrinksCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => onAnswer(day, change)} onFinished={() => undefined} />
                 ) : null}
               </View>
             ) : null}

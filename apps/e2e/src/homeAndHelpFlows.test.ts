@@ -46,6 +46,7 @@ describe('Home and Need help flows', () => {
   it('cover the Home states and the Need help layouts', () => {
     expect(homeFlows.map((flow) => flow.name)).toEqual([
       'health-off-promise.yaml',
+      'home-areas-to-add-alcohol.yaml',
       'home-areas-to-add.yaml',
       'home-building.yaml',
       'home-check-in-done.yaml',
@@ -102,6 +103,7 @@ describe('Home and Need help flows', () => {
       }
     }
     expect([...used].sort()).toEqual([
+      'healthWeights',
       'reviewDay',
       'reviewDayAreaAdded',
       'reviewDayTrendDown',
@@ -175,6 +177,20 @@ const english = (key: TranslationKey): string => createI18n({ language: 'en' }).
 
 // The strings each flow asserts, rendered by core-i18n with sample values. A copy change fails here first.
 const expectedTexts: Record<string, Expected[]> = {
+  'home-areas-to-add-alcohol.yaml': (
+    [
+      ['days', '2', null],
+      ['usual', null, 'common.notSure'],
+      ['usual', null, 'alcoholQuestions.answer.three'],
+      ['most', null, 'alcoholQuestions.answer.none'],
+    ] as const
+  ).flatMap(([question, number, answer]): Expected[] => {
+    const label = english(`alcoholQuestions.${question}.title`)
+    return [
+      { language: 'en', key: 'profile.rowEmptyA11y', values: { label } },
+      { language: 'en', key: 'home.areas.levelA11yLabel', values: { area: label, level: answer ? english(answer) : number } },
+    ]
+  }),
   'home-areas-to-add.yaml': [
     ...[1, 3].map((count) => ({ language: 'en' as const, key: 'home.score.a11y.buildingHome' as const, values: { count, total: 11 } })),
     ...[1, 2, 3].map((count) => ({ language: 'en' as const, key: 'scoreInfo.measuredCount' as const, values: { count } })),

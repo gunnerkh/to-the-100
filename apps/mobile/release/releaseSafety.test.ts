@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
-import { supportedLanguages, translations } from '@tothe100/core-i18n'
+import { localeInfo, supportedLanguages, translations } from '@tothe100/core-i18n'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
 import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, healthConsentText, helplineDirectoryUrl, reachableEmailFrom, supportEmailFrom, supportEmailPlaceholder, webPageFrom, webPageIn } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
@@ -17,6 +17,7 @@ import { agreementCopyProblems, currentAgreementFiles } from './agreementTexts'
 import { appVariantFrom } from './appIdentity'
 import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
 import { healthWordingReleaseProblem } from './healthWordingGate'
+import { nativeReviewReleaseProblem } from './nativeReviewGate'
 import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
 import { pendingSignOffs, signOffReleaseProblem } from './signOffGate'
@@ -58,7 +59,7 @@ type EasProfile = {
   ios?: Record<string, unknown>
   android?: Record<string, unknown>
 }
-type EasConfig = { build: Record<string, EasProfile> }
+type EasConfig = { cli?: { requireCommit?: boolean }; build: Record<string, EasProfile> }
 
 const easConfig: EasConfig = JSON.parse(read(join(appRoot, 'eas.json')))
 
@@ -73,6 +74,13 @@ describe('the release checks run on EAS', () => {
 
   it('the release check runs this folder', () => {
     expect(packageScripts['release:check']).toBe('jest --ci release/')
+  })
+})
+
+// Without this, EAS also sends changes that are in no commit, so nobody could say which code a build was made from.
+describe('eas.json cli', () => {
+  it('EAS builds only committed code', () => {
+    expect(easConfig.cli?.requireCommit).toBe(true)
   })
 })
 
@@ -439,10 +447,10 @@ describe('dev clock (reviewDay seed)', () => {
     expect(read(join(srcRoot, 'app', '_layout.tsx'))).toContain('withAppDevClock(createAppOnboardingServices())')
   })
 
-  it('only the seed links move the clock or the onboarding day, or write the seed profile', () => {
+  it('only the seed links move the clock or the onboarding day, or write the seed profile, weights and readings', () => {
     const users = shippedSources
       .filter((path) => !path.endsWith('debugSeedServices.ts'))
-      .filter((path) => /\b(appDevClock|moveAppOnboardingFinish|saveAppSeedProfile)\b/.test(read(path)))
+      .filter((path) => /\b(appDevClock|moveAppOnboardingFinish|saveAppSeedHealthWeights|saveAppSeedProfile|saveAppSeedReadings)\b/.test(read(path)))
       .map(shortPath)
     expect(users.sort()).toEqual([join('src', 'app', 'debug', 'seed-home.tsx'), join('src', 'app', 'debug', 'seed-quit-plan.tsx')])
     const movers = shippedSources.filter((path) => /\.setOffsetMs\(/.test(read(path))).map(shortPath)
@@ -861,6 +869,41 @@ describe('unchecked health wording (#331)', () => {
   })
 })
 
+// A language a native speaker hasn't reviewed (`localeInfo` in core-i18n). EAS runs this file with the profile's
+// APP_VARIANT, so a preview or production build fails here until every shipped language is reviewed.
+describe('native review of each language', () => {
+  const reviewed = {
+    en: localeInfo.en,
+    az: { ...localeInfo.az, reviewStatus: 'reviewed' },
+    ja: { ...localeInfo.ja, reviewStatus: 'reviewed' },
+  } as const
+
+  it('a preview or production build refuses while a shipped language needs native review', () => {
+    expect(nativeReviewReleaseProblem(appVariantFrom(process.env.APP_VARIANT))).toBeNull()
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('one language not reviewed, %s build: refused %s', (variant, isRefused) => {
+    const locales = { ...reviewed, ja: { ...localeInfo.ja, reviewStatus: 'needsNativeReview' } } as const
+    expect(nativeReviewReleaseProblem(variant, locales) !== null).toBe(isRefused)
+  })
+
+  it.each(['local', 'development', 'preview', 'production'] as const)('every language reviewed, %s build: allowed', (variant) => {
+    expect(nativeReviewReleaseProblem(variant, reviewed)).toBeNull()
+  })
+
+  it('the refusal names every language that waits, and only those', () => {
+    const waiting = { ...localeInfo.az, reviewStatus: 'needsNativeReview' } as const
+    const both = nativeReviewReleaseProblem('production', { ...reviewed, az: waiting, ja: { ...waiting, nativeName: '日本語' } })
+    expect(both).toMatch(/: az \(Azərbaycanca\), ja \(日本語\)\. A production build needs a native speaker's review first\./)
+    expect(nativeReviewReleaseProblem('preview', { ...reviewed, az: waiting })).not.toMatch(/ja \(/)
+  })
+})
+
 // Rules and texts the team may use before they are signed (feature plan step 2: 2g now, 2f later). EAS runs this file with
 // the profile's APP_VARIANT, so a preview or production build fails here until everyone has signed.
 describe('waiting for a signature (RF-193)', () => {
@@ -874,6 +917,26 @@ describe('waiting for a signature (RF-193)', () => {
 
   it.each(['2a: active minutes', '2a: a strength day'])('the physician has not signed "%s" yet either', (start) => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith(start))?.waitingFor).toEqual(['physician'])
+  })
+
+  it('our three alcohol questions wait for three signatures and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('2f'))?.waitingFor).toEqual(['physician', 'mental-health advisor', 'counsel', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
+  it('leaving blood sugar out of the score waits for the physician and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what === 'Leave blood sugar out of my score (advisor item 8)')?.waitingFor).toEqual(['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
+  it('the wheelchair rule for Activity waits for the physician and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-249'))?.waitingFor).toEqual(['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
+  it('Food in a break waits for the physician and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('SCO-003'))?.waitingFor).toEqual(['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
+  it('RF-246 is not solved yet: the signatures for 2f do not take it away, only the fix does', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-246'))?.waitingFor).toEqual(['the fix'])
   })
 
   it.each([
@@ -894,7 +957,7 @@ describe('waiting for a signature (RF-193)', () => {
       { what: 'rule A', waitingFor: ['physician'] },
       { what: 'text B', waitingFor: ['physician', 'counsel'] },
     ])
-    expect(refusal).toMatch(/: rule A \(physician\); text B \(physician, counsel\)\. A preview build needs every signature first\./)
+    expect(refusal).toMatch(/: rule A \(physician\); text B \(physician, counsel\)\. A preview build needs every signature and fix first\./)
   })
 })
 

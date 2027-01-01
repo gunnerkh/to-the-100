@@ -115,7 +115,7 @@ describe('a changed review day, on every screen', () => {
     await render(
       <ReviewDaysContext.Provider value={{ status: 'ready', history: changed, change: null, retry: jest.fn() }}>
         <app.Providers>
-          <StrengthEntry onSaved={jest.fn()} onBack={jest.fn()} />
+          <StrengthEntry onSaved={jest.fn()} onBack={jest.fn()} onRefused={jest.fn()} />
         </app.Providers>
       </ReviewDaysContext.Provider>,
     )

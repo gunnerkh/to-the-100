@@ -114,6 +114,16 @@ export type RecordedWeight = {
 
 export type DailyWeight = RecordedWeight & { date: LocalDateKey }
 
+export type RecordedBloodPressure = {
+  measuredAt: Date
+  // Both in mmHg.
+  systolic: number
+  diastolic: number
+  sourceId: string
+}
+
+export type BloodPressureReading = RecordedBloodPressure & { date: LocalDateKey }
+
 export type HealthProfileDetail = 'birthYear' | 'sex' | 'heightCm' | 'wheelchair'
 
 // null: the health app doesn't have it, or the person didn't allow it (iOS doesn't say which). Never a guess, never "no".
@@ -160,16 +170,34 @@ export type HealthAdapter = {
   requestPermissions: () => Promise<HealthPermissionStatus>
   readDailySteps: (range: LocalDayRange) => Promise<DailySteps[]>
   readSleepSegments: (range: LocalDayRange) => Promise<SleepSegment[]>
-  /** `dataTypes`: only these are read (Android refuses the whole read for one that isn't allowed). Left out: all. */
-  readDataSources: (range: LocalDayRange, dataTypes?: readonly HealthDataType[]) => Promise<HealthDataSources>
   /**
-   * The three below need permissions that `requestPermissions` doesn't ask for yet. Without the permission they reject.
-   * Workouts that started in the range, each once also when several devices recorded it. What the options leave out is
-   * gone before recordings are put together.
+   * `dataTypes`: only these are read (Android refuses the whole read for one that isn't allowed). Left out: all. `since`:
+   * an app that only has older data is not named (the Health import floor, after a deletion).
+   */
+  readDataSources: (range: LocalDayRange, dataTypes?: readonly HealthDataType[], since?: Date | null) => Promise<HealthDataSources>
+  /**
+   * The four below need permissions that `requestPermissions` doesn't ask for yet. Without the permission they reject.
+   * Workouts that started in the range, each once also when several devices recorded it. What the options leave out
+   * is gone before recordings are put together.
    */
   readWorkouts: (range: LocalDayRange, options: WorkoutReadOptions) => Promise<Workout[]>
+  /**
+   * Whether weights may be read. Asks the person nothing. iPhone always answers null: Apple never says it, so an empty
+   * reading there can't be told apart from a refused one.
+   */
+  canReadWeights: () => Promise<boolean | null>
   /** The last weight of each day that has one, oldest first. */
   readWeights: (range: LocalDayRange) => Promise<DailyWeight[]>
+  /**
+   * Whether blood pressure may be read. Asks the person nothing. iPhone always answers null: Apple never says it, so an
+   * empty reading there can't be told apart from a refused one.
+   */
+  canReadBloodPressure: () => Promise<boolean | null>
+  /**
+   * Every blood pressure reading, oldest first. The numbers stay on this phone (architecture 5.3.7, RF-39). `since`:
+   * readings measured earlier are left out before copies are dropped (the Health import floor, after a deletion).
+   */
+  readBloodPressure: (range: LocalDayRange, since?: Date | null) => Promise<BloodPressureReading[]>
   /** `details`: only these are read, the others are null. Left out: all. Android has only the height. */
   readProfileDetails: (details?: readonly HealthProfileDetail[]) => Promise<HealthProfileDetails>
   // Where the user changes access: the app's page in iOS Settings, or the Health Connect settings on Android.

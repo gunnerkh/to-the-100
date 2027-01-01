@@ -1,10 +1,12 @@
+import type { HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useCheckIn, useFocusOffer, useLeaveInFront, useOnboarding, useQuitPlan, useThemeColors, useWeeklyReview } from '../../hooks'
+import { useCheckIn, useFocusOffer, useLeaveInFront, useLeaveRefused, useOnboarding, useQuitPlan, useWeeklyReview } from '../../hooks'
+import type { DrinkingQuestion } from '../../onboardingAnswers'
 import { canCalculateScore } from '../../onboardingFlow'
 import { OnboardingStorageErrorView } from '../OnboardingProvider'
 import { AlcoholEntry, type AlcoholEntryPlace } from './AlcoholEntry'
 import { ClosePeopleEntry, GroupsEntry, PurposeEntry } from './AnswerEntries'
+import { EntryLoading } from './EntryLoading'
 import { MeasureEntry } from './MeasureEntry'
 import { StrengthEntry } from './StrengthEntry'
 import { TobaccoEntry } from './TobaccoEntry'
@@ -18,6 +20,8 @@ export type AddEntryScreenProps = {
   onHome: () => void
   // Where the alcohol question was opened.
   place?: AlcoholEntryPlace
+  // One of the three questions under "Yes".
+  onOpenAlcoholQuestion: (question: DrinkingQuestion) => void
 }
 
 // One missing answer: the question of setup or of the weekly review on its own page, saved in the same place
@@ -35,22 +39,14 @@ export const AddEntryScreen = (props: AddEntryScreenProps) => {
     (props.question === 'tobacco' && quitPlanStatus === 'loading') ||
     // The safety note is there from the start or not at all.
     (props.question === 'alcohol' && (checkInStatus === 'loading' || isLoadingAlcoholLogs))
-  if (status === 'loading' || (canCalculateScore(healthConsent) && isReading)) return <Loading />
+  if (status === 'loading' || (canCalculateScore(healthConsent) && isReading)) return <EntryLoading />
   return <LoadedEntry {...props} />
 }
 
-const Loading = () => {
-  const themeColors = useThemeColors()
-  return (
-    <View testID="area.add.loading" style={[styles.loading, { backgroundColor: themeColors.background }]}>
-      <ActivityIndicator color={themeColors.accent} />
-    </View>
-  )
-}
-
-const LoadedEntry = ({ question, onClose, onHome, place }: AddEntryScreenProps) => {
+const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }: AddEntryScreenProps) => {
   const hasConsent = canCalculateScore(useOnboarding().healthConsent)
-  const { leave } = useLeaveInFront()
+  const { leave: leaveInFront, openOnTop, isInFront } = useLeaveInFront()
+  const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
   const close = useCallback(() => leave(onClose), [leave, onClose])
 
   useEffect(() => {
@@ -60,7 +56,14 @@ const LoadedEntry = ({ question, onClose, onHome, place }: AddEntryScreenProps) 
     return () => cancelAnimationFrame(frame)
   }, [hasConsent, leave, onHome])
 
-  const entryProps = { onSaved: close, onBack: close }
+  // A second quick tap opens nothing: the question would be there twice.
+  const openAlcoholQuestion = (opened: DrinkingQuestion): boolean => {
+    if (!isInFront()) return false
+    openOnTop(() => onOpenAlcoholQuestion(opened))
+    return true
+  }
+
+  const entryProps = { onSaved: close, onBack: close, onRefused: (refusedAs: HealthSaveRefusal) => leaveRefused(refusedAs, onHome) }
   switch (question) {
     case 'height':
     case 'waist':
@@ -76,14 +79,14 @@ const LoadedEntry = ({ question, onClose, onHome, place }: AddEntryScreenProps) 
     case 'purpose':
       return hasConsent ? <PurposeEntry {...entryProps} /> : null
     case 'alcohol':
-      return hasConsent ? <AlcoholEntry place={place} {...entryProps} /> : null
+      return hasConsent ? <AlcoholEntry place={place} onOpenQuestion={openAlcoholQuestion} {...entryProps} /> : null
     case 'tobacco':
       return hasConsent ? <TobaccoEntry {...entryProps} /> : null
   }
 }
 
 // The weight says nothing about Body without the height, so a missing height comes first. Each is saved by itself.
-const WeightEntry = ({ isShown, onSaved, onBack }: EntryProps & { isShown: boolean }) => {
+const WeightEntry = ({ isShown, onSaved, onRefused, onBack }: EntryProps & { isShown: boolean }) => {
   const { heightCm } = useOnboarding().answers.profile
   const [asksHeight] = useState(heightCm === null)
   const [kind, setKind] = useState<'height' | 'weight'>(asksHeight ? 'height' : 'weight')
@@ -95,15 +98,8 @@ const WeightEntry = ({ isShown, onSaved, onBack }: EntryProps & { isShown: boole
       kind={kind}
       isShown={isShown}
       onSaved={kind === 'height' ? toWeight : onSaved}
+      onRefused={onRefused}
       onBack={asksHeight && kind === 'weight' ? toHeight : onBack}
     />
   )
 }
-
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-})

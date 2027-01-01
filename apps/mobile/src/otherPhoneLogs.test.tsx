@@ -8,7 +8,7 @@ import { openOnboardingRepository } from './healthConsent'
 import { storeHealthDecision } from './healthConsentTestHarness'
 import { createAccountServer, createSwitchableAuth } from './healthEraseTakeOverTestHarness'
 import { useCheckIn, useFocusOffer, useMealLogs } from './hooks'
-import { emptyAnswers, emptyProfile, emptyTobacco, serializeAnswers } from './onboardingAnswers'
+import { emptyAnswers, emptyDrinking, emptyProfile, emptyTobacco, serializeAnswers, type DrinkingAnswers } from './onboardingAnswers'
 
 // RF-157 (Dr. Fatima, 23 Dec 2026): the grams of logged alcohol never leave the phone, so a day on which another phone
 // logged food or drink is not known here, and "An alcohol-free day" is not offered. Two phones of one account, each with
@@ -29,6 +29,9 @@ type Log = typeof lunch | typeof beer
 // Drinks on five days and "None" on the last two: the idea is offered, unless one of those two had a drink too.
 const fiveDrinkDays: readonly (number | null)[] = [3, 3, 3, 3, 3, 0, 0]
 
+// Our three alcohol questions, answered so that they don't block the idea (alcohol-questions-2026-12-27.md 3).
+const lightDrinking: DrinkingAnswers = { days: '2', usual: '2', most: '3' }
+
 const seen: { offer?: ReturnType<typeof useFocusOffer>; isReady?: boolean } = {}
 const Probe = () => {
   seen.offer = useFocusOffer()
@@ -41,7 +44,7 @@ const Probe = () => {
 const createAccount = () => {
   const server = createAccountServer()
   /** A phone with setup done, before its first sync. */
-  const addPhone = async () => {
+  const addPhone = async (drinking = lightDrinking) => {
     const phone = await openPhone({ backend: { auth: createSwitchableAuth('user-1'), rpc: server.rpc } })
     await storeHealthDecision(phone.db, { recordedAt: new Date(2026, 11, 12, 6, 0).toISOString() })
     await openOnboardingRepository(phone.db).saveState({
@@ -49,6 +52,7 @@ const createAccount = () => {
       answers: serializeAnswers({
         ...emptyAnswers,
         alcohol: 'yes',
+        drinking,
         profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175 },
         tobacco: { ...emptyTobacco, status: 'never' },
         rhythm: { ...emptyAnswers.rhythm, reviewDay: 'sat' },
@@ -208,7 +212,7 @@ describe('a day on which another phone logged food or drink', () => {
   })
 })
 
-it('test 6: a full pull keeps the marks, and own days stay unmarked', async () => {
+it('test 6: a full pull keeps the marks, and marks own days too once another phone uses the account', async () => {
   const { addPhone } = createAccount()
   const [phoneA, phoneB] = [await addPhone(), await addPhone()]
   await log(phoneA, yesterday, beer)
@@ -221,7 +225,8 @@ it('test 6: a full pull keeps the marks, and own days stay unmarked', async () =
   await phoneB.sync.syncNow()
   expect(await phoneB.sync.foodDays.listDays(yesterday, today)).toMatchObject([
     { day: yesterday, loggedOnOtherPhone: true, logCount: 1 },
-    { day: today, loggedOnOtherPhone: false, logCount: 1 },
+    // RF-267: with another phone on the account, a day from the server can hold both phones' meals under one name.
+    { day: today, loggedOnOtherPhone: true, logCount: 1 },
   ])
 })
 
@@ -269,6 +274,16 @@ describe('the days are known', () => {
     expectOffer(true)
   })
 
+  it('"Yes" from before our three alcohol questions: not offered until they are answered (Dr. Fatima)', async () => {
+    const { addPhone } = createAccount()
+    const phone = await addPhone(emptyDrinking)
+    await answerDrinks(phone, fiveDrinkDays)
+    await phone.sync.syncNow()
+    await startOn(phone)
+    expect(seen.offer?.drinksAlcohol).toBe(true)
+    expectOffer(false)
+  })
+
   it('no meal on the other phone: the idea is offered on both', async () => {
     const { addPhone } = createAccount()
     const [phoneA, phoneB] = [await addPhone(), await addPhone()]
@@ -283,8 +298,17 @@ describe('the days are known', () => {
     const { addPhone } = createAccount()
     const phone = await addPhone()
     await answerDrinks(phone, [3, 3, 3, 3, 3, 0, 0], yesterday)
+    await phone.sync.syncNow()
     await startOn(phone)
     expectOffer(true)
+  })
+
+  it('RF-267: signed in, but the account was never downloaded to the end: not offered (Hirao)', async () => {
+    const { addPhone } = createAccount()
+    const phone = await addPhone()
+    await answerDrinks(phone, fiveDrinkDays)
+    await startOn(phone)
+    expectOffer(false)
   })
 })
 
@@ -303,4 +327,63 @@ it('the idea goes when the other phone\'s meal arrives while it is on screen', a
   })
   await settle()
   expectOffer(false)
+})
+
+// RF-267 (Dr. Fatima, 31 Dec 2026).
+describe('the other phone may know more than this one', () => {
+  const twoSyncedPhones = async () => {
+    const { server, addPhone } = createAccount()
+    const [phoneA, phoneB] = [await addPhone(), await addPhone()]
+    await answerDrinks(phoneA, fiveDrinkDays)
+    await phoneA.sync.syncNow()
+    await phoneB.sync.syncNow()
+    return { server, phoneA, phoneB }
+  }
+  const openAgain = async (phone: Phone, isOnline: boolean) => {
+    phone.sync.scheduler.pause()
+    await act(async () => phone.sync.request('foreground'))
+    if (isOnline) await act(async () => {
+      phone.sync.scheduler.resume()
+      await phone.sync.scheduler.settled()
+    })
+  }
+
+  it('opened, and not synced since: no offer; offered again the next time the page opens after the sync', async () => {
+    const { phoneB } = await twoSyncedPhones()
+    await openAgain(phoneB, false)
+    await startOn(phoneB)
+    expectOffer(false)
+    await openAgain(phoneB, true)
+    await settle()
+    expectOffer(false)
+    await act(async () => router.replace('/'))
+    await act(async () => router.push('/area/alcohol'))
+    await settle()
+    await eventually(() => {
+      if (screen.queryAllByText(freeDay, { exact: false }).length === 0) throw new Error('not offered yet')
+    })
+  })
+
+  it('both log one day, and this phone sends first: no offer after its next sync', async () => {
+    const { phoneA, phoneB } = await twoSyncedPhones()
+    // A's meal has no alcohol. B's beer goes up first, then A's meal is written over it with A's name.
+    await log(phoneB, yesterday, beer)
+    await phoneB.sync.syncNow()
+    await log(phoneA, yesterday, lunch)
+    await phoneA.sync.syncNow()
+    expect(await phoneA.sync.foodDays.loadDay(yesterday)).toMatchObject({ loggedOnOtherPhone: true })
+    await startOn(phoneA)
+    expectOffer(false)
+  })
+
+  it('one phone, offline and opened again: offered as before', async () => {
+    const { server, addPhone } = createAccount()
+    const phone = await addPhone()
+    await answerDrinks(phone, fiveDrinkDays)
+    await phone.sync.syncNow()
+    server.cutOff('health_erase_status')
+    await openAgain(phone, false)
+    await startOn(phone)
+    expectOffer(true)
+  })
 })

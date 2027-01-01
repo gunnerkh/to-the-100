@@ -80,7 +80,7 @@ export const toScoringInput = (
     ageYears: profile.birthYear ? now.getFullYear() - profile.birthYear : null,
     sex: profile.sex ?? 'unspecified',
     country,
-    wheelchair: profile.wheelchair === true,
+    wheelchair: profile.wheelchair,
     activity: health?.activity,
     tobacco: tobaccoInput(answers.tobacco, config),
     fitness: strength === null ? undefined : { strengthDaysPerWeek: strength, weeksAnswered: 1 },

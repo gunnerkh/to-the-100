@@ -25,7 +25,7 @@ grant select, insert on pushes to authenticated;
 
 select columns_are('public', 'health_numbers',
   array['id', 'user_id', 'number_type', 'value', 'value_secondary', 'unit', 'measured_on', 'in_target_range', 'source',
-        'saved_at', 'updated_at', 'deleted', 'device_id'],
+        'saved_at', 'date_set_on', 'measured_at', 'updated_at', 'deleted', 'device_id'],
   'health_numbers has no photo, file or extraction column (decision 67)');
 select columns_are('public', 'health_number_settings',
   array['id', 'user_id', 'blood_sugar_left_out', 'blood_sugar_left_out_on', 'glucose_unit', 'hba1c_unit',
@@ -48,7 +48,7 @@ select ok(
 select throws_ok(
   $$ insert into public.health_numbers (user_id, number_type, value, unit, measured_on, in_target_range, source)
      values ('11111111-1111-1111-1111-111111111111', 'hba1c', 6.1, 'percent', '2026-11-01', 'yes', 'voice') $$,
-  '23514', null, 'source is manual or lab_photo only (decision 67)');
+  '23514', null, 'voice is not a source (decision 67)');
 select throws_ok(
   $$ insert into public.health_numbers (user_id, number_type, value, value_secondary, unit, measured_on, in_target_range,
                                        source)
@@ -108,7 +108,7 @@ select is(
   (select (result -> 'accepted' -> 0) - '{updated_at,saved_at}'::text[] from pushes where name = 'reading'),
   '{"id": "e2200000-0000-0000-0000-000000000001", "number_type": "fasting_glucose", "value": 97, "value_secondary": null,
     "unit": "mg/dL", "measured_on": "2026-11-20", "in_target_range": "yes", "source": "lab_photo",
-    "deleted": false, "device_id": "phone-a"}'::jsonb,
+    "date_set_on": null, "measured_at": null, "deleted": false, "device_id": "phone-a"}'::jsonb,
   'the wire record: the value and unit as entered, the date, the answer and the source, no user_id');
 select is(
   (select saved_at from public.health_numbers where id = 'e2200000-0000-0000-0000-000000000001'),

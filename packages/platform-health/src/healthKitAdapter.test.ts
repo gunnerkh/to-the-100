@@ -8,6 +8,7 @@ const healthKit = vi.hoisted(() => ({
   requestAuthorization: vi.fn(),
   queryStatisticsCollectionForQuantity: vi.fn(),
   queryCategorySamples: vi.fn(),
+  queryCorrelationSamples: vi.fn(),
   querySources: vi.fn(),
   // As TypeScript compiles the library's numeric enum: also value to name.
   WorkoutActivityType: {
@@ -26,7 +27,7 @@ const healthKit = vi.hoisted(() => ({
 vi.mock('@kingstinct/react-native-healthkit', () => healthKit)
 
 const { createHealthKitAdapter, toHealthKitWorkoutKind, toSleepSegmentKind } = await import('./healthKitAdapter')
-const { createLocalDayRange } = await import('./localDays')
+const { createLocalDayRange, sleepQueryStart } = await import('./localDays')
 
 const range = createLocalDayRange(3, new Date(2026, 10, 3, 18))
 const openAppSettings = vi.fn(async () => undefined)
@@ -55,6 +56,17 @@ describe('createHealthKitAdapter permissions', () => {
     })
     expect(healthKit.requestAuthorization.mock.calls[0]?.[0]).not.toHaveProperty('toShare')
     expect(status).toEqual({ state: 'deniedOrUnknown', canRequest: false, grantedDataTypes: [] })
+  })
+
+  // Off for everyone until the physician and counsel have signed (feature plan, 2b, part E).
+  it('blood pressure has a reader, but is not asked for', async () => {
+    healthKit.getRequestStatusForAuthorization.mockResolvedValue(healthKit.AuthorizationRequestStatus.shouldRequest)
+
+    await createHealthKitAdapter(openAppSettings).requestPermissions()
+
+    const asked = [...healthKit.requestAuthorization.mock.calls, ...healthKit.getRequestStatusForAuthorization.mock.calls]
+    expect(asked).toHaveLength(2)
+    expect(JSON.stringify(asked)).not.toContain('BloodPressure')
   })
 
   it('opens the app settings page, where iOS lists Health access', async () => {
@@ -142,6 +154,24 @@ describe('createHealthKitAdapter reads', () => {
       sleep: [{ id: 'com.ouraring.oura', name: 'Oura', isBuiltInDevice: false }],
     })
   })
+
+  // Apple Health finds the sources itself, so only the start it is given can keep deleted days out (RF-235). It also finds
+  // a night that began before the start and ended after it.
+  it.each([
+    ['without a deletion: sleep from the evening before the first day', null, range.start, sleepQueryStart(range)],
+    ['a deletion in the range: both from there', new Date(2026, 10, 2, 12), new Date(2026, 10, 2, 12), new Date(2026, 10, 2, 12)],
+    ['a deletion on the day before the range: sleep from there', new Date(2026, 9, 31, 12), range.start, new Date(2026, 9, 31, 12)],
+    ['a deletion long before: as without one', new Date(2026, 9, 1), range.start, sleepQueryStart(range)],
+  ])('looks for sources from the deletion on: %s', async (_name, since, stepsFrom, sleepFrom) => {
+    healthKit.querySources.mockResolvedValue([])
+
+    await createHealthKitAdapter(openAppSettings).readDataSources(range, ['steps', 'sleep'], since)
+
+    expect(healthKit.querySources.mock.calls).toEqual([
+      ['HKQuantityTypeIdentifierStepCount', { date: { startDate: stepsFrom, endDate: range.end } }],
+      ['HKCategoryTypeIdentifierSleepAnalysis', { date: { startDate: sleepFrom, endDate: range.end } }],
+    ])
+  })
 })
 
 describe('createHealthKitAdapter workouts and weight', () => {
@@ -188,6 +218,10 @@ describe('createHealthKitAdapter workouts and weight', () => {
     healthKit.queryWorkoutSamples.mockResolvedValue([part(82, 0, 90, 'watch'), part(53, 0, 20, 'app'), part(83, 20, 25, 'app'), part(52, 60, 90, 'app')])
 
     expect(await createHealthKitAdapter(openAppSettings).readWorkouts(range, { maxMinutes })).toMatchObject([{ minutes: 90, kind: 'sport' }])
+  })
+
+  it('never says whether weights may be read: Apple hides it', async () => {
+    expect(await createHealthKitAdapter(openAppSettings).canReadWeights()).toBeNull()
   })
 
   describe('recordings on 2 November, in minutes after 08:00', () => {
@@ -253,6 +287,65 @@ describe('createHealthKitAdapter workouts and weight', () => {
       { date: '2026-11-02', measuredAt: new Date(2026, 10, 2, 20), kilograms: 71, sourceId: 'scale' },
     ])
     expect(healthKit.queryQuantitySamples).toHaveBeenCalledWith('HKQuantityTypeIdentifierBodyMass', expect.objectContaining({ unit: 'kg', limit: 0 }))
+  })
+})
+
+describe('createHealthKitAdapter blood pressure', () => {
+  const systolicType = 'HKQuantityTypeIdentifierBloodPressureSystolic'
+  const diastolicType = 'HKQuantityTypeIdentifierBloodPressureDiastolic'
+  const half = (quantityType: string, quantity: number, unit = 'mmHg') => ({ quantityType, quantity, unit })
+  const pair = (hour: number, ...objects: object[]) => ({
+    startDate: new Date(2026, 10, 2, hour),
+    objects,
+    sourceRevision: { source: { name: 'Sam', bundleIdentifier: 'cuff' } },
+  })
+  const read = () => createHealthKitAdapter(openAppSettings).readBloodPressure(range)
+
+  it('never says whether it may be read: Apple hides it', async () => {
+    expect(await createHealthKitAdapter(openAppSettings).canReadBloodPressure()).toBeNull()
+  })
+
+  it('reads both values of a pair together, whatever their order', async () => {
+    healthKit.queryCorrelationSamples.mockResolvedValue([pair(7, half(diastolicType, 80), half(systolicType, 125))])
+
+    expect(await read()).toEqual([{ date: '2026-11-02', measuredAt: new Date(2026, 10, 2, 7), systolic: 125, diastolic: 80, sourceId: 'cuff' }])
+    expect(healthKit.queryCorrelationSamples).toHaveBeenCalledWith('HKCorrelationTypeIdentifierBloodPressure', {
+      limit: 0,
+      ascending: true,
+      filter: { date: { startDate: range.start, endDate: range.end } },
+    })
+  })
+
+  it('two apps within a minute, one before the deletion and one after: the one after stays', async () => {
+    const deletedAt = new Date(2026, 10, 2, 7)
+    const at = (seconds: number, app: string) => ({
+      ...pair(7, half(systolicType, 125), half(diastolicType, 80)),
+      startDate: new Date(deletedAt.getTime() + seconds * 1000),
+      sourceRevision: { source: { name: app, bundleIdentifier: app } },
+    })
+    healthKit.queryCorrelationSamples.mockResolvedValue([at(-20, 'cuff'), at(20, 'copy')])
+
+    expect(await createHealthKitAdapter(openAppSettings).readBloodPressure(range, deletedAt)).toMatchObject([{ sourceId: 'copy', systolic: 125, diastolic: 80 }])
+    expect(await read()).toMatchObject([{ sourceId: 'cuff' }])
+  })
+
+  it('turns kPa, a unit Apple Health offers, into mmHg', async () => {
+    healthKit.queryCorrelationSamples.mockResolvedValue([pair(7, half(systolicType, 16, 'kPa'), half(diastolicType, 10.7, 'kPa'))])
+
+    expect(await read()).toMatchObject([{ systolic: 120, diastolic: 80 }])
+  })
+
+  it('leaves out a pair with only one value', async () => {
+    healthKit.queryCorrelationSamples.mockResolvedValue([pair(7, half(systolicType, 120)), pair(8, half(diastolicType, 80)), pair(9)])
+
+    expect(await read()).toEqual([])
+  })
+
+  it('an unknown unit, or no permission, rejects: it does not answer "none"', async () => {
+    healthKit.queryCorrelationSamples.mockResolvedValueOnce([pair(7, half(systolicType, 163, 'cmAq'), half(diastolicType, 109, 'cmAq'))])
+    await expect(read()).rejects.toThrow('Unknown blood pressure unit')
+    healthKit.queryCorrelationSamples.mockRejectedValueOnce(new Error('Authorization not determined'))
+    await expect(read()).rejects.toThrow('Authorization not determined')
   })
 })
 

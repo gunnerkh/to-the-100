@@ -5,15 +5,19 @@ import type { AuthService } from '@tothe100/platform-auth'
 import {
   createOnboardingRepository,
   createWeeklyReviewStateRepository,
+  eraseHealthData,
   profileCopyEditedKey,
   profileCopyPendingKey,
   reviewDayCopiedKey,
+  storeConsentFloors,
   tobaccoCopyPendingKey,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { storeHealthDecision, storeSyncedHealthYes } from '../healthConsentTestHarness'
+import { noWeeklyReviewSafeguards } from '../noSafeguardsTestHarness'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
-import { createOnboardingStore } from '../onboardingStore'
+import { createOnboardingStore, withSyncedProfile } from '../onboardingStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
@@ -54,6 +58,8 @@ type PushArgs = { p_table: string; p_records: { op: string; record: { id: string
 
 const accountProfileId = '77777777-7777-4777-8777-777777777777'
 
+const profileDefaults = { birth_year: null, sex: null, height_cm: null, wheelchair: null, typical_day: null, region: null, language: null, hide_weight: false }
+
 // The account's profile on the server, written from another phone.
 const accountProfile = (overrides: Record<string, unknown> = {}) => ({
   id: accountProfileId,
@@ -82,7 +88,8 @@ const profileServer = (initial: Record<string, unknown> | null = null) => {
   let rowVersion = version
   const profilePushes: PushArgs['p_records'] = []
   // `young`: the row is younger than the settle window, so a profile pull leaves it out with held_back true (RF-111).
-  const control = { failPulls: false, unanswered: false, young: false }
+  // `duringPush` runs once, when the server has stored a profile push and the phone doesn't have the answer yet.
+  const control = { failPulls: false, unanswered: false, young: false, duringPush: undefined as (() => Promise<unknown>) | undefined }
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     if (control.unanswered) return new Promise<never>(() => undefined)
     if (fn === 'health_erase_status') return { data: [{ epoch: 0, erased_at: null }], error: null }
@@ -95,15 +102,16 @@ const profileServer = (initial: Record<string, unknown> | null = null) => {
       const accepted: unknown[] = []
       const rekeyed: unknown[] = []
       for (const { op, record } of push.p_records) {
-        if (op === 'insert' && row && row.id !== record.id) {
-          row = { ...record, id: row.id, updated_at: stamp() }
-          rekeyed.push({ from_id: record.id, record: row })
-        } else {
-          row = { ...record, updated_at: stamp() }
-          accepted.push(row)
-        }
+        // As sync_push: a record changes only the columns it names, and a new row takes the defaults for the rest.
+        const isOtherId = op === 'insert' && row !== null && row.id !== record.id
+        row = { ...profileDefaults, ...row, ...record, id: isOtherId ? row?.id : record.id, updated_at: stamp() }
+        if (isOtherId) rekeyed.push({ from_id: record.id, record: row })
+        else accepted.push(row)
         rowVersion = version
       }
+      const { duringPush } = control
+      control.duringPush = undefined
+      await duringPush?.()
       return { data: { accepted, rejected: [], dropped: [], rekeyed }, error: null }
     }
     if (control.failPulls) return { data: null, error: { code: '22023', message: 'bad cursor' }, status: 400 }
@@ -154,8 +162,8 @@ const open = async (overrides: Partial<AppSyncDependencies> = {}) => {
 type OpenedSync = Awaited<ReturnType<typeof open>>
 
 // The onboarding store as the app builds it (onboardingServices.ts `openAppOnboardingStore`).
-const onboardingStoreOf = (sync: OpenedSync) =>
-  createOnboardingStore(createOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+const onboardingStoreOf = (sync: OpenedSync, database = db) =>
+  createOnboardingStore(createOnboardingRepository(database, { onRecordChanged: sync.onRecordChanged }), {
     now,
     newId,
     region: 'GB',
@@ -171,10 +179,12 @@ const reinstallAnswers: OnboardingAnswers = {
   profile: { birthYear: 1990, sex: 'male', heightCm: 180, weightKg: null, wheelchair: null, hideWeight: false },
 }
 
-// Finishing onboarding, as `useOnboardingState.complete` does: the profile, then the finished state.
+// Finishing onboarding, as `useOnboardingState.complete` does: the profile and the finished state in one step. What was left
+// unanswered keeps the row's value.
 const finishOnboarding = async (store: ReturnType<typeof onboardingStoreOf>, answers: OnboardingAnswers = reinstallAnswers) => {
-  await store.saveProfile(answers)
-  await store.save({ answers, currentStep: 'save', completed: true })
+  const keepsHealthAnswers = await store.keepsHealthAnswers()
+  const merged = withSyncedProfile(answers, await store.loadProfile?.(), false)
+  await store.save({ answers: merged, currentStep: 'save', completed: true }, { setupProfile: { keepsHealthAnswers } })
   await reviewDayIsInAccount()
 }
 
@@ -247,11 +257,11 @@ describe('screens read the pulled profile (RF-89)', () => {
     const weekly = createWeeklyReviewStore(
       {
         weeklyAnswers: sync.weeklyAnswers,
-        periodicAnswers: sync.periodicAnswers,
+        periodicAnswers: sync.periodicAnswers, healthWeights: sync.healthWeights,
         focus: sync.focus,
         state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
       },
-      { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]) },
+      { ...noWeeklyReviewSafeguards, now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]) },
     )
     const onboardingListener = jest.fn()
     const weeklyListener = jest.fn()
@@ -293,6 +303,7 @@ describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', (
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = onboardingStoreOf(sync)
     await finishOnboarding(store)
+    await storeSyncedHealthYes(db)
     // The weekly review's typical day, written on the held copy (as the app builds that repository).
     await createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }).setTypicalDay('onFeet', '2026-12-10T09:00:00.000Z')
     expect(await profileOutbox()).toEqual([])
@@ -310,22 +321,12 @@ describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', (
     expect(listener).toHaveBeenCalled()
     expect((await store.load()).answers.profile).toMatchObject({ birthYear: 1961, sex: 'female', heightCm: 158 })
 
-    // The pass that was asked for sends the account's row with only the typical day changed.
+    // The pass that was asked for sends only the typical day.
     await sync.syncNow()
     expect(server.profilePushes).toEqual([
       {
         op: 'update',
-        record: expect.objectContaining({
-          id: accountProfileId,
-          birth_year: 1961,
-          sex: 'female',
-          height_cm: 158,
-          wheelchair: false,
-          typical_day: 'onFeet',
-          region: 'AZ',
-          language: 'az',
-          hide_weight: true,
-        }),
+        record: { id: accountProfileId, updated_at: expect.any(String), deleted: false, device_id: 'phone-a', typical_day: 'onFeet' },
       },
     ])
     expect(server.row()).toMatchObject({ id: accountProfileId, birth_year: 1961, typical_day: 'onFeet' })
@@ -350,9 +351,10 @@ describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', (
     expect(server.profilePushes).toEqual([
       {
         op: 'insert',
-        record: expect.objectContaining({ id: copyId, birth_year: 1990, sex: 'male', height_cm: 180, wheelchair: null, region: 'GB', language: 'en', hide_weight: false }),
+        record: expect.objectContaining({ id: copyId, birth_year: 1990, sex: 'male', height_cm: 180, region: 'GB', language: 'en' }),
       },
     ])
+    expect(server.row()).toMatchObject({ wheelchair: null, typical_day: null, hide_weight: false })
     expect(await sync.outbox.size()).toBe(0)
   })
 
@@ -411,6 +413,7 @@ describe('the two settles are independent (#273)', () => {
   it('a throw in the tobacco settle still settles the profile and asks for its push; the pass reports the error', async () => {
     const server = profileServer()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(
       { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
       { updatedAt: now().toISOString(), newId },
@@ -428,6 +431,7 @@ describe('the two settles are independent (#273)', () => {
 
   it('a throw in the profile settle still settles the tobacco copy and asks for its push', async () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc } })
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(
       { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
       { updatedAt: now().toISOString(), newId },
@@ -476,6 +480,7 @@ describe('a second phone (#273)', () => {
 describe('profile writes ask for a pass (RF-89)', () => {
   it('an onboarding answer and the typical day on a synced row are queued and ask for a pass; the held copy asks for nothing', async () => {
     const sync = await open()
+    await storeSyncedHealthYes(db)
     const request = jest.spyOn(sync.scheduler, 'request')
     const store = onboardingStoreOf(sync)
     const state = createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged })
@@ -490,7 +495,8 @@ describe('profile writes ask for a pass (RF-89)', () => {
     await state.setTypicalDay('onFeet', '2026-12-10T09:30:00.000Z')
     expect(request).toHaveBeenCalledWith('recordSaved')
     request.mockClear()
-    await store.saveProfile({ ...reinstallAnswers, profile: { ...reinstallAnswers.profile, heightCm: 181 } })
+    const changed = { ...reinstallAnswers, profile: { ...reinstallAnswers.profile, heightCm: 181 } }
+    await store.save({ answers: changed, currentStep: 'save', completed: true }, { setupProfile: { keepsHealthAnswers: false } })
     expect(request).toHaveBeenCalledWith('recordSaved')
   })
 })
@@ -522,6 +528,125 @@ describe('finishing onboarding on a phone that already pulled the account profil
   })
 })
 
+describe('two phones change different profile fields (RF-252, RF-217)', () => {
+  type ProfileChange = Parameters<OpenedSync['profile']['save']>[0]
+  const save = (phone: OpenedSync, change: ProfileChange) => phone.profile.save(change, { updatedAt: '2026-12-10T09:00:00.000Z', newId, deviceId: phone.deviceId })
+  const twoPhones = async (initial: Record<string, unknown> | null = accountProfile()) => {
+    const server = profileServer(initial)
+    const openPhone = async () => open({ db: await openTestDatabase(), backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const phones = { server, a: await openPhone(), b: await openPhone() }
+    await syncBoth(phones.a, phones.b)
+    return phones
+  }
+  // Twice: a phone sees the other's last change with its next sync.
+  const syncBoth = async (...phones: OpenedSync[]) => {
+    for (const phone of [...phones, ...phones]) expect(await phone.syncNow()).toMatchObject({ status: 'complete' })
+  }
+  const expectBoth = async (phones: OpenedSync[], profile: ProfileChange) => {
+    for (const phone of phones) {
+      expect(await phone.profile.load()).toMatchObject(profile)
+      expect(await phone.outbox.size()).toBe(0)
+    }
+  }
+
+  it.each<[string, ProfileChange, ProfileChange]>([
+    ['birth year on A, height on B (RF-217)', { birthYear: 1958 }, { heightCm: 170 }],
+    ['the wheelchair answer on A, birth year on B', { wheelchair: true }, { birthYear: 1958 }],
+    ['height on A, the wheelchair answer on B', { heightCm: 170 }, { wheelchair: true }],
+    ['"Hide my weight" on A, sex on B', { hideWeight: false }, { sex: 'male' }],
+    ['the typical day on A, "Hide my weight" on B', { typicalDay: 'onFeet' }, { hideWeight: false }],
+  ])('%s, while B is offline: both stay', async (_, onA, onB) => {
+    const { server, a, b } = await twoPhones()
+    await save(b, onB)
+    await save(a, onA)
+    await a.syncNow()
+    await syncBoth(b, a)
+    await expectBoth([a, b], { birthYear: 1961, sex: 'female', heightCm: 158, wheelchair: false, typicalDay: 'mostlySitting', hideWeight: true, ...onA, ...onB })
+    expect(Object.keys(server.profilePushes.at(-1)?.record ?? {})).toHaveLength(5)
+  })
+
+  it('the same field on both: the last one to reach the server wins', async () => {
+    const { a, b } = await twoPhones()
+    await save(b, { heightCm: 170 })
+    await save(a, { heightCm: 171, birthYear: 1958 })
+    await a.syncNow()
+    await syncBoth(b, a)
+    await expectBoth([a, b], { heightCm: 170, birthYear: 1958 })
+  })
+
+  it('neither had a profile: the first one of B lands on the one of A, and nothing of A is lost', async () => {
+    const { a, b } = await twoPhones(null)
+    await save(a, { birthYear: 1958, hideWeight: true })
+    await save(b, { heightCm: 170 })
+    await a.syncNow()
+    await syncBoth(b, a)
+    await expectBoth([a, b], { birthYear: 1958, hideWeight: true, heightCm: 170 })
+    expect(await b.profile.listIds()).toEqual(await a.profile.listIds())
+  })
+
+  it('both finish setup before either profile is on the server: what B left empty clears nothing of A', async () => {
+    const server = profileServer()
+    const inSetup = async (profile: Partial<OnboardingAnswers['profile']>) => {
+      const database = await openTestDatabase()
+      await storeHealthDecision(database, { recordedAt: '2026-12-02T10:00:00.000Z' })
+      const phone = await open({ db: database, backend: { auth: fakeAuth(), rpc: server.rpc } })
+      const answers = { ...emptyAnswers, profile: { ...emptyAnswers.profile, ...profile } }
+      await onboardingStoreOf(phone, database).save({ answers, currentStep: 'save', completed: true }, { setupProfile: { keepsHealthAnswers: true } })
+      return phone
+    }
+    const a = await inSetup({ birthYear: 1958, sex: 'female', wheelchair: true, hideWeight: true })
+    const b = await inSetup({ birthYear: 1959, heightCm: 170 })
+    // Each looks for a profile, finds none and queues its own.
+    await a.syncNow()
+    await b.syncNow()
+    expect(server.profilePushes).toEqual([])
+
+    await syncBoth(a, b)
+    expect(server.profilePushes.map(({ op }) => op)).toEqual(['insert', 'insert'])
+    await expectBoth([a, b], { birthYear: 1959, sex: 'female', heightCm: 170, wheelchair: true, hideWeight: true })
+    expect(await b.profile.listIds()).toEqual(await a.profile.listIds())
+  })
+
+  it('B edits again while its first profile is being sent and lands on the one of A: nothing of A is lost, on B neither', async () => {
+    const { server, a, b } = await twoPhones(null)
+    await save(a, { birthYear: 1958, hideWeight: true })
+    await a.syncNow()
+    await save(b, { heightCm: 170 })
+    server.control.duringPush = () => save(b, { sex: 'male' })
+    await b.syncNow()
+    expect(await b.outbox.size()).toBe(1)
+    const both = { birthYear: 1958, hideWeight: true, heightCm: 170, sex: 'male' } as const
+    expect(await b.profile.load()).toMatchObject(both)
+    await syncBoth(b, a)
+    await expectBoth([a, b], both)
+  })
+
+  it('setup finished again on B with the answers it showed: only what the person changed there goes up', async () => {
+    const { server, a, b } = await twoPhones()
+    await save(a, { birthYear: 1958, wheelchair: true })
+    await a.syncNow()
+    const answers = { id: newId(), birthYear: 1961, sex: 'female', heightCm: 160, wheelchair: false, region: 'AZ', language: 'az', hideWeight: true } as const
+    await b.profile.save(answers, { updatedAt: '2026-12-10T09:00:00.000Z', newId, deviceId: b.deviceId })
+    await syncBoth(b, a)
+    expect(server.profilePushes.at(-1)?.record).not.toHaveProperty('birth_year')
+    await expectBoth([a, b], { birthYear: 1958, wheelchair: true, heightCm: 160 })
+  })
+
+  it('"Delete my health information" on B with a change waiting: a wheelchair answer given on A after it stays', async () => {
+    const database = await openTestDatabase()
+    const server = profileServer(accountProfile({ wheelchair: true }))
+    const b = await open({ db: database, backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await b.syncNow()
+    await save(b, { heightCm: 170 })
+    await eraseHealthData(database, { at: '2026-12-10T09:30:00.000Z', serverErasePending: false })
+    // The server cleared it too, and the person answered again on A.
+    server.replaceRow(accountProfile({ wheelchair: false }))
+    await b.syncNow()
+    expect(server.row()).toMatchObject({ wheelchair: false, height_cm: 170 })
+    expect(await b.profile.load()).toMatchObject({ wheelchair: false, heightCm: 170 })
+  })
+})
+
 describe('sign-out count (RF-89, architecture 5.3.3)', () => {
   it('counts a waiting profile change in pending', async () => {
     const server = profileServer()
@@ -550,6 +675,7 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
   it('consent off: the held tobacco copy sets the same flag, with no count', async () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc }, hasHealthConsent: async () => false })
     await finishOnboarding(onboardingStoreOf(sync), smokerAnswers)
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
 
     expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: true, healthErasePending: false })
@@ -560,6 +686,7 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
     server.control.unanswered = true
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await finishOnboarding(onboardingStoreOf(sync), smokerAnswers)
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
 
     expect(await sync.signOut()).toEqual({ pending: 2, stuck: 0, heldOnPhone: false, healthErasePending: false })
@@ -610,6 +737,7 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
       },
     })
     await finishOnboarding(onboardingStoreOf(sync), smokerAnswers)
+    await storeSyncedHealthYes(db)
     await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
     expect(await countHeldOnboardingCopies(db)).toBe(2)
     expect(await sync.signOut()).toMatchObject({ heldOnPhone: true })
@@ -649,4 +777,26 @@ describe('the phone-only build (no backend, RF-89)', () => {
     expect(await heldCopyId()).toEqual(expect.any(String))
     expect(await profileOutbox()).toEqual([])
   })
+})
+
+it("wheelchair use follows the app's rule for an agreement that counts, not only the latest answer (RF-248)", async () => {
+  const sync = await open()
+  const save = () => sync.profile.save({ wheelchair: true }, { updatedAt: now().toISOString(), newId, needsHealthConsent: true })
+  // A "yes" without a saved country: nobody knows which text it was for.
+  await createOnboardingRepository(db).recordConsent({ id: newId(), purpose: 'healthProcessing', version: '0.0-uk', granted: true, recordedAt: '2026-12-01T10:00:00.000Z' })
+  await expect(save()).rejects.toMatchObject({ code: 'healthConsentRequired' })
+  await storeHealthDecision(db, { recordedAt: '2026-12-02T10:00:00.000Z' })
+  await save()
+  expect(await sync.profile.load()).toMatchObject({ wheelchair: true })
+})
+
+it('wheelchair use is refused under a "yes" to a text that is too old now, with the country saved (RF-248)', async () => {
+  const sync = await open()
+  const save = (wheelchair: boolean) => sync.profile.save({ wheelchair }, { updatedAt: now().toISOString(), newId, needsHealthConsent: true })
+  await storeHealthDecision(db, { recordedAt: '2026-12-02T10:00:00.000Z', market: 'uk' })
+  await save(true)
+  // The same "yes": only the version the server asks for changes.
+  await storeConsentFloors(db, { uk: 1 })
+  await expect(save(false)).rejects.toMatchObject({ code: 'healthConsentRequired' })
+  expect(await sync.profile.load()).toMatchObject({ wheelchair: true })
 })

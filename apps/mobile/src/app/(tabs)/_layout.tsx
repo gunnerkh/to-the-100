@@ -14,12 +14,12 @@ const TabLayout = () => {
   const themeColors = useThemeColors()
   const { bottom: bottomInset } = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
-  const { status, completed, currentStep, healthConsent } = useOnboarding()
+  const { status, answers, completed, currentStep, healthConsent } = useOnboarding()
 
   if (status === 'loading') return <OnboardingLoadingView />
   if (status === 'error') return <OnboardingStorageErrorView />
   // First run, or onboarding not finished: resume on the screen the user left.
-  if (!completed) return <Redirect href={stepPaths[resumeStep(currentStep, healthConsent)]} />
+  if (!completed) return <Redirect href={stepPaths[resumeStep(currentStep, healthConsent, answers.alcohol)]} />
 
   const barHeight = tabBarHeightFor({ bottomInset, fontScale })
 

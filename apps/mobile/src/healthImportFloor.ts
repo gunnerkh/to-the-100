@@ -1,8 +1,11 @@
-import { toLocalDateKey, type HealthAdapter, type HealthDataSources, type HealthProfileDetails, type LocalDayRange, type SleepSegment } from '@tothe100/platform-health'
+import { laterOf, requiredDataTypes, toLocalDateKey, type HealthAdapter, type HealthDataSources, type HealthDataType, type HealthProfileDetails, type SleepSegment } from '@tothe100/platform-health'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 
 const noSources: HealthDataSources = { steps: [], sleep: [] }
 const noProfileDetails: HealthProfileDetails = { birthYear: null, sex: null, heightCm: null, wheelchair: null }
+
+// By calendar day, so a day of 23 or 25 hours is one day too.
+const startOfNextLocalDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
 
 /**
  * Apple Health and Health Connect read only from the Health import floor on (decision 53; Dr. Fatima's F15 checklist
@@ -11,17 +14,27 @@ const noProfileDetails: HealthProfileDetails = { birthYear: null, sex: null, hei
  * - No floor: every read as before.
  * - A floor: steps only for days after the floor's day. Steps come as one total per day, so the day of the deletion
  *   is skipped whole (it would bring back the steps taken before the deletion). Sleep is cut at the floor itself.
- *   Workout recordings that started before it are left out by the adapter, before it puts recordings together (the check
- *   here is a second guard); weights measured before it are left out too. Of the profile details only wheelchair
- *   use is: the delete removes it and keeps birth year, sex and height (compliance 3, profile on the delete), and the
- *   health app gives it no date. The person answers it again.
+ *   Workout recordings that started before it, and blood pressure measured before it, are left out by the adapter, before
+ *   it puts recordings together or drops copies (the check here is a second guard); weights measured before it are left
+ *   out too. Of the profile details only wheelchair use is: the delete removes it and keeps birth year, sex and height
+ *   (compliance 3, profile on the delete), and the health app gives it no date. The person answers it again.
+ *   Data sources follow the same rule, so no app is named for data that isn't used: step apps from the day after the
+ *   floor's day, sleep apps from the floor itself (RF-235).
  * - `canReadHealth: false` (signed in, the server's erase time not known yet, or the floor could not be read):
  *   nothing is read, so Home shows "no data yet" and nothing deleted can come back. It fails closed.
  *
  * Permission checks and the settings link are unchanged: only data reads go through the floor.
+ *
+ * With `isWanted` (Connected data and the weight, which must not take what was held back for "no data") a read rejects instead of
+ * answering "no data", and it doesn't start when it isn't wanted any more once the floor is known.
  */
-export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: () => Promise<HealthImportFloor>): HealthAdapter => {
+export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: () => Promise<HealthImportFloor>, isWanted?: () => boolean): HealthAdapter => {
   const floor = async (): Promise<HealthImportFloor> => {
+    if (isWanted) {
+      const current = await readFloor()
+      if (!current.canReadHealth || !isWanted()) throw new Error('Health is held back')
+      return current
+    }
     try {
       return await readFloor()
     } catch {
@@ -56,19 +69,25 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
         .filter((segment) => segment.end.getTime() > since.getTime())
         .map((segment): SleepSegment => (segment.start.getTime() < since.getTime() ? { ...segment, start: since } : segment))
     },
-    readDataSources: async (range, dataTypes) => {
+    readDataSources: async (range, dataTypes = requiredDataTypes, askedSince) => {
       const current = await floor()
       if (!current.canReadHealth) return noSources
       const since = sinceOf(current)
-      if (!since || since.getTime() <= range.start.getTime()) return adapter.readDataSources(range, dataTypes)
-      if (since.getTime() >= range.end.getTime()) return noSources
-      const fromFloor: LocalDayRange = { ...range, start: since }
-      return adapter.readDataSources(fromFloor, dataTypes)
+      if (!since) return adapter.readDataSources(range, dataTypes, askedSince)
+      const readFrom = async (dataType: HealthDataType, floorOfType: Date) => {
+        const from = laterOf(floorOfType, askedSince)
+        if (!dataTypes.includes(dataType) || from.getTime() >= range.end.getTime()) return []
+        // The iPhone answers both types whatever is asked for: only this one was read from its own start.
+        return (await adapter.readDataSources(range, [dataType], from))[dataType]
+      }
+      const [steps, sleep] = await Promise.all([readFrom('steps', startOfNextLocalDay(since)), readFrom('sleep', since)])
+      return { steps, sleep }
     },
     readWorkouts: async (range, options) => {
       const current = await floor()
       if (!current.canReadHealth) return []
-      const since = sinceOf(current)
+      const floorSince = sinceOf(current)
+      const since = floorSince ? laterOf(floorSince, options.since) : (options.since ?? null)
       if (since && since.getTime() >= range.end.getTime()) return []
       const workouts = await adapter.readWorkouts(range, { ...options, since })
       return since ? workouts.filter(({ start }) => start.getTime() >= since.getTime()) : workouts
@@ -80,6 +99,15 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
       if (since && since.getTime() >= range.end.getTime()) return []
       const weights = await adapter.readWeights(range)
       return since ? weights.filter(({ measuredAt }) => measuredAt.getTime() >= since.getTime()) : weights
+    },
+    readBloodPressure: async (range, askedSince) => {
+      const current = await floor()
+      if (!current.canReadHealth) return []
+      const floorSince = sinceOf(current)
+      const since = floorSince ? laterOf(floorSince, askedSince) : (askedSince ?? null)
+      if (since && since.getTime() >= range.end.getTime()) return []
+      const readings = await adapter.readBloodPressure(range, since)
+      return since ? readings.filter(({ measuredAt }) => measuredAt.getTime() >= since.getTime()) : readings
     },
     readProfileDetails: async (details) => {
       const current = await floor()

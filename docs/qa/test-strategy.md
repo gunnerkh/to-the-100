@@ -15,7 +15,7 @@ Owner: Malik (QA). Short version for the coming app work. The tooling choice mat
 | Accessibility | Manual (VoiceOver, TalkBack) + RNTL accessibility queries | Labels, 48 pt targets, contrast, reduced motion | New screens; before release |
 | AI evaluation | Evaluation-set script | Food-group accuracy (launch bar 85%), latency, cost per log | PRs that change prompts, models or vendors |
 
-**On GitHub:** since 27 Dec 2026 the four jobs in `.github/workflows/ci.yml` run again for every pull request: Typecheck and test, Database tests, Edge function tests, Sync and AI integration tests. Read their results before merging. GitHub doesn't block a merge on them; that setting is the founder's decision.
+**On GitHub:** since 27 Dec 2026 every job in `.github/workflows/ci.yml` runs again for every pull request. Read their results before merging. GitHub doesn't block a merge on them; that setting is the founder's decision.
 
 **Locally** (decision 82 and T-SC1, T-SC2 in the [decisions log](../product/decisions-log.md); [status "How to work"](../process/status.md#how-to-work-in-this-repo)): before every merge, at the repo root, `CI=true pnpm -s turbo run lint typecheck test --force` runs every task (lint, typecheck and test, plus the TODO owners check), and its result line goes in the PR; a backend or sync PR also runs the three Docker jobs (pgTAP and `REQUIRE_DATABASE=1 bash scripts/test.sh`, the Deno edge tests, sync and AI integration). Commands and the paste-in-the-PR rule: [PR checklist](../process/pr-checklist.md#checks-and-sprint-rules).
 

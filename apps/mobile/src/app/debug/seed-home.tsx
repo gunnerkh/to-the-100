@@ -2,7 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback } from 'react'
 import { DebugSeedScreen } from '../../components'
 import { appSeedFlags, isDebugSeedEnabled } from '../../debugSeed'
-import { appDevClock, moveAppOnboardingFinish, saveAppSeedProfile } from '../../debugSeedServices'
+import { appDevClock, moveAppOnboardingFinish, saveAppSeedHealthWeights, saveAppSeedProfile, saveAppSeedReadings } from '../../debugSeedServices'
 import { openAppCheckInStore, openAppQuitPlanStore } from '../../onboardingServices'
 
 // tothe100://debug/seed-home?scenario=sixAreas: writes Maestro test data (debugSeed.ts, docs/qa/e2e.md "Seed link").
@@ -23,6 +23,8 @@ const SeedHomeRoute = () => {
       clock={appDevClock}
       moveOnboardingFinish={moveAppOnboardingFinish}
       saveSyncedProfile={saveAppSeedProfile}
+      saveHealthWeights={saveAppSeedHealthWeights}
+      saveReadings={saveAppSeedReadings}
       openQuitPlanStore={openAppQuitPlanStore}
     />
   )

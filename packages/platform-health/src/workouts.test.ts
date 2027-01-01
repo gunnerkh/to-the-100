@@ -89,7 +89,7 @@ describe('toWorkouts', () => {
     expect(toWorkouts([before, overMidnight], range, maxMinutes).map(({ date }) => date)).toEqual(['2026-11-02'])
   })
 
-  // Dr. Fatima, 27 Dec 2026: a forgotten watch. Test 39 of the scoring spec, with the next one.
+  // Dr. Fatima, 27 Dec 2026: a forgotten watch. Test 44 of the scoring spec, with the next one.
   it('more than 8 hours is left out, before the merge: the real workout inside it stays', () => {
     const forgotten = recording(0, 600)
     const run = recording(100, 145, { kind: 'running', sourceId: 'phone' })

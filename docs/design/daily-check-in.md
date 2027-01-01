@@ -96,6 +96,8 @@ English is final for build. Azerbaijani and Japanese come from the glossary wher
 | Microphone in the card | (icon) screen reader "Say your drinks" | `checkIn.drinks.voiceA11yLabel` |
 | Note when drinks were logged by photo or voice today | From your logs: about 2.6 drinks | `checkIn.drinks.fromLogs` |
 
+**Changed with step 2 (2f, 27 Dec 2026):** the helper line and the sizes below have [new words and one size per line](alcohol-questions.md#5-drink-sizes).
+
 **Every picture labelled "1 drink" must contain 10 g of pure alcohol** ([scoring spec 6.8](../scoring/scoring-spec.md), glossary G52). Larger common containers are shown with their drink count so users don't under-count. All sizes **(verify)**:
 
 | Language | Helper line | "1 drink" pictures (about 10 g) | Common containers shown with their count |
@@ -132,7 +134,7 @@ Answer rules:
 - **Ticking a chip changes its look in place; it never grows, and the chips after it never move** (MF-16, #283; [design README, choice chip](README.md)). The same holds for the onboarding tobacco product chips and the face rows.
 - **Question 1** is answered when at least one chip is on, or "None of these" is on. "None of these" turns the other chips off; tapping any other chip turns "None of these" off. Turning every chip off makes question 1 unanswered again.
 - **Question 2** is answered by "No", or by "Yes" plus at least one chip. "Yes" with no chip is not an answer yet: the line "Tap the ones you had." shows, and the card counts as answered only if question 1 is. "No" hides the chips and clears any that were on.
-- **The two questions are separate.** If only question 1 is answered, the day counts for good groups and is unmeasured for limit foods. If only question 2 is answered, the reverse. An unanswered question 2 is never read as "No" (which would raise the score).
+- **The two questions are answered separately, and count together.** A food day counts only when both food questions are answered; a single answer is saved but not scored, and an unanswered question is never read as "No".
 - The card counts as answered in the footer line when either question is answered.
 - **From logs:** groups from meals confirmed by photo or voice today arrive switched on with the note "From the meals you logged", and count as answers. A logged limit group switches question 2 to "Yes" with that chip on. A log with no limit groups **doesn't** answer question 2: a photo of lunch says nothing about the rest of the day. The user can turn a logged chip off; that changes the day's answer only and doesn't delete the log. A meal logged later the same day adds its groups to the chips.
 - **"What counts?"** (can follow in a later PR) expands in place, under the question 1 chips, a short list of local examples per chip from the [glossary 16](../process/glossary.md#16-local-examples-for-chips-pictures-helper-lines-and-test-data) (for example "Beans or soy: lentils, tofu, natto, miso soup"). It never opens a second sheet.
@@ -246,7 +248,7 @@ Everything on this screen works offline: all answers are saved and scored on the
 
 | Case | What happens |
 |---|---|
-| Score consent off ([H1](score-display-rules.md#priority-table)) | Check-in still opens (as onboarding screen 3 promises). Mood, Food and Sleep cards show. **Alcohol is hidden**: drinker status is never asked without consent (onboarding team decision T3), so we can't know who drinks. Smoke-free is hidden (quit mode needs the tobacco answer). Answers stay on the phone only, not scored, not synced, until Dr. Fatima answers [score display rules open point 4](score-display-rules.md#open-points). The footer line counts only the cards shown |
+| Score consent off ([H1](score-display-rules.md#priority-table)) | Check-in still opens (as onboarding screen 3 promises). Mood, Food and Sleep cards show. **Alcohol is hidden**: drinker status is never asked without consent (onboarding team decision T3), so we can't know who drinks. Smoke-free is hidden (quit mode needs the tobacco answer). Answers stay on the phone only, not scored, not synced ([ruling, 1 Jan 2027](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027)). The footer line counts only the cards shown |
 | Non-drinker | No Alcohol card, except for a day with a drink above 0 g logged by photo or voice (RF-211, [step 1 ruling 5.10](../compliance/step1-rulings-2026-12-26.md)). The card then shows the filled-in number, which the person can change, to "None" too. Nothing comments on it or on the setup answer. A sheet that is already open keeps its cards |
 | Quit mode before the quit date | No Smoke-free card; Home's Check-in row counts one fewer |
 | Sleep data arrives while the sheet is open | Card A stays for this session (nothing changes under the user's eyes); a confirmed answer and the device data are both kept, and the device data wins in scoring |
@@ -303,9 +305,9 @@ Opens from Home or from the Food card. One screen with two large buttons, "Take 
 5. The photo is deleted on the server right after reading. Small text: "Photo deleted after reading." (left out when the phone's copy couldn't be deleted, RF-158).
 
 ### Voice
-1. "Say it" opens a text field with the keyboard ready, under "Tell us what you ate, drank or did" and the examples: "Lentil soup, bread and a salad" · "2 beers with friends" · "Walked for 40 minutes". The app shows no microphone button of its own and asks for no microphone permission ([permissions 5](permissions.md#5-voice-no-microphone-permission)).
+1. "Say it" opens a text field with the keyboard ready, under "Tell us what you ate or drank" and the examples: "Lentil soup, bread and a salad" · "A banana, nuts and a glass of milk". (Activity and time with people come back in step 3c, when they can be saved.) The app shows no microphone button of its own and asks for no microphone permission ([permissions 5](permissions.md#5-voice-no-microphone-permission)).
 2. The person taps the keyboard's own dictation (microphone) key and speaks, or just types. The words appear in the field as the phone's dictation writes them; the person can correct them, then sends. Only this text is read by the AI. If dictation is off on the phone, typing works the same and the app shows nothing special.
-3. **Confirm screen:** sections Food · Drinks · Activity · Time with people, only those with items ([snap-confirm 3](snap-confirm.md#3-confirm-screen-layout)).
+3. **Confirm screen:** sections Food · Drinks · Activity · Time with people (the last two from step 3c), only those with items ([snap-confirm 3](snap-confirm.md#3-confirm-screen-layout)).
 4. No line about audio. "Audio deleted after reading." was removed (RF-06, 6 Dec 2026). The app never records audio. Your phone's own dictation turns speech into text.
 
 ### AI rules (shown or enforced)
@@ -407,7 +409,7 @@ Everything that differs from the version you started from (the 28 Nov text of th
 
 > **Kataoka, 29 Nov 2026: third round (check-in)**
 > - **Onboarding screen 8 answers are day 1's check-in.** Mood (and drinks) answered there are stored as day 1's check-in answers and are not asked again that day (section 4.2; [onboarding T9](onboarding.md#team-decisions)).
-> - **One answered food question counts for its half.** A day with only question 1 answered is a logged day for good groups and unmeasured for limit foods; only question 2, the reverse (as section 3, card D, already says). The 3-logged-days rule in [scoring spec 5](../scoring/scoring-spec.md#5-data-freshness) is counted per half. Hirao: confirm that scoring spec 4 ("Both" required for Food) means each half is scored when measured, not that Food needs both halves on the same days.
+> - **A food day needs both answers.** A food day counts only when both food questions are answered; a single answer is saved but not scored, and an unanswered question is never read as "No". *(Answered by Hirao, 31 Dec 2026: this is what scoring spec 4 means by "Both". It replaces "counts for its half".)*
 > - **The morning rule applies per card** (section 4.3). Each of Food, Alcohol and Smoke-free looks only at its own answer for yesterday. Closes the scope part of open question 1.
 > - **A drink found in a photo or voice log fills that day's Alcohol answer only after the user confirms the log** ("Looks right"); the card answer still wins ([snap-confirm 5.4 and 14](snap-confirm.md#14-team-decisions)).
 > - **The 7-day window is today plus the 6 days before, in local time** (each answer's own local date, [scoring spec 2 and 8](../scoring/scoring-spec.md)). Used for drinks, food, steps and the smoke-free slip rule.

@@ -6,6 +6,7 @@ import type { NewFocusDay } from '@tothe100/core-scoring'
 import type { CheckInRepository, FocusDaysRepository, WeeklyAnswersRepository } from '@tothe100/platform-storage'
 import { createCheckInStore } from './checkInStore'
 import { createFocusDaysStore } from './focusDaysStore'
+import { noCheckInSafeguards, noFocusDaysSafeguards, noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import type { ProductEventName } from './sync'
 import { createWeeklyReviewStore, type WeeklyReviewRepositories } from './weeklyReviewStore'
 
@@ -27,7 +28,7 @@ describe('check-in', () => {
 
   it('checkin_completed when the day is marked done; nothing when Done is undone', async () => {
     const { events, onEvent } = recorder()
-    const store = createCheckInStore(repository(), { now, newId, onEvent })
+    const store = createCheckInStore(repository(), { ...noCheckInSafeguards, now, newId, onEvent })
     await store.setDoneAt('2026-12-07', now().toISOString())
     await store.setDoneAt('2026-12-07', null)
     expect(events).toEqual(['checkin_completed'])
@@ -35,7 +36,7 @@ describe('check-in', () => {
 
   it('nothing when the write fails', async () => {
     const { events, onEvent } = recorder()
-    const store = createCheckInStore(repository(true), { now, newId, onEvent })
+    const store = createCheckInStore(repository(true), { ...noCheckInSafeguards, now, newId, onEvent })
     await expect(store.setDoneAt('2026-12-07', now().toISOString())).rejects.toThrow()
     expect(events).toEqual([])
   })
@@ -53,13 +54,13 @@ describe('weekly review', () => {
 
   it('weekly_review_completed when the review is marked done', async () => {
     const { events, onEvent } = recorder()
-    await createWeeklyReviewStore(repositories(), { now, newId, onEvent }).markCompleted('2026-11-30')
+    await createWeeklyReviewStore(repositories(), { ...noWeeklyReviewSafeguards, now, newId, onEvent }).markCompleted('2026-11-30')
     expect(events).toEqual(['weekly_review_completed'])
   })
 
   it('nothing when the write fails', async () => {
     const { events, onEvent } = recorder()
-    await expect(createWeeklyReviewStore(repositories(true), { now, newId, onEvent }).markCompleted('2026-11-30')).rejects.toThrow()
+    await expect(createWeeklyReviewStore(repositories(true), { ...noWeeklyReviewSafeguards, now, newId, onEvent }).markCompleted('2026-11-30')).rejects.toThrow()
     expect(events).toEqual([])
   })
 })
@@ -71,19 +72,19 @@ describe('focus days', () => {
         if (fail) throw new Error('write failed')
         return rows.map((row, index) => ({ ...row, id: `fd-${index}` }))
       },
-    }) as unknown as Pick<FocusDaysRepository, 'listFocusDays' | 'insertFocusDays' | 'tombstoneFocusDays'>
+    }) as unknown as Pick<FocusDaysRepository, 'listFocusDays' | 'insertFocusDays' | 'requireAgreement' | 'tombstoneFocusDays'>
 
   const rows = [{ day: '2026-12-07' }, { day: '2026-12-08' }] as unknown as NewFocusDay[]
 
   it('one focus_day_counted per counted day', async () => {
     const { events, onEvent } = recorder()
-    await createFocusDaysStore(repository(), { now, newId, onEvent }).insertFocusDays(rows)
+    await createFocusDaysStore(repository(), { ...noFocusDaysSafeguards, now, newId, onEvent }).insertFocusDays(rows)
     expect(events).toEqual(['focus_day_counted', 'focus_day_counted'])
   })
 
   it('nothing when the write fails', async () => {
     const { events, onEvent } = recorder()
-    await expect(createFocusDaysStore(repository(true), { now, newId, onEvent }).insertFocusDays(rows)).rejects.toThrow()
+    await expect(createFocusDaysStore(repository(true), { ...noFocusDaysSafeguards, now, newId, onEvent }).insertFocusDays(rows)).rejects.toThrow()
     expect(events).toEqual([])
   })
 })

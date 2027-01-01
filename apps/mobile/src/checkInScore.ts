@@ -24,7 +24,7 @@ import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInRecord } from '@tothe100/platform-storage'
 import { addDays, isLimitAnswered } from './checkInAnswers'
 import { toScoringInput } from './firstScore'
-import type { OnboardingAnswers } from './onboardingAnswers'
+import { emptyCheckIn, type OnboardingAnswers } from './onboardingAnswers'
 import type { ReadingsForScore } from './savedReadings'
 import { setupAnswerInputs } from './setupAnswers'
 import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } from './quitPlan'
@@ -32,7 +32,8 @@ import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } fr
 // Builds today's score input from onboarding answers, saved check-ins and the health import. This file only
 // maps stored records to core-scoring types; every window and rule is in core-scoring.
 
-// The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
+// The mood window (30 days) is the longest check-in window in the scoring spec (section 5). Food needs 21 days: its last
+// value counts for 14 days in a break, and the oldest day in it can be 6 days before that.
 export const historyDayCount = 30
 
 // The check-in days a score for `checkInDay` reads, oldest first, ending on that day.
@@ -53,6 +54,10 @@ export const toCheckInDay = (record: CheckInRecord | undefined): CheckInDay => (
 // One entry per local day in `dateKeys` (oldest first, ending today); days without a record are blank.
 export const toCheckInDays = (records: readonly CheckInRecord[], dateKeys: readonly string[]): CheckInDay[] =>
   dateKeys.map((day) => toCheckInDay(records.find((record) => record.day === day)))
+
+/** Whether Food on `day` is the last measured value, still counting in a break (scoring spec 5). */
+export const isFoodCarriedOn = (day: string, records: readonly CheckInRecord[]): boolean =>
+  foodFromCheckIns(toCheckInDays(records, checkInHistoryFor(day)))?.carriedDaysLeft !== undefined
 
 // Hours between the confirmed sleep times of a check-in (card A), or null.
 export const confirmedHours = (record: Pick<CheckInRecord, 'sleepStart' | 'sleepEnd'> | null | undefined): number | null => {
@@ -88,6 +93,8 @@ export type CheckInScoringContext = {
   // The check-in day setup finished (`setupDayFor`): its weight and close people count from then. Null: not known.
   setupDay: string | null
   health: HealthCoverageReport | null
+  // Food was logged on a day before `dateKeys`: then Food is Building, not Not added.
+  hasFoodBefore?: boolean
   // Weekly review answers (weekly_answers, periodic_answers), when the review store is open.
   weekly?: WeeklyReviewSources
   // The quit plan from the tobacco row (architecture 6.3): active or finished, with its quit date (a check-in day,
@@ -130,11 +137,15 @@ const tobaccoFor = (
 const toCheckInScoringInput = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
-  { now, country, dateKeys, health, quitPlan, tobaccoRow }: CheckInScoringContext,
+  { now, country, dateKeys, setupDay, health, hasFoodBefore, quitPlan, tobaccoRow, readingsSavedBy }: CheckInScoringContext,
   config: ScoringConfig = currentScoringConfig,
 ): ScoringInput => {
   const activity = health ? activityFromDailySteps(health.days.map((day) => day.steps), { lastDayIsToday: true }, config) : undefined
-  const base = toScoringInput(answers, { now, country, health: activity ? { activity, sleep: undefined } : null }, config)
+  // Setup's mood and drinks count only while it is still the day setup finished, until they are moved or cleared
+  // (onboardingCheckIn.ts). A past day scored again never uses them.
+  const isStillSetupDay = !readingsSavedBy && (setupDay === null || setupDay === (dateKeys.at(-1) ?? checkInDayFor(now, config)))
+  const counted = isStillSetupDay ? answers : { ...answers, checkIn: emptyCheckIn }
+  const base = toScoringInput(counted, { now, country, health: activity ? { activity, sleep: undefined } : null }, config)
   const days = toCheckInDays(records, dateKeys)
   const sleep = sleepFromNightlyHours(nightlyHours(dateKeys, records, health), config)
   const rested = restedFromCheckIns(days, config)
@@ -147,7 +158,7 @@ const toCheckInScoringInput = (
     // Dated answers only (`checkInScoringInputFor`); `toScoringInput` reads them as given today, for the first score.
     body: undefined,
     familyFriends: undefined,
-    food: foodFromCheckIns(days, config),
+    food: foodFromCheckIns(days, config, { hasEarlierAnswers: hasFoodBefore }),
     alcohol,
     mood: moodFromCheckIns(days, config) ?? base.mood,
     sleep: sleep ? { ...sleep, ...rested } : undefined,

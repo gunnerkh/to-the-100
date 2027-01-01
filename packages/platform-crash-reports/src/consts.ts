@@ -12,9 +12,10 @@ export const builtInErrorNames: readonly string[] = [
 
 /**
  * platform-storage's StorageError codes that may be sent. Reviewed one by one: none may name a health topic, so
- * `healthConsentRequired`, `aiWithdrawalRequired` and `healthErased` are left out. A code that isn't here is dropped.
+ * `healthConsentRequired`, `aiWithdrawalRequired` and `healthErased` are left out. `restoreFollowed` only says that a pass runs again. A code that isn't here is dropped.
  */
 export const reportedStorageCodes: readonly string[] = [
+  'databaseDamaged',
   'databaseNewerThanApp',
   'encryptionUnavailable',
   'invalidMigrations',
@@ -22,6 +23,7 @@ export const reportedStorageCodes: readonly string[] = [
   'keyMissing',
   'migrationFailed',
   'openFailed',
+  'randomSourceFailed',
   'secureStoreUnavailable',
 ]
 

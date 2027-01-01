@@ -1,4 +1,4 @@
-import { emptyAnswers, emptyBaseline, emptyTobacco, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import { emptyAnswers, emptyBaseline, emptyDrinking, emptyTobacco, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import {
   activeSteps,
   asksDrinksToday,
@@ -11,13 +11,17 @@ import {
   progressFor,
   resumeStep,
   setAlcohol,
+  setDrinking,
   setTobaccoStatus,
   showsStepText,
+  skipProfile,
   skipStep,
+  stepAfterLateConsent,
   stepPaths,
   tobaccoFollowUps,
   toggleChange,
   withoutHealthAnswers,
+  withProfileAskedAgain,
 } from './onboardingFlow'
 
 const answers = (change: Partial<OnboardingAnswers> = {}): OnboardingAnswers => ({ ...emptyAnswers, ...change })
@@ -31,62 +35,65 @@ describe('step order', () => {
       'profile',
       'tobacco',
       'alcohol',
+      'alcoholDays',
+      'alcoholUsual',
+      'alcoholMost',
       'baseline',
       'checkIn',
       'firstScore',
       'rhythm',
       'save',
     ])
-    expect(onboardingSteps.map((step) => progressFor(step, 'granted').step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 9])
+    expect(onboardingSteps.map((step) => progressFor(step, 'granted').step)).toEqual([1, 2, 3, 4, 5, 6, 6, 6, 6, 7, 8, 8, 9, 9])
     expect(progressFor('save', 'granted').total).toBe(9)
     expect(progressFor('welcome', null).total).toBe(9)
   })
 
   it('moves forward and back one screen at a time, with no step before welcome or after save', () => {
-    expect(nextStep('welcome', null)).toBe('mainFocus')
-    expect(nextStep('profile', 'granted')).toBe('tobacco')
-    expect(nextStep('checkIn', 'granted')).toBe('firstScore')
-    expect(nextStep('save', 'granted')).toBeNull()
-    expect(previousStep('consent', null)).toBe('mainFocus')
-    expect(previousStep('checkIn', 'granted')).toBe('baseline')
-    expect(previousStep('welcome', null)).toBeNull()
+    expect(nextStep('welcome', null, null)).toBe('mainFocus')
+    expect(nextStep('profile', 'granted', null)).toBe('tobacco')
+    expect(nextStep('checkIn', 'granted', null)).toBe('firstScore')
+    expect(nextStep('save', 'granted', null)).toBeNull()
+    expect(previousStep('consent', null, null)).toBe('mainFocus')
+    expect(previousStep('checkIn', 'granted', null)).toBe('baseline')
+    expect(previousStep('welcome', null, null)).toBeNull()
   })
 })
 
 describe('without the health-data consent (Kataoka, 29 Nov)', () => {
   it('leaves out tobacco, alcohol, baseline and the check-in (T8: screen 8 skips Part 1)', () => {
-    expect(activeSteps('declined')).toEqual(['welcome', 'mainFocus', 'consent', 'profile', 'firstScore', 'rhythm', 'save'])
-    expect(nextStep('profile', 'declined')).toBe('firstScore')
-    expect(previousStep('firstScore', 'declined')).toBe('profile')
+    expect(activeSteps('declined', null)).toEqual(['welcome', 'mainFocus', 'consent', 'profile', 'firstScore', 'rhythm', 'save'])
+    expect(nextStep('profile', 'declined', null)).toBe('firstScore')
+    expect(previousStep('firstScore', 'declined', null)).toBe('profile')
   })
 
   it('a late "yes" asks screens 5-7 and then the check-in again', () => {
-    expect(activeSteps('granted')).toContain('checkIn')
-    expect(nextStep('baseline', 'granted')).toBe('checkIn')
-    expect(nextStep('checkIn', 'granted')).toBe('firstScore')
+    expect(activeSteps('granted', null)).toContain('checkIn')
+    expect(nextStep('baseline', 'granted', null)).toBe('checkIn')
+    expect(nextStep('checkIn', 'granted', null)).toBe('firstScore')
   })
 
   it('counts 6 steps, so the bar still ends full', () => {
-    expect(activeSteps('declined').map((step) => progressFor(step, 'declined').step)).toEqual([1, 2, 3, 4, 5, 6, 6])
+    expect(activeSteps('declined', null).map((step) => progressFor(step, 'declined').step)).toEqual([1, 2, 3, 4, 5, 6, 6])
     expect(progressFor('save', 'declined')).toEqual({ step: 6, total: 6 })
   })
 
   it('resumes after a screen that is no longer asked', () => {
-    expect(resumeStep('alcohol', 'declined')).toBe('firstScore')
-    expect(resumeStep('checkIn', 'declined')).toBe('firstScore')
-    expect(resumeStep('alcohol', 'granted')).toBe('alcohol')
-    expect(resumeStep('profile', 'declined')).toBe('profile')
+    expect(resumeStep('alcohol', 'declined', null)).toBe('firstScore')
+    expect(resumeStep('checkIn', 'declined', null)).toBe('firstScore')
+    expect(resumeStep('alcohol', 'granted', null)).toBe('alcohol')
+    expect(resumeStep('profile', 'declined', null)).toBe('profile')
   })
 
   it('RF-130: without an answer that counts, a restart after screen 3 goes back to it', () => {
     for (const consent of [null, 'askAgain'] as const) {
-      for (const step of ['profile', 'alcohol', 'firstScore', 'save'] as const) expect(resumeStep(step, consent)).toBe('consent')
-      expect(resumeStep('mainFocus', consent)).toBe('mainFocus')
-      expect(resumeStep('consent', consent)).toBe('consent')
+      for (const step of ['profile', 'alcohol', 'firstScore', 'save'] as const) expect(resumeStep(step, consent, null)).toBe('consent')
+      expect(resumeStep('mainFocus', consent, null)).toBe('mainFocus')
+      expect(resumeStep('consent', consent, null)).toBe('consent')
     }
     // Asking would not help until the app is updated.
-    expect(resumeStep('profile', 'updateApp')).toBe('profile')
-    expect(resumeStep('alcohol', 'updateApp')).toBe('firstScore')
+    expect(resumeStep('profile', 'updateApp', null)).toBe('profile')
+    expect(resumeStep('alcohol', 'updateApp', null)).toBe('firstScore')
   })
 
   it('drops answers from screens 5-7 and the check-in', () => {
@@ -101,6 +108,25 @@ describe('without the health-data consent (Kataoka, 29 Nov)', () => {
     expect(withoutHealthAnswers(answered)).toEqual({ ...answered, tobacco: emptyTobacco, alcohol: null, baseline: emptyBaseline, checkIn: { mood: null, drinksToday: null } })
   })
 
+  it('a later "yes" in setup opens Profile again, and Skip there keeps what was answered (RF-248)', () => {
+    expect([stepAfterLateConsent('granted'), stepAfterLateConsent('declined'), stepAfterLateConsent(null)]).toEqual(['profile', 'firstScore', 'firstScore'])
+    expect(withProfileAskedAgain(emptyAnswers)).toBe(emptyAnswers)
+    const opened = { ...emptyAnswers.profile, birthYear: 1965, hideWeight: true }
+    const again = withProfileAskedAgain(answers({ profile: opened }))
+    const changed = { ...again, profile: { ...opened, birthYear: 1970, sex: 'male' as const, weightKg: 70, wheelchair: true } }
+    expect(skipProfile(changed, true, opened).profile).toEqual(opened)
+    expect(skipProfile({ ...changed, isProfileAskedAgain: false }, true, opened).profile).toEqual(emptyAnswers.profile)
+    // Without an agreement the fields that aren't on the page are left alone.
+    expect(skipProfile(changed, false, opened).profile).toEqual({ ...emptyAnswers.profile, weightKg: 70, wheelchair: true, hideWeight: true })
+  })
+
+  it('"Hide my weight numbers" alone counts as an answer there: Skip never turns it off (RF-248)', () => {
+    const opened = { ...emptyAnswers.profile, hideWeight: true }
+    const again = withProfileAskedAgain(answers({ profile: opened }))
+    expect(again.isProfileAskedAgain).toBe(true)
+    expect(skipProfile(again, true, opened).profile).toEqual(opened)
+  })
+
   it('writes "Step N of 9" only on the first two screens', () => {
     expect(onboardingSteps.filter(showsStepText)).toEqual(['welcome', 'mainFocus'])
   })
@@ -110,9 +136,50 @@ describe('without the health-data consent (Kataoka, 29 Nov)', () => {
   })
 })
 
+describe('our three alcohol questions (alcohol-questions.md 2)', () => {
+  const drinking = { days: '3', usual: '2', most: '4to5' } as const
+
+  it('are asked one after another after "Yes", and never without it', () => {
+    expect(nextStep('alcohol', 'granted', 'yes')).toBe('alcoholDays')
+    expect(nextStep('alcoholDays', 'granted', 'yes')).toBe('alcoholUsual')
+    expect(nextStep('alcoholUsual', 'granted', 'yes')).toBe('alcoholMost')
+    expect(nextStep('alcoholMost', 'granted', 'yes')).toBe('baseline')
+    expect(previousStep('baseline', 'granted', 'yes')).toBe('alcoholMost')
+    for (const alcohol of ['noOrRarely', null] as const) {
+      expect(nextStep('alcohol', 'granted', alcohol)).toBe('baseline')
+      expect(previousStep('baseline', 'granted', alcohol)).toBe('alcohol')
+    }
+    expect(nextStep('profile', 'declined', 'yes')).toBe('firstScore')
+  })
+
+  it('setup reopens on the page it was closed on, or after it when "Yes" is gone', () => {
+    expect(resumeStep('alcoholUsual', 'granted', 'yes')).toBe('alcoholUsual')
+    expect(resumeStep('alcoholUsual', 'granted', null)).toBe('baseline')
+    expect(resumeStep('alcoholMost', 'declined', 'yes')).toBe('firstScore')
+    expect(resumeStep('alcoholMost', 'askAgain', 'yes')).toBe('consent')
+  })
+
+  it('Skip clears this answer only', () => {
+    expect(skipStep(answers({ alcohol: 'yes', drinking }), 'alcoholUsual').drinking).toEqual({ ...drinking, usual: null })
+  })
+
+  it('"No or rarely", Skip and no health agreement take the three answers away', () => {
+    const drinker = answers({ alcohol: 'yes', drinking })
+    expect(setAlcohol(drinker, 'yes').drinking).toEqual(drinking)
+    expect(setAlcohol(drinker, 'noOrRarely').drinking).toEqual(emptyDrinking)
+    expect(skipStep(drinker, 'alcohol').drinking).toEqual(emptyDrinking)
+    expect(withoutHealthAnswers(drinker).drinking).toEqual(emptyDrinking)
+  })
+
+  it('an answer without "Yes" is not kept', () => {
+    expect(setDrinking(answers({ alcohol: 'yes' }), 'days', '7').drinking).toEqual({ ...emptyDrinking, days: '7' })
+    expect(setDrinking(answers({ alcohol: 'noOrRarely' }), 'days', '7').drinking).toEqual(emptyDrinking)
+  })
+})
+
 describe('skip rules', () => {
   it('lets every question screen be skipped, but not welcome, consent, the score or sign-in', () => {
-    expect(onboardingSteps.filter(canSkip)).toEqual(['mainFocus', 'profile', 'tobacco', 'alcohol', 'baseline', 'checkIn', 'rhythm'])
+    expect(onboardingSteps.filter(canSkip)).toEqual(['mainFocus', 'profile', 'tobacco', 'alcohol', 'alcoholDays', 'alcoholUsual', 'alcoholMost', 'baseline', 'checkIn', 'rhythm'])
   })
 
   it('clears the skipped screen only, so it becomes an Area to add instead of a zero', () => {

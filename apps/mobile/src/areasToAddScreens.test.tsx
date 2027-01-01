@@ -18,6 +18,7 @@ import { emptyAnswers, emptyBaseline, emptyTobacco, type OnboardingAnswers } fro
 import { joinCharacters } from './japaneseBreaks'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
+import { purposeAnswer } from './weeklyReview'
 
 // The Home card, the list and the area pages of Areas to add (home-and-pillars A2, A3, A9; pillar-detail 5) on the app's
 // own stores and database. Wednesday 2 December 2026, 15:00.
@@ -235,7 +236,7 @@ describe('the Home card (A2)', () => {
     const app = await renderHome({
       onboarding: { ...threeAreas, alcohol: 'noOrRarely' },
       seed: async (db) => {
-        await createPeriodic(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 8, itemAnswers: [4, 4] }, writeOptions)
+        await createPeriodic(db).saveAnswer(purposeAnswer([4, 4], '2026-11-29'), writeOptions)
         await createReadings(db).insertReading(reading('2026-11-30'), writeOptions)
       },
     })
@@ -336,7 +337,7 @@ describe('Japanese words that stay in one piece', () => {
     ['ios', 'ヘルスケアと連携する'],
     ['android', 'ヘルスコネクトと連携する'],
   ] as const)('%s: the button on Home and the line under it', async (platform, label) => {
-    const setup: AreasToAddSetup = { onboarding: { ...threeAreas, mainFocus: 'energy' }, language: 'ja', services: { healthAdapter: createFakeHealthAdapter(platform) } }
+    const setup: AreasToAddSetup = { onboarding: { ...threeAreas, profile: profile({ heightCm: 170, weightKg: 72, wheelchair: false }), mainFocus: 'energy' }, language: 'ja', services: { healthAdapter: createFakeHealthAdapter(platform) } }
     const drawnLabel = label.replace('連携する', joinCharacters('連携する'))
     const { onOpen } = await renderHome(setup)
     while (!screen.queryByTestId('home.areasToAdd.item.activity', { includeHiddenElements: true })) await press('home.areasToAdd.notNow')
@@ -351,7 +352,7 @@ describe('Japanese words that stay in one piece', () => {
 
   it('the same button in the list', async () => {
     const { onOpen } = await renderList({
-      onboarding: { ...threeAreas, mainFocus: 'energy' },
+      onboarding: { ...threeAreas, profile: profile({ heightCm: 170, weightKg: 72, wheelchair: false }), mainFocus: 'energy' },
       language: 'ja',
       services: { healthAdapter: createFakeHealthAdapter('ios') },
       seed: async (db) => void (await createPeriodic(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-12-01', value: 4, itemAnswers: [4, 4] }, writeOptions)),
@@ -507,7 +508,7 @@ describe('from the page to the answer and back (A9 case 3)', () => {
     const onClose = jest.fn()
     await screen.rerender(
       <app.Providers>
-        <AddEntryScreen question="purpose" onClose={onClose} onHome={jest.fn()} />
+        <AddEntryScreen question="purpose" onOpenAlcoholQuestion={jest.fn()} onClose={onClose} onHome={jest.fn()} />
       </app.Providers>,
     )
     await fireEvent.press(await screen.findByTestId('area.add.answer.4'))
@@ -578,7 +579,7 @@ describe('weekly answers that could not be read (RF-216)', () => {
   const saveWeekly = async (db: SqlDatabase) => {
     const periodic = createPeriodic(db)
     await periodic.saveAnswer({ answerType: 'weight', answeredOn: '2026-11-29', value: 72, itemAnswers: null }, writeOptions)
-    await periodic.saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 8, itemAnswers: [4, 4] }, writeOptions)
+    await periodic.saveAnswer(purposeAnswer([4, 4], '2026-11-29'), writeOptions)
     await periodic.saveAnswer({ answerType: 'close_people', answeredOn: '2026-11-29', value: 4, itemAnswers: null }, writeOptions)
     await strengthAnswered(db)
   }

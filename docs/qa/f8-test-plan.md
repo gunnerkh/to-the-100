@@ -78,9 +78,9 @@ Levels: **M** Maestro flow (file), **R** RNTL component test, **U** unit test, *
 | S5 | 8 | D2, Food, today's check-in open | "Building · 1 of 3 days" and "Start check-in" (opens the check-in at Food) | M `area-building` |
 | S6 | 8 | D2 after today's check-in Done | No button; "Nothing more to do today." | H, R |
 | S7 | 5.2 | Activity Building from Health (D5) | No button; "This fills in by itself from your phone or watch." | R |
-| S8 | 9 | Activity measured, sitting and TV never answered (D5) | Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; "x of 13 points" with the counted-parts line; weight line says 15 | R |
-| S9 | 10 | Fitness, phone only, strength measured (D5) | Cardio gap "Needs a watch that measures it. Not having one doesn't lower your score."; no functional test row | R |
-| S10 | 12 | Area with all available points (D1 Smoke-free or Alcohol) | "You have all {n} points in this area.", no primary button | R, H |
+| S8 | 9 | Activity measured, sitting and TV never answered (D5) | Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; "x of 8 points" (steps only, until active minutes have a source) with the counted-parts line; weight line says 15 | R |
+| S9 | 10 | Fitness, phone only, strength measured (D5) | Only the Strength days row: no cardio fitness and no functional test; state Full | R |
+| S10 | 12 | Area with all available points (D1 Smoke-free or Alcohol) | "You have all {n} points from the parts measured now.", no primary button | R, H |
 | S11 | 5.3 | No focus idea fits | "Nothing to change here right now.", no button | R |
 | S12 | 5.1 | Activity and Sleep with Health permission denied | Same copy as no data ("Connect" while not connected, no button once connected (RF-192); Sleep keeps the check-in route); never the word "denied" | R, H (iOS and Android) |
 | S13 | 4.1 | Parts that can't be added (functional test; WHO-5 in AZ; blood sugar not scored) | Left out of What counts and Points; still listed in How your score works | R |
@@ -99,10 +99,10 @@ Levels: **M** Maestro flow (file), **R** RNTL component test, **U** unit test, *
 | A8 | 19 | Health numbers, blood pressure only, answer Not sure | Value, "Measured …", "In the target range your doctor gave you: Not sure", "Ask your doctor what your target is."; next step "Add your blood sugar from a recent test…"; no colour, range, "high", "low", "normal" | R |
 | A9 | 20 | Change the target answer from the row | Sheet with Yes, No, Not sure; Yes saves, closes, points rise, row says Yes | R, H |
 | A10 | 21 | Blood pressure 13 months old | "Last added {month year}. Add a reading from the last 12 months."; not counted | R |
-| A11 | — | Food: one half answered on a day | That day counts for its half; the other status may show "Not added yet" | R |
+| A11 | — | Food: one half answered on a day | Not a logged day. While Food is Building both parts say "Asked in your daily check-in", without "Add" | R |
 | A12 | — | Sleep regularity | "…vary by about {minutes} minutes", rounded to 5; never "irregular" | R |
 | A13 | — | Family and friends answer 0 | "Your answer: 0" in normal style, never hidden | R |
-| A14 | — | Wheelchair user | "Pushes" and "{n} pushes a day on average" | R |
+| A14 | — | Wheelchair question "Yes", or not answered | "Not measured"; the text or the question of [pillar-detail 4.5](../design/pillar-detail.md#45-activity-and-the-wheelchair-question); no steps, no points (`wheelchairActivity.test.tsx`) | R |
 | A15 | — | Expired part | "Last added August 2025. Add a new one." (month only, no "expired") | R |
 
 ### 4.4 Founder decisions K1-K6 (decision 47)

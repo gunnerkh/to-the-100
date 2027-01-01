@@ -95,10 +95,10 @@ Read: scoring spec 5, 6.1, 6.4, 11 to 13, `workoutInputs.ts` with its tests, the
 |---|---|---|---|
 | 1 | **High: before recorded strength reaches the score** | [Weekly review](../design/weekly-review.md), "Shown only to users without automatic strength workouts"; architecture 5.3.4, H3; `strength_days` is `null` "when not asked" | The person's own answer always wins, but someone with one recorded strength day in 28 days is never asked. They can't add their Pilates or home exercise, or correct a wrong or left-out recording, and a week can become 0. **Ask everyone.** The recorded days may be shown as information, never filled in. Skipped: the recorded days count, as now. Kataoka and Halimat decide how it looks |
 | 2 | **Medium: Kataoka decides, the physician sees it** | Spec 6.1, "So a first workout never lowers the score on the day it is recorded" | True for that day, but it can happen the next day. Example: all other Activity parts full, then one recorded walk of 20 minutes. Activity goes from 15 of 15 to 10.7 of 15. It follows from the 28-day rule, so it isn't a mistake in the code. The spec should say it openly. A milder rule would be to measure only from the second workout in 28 days |
-| 3 | **Must be done before 2a is used** | `workoutKinds.ts` line 159 and `workouts.ts` in `platform-health` | In this branch, paragliding is still "sport", and the reader doesn't leave out recordings over 8 hours yet. Test 39 in the spec describes it, but the filter isn't there |
+| 3 | **Must be done before 2a is used** | `workoutKinds.ts` line 159 and `workouts.ts` in `platform-health` | In this branch, paragliding is still "sport", and the reader doesn't leave out recordings over 8 hours yet. Test 44 (then 39) in the spec describes it, but the filter isn't there |
 | 4 | Low | `workouts.ts`, `toWorkout` | The day of a workout starts at midnight, while spec 5 says that days start at 04:00. For a workout at 01:00 this moves it by one day. Fine if steps do the same; then the spec should say so |
 
-**Findings 1 and 2 are answered** by Kataoka's two rules of the same day: section 2 and 6.3. `signOffGate.ts` and spec 13, item 14, must follow the new section 5.
+**Findings 1 and 2 are answered** by Kataoka's two rules of the same day: section 2 and 6.3. `signOffGate.ts` and spec 13, item 15 (then 14), must follow the new section 5.
 
 ### 6.3 The weekly strength question: accepted
 

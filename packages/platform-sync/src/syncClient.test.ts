@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
+import { syncTables } from './consts/syncTables'
 import { createMemoryOutbox } from './memoryOutbox'
+import { createMemorySyncClient } from './memorySyncClientTestHelper'
 import { backoffDelay } from './retry'
 import { SyncTransportError } from './supabaseTransport'
-import { createSyncClient } from './syncClient'
 import type {
   FullPullState,
   Outbox,
   PullPage,
   PushChange,
   PushResult,
+  ServerRestore,
   SyncClientOptions,
   SyncCursor,
   SyncRecord,
@@ -55,6 +57,8 @@ const createFakeServer = () => {
     beforePush: undefined as undefined | ((table: SyncTable) => Promise<void>),
     beforePull: undefined as undefined | ((table: SyncTable) => Promise<void>),
     stallCursor: false,
+    /** Calls the server refuses for one table, as `push:checkins` or `pull:checkins`, with the error it gives. */
+    refusals: new Map<string, unknown>(),
     /** Cursors before this one are answered with cursorExpired. */
     expireCursorsBefore: undefined as undefined | string,
     /** Tables whose pages say rows younger than the settle window were left out (RF-111). */
@@ -68,6 +72,7 @@ const createFakeServer = () => {
   const push: SyncTransport['push'] = async (table, changes) => {
     calls.push.push({ table, changes })
     await control.beforePush?.(table)
+    if (control.refusals.has(`push:${table}`)) throw control.refusals.get(`push:${table}`)
     if (control.failPushes > 0) {
       control.failPushes -= 1
       throw control.pushError
@@ -109,6 +114,7 @@ const createFakeServer = () => {
   const pull: SyncTransport['pull'] = async (table, cursor, limit): Promise<PullPage> => {
     calls.pull.push({ table, cursor })
     await control.beforePull?.(table)
+    if (control.refusals.has(`pull:${table}`)) throw control.refusals.get(`pull:${table}`)
     if (control.failPulls > 0) {
       control.failPulls -= 1
       throw new Error('offline')
@@ -196,7 +202,7 @@ const setup = (options: Partial<SyncClientOptions> = {}) => {
   const local = createFakeStore()
   const outbox = createMemoryOutbox()
   const delays: number[] = []
-  const client = createSyncClient({
+  const client = createMemorySyncClient({
     transport: server.transport,
     outbox,
     store: local.store,
@@ -245,9 +251,9 @@ describe('createSyncClient: push', () => {
     await outbox.enqueue('food_days', record('f1'), 'insert')
     await client.sync()
     expect(server.calls.push.map(({ table, changes }) => `${table}:${changes.length}`)).toEqual([
+      'food_days:1',
       'checkins:2',
       'checkins:1',
-      'food_days:1',
     ])
   })
 
@@ -292,7 +298,7 @@ describe('createSyncClient: push', () => {
       const server = createFakeServer()
       const local = createFakeStore()
       const outbox = createMemoryOutbox()
-      const client = createSyncClient({ transport: gatedTransport(server), outbox, store: local.store, pullTables: ['checkins'] })
+      const client = createMemorySyncClient({ transport: gatedTransport(server), outbox, store: local.store, pullTables: ['checkins'] })
       await saveLocally(local, outbox, record('c1'), 'insert')
       await outbox.enqueue('consents', record('k1'), 'insert')
       await outbox.enqueue('user_settings', record('s1'), 'insert')
@@ -468,7 +474,7 @@ describe('createSyncClient: push', () => {
       pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false, cursorExpired: false }),
     }
     await saveLocally(local, outbox, record('c1'), 'insert')
-    const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
+    const client = createMemorySyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
 
     const parkedPerRun: number[] = []
     for (let run = 0; run < 10; run += 1) parkedPerRun.push((await client.sync()).parked.length)
@@ -524,7 +530,7 @@ describe('createSyncClient: push', () => {
       pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false, cursorExpired: false }),
     }
     await saveLocally(local, outbox, record('c1'), 'insert')
-    const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
+    const client = createMemorySyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
 
     const result = await client.sync()
 
@@ -782,7 +788,7 @@ describe('createSyncClient: same day on two phones', () => {
     })
 
     const restartClient = (env: ReturnType<typeof setup>) =>
-      createSyncClient({
+      createMemorySyncClient({
         transport: env.server.transport,
         outbox: env.outbox,
         store: env.local.store,
@@ -794,7 +800,7 @@ describe('createSyncClient: same day on two phones', () => {
       const env = setup()
       await scenario.arrange(env)
       const counting = crashingAt(Number.POSITIVE_INFINITY, env.local.store, env.outbox)
-      await createSyncClient({ transport: env.server.transport, outbox: counting.outbox, store: counting.store, pullTables: ['checkins'] }).sync()
+      await createMemorySyncClient({ transport: env.server.transport, outbox: counting.outbox, store: counting.store, pullTables: ['checkins'] }).sync()
       return counting.writes()
     }
 
@@ -806,7 +812,7 @@ describe('createSyncClient: same day on two phones', () => {
           const env = setup()
           await scenario.arrange(env)
           const crashing = crashingAt(crashAt, env.local.store, env.outbox)
-          const first = createSyncClient({ transport: env.server.transport, outbox: crashing.outbox, store: crashing.store, pullTables: ['checkins'] })
+          const first = createMemorySyncClient({ transport: env.server.transport, outbox: crashing.outbox, store: crashing.store, pullTables: ['checkins'] })
           await first.sync().catch(() => undefined)
 
           // The app starts again; sync runs until it has nothing left to do.
@@ -860,7 +866,7 @@ describe('createSyncClient: pull', () => {
   it('pulls consent decisions before every other table', async () => {
     const { server, client } = setup({ pullTables: ['checkins', 'food_days', 'consents'] })
     await client.sync()
-    expect(server.calls.pull.map(({ table }) => table)).toEqual(['consents', 'checkins', 'food_days'])
+    expect(server.calls.pull.map(({ table }) => table)).toEqual(['consents', 'food_days', 'checkins'])
   })
 
   it('stores the pulled copy of a consent decision even when the phone dated its own later (RF-225)', async () => {
@@ -1058,11 +1064,67 @@ describe('createSyncClient: expired cursor', () => {
       pull: async () => ({ records: [], nextCursor: null, hasMore: false, cursorExpired: true }),
     }
     await local.store.setCursor('checkins', 'old')
-    const client = createSyncClient({ transport: broken, outbox, store: local.store, pullTables: ['checkins'] })
+    const client = createMemorySyncClient({ transport: broken, outbox, store: local.store, pullTables: ['checkins'] })
 
     const result = await client.sync()
 
     expect(result).toMatchObject({ status: 'failed', phase: 'pull', error: { code: 'unexpectedCursorExpiry' } })
+  })
+})
+
+describe('a server that calls every cursor expired (RF-261)', () => {
+  // Three rows in pages of two: the second page is asked for with the first one's cursor.
+  const setupExpiring = (tables: readonly SyncTable[], expiring: SyncTable) => {
+    const all = setup({ pullTables: tables, pullPageSize: 2 })
+    for (const table of tables) for (const id of ['a', 'b', 'c']) all.server.seed(table, record(id))
+    const client = createMemorySyncClient({
+      transport: {
+        push: all.server.transport.push,
+        pull: async (table, cursor, limit) => {
+          // An endless download must fail the test, not hang it.
+          if (all.server.calls.pull.length > 20) throw new Error('The download never ends')
+          const page = await all.server.transport.pull(table, cursor, limit)
+          return table === expiring && cursor !== null ? { records: [], nextCursor: null, hasMore: false, cursorExpired: true } : page
+        },
+      },
+      outbox: all.outbox,
+      store: all.local.store,
+      pullTables: tables,
+      pullPageSize: 2,
+      retry: { maxAttempts: 1 },
+    })
+    const pulls = (table: SyncTable) => all.server.calls.pull.filter((call) => call.table === table).map(({ cursor }) => (cursor === null ? 'start' : 'page 2'))
+    return { ...all, client, pulls }
+  }
+
+  it('starts over once, then the table counts as failed and the others arrive', async () => {
+    const { client, local, pulls } = setupExpiring(['focus', 'tobacco'], 'focus')
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'focus', error: { code: 'unexpectedCursorExpiry' }, reconciled: [] })
+    expect(pulls('focus')).toEqual(['start', 'page 2', 'start', 'page 2'])
+    expect([...local.rows('tobacco').keys()]).toEqual(['a', 'b', 'c'])
+  })
+
+  it('the next sync tries again, and once the server goes on the download is finished and cleaned up', async () => {
+    const { server, client, local } = setupExpiring(['focus'], 'focus')
+    local.rows('focus').set('purged', record('purged'))
+    await client.sync()
+    expect(local.rows('focus').get('purged')?.deleted).toBe(false)
+    const healthy = createMemorySyncClient({ transport: server.transport, outbox: createMemoryOutbox(), store: local.store, pullTables: ['focus'], pullPageSize: 2 })
+    expect(await healthy.sync()).toMatchObject({ status: 'complete', reconciled: [{ table: 'focus', id: 'purged' }] })
+    expect([...local.rows('focus').keys()].sort()).toEqual(['a', 'b', 'c', 'purged'])
+  })
+
+  it('a table that waits for it is left alone', async () => {
+    const { client, pulls } = setupExpiring(['food_days', 'checkins', 'tobacco'], 'food_days')
+    expect(await client.sync()).toMatchObject({ status: 'failed', table: 'food_days' })
+    expect(pulls('checkins')).toEqual([])
+    expect(pulls('tobacco')).toEqual(['start', 'page 2'])
+  })
+
+  it.each(['user_settings', 'consents'] as const)('%s still stops the pass', async (table) => {
+    const { client, pulls } = setupExpiring([table, 'checkins'], table)
+    expect(await client.sync()).toMatchObject({ status: 'failed', table, error: { code: 'unexpectedCursorExpiry' } })
+    expect(pulls('checkins')).toEqual([])
   })
 })
 
@@ -1146,5 +1208,497 @@ describe('the start of a run and the consent (RF-131)', () => {
     await saveLocally(local, outbox, record('c1'), 'insert')
     expect(await client.sync()).toMatchObject({ status: 'failed', error: { kind: 'consentRequired' } })
     expect([asked, delays]).toEqual([1, []])
+  })
+})
+
+describe('stopped while a run goes on (RF-270)', () => {
+  const stoppedError = { kind: 'stopped', retryable: false }
+
+  // Two tables wait, and two are pulled.
+  const setupStoppable = async (options: Partial<SyncClientOptions> = {}) => {
+    const flag = { isStopped: false }
+    const all = setup({ pullTables: ['focus', 'tobacco'], isStopped: () => flag.isStopped, ...options })
+    for (const table of ['focus', 'tobacco'] as const) {
+      all.local.rows(table).set(table, record(table))
+      await all.outbox.enqueue(table, record(table), 'insert')
+    }
+    const calls = () => [...all.server.calls.push.map(({ table }) => `push ${table}`), ...all.server.calls.pull.map(({ table }) => `pull ${table}`)]
+    const waiting = async () => (await all.outbox.peek(10)).map(({ table, rejections, parked }) => ({ table, rejections, parked }))
+    return { ...all, flag, calls, waiting }
+  }
+
+  it('in the push: the answer on its way is kept, no other table is tried, and what waits is not counted or parked', async () => {
+    const { client, server, flag, calls, waiting } = await setupStoppable()
+    server.control.beforePush = async () => void (flag.isStopped = true)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'tobacco', pushed: 1, rejected: [], parked: [], error: stoppedError })
+    expect(calls()).toEqual(['push focus'])
+    expect(await waiting()).toEqual([{ table: 'tobacco', rejections: 0, parked: false }])
+  })
+
+  it('in the pull: the next table is not fetched', async () => {
+    const { client, server, flag, calls } = await setupStoppable()
+    server.control.beforePull = async () => void (flag.isStopped = true)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'tobacco', error: stoppedError })
+    expect(calls()).toEqual(['push focus', 'push tobacco', 'pull focus'])
+  })
+
+  it('while a try waits for the next one: there is no next one', async () => {
+    const flag = { isStopped: false }
+    const { client, server, calls, waiting } = await setupStoppable({ isStopped: () => flag.isStopped, retry: { sleep: async () => void (flag.isStopped = true) } })
+    server.control.failPushes = 3
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'focus', pushed: 0, error: stoppedError })
+    expect(calls()).toEqual(['push focus'])
+    expect(await waiting()).toEqual([
+      { table: 'focus', rejections: 0, parked: false },
+      { table: 'tobacco', rejections: 0, parked: false },
+    ])
+  })
+
+  it('while the consent is read: nothing is sent', async () => {
+    const flag = { isStopped: false }
+    const { client, calls } = await setupStoppable({ isStopped: () => flag.isStopped, hasHealthConsent: async () => (flag.isStopped = true) })
+    expect(await client.sync()).toMatchObject({ status: 'failed', error: stoppedError })
+    expect(calls()).toEqual([])
+  })
+})
+
+describe('after the server was restored from a backup (architecture 5.3.12)', () => {
+  const restored = (current: string | null = 'r1') =>
+    new SyncTransportError('serverRestored', 'PT410', null, { current, restores: [{ id: 'r1', since: '2026-11-27T00:00:00+00:00' }] })
+  /** Refuses the first `times` requests, as the server does until the phone knows its latest restore. */
+  const refusing = (server: ReturnType<typeof createFakeServer>, times: number, error = restored()) => {
+    let refusals = 0
+    const refuse = async () => {
+      if (refusals >= times) return
+      refusals += 1
+      throw error
+    }
+    server.control.beforePush = refuse
+    server.control.beforePull = refuse
+    return () => refusals
+  }
+  /** The outbox of an app that sends this row again. */
+  const sendingAgain = (outbox: Outbox, id: string, originalStamp: string): Outbox => ({
+    ...outbox,
+    peek: async (limit) => (await outbox.peek(limit)).map((entry) => (entry.id === id ? { ...entry, originalStamp } : entry)),
+  })
+
+  it('follows it and starts the pass again, with a new beforeRun', async () => {
+    const followed: ServerRestore[] = []
+    let runs = 0
+    const { server, local, outbox, client, delays } = setup({
+      beforeRun: async () => void (runs += 1),
+      followServerRestore: async (restore) => {
+        followed.push(restore)
+        return true
+      },
+    })
+    refusing(server, 1)
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 1 })
+    expect(followed).toEqual([restored().serverRestore])
+    expect([runs, delays]).toEqual([2, []])
+  })
+
+  it('follows a refusal of the pull too', async () => {
+    const { server, client } = setup({ followServerRestore: async () => true })
+    refusing(server, 1)
+    expect(await client.sync()).toMatchObject({ status: 'complete' })
+    expect(server.calls.pull).toHaveLength(2)
+  })
+
+  describe('a change parked before the restart', () => {
+    const parked = [{ table: 'checkins', id: 'bad', reason: 'invalid' }]
+    const refusedTwice = async (options: Partial<SyncClientOptions>) => {
+      const env = setup(options)
+      env.server.control.rejectIds.add('bad')
+      await saveLocally(env.local, env.outbox, record('bad'), 'insert')
+      for (let pass = 0; pass < 2; pass += 1) expect((await env.client.sync()).parked).toEqual([])
+      return env
+    }
+
+    it('is in the result of the pass, and not in the next one', async () => {
+      const { server, client } = await refusedTwice({ followServerRestore: async () => true })
+      let isRefused = false
+      server.control.beforePull = async () => {
+        if (isRefused) return
+        isRefused = true
+        throw restored()
+      }
+      expect(await client.sync()).toMatchObject({ status: 'complete', parked })
+      expect(isRefused).toBe(true)
+      expect((await client.sync()).parked).toEqual([])
+    })
+
+    it('is in the result of the next pass when this one ends with an error', async () => {
+      const stop = new Error('the storage stopped the pass')
+      let stops = false
+      const { server, client } = await refusedTwice({
+        beforeRun: async () => {
+          if (stops) throw stop
+        },
+        followServerRestore: async () => {
+          stops = true
+          return true
+        },
+      })
+      server.control.beforePull = async () => {
+        server.control.beforePull = undefined
+        throw restored()
+      }
+      await expect(client.sync()).rejects.toBe(stop)
+      stops = false
+      expect((await client.sync()).parked).toEqual(parked)
+      expect((await client.sync()).parked).toEqual([])
+    })
+
+    it('is not in any result when its transaction was undone', async () => {
+      const stop = new Error('undone')
+      let isUndone = false
+      const env = setup()
+      const client = createMemorySyncClient({
+        transport: env.server.transport,
+        outbox: env.outbox,
+        store: env.local.store,
+        pullTables: [],
+        inTransaction: async (task) => {
+          await task({ outbox: isUndone ? { ...env.outbox, park: async () => undefined } : env.outbox, store: env.local.store })
+          if (isUndone) throw stop
+        },
+      })
+      env.server.control.rejectIds.add('bad')
+      await saveLocally(env.local, env.outbox, record('bad'), 'insert')
+      for (let pass = 0; pass < 2; pass += 1) await client.sync()
+      isUndone = true
+      await expect(client.sync()).rejects.toBe(stop)
+      isUndone = false
+      await env.outbox.discard([{ table: 'checkins', id: 'bad' }])
+      expect((await client.sync()).parked).toEqual([])
+    })
+  })
+
+  it('a server that keeps refusing: two more tries, then an ordinary failure with nothing counted or parked', async () => {
+    let follows = 0
+    const { server, local, outbox, client } = setup({
+      followServerRestore: async () => {
+        follows += 1
+        return true
+      },
+    })
+    const refusals = refusing(server, Infinity)
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', rejected: [], parked: [], error: { kind: 'serverRestored' } })
+    expect([follows, refusals()]).toEqual([2, 3])
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'c1', rejections: 0 }])
+  })
+
+  it.each<[string, Partial<SyncClientOptions>, SyncTransportError]>([
+    ['when following it changed nothing', { followServerRestore: async () => false }, restored(null)],
+    ['when the answer could not be read', { followServerRestore: async () => true }, new SyncTransportError('serverRestored', 'PT410')],
+    ['when nobody follows restores', {}, restored()],
+  ])('ends as an ordinary failure %s', async (_name, options, error) => {
+    const { server, client } = setup(options)
+    const refusals = refusing(server, Infinity, error)
+    expect(await client.sync()).toMatchObject({ status: 'failed', error: { kind: 'serverRestored' } })
+    expect(refusals()).toBe(1)
+  })
+
+  it('sends the original stamp of a row sent again, and none for a change', async () => {
+    const stamp = '2026-11-28T08:00:00+00:00'
+    const server = createFakeServer()
+    const local = createFakeStore()
+    const outbox = createMemoryOutbox()
+    const client = createMemorySyncClient({ transport: server.transport, outbox: sendingAgain(outbox, 'again', stamp), store: local.store, pullTables: [] })
+    await saveLocally(local, outbox, record('again'), 'insert')
+    await saveLocally(local, outbox, record('new'), 'insert')
+    await client.sync()
+    expect(server.calls.push[0]?.changes).toEqual([
+      { operation: 'insert', record: record('again'), originalStamp: stamp },
+      { operation: 'insert', record: record('new') },
+    ])
+  })
+
+  it('a row sent again for a day the server has under another id is no edit: the server’s row takes its place', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('from-a', { day: '2026-11-20', drinks: 9 }))
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3 }), 'insert')
+    server.transport.push = async (_table, changes) => ({
+      accepted: [],
+      rejected: [],
+      dropped: [],
+      rekeyed: changes.map(({ record: { id } }) => ({ fromId: id, record: server.rows('checkins').get('from-a') ?? record('missing') })),
+    })
+    expect(await client.sync()).toMatchObject({ status: 'complete', rekeyed: [{ id: 'from-b' }] })
+    expect([...local.rows('checkins').values()]).toMatchObject([{ id: 'from-a', drinks: 9 }])
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('and when this phone’s delete of that row still waits, the winner takes its place, the delete goes and nothing is sent', async () => {
+    const server = createFakeServer()
+    const local = createFakeStore()
+    const outbox = createMemoryOutbox()
+    const winner = record('from-a', { day: '2026-11-20', drinks: 9, updatedAt: '2026-11-28T12:00:00Z' })
+    const pushes: string[][] = []
+    server.transport.push = async (_table, changes) => {
+      pushes.push(changes.map(({ record: { id } }) => id))
+      return { accepted: [], rejected: [], dropped: [], rekeyed: [{ fromId: 'from-b', record: winner }] }
+    }
+    const client = createMemorySyncClient({
+      transport: server.transport,
+      outbox: sendingAgain(outbox, 'from-b', '2026-11-28T08:00:00+00:00'),
+      store: local.store,
+      pullTables: [],
+    })
+    await saveLocally(local, outbox, record('from-a', { deleted: true }), 'update')
+    await outbox.park([{ table: 'checkins', id: 'from-a' }])
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3 }), 'insert')
+    await client.sync()
+    expect([...local.rows('checkins').values()]).toEqual([winner])
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set())
+    await client.sync()
+    expect(pushes).toEqual([['from-b']])
+  })
+
+  describe('a row sent again that lands on a row whose delete still waits', () => {
+    const day = '2026-11-20'
+    const winner = record('from-a', { day, drinks: 9, updatedAt: '2026-11-28T12:00:00Z' })
+    const arrange = async () => {
+      const [local, outbox] = [createFakeStore(), createMemoryOutbox()]
+      await saveLocally(local, outbox, record('from-a', { day, deleted: true }), 'update')
+      await outbox.park([{ table: 'checkins', id: 'from-a' }])
+      await saveLocally(local, outbox, record('from-b', { day, drinks: 3 }), 'insert')
+      return { local, outbox }
+    }
+    const clientFor = (store: SyncStore, outbox: Outbox, duringPush?: () => Promise<void>) =>
+      createMemorySyncClient({
+        transport: {
+          ...createFakeServer().transport,
+          push: async (_table, changes) => {
+            await duringPush?.()
+            return { accepted: [], rejected: [], dropped: [], rekeyed: changes.map(({ record: { id } }) => ({ fromId: id, record: winner })) }
+          },
+        },
+        outbox: sendingAgain(outbox, 'from-b', '2026-11-28T08:00:00+00:00'),
+        store,
+        pullTables: [],
+      })
+
+    it('an edit made during the push still moves onto it as an update', async () => {
+      const { local, outbox } = await arrange()
+      await clientFor(local.store, outbox, () => saveLocally(local, outbox, record('from-b', { day, drinks: 5 }), 'update')).sync()
+      expect([...local.rows('checkins').values()]).toMatchObject([{ id: 'from-a', drinks: 5, deleted: false }])
+      expect(await outbox.peek(10)).toMatchObject([{ id: 'from-a', operation: 'update', originalStamp: null, record: { drinks: 5 } }])
+    })
+
+    it('the app stops after any step: the next pass ends with the winner, and nothing waits', async () => {
+      const stopped = new Error('the app stopped')
+      const steps: string[] = []
+      for (let stopAfter = 1; stopAfter <= 4; stopAfter += 1) {
+        const { local, outbox } = await arrange()
+        let done = 0
+        const step = async (name: string, write: () => Promise<void>) => {
+          if (done === stopAfter) throw stopped
+          await write()
+          done += 1
+          if (stopAfter === 4) steps.push(name)
+        }
+        const store: SyncStore = {
+          ...local.store,
+          removeRecords: (...args) => step('remove', () => local.store.removeRecords(...args)),
+          putRecords: (...args) => step('store', () => local.store.putRecords(...args)),
+        }
+        const discarding: Outbox = {
+          ...outbox,
+          discard: async (keys) => (keys.length === 0 ? undefined : step(`discard ${keys.map(({ id }) => id).join()}`, () => outbox.discard(keys))),
+        }
+        await clientFor(store, discarding).sync().catch((error: unknown) => expect(error).toBe(stopped))
+        await clientFor(local.store, outbox).sync()
+        expect({ stopAfter, rows: [...local.rows('checkins').values()] }).toEqual({ stopAfter, rows: [winner] })
+        expect(await outbox.pendingIds('checkins')).toEqual(new Set())
+      }
+      expect(steps).toEqual(['discard from-a', 'remove', 'store', 'discard from-b'])
+    })
+  })
+})
+
+describe('whether more pages follow', () => {
+  it('is stored before the position of an unfinished page, and cleared after the last page', async () => {
+    const { server, local } = setup()
+    for (const id of ['a', 'b', 'c']) server.seed('checkins', record(id))
+    const steps: string[] = []
+    const store: SyncStore = {
+      ...local.store,
+      setCursor: async (table, cursor) => {
+        steps.push('position')
+        await local.store.setCursor(table, cursor)
+      },
+      setHasMorePages: async (_table, hasMore) => void steps.push(hasMore ? 'more' : 'all'),
+    }
+    const client = createMemorySyncClient({ transport: server.transport, outbox: createMemoryOutbox(), store, pullTables: ['checkins'], pullPageSize: 2, retry: { maxAttempts: 1 } })
+    let pulls = 0
+    server.control.beforePull = async () => {
+      pulls += 1
+      if (pulls === 2) throw new Error('offline')
+    }
+    expect((await client.sync()).status).not.toBe('complete')
+    expect(steps).toEqual(['more', 'position'])
+    await client.sync()
+    expect(steps).toEqual(['more', 'position', 'position', 'all'])
+    // Also when nothing new is there: the position doesn't move then.
+    await client.sync()
+    expect(steps.at(-1)).toBe('all')
+  })
+})
+
+describe('a table the server refuses (RF-264)', () => {
+  const unknownTable = new SyncTransportError('request', '22023')
+  const offline = new Error('offline')
+  // The first is refused, the second waits with it.
+  const pairs = [
+    ['score_snapshots', 'health_daily'],
+    ['food_days', 'checkins'],
+    ['health_number_settings', 'health_numbers'],
+  ] as const satisfies readonly (readonly [SyncTable, SyncTable])[]
+
+  // One change waits per table, in the order given.
+  const setupWaiting = async (tables: readonly SyncTable[], options: Partial<SyncClientOptions> = {}) => {
+    const all = setup({ pullTables: tables.filter((table) => table !== 'events'), ...options })
+    for (const table of tables) {
+      all.local.rows(table).set(table, record(table))
+      await all.outbox.enqueue(table, record(table), 'insert')
+    }
+    const pushed = () => all.server.calls.push.map(({ table }) => table)
+    const pulled = () => all.server.calls.pull.map(({ table }) => table)
+    const waiting = async () => (await all.outbox.peek(100)).map(({ table }) => table)
+    return { ...all, pushed, pulled, waiting }
+  }
+
+  it('refused in the push: the others go up and come down, it is not asked for again, and the pass failed', async () => {
+    const { client, server, pushed, pulled } = await setupWaiting(['focus', 'tobacco', 'extras'])
+    server.control.refusals.set('push:focus', unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'focus', error: unknownTable, pushed: 2 })
+    expect(pushed()).toEqual(['focus', 'tobacco', 'extras'])
+    expect(pulled()).toEqual(['tobacco', 'extras'])
+  })
+
+  it('refused in the pull: the others come down, and the pass failed', async () => {
+    const { client, server, local, pulled } = await setupWaiting([], { pullTables: ['focus', 'tobacco'] })
+    server.seed('tobacco', record('from another phone'))
+    server.control.refusals.set('pull:focus', unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'focus', error: unknownTable })
+    expect(pulled()).toEqual(['focus', 'tobacco'])
+    expect(local.rows('tobacco').has('from another phone')).toBe(true)
+  })
+
+  it('what waits for a refused table stays, however often: never parked or counted, and it goes once the server takes it', async () => {
+    const { client, server, local, outbox, waiting } = await setupWaiting(['focus', 'tobacco'], { pushBatchSize: 1 })
+    await outbox.enqueue('focus', record('second'), 'insert')
+    local.rows('focus').set('second', record('second'))
+    server.control.refusals.set('push:focus', unknownTable)
+    for (let pass = 0; pass < 12; pass += 1) await client.sync()
+    expect(await waiting()).toEqual(['focus', 'focus'])
+    expect((await outbox.peek(10)).map(({ rejections, parked }) => ({ rejections, parked }))).toEqual([
+      { rejections: 0, parked: false },
+      { rejections: 0, parked: false },
+    ])
+    expect([...local.rows('focus').values()].every(({ deleted }) => !deleted)).toBe(true)
+    // One try per pass, not one per batch.
+    expect(server.calls.push.filter(({ table }) => table === 'focus')).toHaveLength(12)
+
+    server.control.refusals.clear()
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 2 })
+    expect(await waiting()).toEqual([])
+  })
+
+  it.each(pairs)('%s refused in the push: %s is neither sent nor fetched, and stays waiting', async (refused, held) => {
+    // The held one was changed first.
+    const { client, server, pushed, pulled, waiting } = await setupWaiting([held, refused, 'tobacco'])
+    server.control.refusals.set(`push:${refused}`, unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: refused })
+    expect(pushed()).toEqual([refused, 'tobacco'])
+    expect(pulled()).toEqual(['tobacco'])
+    expect((await waiting()).sort()).toEqual([held, refused].sort())
+  })
+
+  it.each(pairs)('%s refused in the pull: %s is not fetched', async (refused, held) => {
+    const { client, server, local, pulled } = await setupWaiting([], { pullTables: [held, refused, 'tobacco'] })
+    server.seed(held, record('from another phone'))
+    server.control.refusals.set(`pull:${refused}`, unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: refused })
+    expect(pulled()).toEqual([refused, 'tobacco'])
+    expect(local.rows(held).size).toBe(0)
+  })
+
+  it.each(pairs)('%s goes on when %s is the refused one', async (free, refused) => {
+    const { client, server, pushed, pulled } = await setupWaiting([refused, free])
+    server.control.refusals.set(`push:${refused}`, unknownTable)
+    await client.sync()
+    expect(pushed()).toEqual([free, refused])
+    expect(pulled()).toEqual([free])
+  })
+
+  it.each(pairs)('RF-245: sending %s fails: %s is not sent either, and the next pass sends both in that order', async (first, second) => {
+    const { client, server, pushed, waiting } = await setupWaiting([second, first], { retry: { maxAttempts: 1 } })
+    server.control.refusals.set(`push:${first}`, offline)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: first, error: offline })
+    expect(pushed()).toEqual([first])
+    expect(await waiting()).toHaveLength(2)
+
+    server.control.refusals.clear()
+    server.calls.push.length = 0
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 2 })
+    expect(pushed()).toEqual([first, second])
+  })
+
+  it.each([
+    ['user_settings', 'push'],
+    ['user_settings', 'pull'],
+    ['consents', 'push'],
+    ['consents', 'pull'],
+  ] as const)('%s refused in the %s stops the pass', async (table, phase) => {
+    const { client, server, pushed, pulled } = await setupWaiting(['checkins', table])
+    server.control.refusals.set(`${phase}:${table}`, unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase, table })
+    expect(phase === 'push' ? pushed() : pulled()).toEqual([table])
+    if (phase === 'push') expect(pulled()).toEqual([])
+  })
+
+  it.each([
+    ['the server does not know the function', new SyncTransportError('request', 'PGRST202')],
+    ['signed out', new SyncTransportError('auth', '42501')],
+    ['no consent', new SyncTransportError('consentRequired', 'PT403')],
+    ['the health data was erased', new SyncTransportError('healthErased', 'PT409', 2)],
+    ['the server lost an erase', new SyncTransportError('healthEpochAhead', 'PT412')],
+    ['offline', offline],
+  ])('%s: still stops the pass, both ways', async (_name, error) => {
+    const push = await setupWaiting(['focus', 'tobacco'], { retry: { maxAttempts: 1 } })
+    push.server.control.refusals.set('push:focus', error)
+    expect(await push.client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'focus', error })
+    expect(push.pushed()).toEqual(['focus'])
+    expect(push.pulled()).toEqual([])
+
+    const pull = await setupWaiting([], { pullTables: ['focus', 'tobacco'], retry: { maxAttempts: 1 } })
+    pull.server.control.refusals.set('pull:focus', error)
+    expect(await pull.client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'focus', error })
+    expect(pull.pulled()).toEqual(['focus'])
+  })
+
+  it('the connection goes after a refusal: that is the reason given, so the pass is tried again', async () => {
+    const { client, server } = await setupWaiting(['focus', 'tobacco'], { retry: { maxAttempts: 1 } })
+    server.control.refusals.set('push:focus', unknownTable)
+    server.control.refusals.set('pull:tobacco', offline)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'pull', table: 'tobacco', error: offline })
+  })
+
+  it('two refused tables: the first is named, and the rest goes on', async () => {
+    const { client, server, pulled } = await setupWaiting(['focus', 'tobacco', 'extras'])
+    server.control.refusals.set('push:focus', unknownTable)
+    server.control.refusals.set('pull:tobacco', unknownTable)
+    expect(await client.sync()).toMatchObject({ status: 'failed', phase: 'push', table: 'focus' })
+    expect(pulled()).toEqual(['tobacco', 'extras'])
+  })
+
+  it('a table that waits for another comes after it in the list of synced tables', () => {
+    for (const [first, second] of pairs) expect(syncTables.indexOf(first)).toBeLessThan(syncTables.indexOf(second))
   })
 })

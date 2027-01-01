@@ -42,12 +42,16 @@ export type StorageErrorCode =
   | 'databaseNewerThanApp'
   | 'migrationFailed'
   | 'invalidStoredKey'
+  // The phone gave too few random bytes for a new key. Nothing is stored; trying again can help.
+  | 'randomSourceFailed'
+  // MOB-006: SQLite's error 11 or 26 when the schema is read: page 1 is damaged, or the key is another one.
+  | 'databaseDamaged'
   // RF-191: a database is on the phone, but its key is gone for good. Never used for a key that can't be read right now.
   | 'keyMissing'
   // RF-191: Android's Keystore doesn't work right now, so secure storage was not touched. Trying again can help.
   | 'secureStoreUnavailable'
   | 'encryptionUnavailable'
-  // Decision 44: an AI-logging grant needs a granted health-data consent first.
+  // Decision 44: an AI-logging grant needs a granted health-data consent first. RF-248, RF-250: so does every health answer.
   | 'healthConsentRequired'
   // Dr. Fatima's ruling (30 Nov 2026): withdrawing the health-data consent must also withdraw AI logging; use
   // withdrawHealthConsent, which records both rows together.
@@ -55,6 +59,17 @@ export type StorageErrorCode =
   | 'openFailed'
   // RF-131: the health data was erased while a sync pass ran, so its write was refused (healthEraseGuard.ts).
   | 'healthErased'
+  // Another sync pass followed a restore of the server since this one began (architecture 5.3.12).
+  | 'restoreFollowed'
+
+/**
+ * Why a save of health information was refused, for the one message the person gets (docs/design/README.md 7.1). A page gets it
+ * with `healthSaveRefusalOf(error)` (healthSave.ts).
+ * - `healthOff`: the answer is "no" (`common.notSaved.healthOff`)
+ * - `agreementNeeded`: it must be asked again, or was never answered (`common.notSaved.agreementNeeded`)
+ * - `updateFirst`: this app's text is too old to ask with (`common.notSaved.updateFirst`)
+ */
+export type HealthSaveRefusal = 'healthOff' | 'agreementNeeded' | 'updateFirst'
 
 // Local profile row (architecture doc, section 5.1). Booleans are stored as 0 or 1.
 export type ProfileRow = {
@@ -87,6 +102,17 @@ export type ConsentRecord = {
   language?: ConsentLanguage | null
 }
 
+// A stored decision, with what the server needs to place it between those of another phone (RF-226, architecture 5.3.13).
+// All three are null for rows from before they were stored.
+export type StoredConsent = ConsentRecord & {
+  // This phone's clock at the answer, moved if needed to stay after this phone's earlier answers.
+  phoneDecidedAt: string | null
+  // The phone had received every decision the server stored up to this time. Text with six decimals: a Date would cut them.
+  madeAfter: string | null
+  // The other decision, when the server couldn't tell which of the two came first: the "no" of the two counts.
+  orderUnknownWith: string | null
+}
+
 export type ConsentLanguage = 'en' | 'az' | 'ja'
 
 // A consent decision as pushed to the server's append-only `consents` table (apps/backend migration
@@ -104,6 +130,10 @@ export type ConsentSyncRecord = {
   granted: boolean
   decidedAt: string
   language: ConsentLanguage | null
+  phoneDecidedAt: string | null
+  madeAfter: string | null
+  // Only in records from the server, which alone sets it. Left out: a server from before it.
+  orderUnknownWith?: string | null
 }
 
 // Onboarding progress, kept on the phone only. `answers` is the app's own JSON; this package does not read it.
@@ -140,6 +170,8 @@ export type CheckInRecord = CheckInAnswers & {
   // Local only: when Done was tapped with at least one answer. Cleared when every answer is cleared.
   doneAt: string | null
   updatedAt: string
+  // Local only: the person removed the times this night had, here or on another phone. Only there when true.
+  sleepCleared?: true
 }
 
 // Sync (platform-sync contracts, kept structurally the same here: platform packages do not import each other).
@@ -162,6 +194,9 @@ export type SyncOutboxEntry = SyncOutboxKey & {
   sequence: number
   rejections: number
   parked: boolean
+  // The server's `updated_at` from before a restore, for a row sent again after it, or the oldest time for a one-time setup
+  // copy (architecture 5.3.12). Else null.
+  originalStamp: string | null
 }
 
 // A check-in as it syncs (apps/backend README, "Check-in wire format"), camelCase. `doneAt` syncs since
@@ -187,7 +222,8 @@ export type CheckInSyncRecord = {
   // sender doesn't say (this phone didn't change them, or an app or server from before they synced), so saved times stay.
   sleepStart?: string | null
   sleepEnd?: string | null
-  // Only from the server: the person removed the times the account had, so times from before they synced don't go (RF-227).
+  // The person removed the times this night had, so older ones don't come back: from before they synced (RF-227), or from
+  // another phone after a restore of the server (architecture 5.3.12). With empty times only, and never false.
   sleepCleared?: boolean
 }
 
@@ -232,6 +268,8 @@ export type FoodDaySyncRecord = {
   limitGroups: readonly string[]
   // Null only on a tombstone, which keeps no content (architecture 5.3.5).
   source: FoodDayRecord['source'] | null
+  // Only in what the server sends (RF-267): more than one phone logged this day. Missing = a server from before the column.
+  severalPhones?: boolean
 }
 
 export type FoodDayLog = {

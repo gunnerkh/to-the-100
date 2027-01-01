@@ -52,33 +52,46 @@ describe('6.1 Activity: steps', () => {
   })
 })
 
-describe('6.1 Activity: wheelchair pushes', () => {
-  const wheelchair = (avgDailyPushes: number | null, extra: Partial<ScoringInput> = {}) =>
-    score({ wheelchair: true, activity: { stepDays: 7, avgDailyPushes, avgDailySteps: 10000 }, ...extra })
+describe('6.1 Activity: the wheelchair answer', () => {
+  const activity = { stepDays: 7, avgDailySteps: 10000, activeMinutesWeek: 150, sittingHoursPerDay: 3, tvHoursPerDay: 1 }
+  const activityFor = (wheelchair: boolean | null, ageYears = 52) => pillar(score({ wheelchair, ageYears, activity }), 'activity')
 
   it.each([
-    [500, 0],
-    [1000, 0],
-    [2000, 4],
-    [3000, 8],
-    [5000, 8],
-  ])('%i pushes give %d points', (pushes, expected) => {
-    expect(componentEarned(wheelchair(pushes), 'activity', 'steps')).toBe(expected)
+    ['yes', true],
+    ['not answered', null],
+  ])('%s: Activity is not measured, also with a full week of steps, at any age', (_name, wheelchair) => {
+    for (const ageYears of [52, 70]) {
+      expect(activityFor(wheelchair, ageYears)).toMatchObject({ measured: false, fraction: null })
+    }
   })
 
-  it('uses pushes, not steps, for wheelchair users', () => {
-    const result = wheelchair(null)
-    expect(componentEarned(result, 'activity', 'steps')).toBeNull()
-    expect(pillar(result, 'activity').measured).toBe(false)
+  it.each([
+    ['yes', true],
+    ['not answered', null],
+  ])('%s: recorded active minutes do not count either', (_name, wheelchair) => {
+    const result = score({ wheelchair, activity })
+    expect(componentEarned(result, 'activity', 'activeMinutes')).toBeNull()
   })
 
-  it('does not change the push target at age 60 or over', () => {
-    expect(componentEarned(wheelchair(2000, { ageYears: 70 }), 'activity', 'steps')).toBe(4)
+  it('no: the same days of steps count', () => {
+    expect(activityFor(false).measured).toBe(true)
   })
 
-  it('still needs 4 days of data', () => {
-    const result = score({ wheelchair: true, activity: { stepDays: 3, avgDailyPushes: 3000 } })
-    expect(pillar(result, 'activity').measured).toBe(false)
+  it.each([
+    ['yes', true],
+    ['not answered', null],
+  ])('%s: the other areas give the score they give without Activity, never a 0', (_name, wheelchair) => {
+    const others: Partial<ScoringInput> = {
+      food: { loggedDays: 5, avgGoodGroups: 4, avgLimitGroups: 1 },
+      tobacco: { status: 'never', smokingAtHome: false },
+      sleep: { nights: 7, avgHours: 7.5, restedAnswers: 0, avgRested: null },
+      body: { bmi: 23, waistToHeight: null },
+      purpose: { avgAnswer: 4 },
+      alcohol: { nonDrinker: true, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 },
+    }
+    const result = score({ ...others, wheelchair, activity })
+    expect(result.score).not.toBeNull()
+    expect(result.score).toBe(score(others).score)
   })
 })
 

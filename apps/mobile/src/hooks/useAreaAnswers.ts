@@ -1,7 +1,8 @@
 import { checkInDayFor, latestPeriodicValue, latestWeightKg, type PillarId } from '@tothe100/core-scoring'
 import { useMemo } from 'react'
 import { expiringAnswers, type AreaAnswers } from '../areasToAdd'
-import { hasSavedReadingFor, noSavedReadings } from '../savedReadings'
+import { currentMeasure, measureListFor } from '../measureList'
+import { hasLeftOutReadingFor, hasSavedReadingFor, noSavedReadings } from '../savedReadings'
 import { expiredDayFor, setupAnswerInputs } from '../setupAnswers'
 import { currentReviewWeekFor } from '../weeklyReview'
 import { weeklyScoringSources } from '../weeklyReviewScore'
@@ -22,8 +23,12 @@ export type StoredAreaAnswers = AreaAnswers & {
   // True while what is saved for the area isn't known, also after a failed first read: the readings for Health numbers, the
   // weekly answers for the areas they fill in. Such an area is never called not added.
   isUnread: (pillar: PillarId) => boolean
+  // A current blood sugar reading that is left out of the score. Not part of `hasSavedReading`.
+  hasLeftOutReading: boolean
   // The question of the current review week that fills in the area: strength days, or days with a real conversation.
   isWeekAnswered: (pillar: PillarId) => boolean
+  // The weight that counts, the one on Profile's row, is from the health app.
+  isWeightFromHealthApp: boolean
 }
 
 /** What is stored of the answers behind the areas, for Home, Areas to add and the area pages. */
@@ -33,7 +38,7 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
   const weekly = useOptionalWeeklyReview()
   const saved = useSavedReadings()
   const today = checkInDayFor(services.now())
-  const { heightCm } = answers.profile
+  const { heightCm, weightKg, wheelchair } = answers.profile
   const { alcohol } = answers
   const { history } = useReviewDays()
   const data = weekly?.data ?? emptySnapshot
@@ -51,24 +56,29 @@ export const useAreaAnswers = (): StoredAreaAnswers => {
     const expiredOn: AreaAnswers['expiredOn'] = {}
     // Only once the weekly answers are read: a newer one may be among them.
     for (const type of areWeeklyAnswersRead ? expiringAnswers : []) {
-      const day = expiredDayFor(answers, type, today, { periodic: data.periodic, setupDay })
+      const day = expiredDayFor(answers, type, today, { periodic: data.periodic, healthWeights: data.healthWeights, setupDay })
       if (day !== null) expiredOn[type] = day
     }
     // As the score counts them: the weight from setup too, for as long as it is valid.
-    const periodic = [...weeklyScoringSources(data, today, heightCm).periodic, ...setupAnswerInputs(answers, setupDay, today)]
+    const sources = weeklyScoringSources(data, today, heightCm)
+    const periodic = [...sources.periodic, ...setupAnswerInputs(answers, setupDay, today)]
+    const weights = measureListFor('weight', { periodic: data.periodic, setupWeightKg: weightKg, setupDay, healthWeights: data.healthWeights })
     return {
       isReady,
       areReadingsKnown,
       isUnread: (pillar) => (pillar === 'healthNumbers' ? !areReadingsKnown : !areWeeklyAnswersKnown && weeklyAnswerPillars.includes(pillar)),
       hasHeight: heightCm !== null,
-      hasWeight: latestWeightKg(periodic, []) !== null,
+      hasWeight: latestWeightKg(periodic, sources.healthWeights ?? []) !== null,
       hasWaist: latestPeriodicValue(periodic, 'waist') !== null,
       alcohol,
+      wheelchair,
       isStrengthAnswered,
       isReviewDay: week.reviewDay === today,
       hasSavedReading: hasSavedReadingFor(readings, today),
+      hasLeftOutReading: hasLeftOutReadingFor(readings, today),
       isWeekAnswered: (pillar) => (pillar === 'fitness' ? isStrengthAnswered : pillar === 'familyFriends' && isSocialAnswered),
+      isWeightFromHealthApp: currentMeasure('weight', weights, setupDay, today)?.isFromHealthApp ?? false,
       expiredOn,
     }
-  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersKnown, areWeeklyAnswersRead, data, heightCm, history, isReady, readings, setupDay, today])
+  }, [alcohol, answers, areReadingsKnown, areWeeklyAnswersKnown, areWeeklyAnswersRead, data, heightCm, history, isReady, readings, setupDay, today, weightKg, wheelchair])
 }

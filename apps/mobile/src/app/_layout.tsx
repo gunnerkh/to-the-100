@@ -13,6 +13,7 @@ import {
   OnboardingProvider,
   PendingDeleteReminder,
   QuitPlanProvider,
+  NotSavedToastHost,
   QuitPlanToastHost,
   ReminderSync,
   ReminderTapRouter,
@@ -191,6 +192,7 @@ const RootLayout = () => {
                           </Stack>
                           <QuitPlanToastHost />
                           <HealthNumbersToastHost />
+                          <NotSavedToastHost />
                         </MealLogProvider>
                         </FocusDaysProvider>
                       </CheckInProvider>

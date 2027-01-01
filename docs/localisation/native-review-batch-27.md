@@ -106,7 +106,7 @@ Flags: **HW** health wording (Dr. Fatima first). **A11Y** screen reader only. **
 | # | Key | English | AZ | AZ back-translation | JA | JA back-translation | In the app | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|---|
 | 48 | `profile.title` | Profile | Şəxsi məlumatlar | Personal information | プロフィール | Profile | No | GL G38 | 1 |
-| 49 | `profile.wheelchair.row` | Wheelchair | Əlil arabası | Wheelchair | 車いす | Wheelchair | No | HW | 1 |
+| 49 | `profile.wheelchair.row` | Wheelchair | Təkərli kreslo | Wheelchair (word for word: wheeled armchair) | 車いす | Wheelchair | No | HW | 1 |
 | 50 | `profile.needValue` | Enter a number first. | Əvvəlcə rəqəmi yazın. | First write the number. | 先に数値を入力してください。 | First enter a number. | No | | 3 |
 | 51 | `profile.rowEmptyA11y` | {label}, not added yet | {label}, hələ əlavə olunmayıb | {label}, not added yet | {label}、まだ追加していません | {label}, not added yet | No | A11Y, PZ | 3 |
 | 52 | `profile.hideWeightHelper`\* | Your weight and waist still count in your score. The numbers just aren't shown. | Çəkiniz və bel ölçünüz yenə də balınızda nəzərə alınır. Sadəcə rəqəmlər göstərilmir. | Your weight and waist measurement are still taken into account in your score. Only the numbers aren't shown. | 体重と腹囲は、これまでどおりスコアに使われます。数値が表示されないだけです。 | Weight and waist are used in the score as before. Only the numbers aren't shown. | No | HW | 1 |
@@ -196,7 +196,7 @@ Rows 88 and 89 are two versions of one text; the app shows one of them. They rep
 1. **Rows 72 to 79, both:** does any of it sound like a comment on the person's body, and not on a typing mistake?
 2. **Row 77, AZ:** is "{unit} ilə göstərilən çəki" natural, for example "kq ilə göstərilən çəki"? **JA:** 「kgで表した体重」?
 3. **Row 48, AZ:** the tab is called "Profil", so this row inside it is "Şəxsi məlumatlar". Clear, or would "Haqqınızda" be warmer?
-4. **Row 49, AZ:** "əlil arabası" or the more respectful "təkərli kreslo"? If you change it, the question "Əlil arabasından istifadə edirsiniz?" changes too.
+4. **Row 49, AZ:** changed on 31 Dec 2026 from "əlil arabası" to "təkərli kreslo", here and in every other text. The question about it is in [batch 37, section 4](native-review-batch-37.md#4-questions-for-the-native-reviewer); answer it once.
 5. **Rows 55, 58 and 59, both:** "added when you first set up the app". Is AZ "Başlanğıcda əlavə olunub" clear? JA 「はじめの設定で入力」?
 6. **Row 64, AZ:** "Qalsın" beside "Silin". Clear as "keep it"?
 7. **Row 14, both:** is it clear which day the 7 days are counted from?

@@ -20,6 +20,8 @@ export type TodayCardProps = {
   // Null with the health consent off (A5): the row is left out, not shown empty.
   sleep: SleepRow | null
   steps: StepsRow | null
+  // The link to the health app stands under Sleep, not with Steps: that row isn't there for everyone.
+  isHealthDataMissing: boolean
   // For the step numbers ("6,240 / 8,000"; AZ "6 240 / 8 000").
   locale: string
   onOpen: OpenHomeLink
@@ -87,6 +89,7 @@ const stepsValue = (t: TFunction, steps: StepsRow, locale: string): string => {
   if (steps.kind === 'notInYet') return t('home.stepsNotInYet')
   if (steps.kind === 'noData') return t('home.stepsNoData')
   const format = new Intl.NumberFormat(locale)
+  if (steps.kind === 'count') return format.format(steps.steps)
   return t('home.stepsValue', { steps: format.format(steps.steps), goal: format.format(steps.goal) })
 }
 
@@ -96,7 +99,7 @@ const stepsTick = (steps: StepsRow): Tick => {
 }
 
 // Home's Today card, slot D (build spec 4; daily check-in 4.2 and 5; H9, H10).
-export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepReturn = noConnectStepReturn, isErrorSilent = false }: TodayCardProps) => {
+export const TodayCard = ({ layout, sleep, steps, isHealthDataMissing, locale, onOpen, connectStepReturn = noConnectStepReturn, isErrorSilent = false }: TodayCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const shownTickSize = useIconSize(tickSize)
@@ -109,11 +112,12 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
   const [cardWidth, setCardWidth] = useState<number | null>(null)
   const isLarge = layout === 'large'
   const { healthLink, services } = useOnboarding()
-  const stepsRowRef = useRef<ViewInstance>(null)
+  // Where focus goes when the link is gone: the Steps row, or the Sleep row for someone without one.
+  const rowRef = useRef<ViewInstance>(null)
   const connectLinkRef = useRef<ViewInstance>(null)
   useEffect(() => {
     if (connectStepReturn.count === 0) return undefined
-    const frame = connectStepReturn.openedFrom === 'link' ? focusOn(connectLinkRef, stepsRowRef) : focusOn(stepsRowRef)
+    const frame = connectStepReturn.openedFrom === 'link' ? focusOn(connectLinkRef, rowRef) : focusOn(rowRef)
     return () => cancelAnimationFrame(frame)
   }, [connectStepReturn])
 
@@ -193,6 +197,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
       />
       {sleep ? (
         <TodayRow
+          ref={steps ? undefined : rowRef}
           label={t('home.sleepLabel')}
           value={sleepValue(t, sleep)}
           tick={sleep.kind === 'value' ? 'filled' : 'empty'}
@@ -202,19 +207,8 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
           testID="home.today.sleepRow"
         />
       ) : null}
-      {steps ? (
-        <TodayRow
-          ref={stepsRowRef}
-          label={t('home.stepsLabel')}
-          value={stepsValue(t, steps, locale)}
-          tick={stepsTick(steps)}
-          isLarge={isLarge}
-          onPress={open({ to: 'area', pillar: 'activity' })}
-          testID="home.today.stepsRow"
-        />
-      ) : null}
       {/* No link on a phone that can't share health data, or before the phone's status is known. */}
-      {steps?.kind === 'noData' && healthLink === 'notConnected' ? (
+      {isHealthDataMissing && healthLink === 'notConnected' ? (
         <View style={{ paddingStart: shownTickSize + tickGap }}>
           <TextLink
             ref={connectLinkRef}
@@ -226,7 +220,22 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen, connectStepRet
           />
         </View>
       ) : null}
-      {/* TODO(Sulaman): "Check settings" while connected, once the Connected data screen exists. */}
+      {isHealthDataMissing && healthLink === 'connected' ? (
+        <View style={{ paddingStart: shownTickSize + tickGap }}>
+          <TextLink ref={connectLinkRef} isFlush role="link" label={t('home.checkSettings')} onPress={open({ to: 'connectedData' })} testID="home.today.checkSettings" />
+        </View>
+      ) : null}
+      {steps ? (
+        <TodayRow
+          ref={rowRef}
+          label={t('home.stepsLabel')}
+          value={stepsValue(t, steps, locale)}
+          tick={stepsTick(steps)}
+          isLarge={isLarge}
+          onPress={open({ to: 'area', pillar: 'activity' })}
+          testID="home.today.stepsRow"
+        />
+      ) : null}
     </View>
   )
 

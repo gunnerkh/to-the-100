@@ -1,6 +1,6 @@
 import { act, render, waitFor } from '@testing-library/react-native'
 import type { PillarId } from '@tothe100/core-scoring'
-import { eraseHealthData, exportLocalData, readHealthEraseCount } from '@tothe100/platform-storage'
+import { createHealthWeightRepository, eraseHealthData, exportLocalData, readHealthEraseCount } from '@tothe100/platform-storage'
 import { areasNow, newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
 import { useAreasToAdd, useCheckIn, useOnboarding, type AreasToAdd } from './hooks'
 import { emptyAnswers, emptyTobacco, type OnboardingAnswers, type TobaccoAnswers } from './onboardingAnswers'
@@ -61,8 +61,8 @@ describe('saving one answer: the phone, the score and the queue for sync', () =>
   it('purpose: both statements at once, no draft; the area is measured and leaves the list', async () => {
     const app = await start()
     expect(itemIds()).toContain('purpose')
-    expect(await save(() => areas.save.purpose([4, 5]))).toBe(true)
-    expect(await app.periodic()).toEqual([{ answer_type: 'purpose', answered_on: today, value: 4.5, item_answers: '[4,5]' }])
+    expect(await save(() => areas.save.purpose([4, 3]))).toBe(true)
+    expect(await app.periodic()).toEqual([{ answer_type: 'purpose', answered_on: today, value: 3.5, item_answers: '[4,3]' }])
     expect(pillar('purpose')?.measured).toBe(true)
     expect(itemIds()).not.toContain('purpose')
     expect(await app.queued()).toEqual(['periodic_answers'])
@@ -156,6 +156,24 @@ describe('"Is this right?" (Dr. Fatima, step 1 ruling 3.1)', () => {
     expect(await app.periodic()).toHaveLength(1)
   })
 
+  it('compares with the weight from the health app too, until it is deleted, and saves nothing about the check', async () => {
+    const app = await start({
+      onboarding: profileWith({ heightCm: 165 }),
+      seed: async (db) => {
+        await createHealthWeightRepository(db).settleReading(
+          { weights: [{ day: '2026-12-01', kg: 72.4 }], fromDay: '2026-11-03', toDay: today, isAllowed: true },
+          { today, arePastDaysSaved: false, ...writeOptions },
+        )
+      },
+    })
+    expect(await save(() => areas.save.measure('weight', 159))).toBe('ask')
+    expect(await app.periodic()).toEqual([])
+    expect(await app.queued()).toEqual([])
+    expect(await save(() => app.healthWeight.deleteWeight('2026-12-01'))).toBe(true)
+    await waitFor(() => expect(pillar('body')?.measured).toBe(false))
+    expect(await save(() => areas.save.measure('weight', 159))).toBe('saved')
+  })
+
   it('compares with the weight from setup, and then with the last one added', async () => {
     await start({ onboarding: profileWith({ heightCm: 165, weightKg: 72 }) })
     expect(await save(() => areas.save.measure('weight', 159))).toBe('ask')
@@ -168,7 +186,7 @@ describe('when it cannot be saved', () => {
   it('a full disk: false, and the item stays in the list', async () => {
     const app = await start()
     failOnce(app.weekly, 'savePeriodic')
-    expect(await save(() => areas.save.purpose([4, 5]))).toBe(false)
+    expect(await save(() => areas.save.purpose([4, 3]))).toBe(false)
     expect(itemIds()).toContain('purpose')
     failOnce(app.weekly, 'saveWeeklyAnswers')
     expect(await save(() => areas.save.strengthDays('2026-11-30', 2))).toBe(false)
@@ -224,7 +242,7 @@ describe('the Home card and the score off', () => {
     const app = await start({ consent: false })
     expect(areas.groups).toBeNull()
     expect(areas.suggestion).toBeNull()
-    expect(await save(() => areas.save.tobacco(neverSmoked))).toBe(false)
+    await expect(save(() => areas.save.tobacco(neverSmoked))).rejects.toMatchObject({ refusedAs: 'healthOff' })
     expect(await app.tobacco.load()).toBeNull()
   })
 })

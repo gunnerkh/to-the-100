@@ -47,9 +47,14 @@ const mockTouch = (what: string, key: string) => {
   if (!key.includes('keystore-test')) mockTouchedInFault.push(`${what} ${key}`)
 }
 const mockBuild = { hasBackend: true }
-const mockDatabaseOpen = { fails: false }
+// `schemaError`: SQLite's text when the schema is read, until the file is deleted (MOB-006).
+const mockDatabaseOpen: { fails: boolean; schemaError: string | null } = { fails: false, schemaError: null }
 const mockPhone = { isOnline: true }
+type MockNetworkListener = (state: { isConnected: boolean; isInternetReachable: boolean }) => void
+const mockNetworkListeners = new Set<MockNetworkListener>()
 let mockSqlHold: MockHold | null = null
+// Holds a read of secure storage before it looks.
+let mockKeychainHold: MockHold | null = null
 // The step of a wipe that fails, once (RF-139). Every step a wipe runs is noted in `mockSteps`.
 let mockFailingStep: string | null = null
 const mockSteps: string[] = []
@@ -76,6 +81,7 @@ jest.mock('expo-secure-store', () => {
   return {
     getItem: (key: string) => mockSecureItems.get(key) ?? null,
     getItemAsync: async (key: string) => {
+      if (mockKeychainHold) await mockWaitFor(mockKeychainHold, key)
       if (isInFault()) mockTouch('read', key)
       // As on Android: the item is deleted, and the answer is that there is none.
       if (isInFault()) mockSecureItems.delete(key)
@@ -107,6 +113,7 @@ jest.mock('expo-crypto', () => {
   const crypto = jest.requireActual('node:crypto')
   return {
     CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+    digest: async (_algorithm: string, data: Uint8Array) => new Uint8Array(crypto.createHash('sha256').update(data).digest()).buffer,
     randomUUID: () => crypto.randomUUID(),
     getRandomBytes: (count: number) => new Uint8Array(crypto.randomBytes(count)),
     getRandomBytesAsync: async (count: number) => new Uint8Array(crypto.randomBytes(count)),
@@ -114,6 +121,10 @@ jest.mock('expo-crypto', () => {
 })
 
 jest.mock('expo-network', () => ({
+  addNetworkStateListener: (listener: MockNetworkListener) => {
+    mockNetworkListeners.add(listener)
+    return { remove: () => mockNetworkListeners.delete(listener) }
+  },
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
   getNetworkStateAsync: async () => ({ isConnected: mockPhone.isOnline, isInternetReachable: mockPhone.isOnline }),
 }))
@@ -148,6 +159,9 @@ jest.mock('expo-sqlite', () => {
         await use(sql)
         if (sql.includes('cipher_version') && mockDatabaseOpen.fails) throw new Error('The database can not be opened')
         if (sql.includes('cipher_version')) return [{ cipher_version: 'test' }]
+        if (sql.includes('AS tables FROM sqlite_master') && mockDatabaseOpen.schemaError) {
+          throw new Error(`Calling the 'prepareAsync' function has failed\n→ Caused by: ${mockDatabaseOpen.schemaError}`)
+        }
         const statement = database.prepare(sql, params as never)
         const rows: unknown[] = []
         while (statement.step()) rows.push(statement.getAsObject())
@@ -178,6 +192,7 @@ jest.mock('expo-sqlite', () => {
       await mockWaitFor(mockSqlHold, 'delete the file')
       mockStep('delete the file')
       mockSqlFiles.delete(name)
+      mockDatabaseOpen.schemaError = null
     },
   }
 })
@@ -442,6 +457,7 @@ beforeEach(() => {
   mockEvents.length = 0
   requests.length = 0
   mockSqlHold = null
+  mockKeychainHold = null
   mockFailingStep = null
   mockSteps.length = 0
   networkHold = null
@@ -452,7 +468,9 @@ beforeEach(() => {
   mockTouchedInFault.length = 0
   mockBuild.hasBackend = true
   mockDatabaseOpen.fails = false
+  mockDatabaseOpen.schemaError = null
   mockPhone.isOnline = true
+  mockNetworkListeners.clear()
   mockAccountDeletionScreen = null
   mockSignOutScreen = null
   nextUser = 'user-b'
@@ -1492,10 +1510,27 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     expect(tokensOf('quota')).toEqual(['token-user-a', 'token-user-b'])
   })
 
+  // Dr. Fatima, 1 Jan 2027 (RF-277): the number, or two, that this phone remembers go with a sign-out.
+  it('a sign-out leaves neither of the weights this phone copied, nor what it remembers of them', async () => {
+    await openAsOwner()
+    const sync = await app.services.openAppSync()
+    const options = { arePastDaysSaved: true, updatedAt: '2026-12-01T10:00:00.000Z', newId: () => `weight-${Math.random()}` }
+    const copy = (day: string, kg: number) =>
+      sync.healthWeights.settleReading({ weights: [{ day, kg }], fromDay: day, toDay: day, isAllowed: null }, { ...options, today: day })
+    await copy('2027-01-05', 80)
+    await copy('2026-12-01', 71)
+    const remembered = async () => (await app.services.openAppDatabase()).getAll("SELECT key FROM sync_state WHERE key LIKE 'healthWeight.%'")
+    expect(await remembered()).toHaveLength(2)
+    await sync.wipe('signOut')
+    app.services.resetAppServices()
+    expect(await remembered()).toEqual([])
+    expect(await (await app.services.openAppDatabase()).getAll('SELECT day FROM health_daily')).toEqual([])
+  })
+
   it('no app code calls the server past the check', () => {
     const { readdirSync, readFileSync } = jest.requireActual<typeof NodeFs>('node:fs')
     const { join } = jest.requireActual<typeof NodePath>('node:path')
-    const files = readdirSync(__dirname, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+    const files = readdirSync(__dirname, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$|TestHarness\.tsx?$/.test(file))
     const linesWith = (pattern: RegExp) =>
       files.flatMap((file) =>
         readFileSync(join(__dirname, file), 'utf8')
@@ -1503,6 +1538,8 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
           .filter((line) => pattern.test(line) && !/^\s*(\/\/|\*)/.test(line))
           .map((line) => `${file}: ${line.trim()}`),
       )
+    // Test helpers are left out above, so no app code may use one.
+    expect(linesWith(/from '[^']*TestHarness'/)).toEqual([])
     // The client's own rpc: once, with the checked token. The bare callers: only handed to the bound ones.
     expect(linesWith(/client\.rpc\(|client\.functions/)).toEqual([
       "onboardingServices.ts: rpc: (fn, args, accessToken) => client.rpc(fn, args).setHeader('Authorization', `Bearer ${accessToken}`),",
@@ -1514,7 +1551,8 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     expect(linesWith(/sessionAccessToken\(|server\.rpc|backend\.rpc|backend\.invoke/)).toEqual([
       'onboardingServices.ts: rpc: boundRpc(server.rpc, server.auth, createSyncStateRepository(db)),',
       'onboardingServices.ts: rpc: server.rpc,',
-      'sync/appSync.ts: const rpc = backend ? boundRpc(backend.rpc, backend.auth, state) : null',
+      'sync/appSync.ts: const rpc = backend ? boundRpc(unlessStopped(backend.rpc), backend.auth, state) : null',
+      'sync/appSync.ts: rpc: boundRpc(backend.rpc, backend.auth, state),',
       'sync/appSync.ts: invoke: boundInvoke({ invoke: backend.invoke ?? noEdgeFunctions, anonInvoke: backend.anonInvoke }, backend.auth, state),',
       expect.stringContaining('boundInvoke({ invoke: backend.invoke }, backend.auth, state)'),
     ])
@@ -1552,10 +1590,10 @@ describe('what the other account reaches through stores opened before it signed 
       },
     ],
     [
-      'the count of empty Health loads',
+      'the score of a day that has no number any more',
       async () => {
         const store = await app.services.openAppCheckInStore()
-        return async () => store.scoreSnapshots?.noteHealthEmptyLoad(dayKey)
+        return async () => store.scoreSnapshots?.remove(dayKey, [])
       },
     ],
   ])('%s is refused and nothing is stored', async (_name, open) => {
@@ -1922,7 +1960,7 @@ describe('Try again after a wipe that failed', () => {
   it('after a failed wipe nothing is read from Health and no pass runs, also with the database still open (RF-145)', async () => {
     await openAsOwner()
     const sync = await app.services.openAppSync()
-    const { healthAdapter } = app.services.createAppOnboardingServices()
+    const { healthAdapter, healthReader } = app.services.createAppOnboardingServices()
     const range = { dateKeys: ['2026-12-20'], start: new Date(2026, 11, 20), end: new Date(2026, 11, 21) }
     await healthAdapter.readDailySteps(range)
     expect(mockReadSteps).toHaveBeenCalled()
@@ -1931,6 +1969,8 @@ describe('Try again after a wipe that failed', () => {
     mockReadSteps.mockClear()
     requests.length = 0
     expect(await healthAdapter.readDailySteps(range)).toEqual([{ date: '2026-12-20', steps: null }])
+    // Connected data hears that it was held back.
+    await expect(healthReader(() => true).readDailySteps(range)).rejects.toThrow('Health is held back')
     sync.request('foreground')
     jest.advanceTimersByTime(60_000)
     await settle()
@@ -2615,6 +2655,234 @@ describe('Try again after a wipe that failed', () => {
     })
   })
 
+  // MOB-006. Nothing is deleted before the person has confirmed it and a second check on a new connection says the same.
+  describe('the database is there and does not open', () => {
+    const databaseKey = 'tothe100.database-key.v1'
+    const damagedText = 'Error code 26: file is not a database'
+    const startOver = () => app.services.startOverWithoutKey()
+    const savedConsents = () => everyRow('SELECT * FROM consents').length
+    type Fault = 'damaged' | 'a key in the wrong format' | 'needsUpdate' | 'phoneFull' | 'an I/O error'
+    const breakIt: Record<Fault, () => unknown> = {
+      damaged: () => void (mockDatabaseOpen.schemaError = damagedText),
+      'a key in the wrong format': () => void mockSecureItems.set(databaseKey, 'not-a-key'),
+      needsUpdate: () => mockSqlFiles.values().next().value?.exec('PRAGMA user_version = 999'),
+      phoneFull: () => void (mockDatabaseOpen.schemaError = 'Error code 13: database or disk is full'),
+      'an I/O error': () => void (mockDatabaseOpen.schemaError = 'Error code 10: disk I/O error'),
+    }
+    const startBroken = async (how: Fault, hasBackend = true) => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      breakIt[how]()
+      mockBuild.hasBackend = hasBackend
+      coldStart()
+      const restarted = watchRestarts()
+      await expect(app.services.openAppDatabase()).rejects.toThrow()
+      return restarted
+    }
+    const expectNothingDeleted = () => {
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain(steps.file)
+      expect(savedConsents()).toBeGreaterThan(0)
+      expect(mockSecureItems.has(databaseKey)).toBe(true)
+    }
+
+    it.each([
+      ['damaged', 'damaged'],
+      ['a key in the wrong format', 'damaged'],
+      ['needsUpdate', 'needsUpdate'],
+      ['phoneFull', 'phoneFull'],
+      ['an I/O error', null],
+    ] as const)('%s: its own screen, and nothing is deleted, however often Try again is tapped', async (how, mode) => {
+      await startBroken(how)
+      for (let tap = 0; tap < 3; tap += 1) {
+        expect(failedMode()).toBe(mode)
+        await retry()
+        if (mode === null) await expect(app.services.openAppDatabase()).rejects.toThrow()
+      }
+      expect(failedMode()).toBe(mode)
+      expectNothingDeleted()
+    })
+
+    it.each([
+      ['damaged', true],
+      ['damaged', false],
+      ['a key in the wrong format', true],
+    ] as const)('%s, confirmed (backend: %s): one deletion, then an empty app with nobody signed in', async (how, hasBackend) => {
+      const restarted = await startBroken(how, hasBackend)
+      await startOver()
+      await settle()
+      if (wipeState().snapshot().needsRestart) await app.services.restartAfterWipe()
+      expect(restarted).toHaveBeenCalledTimes(1)
+      expect(mockSteps.filter((step) => step === steps.file)).toHaveLength(1)
+      expect(marker()).toBeUndefined()
+      expect(wipeState().snapshot().failedMode).toBeNull()
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).toEqual([])
+      if (hasBackend) expect(await app.services.isSignedIn()).toBe(false)
+    })
+
+    it('confirmed, but the second check can read it: nothing is deleted and the app opens', async () => {
+      await startBroken('damaged')
+      mockDatabaseOpen.schemaError = null
+      await startOver()
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).not.toEqual([])
+      expectNothingDeleted()
+    })
+
+    it.each<[string, () => void, 'phoneFull' | null]>([
+      ['an I/O error', () => void (mockDatabaseOpen.schemaError = 'Error code 10: disk I/O error'), null],
+      ['a full phone', () => void (mockDatabaseOpen.schemaError = 'Error code 13: database or disk is full'), 'phoneFull'],
+      ['words without a number', () => void (mockDatabaseOpen.schemaError = 'file is not a database'), null],
+      ['no SQLCipher', () => void (mockDatabaseOpen.fails = true), null],
+      ['a key that can not be read', () => void (mockKeychain.hidesDatabaseKey = true), null],
+    ])('confirmed, but the second check gives %s: no marker, nothing deleted, and the offer goes', async (_name, change, mode) => {
+      await startBroken('damaged')
+      change()
+      await startOver()
+      await settle()
+      expect(failedMode()).toBe(mode)
+      expectNothingDeleted()
+    })
+
+    it.each(['needsUpdate', 'phoneFull'] as const)('%s: "start over" does nothing, also when the file turns out damaged', async (how) => {
+      await startBroken(how)
+      mockDatabaseOpen.schemaError = damagedText
+      mockEvents.length = 0
+      await startOver()
+      expect(mockEvents).not.toContain('database opened')
+      expectNothingDeleted()
+    })
+
+    it('an unfinished wipe comes first: it is finished, and nobody is asked', async () => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      mockSecureItems.set('tothe100.wipe-pending.v1', 'signOut')
+      mockDatabaseOpen.schemaError = damagedText
+      coldStart()
+      expect(await (await app.services.openAppDatabase()).getAll('SELECT * FROM consents')).toEqual([])
+      expect(failedMode()).toBeNull()
+      expect(marker()).toBeUndefined()
+    })
+
+    it('an unfinished wipe that fails keeps its own screen, not the damaged one', async () => {
+      await openAsOwner()
+      app.services.appLifecycle.onBackground()
+      mockSecureItems.set('tothe100.wipe-pending.v1', 'deleteAccount')
+      mockDatabaseOpen.schemaError = damagedText
+      coldStart()
+      mockFailingStep = steps.file
+      await expect(app.services.openAppDatabase()).rejects.toThrow()
+      expect(failedMode()).toBe('deleteAccount')
+      await startOver()
+      expect(marker()).toBe('deleteAccount')
+    })
+
+    it('a health erase that waits in secure storage survives', async () => {
+      const note = JSON.stringify([{ owner: 'user-a', at: '2026-12-01T10:00:00.000Z' }])
+      await startBroken('damaged')
+      mockSecureItems.set(carriedHealthEraseKey, note)
+      await startOver()
+      await settle()
+      expect(mockSteps).toContain(steps.file)
+      expect(mockSecureItems.get(carriedHealthEraseKey)).toBe(note)
+    })
+  })
+
+  // MOB-006, Hirao's review: a marker beside a working database would delete everything at the next cold start, unasked.
+  describe.each(['keyMissing', 'damaged'] as const)('"Delete and start again" and other starts: %s', (fault) => {
+    const databaseKey = 'tothe100.database-key.v1'
+    let key = ''
+    const breakIt = () => {
+      if (fault === 'keyMissing') mockSecureItems.delete(databaseKey)
+      else mockDatabaseOpen.schemaError = 'Error code 26: file is not a database'
+    }
+    const mendIt = () => {
+      // Not after a deletion: the new database has its own key.
+      if (fault === 'keyMissing' && !mockSecureItems.has(databaseKey)) mockSecureItems.set(databaseKey, key)
+      mockDatabaseOpen.schemaError = null
+    }
+    const startOver = () => app.services.startOverWithoutKey()
+    const consentsIn = async (db: Storage.SqlDatabase) => (await db.getAll('SELECT * FROM consents')).length
+    const startBroken = async (openPhone: () => Promise<unknown> = openAsOwner) => {
+      await openPhone()
+      app.services.appLifecycle.onBackground()
+      key = mockSecureItems.get(databaseKey) ?? ''
+      breakIt()
+      coldStart()
+      await expect(app.services.openAppDatabase()).rejects.toMatchObject({ code: fault === 'keyMissing' ? 'keyMissing' : 'databaseDamaged' })
+      expect(failedMode()).toBe(fault)
+    }
+    const consentsAfterColdStart = async () => {
+      app.services.appLifecycle.onBackground()
+      coldStart()
+      return consentsIn(await app.services.openAppDatabase())
+    }
+
+    it.each(['still runs', 'has just ended'])('a start that %s opens it: no marker, though it would fail again, and all is there at the next cold start', async (when) => {
+      await startBroken()
+      mendIt()
+      const running = app.services.openAppDatabase()
+      if (when === 'has just ended') await running
+      void running.then(breakIt)
+      await startOver()
+      await settle()
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain('write the marker')
+      expect(await consentsIn(await running)).toBe(1)
+      expect(wipeState().snapshot().needsRestart).toBe(true)
+      mendIt()
+      expect(await consentsAfterColdStart()).toBe(1)
+      expect(mockSteps).not.toContain(steps.file)
+    })
+
+    it.each(['fails', 'works'])('a start asked for during the check, which then %s: it gets what the next cold start gets', async (how) => {
+      await startBroken()
+      const { held, release } = hold((what) => (fault === 'keyMissing' ? what === databaseKey : what.includes('AS tables FROM sqlite_master')))
+      if (fault === 'keyMissing') mockKeychainHold = held
+      else mockSqlHold = held
+      const starting = startOver()
+      await settleUntil(() => held.wasReached)
+      mockKeychainHold = null
+      mockSqlHold = null
+      mendIt()
+      const opening = app.services.openAppDatabase()
+      await settle()
+      if (how === 'fails') breakIt()
+      release()
+      await starting
+      const seen = await consentsIn(await opening)
+      await settle()
+      expect(seen).toBe(how === 'fails' ? 0 : 1)
+      expect(marker()).toBeUndefined()
+      mendIt()
+      expect(await consentsAfterColdStart()).toBe(seen)
+    })
+
+    it('a start opens it and then fails at something else: no marker, and nothing is deleted', async () => {
+      await startBroken(openWithDeletedAccount)
+      mendIt()
+      mockFailingStep = 'write the marker'
+      const running = app.services.openAppDatabase()
+      const ended = running.catch(breakIt)
+      await startOver()
+      await ended
+      await settle()
+      expect(mockSteps.filter((step) => step === 'write the marker')).toHaveLength(1)
+      expect(marker()).toBeUndefined()
+      expect(mockSteps).not.toContain(steps.file)
+      expect(everyRow('SELECT * FROM consents')).toHaveLength(1)
+    })
+
+    it.each(['deleteAccount', 'signOut'] as const)('a marker that is there already is never overwritten: %s', async (mode) => {
+      await startBroken()
+      mockSecureItems.set('tothe100.wipe-pending.v1', mode)
+      mockFailingStep = steps.file
+      await startOver()
+      expect(marker()).toBe(mode)
+      expect(failedMode()).toBe(mode)
+      expect(mockSteps).not.toContain('write the marker')
+    })
+  })
+
   describe('and the meal photo files', () => {
     const photo = 'file:///cache/ImagePicker/meal.jpg'
     const smallPhoto = 'file:///cache/ImageManipulator/meal.jpg'
@@ -2734,5 +3002,316 @@ describe('Try again after a wipe that failed', () => {
     }
     await sync.wipe('deleteAccount')
     expect(mockSqlFiles.size).toBe(0)
+  })
+})
+
+// MOB-008: sync is stopped only after the server has answered "Delete my account". With the real SyncProvider, so the app
+// leaving the screen and the connection coming back start sync the way they do on a phone.
+describe('sync starts while "Delete my account" waits for the server', () => {
+  type Answer = 'deleted' | 'failed' | 'unknown'
+  const serverAnswers: Record<Answer, () => Response> = {
+    deleted: () => answer({ status: 'deleted', pending: [] }),
+    failed: () => answer({ status: 'unavailable' }, 503),
+    unknown: () => {
+      throw new TypeError('Network request failed')
+    },
+  }
+  const waitingChanges = () => everyRow('SELECT table_name FROM sync_outbox').flat()
+  const pushed = () => dataCalls().filter(({ path, body }) => path.endsWith('/sync_push') && body.includes('"checkins"'))
+  const pass = async (milliseconds: number) => {
+    for (let gone = 0; gone < milliseconds; gone += 1_000) {
+      jest.advanceTimersByTime(1_000)
+      await settle(20)
+    }
+  }
+
+  let sync: Sync.AppSync
+  let changeAppState: (state: ReactNative.AppStateStatus) => void = () => undefined
+  let closeApp: () => Promise<void> = async () => undefined
+  afterEach(() => closeApp())
+
+  // What the root layout does with sync, also when the app starts again after a wipe.
+  const showApp = async () => {
+    const React = jest.requireActual('react')
+    const { render } = jest.requireActual('@testing-library/react-native')
+    const { AppState } = jest.requireActual<typeof ReactNative>('react-native')
+    const { SyncProvider } = jest.requireActual('./components/SyncProvider')
+    const listeners = new Set<(state: ReactNative.AppStateStatus) => void>()
+    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      listeners.add(listener)
+      return { remove: () => listeners.delete(listener) }
+    })
+    const { appLifecycle, openAppSync } = app.services
+    sync = await openAppSync()
+    const view = await render(React.createElement(SyncProvider, { openSync: openAppSync, ...appLifecycle }, null))
+    changeAppState = (state) => listeners.forEach((listener) => listener(state))
+    closeApp = async () => {
+      closeApp = async () => undefined
+      await view.unmount()
+      // Or it goes on after the test, and jest never ends.
+      sync.stop()
+      spy.mockRestore()
+    }
+    await settle(200)
+  }
+
+  const setConnection = (isOnline: boolean) => {
+    isOffline = !isOnline
+    mockPhone.isOnline = isOnline
+    mockNetworkListeners.forEach((listener) => listener({ isConnected: isOnline, isInternetReachable: isOnline }))
+  }
+
+  // Long enough for the sync after the save to give up, so only the return starts the next one.
+  const loseAndRegainConnection = async () => {
+    setConnection(false)
+    await pass(2_000)
+    const isOver = track(sync.scheduler.settled())
+    for (let second = 0; second < 30 && !isOver(); second += 1) await pass(1_000)
+    expect(isOver()).toBe(true)
+    setConnection(true)
+  }
+
+  const moments: [string, () => Promise<void>][] = [
+    ['the app goes to the background', async () => changeAppState('background')],
+    [
+      'the connection is lost and returns',
+      async () => {
+        await loseAndRegainConnection()
+        // The wait after a return.
+        await pass(2_000)
+      },
+    ],
+    [
+      'the connection is lost and returns, and the app goes to the background',
+      async () => {
+        await loseAndRegainConnection()
+        changeAppState('background')
+      },
+    ],
+  ]
+
+  // The owner's phone with one change that waits, and a confirmed deletion the server has not answered yet.
+  const deleteWithChangeWaiting = async () => {
+    await openAsOwner()
+    await showApp()
+    await sync.scheduler.settled()
+    const { held, release } = hold(() => true)
+    let give: Answer = 'deleted'
+    serveWith(async (input, init) => {
+      if (String(input).endsWith('/register_account_deletion')) return answer(true)
+      if (!String(input).endsWith('/delete-account')) {
+        const response = await network(input, init)
+        // The connection went while the answer was on its way.
+        if (isOffline) throw new TypeError('Network request failed')
+        return response
+      }
+      await mockWaitFor(held, '')
+      return serverAnswers[give]()
+    })
+    const { createDeleteAccountFlow } = jest.requireActual<typeof DeleteAccountFlow>('./deleteAccountFlow')
+    const { createAppDeleteAccountOnServer, createAppWipePhone } = jest.requireActual<typeof PrivacyServices>('./privacyDeletionServices')
+    const { openAppSync } = app.services
+    const phases: string[] = []
+    const flow = createDeleteAccountFlow(
+      { deleteAccountOnServer: createAppDeleteAccountOnServer(openAppSync), wipePhone: createAppWipePhone(openAppSync) },
+      ({ kind }) => phases.push(kind),
+    )
+    await (await app.services.openAppCheckInStore()).saveAnswers(dayKey, { mood: 3 })
+    const work = flow.confirm()
+    await settleUntil(() => held.wasReached)
+    requests.length = 0
+    expect(waitingChanges()).toEqual(['checkins'])
+    return {
+      phase: () => phases.at(-1),
+      work,
+      answerWith: async (given: Answer) => {
+        give = given
+        release()
+        await settle()
+      },
+    }
+  }
+
+  // Holds the sync pass at one of its requests.
+  const holdPass = (matches: (request: string) => boolean) => {
+    const { held, release } = hold(matches)
+    networkHold = held
+    return { reached: () => settleUntil(() => held.wasReached), release }
+  }
+
+  const expectNothingLeft = async () => {
+    expect(mockSqlFiles.size).toBe(0)
+    expect(mockSecureItems.has('tothe100.database-key.v1')).toBe(false)
+    expect(mockSecureItems.has('tothe100.auth.count')).toBe(false)
+    expect(mockSecureItems.has('tothe100.wipe-pending.v1')).toBe(false)
+  }
+
+  // The app after the wipe: first on "Your account is deleted", then started again.
+  const expectNothingComesBack = async () => {
+    requests.length = 0
+    await expectNothingLeft()
+    for (const [, happen] of moments) {
+      changeAppState('active')
+      await happen()
+    }
+    await pass(60_000)
+    await expectNothingLeft()
+    await closeApp()
+    await app.services.restartAfterWipe()
+    app.services.resetAppServices()
+    await showApp()
+    for (const [, happen] of moments) {
+      changeAppState('active')
+      await happen()
+    }
+    await pass(60_000)
+    expect(dataCalls()).toEqual([])
+    expect(savedMoods()).toEqual([])
+    expect(owner()).toEqual([])
+    expect(everyRow('SELECT * FROM consents')).toEqual([])
+    expect(await app.services.isSignedIn()).toBe(false)
+  }
+
+  it.each(moments)('%s, and its sync is over when the server says yes: nothing more is sent, and nothing comes back', async (_name, happen) => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    await happen()
+    await settle(200)
+    // The change went out while the account was still there.
+    expect(pushed().length).toBeGreaterThan(0)
+    expect(waitingChanges()).toEqual([])
+    requests.length = 0
+    await answerWith('deleted')
+    await work
+    expect(phase()).toBe('done')
+    expect(dataCalls()).toEqual([])
+    await expectNothingComesBack()
+  })
+
+  it.each(moments)('%s, and its sync still runs when the server says yes: it writes nothing back', async (_name, happen) => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    pulledCheckIns = [{ id: '00000000-0000-4000-8000-00000000000a', day: '2026-12-21', mood: 5, updated_at: '2026-12-21T10:00:00.000000+00:00', deleted: false, device_id: 'phone-2' }]
+    const held = holdPass((request) => request.includes('/sync_pull') && request.includes('"checkins"'))
+    await happen()
+    await held.reached()
+    await answerWith('deleted')
+    // The wipe waits for the pass, so nothing can be written after it.
+    expect(phase()).toBe('working')
+    expect(mockSteps).not.toContain('delete the file')
+    held.release()
+    await work
+    expect(phase()).toBe('done')
+    await expectNothingComesBack()
+  })
+
+  // RF-270: the request on its way is answered, and the sync asks for nothing after it.
+  const startsOfASync: typeof moments = [...moments, ['a save is 2 seconds old', async () => pass(2_000)]]
+  it.each(startsOfASync)('%s, and its sync still runs when the server says yes: it sends nothing after it', async (_name, happen) => {
+    const { work, answerWith } = await deleteWithChangeWaiting()
+    await app.storage
+      .createPeriodicAnswersRepository(await app.services.openAppDatabase(), { onRecordChanged: sync.onRecordChanged })
+      .saveAnswer({ answerType: 'purpose', answeredOn: dayKey, value: 4, itemAnswers: [4, 4] }, { updatedAt: '2026-12-22T09:00:00.000Z', newId: () => '00000000-0000-4000-8000-00000000000b' })
+    const held = holdPass((request) => request.includes('/sync_push') && request.includes('"checkins"'))
+    await happen()
+    await held.reached()
+    await answerWith('deleted')
+    requests.length = 0
+    held.release()
+    await work
+    expect(dataCalls().map(({ path, body }) => [path, (JSON.parse(body) as { p_table?: string }).p_table])).toEqual([])
+  })
+
+  it('a sync of `syncNow` still runs when the server says yes: it sends nothing after it', async () => {
+    const { work, answerWith } = await deleteWithChangeWaiting()
+    const held = holdPass((request) => request.includes('/sync_push') && request.includes('"checkins"'))
+    const late = sync.syncNow()
+    await held.reached()
+    await answerWith('deleted')
+    requests.length = 0
+    held.release()
+    await work
+    expect(await late).toMatchObject({ status: 'failed', parked: [], rejected: [] })
+    expect(dataCalls()).toEqual([])
+  })
+
+  it('a sync waits to try again when the server says yes: it does not try again', async () => {
+    const { work, answerWith } = await deleteWithChangeWaiting()
+    const held = holdPass((request) => request.includes('/sync_push') && request.includes('"checkins"'))
+    changeAppState('background')
+    await held.reached()
+    // Its answer is lost.
+    setConnection(false)
+    held.release()
+    await settle(50)
+    setConnection(true)
+    requests.length = 0
+    await answerWith('deleted')
+    await pass(5_000)
+    await work
+    expect(dataCalls()).toEqual([])
+  })
+
+  it('the connection returned a moment ago when the server says yes: the sync that waits never starts', async () => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    await loseAndRegainConnection()
+    expect(waitingChanges()).toEqual(['checkins'])
+    requests.length = 0
+    await answerWith('deleted')
+    await work
+    expect(phase()).toBe('done')
+    await pass(5_000)
+    expect(dataCalls()).toEqual([])
+    await expectNothingComesBack()
+  })
+
+  it('a sync that outlasts the wipe’s limit writes nothing into the new, empty app', async () => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    pulledCheckIns = [{ id: '00000000-0000-4000-8000-00000000000a', day: '2026-12-21', mood: 5, updated_at: '2026-12-21T10:00:00.000000+00:00', deleted: false, device_id: 'phone-2' }]
+    const held = holdPass((request) => request.includes('/sync_pull') && request.includes('"checkins"'))
+    // The last pass of a sign-out that was cancelled: not one of the scheduler's.
+    const late = sync.syncNow()
+    const isLateOver = track(late)
+    await held.reached()
+    await answerWith('deleted')
+    await pass(16_000)
+    await work
+    expect(phase()).toBe('done')
+    expect(isLateOver()).toBe(false)
+    await closeApp()
+    await app.services.restartAfterWipe()
+    app.services.resetAppServices()
+    await showApp()
+    requests.length = 0
+    held.release()
+    await pass(60_000)
+    expect(isLateOver()).toBe(true)
+    expect(dataCalls()).toEqual([])
+    expect(savedMoods()).toEqual([])
+    expect(owner()).toEqual([])
+  })
+
+  const failures = moments.flatMap(([name, happen]) => [[name, 'failed', happen], [name, 'unknown', happen]] as const)
+  it.each(failures)('%s, and the deletion ends as "%s": the change still waits, and syncs', async (_name, ending, happen) => {
+    const { phase, work, answerWith } = await deleteWithChangeWaiting()
+    const held = holdPass((request) => request.includes('/sync_push'))
+    await happen()
+    await held.reached()
+    await answerWith(ending)
+    await work
+    expect(phase()).toBe(ending)
+    // Its sync gets no answer either.
+    isOffline = true
+    held.release()
+    await settle()
+    expect(savedMoods()).toEqual([3])
+    expect(waitingChanges()).toEqual(['checkins'])
+    expect(mockSteps).not.toContain('delete the file')
+
+    isOffline = false
+    requests.length = 0
+    changeAppState('active')
+    await pass(5_000)
+    expect(pushed().map(({ token }) => token)).toEqual(['token-user-a'])
+    expect(waitingChanges()).toEqual([])
+    expect(savedMoods()).toEqual([3])
   })
 })

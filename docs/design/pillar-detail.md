@@ -116,12 +116,14 @@ One scrolling column. Slots, top to bottom:
 | S0 | **Loading** | No stored `ScoreResult` yet on this phone (only on the very first open; normally it opens at once from the stored result) |
 | S1 | **Score off** | Score consent off ([score display rules H1](score-display-rules.md#priority-table)) |
 | S2 | **Quit plan** (Smoke-free only) | `level = quitPlan`: a current tobacco smoker with or without quit mode, or a vaper in quit mode up to the quit date or after 3 slip days in 7 (decision 59; section 11) |
-| S3 | **Not added** | `measured = false` and no progress toward the required part's minimum (section 4.3) |
-| S4 | **Building** | `measured = false` and the required part has some data but not its minimum (for example 2 of 4 days with steps) |
+| S3 | **Not added** | `measured = false` and no progress toward the required part's minimum (section 4.3), except Food that was logged before (S4) |
+| S4 | **Building** | `measured = false` and the required part has some data but not its minimum (for example 2 of 4 days with steps). Food also at 0 of 3, when it was logged before (4.3) |
 | S5 | **Partial** | `measured = true` and at least one part that can be added for this user has `earned = null` |
 | S6 | **Full** | `measured = true` and every part that can be added for this user has a value |
 
-**Parts that can't be added for this user are left out of E and G**, never shown as missing: Fitness "Functional test" (coming soon), Mood "Wellbeing questions" where WHO-5 is off for the language (`weeklyReview.who5Enabled`), Health numbers "Blood sugar" when the user has chosen not to be scored on it (scoring 6.5; shown as one neutral line, section 10). They stay listed in How your score works. So a phone-only Fitness user with strength days and no watch is **Partial**, and the cardio line says why, kindly (section 9.4).
+**Activity while steps don't count for this person** (31 Dec 2026) is its own state, after S1 and before S3: "Not measured" (4.5).
+
+**Parts that can't be added for this user are left out of E and G**, never shown as missing: parts nothing in the app can fill yet (Activity "Active minutes", Fitness "Cardio fitness" and "Functional test", Sleep "Regular times", Mood "Your practice"; the list is `partsWithoutSource` in `apps/mobile/src/areaDetail.ts`, and a part comes back with its source), Mood "Wellbeing questions" where WHO-5 is off for the language (`weeklyReview.who5Enabled`), Health numbers "Blood sugar" when the user has chosen not to be scored on it (scoring 6.5; shown as one neutral line, section 10). The functional test stays listed in How your score works. So a Fitness user with strength days is **Full** for now.
 
 **Activity, "Active minutes" (27 Dec 2026)** is never a part that "can be added": it doesn't decide between Partial and Full, and it never has a gap line. Its row in E follows 9.1.
 
@@ -134,9 +136,9 @@ Partial is not worse than Full. Both show the level, the next step and points; t
 | B level line | Nothing under the name | "Not added yet" (`pillar.detail.notAddedYet`, G27; S2 answer), plain text | "Building · 2 of 4 days" (`pillar.detail.levelBuilding`) | Level pill | Level pill |
 | C (Mood) | Need help? | Need help? | Need help? | Need help? | Need help? |
 | D next step | Score-off card (section 5.4) | How to add it (5.1) | Progress and how to continue (5.2) | One small step (5.3) | One small step (5.3) |
-| E what counts | Part names and help lines only, no status | Every part as a gap line | Required part: progress line; others: status or gap | Status lines; gap lines for empty parts | Status lines |
+| E what counts | Part names and help lines only, no status | Every part as a gap line | Status lines; gap lines for empty parts | Status lines; gap lines for empty parts | Status lines |
 | F your data | Hidden | Hidden | Shown if the list has a value | Shown | Shown |
-| G points | Weight line, "Why this matters", "How your score works" only | Weight line + "Not counted yet. Areas you haven't added don't lower your score." (`pillar.detail.notCounted`; not in the three saved cases, 5.2) + links | Same as Not added | Everything, plus the counted-parts line | Everything |
+| G points | Weight line, "Why this matters", "How your score works" only | Weight line + "Not counted yet. Areas you haven't added don't lower your score." (`pillar.detail.notCounted`; not in the saved cases, 5.2) + links | Same as Not added | Everything, plus the counted-parts line | Everything |
 
 Smoke-free S2 and Health numbers have their own layouts in sections 11 and 10.
 
@@ -147,12 +149,14 @@ The engine returns this count as `PillarResult.progress` (build note 20.3, done)
 | Area | Required part | Progress unit | Need |
 |---|---|---|---|
 | Activity | Steps | days with steps in the last 7 | 4 |
-| Food | Food check-ins | logged days in the last 7 | 3 |
+| Food | Food check-ins | logged days in the last 7. In a break Food stays measured for up to 14 days (5.3; scoring 5) | 3 |
 | Alcohol | Drinks answers | answered days in the last 7 | 4 |
 | Sleep | Sleep length | nights in the last 7 | 4 |
 | Mood | Mood check-ins | mood taps in the last 30 days | 8 |
 | Fitness and strength | Strength days (no watch VO2 max) | weeks answered in the last 4 | 2 |
 | Family and friends | Social days (no close-people answer) | weeks answered in the last 4 | 2 |
+
+**Food at 0 of 3:** someone who logged food before, but has no logged day that counts now, is Building ("Building · 0 of 3 days"), not Not added. Home reads "Food, not measured yet".
 
 Areas made of one answer (Smoke-free, Body, Purpose, Health numbers, and Family and friends with a close-people answer) are never Building: one answer measures them.
 
@@ -164,11 +168,28 @@ Areas made of one answer (Smoke-free, Body, Purpose, Health numbers, and Family 
 - **Offline:** everything works (all data and scoring are on the phone). Only links to the web change: source links on Why this matters (and "Full method and sources", once the public page exists; hidden in v1, K4) show "Needs internet" (`snap.offline.needsInternet` pattern; key `pillar.why.needsInternet`) and do nothing when tapped. No "Offline" banner on these screens (Home owns it).
 - **App lock:** hidden in the app switcher like every screen.
 
+### 4.5 Activity and the wheelchair question
+
+Built 31 Dec 2026 (PRD-002, RF-249, [decision 103](../product/decisions-log.md); texts and rules signed by Dr. Fatima, 31 Dec 2026, until a physician signs). Steps say something about activity only for someone who answered "No" to "Do you use a wheelchair?" (scoring spec 6.1).
+
+| Answer | Level line (B) | In place of the next step card | Below it |
+|---|---|---|---|
+| **No** | As every area (4.2) | The next step card | As every area |
+| **Yes** | "Not measured" (`pillar.detail.notMeasured`) | "The app can't measure Activity yet for people who use a wheelchair. It isn't counted as 0. Any 6 other areas are enough for a score." (`pillar.activity.wheelchair.notMeasured`), with the text link "Change answer" (`pillar.activity.wheelchair.change`), which opens the question in Profile | "Why this matters" and "How your score works" |
+| **Not answered** (skipped in setup, or deleted with the health information) | "Not measured" | "Do you use a wheelchair?" (`onboarding.profile.wheelchair`), "Activity isn't counted until this question is answered. Your answer tells the app if it can measure Activity for you." (`pillar.activity.wheelchair.line`), and the answers Yes and No | The same two links |
+
+- **Left out in both cases:** What counts, Your data, Points, the weight line, "Areas you haven't added…" and every line about steps or the phone's settings.
+- **The question:** nothing is picked before a tap, and leaving without an answer is fine. No reminder and no pop-up. A tap saves as in [Profile](profile.md). If it can't be saved, the usual line shows and the question stays.
+- **After "No"** Activity is back at once, from the steps the health app already has. After an answer, screen-reader focus goes to the page title, because the question is gone.
+- **Only while the health agreement is on.** Off or paused: the page of 5.4, without the question.
+- **Words that never show here:** anything that says or hints that someone can't be active or should move more, "because of", "0 steps", "0 of 4 days", "missing", "soon" or a date. "Yet" stays.
+- "Change answer" is read as "Change answer: Do you use a wheelchair?" (`pillar.activity.wheelchair.changeA11y`).
+
 ## 5. Your next step
 
 The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G42), one action line, and at most one button. Which variant shows:
 
-**Hidden until their screens exist (RF-192, 25 Dec 2026):** "Add now" (button and link) until Areas to add is built, and "Check settings" until Connected data is built. The action line and helper stay, with no button. The Connect button (phone not connected), "Start check-in", "Add a reading" and the quit plan buttons still show. This applies to every table in this file. **"Add now" and "Add" come back with Areas to add (step 1)**; "Check settings" still waits for Connected data.
+**No longer hidden (RF-192 hid them from 25 Dec 2026):** "Add now" and "Add" are back since Areas to add (step 1). "Check settings" is back since [Connected data](connected-data.md) (step 2e) and opens it, only on a connected phone. On a phone that isn't connected, the Connect text shows instead. On a phone that can't share health data, or until its status is known, neither shows: the action line and helper stay, with no button. This applies to every table in this file.
 
 **One rule for every area (RF-198, 26 Dec 2026): a page asks only for something the person can answer from it.** The line and its button always belong together. If nothing can be answered now, there is no button and the line says when the question comes, never "Nothing more to do today." unless today's question is really answered.
 
@@ -193,7 +214,7 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
 - **"Start check-in" shows only when the check-in, opened now, has an unanswered card for this area.** Otherwise no button and the lines in 5.2. This holds here too.
 - Under the action line, for every area: "Areas you haven't added don't lower your score." (`pillar.detail.addHelper`, the G43 line), secondary text.
 - **Check-in already done today** (Food, Alcohol, Sleep, Mood answered today but the area still needs more days): this is Building, not Not added.
-- **Health permission denied** (Activity, Sleep): the same Activity line and "Check settings"; Sleep keeps the check-in route. On iOS denied and "no data" look the same, so the copy never says "denied" (scoring spec 10).
+- **Health permission denied** (Activity, Sleep): the same Activity line; Sleep keeps the check-in route. The button: on iPhone, once the app has asked, "Check settings". On Android with nothing allowed, the phone counts as not connected, so the Connect text; if another item is allowed, "Check settings". On iOS denied and "no data" look the same, so the copy never says "denied" (scoring spec 10).
 
 ### 5.2 Building (S4): keep going
 
@@ -204,6 +225,7 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
   - **Health numbers, not measured, with a saved reading that doesn't count** ("No" or "Not sure"): section 10.
   - **Level line (B) in these cases:** "Saved, not measured right now" (`pillar.detail.savedNotMeasured`, signed 26 Dec, [rulings 5.8](../compliance/step1-rulings-2026-12-26.md#58-saved-but-not-measured-what-the-screen-reader-says-26-dec)), plain text, instead of "Not added yet" or "Building · …". The heading for the screen reader follows: "Health numbers. Saved, not measured right now." Home shows "—" and reads `home.areas.savedA11yLabel`. Both change in the same pull request.
   - **Points (G) in these cases:** the weight line and the links only. **No `pillar.detail.notCounted`** ("Not counted yet. Areas you haven't added…"): the person has added something, and "yet" promises that a reading will count (rulings 5.7). The level line and the card already say it, so nothing replaces it (decided 26 Dec 2026).
+  - **A fourth case for the level line, Points and Home's label only** (31 Dec 2026): Health numbers, not measured, blood sugar left out of the score, and a blood sugar reading from the last 12 months saved, with any answer ([health numbers 5.2](health-numbers.md#52-leave-blood-sugar-out-of-my-score-ruling-9-hn8-part-2)). If no other reading from the last 12 months is saved, the next step card stays as in section 10 (blood pressure, with its button), and the area stays in Areas to add. With another one (blood pressure or cholesterol), the saved reading case above applies: its line in the card, no button, and not in Areas to add.
   - **Alcohol, What counts:** its only part says "Saved, not measured right now", so "Parts you haven't added don't lower this area." doesn't show under it.
 - Then the first row that fits (RF-208, 26 Dec 2026):
 
@@ -220,12 +242,15 @@ The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G
 
 ### 5.3 Measured (S5, S6): one small step
 
+**Food in a break** (SCO-003, 31 Dec 2026): while the last value counts, one line right under the header says until when (`pillar.food.stillCounts`), with "Start check-in" (`home.startCheckIn`) as a text link while the check-in has an open food card. The card below stays as it is. Only on this page: nothing on Home or in the weekly review. Never "this week" beside it, never blame. Test IDs `area.detail.foodCarried`, `area.detail.foodCarried.startCheckIn`.
+
 Worked out when the screen opens, in this order:
 
 1. **This area is this week's focus:** action line = the focus action; helper = the plain count only (`home.focus.days`, "3 of 5 days", "1 of 1 day"), with no "starts today" or "done for this week" ending; text link "See your focus" (`pillar.detail.seeFocus`) to focus detail. No primary button. Line above the action: "This week's focus" (`home.focus.titleNone`). Test ID `area.detail.nextStep.isFocus`. *(RF-74, 12 Dec 2026: the spec now matches the build. This card only points to the focus; Home and focus detail carry the full line. The count is the same number on all three.)*
-2. **All available points earned** (`earned = available`): "You have all {points} points in this area." (`pillar.detail.allPoints`). No button and no link: "Add now" beside it sounds as if something is still needed. A part that can still be added (S5) keeps its own link or line under "What counts" (6.2). *(Halimat, 26 Dec 2026, look part 5.)*
-3. **Otherwise:** the first idea from the focus library for this area (`focusIdea.<pillarId>.*`) that fits the user, using the **same filter as the focus picker** ([weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)): typical day, wheelchair users, quit mode, and never this week's focus action. Primary **"Make it my focus"** (`common.makeItMyFocus`). Section 13 says what it does.
+2. **All available points earned** (`earned = available`): "You have all {points} points from the parts measured now." (`pillar.detail.allPoints`). No button and no link: "Add now" beside it sounds as if something is still needed. A part that can still be added (S5) keeps its own link or line under "What counts" (6.2). *(Halimat, 26 Dec 2026, look part 5.)*
+3. **Otherwise:** the first idea from the focus library for this area (`focusIdea.<pillarId>.*`) that fits the user, using the **same filter as the focus picker** ([weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)): typical day, the wheelchair question (4.5), quit mode, and never this week's focus action. A focus that is hidden because of that question ([weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)) counts as no focus here. Primary **"Make it my focus"** (`common.makeItMyFocus`). Section 13 says what it does.
 4. **No idea fits:** "Nothing to change here right now." (`pillar.detail.nothingToChange`). No button.
+   **Another phone on the account (RF-267; Halimat, 31 Dec 2026):** "An alcohol-free day" follows the same rule as in the [weekly review](weekly-review.md), step 5: no waiting, it never appears on an open page, and it is not saved without a sync since the app was opened (`common.actionError` under the button, test ID `area.detail.nextStep.error`). If the sync rules it out, the next idea or `pillar.detail.nothingToChange` takes its place in the same card. Focus stays; the new step is read once, only while this page is in front: `pillar.detail.makeFocusA11y`, or `pillar.detail.nothingToChange` when no idea is left. A tap in the next second does nothing: no message and no disabled look. A second tap works, and the toast names what was saved.
 
 Area exceptions:
 - **Body:** ideas are food and activity habits, never weight loss (compliance 6.3). **No idea when the BMI is in a band the scoring config scores lower for being low** (F3, Dr. Fatima, 1 Dec 2026): under 18.5 before age 65, under 22 from age 65. No birth year: the under-65 rule. Then the Body card shows rule 4's line ("Nothing to change here right now.") and no button. Read the cut-offs from the scoring config's BMI bands, not from constants in the screen.
@@ -239,7 +264,7 @@ Area exceptions:
 - Line: "Turn it on to see your level, points and next step for this area." (`pillar.detail.scoreOffBody`).
 - Text link (not a primary button; H1 allows no nag): "Turn it on" (`pillar.detail.scoreOffTurnOn`) → the **health-data consent screen** → back to area detail (**decision 55**, 1 Dec 2026). The score consent *is* the health-data consent; there is no separate score consent screen.
   - The screen is onboarding screen 3's consent shown on its own (same text, same keys, same consent version and test IDs as the Me → Privacy and data toggle, [other screens, consent ruling copy 2](other-screens.md#consent-ruling-copy-halimat-30-nov-2026)), pushed over area detail, with **Back** instead of the onboarding progress bar. No other onboarding screens follow.
-  - **Agree** (the screen's primary button, "Connect Apple Health" / "Connect Health Connect", with the tick box where the market has it): stores the health-data consent (`granted = true`) at the current version, then runs the same connect step as onboarding (if the phone already asked for Health access, it continues without a new prompt). Then it closes, and area detail shows the area's normal state at once (the score recalculates; answers kept under decision 51 count again). Focus goes to the header. **Health access denied, Health Connect not installed or not supported:** the consent is still stored (it also covers answers the user types), the screen closes the same way, and Activity and Sleep show their usual "Check settings" gaps. No onboarding "Continue" screens in this route.
+  - **Agree** (the screen's primary button, "Connect Apple Health" / "Connect Health Connect", with the tick box where the market has it): stores the health-data consent (`granted = true`) at the current version, then runs the same connect step as onboarding (if the phone already asked for Health access, it continues without a new prompt). Then it closes, and area detail shows the area's normal state at once (the score recalculates; answers kept under decision 51 count again). Focus goes to the header. **Health access denied, Health Connect not installed or not supported:** the consent is still stored (it also covers answers the user types), the screen closes the same way, and Activity and Sleep show their usual gaps, with the link of 5.1: "Check settings", the Connect text (Android with nothing allowed, or Health Connect not installed), or none on a phone that isn't supported. No onboarding "Continue" screens in this route.
   - **"Continue without agreeing"** (`onboarding.consent.notNow`): stores a "no", returns to the same S1 card. **✕ or Back:** stores nothing, returns to the card as it was. No message, no second ask.
   - **AI reading stays off** after agreeing (other screens, consent ruling copy 2: turning health back on never turns AI back on).
   - The same route serves every "Turn it on" link: Home's "Your score is off · Turn it on" (Home 3.3), How your score works row 1 (14.1), and this card. Each returns to the screen it came from.
@@ -258,7 +283,7 @@ Area exceptions:
 - One row per part that can be added for this user (4.1), in the order of section 9. Each row:
   1. **Part name**, body bold (`pillar.<pillarId>.<componentId>.name`).
   2. **Help line**, secondary, where section 9 has one (`….help`): what the part is, in plain words.
-  3. **Status line**, body (`….status`), from the user's data, or the **progress line** (S4, required part), or a **gap line** (6.2).
+  3. **Status line**, body (`….status`), from the user's data, or a **gap line** (6.2). In S4 the count ("1 of 3 days") is only in the level line and the card: it belongs to the area, not to one part. *(Halimat, 31 Dec 2026; replaces a progress line on the required part.)*
 - A row is one screen-reader element (section 16); the "Add" link is a separate button.
 - Values use the user's number format and units ("6,240"; AZ "6.240", provisional, [glossary RF-59](../process/glossary.md#number-format-note-rf-59-halimat-14-dec-2026-provisional); JA 「6,240」; kg or lb; cm or in; mmol/L or mg/dL).
 - A real answer of 0 shows as the answer ("0 days a week on average"), never hidden and never styled differently.
@@ -268,12 +293,14 @@ Area exceptions:
 | Gap | Line | Link |
 |---|---|---|
 | Never added, can add now | "Not added yet" (`pillar.detail.notAddedYet`) | "Add" (`pillar.detail.addPart`), to the same target as 5.1 for that part |
+| **Area is Building (S4)**, on the parts the daily check-in fills: both Food parts, Alcohol `pattern`, Mood `trend` (Halimat, 31 Dec 2026) | "Asked in your daily check-in" (`pillar.detail.gapCheckIn`) | None (the card has "Start check-in" when there is something to answer) |
 | Comes from the weekly review | "Asked in your weekly review" (`pillar.detail.gapWeeklyReview`) | None (review day brings it) |
-| Comes from Health and nothing arrived | "Comes from your phone or watch" (`pillar.detail.gapDevice`) | "Check settings" (`home.checkSettings`) |
+| Comes from Health and nothing arrived | "Comes from your phone or watch" (`pillar.detail.gapDevice`) | "Check settings" (`home.checkSettings`), or the Connect text while this phone isn't connected (5.1). **Known gap, for a later text round (27 Dec 2026):** a screen reader reads this link without the name of the part, unlike "Add". It needs a new text in three languages |
 | Expired (scoring spec 5) | "Last added {monthYear}. You can add a new one." (`pillar.detail.gapExpired`, changed and signed by Dr. Fatima, 26 Dec 2026) | "Add" |
 | Optional part the user didn't use | Section 9 line for that part | As listed |
 
 - **Under the last row of E, when any gap shows:** "Parts you haven't added don't lower this area." (`pillar.detail.gapHelper`), secondary.
+  - It doesn't show for the lines "Asked in your daily check-in" and "Saved, not measured right now" alone: those parts have answers.
 - Gap lines never use "missing", "incomplete", "expired" or a warning icon. The expired line names the month only ("Last added August 2025").
 
 ## 7. Your data (slot F)
@@ -299,7 +326,7 @@ Area exceptions:
 After everything else. The area points are bold body text, the other lines secondary size (at least 15 pt). Heading "Points" (`pillar.detail.pointsTitle`).
 
 1. **Area points:** "{points} of {max} points" (`pillar.detail.points`, inventory 264, G03), where `max` is the area's **available** points (the parts measured). Example: "11 of 15 points".
-2. **Counted-parts line**, only when available < weight (S5, or Fitness without the coming-soon part), and never only because active minutes are left out (9.1): "Counted from the parts you've added. Parts not added don't lower this area." (`pillar.detail.pointsCounted`).
+2. **Counted-parts line**, only when available < weight (S5, or Fitness without the coming-soon part), and never only because active minutes are left out (9.1): "Counted from the parts measured now. Parts not measured don't lower this area." (`pillar.detail.pointsCounted`).
 3. **One line per measured part:** "{part}: {points} of {max}" (`pillar.detail.partPoints`), in section 9 order. Parts without a value are not listed here (they are in E).
 4. **The area's share of the score:** "{area} is worth up to {weight} of the 100 points in your score." (`pillar.detail.weight`). Always shown, also in S1, S3 and S4.
 5. **Sources of the data:** "From {sources}" (`pillar.detail.source`), the sources joined with `Intl.ListFormat` in the app language ("From Apple Health and your check-ins"). Source names in section 18.
@@ -323,11 +350,11 @@ Every row: key prefix `pillar.<pillarId>.<componentId>`; `.name`, `.help`, `.sta
 | Part | Name | Help | Status | Gap |
 |---|---|---|---|---|
 | `steps` (8) | Steps | — | "{steps} steps a day on average" | Device gap (6.2) |
-| `activeMinutes` (5) | Active minutes | "From your recorded workouts. Running and interval training count double." (**changed**, signed 27 Dec 2026) | "{minutes, plural, one {# active minute} other {# active minutes}} in the last 7 days", only from 1 minute | **None, ever** (below) |
+| `activeMinutes` (5), hidden until it has a source (4.1) | Active minutes | "From your recorded workouts. Running and interval training count double." (**changed**, signed 27 Dec 2026) | "{minutes, plural, one {# active minute} other {# active minutes}} in the last 7 days", only from 1 minute | **None, ever** (below) |
 | `sitting` (1) | Sitting outside work | "Include time at home, in the car and on transport." (`weeklyReview.q.sittingHelper`, exists) | "About {hours} hours a day" | Weekly review gap |
 | `tv` (1) | TV and videos | — | "About {hours} hours a day" | Weekly review gap |
 
-- Wheelchair users: `steps` name "Pushes" (`pillar.activity.pushes.name`), status "{pushes} pushes a day on average" (provisional, scoring spec 6.1).
+- These parts show only after "No" to the wheelchair question (4.5). Wheelchair pushes are never scored or shown (31 Dec 2026; scoring spec 6.1).
 - Sitting and TV only score when steps are measured (weekly review 10); in S3 they show their status if answered, with no points.
 
 **Active minutes (27 Dec 2026).** They count only when they make the Activity result higher; otherwise the score leaves them out ([ruling, section 2](../compliance/rulings-2026-12-27-active-minutes.md#2-when-active-minutes-count)). Drawing: [active-minutes.html](step2-2026-12-27/active-minutes.html), 3 and 4.
@@ -357,7 +384,7 @@ Every row: key prefix `pillar.<pillarId>.<componentId>`; `.name`, `.help`, `.sta
 | `limitFoods` (5) | Limit foods (G51) | "Processed meat, sugary drinks, fried or fast food, sweets and pastries, very salty foods" | Same pattern as good groups |
 
 - `{avg}` has one decimal ("2.5"; AZ "2,5"). We count food groups, never portions or calories (compliance 6.3).
-- Only one food half answered on a day (PRD F3): that day counts for its half only; the other status may still show "Not added yet".
+- Only one food question answered on a day (PRD F3): a food day counts only when both food questions are answered; a single answer is saved but not scored, and an unanswered question is never read as "No". While the area is Building both parts say "Asked in your daily check-in" (6.2).
 
 ### 9.3 Smoke-free (`smokeFree`, 13)
 
@@ -367,7 +394,7 @@ Section 11.
 
 | Part | Name | Help | Status | Gap |
 |---|---|---|---|---|
-| `cardio` (5) | Cardio fitness | "Measured by some watches (VO2 max)" | "From your watch, measured {date}" | "Needs a watch that measures it. Not having one doesn't lower your score." (`pillar.fitness.cardio.gap`), no link |
+| `cardio` (5), hidden until it has a source (4.1) | Cardio fitness | "Measured by some watches (VO2 max)" | "From your watch, measured {date}" | "Needs a watch that measures it. Not having one doesn't lower your score." (`pillar.fitness.cardio.gap`), no link |
 | `strength` (3) | Strength days | `weeklyReview.q.strengthHelper` (exists) | "{avg} days a week on average, last 4 weeks" | Weekly review gap, plus "Add" when this week isn't answered yet |
 
 - **Recorded strength (27 Dec 2026):** a week without an answer counts with its recorded days ([weekly review 5.3](weekly-review.md#53-strength-days)). "Strength days, last 4 weeks" shows the value that counted for each week. When one of them is from recorded workouts, "From …" names Apple Health or Health Connect too.
@@ -379,7 +406,7 @@ Section 11.
 | Part | Name | Help | Status | Gap |
 |---|---|---|---|---|
 | `duration` (4) | Sleep length | — | "{duration} a night on average, last 7 nights" ("7 h 10 min") | Device gap, plus "Add" (check-in Sleep card) |
-| `regularity` (3) | Regular times | "Going to sleep and waking at about the same times" | "Your sleep times usually vary by about {minutes} minutes" | Phone-schedule users without morning confirms: "Counted when you confirm your sleep in the morning check-in" (`pillar.sleep.regularity.gap`) |
+| `regularity` (3), hidden until it has a source (4.1) | Regular times | "Going to sleep and waking at about the same times" | "Your sleep times usually vary by about {minutes} minutes" | Phone-schedule users without morning confirms: "Counted when you confirm your sleep in the morning check-in" (`pillar.sleep.regularity.gap`) |
 | `rested` (1) | Feeling rested | "The optional faces on the sleep card" | "{count, plural, one {# answer} other {# answers}} in the last 7 days" | "Optional. Tap how rested you feel on the sleep card." (`pillar.sleep.rested.gap`) |
 
 `{minutes}` is the sleep-midpoint standard deviation, rounded to 5 minutes. The words never say "irregular".
@@ -412,6 +439,7 @@ Status lines quote the user's answer and add nothing. "0" stays "Your answer: 0"
 | `waistToHeight` (3) | Waist | "Measured around your middle, level with your belly button" | "{waist} · added {date}" · hidden: "Added {date}" | "Add" (waist) |
 
 - **Never shown (F3 confirmed by Dr. Fatima, 1 Dec 2026):** BMI, the waist-to-height ratio, a band, "healthy weight", "overweight", "underweight", a target weight. With "Hide weight numbers" on, no weight or waist number appears anywhere on these screens.
+- **A weight from the health app** (28 Dec 2026): the line "From your answers" is left out while that weight is the one that counts, and a status line never says "added" for it. [Profile 6.1](profile.md#61-a-weight-from-the-health-app-order-other-places-large-text-2i-28-dec-2026).
 - Pregnancy note: not in v1 scope (scoring spec 10, "to design"); not on this screen.
 
 ### 9.9 Mood (`mood`, 6)
@@ -420,7 +448,7 @@ Status lines quote the user's answer and add nothing. "0" stays "Your answer: 0"
 |---|---|---|---|---|
 | `trend` (3) | Mood check-ins | — | "{count, plural, one {# check-in} other {# check-ins}} in the last 30 days" | "Add" (check-in) |
 | `who5` (2) | Wellbeing questions | "5 short statements, once a month in your weekly review" | "Answered {date}" | Weekly review gap |
-| `practice` (1) | Your practice | "Mindful minutes, yoga, time outdoors or another practice you choose" | "{days} days a week on average, last 4 weeks" | "Not added yet" (no link in v1; build note 20.5) |
+| `practice` (1), hidden until it has a source (4.1) | Your practice | "Mindful minutes, yoga, time outdoors or another practice you choose" | "{days} days a week on average, last 4 weeks" | "Not added yet" (no link in v1; build note 20.5) |
 
 - **Need help?** at the top in every state (slot C).
 - No mood average, no faces history, no "lower mood" line, no wellbeing result. WHO-5 shows only the date answered (compliance 2.2 rule 4).
@@ -454,9 +482,15 @@ Its own E slot: three **reading rows** instead of part rows. No "Your data" list
 | Doesn't count ("No" or "Not sure"), only when another reading measures the area | "Your reading is saved. It doesn't count in your score right now." (`pillar.healthNumbers.savedNotCounted`). When the area isn't measured, the next step card says it once | — | — | — |
 | Link | "Add a reading" (`pillar.healthNumbers.addReading`) | "Add a reading" | "Add a reading" | — |
 
-- **Changing the answer:** tapping the target line opens a bottom sheet titled "Is it in the target range your doctor gave you?" (`pillar.healthNumbers.targetRange`, inventory 268, fixed English) with Yes · No · Not sure as answer buttons and Close. Saves on tap, closes, recalculates.
+- **Changing the answer** (not for an imported reading, see below): tapping the target line opens a bottom sheet titled "Is it in the target range your doctor gave you?" (`pillar.healthNumbers.targetRange`, inventory 268, fixed English) with Yes · No · Not sure as answer buttons and Close. Saves on tap, closes, recalculates.
 - **"Add a reading"** opens the Areas to add input for that number (number pad, voice or "Scan a lab report"; then the target question), and returns here.
 - **Round 27 (5 Dec 2026):** the entry, lab photo, past readings, "See all readings" link and the blood sugar row's "Leave blood sugar out of my score" / "Left out of your score" / "Count it again" (Dr. Fatima's HN8, which replaces "Not counted in your score" for that case) are specified in [health numbers](health-numbers.md) sections 3, 5.2 and 6. Voice means keyboard dictation into the same fields.
+- **Blood sugar left out (2d, built 31 Dec 2026):** the row, both links and what happens after a tap are in [health numbers 5.2](health-numbers.md#52-leave-blood-sugar-out-of-my-score-ruling-9-hn8-part-2). Pictures 16 and 17 in [readings-2.html](step2-2026-12-27/readings-2.html).
+- **Blood pressure from the health app (2b; Halimat, 27 Dec 2026).** Picture 20. The screens are built (31 Dec 2026), the import isn't, so nobody has such a reading yet.
+  - **The latest answered reading comes first,** with its value, date and answer, as today: it is the one that decides. If it is imported, the date has its time and the source line "From another health app" (`healthNumbers.list.fromHealthApp`) comes under it, and its target line is a 48 pt link that opens [the reading's own page](health-numbers.md#71-a-blood-pressure-from-the-health-app-2b), **not the target sheet** (Dr. Fatima, 27 Dec 2026): on a phone without the numbers the answer can't be changed. If it is older than 12 months, its place has the "Last added {monthYear}…" line.
+  - **An unanswered reading comes under it,** 12 pt lower, with its own value, "Measured {date and time}", source, and "Not answered yet, so it doesn't count in your score." (`healthNumbers.list.notAnswered`). Then the question "Is it in the target range your doctor gave you?" as a text link (48 pt), which opens that reading ([health numbers 7.1](health-numbers.md#71-a-blood-pressure-from-the-health-app-2b)). Without an answered reading it stands alone, without "Not added yet".
+  - **Numbers not on this phone:** "The numbers aren't on this phone. They're kept only on the phone that read them." (`healthNumbers.list.numbersElsewhere`) takes the place of the value, and there is no question link.
+  - "Add a reading" stays last in the row. No badge or colour, and the order of the three numbers doesn't change.
 - **Never:** "high", "low", "normal", "abnormal", a range, a colour, an arrow, a trend, or a disease name (compliance 2.2 rules 1-2). No interpretation text at all.
 
 **Next step (D) for Health numbers:**
@@ -465,11 +499,15 @@ Its own E slot: three **reading rows** instead of part rows. No "Your data" list
 |---|---|---|
 | **The area isn't measured, with at least one saved reading from the last 12 months** (so "No" or "Not sure"; 2h, 27 Dec 2026). Blood sugar readings don't count for this row while "Leave blood sugar out of my score" is on. Comes before all rows below | "Your reading is saved. It doesn't count in your score right now." (`pillar.healthNumbers.savedNotCounted`, signed 26 Dec). No "Areas you haven't added…" helper | None. The other numbers keep "Add a reading" in their own rows |
 | No reading at all (S3) | "Add a blood pressure reading. A pharmacy reading takes 2 minutes." (`pillar.healthNumbers.addFirst`) | "Add a reading" (blood pressure) |
-| Measured, some missing or older than 12 months. A number whose saved reading doesn't count isn't missing, nor is blood sugar left out of the score | Blood pressure: same line. Blood sugar or cholesterol: "Add your {number} from a recent test. A photo of the lab report works." (`pillar.healthNumbers.addFromTest`, `{number}` from the name key in lower case where the language needs it; Seima) | "Add a reading" (that number) |
-| Measured, nothing missing, and all three numbers count | "You have all 10 points in this area." (`pillar.detail.allPoints`) | None |
+| Measured, some missing or older than 12 months. A number whose saved reading doesn't count isn't missing, nor is blood sugar left out of the score | Blood pressure: same line. Blood sugar or cholesterol: "Add your {number} from a recent test." (`pillar.healthNumbers.addFromTest`, `{number}` from the name key in lower case where the language needs it; Seima) | "Add a reading" (that number) |
+| Measured, nothing missing, and all three numbers count | "You have all 10 points from the parts measured now." (`pillar.detail.allPoints`) | None |
 | Measured, nothing missing, but a number doesn't count (its newest reading is "No" or "Not sure", or blood sugar is left out) | **No next step card** (Halimat, 27 Dec 2026). "You have all 7 points in this area" isn't true of a 10-point area, and it sounds like praise beside a "No". The number's own row says what is saved. A focus in this area still shows its card (5.3) | None |
 
 Order of missing numbers: blood pressure, blood sugar, cholesterol.
+
+**With 2d and 2b (Halimat, 27 Dec 2026):**
+- A blood sugar reading that is left out doesn't lead to the first row. If it is the only reading, the card is the "No reading at all" one, so there is a way forward.
+- An unanswered imported blood pressure is treated like "No" and "Not sure": it isn't missing, and it gives the first row when nothing measures the area. The card never asks for the answer (no reminder, ruling 6). The same holds for Home's Areas to add.
 
 ## 11. Smoke-free
 
@@ -561,6 +599,8 @@ All eight lines are in `en.ts` as written (no English change this round); the va
 | Purpose | Having a sense of purpose is linked to a longer, healthier life. The research is still early, so this area has 3 points. | Early | Alimujiang et al., JAMA Netw Open 2019 |
 | Health numbers | Knowing your blood pressure, blood sugar and cholesterol helps you and your doctor look after your health. The app never judges the numbers: you tell us if they're in the range your doctor gave you. | Strong | Lloyd-Jones et al., Circulation 2022 (Life's Essential 8) |
 
+Activity: this text shows only after "No" to the wheelchair question. After "Yes", and without an answer, it is one sentence without walking or steps: "Moving more during the day is linked to a longer, healthier life." (`pillar.activity.whyGeneral`, signed by Dr. Fatima, 31 Dec 2026).
+
 Smoke-free: **approved by Dr. Fatima, 1 Dec 2026** (both sentences). The second sentence replaces "the points rise each year", the same inaccuracy as K5: the points rise in steps at the quit-year bands (scoring spec 6.3). The 1, 5 and 15 are the method's own bands, allowed under the rule below; if the `smokeFree` bands change, this line changes with them (HW). The other ten why lines still wait for F9.
 
 No hazard ratios, percentages or "years" (of life gained or lost) anywhere in the app copy. The "1, 5 and 15 years" in `scoreInfo.smokeFreeQuit` are the method's own quit-year bands, not study results, so they are allowed; numbers from studies stay out of the app (the public method page, Coming soon after v1, may carry them).
@@ -573,7 +613,7 @@ No hazard ratios, percentages or "years" (of life gained or lost) anywhere in th
   - Body "Your new focus starts today. Days already counted for {currentAction} stay counted." (`pillar.changeFocus.body`)
   - Primary "Change focus" (`pillar.changeFocus.confirm`); secondary "Keep current focus" (`pillar.changeFocus.keep`). Close ✕ = keep.
   - Confirm: same save and toast as above; the previous area goes into `dismissed_pillars` only if it was the weekly suggestion (weekly review 8 rule).
-- **Review day after "Save my week"** (next week's focus already saved): the sheet says "Your new focus starts tomorrow." (`pillar.changeFocus.bodyTomorrow`) and replaces next week's row instead.
+- **Review day after "Save my week"** (next week's focus already saved): the new focus replaces next week's row instead. The sheet has the title "Change next week's focus" (`weeklyReview.focus.changeTitleNext`) and the body "Your new focus starts tomorrow." (`weeklyReview.focus.changeHelperTomorrow`). Toast: "Next week's focus: {action}" (`focusDetail.nextSavedToast`). When next week's focus is hidden (a walking idea without a "No" to the wheelchair question), it is replaced at once, without the sheet. When the review was saved without a next focus, the new one is saved for next week the same way, without the sheet.
 - **Counting a mid-week change (K2, decided 30 Nov 2026):** the new focus counts from today with its **normal target** (for example "0 of 5 days" with 4 days left), never a target cut to the days left, so there is no second number to explain. Days already counted for the old focus stay counted in its history. "Normal target" is the action's own library target: for a one-off idea it is 1 ("0 of 1 day · starts today"), never the old focus's 5 ([weekly review 8.1](weekly-review.md#81-the-focus-library-check-type-and-target-one-off-ideas-1-dec-2026)). "Done today" for yesterday (K6) only reaches days from the new focus's start, so a focus chosen today can't mark yesterday.
 - Never changes the score. Never shown with score consent off (S1 has no next step).
 
@@ -618,6 +658,7 @@ The meaning keys are `scoreInfo.evidenceMeaning.<level>`, a sibling of `scoreInf
 
 - Group heading (header role): "Physical · 39 points", "Daily habits · 34 points", "Mind and people · 17 points", "Health numbers · 10 points" (G20-G23).
 - Area rows under it, in Home order, each **one button** (48 pt or more) to that area's detail: line 1 area name (body); line 2 secondary "Up to {weight} points · Research: {level}" (`scoreInfo.areaRow`). Chevron at the end (decorative).
+- **Activity adds a third line, for everyone, whatever they answered** (31 Dec 2026): `pillar.activity.wheelchair.notMeasured` (4.5), read as part of the row. It is part of the method, so it says nothing about the person reading it.
 - Fitness and strength adds a third line: "Functional test (2 points): coming soon" (`scoreInfo.fitnessComingSoon`).
 - **Smoke-free adds a third line (K5 condition, Dr. Fatima, 1 Dec 2026):** "For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years. If smoking is reported on 3 or more of the last 7 days, it counts 0 again until that changes." (`scoreInfo.smokeFreeQuit`, **C**). The first two sentences are F10, approved ([F15 checklist 9.1](../compliance/f15-consent-checklist.md#91-f10-smoke-free-lines-after-decision-54-approved)). **The third sentence is new (2 Dec 2026), pre-approved by Dr. Fatima (HW) in her quit-plan sign-off (vape quit-plan ruling 6, item 1a), and is the condition for `pillar.smokeFree.pointsPaused`:** that line hides a 0 after 3 slip days in 7, so the method must say the 0 exists. `pointsPaused` must not ship before this sentence does. Seima translates it with the rest of the line. Keep "people who smoke": vaping alone scores 3, not 0, so never widen it to "smoke or vape". The 1, 5 and 15 years are the quit-year bands of the `smokeFree` scoring config (scoring spec 6.3); if the bands change, this string changes with them (HW). It is general method text, the same for every user, so the screen still shows nobody's own state. It is the one place the 0 is said, because area detail hides the points for current smokers (section 11).
   - It must stay exactly true, because it is the condition of the K5 co-sign. "People who smoke" stays: a vaper's 3-of-7 case goes back to 3, never 0 (vape quit-plan ruling 2.3), so the third sentence is true for smokers only and needs no vaper version.
@@ -643,9 +684,12 @@ Why this order: added and paused areas come from comparing today's score with **
 | A paused area (data stopped or expired) | "Not counted in your score right now: {area}. This area counts again once there's recent data for it." | `scoreInfo.change.paused` (inventory 575; **English changed**, signed by Dr. Fatima, #424) | In the last weekly score's `pillar_fractions`, not measured today |
 
 - **Health numbers has its own paused line** (signed by Dr. Fatima, 27 Dec 2026): "Not counted in your score right now: {area}." (`scoreInfo.change.pausedHealthNumbers`), here and on Why my score moved. After a newer "No" or "Not sure" the reading is recent, so "This area counts again once there's recent data for it" isn't true. AZ and JA are the first sentence of the paused line. It shows whenever Health numbers stops counting, also when its reading is too old.
+- **Activity has its own paused lines** (signed by Dr. Fatima, 31 Dec 2026), here and on Why my score moved. "This area counts again once there's recent data for it" would give the wrong reason.
+  - **Wheelchair question not answered:** "Not counted in your score right now: Activity. There's one question about it." (`scoreInfo.change.pausedActivityQuestion`), with the link "Answer the question" (`scoreInfo.change.answerQuestion`) to the Activity page. People who skipped the question before 31 December 2026 see it until the first review day after the change.
+  - **"Yes":** "Not counted in your score right now: Activity." (`scoreInfo.change.pausedHealthNumbers`), without a link.
 - These scroll here (`?section=whatChanged`): "See what changed" on Home (score display rules row 6) and on weekly review step 1; "See why" on Home in row 8 (an area added or paused); and the same "See why" on weekly review step 1. If nothing is listed, the screen opens at the top.
 - **No weekly score yet** (baseline days, or score display rules row 4b): there is no row to compare with, so only a scoring update can be listed.
-- The same three lines, with the same keys, are on [Why my score moved](why-score-moved.md) (section 2, part 3).
+- The same lines, with the same keys, are on [Why my score moved](why-score-moved.md) (section 2, part 3).
 - Never a warning icon, never "dropped", "lost" or "expired". No point figure on any line here (K1: points per area change live only on Why my score moved).
 
 ### 14.5 States
@@ -745,7 +789,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.buildingDoneToday` | Nothing more to do today. | N | — |
 | `pillar.detail.buildingAuto` | This fills in by itself from your phone or watch. | N | — |
 | `pillar.detail.seeFocus` | See your focus | N | GL G41 |
-| `pillar.detail.allPoints` | You have all {points} points in this area. | N | PZ, GL G03 |
+| `pillar.detail.allPoints` | You have all {points} points from the parts measured now. | N | PZ, GL G03 |
 | `pillar.detail.nothingToChange` | Nothing to change here right now. | N | — |
 | `pillar.detail.scoreOffTitle` | Your score is off | N | — |
 | `pillar.detail.scoreOffBody` | Turn it on to see your level, points and next step for this area. | N | — |
@@ -757,11 +801,20 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.addPart` | Add | N | — |
 | `pillar.detail.addPartA11y` | Add {part} | N | PZ |
 | `pillar.detail.gapWeeklyReview` | Asked in your weekly review | N | GL G40 |
+| `pillar.detail.gapCheckIn` | Asked in your daily check-in | N (Halimat, 31 Dec 2026) | GL G39 |
 | `pillar.detail.gapDevice` | Comes from your phone or watch | N | — |
 | `pillar.detail.gapExpired` | Last added {monthYear}. You can add a new one. | C (signed 26 Dec) | PZ |
 | `pillar.detail.buildingWeekly` | Your weekly review asks about this every week. | N, signed 26 Dec | GL G40 |
 | `pillar.food.buildingLater` / `pillar.alcohol.buildingLater` | The food question comes back at {time}. / The drinks question comes back at {time}. | N, signed 26 Dec | PZ |
+| `pillar.food.stillCounts` | Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week. | N (31 Dec 2026, SCO-003) | HW, LEN |
 | `pillar.detail.savedNotMeasured` | Saved, not measured right now | N, signed 26 Dec | HW |
+| `pillar.detail.notMeasured` | Not measured | N, signed 31 Dec (4.5) | HW, LEN |
+| `pillar.activity.wheelchair.notMeasured` / `.line` | The app can't measure Activity yet for people who use a wheelchair. … / Activity isn't counted until this question is answered. … (both in full in 4.5) | N, signed 31 Dec | HW, LEN |
+| `pillar.activity.wheelchair.change` / `.changeA11y` | Change answer / Change answer: Do you use a wheelchair? | N, signed 31 Dec | A11Y |
+| `pillar.activity.addQuestion` | Answer one question about using a wheelchair. | N, signed 31 Dec ([Areas to add](home-and-pillars.md#a1-what-counts-as-an-item)) | HW |
+| `pillar.activity.whyGeneral` | Moving more during the day is linked to a longer, healthier life. | N, signed 31 Dec (12) | HW |
+| `scoreInfo.change.pausedActivityQuestion` / `.answerQuestion` | Not counted in your score right now: Activity. There's one question about it. / Answer the question | N, signed 31 Dec (14.4) | HW |
+| `pillar.activity.pushes.*` | — | **Removed** 31 Dec 2026: pushes are never scored | — |
 | `pillar.healthNumbers.savedNotCounted` | Your reading is saved. It doesn't count in your score right now. | N, signed 26 Dec | HW |
 | `pillar.fitness.countsFromReview` | Your answer counts from your review day. This area is measured once you have 2 weekly answers. | N, signed 26 Dec | HW, GL G40 |
 | `pillar.alcohol.updatesItself` | This area updates by itself 7 days after your last check-in with drinks. | N, signed 26 Dec | HW |
@@ -774,7 +827,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.nothingA11y` | nothing recorded | N | — |
 | `pillar.detail.pointsTitle` | Points | N | GL G03 |
 | `pillar.detail.points` | {points} of {max} points | E (264) | GL G03, NR |
-| `pillar.detail.pointsCounted` | Counted from the parts you've added. Parts not added don't lower this area. | N | — |
+| `pillar.detail.pointsCounted` | Counted from the parts measured now. Parts not measured don't lower this area. | N | — |
 | `pillar.detail.partPoints` | {part}: {points} of {max} | N | PZ |
 | `pillar.detail.weight` | {area} is worth up to {weight} of the 100 points in your score. | N | PZ, LEN |
 | `pillar.detail.notCounted` | Not counted yet. Areas you haven't added don't lower your score. | N | — |
@@ -788,7 +841,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.focusSavedToast` | This week's focus: {action} | N | PZ, GL G41 |
 | `pillar.detail.loadingA11y` | Loading {area} | N | PZ |
 | `pillar.detail.error` | Couldn't load this area. Try again. | N | — |
-| `pillar.changeFocus.title` / `.body` / `.bodyTomorrow` / `.confirm` / `.keep` | Change this week's focus? / Your new focus starts today. Days already counted for {currentAction} stay counted. / Your new focus starts tomorrow. / Change focus / Keep current focus | N | PZ, GL G41 |
+| `pillar.changeFocus.title` / `.body` / `.confirm` / `.keep` | Change this week's focus? / Your new focus starts today. Days already counted for {currentAction} stay counted. / Change focus / Keep current focus | N | PZ, GL G41 |
 | `pillar.why.title` / `.sourcesTitle` / `.needsInternet` | Why {area} matters / Sources / Needs internet | N | PZ |
 | `pillar.activity.activeMinutes.help` | From your recorded workouts. Running and interval training count double. | C, signed 27 Dec | HW |
 | `pillar.activity.activeMinutes.canAdd` | Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few recorded workouts, or none, doesn't count against you. | N, signed 27 Dec | HW, LEN |
@@ -822,13 +875,14 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). **Two new first segments
 | Screen | Root | Elements |
 |---|---|---|
 | Area detail (shared) | `area.detail` | `area.back`; `area.detail.pillar.<pillarId>` (an empty marker view, not an accessibility element, like `home.notBuilt.target.*`, so flows can assert which area opened); `area.detail.title`, `area.detail.level` |
-| States | | `area.detail.state.loading`, `.state.error`, `.state.scoreOff`, `.state.quitPlan`, `.state.notAdded`, `.state.building`, `.state.partial`, `.state.full` (one, on the state's container); `area.detail.tryAgain` |
+| States | | `area.detail.state.loading`, `.state.error`, `.state.scoreOff`, `.state.quitPlan`, `.state.notAdded`, `.state.building`, `.state.partial`, `.state.full`, `.state.notMeasured` (4.5) (one, on the state's container); `area.detail.tryAgain` |
 | Need help (Mood) | | `area.detail.needHelp` |
 | Next step | `area.detail.nextStep` | `area.detail.nextStep.makeFocus`, `.nextStep.addNow`, `.nextStep.startCheckIn`, `.nextStep.checkSettings`, `.nextStep.connectHealth`, `.nextStep.addReading`, `.nextStep.seeFocus`, `.nextStep.turnOn`, `.nextStep.startQuit`, `.nextStep.openQuit`, `.nextStep.allPoints`, `.nextStep.isFocus` |
+| Wheelchair question (4.5) | `area.detail.wheelchair` | `area.detail.wheelchair.change`; `area.detail.wheelchair.answers`, `.answer.yes`, `.answer.no`, `.error`. How your score works: `scoreInfo.screen.change.answerQuestion` |
 | What counts | `area.detail.whatCounts` | Part rows `area.detail.part.<componentId>` (for example `area.detail.part.steps`); add links `area.detail.addPart.<componentId>`; `area.detail.gapHelper`; `area.detail.activeMinutesNote` (the three lines, 9.1) |
 | Your data | `area.detail.data` | Rows `area.detail.data.row0` … `.row6` (newest first) |
 | Points | `area.detail.points` | `area.detail.points.part.<componentId>`, `area.detail.weight`, `area.detail.source`, `area.detail.latest`, `area.detail.whyMatters`, `area.detail.howScoreWorks`, `area.detail.pointsHidden`, `area.detail.pointsFromQuit` (new, 1 Dec 2026: the Smoke-free S2 points line, either text, section 11) |
-| Health numbers rows | | `area.detail.reading.bloodPressure` (`bloodSugar`, `cholesterol`); `area.detail.readingTarget.<number>` (the target line button); `area.detail.readingAdd.<number>` |
+| Health numbers rows | | `area.detail.reading.bloodPressure` (`bloodSugar`, `cholesterol`); `area.detail.reading.<number>.target` (the target line button); `area.detail.readingAdd.<number>`; `area.detail.readings.seeAll` (2c, with at least one saved reading) |
 | Target answer sheet | `area.target` | `area.target.answer.yes`, `.answer.no`, `.answer.notSure`, `area.target.close` |
 | Change focus sheet | `area.changeFocus` | `area.changeFocus.confirm`, `.keep`, `.close` |
 | Why this matters | `area.why` | `area.why.title`, `area.why.text`, `area.why.evidence`, `area.why.source0` … `.source2`, `area.why.needsInternet`, `area.why.howScoreWorks` |
@@ -880,18 +934,19 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 8a. Food and Alcohol building, at 08:00 (RF-208): yesterday not answered, "Start check-in"; yesterday answered, no button and "The food question comes back at 12:00." / "The drinks question comes back at 12:00.". Leave the page open until 12:00: "Start check-in".
 8b. Everything skipped in setup (RF-198): Smoke-free, Alcohol, Body, Purpose, Fitness, and Family and friends each show "Add now", and it opens a screen that asks exactly what the line says. Weight added but no height: "Add your height.", `/add/height`, then the area is measured. Fitness answered this week, before the review day: only "Your answer counts from your review day…", no button. From the review day on, with one answer: "1 of 2 weeks so far…", no button, "Your weekly review asks about this every week."
 8c. Alcohol "No or rarely", drinks in a check-in 2 days ago, 3 answered days: only `pillar.alcohol.updatesItself`, no "of 4 days" anywhere on the page. Change to "Yes": the usual line and button. Blood pressure saved with "No", nothing else: only the saved line on the card. In both, "Saved, not measured right now" under the name, never "Not added yet".
-9. Activity measured, sitting and TV never answered: state Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; Points "x of 13 points" when active minutes raise the result, "x of 8 points" when they are left out, both with the counted-parts line; weight line says 15.
+9. Activity measured, sitting and TV never answered: state Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; Points "x of 8 points" (steps only) with the counted-parts line; weight line says 15.
+   9a to 9d are for the change that brings recorded workouts; until then the row is hidden (4.1). In test 9, Points is then "x of 13 points" when active minutes raise the result, and stays "x of 8 points" when they are left out.
 9a. Steps, sitting and TV measured, 30 active minutes that don't raise the result: "30 active minutes in the last 7 days" in the row; Points "x of 10 points" with no active minutes line, no counted-parts line and no gap helper; state Full. No "0 of 5", "Add" or "Check settings" on the page.
 9b. The same with 160 minutes that raise it: the same row with 160; "x of 15 points" and "Active minutes: 5 of 5".
 9c. No workouts, no access to workouts, or 6 full days read: name and help only, no number, never "0 active minutes"; state and points as 9a.
 9d. The three lines of 9.1 are on the page in 9a, 9b and 9c, word for word the same. With the score off they aren't there.
-10. Fitness, phone only, strength days measured: cardio gap "Needs a watch that measures it. Not having one doesn't lower your score."; no functional test row.
+10. Fitness, strength days measured: only the Strength days row, no cardio fitness and no functional test (4.1); state Full.
 11. Part points: seed an area whose parts round awkwardly (3.4 + 3.4 + 3.4 = 10.2): area "10 of …", parts 4 + 3 + 3 (largest remainder), never 3 + 3 + 3.
-12. Area with all points: "You have all {n} points in this area.", no primary button.
+12. Area with all points: "You have all {n} points from the parts measured now.", no primary button.
 13. Measured area, no focus this week: "Make it my focus" saves, toast "This week's focus: …", card shows "This week's focus" and "0 of 5 days" with "See your focus"; Home focus card shows the new focus.
 14. Measured area, another focus this week: the change sheet opens; "Keep current focus" changes nothing; "Change focus" saves; days counted for the old focus stay in its history; the new focus shows its normal target from today ("0 of 5 days"), not one cut to the days left (K2).
 14a. Smoke-free, home answer "someone", another focus this week: "Make it my focus" on "Talk with the people you live with about smoking outside" → "Change focus": Home reads "0 of 1 day · starts today"; yesterday can't be marked; "Done today" → Home "1 of 1 day · done for this week"; area detail shows the plain count "1 of 1 day" with "See your focus" (5.3 rule 1). Change to another focus afterwards: the done day stays in the old focus's history, and the one-off idea isn't offered again this week (weekly review 8.1).
-15. Review day after "Save my week": the sheet says "starts tomorrow" and next week's focus row changes, not this week's.
+15. Review day after "Save my week": the sheet says "starts tomorrow", the toast says "Next week's focus", and next week's focus row changes, not this week's. With next week's focus hidden: the same, without the sheet.
 16. Mood: Need help? is the first control after the header in every state (including score off and error); no mood average or faces list anywhere; AZ: no Wellbeing questions row.
 17. Body with "Hide weight numbers": no weight or waist number, "Added {date}" only, Points replaced by the hidden line; level pill still shown.
 18. Body with BMI under 18.5 (age 40): next step "Nothing to change here right now.", no idea, no button. Same for BMI 21 at age 67. BMI 21 at age 50, and BMI 21 with no birth year: an idea shows (F3).

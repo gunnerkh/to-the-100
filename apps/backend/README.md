@@ -9,14 +9,15 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 
 | Path | What it is |
 |---|---|
-| `supabase/templates/sign-in-code.html` | The sign-in email (RF-107): shows the 6-digit code the app asks for. `config.toml` uses it for both `magic_link` (existing users) and `confirmation` (new users); `scripts/check-release-config.sh` fails if either loses `{{ .Token }}`. **Hosted projects** (staging, production, every region) need the same subject and body in Dashboard > Authentication > Emails for Magic Link and Confirm signup, checked when the project is set up and at each launch checklist review. English only for now. |
+| `supabase/templates/sign-in-code.html` | The sign-in email (RF-107): shows the 6-digit code the app asks for. `config.toml` uses it for both `magic_link` (existing users) and `confirmation` (new users); `scripts/check-release-config.sh` fails if either loses `{{ .Token }}`. **Hosted projects** (staging, production, every region) need the same subject and body in Dashboard > Authentication > Emails for Magic Link and Confirm signup, checked when the project is set up and at each launch checklist review; `scripts/check-launch.sh` refuses a project where either lost the code. English only for now. |
 | `supabase/config.toml` | Local stack config. Ports are 5542x (not the CLI default 5432x) so it can run next to another local Supabase project. Storage and Realtime are off. |
 | `supabase/migrations/` | Up migrations, applied in order by the Supabase CLI |
 | `supabase/rollbacks/` | One `<migration>.down.sql` per migration. Not applied by the CLI; run by hand to roll back, and checked by `pnpm test` |
 | `supabase/tests/` | pgTAP tests, run by `pnpm test` (or `supabase test db`) |
 | `supabase/functions/` | Edge functions `ai-extract` and `quota` (Deno), shared code in `_shared/`, one `deno.json` for both |
 | `scripts/save-restored-stamps.sql`, `scripts/check-restore.sql` | Used only when a backup is restored (see "Restoring a backup") |
-| `scripts/rehearse-restore.sh` | Rehearses "Restoring a backup" on the local stack, in two databases of its own. Run by hand, not in CI yet |
+| `scripts/rehearse-restore.sh` | Rehearses "Restoring a backup" on the local stack, in two databases of its own, without phones. Run by hand |
+| `scripts/test-server-restore.sh` | The same with two phones that come back, in two runs at the same time: with the whole old database, and with none of its tables with answers. Each run starts, empties and removes a stack of its own (`pnpm --filter @tothe100/backend test:restore`; CI job `restore-rehearsal`). `scripts/test-server-restore-refusals.sh` proves it refuses any other stack |
 | `scripts/test.sh` | Database tests, run by the package `test` script (see below) |
 | `scripts/test-functions.sh` | Deno check, lint and tests of the edge functions, run by the package `test` script |
 
@@ -64,7 +65,26 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   `private.consent_floors` (`buddy_sharing`, `all`), changed through `set_consent_floor` like the
   health floors; `seed.sql` lowers it to 0 locally. **A stored health "no" turns every sharing
   switch of that person off** and writes a "no" for each item that was on
-  (`stop_sharing_on_health_no`), so sharing never starts again by itself.
+  (`stop_sharing_on_health_no`), so sharing never starts again by itself (one whose order
+  is not known writes none, see below).
+- **Which consent decision counts** (RF-226, architecture 5.3.13; migration `20270112100000`, pgTAP 47). The latest
+  `decided_at` counts, and `private.limit_decided_at` sets that place when a decision is stored. A "yes" beats another
+  phone's "no" only if that phone had already received the "no": its `made_after` (how far it had downloaded `consents`) is
+  at or after the arrival (`updated_at`) of the "no". Two
+  answers from one phone (`device_id`) are ordered by its `phone_decided_at`. Otherwise the "no" counts, and the row stored
+  second names the other one in `order_unknown_with`. A health "no" counts against an AI "yes" as well. No clock decides between two phones. A decision without it (an older app) follows the time rules of
+  `20270108100000`. **A health "no" that names a health "yes"** turns the sharing switches off too, but writes no sharing "no"; its
+  `sharing_stopped` lists what it switched off (`[{"link_id", "item"}]`, `[]` if nothing was on). Nothing else is deleted or
+  ended because of it, except product events after a "no" to product improvement. The server sets `order_unknown_with` and
+  `sharing_stopped` and ignores what a phone sends. What a phone sends in a consent record:
+
+  | Field | Value |
+  |---|---|
+  | `made_after` | The time in the phone's `consents` cursor when the person answered: the part before the comma, **unchanged, with all six decimals**. A JavaScript `Date` drops three of them, and the "yes" then loses. `null` if nothing was downloaded. A value in the future counts as none received |
+  | `phone_decided_at` | ISO 8601, the phone's clock at the answer, moved if needed to stay after this phone's earlier answers. Without it the rule isn't applied |
+
+  Both are text columns: an unreadable value (the whole cursor, a word, a date alone) is stored as `null` and never refuses the
+  decision. Unreadable means not received, so the "no" counts.
 - **Locks.** Anything that changes a link or a switch calls `private.lock_people(...)` first, with
   both people for a link and one for a switch, and reads again after it. Two-session test:
   `scripts/test-buddy-locks.sh`.
@@ -121,6 +141,15 @@ and the [compliance doc](../../docs/compliance/compliance.md).
     earlier one; 10 seconds is above the 8-second API statement timeout. `held_back` is true
     when such younger rows exist, so the pull is not the whole table yet (RF-111); the app
     settles an onboarding copy only after a pull with `has_more` and `held_back` both false.
+    The cursor is `<updated_at>,<id>,<deletes known up to>` in UTC (RF-261, migration
+    `20270120100000_cursor_deletes_known.sql`, test 55). It is expired only when both times are over
+    29 days old; a cursor of two parts, from before that migration, is still accepted.
+    **Deploy this migration before an app build with the phone part of RF-261**: that build
+    downloads every table once more after its update, and the older `sync_pull` can't finish a
+    long one.
+  - **Limits (RF-278, migration `20270130100000_date_and_row_limits.sql`, test 65):** a day outside 1 January 1969 to
+    400 days ahead, and a new row above 50,000 for one person in one table (`private.max_rows_per_table()`; not for
+    `consents`), are `rejected` as `invalid`. Why and what still works: architecture 5.3, "Limits on the server".
   - `sync_table_mode(table)`: the list of synced tables and how each accepts pushes. A guard
     test checks it against every public table (except `buddies`) and its grants.
   - Both RPCs refuse every table except `consents`, `user_settings` and `events`
@@ -169,6 +198,8 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 | `mood_tags` | string array | up to 10 ids from "What's affecting it?" (`work`, `sleep`, `family`, `health`, `money`, `other`) | not opened |
 | `rested` | integer | 1-5, the morning rested faces | not answered |
 | `drinks` | integer | 0-50 standard drinks (10 g). "3 or more" sends the stepper's real count | not answered, or not a drinker |
+| `drinks_seen` | integer | only on push, together with `drinks`: the number this phone was showing before the change (RF-267). `-1` = none; `-2` = a row sent again after a restore. No app sends it yet (PR 3) | always, in every answer; not in the export |
+| `drinks_by` | string | `device_id` of the phone that gave `drinks`. **Set by the server**; ignored on push | no number, or from an unknown phone; not in the export |
 | `smoke_free` | boolean | `true` smoke-free, `false` "I slipped" | not answered, or not in quit mode |
 | `good_groups` | string array | `vegetables`, `fruit`, `wholeGrains`, `beansLentilsSoy`, `nutsSeeds`, `fishSeafood`, `healthyOils`; `[]` = "None of these" | not answered |
 | `limit_answer` | boolean | "Any of these today?" `true` Yes, `false` No | not answered |
@@ -188,6 +219,9 @@ Rules:
 - **Push whole records** (every field, `null` included), so clearing an answer reaches the server. The exception is
   the two sleep times: send them only when this phone changed them, both `null` when cleared. Left out, the server keeps
   what it has, so an older app or an unrelated answer never removes them (RF-210 part S).
+- **Drinks from two phones** (RF-267, pgTAP 54): a number above 0 from another phone is lowered or cleared only when
+  `drinks_seen` is that number, or `-2`. Otherwise the higher number stays, and the answer to the push has it. Leaving
+  `drinks_seen` out means "not seen". A phone can always change its own number.
 - **Never send `user_id`**; pulled records never contain it. `updated_at` is the server's clock.
 - Group ids are those in `tools/ai-eval/src/taxonomy.ts` (scoring spec 6.2). Arrays have no
   duplicates and no `null` elements.
@@ -239,9 +273,16 @@ log, and the Alcohol answer itself syncs in `checkins.drinks` once the user conf
 them would need a sum across phones that a last-write-wins record cannot give. A pulled record
 keeps the local values; a pulled record that replaces a local one for the same day takes them
 over. The phone also marks a day on which another phone logged (`logged_on_other_phone`, RF-157); that
-mark never leaves it either. Known limit: two phones that both log meals on the same day before syncing keep the groups
-of the last phone to push (whole-record last write wins); the check-in answer, which scoring
-prefers, is unaffected.
+mark never leaves it either.
+
+**Two phones, one day** (RF-267; migration `20270119100000_several_phones.sql`, test `54_several_phones.test.sql`):
+
+- `several_phones` (boolean, never null): more than one phone logged this day. The server sets it when an update of a live
+  day names another `device_id` than the stored row, and never takes it back while the day lives. What a phone sends in it is
+  ignored. It is in every answer, every download and the export. A deleted day loses it.
+- `good_groups` and `limit_groups` of two versions of a live day are joined, each group once. A new day after a delete starts
+  empty. The check-in's food answers, which scoring prefers, are not joined.
+- Live days from before the migration start as `true`, without a new `updated_at`.
 
 ## Weekly review over sync
 
@@ -292,6 +333,59 @@ and the focus check on one id list, two-phone rekey, tombstone, pull, isolation,
 erase, the dropped column and an older phone's push). The rollback re-adds `progress_days` as 0
 on every row (every value written since #284 is 0) and puts back the older checks.
 
+## The weight from the health app over sync
+
+`health_daily` syncs only its weight columns for now (architecture 5.3.4, H4): the phone names `weight_kg` and
+`weight_deleted`, so the other columns stay as they are. `weight_deleted` = the person deleted that day's weight in the
+app. Migration `20270113100000_health_weight_deleted.sql` keeps it true whatever a phone sends, and the day never has a
+weight again, also when a phone deletes the whole row; the health erase and the account deletion remove it. Not in the export, not for buddies. The server goes
+live before phone migration 24. Test `48_health_weight_deleted.test.sql`.
+
+**Rollback:** it refuses while the server has a mark. Once any phone has phone migration 24, a passed check isn't enough: a
+phone that deleted a weight while offline still holds its mark, and after the rollback the weight can return. From then on,
+write a new migration instead.
+
+## The day a reading got its date
+
+`health_numbers.date_set_on` (date, nullable; `20270115100000_health_numbers_date_set_on.sql`, RF-238, architecture 5.3.7)
+is the check-in day in which the reading got its `measured_on`. The phone sends it; the server never works it out.
+
+| The record | `measured_on` as stored | `measured_on` changed |
+|---|---|---|
+| names `date_set_on` with a day | that day is stored | that day is stored, also when it is the same as before |
+| names it as null | cleared | cleared |
+| doesn't name it (an older app, or a phone without a day) | the stored day stays | the stored day is cleared |
+
+The last row is done by the triggers `reading_day_1_named` and `reading_day_2_clear`; `sync_push` is unchanged. Wire record
+and parser: `HealthNumberSyncRecord` and `toHealthNumberSyncRecord` in `platform-sync`. The export and both deletes cover it,
+and a tombstone keeps none. The migration changes `private.tombstone_content_columns` where it stands instead of writing the
+list out again, so it can't drop another migration's column. Test `50_health_numbers_date_set_on.test.sql`; the exact wire
+record is in 35. The rollback refuses while a reading has a day, unless the loss is accepted. Deploy it before the phone part.
+
+## Health number settings: only what changed
+
+`health_number_settings` is one live row per person: "Leave blood sugar out of my score" with its date, and three units. A
+phone sends only the fields the person changed (RF-251, architecture 5.3.7), so the last write wins per field: `sync_push`
+writes the columns a record names and keeps the others. `20270117200000_health_number_settings_flag_default.sql` gives
+`blood_sugar_left_out` the default false, because a first row with only a unit doesn't name it. The flag and its date always
+go together; one without the other is refused as `invalid`. After a restore the phone sends the whole row. Test
+`52_health_number_settings_flag_default.test.sql`; the rest of the table is in 35. Deploy it before the phone part. The
+rollback drops the default and changes no row.
+
+## Blood pressure from the health app over sync
+
+Migration `20270118100000_health_numbers_from_health.sql` (2b, RF-39; architecture 5.3.7). A reading from the health app is
+a `health_numbers` row with `source = 'health'` and `measured_at`, the moment it was measured. **Its numbers stay on the
+phone that read them:** the table refuses a `value` or `value_secondary` on such a row. The answer about the target range
+may come later. Only blood pressure; typed readings keep their checks. `date_set_on` stays empty: the day comes from
+`measured_at`.
+
+A deleted row may keep `measured_at` and nothing else: the "deleted here" mark, so no phone imports that reading again. A
+reading that was already deleted as "replaced" still takes the mark from a later delete, never the other way round. It
+goes with the 30-day purge, "Delete my health information" and the account deletion, and it is never in the export. The
+rollback refuses while there is such a reading or a mark (`scripts/test-health-readings-rollback.sh`). The server goes live
+before the phone part. Test `53_health_numbers_from_health.test.sql`.
+
 ## Tobacco and the quit plan over sync
 
 The tobacco answer and the quit plan are one row of `tobacco` (architecture 6.3): `status`
@@ -318,6 +412,11 @@ migration 20.
   `alcohol` (`noOrRarely`, `yes`) and `main_focus` (`energy`, `sleep`, `stress`, `fitness`, `eating`,
   `quitSmoking`, `drinkLess`, `notSure`). Health data: erased by "Delete my health information", and
   behind the health epoch. A new choice needs a migration before an app offers it.
+- **The three alcohol questions** (2f, `20270117100000_alcohol_questions.sql`, pgTAP 51) are rows of the same table:
+  `alcohol_days` (`lessThan1`, `1` to `7`, `notSure`), `alcohol_usual` (`upTo1`, `2`, `3`, `4to5`, `6plus`, `notSure`)
+  and `alcohol_most` (the same and `none`). The server takes them whatever the `alcohol` answer is, because a phone that
+  was offline can send them late; the app deletes them after a complete pull when that answer isn't `yes`. The rollback
+  refuses while there is a row of the three, deleted ones included; when the loss is accepted it deletes them.
 - **`review_days`:** `from_day` (natural key) and `day` (`sat`, `sun`, `mon`), one row per change. `from_day`
   is at most 14 days ahead (UTC); a later one is refused as `invalid`. Each review week uses the latest `from_day`
   before it; that rule is the app's. A setting: the health
@@ -497,7 +596,7 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   what makes `not_found` mean "the account is gone": without it, a receipt purged after 1 year looked the same as a
   delete that never ran. Migration `20261212100000_account_deletion_requests.sql` (rollback in `rollbacks/`), pgTAP 18.
   **End to end on a running stack:** `pnpm --filter @tothe100/backend test:receipt`
-  (`scripts/test-receipt-roundtrip.sh`; not in CI yet, see the PR for the ready step). It starts the local stack if
+  (`scripts/test-receipt-roundtrip.sh`; also in CI). It starts the local stack if
   needed (Auth, PostgREST, Kong, edge runtime, Postgres; stopped again afterwards unless `KEEP_STACK=1`), creates a
   throwaway user, calls `delete-account` with a receipt hash, then checks: one receipt row whose bytes are that
   SHA-256 (so the `"\\x<hex>"` bytea format through PostgREST works), columns exactly `receipt_hash, created_at`, no
@@ -512,6 +611,7 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   answer. One JSON file, `content-disposition: attachment; filename="tothe100-server-export-YYYY-MM-DD.json"`,
   `cache-control: no-store`. Erased health rows are not in it: the erase hard-deletes them (pgTAP 15). 401 without a
   session (or for a deleted account), 503 when the database fails. Logs: outcome, table count and size only.
+  Tested with two accounts on the local stack: `pnpm --filter @tothe100/mobile test:export-integration` (also in CI).
 - **Account deletion retry (RF-19, T-RS10):** migrations `20261225100000_account_deletion_retry_schedule.sql` and
   `20261227100000_account_deletion_retry_secret.sql`, pgTAP 28. pg_cron job `retry-account-deletions` (minute 7 of
   every hour) runs `private.call_account_deletion_retry()`, which POSTs `{"retryPending": true}` to this project's own
@@ -597,8 +697,9 @@ has rows again that were deleted. These steps make sure no newer row is lost, ex
 nothing deleted or withdrawn comes back.
 **That holds only if the whole old database can be read.** If a table is left out (below), rows can be lost and deleted ones can
 be back.
-**Rehearsed on a local stack, server side only** (`scripts/rehearse-restore.sh` reads the commands below and runs them); the
-points under "Check on staging first" are open. Changing a command here? Run the rehearsal.
+**Rehearsed on a local stack**, without phones (`scripts/rehearse-restore.sh`) and with them
+(`scripts/test-server-restore.sh`): both read the commands below and run them. The points under "Check on staging first" are
+open. Changing a command here? Run both.
 
 `restored_to` is the backup's moment with its time zone, for example `2027-01-31 02:00:00+00`. Use the same value every
 time. Put both connections in `~/.pg_service.conf` (`old`, `restored`) and the passwords in `~/.pgpass`, never in a
@@ -618,7 +719,7 @@ export PGOPTIONS='-c statement_timeout=0'
    Stop them all: `select cron.alter_job(jobid, active := false) from cron.job;`
    **Turn sign-ins off too,** because Auth doesn't use the Data API: Authentication, "Sign In / Providers", every provider
    that is on (note which), and "Allow new users to sign up". Accounts come from the old database as it is in step 3, not
-   from the backup, so an address, a password or an account that changes later is lost.
+   from the backup, so an address or an account that changes later is lost.
    **What this doesn't stop:** a phone that is still signed in, and a code or link that was already sent. So, in this order:
    wait one "Email OTP expiration"; end every sign-in: `delete from auth.refresh_tokens; delete from auth.sessions;` Then wait
    one access-token lifetime ("JWT expiry"). Phones keep their answers, also the ones not sent yet.
@@ -639,6 +740,10 @@ export PGOPTIONS='-c statement_timeout=0'
 6. **Apply the migrations the old database had, and no newer ones.** Newer ones wait until the server is open again.
    This lists them, on each side: `select version from supabase_migrations.schema_migrations order by 1;`
    A migration can add a cron job, and that job is on. So stop the cron jobs once more.
+   A backup from before `20270130100000` can hold a day outside the limits (RF-278). Run that migration with
+   `psql -1`, so that it changes nothing when it stops, and record its version, as the commands in step 9 do. If it stops,
+   mark the row as deleted (`deleted = true`) and run it again. No hard delete: phones wouldn't hear of it. Don't correct the
+   day either: we don't guess it.
 7. **Load the old database** into the closed schema `restore_old`. Nothing is written to a file. Accounts, decisions and the
    like are loaded whole; of the tables with answers only the rows changed since 24 hours before the backup. **So this schema
    holds health answers** until step 9 drops it. If it stops halfway, run `drop table` on the tables it made (not
@@ -688,6 +793,19 @@ export PGOPTIONS='-c statement_timeout=0'
    and delete the row if it must not count.
    Then remove the copy: `drop schema restore_old cascade;` and record it. If a table was left out, wait with this and with
    opening until the founder has decided.
+   **Then the guard against passwords (architecture 8.1).** If the old database didn't have migration `20270110100000`, the
+   restored one doesn't either, and nobody may sign in without it. This adds that one file and records it, and changes nothing
+   if it is there. Not earlier: the check above compares with the old database as it was. Not `supabase db push`: that would
+   also apply newer migrations, which wait until the server is open. The last line must say "launch check OK".
+
+   ```sh
+   if [ "$(psql "service=restored" -v ON_ERROR_STOP=1 -X -At -c "select count(*) from supabase_migrations.schema_migrations where version = '20270110100000'")" = 0 ]; then
+     psql "service=restored" -v ON_ERROR_STOP=1 -X -q -1 -f supabase/migrations/20270110100000_no_passwords.sql \
+       -c "insert into supabase_migrations.schema_migrations (version, name) values ('20270110100000', 'no_passwords')"
+   fi
+   psql "service=restored" -v ON_ERROR_STOP=1 -X -f scripts/check-launch-sign-in.sql
+   ```
+
 10. **Start the cron jobs that were on before, and no others.** With the list from the operations log (`{...}`):
     `select cron.alter_job(jobid, active := true) from cron.job where jobname = any ('<the list of step 2>');`
     Then the first query of step 2 must give the same list. A job that is missing was made by hand after the backup: make it
@@ -695,8 +813,16 @@ export PGOPTIONS='-c statement_timeout=0'
     `select private.call_account_deletion_retry();` until `select count(*) from public.account_deletions_due(500);` is 0.
     An edge function that needs the Data API can only do this after step 11; then do it right after opening.
 11. **Open,** but no sooner than one access-token lifetime after step 8 (Auth settings, "JWT expiry", 1 hour by default): a
-    token given out before is not ended by step 8, only by its own end. Turn the Data API on, then the sign-ins that were
-    on before step 2, and watch the errors. Everyone has to sign in again; phones keep their answers, also the ones not sent
+    token given out before is not ended by step 8, only by its own end. **First check the sign-in settings,** while sign-ins
+    are still off: a restore or a new project can have other ones. `SUPABASE_ACCESS_TOKEN` as in "Release and launch checks".
+
+    ```sh
+    bash scripts/check-hosted-sign-in.sh <project ref> --sign-ins-off
+    ```
+
+    It must pass, and so must the last check of step 9. Then turn the Data API on, then the sign-ins that were on before
+    step 2, run the same command without `--sign-ins-off`, and watch the errors. If it fails now, turn the sign-ins off again.
+    Everyone has to sign in again; phones keep their answers, also the ones not sent
     yet. **Set a log alert on `health_epoch_ahead` and keep it for as long as `private.server_restores` has a row.** The log
     line has the user id and both epochs (below). Keep the project's log volume on "All": "Errors Only" may drop that line.
 12. **Delete the copy of the old database** (the project of step 3) as soon as everything is checked, 30 days after it was
@@ -707,9 +833,13 @@ same email address or sign-in method", and two user ids. The first account is in
 nor in its log of deletions; the second has the address or the sign-in method now. For a sign-in method, both ids can be the
 same person. Nothing was changed. A person finds out why the first one is missing and decides. **Never delete that account by
 default:** all its data would go. To keep it and its data, take only the address or the method from the first account in the
-restored database: `update auth.users set email = null where id = '<first id>';` or
-`delete from auth.identities where user_id = '<first id>' and provider = '<provider>';` Record the decision, and how the person can
-get in again. Then run step 8 again.
+restored database: `update auth.users set email = null where id = '<first id>';` for an address, and for both
+`delete from auth.identities where user_id = '<first id>' and provider = '<provider>';` (an address: provider `email`,
+because Auth keeps the address there too). Record the decision, and how the person can
+get in again: once the server is open and it is clear who is asking, with an address that no other account has,
+`auth.admin.updateUserById('<first id>', { email, email_confirm: true })`. Auth finds the account by its id and makes the `email`
+method again. **Before Apple or Google sign-in is turned on,** this repair has to cover those methods too: they can hold the
+address as well. Then run step 8 again.
 
 **When a table can't be read.** Only tables with answers can be left out (`checkins`, `weekly_answers` and so on;
 `select table_name from private.restored_tables() where is_synced;`). If accounts, erases, deleted accounts or decisions can't
@@ -744,8 +874,8 @@ Support does this with the person:
 3. The phone syncs. The other phones clear their health data and download it again.
 4. Rows from before the lost erase may be visible again. The person can delete them.
 
-**Check on staging first:** whether the Data API and the sign-ins stay off through a restore; that after an address or
-password was changed between the backup and the copy of step 3, only the newest one works; whether `postgres` may delete
+**Check on staging first:** whether the Data API and the sign-ins stay off through a restore; that after an address
+was changed between the backup and the copy of step 3, only the newest one works; whether `postgres` may delete
 from `auth.sessions` and `auth.refresh_tokens` on the old server too (step 2); whether Auth refuses a token whose session
 is gone (then the last wait of step 2 can go); whether `postgres` may write to `auth.users` and `auth.identities`, and
 delete from `auth.sessions` and `auth.refresh_tokens` (if not, step 8 fails and the server stays closed); that a phone
@@ -856,7 +986,8 @@ reads version 5.
 
 Needs Docker (Docker Desktop, OrbStack or Colima) and the
 [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). No
-Supabase account is needed.
+Supabase account is needed. `pnpm test` also needs `jq` (`brew install jq`), here and at the repo root: it checks the
+sign-in settings.
 
 ```sh
 cd apps/backend
@@ -885,7 +1016,17 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    database is unchanged afterwards. Before it, `scripts/test-buddy-rollback.sh` rolls back
    `20270104100100` with real buddy rows and checks that nobody is shared with afterwards, and
    `scripts/test-sleep-rollback.sh` checks that `20270108200000` refuses while there are sleep times, and
-   that phones download those check-ins again when the loss is accepted.
+   that phones download those check-ins again when the loss is accepted. `scripts/test-reading-day-rollback.sh` checks that
+   `20270115100000` refuses while a reading has a stored day, runs when none has or the loss is accepted, keeps the
+   readings, takes `date_set_on` out of the tombstone content list and removes the migration row. It doesn't check a second
+   download. `scripts/test-alcohol-rollback.sh` checks that `20270117100000` refuses while there are answers to the three
+   alcohol questions. `scripts/test-health-readings-rollback.sh` checks that `20270118100000` refuses while there is a
+   reading from the health app or a "deleted here" mark, and keeps the typed readings.
+   `scripts/test-several-phones-rollback.sh` pushes before and after the rollback of `20270119100000`, and checks what
+   that migration does with stored rows.
+   `scripts/test-cursor-rollback.sh` pulls with a phone's saved cursor before and after the rollback of `20270120100000`.
+   `scripts/test-limits-rollback.sh` pushes a far day and a row above the limit before and after the rollback of
+   `20270130100000`, and checks that `sync_push` is the same once the migration has run again.
 
 ## Adding a migration or a test
 
@@ -926,25 +1067,107 @@ Dr. Fatima's consent ruling (30 Nov 2026, required change 2). Where each setting
 | `AI_ALLOW_FAKE_VENDOR` | Only in a git-ignored `supabase/functions/.env` on a developer's Mac. **Never** with `supabase secrets set` on a hosted project | `scripts/check-release-config.sh` (tracked files, in `pnpm test`); `scripts/check-launch.sh` (the hosted project's secret names) |
 | `AI_VENDOR`, `AI_CONSENT_REQUIRED_MAJOR` | `supabase secrets set` on the hosted project; empty in `.env.example` | `check-release-config.sh`; start-up of `ai-extract` refuses `AI_CONSENT_REQUIRED_MAJOR=0` unless `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1` (`_shared/aiConsent.ts`) |
 | `consents` rows with major 0 (`0.1-en`) | Recorded by development builds | `scripts/check-launch-consents.sql`, run by `check-launch.sh` |
+| Sign-in settings (SEC-001) | Hosted project: the dashboard, by hand (below). Local stack: `supabase/config.toml` | `scripts/check-hosted-sign-in.sh` (the project's real settings), run by `check-launch.sh`; `scripts/check-sign-in-config.sh` (`config.toml`), run by `check-release-config.sh` |
+| No passwords, no email change (SEC-001) | Migration `20270110100000` | `scripts/check-launch-sign-in.sql`, run by `check-launch.sh` |
 
-`supabase/config.toml` holds none of these, and no CI workflow sets them. The repo has no other deploy config.
+`supabase/config.toml` holds none of the AI settings, and no CI workflow sets them. The repo has no other deploy config.
 
 - `bash scripts/check-release-config.sh`: part of `pnpm test`. Fails if `.env.example` fills in an AI setting, if
   `config.toml` names one, or if any tracked file (CI workflows included) sets `AI_ALLOW_FAKE_VENDOR=1` or
   `AI_CONSENT_REQUIRED_MAJOR=0`, apart from the local test runs listed in the script.
 - `pnpm --filter @tothe100/backend launch:check --project-ref <ref>` with `DATABASE_URL` set (no password; psql
-  asks for it): runs the repo check, fails if `supabase secrets list` shows `AI_ALLOW_FAKE_VENDOR`, then runs the
-  consents check. Needs `supabase login` and psql (`brew install libpq`). It changes nothing. When and how to run
+  asks for it, twice) and `SUPABASE_ACCESS_TOKEN`: runs the repo check, fails if `supabase secrets list` shows
+  `AI_ALLOW_FAKE_VENDOR`, reads the project's sign-in settings, then runs the password and consents checks. Needs psql
+  (`brew install libpq`) and jq. A setting it can't read fails, like a wrong one. It changes nothing. When and how to run
   it: [first internal build, section 6](../../docs/process/first-testflight.md#6-before-real-users-launch-check).
-- The consents SQL is tested against the local database by `scripts/test-launch-consents-check.sh` (part of
-  `scripts/test.sh`).
+- The consents and password SQL are tested against the local database by `scripts/test-launch-consents-check.sh` and
+  `scripts/test-launch-sign-in-check.sh` (part of `scripts/test.sh`), the settings checks with stand-in answers by
+  `scripts/test-sign-in-settings-check.sh` (part of `pnpm test`).
+
+### Sign-in settings
+
+Architecture 8.1 says why. **Hosted projects** (staging, production, every region): `config.toml` doesn't reach them by
+itself, so set these in the dashboard under Authentication when the project is set up. `check-launch.sh` refuses the
+project until every one is right.
+
+| Dashboard setting | Value |
+|---|---|
+| Confirm email | On. Never off: registering any address would give a session for it |
+| Allow new users to sign up, Email provider | On, or new people can't get a code. Passwords are kept out by the migration, not here |
+| Secure email change, Secure password change | On |
+| Email OTP expiration; length | 600 seconds; 6 |
+| Time between two emails to one person | 60 seconds |
+| Rate limits: sign-ups and sign-ins; token verifications | 30 in 5 minutes for each network address (the default) |
+| Site URL | The project's own address, `https://<project ref>.supabase.co`. A link in an email sends the session there, and the app uses no links |
+| Redirect URLs | None |
+| Send Email hook | Off: it would replace our emails |
+| Anonymous sign-ins, Phone, Web3, SAML, passkeys, custom providers, OAuth server, manual linking, and every provider except Email | Off. When Apple or Google sign-in is built, the check changes with it |
+| Emails: Magic Link and Confirm signup | Subject and body of `supabase/templates/sign-in-code.html` |
+
+**The local stack has the same values,** except the two URLs: `config.toml` has an address on this machine as Site URL and
+one redirect URL. Never copy those to a hosted project. Two more differences come from the Supabase CLI: without `[auth.email.smtp]` it
+ignores `email_sent`, and it doesn't apply the limits for each network address, so the test suites can create many
+users. The minute between two emails does apply. A script that needs codes faster asks for them with
+`auth.admin.generateLink`, as the integration tests do. After pulling this change, run `supabase stop` and
+`supabase start` once: a running stack keeps its old settings.
+
+**Tests:** `pnpm --filter @tothe100/backend test:sign-in` plays every order of events against the running local stack
+(CI: "Sync and AI integration tests"). It switches the triggers off for a moment, so don't run it next to another suite on
+the same stack.
+
+**If the app ever gets an email change,** `private.refuse_email_change()` must go first, and something must replace it.
+The danger: a person puts someone else's address on their own account, that someone opens the link, and their next sign-in
+leads into the wrong account. So before it ships:
+
+1. The new address is confirmed with a code typed in the app by the person who is signed in, never with a link. The email
+   says which account it is for.
+2. Every other session of the account ends when the address changes.
+3. A new migration replaces the trigger, and rule 1 and 4 of `scripts/check-launch-sign-in.sql`, pgTAP 45 and the tests in
+   `signInTakeover.integration.test.ts` change with it. Architecture 8.1 changes first.
+
+Until then an operator corrects an address by hand, after checking who is asking, and only with Auth's admin API:
+`auth.admin.updateUserById(userId, { email, email_confirm: true })` with the secret key. Never with SQL
+(only "Restoring a backup" does, on a closed server): Auth keeps the address in `auth.identities` too and searches there, so an update of `auth.users` alone leaves the old address on the
+account. Someone who starts an email change outside the app gets an error. The email may still go out, but its links do
+nothing.
+
+**Never soft-delete an account** (`deleteUser(userId, true)`). Auth's soft delete writes a scrambled `email_change`, which the
+trigger refuses, so it fails. It would also keep the row, and a deleted account must be gone. Our code uses the hard delete
+only.
+
+**If an upgrade of Auth changes these columns:** the triggers don't stand in its way, and people can still sign in. If a
+column is gone, there is nothing left to refuse, so run `check-launch.sh` again after every upgrade of Auth. pgTAP 45 finds
+a missing or switched-off trigger on the local stack and in CI.
+
+**Known and open:**
+
+- A refused email change doesn't count for the minute between two emails, because Auth undoes its own note of the time. So
+  a signed-in person can use up the project's emails for the hour, and others then get no code. The database can't stop
+  that. The email service must (RF-194), before the first accounts: a limit for each account that also counts refused
+  changes.
+- Wrong codes are counted for each network address, not for each account. A code of 8 digits would make guessing a hundred
+  times harder, but changes what people type. The founder decides before launch; until then it is 6.
+
+**Only a real hosted project can show:**
+
+- that the migration may create the triggers on `auth.users` there (locally the `postgres` role has the same rights);
+- that the management API answers with every setting the check reads, and with `false` or an empty text, not `null`, for one
+  never touched;
+- that the limits for each network address work behind the hosted gateway;
+- the takeover orders once by hand on staging, with its Auth version and real emails.
+
+The email service (RF-194) sets how many emails an hour the whole project may send. The check doesn't cover that. A captcha
+isn't set up either: without one, someone can keep asking for codes for another person's address, which delays that
+person's own code but lets nobody in.
 
 ## In CI
 
 The "Database tests" job in `.github/workflows/ci.yml` installs the Supabase CLI (pinned
 version), runs `supabase db start` (Postgres only; it applies every migration), then
 `supabase test db` (pgTAP through pg_prove) and `bash scripts/test.sh` with `REQUIRE_DATABASE=1`
-(migration match and rollback check). It needs no secrets and no hosted project.
+(migration match and rollback check). It needs no secrets and no hosted project. The "Sync and AI integration tests" job
+has the full stack, so the sign-in takeover tests, the receipt round trip and `rehearse-restore.sh` run there. The restore
+rehearsal with phones has a job of its own.
 
 ## Rolling back a migration
 
@@ -955,7 +1178,11 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f supabase/rollbacks/<version>_<name
 ```
 
 Each script also removes its row from `supabase_migrations.schema_migrations`. `20270108200000` refuses while
-there are confirmed sleep times (see the file). Scripts that drop
+there are confirmed sleep times, and `20270113100000` while there are deleted weights (see the files; once any phone has
+phone migration 24, don't run `20270113100000` at all, also when its check passes). `20270119100000` doesn't refuse, but
+run it only before accounts open, or with "An alcohol-free day" switched off (see the file). After `20270120100000`
+`sync_pull` still takes the longer cursors phones have saved, but an older version than that refuses them: don't roll back
+`20270109100000` or anything before it once phones have synced. Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
 pushed again by the phones, but consent history cannot, so dump `consents` first on any
 environment with real users.
@@ -968,8 +1195,9 @@ environment with real users.
   sync integration test (the Sync point below), for check-ins only.
 - **Rollbacks not tested on a copy of staging data** (PR checklist L), because there is no
   staging yet.
-- **Edge function** `revenuecat-webhook` is not written (F10 needs no `invite` function). `delete-account` and `export-data` have run
-  only against fakes (Deno tests), not against RevenueCat, Apple or a hosted Auth.
+- **Edge function** `revenuecat-webhook` is not written (F10 needs no `invite` function). `delete-account` and `export-data` run
+  against fakes (Deno tests) and the local stack (`scripts/test-receipt-roundtrip.sh`; `apps/mobile`,
+  `pnpm test:export-integration`), not against RevenueCat, Apple or a hosted Auth.
 - **`ai-extract` and `quota` have not run against a real vendor.** They run in the local edge
   runtime (`supabase start` or `supabase functions serve`) with the fake vendor; the app's
   end-to-end test (`apps/mobile`, `pnpm test:ai-integration`) passes all its cases, but Jest

@@ -6,7 +6,7 @@ import { checkInRecord } from './checkInTestHarness'
 import { keepsSeeWhatChangedRoom, keepsSeeWhyRoom, scoreCardRowsFor, waitingStatusSample } from './components/HomeScreen/scoreText'
 import type { ScoreCardView } from './homeState'
 import { baselineStartDayFor, greetingFor, homeViewFor, type HomeInput } from './homeState'
-import { sleepRowFor, stepsRowFor } from './homeToday'
+import { isHealthDataMissing, sleepRowFor, stepsRowFor } from './homeToday'
 
 // Monday 30 November 2026, 15:00 local time.
 const now = new Date(2026, 10, 30, 15, 0)
@@ -82,7 +82,7 @@ describe('score card (decision table)', () => {
   it('H4 baseline day 1 (RF-113 14): the onboarding day, or the day after an erase floor, unless a stored row is earlier', () => {
     const start = (earliestRowDay: string | null, eraseFloorDay: string | null, onboardingDay: string | null) =>
       baselineStartDayFor({ earliestRowDay, eraseFloorDay, onboardingDay })
-    // No floor, the early rows not here yet (before the first pull, a held backfill): the onboarding day.
+    // No floor, the early rows not here yet (before the first pull): the onboarding day.
     expect(start('2026-11-28', null, '2026-11-10')).toBe('2026-11-10')
     // No floor, a pulled row from before onboarding (onboarding again on a reinstall): that row.
     expect(start('2026-11-05', null, '2026-11-10')).toBe('2026-11-05')
@@ -265,14 +265,32 @@ const healthWith = (steps: (number | null)[], nights: { date: string; asleepMinu
 
 describe('Today rows (H10)', () => {
   it('shows steps against the goal, with the tick once the goal is reached', () => {
-    expect(stepsRowFor(today, healthWith([5000, 6240]), 8000)).toEqual({ kind: 'value', steps: 6240, goal: 8000, reached: false })
-    expect(stepsRowFor(today, healthWith([5000, 8000]), 8000)).toMatchObject({ reached: true })
+    expect(stepsRowFor(today, healthWith([5000, 6240]), 8000, false)).toEqual({ kind: 'value', steps: 6240, goal: 8000, reached: false })
+    expect(stepsRowFor(today, healthWith([5000, 8000]), 8000, false)).toMatchObject({ reached: true })
   })
 
   it('says "Not in yet" when only today is missing, and "No step data" after 4 empty days or without health data', () => {
-    expect(stepsRowFor(today, healthWith([5000, null, null, null]), 8000)).toEqual({ kind: 'notInYet' })
-    expect(stepsRowFor(today, healthWith([5000, null, null, null, null]), 8000)).toEqual({ kind: 'noData' })
-    expect(stepsRowFor(today, null, 8000)).toEqual({ kind: 'noData' })
+    expect(stepsRowFor(today, healthWith([5000, null, null, null]), 8000, false)).toEqual({ kind: 'notInYet' })
+    expect(stepsRowFor(today, healthWith([5000, null, null, null, null]), 8000, false)).toEqual({ kind: 'noData' })
+    expect(stepsRowFor(today, null, 8000, false)).toEqual({ kind: 'noData' })
+  })
+
+  it('without "No" to the wheelchair question there is no goal: a plain number without an answer, and no row after "Yes"', () => {
+    expect(stepsRowFor(today, healthWith([5000, 9000]), 8000, null)).toEqual({ kind: 'count', steps: 9000 })
+    expect(stepsRowFor(today, healthWith([5000, null]), 8000, null)).toBeNull()
+    expect(stepsRowFor(today, null, 8000, null)).toBeNull()
+    expect(stepsRowFor(today, healthWith([5000, 9000]), 8000, true)).toBeNull()
+  })
+
+  it('health data is missing after 4 days without steps; where steps do not count, only without sleep too', () => {
+    const noSteps = [null, null, null, null]
+    const slept = healthWith(noSteps, [{ date: today, asleepMinutes: 430 }])
+    for (const wheelchair of [true, null, false]) {
+      expect(isHealthDataMissing(today, null, wheelchair)).toBe(true)
+      expect(isHealthDataMissing(today, healthWith(noSteps), wheelchair)).toBe(true)
+      expect(isHealthDataMissing(today, healthWith([5000, null]), wheelchair)).toBe(false)
+      expect(isHealthDataMissing(today, slept, wheelchair)).toBe(wheelchair === false)
+    }
   })
 
   it('takes last night from Health first, then from the check-in confirm', () => {

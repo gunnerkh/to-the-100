@@ -31,7 +31,7 @@
 | Focus week | The 7 days after the review day: review day + 1 to the next review day. `focus.week_start` = **review day + 1**. So the focus chosen in a review has the same `week_start` as the weekly answers of the review that will look back on it |
 | Check-in day (for "fewer than 4 check-ins") | A local day in the review week with at least one stored check-in answer (any card) |
 
-**Changing the review day** (Me → Notifications): the new day applies from the first one at least 4 days after the last review day, so a review week is never shorter than 4 days of new data. The focus week in between may be 4 to 10 days long; the focus row stays until the next review writes a new one.
+**Changing the review day** (Me → Notifications): the new day applies from the first one at least 4 days after the last review day, so a review week is never shorter than 4 days of new data. The focus week in between may be 4 to 10 days long; the focus row stays until the next review is saved, whether that review writes a new one or none. Without a saved review it ends after day 10.
 
 **If that first new review day has already passed (26 Dec 2026, Hirao and Halimat):** the coming review stays on the old day, and the new day applies from the first one at least 4 days after it. A change never makes a review disappear. "Passed" means before today's check-in day; if it is today, the review is today. Example: the last review day was Monday 21 December, and on Sunday 27 the person changes Monday to Saturday. Saturday 26 has passed, so the next review is Monday 28 December, and the one after it is Saturday 2 January.
 
@@ -56,7 +56,7 @@
 | Step 1, user with a number | Score card with the status line **"Your first week · here's your baseline"** instead of any trend. Up to two "What went well" lines if there is data. The focus result if a focus was chosen on onboarding screen 8 |
 | Step 1, fewer than 6 areas | Segmented ring "X of 11" with "Building your score · add 1 more area" (same strings as Home, [score display rules](score-display-rules.md) row 2). No trend |
 | "One thing we noticed" and the Plus teaser | **Never** in the first review (not enough data) |
-| Step 2 | "Your typical day" first (if not answered yet), then the normal questions. "Fill in other days" counts only days from the onboarding day |
+| Step 2 | "Your typical day" first (if not answered yet, and only after "No" to the wheelchair question), then the normal questions. "Fill in other days" counts only days from the onboarding day |
 | Monthly block (WHO-5, weight) | **Never.** WHO-5 first appears in the second review or later |
 | Quarterly block | **Never.** The 13-week count starts from the first review |
 | Step 5 | Next week's focus, as normal |
@@ -104,10 +104,10 @@ A **pushed screen** without the tab bar (design foundations 2). One step per scr
 | # | Screen | Shown when |
 |---|---|---|
 | 1 | Your week | Always |
-| 2a | Your typical day | `profile.typical_day` is empty (normally the first review only) |
+| 2a | Your typical day | After "No" to the wheelchair question (section 14), when `profile.typical_day` is empty (normally the first review only) |
 | 2b | Social days (+ in person or by phone) | Always |
 | 2c | Strength days | Always (27 Dec 2026, section 5.3) |
-| 2d | Sitting and TV | Always (team decision 1 below) |
+| 2d | Sitting and TV | After "No" to the wheelchair question (31 Dec 2026, section 14; team decision 1 below) |
 | 2e | Cigarettes | Current smoker of cigarettes, not in quit mode (section 5.5) |
 | 2f | Fill in other days | Fewer than 4 check-in days in the review week and at least one day to fill (section 5.6) |
 | 3 | Monthly block: WHO-5 (5 screens), weight | Due (section 6) |
@@ -134,7 +134,7 @@ Shown top to bottom, in this order. Nothing on it can be answered.
 | Quiet week line (replaces "What went well" and the insight) | A quiet week. That's okay. | `weeklyReview.week.quiet` | No check-in answer, no steps and no sleep in the review week |
 | "One thing we noticed" card heading | One thing we noticed | `weeklyReview.week.noticedTitle` | Plus only, not the first review, an insight qualifies (4.2) |
 | Plus teaser (Free users), a text link, not a card | See a personal insight here each week with Plus | `weeklyReview.week.insightTeaser` **new** | Free user, not the first review, online, at most once a calendar month ([paywall 3.6](paywall.md#3-when-the-paywall-appears)) |
-| Focus result card | "This week's focus · Activity" / "Walk 20 minutes after lunch" / bar / "4 of 5 days" | `home.focus.title`, `home.focus.days` (reused, as built in `en.ts`); the action from the focus library. **The count comes from the `focus_days` rows with the same rule as Home and focus detail** (`focusProgress`), never from `focus.progress_days`; the review waits for those rows before step 1 opens (MF-19, #284) | A focus exists for this week |
+| Focus result card | "This week's focus · Activity" / "Walk 20 minutes after lunch" / bar / "4 of 5 days" | `home.focus.title`, `home.focus.days` (reused, as built in `en.ts`); the action from the focus library. **The count comes from the `focus_days` rows with the same rule as Home and focus detail** (`focusProgress`), never from `focus.progress_days`; the review waits for those rows before step 1 opens (MF-19, #284) | A focus exists for this week (never the area from setup in its place) |
 | Focus target reached | 5 of 5 days · done for this week (one-off idea: "1 of 1 day · done for this week", 8.1) | `home.focus.reached` (reused, ICU plural on `target`, 8.1) | Progress ≥ target |
 | Focus with 0 days | The action only, **no bar and no count** | — | Progress = 0. "0 of 5" (or "0 of 1") is never shown in the review |
 | Primary | Continue | `common.continue` | Always |
@@ -176,7 +176,7 @@ Personal insights are a Plus feature ([paywall 1](paywall.md#1-what-is-paid-and-
 | # | Template (English) | Key | Shown when (last 28 days, config) |
 |---|---|---|---|
 | 1 | Over the last 4 weeks, you slept about 40 minutes longer after alcohol-free days. (wording: Dr. Fatima F2) | `weeklyReview.insight.sleepAlcohol` (string 280) | Drinker; at least 3 nights after a day answered "None" and 3 after a day with drinks; sleep from a device or a confirmed morning tap; longer by 20 minutes or more. `{minutes}` rounded to 10 |
-| 2 | You slept 30 minutes longer after days with over 8,000 steps. | `weeklyReview.insight.sleepSteps` **new** | Activity measured; at least 3 nights after days at or over the step goal shown in Home's Steps row (`{steps}`) and 3 after days under it; longer by 20 minutes or more. Not for wheelchair users |
+| 2 | You slept 30 minutes longer after days with over 8,000 steps. | `weeklyReview.insight.sleepSteps` **new** | Activity measured; at least 3 nights after days at or over the step goal shown in Home's Steps row (`{steps}`) and 3 after days under it; longer by 20 minutes or more. Only after "No" to the wheelchair question |
 | 3 | Saturday was usually your most active day. | `weeklyReview.insight.activeWeekday` **new** (`{weekday, select, …}`) | Activity measured; each weekday seen at least twice; that weekday's average steps at least 20% above the user's own daily average |
 
 - One insight per review: the first that qualifies in this order, skipping the one shown last week if another qualifies. Worked out on the phone (works offline, section 13).
@@ -192,6 +192,8 @@ Personal insights are a Plus feature ([paywall 1](paywall.md#1-what-is-paid-and-
 One question per screen. Copy is final English; AZ and JA from Seima (section 16).
 
 ### 5.1 Your typical day (first review, or whenever it's empty)
+
+Only after "No" to the wheelchair question (Dr. Fatima, 31 Dec 2026; section 14): the answer only words the sitting question and leaves out one walking idea, and neither is there for anyone else.
 
 | Part | English | Key |
 |---|---|---|
@@ -383,9 +385,11 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 - No candidate (for example fewer than 6 areas and none measured but Smoke-free): the onboarding main focus area, if it has a fitting idea after the `ideasFor` filters. Nothing at all: the line and ideas are left out and only "Choose another area" shows.
 
 **Ideas**
-- Three from the focus library (content file, not config) for that area, in library order, minus this week's action and minus ideas that don't fit the user: typical day (no "walk after lunch" ideas for shift or night work), wheelchair users (no step ideas), quit mode, alcohol (no Alcohol idea without a "Yes" in setup; "An alcohol-free day", as an idea or as "Keep", only by the rule in [focus detail 10.2](focus-detail.md#102-targets-idea-by-idea) row 9; RF-146), and one-off ideas already done in the last 4 focus weeks (8.1). Each idea has a stable id, its text, its check type and its target days ("5 days"; one-off ideas "1 day", 8.1).
+- Three from the focus library (content file, not config) for that area, in library order, minus this week's action and minus ideas that don't fit the user: typical day (no "walk after lunch" ideas for shift or night work), the wheelchair question (below), quit mode, alcohol (no Alcohol idea without a "Yes" in setup; "An alcohol-free day", as an idea or as "Keep", only by the rule in [focus detail 10.2](focus-detail.md#102-targets-idea-by-idea) row 9; RF-146), and one-off ideas already done in the last 4 focus weeks (8.1). Each idea has a stable id, its text, its check type and its target days ("5 days"; one-off ideas "1 day", 8.1).
+  - **After "Yes" to the wheelchair question, and without an answer** (Dr. Fatima, 31 Dec 2026): no walking, step, standing or garden idea, also not `activity.moveEveryHour`, `fitness.chairStands` or `body.walkAfterMeal` (`onlyWithoutWheelchair` in `apps/mobile/src/consts/weeklyReview.ts`). No Activity idea is left, so Activity isn't offered as a focus area. "Strength exercise on 2 days" stays. A running focus with such an idea is no longer shown or counted. Its saved row stays, so it is back after "No", but only until a saved review ends its week (after a skipped review: at most 10 days from its start).
 - "Keep this week's focus" shows only when a focus exists this week and isn't one of the three.
 - With an active quit plan, a Smoke-free focus is never kept or copied forward (no "Keep" answer; nothing ticked writes no row). The same for "An alcohol-free day" when it may not be offered now (RF-146).
+- **Another phone on the account (RF-267; Halimat, 31 Dec 2026):** "An alcohol-free day" needs a sync since the app was opened. Nothing waits for it: without one the next idea that fits takes its place, with no text about why, and the idea comes only the next time the ideas open. If it was picked and can't be saved now, "Save" saves nothing of the focus, the review stays open with this week's answers saved, and under the button stands "That didn't go through. Check your internet connection, then try again." (`common.actionError`), read out each time while focus stays on the button. With nothing picked, the week is saved without carrying the idea on, with no extra message; from the day after the review Home shows "Pick one small step for this week." and "Choose a focus". If the sync rules it out, its row goes and focus stays. If it was ticked, nothing is ticked now, "Pick one small step for this week." (`home.focus.pick`) is read once while the picker is in front, and a tap on "Save" in the next second does nothing (no message, no disabled look; a second tap works). With one phone nothing changes.
 - **Nothing is pre-selected.** One tap ticks one answer; tapping another moves the tick. There is no way to un-tick except choosing another answer; saving with nothing ticked keeps this week's focus (except a Smoke-free focus during an active quit plan, or a one-off done this week: then no row is written).
 
 **Choose another area**
@@ -398,6 +402,7 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 - Marks the review done (Build notes, `completed_at`), closes to Home and shows the toast. "See you next {weekday}." uses the user's review day. The toast is announced and stays at least 4 seconds. **Changed in 1.0:** the closing line is in the toast at every size (no second line in the footer), so the footer keeps one button.
 - **Home after saving on review day:** the focus card shows the new focus with **"Starts tomorrow"** in place of the bar (`home.focus.startsTomorrow` **new**, [Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e)). From tomorrow it reads "0 of 5 days · starts today" (a one-off idea: "0 of 1 day · starts today", 8.1), then counts.
 - **A one-off focus that was done this week** (8.1) is never copied forward: no "Keep" answer for it, and with nothing ticked no row is written, so Home shows "Pick one small step for this week."
+- **A saved review that writes no row ends the focus:** from the day after the review there is none, on Home, the area pages and the picker (31 Dec 2026; before, the old one stayed until day 10). A focus chosen on review day before the review is saved goes on. One chosen that day after the review was saved is for next week: it starts tomorrow, and this week's row stays as it is (Kataoka, 1 Jan 2027). After a skipped review the 10-day rule stays. The same for a hidden walking focus: a later "No" to the wheelchair question brings it back only until then.
 
 ### 8.1 The focus library: check type and target (one-off ideas, 1 Dec 2026)
 
@@ -486,7 +491,7 @@ Both Smoke-free ideas are one-offs, so each is also held back for 4 focus weeks 
 | Never used, someone smokes at home (11 of 13) | `smokeFreeHome` only | `smokeFreeHome` done in the last 4 focus weeks |
 | Never used, nobody smokes at home (13 of 13) | **None** | Always |
 
-- **Fewer than three ideas is normal, not an empty state:** the picker shows the ideas that fit, in library order, with no filler and no "more coming" text; "Keep" and "Choose another area" work as usual. (This already happens when filters remove ideas, for example the step ideas for a wheelchair user.)
+- **Fewer than three ideas is normal, not an empty state:** the picker shows the ideas that fit, in library order, with no filler and no "more coming" text; "Keep" and "Choose another area" work as usual. (This already happens when filters remove ideas, for example the walking ideas after "Yes" to the wheelchair question.)
 - **No ideas at all:** the picker never shows "Ideas for {area}" over an empty list. **Decided (Kataoka, 18 Dec 2026), a general rule for every area:** an area with no fitting idea after the `ideasFor` filters is never the suggested area or the fallback (section 8, "Which area is suggested") and is left out of "Choose an area", so there is no dead end. The helper line ("Only areas with data are listed…") stays true. When an idea comes back (the 4 weeks pass, or the home answer changes), the area comes back.
 
 **Follow-up work (set by Dr. Fatima, 18 Dec):**
@@ -518,11 +523,11 @@ The score is recalculated on the phone after each saved answer, as after a check
 
 | Answer | Area and component | When it counts |
 |---|---|---|
-| Sitting, TV | Activity: sitting (1), TV (1) | At once; each half valid 21 days. Only scores when Activity is measured (steps, its required component) |
+| Sitting, TV (asked only after "No" to the wheelchair question) | Activity: sitting (1), TV (1) | At once; each half valid 21 days. Only scores when Activity is measured (steps, its required component) |
 | Strength days | Fitness and strength: strength days (3) | Average of the last 4 weeks; measured once 2 weeks are answered (scoring 6.4). A week without an answer counts with its recorded days, if there are any (5.3). Onboarding's strength answer counts as one week, for everyone (Hirao H2; 27 Dec 2026) |
 | Social days and call share | Family and friends: social days (4) | Effective days = `social_days × (1 − 0.5 × call_share)`, averaged over the last 4 answered weeks; measured from 2 answered weeks. Close people from onboarding already measures the area |
 | Cigarettes | None | Never scored |
-| Fill in other days | Food, Alcohol | That day's answers join the 7-day window; past days recalculated (scoring 10) |
+| Fill in other days | Food, Alcohol | That day's answers join the 7-day window; past days recalculated (scoring 10). In a break Food keeps its last value for up to 14 days (scoring 5); nothing about it shows here |
 | WHO-5 | Mood: wellbeing (2) | From the second review; valid 60 days; no thresholds |
 | Weight, waist | Body: BMI (3), waist-to-height (3) | Weight valid 90 days, waist 180 days |
 | Purpose | Purpose (3) | Valid 4 months |
@@ -552,7 +557,7 @@ A review counts as **skipped** when the review window ends without "Save my week
 | Answers given before closing | Kept for that week |
 | Unanswered weekly questions (social, strength, sitting and TV, cigarettes) | Move into the next daily check-ins, **one a day**, as an extra card (12.1), for the 6 days after the review day. They stop earlier if the next review day comes sooner, and are not extended if it comes later (up to 10 days, after a change): the questions say "last week", and that must stay true |
 | Monthly and quarterly blocks | Stay due; they come in the next review (sections 6, 7) |
-| "Your typical day" | Asked in the next review |
+| "Your typical day" (only after "No" to the wheelchair question) | Asked in the next review |
 | Focus | This week's focus is carried into next week as a copy (same area and action, progress 0), as if "Keep" was chosen. No focus: Home keeps "Choose a focus" |
 | Progress → Past weekly reviews | The week shows its weekly score only, no "missed" label |
 | Two skipped weeks in a row | Only the latest week's questions are asked in check-ins |
@@ -593,7 +598,7 @@ Everything in the review works offline: all answers are saved and scored on the 
 | Fewer than 6 areas | Step 1 shows the building ring; everything else as normal |
 | Quit mode | Smoke-free line first in "What went well"; no cigarettes question |
 | Non-drinker | No alcohol-free line; no Alcohol in "Fill in other days", except on a day with a logged drink (RF-211) |
-| Wheelchair user | Questions unchanged; focus ideas filtered (section 8) |
+| "Yes" to the wheelchair question, or not answered (Dr. Fatima, 31 Dec 2026) | **No sitting and TV question,** also not as an extra card in the check-in (12.1): both count only inside Activity, which isn't measured. **No "Your typical day"** either (5.1). Saved answers stay, and the next review after "No" asks again. A review that was left at one of these screens goes on with the next screen that is still in it. No step days in "What went well". Focus ideas filtered (section 8) |
 | "Hide weight numbers" | Section 6.2 |
 | Plus, free month, family plan member | "One thing we noticed" (4.2), no teaser |
 | Health data arrives during the review | Step 1 doesn't change; the score is updated after the review |
@@ -659,7 +664,7 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 ## 18. Test cases (for Malik)
 
 1. Review day = onboarding day 2: no Home card, no reminder; first review a week later (day 9).
-2. Review day = onboarding day 3: review runs; step 1 says "Your first week · here's your baseline", no trend, no insight, no teaser; no monthly or quarterly block; "Your typical day" is the first question.
+2. Review day = onboarding day 3: review runs; step 1 says "Your first week · here's your baseline", no trend, no insight, no teaser; no monthly or quarterly block; "Your typical day" is the first question after "No" to the wheelchair question, and "Social days" otherwise.
 3. First review with 5 areas: segmented ring, "Building your score · add 1 more area", no number anywhere (also not in the screen reader label).
 4. Normal week: step 1, social, strength, sitting and TV, focus; completes in under 60 seconds for a tester aged 60+, also with the recorded line on the strength screen.
 5. Open the review, Close at once: nothing stored, no `weekly_answers` row.
@@ -913,7 +918,7 @@ Sources: [WHO-5 (WHO 2024)](https://cdn.who.int/media/docs/default-source/mental
 ## Team decisions
 
 > **Kataoka, 29 Nov 2026**
-> 1. **Sitting and TV are asked of everyone.** No device measures sitting or TV time reliably on both platforms, so both are self-reported in the weekly review, with or without a watch. Watch stand hours are not used. Details in [scoring spec 6.1](../scoring/scoring-spec.md#61-activity-15). This adds about 10 seconds for watch users; the normal week stays under 1 minute.
+> 1. **Sitting and TV are asked of everyone.** *(Since 31 Dec 2026: of everyone who answered "No" to the wheelchair question, section 14.)* No device measures sitting or TV time reliably on both platforms, so both are self-reported in the weekly review, with or without a watch. Watch stand hours are not used. Details in [scoring spec 6.1](../scoring/scoring-spec.md#61-activity-15). This adds about 10 seconds for watch users; the normal week stays under 1 minute.
 > 2. **The weekly review runs in the baseline week, from onboarding day 3.** A review on day 1 or 2 has almost nothing to show, so it is skipped and the first review moves to the next week. From day 3 it runs, because its questions are the only source for strength days, social days and sitting and TV; skipping the whole first week would delay those areas by a week. The first review is short: no insight, no WHO-5, no quarterly block, plus "Your typical day". This settles open point 1 in [score display rules](score-display-rules.md).
 
 > **Kataoka, 30 Nov 2026: Halimat's K1-K7** (all as Halimat recommended unless said otherwise)

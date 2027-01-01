@@ -19,6 +19,8 @@ const upToMigration7 = migrations.slice(0, 7)
 const atVersion6 = async () => {
   const db = await openMemoryDatabase()
   await runMigrations(db, migrations.slice(0, 6))
+  // Today's repositories fill the queue below and write this column of migration 22; a test that runs that migration drops it first.
+  await db.run('ALTER TABLE sync_outbox ADD COLUMN original_stamp TEXT')
   return db
 }
 
@@ -88,9 +90,9 @@ describe('migration 7 backfill', () => {
     // Migration 7 is frozen and still queued `progressDays`; the repository stopped sending it in RF-23. The server
     // accepts both (sync_push writes only the keys a record has, and ignores keys with no column).
     expect(records.get('f-old')).toEqual({ ...focusAtVersion7, progressDays: 2 })
-    // The repository reads consents.language (migration 18), which does not exist at version 7: the wire shape of the row
-    // as stored then has no language.
-    const { language: _notStoredYet, ...consentAtVersion7 } = toConsentSyncRecord({
+    // The language and what orders two phones' answers came later (migration 18, RF-226): the wire shape of the row as stored
+    // then has none of them.
+    const { language: _language, phoneDecidedAt: _phoneDecidedAt, madeAfter: _madeAfter, ...consentAtVersion7 } = toConsentSyncRecord({
       id: 'c-health',
       purpose: 'healthProcessing',
       version: '2026-11-29-eu',
@@ -101,7 +103,8 @@ describe('migration 7 backfill', () => {
     expect(records.get('c-product')).toMatchObject({ purpose: 'product_improvement', granted: false, decidedAt: '2026-11-28T10:00:00.000Z' })
 
     // The sequence carries on after the backfill.
-    await createWeeklyAnswersRepository(db).saveAnswers('2026-11-30', { tvHours: 2 }, { updatedAt: phoneTime, newId: () => 'w-new' })
+    // The agreement can't be read from a table this old.
+    await createWeeklyAnswersRepository(db, { checkHealthAgreement: async () => null }).saveAnswers('2026-11-30', { tvHours: 2 }, { updatedAt: phoneTime, newId: () => 'w-new' })
     expect((await outboxOf(db)).at(-1)).toMatchObject({ id: 'w-new', sequence: 6 })
   })
 
@@ -177,7 +180,8 @@ describe('migration 7 backfill', () => {
       { id: 'never', operation: 'insert' },
     ])
     expect(entries[0]?.record).toMatchObject({ mood: 3, doneAt: '2026-11-27T21:00:00.000Z' })
-    // The repository reads the newest columns.
+    // The repository reads the newest columns. Migration 22 adds this one itself.
+    await db.run('ALTER TABLE sync_outbox DROP COLUMN original_stamp')
     await runMigrations(db, migrations)
     const repository = createCheckInRepository(db)
     expect(entries[1]?.record).toEqual((await repository.getSyncRecords(['pushed'])).get('pushed'))

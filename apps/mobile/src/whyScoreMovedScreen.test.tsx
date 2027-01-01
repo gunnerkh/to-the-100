@@ -17,7 +17,7 @@ import { glyph } from './iconTestHarness'
 import type { MemoryRepository } from './onboardingTestHarness'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 import type { WhyView } from './whyScoreMoved'
 
@@ -59,7 +59,7 @@ const renderView = async (view: WhyView, language = 'en', locale = language === 
   const onOpen = jest.fn()
   await render(
     <Wrap language={language}>
-      <WhyScoreMovedView view={view} locale={locale} onOpen={onOpen} onBack={jest.fn()} />
+      <WhyScoreMovedView view={view} wheelchair={false} locale={locale} onOpen={onOpen} onBack={jest.fn()} />
     </Wrap>,
   )
   return { onOpen }
@@ -317,6 +317,24 @@ describe('Why your score moved: the other states (section 5)', () => {
     expect(screen.queryByTestId('progress.why.moved')).toBeNull()
   })
 
+  it('the opened line is gone on return (a new wheelchair answer): focus goes to the title', async () => {
+    const page = (paused: Extract<WhyView, { kind: 'number' }>['changes']['paused'], returnFocusKey: number) => (
+      <Wrap>
+        <WhyScoreMovedView view={numberView({ changes: { ...noChanges, paused } })} wheelchair={false} locale="en-GB" onOpen={jest.fn()} onBack={jest.fn()} returnFocusKey={returnFocusKey} />
+      </Wrap>
+    )
+    const nextFrame = () => act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
+    const { rerender } = await render(page(['activity'], 0))
+    await nextFrame()
+    await fireEvent.press(screen.getByTestId('progress.why.change.paused.activity'))
+    await rerender(page([], 0))
+    await nextFrame()
+    focus.mockClear()
+    await rerender(page([], 1))
+    await nextFrame()
+    expect(focus).toHaveBeenCalledTimes(1)
+  })
+
   it('baseline day 4', async () => {
     await renderView({ kind: 'baseline', day: 4, total: 7 })
     expect(screen.getByTestId('progress.why.state.baseline')).toHaveTextContent(
@@ -357,7 +375,7 @@ let db: SqlDatabase
 let repository: ScoreSnapshotRepository
 let ids = 0
 beforeEach(async () => {
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createScoreSnapshotRepository(db)
   ids = 0
 })
@@ -504,7 +522,7 @@ describe('Why your score moved with the real check-in', () => {
   })
 
   it('no row for the review day: the waiting state, never an error', async () => {
-    // The review day before the health import floor is never backfilled: no row to compare with. An earlier row keeps
+    // The review day before the health import floor is never scored again: no row to compare with. An earlier row keeps
     // the baseline start on the onboarding day (with no rows at all the baseline week starts again, RF-113 item 9).
     await repository.saveScoreSnapshot('2026-11-20', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'seed-first' })
     const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now })

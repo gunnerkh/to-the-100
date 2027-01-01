@@ -165,6 +165,40 @@ const sleepTimesContent: ContentColumns = {
   },
 }
 
+// Migration 22, frozen: checkins gains `sleep_cleared` (its triggers are re-created).
+const sleepClearedContent: ContentColumns = {
+  checkins: {
+    ...sleepTimesContent.checkins,
+    sleep_cleared: 'NULL',
+  },
+}
+
+// Migration 24, frozen: the local copy of the server's health_daily, the weight columns only. `day` is the natural key and stays.
+const healthDailyContent: ContentColumns = {
+  health_daily: {
+    weight_kg: 'NULL',
+    weight_deleted: '0',
+  },
+}
+
+// RF-238, frozen: health_numbers gains `date_set_on` (its triggers are re-created).
+const readingDateSetContent: ContentColumns = {
+  health_numbers: {
+    ...healthNumbersContent.health_numbers,
+    date_set_on: 'NULL',
+  },
+}
+
+// Migration 27, frozen: health_numbers is rebuilt for blood pressure from the health app, with two columns only this phone
+// has. `measured_at` isn't content: on a tombstone it is the "deleted here" mark (healthNumbersRepository.ts).
+const importedReadingContent: ContentColumns = {
+  health_numbers: {
+    ...readingDateSetContent.health_numbers,
+    imported_value: 'NULL',
+    imported_value_secondary: 'NULL',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
 export const tombstoneContent: ContentColumns = {
@@ -177,6 +211,10 @@ export const tombstoneContent: ContentColumns = {
   ...foodDayMarkContent,
   ...setupAnswersContent,
   ...sleepTimesContent,
+  ...sleepClearedContent,
+  ...healthDailyContent,
+  ...readingDateSetContent,
+  ...importedReadingContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -508,6 +546,40 @@ export const setupAnswersStatements = (): string[] => [
   ...tombstoneContentStatements(setupAnswersContent),
 ]
 
+// Migration 26 (2f): setup_answers takes the three alcohol questions, with the server's lists (20270117100000). SQLite can't
+// change a CHECK, so the table is rebuilt as in migration 17, with its own index and triggers only: those of review_days
+// are still there. An older app left out rows of the three questions, so the setup answers are downloaded again once.
+// `fullPull.setup_answers` marks that download as a complete one, so it also removes what the server no longer has.
+export const alcoholQuestionsStatements = (): string[] => [
+  `CREATE TABLE setup_answers_rebuild (
+     id TEXT PRIMARY KEY NOT NULL,
+     question TEXT NOT NULL CHECK (question IN ('alcohol', 'main_focus', 'alcohol_days', 'alcohol_usual', 'alcohol_most')),
+     answer TEXT,
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR answer IS NOT NULL),
+     CHECK (CASE question
+       WHEN 'alcohol' THEN answer IN ('noOrRarely', 'yes')
+       WHEN 'main_focus' THEN answer IN ('energy', 'sleep', 'stress', 'fitness', 'eating', 'quitSmoking', 'drinkLess', 'notSure')
+       WHEN 'alcohol_days' THEN answer IN ('lessThan1', '1', '2', '3', '4', '5', '6', '7', 'notSure')
+       WHEN 'alcohol_usual' THEN answer IN ('upTo1', '2', '3', '4to5', '6plus', 'notSure')
+       WHEN 'alcohol_most' THEN answer IN ('none', 'upTo1', '2', '3', '4to5', '6plus', 'notSure')
+     END)
+   ) STRICT`,
+  `INSERT INTO setup_answers_rebuild (id, question, answer, updated_at, deleted, device_id)
+   SELECT id, question, answer, updated_at, deleted, device_id FROM setup_answers`,
+  'DROP TABLE setup_answers',
+  'ALTER TABLE setup_answers_rebuild RENAME TO setup_answers',
+  'CREATE UNIQUE INDEX setup_answers_question_live ON setup_answers (question) WHERE deleted = 0',
+  ...tombstoneContentStatements({ setup_answers: setupAnswersContent.setup_answers ?? {} }),
+  // The mark first: it is only for a phone that has a position.
+  `INSERT INTO sync_state (key, value)
+   SELECT 'fullPull.setup_answers', '[]' FROM sync_state WHERE key = 'cursor.setup_answers'
+   ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+  "DELETE FROM sync_state WHERE key = 'cursor.setup_answers'",
+]
+
 // Migration 21 (RF-210 part S): how the sleep times of a check-in stand against the account's (checkInRepository.ts,
 // `sleepSync`). Times confirmed before this are marked 2: the account may not have them. Clearing the download position
 // brings every check-in again once, now with the account's times.
@@ -518,4 +590,103 @@ export const sleepTimesStatements = (): string[] => [
   ...tombstoneContentStatements(sleepTimesContent),
   'UPDATE checkins SET sleep_sync = 2 WHERE deleted = 0 AND (sleep_start IS NOT NULL OR sleep_end IS NOT NULL)',
   "DELETE FROM sync_state WHERE key = 'cursor.checkins'",
+]
+
+// Migration 22 (architecture 5.3.12): whether the person removed the times a night had. 1 or nothing, never 0.
+export const sleepClearedStatements = (): string[] => [
+  'ALTER TABLE checkins ADD COLUMN sleep_cleared INTEGER CHECK (sleep_cleared = 1)',
+  'DROP TRIGGER checkins_tombstone_clear_update',
+  'DROP TRIGGER checkins_tombstone_clear_insert',
+  ...tombstoneContentStatements(sleepClearedContent),
+]
+
+// Migration 24: the weight from Apple Health or Health Connect (architecture 5.3.4, H4). A live row without a weight is a
+// day whose weight was replaced by a newer one, or deleted.
+export const healthDailyStatements = (): string[] => [
+  `CREATE TABLE health_daily (
+     id TEXT PRIMARY KEY NOT NULL,
+     day TEXT NOT NULL ${dayCheck('day')},
+     weight_kg REAL CHECK (weight_kg BETWEEN 20 AND 400),
+     weight_deleted INTEGER NOT NULL DEFAULT 0 CHECK (weight_deleted IN (0, 1)),
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (weight_deleted = 0 OR weight_kg IS NULL)
+   ) STRICT`,
+  'CREATE UNIQUE INDEX health_daily_day_live ON health_daily (day) WHERE deleted = 0',
+  ...tombstoneContentStatements(healthDailyContent),
+]
+
+// RF-238: the check-in day in which a reading got its date. Clearing the download position brings the readings once more,
+// with the days other phones stored while this one still had an older app. `fullPull` marks that download as complete, so a
+// reading the server no longer has goes (syncClient `reconcile`): without a position the server can't say it expired. A
+// phone that has never synced has none and gets no mark.
+export const readingDateSetStatements = (): string[] => [
+  `ALTER TABLE health_numbers ADD COLUMN date_set_on TEXT ${dayCheck('date_set_on')}`,
+  'DROP TRIGGER health_numbers_tombstone_clear_update',
+  'DROP TRIGGER health_numbers_tombstone_clear_insert',
+  ...tombstoneContentStatements(readingDateSetContent),
+  `INSERT INTO sync_state (key, value)
+   SELECT 'fullPull.health_numbers', '[]' FROM sync_state WHERE key = 'cursor.health_numbers'
+   ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+  "DELETE FROM sync_state WHERE key = 'cursor.health_numbers'",
+]
+
+// Migration 27 (2b; architecture 5.3.7, "the storage rule"): blood pressure from the health app, with the server's checks
+// (20270118100000). `imported_value` and `imported_value_secondary` hold the numbers on the phone that read them; they never
+// sync, so `value` stays empty as on the server. SQLite can't change a CHECK, so the table is rebuilt as in migration 17.
+// The readings are downloaded once more, as in `readingDateSetStatements`: an older app left out those of another phone and
+// stored their tombstones without the mark.
+export const importedReadingStatements = (): string[] => [
+  `CREATE TABLE health_numbers_rebuild (
+     id TEXT PRIMARY KEY NOT NULL,
+     number_type TEXT CHECK (number_type IN (
+       'blood_pressure', 'hba1c', 'fasting_glucose', 'ldl_cholesterol', 'non_hdl_cholesterol'
+     )),
+     value REAL CHECK (value > 0),
+     value_secondary REAL CHECK (value_secondary > 0),
+     unit TEXT CHECK (unit IN ('mmHg', 'percent', 'mmol/mol', 'mmol/L', 'mg/dL')),
+     measured_on TEXT ${dayCheck('measured_on')},
+     in_target_range TEXT CHECK (in_target_range IN ('yes', 'no', 'not_sure')),
+     source TEXT CHECK (source IN ('manual', 'lab_photo', 'health')),
+     saved_at TEXT,
+     date_set_on TEXT ${dayCheck('date_set_on')},
+     measured_at TEXT,
+     imported_value REAL CHECK (imported_value > 0),
+     imported_value_secondary REAL CHECK (imported_value_secondary > 0),
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR number_type IS NOT NULL),
+     CHECK (deleted = 1 OR unit IS NOT NULL),
+     CHECK (deleted = 1 OR measured_on IS NOT NULL),
+     CHECK (deleted = 1 OR source IS NOT NULL),
+     CHECK (deleted = 1 OR saved_at IS NOT NULL),
+     CHECK (source <> 'health' OR number_type = 'blood_pressure'),
+     CHECK (deleted = 1 OR (source = 'health') = (measured_at IS NOT NULL)),
+     CHECK (deleted = 1 OR (source = 'health') = (value IS NULL)),
+     CHECK (deleted = 1 OR source = 'health' OR in_target_range IS NOT NULL),
+     CHECK (CASE WHEN source = 'health' THEN value_secondary IS NULL
+       ELSE (number_type = 'blood_pressure') = (value_secondary IS NOT NULL) END),
+     CHECK (value_secondary IS NULL OR value_secondary < value),
+     CHECK (imported_value IS NULL OR source = 'health'),
+     CHECK ((imported_value IS NULL) = (imported_value_secondary IS NULL)),
+     CHECK (imported_value IS NULL OR imported_value_secondary < imported_value),
+     CHECK (number_type IS NULL OR unit IS NULL OR CASE number_type
+       WHEN 'blood_pressure' THEN unit = 'mmHg'
+       WHEN 'hba1c' THEN unit IN ('percent', 'mmol/mol')
+       ELSE unit IN ('mmol/L', 'mg/dL')
+     END)
+   ) STRICT`,
+  `INSERT INTO health_numbers_rebuild (${healthNumbersColumns}, date_set_on)
+   SELECT ${healthNumbersColumns}, date_set_on FROM health_numbers`,
+  'DROP TABLE health_numbers',
+  'ALTER TABLE health_numbers_rebuild RENAME TO health_numbers',
+  'CREATE INDEX health_numbers_type_day_live ON health_numbers (number_type, measured_on) WHERE deleted = 0',
+  ...tombstoneContentStatements(importedReadingContent),
+  // The mark first: it is only for a phone that has a position.
+  `INSERT INTO sync_state (key, value)
+   SELECT 'fullPull.health_numbers', '[]' FROM sync_state WHERE key = 'cursor.health_numbers'
+   ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+  "DELETE FROM sync_state WHERE key = 'cursor.health_numbers'",
 ]

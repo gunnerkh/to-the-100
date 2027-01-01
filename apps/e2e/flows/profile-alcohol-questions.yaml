@@ -1,0 +1,303 @@
+# Me → Profile → Alcohol: our three questions (docs/design/alcohol-questions.md 3; its test 4, the part a screen can show).
+# Setup: a fresh install, alcohol "Yes" in setup and the three questions left without an answer.
+# Expected:
+#   - Three rows, "not added yet". A tap on an answer saves and goes back, and the row shows it.
+#   - The saved answer is ticked. "Clear" is there only with a saved answer; it goes back at once and the row is empty again.
+#   - "No or rarely" saves and closes. After "Yes" the page stays, and the three rows are empty: the old answers are gone.
+#   - A restart keeps that.
+# Not here, by hand (MT-ME-31): the safety note (hidden from Maestro), the account and the export, two phones, "not saved", AZ, JA.
+# English text is checked against core-i18n in profileFlows.test.ts.
+appId: com.tothe100.app
+name: Profile - the three alcohol questions
+tags:
+  - profile
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "true"
+      SMOKER: "false"
+
+# 1. Nothing answered yet.
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.profile.alcohol
+      text: 'Alcohol, Yes'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.title
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.days
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.days
+      text: 'In a usual week, on how many days do you drink alcohol\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.usual
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.usual
+      text: 'On a day with alcohol, about how much do you have\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most
+      text: 'In the last 4 weeks, what was the most you had in one day\?, not added yet'
+    timeout: 5000
+- takeScreenshot: profile-alcohol-01-empty-${LANGUAGE}
+
+# 2. The first question: no "Clear" yet. Then all three.
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.days
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.days.screen
+    timeout: 5000
+- assertVisible:
+    id: me.alcohol.days.intro
+- assertVisible:
+    id: me.alcohol.days.caution
+- assertNotVisible:
+    id: me.alcohol.days.clear
+- waitForAnimationToEnd
+- takeScreenshot: profile-alcohol-02-days-${LANGUAGE}
+- tapOn:
+    id: me.alcohol.days.answer.lessThan1
+- extendedWaitUntil:
+    notVisible:
+      id: me.alcohol.days.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.days
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.days
+      text: 'In a usual week, on how many days do you drink alcohol\?, Less than 1'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.usual
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.usual.screen
+    timeout: 5000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.usual.answer.upTo1
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.usual.answer.upTo1
+- extendedWaitUntil:
+    notVisible:
+      id: me.alcohol.usual.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.usual
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.usual
+      text: 'On a day with alcohol, about how much do you have\?, 1 drink or less'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most.screen
+    timeout: 5000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most.answer.2
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.most.answer.2
+- extendedWaitUntil:
+    notVisible:
+      id: me.alcohol.most.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most
+      text: 'In the last 4 weeks, what was the most you had in one day\?, 2 drinks'
+    timeout: 5000
+- takeScreenshot: profile-alcohol-03-answered-${LANGUAGE}
+
+# 3. "Clear" on question 3. The saved answer is ticked before it.
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most.screen
+    timeout: 5000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most.answer.2
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most.answer.2
+      selected: true
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most.clear
+- waitForAnimationToEnd
+- takeScreenshot: profile-alcohol-04-clear-${LANGUAGE}
+- tapOn:
+    id: me.alcohol.most.clear
+- extendedWaitUntil:
+    notVisible:
+      id: me.alcohol.most.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most
+      text: 'In the last 4 weeks, what was the most you had in one day\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.usual
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.usual
+      text: 'On a day with alcohol, about how much do you have\?, 1 drink or less'
+    timeout: 5000
+
+# 4. "No or rarely" removes the answers.
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.answer.noOrRarely
+    direction: UP
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.answer.noOrRarely
+- extendedWaitUntil:
+    notVisible:
+      id: me.alcohol.title
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: me.profile.alcohol
+      text: 'Alcohol, No or rarely'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.answer.noOrRarely
+      selected: true
+    timeout: 5000
+- assertNotVisible:
+    id: me.alcohol.days
+- waitForAnimationToEnd
+- tapOn:
+    id: me.alcohol.answer.yes
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.days
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.days
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.days
+      text: 'In a usual week, on how many days do you drink alcohol\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.usual
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.usual
+      text: 'On a day with alcohol, about how much do you have\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most
+      text: 'In the last 4 weeks, what was the most you had in one day\?, not added yet'
+    timeout: 5000
+- takeScreenshot: profile-alcohol-05-empty-again-${LANGUAGE}
+
+# 5. The same after a restart.
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.profile.alcohol
+      text: 'Alcohol, Yes'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: me.profile.alcohol
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.title
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.days
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.days
+      text: 'In a usual week, on how many days do you drink alcohol\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.usual
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.usual
+      text: 'On a day with alcohol, about how much do you have\?, not added yet'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.alcohol.most
+- extendedWaitUntil:
+    visible:
+      id: me.alcohol.most
+      text: 'In the last 4 weeks, what was the most you had in one day\?, not added yet'
+    timeout: 5000

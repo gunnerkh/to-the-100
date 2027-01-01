@@ -88,10 +88,13 @@ export type {
 export { exportMyData, serverExportSection } from './exportData'
 export type { ServerDataExport, ServerExportSection } from './exportData'
 export { createSyncClient } from './syncClient'
+export { onlyForMemoryStore } from './onlyForMemoryStore'
 export { focusActionMaxLength, focusDaySources, focusDaysSyncTable, toFocusDaySyncRecord } from './focusDays'
 export type { FocusDaySource, FocusDaySyncRecord } from './focusDays'
 export { setupAnswerChoices, setupAnswersSyncTable, toSetupAnswerSyncRecord } from './setupAnswers'
 export type { SetupAnswerSyncRecord, SetupQuestion } from './setupAnswers'
+export { healthDailySyncTable, toHealthDailySyncRecord } from './healthDaily'
+export type { HealthDailySyncRecord } from './healthDaily'
 export { reviewDayChoices, reviewDaysSyncTable, toReviewDaySyncRecord } from './reviewDays'
 export type { ReviewDayChoice, ReviewDaySyncRecord } from './reviewDays'
 export {
@@ -146,6 +149,7 @@ export type {
   RetryOptions,
   SyncClient,
   SentEntry,
+  ServerRestore,
   SyncClientOptions,
   SyncCursor,
   SyncErrorCode,

@@ -48,7 +48,7 @@ Deleting the account removes everything below from the server and the phone. Eve
   - An account that has a review day keeps it, also one only a newer app knows.
 - **A choice this app doesn't know** (a newer app's; `toSetupAnswerSyncRecord` drops the row):
   - The older app must not send its own older answer over the newer one. A choice the person makes on this phone after that download does win, also before the copy (Hirao's review of part 1). The same goes for the review day.
-  - After an app update it must download `setup_answers` again. Built: `unparkAfterUpdate` clears the download position of both tables once per app version.
+  - After an app update it must download `setup_answers` again. Built: `unparkAfterUpdate` clears the download position of both tables once when the app version or the recorded commit changes.
 - **A refused row** (`invalid`): the phone must handle it, for example a `from_day` too far ahead. It must not stay as the chosen review day while the account never gets it. Built: after the third refusal the row leaves the phone, and `review_days` is downloaded from the start.
 - **After the copy** the screens and the score read the rows. The setup state never holds these four answers again, so an old screen can't bring one back. Agreement off: the answers stay where they are and work as today.
 - **No date for the weight or close people** (no setup date and no check-in): the copy waits.
@@ -60,6 +60,21 @@ Deleting the account removes everything below from the server and the phone. Eve
 | Weight, close people | The newest date; on the same date, the last change |
 | Review day | Each week uses the latest `from_day` before it. For the same `from_day`, the last change |
 | Sleep times (S) | The last change, both times together. Clearing them is a change too. An older phone never removes a saved one. For times from before the update, the account's win |
+
+### The three alcohol questions (2f)
+
+Built 27 Dec 2026 with Hirao's six rules. [Design](../design/alcohol-questions.md#3-changing-and-removing). Server: `20270117100000_alcohol_questions`, first. Phone: migration 26.
+
+- **Rows:** `alcohol_days`, `alcohol_usual` and `alcohol_most` in `setup_answers`, with fixed answers. They follow the rules above, except where this list says otherwise.
+- **Migration 26** rebuilds `setup_answers` with the longer list. Rows and waiting changes stay. It clears the download position of the setup answers, because an older app left out these rows. It also sets `fullPull.setup_answers`: only a full download removes rows the server no longer has (as in RF-238).
+- **No row means not answered.** Once the one-time copy is made, only the rows count, never an answer still in memory. This goes for all setup answers.
+- **What deletes a row:** "Clear" deletes one, "No or rarely" all three in the transaction that saves it, also when the alcohol row already says so. After setup, changing "No or rarely" to "Yes" deletes the unanswered ones too: another phone's late answers may be saved here before the clean-up below could run, and would count again. In setup it doesn't. Skip in setup and declining the health agreement never do, also after a "No or rarely" that failed to save.
+- **Quick taps and failed saves:** the app remembers a delete until it is stored. "No or rarely" and then "Yes" straight after it still deletes the three. Skip and declining cancel a delete that wasn't saved, also when "Yes" follows. In Profile a failed "No or rarely" is not remembered: the page says it wasn't saved, and the old answers stay.
+- **The copy** sends the three only when the alcohol answer is "Yes". The account's alcohol answer counts before the one on the phone.
+- **Clean-up.** A phone that was offline can send its three answers after another phone saved "No or rarely". So after a complete pull that held nothing back, with a valid agreement, the app deletes any of the three that are left without "Yes", also in the account. Not while the account's alcohol answer is one this app doesn't know, or while a "Yes" still waits in `onboarding_state`. It runs after the copy had its turn, because the copy may bring this phone's "Yes". If the copy had to wait, for example while setup isn't finished, the clean-up still runs under the same conditions; only a copy that failed stops it. If the pull held rows back and some are left, it asks for one more pass.
+- **Setup on a second phone** shows the account's answers and saves them with its own. Before the copy, an answer that is the same as the account's row is not kept in `onboarding_state`: otherwise the copy would send it again after another phone cleared it. A different answer is the person's own and stays.
+- **Known limit of the clean-up (RF-246, for team builds only).** It looks only at the alcohol answer as it is now. If one phone says "No or rarely" and then "Yes" while another is offline with new answers, those count again once they arrive, also when they are older than the "No or rarely". This is the rule for every answer: the last one to reach the account counts, and phone clocks are never compared (architecture 5.3). The answers are shown in Profile, where the person can change or clear them, and they never change the score. An answer to a row that "No or rarely" deleted stays deleted.
+- **An answer only a newer app knows** to one of the three is never stored by this app. If this phone has a row of it with an earlier answer, that answer stays here, and "Clear", "No or rarely" and the clean-up delete the row, also in the account. Without such a row this app can't delete it; an app that knows the answer does.
 
 ## 4. Score: setup weight and close people get a date
 

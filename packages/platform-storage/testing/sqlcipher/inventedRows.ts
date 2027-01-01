@@ -28,6 +28,7 @@ const checkIns = (days: number): Row[] =>
   Array.from({ length: days }, (_, index): Row[] => {
     const day = dayAt(index)
     const isAnswered = index % 5 !== 4
+    const isNightCleared = index % 12 === 9
     const row: Row = {
       id: idFor(3, index),
       day,
@@ -40,9 +41,10 @@ const checkIns = (days: number): Row[] =>
       limit_answer: index % 2,
       limit_groups: index % 2 === 1 ? '["sweetsPastries"]' : null,
       extras: index % 6 === 0 ? '["sauna","hobby"]' : null,
-      sleep_start: `${day}T23:10:00.000Z`,
-      sleep_end: `${day}T06:45:00.000Z`,
+      sleep_start: isNightCleared ? null : `${day}T23:10:00.000Z`,
+      sleep_end: isNightCleared ? null : `${day}T06:45:00.000Z`,
       sleep_sync: index % 3,
+      sleep_cleared: isNightCleared ? 1 : null,
       done_at: isAnswered ? onThisPhone(day) : null,
       updated_at: index % 2 === 0 ? onThisPhone(day) : fromServer(day),
       deleted: 0,
@@ -129,6 +131,9 @@ const consent = (index: number, day: string, purpose: string, version: string, g
   deleted: 0,
   device_id: index % 2 === 0 ? deviceId : null,
   language,
+  phone_decided_at: onThisPhone(day),
+  made_after: fromServer(day).replace('+00:00', 'Z'),
+  order_unknown_with: index === 3 ? idFor(2, 2) : null,
 })
 
 const waiting = (sequence: number, table: string, id: string, operation: string, record: Row, parked = 0): Row => ({
@@ -150,7 +155,10 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
   const now = onThisPhone(dayAt(days))
   const outbox = [
     waiting(3, 'checkins', idFor(3, 0), 'update', { updatedAt: onThisPhone(dayAt(0)), deleted: 0, day: dayAt(0), mood: 1 }),
-    waiting(4, 'checkins', idFor(3, 1), 'insert', { updatedAt: onThisPhone(dayAt(1)), deleted: 0, day: dayAt(1), mood: 2 }, 1),
+    {
+      ...waiting(4, 'checkins', idFor(3, 1), 'insert', { updatedAt: onThisPhone(dayAt(1)), deleted: 0, day: dayAt(1), mood: 2 }, 1),
+      original_stamp: fromServer(dayAt(1)),
+    },
     waiting(5, 'consents', aiConsentWithoutHealth, 'insert', { purpose: 'ai_logging', granted: 1 }),
     ...(version >= 6 ? [waiting(7, 'weekly_answers', idFor(6, 0), 'update', { weekStart: dayAt(0), socialDays: 0 })] : []),
   ]
@@ -189,6 +197,7 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       { key: 'device.id', value: deviceId },
       { key: 'cursor.checkins', value: JSON.stringify({ updatedAt: fromServer(dayAt(1)), id: idFor(3, 1) }) },
       { key: 'outbox.sequence', value: '9' },
+      ...(version >= 20 ? [{ key: 'cursor.setup_answers', value: fromServer(dayAt(1)) }, { key: 'fullPull.setup_answers', value: JSON.stringify([idFor(17, 0)]) }] : []),
     ],
     food_days: foodDays(days),
     weekly_answers: weeklyAnswers,
@@ -220,7 +229,7 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       },
     ],
     focus_days: focusDays,
-    health_numbers: Array.from({ length: 6 }, (_, index) => ({
+    health_numbers: [...Array.from({ length: 6 }, (_, index): Row => ({
       id: idFor(14, index),
       ...((index % 2 === 0
         ? { number_type: 'blood_pressure', value: 128, value_secondary: 79, unit: 'mmHg' }
@@ -230,10 +239,22 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       source: 'manual',
       // Before migration 17 a live reading could have no save time.
       saved_at: version < 17 && index === 1 ? null : onThisPhone(dayAt(index)),
+      date_set_on: index === 2 ? null : dayAt(index),
       updated_at: onThisPhone(dayAt(index)),
       deleted: index === 4 ? 1 : 0,
       device_id: deviceId,
     })),
+      ...(version >= 27
+        ? [
+            {
+              id: idFor(14, 6), number_type: 'blood_pressure', unit: 'mmHg', measured_on: dayAt(6), measured_at: onThisPhone(dayAt(6)), source: 'health',
+              imported_value: 131, imported_value_secondary: 84, saved_at: now, updated_at: now, deleted: 0, device_id: deviceId,
+            },
+            // Deleted in the app: only the time is left.
+            { id: idFor(14, 7), measured_at: onThisPhone(dayAt(5)), updated_at: now, deleted: 1, device_id: deviceId },
+          ]
+        : []),
+    ],
     health_number_settings: [
       deletedRow({
         id: idFor(115, 0),
@@ -270,6 +291,12 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       deletedRow({ id: idFor(117, 0), question: 'alcohol', answer: 'yes' }),
       { id: idFor(17, 0), question: 'alcohol', answer: 'noOrRarely', updated_at: now, deleted: 0, device_id: deviceId },
       { id: idFor(17, 1), question: 'main_focus', answer: 'sleep', updated_at: now, deleted: 0, device_id: deviceId },
+      ...(version >= 26 ? [{ id: idFor(17, 2), question: 'alcohol_days', answer: 'notSure', updated_at: now, deleted: 0, device_id: deviceId }] : []),
+    ],
+    health_daily: [
+      deletedRow({ id: idFor(119, 0), day: dayAt(3), weight_kg: 71.2, weight_deleted: 0 }),
+      { id: idFor(19, 0), day: dayAt(3), weight_kg: 70.4, weight_deleted: 0, updated_at: now, deleted: 0, device_id: deviceId },
+      { id: idFor(19, 1), day: dayAt(2), weight_kg: null, weight_deleted: 1, updated_at: now, deleted: 0, device_id: deviceId },
     ],
     review_days: [
       deletedRow({ id: idFor(118, 0), from_day: dayAt(2), day: 'sat' }),

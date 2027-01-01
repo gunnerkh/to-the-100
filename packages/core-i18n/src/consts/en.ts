@@ -35,6 +35,7 @@ export const en = {
     // new
     back: 'Back',
     tryAgain: 'Try again',
+    actionError: "That didn't go through. Check your internet connection, then try again.",
     loading: 'Loading…',
     // new
     close: 'Close',
@@ -46,6 +47,12 @@ export const en = {
     clear: 'Clear',
     // RF-60: a setting that didn't save where "Your choice" doesn't fit (app lock, health-data off)
     saveError: "That wasn't saved. Try again.",
+    // RF-250: a save refused because of the health agreement (Dr. Fatima, 1 Jan 2027). Never "Try again": it can't work here.
+    notSaved: {
+      healthOff: "That wasn't saved, because health information is off.",
+      agreementNeeded: "That wasn't saved. Answer the health agreement first.",
+      updateFirst: "That wasn't saved. Update the app first, then answer the health agreement.",
+    },
     save: 'Save',
     // new: F7 number pad entry (health-numbers 4.3, 4.6); not in the inventory yet (Seima to add)
     next: 'Next',
@@ -137,17 +144,20 @@ export const en = {
       titleYesterday: 'Alcohol yesterday',
       none: 'None',
       threeOrMore: '3 or more',
-      // HW: every "1 drink" size is 10 g of pure alcohol (glossary G52); sizes (verify)
-      helper: '1 drink = a small beer (250 ml), a small glass of wine (100 ml) or a single shot (30 ml)',
+      // HW: every "1 drink" size is 10 g of pure alcohol (glossary G52). Signed by Dr. Fatima, 27 Dec 2026
+      // (compliance/alcohol-questions-2026-12-27.md 4).
+      helper: '1 drink is about a small beer (250\u00A0ml), a small glass of wine (100\u00A0ml) or a small shot of spirits (30\u00A0ml).',
       countLabel: 'Number of drinks',
       voiceA11yLabel: 'Say your drinks',
       fromLogs: 'From your logs: about {count, plural, one {# drink} other {# drinks}}',
       sizesLink: 'See drink sizes',
       oneDrinkTitle: '1 drink (about 10 g of alcohol)',
-      // HW: 10 g each (glossary G52); placeholder text until the drink pictures exist
-      oneDrinkExamples: 'Beer 5% 250 ml · wine 12% 100 ml · spirits 40% 30 ml',
+      // HW: 10 g each (glossary G52). One size per line, "|" between the drink and its amount: the app never shows the "|"
+      // (alcohol-questions.md 5). Each language has its own drinks, so the lists have different lengths.
+      oneDrinkExamples: 'Beer (5%) | 250\u00A0ml\nWine (12%) | 100\u00A0ml\nSpirits (40%), such as vodka or whisky | 30\u00A0ml',
       containersTitle: 'Common sizes',
-      containerCounts: '330 ml beer can: about 1.3 · 350 ml can: about 1.4 · 500 ml beer: about 2 · 150 ml glass of wine: about 1.4',
+      containerCounts: 'Can of beer (330\u00A0ml) | about 1.3 drinks\nLarge beer (500\u00A0ml) | about 2 drinks\nGlass of wine (150\u00A0ml) | about 1.4 drinks\nBottle of wine (750\u00A0ml) | about 7 drinks\nLarge shot of spirits (50\u00A0ml) | about 1.6 drinks',
+      strongerDrinks: 'Stronger drinks count for more. A cocktail can be more than 1 drink.',
     },
     food: {
       question: 'What did you eat today?',
@@ -227,9 +237,9 @@ export const en = {
     },
     voice: {
       title: "Say it",
-      prompt: "Tell us what you ate, drank or did",
-      examples: "For example: “Lentil soup, bread and a salad” · “Two beers with friends” · “Walked for 40 minutes”",
-      fieldLabel: "What you ate, drank or did",
+      prompt: "Tell us what you ate or drank",
+      examples: "For example: “Lentil soup, bread and a salad” · “A banana, nuts and a glass of milk”",
+      fieldLabel: "What you ate or drank",
       hint: "Tap the microphone on your keyboard and speak. Your phone turns it into text.",
       empty: "Say or type something first.",
     },
@@ -358,6 +368,9 @@ export const en = {
       no: "Keep checking",
     },
     saved: "Saved to today.",
+    // Until activity and time with people can be stored (plan step 3c). `nothingToSave`: only water or foods in no group.
+    leftOut: "We can't save activity or time with people yet, so we left that out.",
+    nothingToSave: "We didn't find a food group here, so there was nothing to save. If that's not right, change or add an item.",
     notSaved: "What you just logged wasn't saved. You can log it again.",
     limit: {
       trial: "Plus is free for your first month.",
@@ -498,6 +511,8 @@ export const en = {
       levelA11yLabel: '{area}, {level}',
       notAddedA11yLabel: '{area}, not added yet',
       notMeasuredA11yLabel: '{area}, not measured yet',
+      // Activity for someone who uses a wheelchair, or hasn't answered that question (pillar-detail 4.5).
+      notMeasuredNowA11yLabel: '{area}, not measured',
       savedA11yLabel: '{area}, saved, not measured right now',
       quitPlan: 'Quit plan',
       quitPlanA11yLabel: '{area}. Quit plan',
@@ -676,6 +691,24 @@ export const en = {
       cigarettes: 'About how many cigarettes a day last week?',
     },
   },
+  // Our three alcohol questions (2f, alcohol-questions.md). Signed for team builds by Dr. Fatima, 27 Dec 2026:
+  // change compliance/alcohol-questions-2026-12-27.md first.
+  alcoholQuestions: {
+    intro: "These answers don't change your score. They help us leave out ideas that may not suit you. You can skip any question.",
+    chooseHigher: "If you're between two answers, choose the higher one.",
+    days: { title: 'In a usual week, on how many days do you drink alcohol?' },
+    usual: { title: 'On a day with alcohol, about how much do you have?' },
+    most: { title: 'In the last 4 weeks, what was the most you had in one day?' },
+    answer: {
+      lessThan1: 'Less than 1',
+      none: 'No alcohol',
+      upTo1: '1 drink or less',
+      two: '2 drinks',
+      three: '3 drinks',
+      fourTo5: '4 or 5 drinks',
+      sixPlus: '6 or more drinks',
+    },
+  },
   // Focus detail (docs/design/focus-detail.md 9). Signed off by Dr. Fatima, 4 Dec 2026 (rulings 5.2-5.4); `alcoholCaution`
   // is her signed safety note (compliance 6.4, advisor item D4; signed 12 Dec 2026, rulings 5.5). Never "missed", "streak",
   // "goal", "left", praise or "!".
@@ -806,6 +839,10 @@ export const en = {
       deleteSetupHiddenA11y: 'Delete weight from setup',
       deleteTitle: 'Delete this weight?',
       deleteBody: 'Your score will be worked out again without it.',
+      // Step 2 (2i), signed: never the health app's name (rulings of 27 Dec 2026, section 5).
+      fromHealthApp: 'This weight comes from another health app. If you delete it there, it may stay here. You can delete it here too.',
+      deleteBodyHealthApp:
+        "This deletes the weight in this app, on all your phones. It isn't deleted from the health app it came from. The app won't copy a weight from that day again, but you can type one. Your score will be worked out again without the deleted weight.",
       keep: 'Keep it',
       delete: 'Delete',
       deleted: 'Weight deleted.',
@@ -843,8 +880,9 @@ export const en = {
       buildingWeekly: 'Your weekly review asks about this every week.',
       gapExpired: 'Last added {monthYear}. You can add a new one.',
       savedNotMeasured: 'Saved, not measured right now',
+      notMeasured: 'Not measured',
       seeFocus: 'See your focus',
-      allPoints: 'You have all {points} points in this area.',
+      allPoints: "You have all {points} points from the parts measured now.",
       nothingToChange: 'Nothing to change here right now.',
       scoreOffTitle: 'Your score is off',
       scoreOffBody: 'Turn it on to see your level, points and next step for this area.',
@@ -857,6 +895,7 @@ export const en = {
       addPart: 'Add',
       addPartA11y: 'Add {part}',
       gapWeeklyReview: 'Asked in your weekly review',
+      gapCheckIn: 'Asked in your daily check-in',
       gapDevice: 'Comes from your phone or watch',
       gapHelper: "Parts you haven't added don't lower this area.",
       yourData: 'Your data',
@@ -866,7 +905,7 @@ export const en = {
       dataRowA11y: '{date}, {value}.',
       pointsTitle: 'Points',
       points: '{points} of {max} points',
-      pointsCounted: "Counted from the parts you've added. Parts not added don't lower this area.",
+      pointsCounted: "Counted from the parts measured now. Parts not measured don't lower this area.",
       partPoints: '{part}: {points} of {max}',
       weight: '{area} is worth up to {weight} of the 100 points in your score.',
       notCounted: "Not counted yet. Areas you haven't added don't lower your score.",
@@ -901,7 +940,6 @@ export const en = {
       data: 'Steps, last 7 days',
       why: "Moving more during the day, including walking, is linked to a longer, healthier life. The gain is biggest for the first few thousand steps, then levels off, so you don't need extreme amounts.",
       steps: { name: 'Steps', status: '{steps} steps a day on average' },
-      pushes: { name: 'Pushes', status: '{pushes} pushes a day on average' },
       activeMinutes: {
         name: 'Active minutes',
         help: 'Brisk walking or more. Harder exercise counts double.',
@@ -909,10 +947,21 @@ export const en = {
       },
       sitting: { name: 'Sitting outside work', status: 'About {hours} hours a day' },
       tv: { name: 'TV and videos', status: 'About {hours} hours a day' },
+      // Steps count only after "No" to `onboarding.profile.wheelchair` (scoring spec 6.1). Signed by Dr. Fatima, 31 Dec 2026.
+      // Never "soon" or a date, and nothing about why someone uses a wheelchair.
+      whyGeneral: 'Moving more during the day is linked to a longer, healthier life.',
+      addQuestion: 'Answer one question about using a wheelchair.',
+      wheelchair: {
+        notMeasured: "The app can't measure Activity yet for people who use a wheelchair. It isn't counted as 0. Any 6 other areas are enough for a score.",
+        line: "Activity isn't counted until this question is answered. Your answer tells the app if it can measure Activity for you.",
+        change: 'Change answer',
+        changeA11y: 'Change answer: Do you use a wheelchair?',
+      },
     },
     food: {
       add: "Answer the food question in today's check-in.",
       buildingLater: 'The food question comes back at {time}.',
+      stillCounts: 'Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week.',
       data: 'Food, last 7 days',
       dataRow: '{good, plural, one {# good group} other {# good groups}} · {limit, plural, one {# limit food} other {# limit foods}}',
       why: 'Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions.',
@@ -1063,7 +1112,9 @@ export const en = {
       addReadingA11y: 'Add a reading, {number}',
       addFirst: 'Add a blood pressure reading. A pharmacy reading takes 2 minutes.',
       savedNotCounted: "Your reading is saved. It doesn't count in your score right now.",
-      addFromTest: 'Add your {number} from a recent test. A photo of the lab report works.',
+      // The link under the readings (2c).
+      seeAll: 'See all readings',
+      addFromTest: "Add your {number} from a recent test.",
     },
   },
   // How your score works (pillar-detail 14; string inventory 252-258 and 7a.9)
@@ -1128,8 +1179,12 @@ export const en = {
     change: {
       // EN signed by Dr. Fatima, 19 Dec 2026 (#424; name last so plural names read right). Shown only for an area with no score, never for one at 0 points.
       paused: "Not counted in your score right now: {area}. This area counts again once there's recent data for it.",
-      // Health numbers only, signed by Dr. Fatima, 27 Dec 2026: a recent reading with "No" or "Not sure" doesn't count.
+      // Signed by Dr. Fatima, 27 Dec 2026, for Health numbers: a recent reading with "No" or "Not sure" doesn't count. Also
+      // Activity after "Yes" to the wheelchair question (31 Dec 2026).
       pausedHealthNumbers: 'Not counted in your score right now: {area}.',
+      // Activity while the wheelchair question has no answer, with a link to it. Signed by Dr. Fatima, 31 Dec 2026.
+      pausedActivityQuestion: "Not counted in your score right now: Activity. There's one question about it.",
+      answerQuestion: 'Answer the question',
     },
   },
   // Quit plan (docs/design/quit-plan.md 12.2-12.4, Halimat, 2 Dec 2026). `product` is `vape` (vape is the only
@@ -1334,10 +1389,11 @@ export const en = {
     progress: 'Step {step} of {total}',
     // new: read by the screen reader, so it never says "3 slash 9" (Seima, batch 2)
     progressA11yLabel: 'Step {step} of {total}',
-    // new: the encrypted database could not be opened or written
+    // The encrypted database could not be opened or written, also inside the open app. Dr. Fatima, 31 Dec 2026 (MOB-006):
+    // never "your answers" or "still on this phone", because the app can't know.
     storageError: {
-      title: "Your answers can't be opened right now",
-      body: 'They are still on this phone. Try again, or close the app and open it again.',
+      title: "What is saved on this phone can't be opened right now",
+      body: "Try again, or close the app and open it again. If that doesn't help, check that your phone has free space. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
     },
     saveError: "Your last answer wasn't saved. Try again.",
     welcome: {
@@ -1411,6 +1467,8 @@ export const en = {
     profile: {
       title: 'Check your details',
       note: 'We use these to set fair targets for your age.',
+      // RF-248: instead of `note` without a health agreement (Dr. Fatima, 31 Dec 2026, signed for team builds)
+      noteWithoutAgreement: 'You can skip these. They help us set fair targets if you turn on health information later.',
       // new: field labels and values (wireframe O4)
       birthYear: 'Birth year',
       sex: 'Sex',
@@ -1643,7 +1701,6 @@ export const en = {
     inviteButton: 'Invite a buddy',
     gotInvite: 'Got an invite? Open the link again on this phone.',
     limit: "You can have up to 5 buddies, including invites you're waiting on.",
-    actionError: "That didn't go through. Check your internet connection, then try again.",
     cancel: 'Cancel',
     newTag: 'New',
     state: {
@@ -1953,9 +2010,6 @@ export const en = {
       // Consent ruling 3 (Halimat's final English, docs/design/other-screens.md "Consent ruling copy").
       healthData: 'Health information for your score',
       healthDataHelper: 'Used only to build your score and suggestions.',
-      // RF-154 (permissions 7.1): under the row that connects Apple Health or Health Connect.
-      // Signed by Dr. Fatima, 23 Dec 2026.
-      connectHealthHelper: 'Brings in your steps and sleep.',
       healthOff: {
         title: 'Turn off use of your health information?',
         body: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
@@ -1972,6 +2026,10 @@ export const en = {
         aiLine: 'AI reading of photos and text will turn off too.',
         confirm: 'Turn off',
         cancel: 'Keep on',
+        // RF-226 (architecture 5.3.13): a dialog on Home, with `common.ok`, when two answers differ and the app can't tell which
+        // came last.
+        answersDiffer:
+          "We have different answers from you about using your health information. To be safe, we've turned this off. What you've already saved stays, but isn't used for your score or suggestions. You can delete it, or turn this back on, in Me.",
       },
       aiOff: {
         title: 'Turn off AI reading?',
@@ -2263,17 +2321,31 @@ export const en = {
       confirmTitle: 'Delete what is saved here and start again?',
       confirmBody: "This deletes everything the app has saved on this phone. This can't be undone.",
       // The build where people can sign in. A blank line starts a new paragraph.
-      confirmBodyWithAccounts: "This deletes everything the app has saved on this phone.\n\nIf you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.\n\nIf you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.",
+      confirmBodyWithAccounts: "This deletes everything the app has saved on this phone.\n\nIf you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.\n\nIf you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.\n\nIf you recently asked to delete your account, the app can't tell you later if that was finished. To be sure, sign in the same way as before and delete your account again, before you add anything new. If it was already deleted, signing in makes a new, empty account, and you can delete that one too.",
       confirm: 'Delete and start again',
       wipeFailed: 'Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it.',
+    },
+    // MOB-006: the same screen when what is saved can't be read. Dr. Fatima, 31 Dec 2026. LEGAL until counsel. Never that
+    // nothing was deleted or that it is safe: the app can't know.
+    damaged: {
+      body: "The app can't read it. You can try again, but that is unlikely to help. To use the app here, you need to start again. That deletes what the app has saved on this phone. We'll ask you once more before anything is deleted.",
+    },
+    // MOB-006: the database is newer than the app, or the phone is full. Dr. Fatima, 31 Dec 2026. Nothing is deleted here.
+    needsUpdate: {
+      title: "This version of {app} can't open what is saved here",
+      body: "Look for an update to the app. If there is one, install it and open the app again. If not, try again later. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
+    },
+    phoneFull: {
+      title: "There isn't enough free space on this phone",
+      body: "{app} needs some free space to open. Remove things you no longer need, such as old videos, then tap Try again. Keep this app installed: deleting it can remove information that isn't saved anywhere else.",
     },
   },
   // Health numbers F7, number pad entry (docs/design/health-numbers.md 4, 5; part 1). Every string is Dr. Fatima's
   // signed English, byte for byte: ruling 8 (entry, checks, safety lines) and ruling 11 (the design's H strings, signed
   // 12 Dec 2026), docs/compliance/health-numbers-ruling-2026-12-05.md. Any change to the English goes back to her. The
   // safety lines and the confirm sheet's wording still wait for the physician (ruling 10, open item 1). Never "high",
-  // "low", "normal" or a range here (ruling 3). Keys for the past readings, change and delete, and the lab photo come
-  // with F7 parts 2 and 3.
+  // "low", "normal" or a range here (ruling 3). `list.helper` was signed again on 27 Dec 2026
+  // (RF-193), and so were `delete.body` and `edit.discardTitle`. Keys for the lab photo come with F7 part 3.
   healthNumbers: {
     step: '{step} of {count}',
     entry: {
@@ -2332,6 +2404,13 @@ export const en = {
     nextField: 'Next field',
     when: {
       value: '{when} · Change',
+      otherDay: 'Another day',
+      // The calendar (2d). The three A11y texts are read aloud only.
+      year: 'Year',
+      month: 'Month',
+      previousMonthA11y: 'Previous month',
+      nextMonthA11y: 'Next month',
+      chooseMonthA11y: '{month}. Choose month and year',
     },
     // Read out instead of the unit symbol (design 4.5).
     unitA11y: {
@@ -2347,10 +2426,53 @@ export const en = {
       keep: 'Keep editing',
       confirm: 'Discard',
     },
+    // Past readings, change and delete (health-numbers 6 and 7; 2c). `list.helper` was signed again with 2h (step 1
+    // rulings 5.7): only in the list, never beside the question about the target range.
+    list: {
+      fromLab: 'From a lab report',
+      helper: "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here.",
+      // With blood pressure from the health app (2b): in place of `helper` once it is switched on. Signed 27 Dec 2026.
+      helperHealthApp: "For each number, only the latest reading you've answered for can count in your score. It counts if it's from the last 12 months and you answered that it's in the target range your doctor gave you. Readings you've answered for are kept here. If you haven't answered for a reading from another health app, a newer one replaces it.",
+      fromHealthApp: 'From another health app',
+      notAnswered: "Not answered yet, so it doesn't count in your score.",
+      numbersElsewhere: "The numbers aren't on this phone. They're kept only on the phone that read them.",
+      showOlder: 'Show older',
+      loadError: "Couldn't load your readings. Try again.",
+    },
+    // The page of a blood pressure from the health app (7.1). Beside every number, the same words.
+    imported: {
+      notChecked: "The app doesn't check these numbers or warn you about them.",
+    },
+    // Leaving blood sugar out of the score (health-numbers 5.2; Dr. Fatima, 5 and 12 Dec 2026).
+    sugar: {
+      leaveOut: 'Leave blood sugar out of my score',
+      leaveOutHelper: 'Your score is then worked out without it.',
+      leftOut: 'Left out of your score',
+      addBack: 'Count it again',
+    },
+    a11y: {
+      bp: '{top} over {bottom}',
+    },
+    edit: {
+      title: 'Change reading',
+      delete: 'Delete this reading',
+      discardTitle: 'Discard your changes?',
+      gone: 'This reading was deleted.',
+    },
+    delete: {
+      title: 'Delete this reading?',
+      body: 'It will be deleted from all your phones. Your score may change.',
+      bodyHealthApp: "This deletes the reading in this app, on all your phones. It isn't deleted from the health app it came from. It normally won't come back to this app. If it does, you can delete it again. Your score may change.",
+      keep: 'Keep it',
+      confirm: 'Delete',
+    },
+    deletedToast: 'Reading deleted.',
   },
   // In-app settings text (F7Q1 option a, Hirao, PR #299): never under `notifications.*`, which is lock-screen text
   // only. Me -> Notifications (NT7); signed by Dr. Fatima 12 Dec 2026 (notifications.md item 6). The screen comes later.
   settings: {
+    // The row in Me and the page title.
+    connectedData: 'Connected data',
     units: {
       weight: 'Weight',
       length: 'Height and waist',
@@ -2417,6 +2539,33 @@ export const en = {
       privacyPolicy: 'Privacy policy',
       terms: 'Terms of use',
       appVersion: 'App version: {version}',
+    },
+  },
+  // Me → Connected data (docs/design/connected-data.md 6). Signed by Dr. Fatima, 27 Dec 2026. `savedStays`:
+  // its last sentence changed later that day; it is true before and after the score history fix (SCO-002).
+  connectedData: {
+    latest: 'Latest data: {date}',
+    today: 'today',
+    yesterday: 'yesterday',
+    latestA11y: '{item}, latest data {date}',
+    nothingRecent: 'No data found for the last 30 days.',
+    nothingYet: 'Nothing has arrived yet.',
+    found: 'Found in {healthApp}.',
+    offInHealthConnect: 'Off in Health Connect',
+    savedStays: "If you turn an item off, the app stops reading it. Data the app doesn't save, such as your steps, no longer shows. What's already saved stays, but your recent scores may change.",
+    savedDelete: 'To delete it, go to Me → Privacy and data → Delete my health information. That deletes all your health information, not just one item. A few details stay, such as your birth year, sex and height. The app shows you what stays before you delete.',
+    help: 'Choose what {app} can read',
+    helpStep1: 'Open the Health app.',
+    helpStep2: 'Tap your picture or initials at the top.',
+    helpStep3: 'Tap Apps, then {appIcon}.',
+    helpStep4: 'Turn items on or off.',
+    item: {
+      steps: 'Steps',
+      sleep: 'Sleep',
+      workouts: 'Workouts',
+      workoutsHealthConnect: 'Workouts',
+      weight: 'Weight',
+      height: 'Height',
     },
   },
   // RF-154 (permissions 7.1): Health Connect refused twice, so Android may no longer show its prompt.

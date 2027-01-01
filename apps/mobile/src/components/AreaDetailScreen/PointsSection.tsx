@@ -1,4 +1,4 @@
-import type { ComponentResult, PillarResult } from '@tothe100/core-scoring'
+import type { ComponentResult, PillarId, PillarResult } from '@tothe100/core-scoring'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { dayStartTimeLabel } from '../../checkInAnswers'
@@ -12,13 +12,13 @@ import type { OpenAreaLink } from './types'
 export type PointsSectionProps = {
   pillar: PillarResult
   state: AreaState
-  // Something is saved, but it doesn't measure the area right now (`savedLineFor`): "Not counted yet" would promise more.
+  // Something is saved, but it doesn't measure the area right now (`isSavedNotMeasured`): "Not counted yet" would promise more.
   isSavedNotMeasured: boolean
   area: string
   parts: readonly ComponentResult[]
-  sources: string
+  // Null: the line is left out (`sourcesFor`).
+  sources: string | null
   hidePoints: boolean
-  wheelchair: boolean
   // An active quit plan (quit-plan 4.1), and the tobacco product for a vaper with no plan.
   quitPlan?: AreaQuitPlan | null
   quitProduct?: QuitProduct | null
@@ -33,6 +33,17 @@ const Line = ({ text, testID }: { text: string; testID?: string }) => (
   </View>
 )
 
+// The two links at the end of every area page.
+export const AreaLinks = ({ pillar, onOpen }: { pillar: PillarId; onOpen: OpenAreaLink }) => {
+  const { t } = useTranslation()
+  return (
+    <>
+      <TextLink isFlush label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar })} testID="area.detail.whyMatters" />
+      <TextLink isFlush label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
+    </>
+  )
+}
+
 // Slot G (section 8): after everything else. The area's weight and the user's points inside it (K1);
 // never the area's share of today's total.
 export const PointsSection = ({
@@ -43,7 +54,6 @@ export const PointsSection = ({
   parts,
   sources,
   hidePoints,
-  wheelchair,
   quitPlan = null,
   quitProduct = null,
   locale,
@@ -79,7 +89,7 @@ export const PointsSection = ({
           <Line
             key={part.id}
             testID={`area.detail.points.part.${part.id}`}
-            text={t('pillar.detail.partPoints', { part: t(partNameKey(pillar.id, part.id, wheelchair)), points: partPoints.get(part.id) ?? 0, max: part.max })}
+            text={t('pillar.detail.partPoints', { part: t(partNameKey(pillar.id, part.id)), points: partPoints.get(part.id) ?? 0, max: part.max })}
           />
         ))}
       </View>
@@ -98,10 +108,9 @@ export const PointsSection = ({
             (quit-plan 4.1). One test ID on whichever line shows, so the checks don't depend on the language (section 11). */}
         {quitLineKey ? <Line text={t(quitLineKey, { time })} testID="area.detail.pointsFromQuit" /> : null}
         {!isSavedNotMeasured && (state === 'notAdded' || state === 'building') ? <Line text={t('pillar.detail.notCounted')} /> : null}
-        {isMeasured ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
+        {isMeasured && sources !== null ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
         {/* TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. */}
-        <TextLink isFlush label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar: pillar.id })} testID="area.detail.whyMatters" />
-        <TextLink isFlush label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
+        <AreaLinks pillar={pillar.id} onOpen={onOpen} />
       </View>
     </View>
   )

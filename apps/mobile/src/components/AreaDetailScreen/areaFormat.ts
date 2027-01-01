@@ -3,8 +3,9 @@ import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { TFunction } from 'i18next'
 import type { Formatters } from '../../areaDetail'
-import { addDays, dateOf, isLimitAnswered } from '../../checkInAnswers'
+import { addDays, dateKey, dateOf, isLimitAnswered } from '../../checkInAnswers'
 import { confirmedHours } from '../../checkInScore'
+import { clockTimeFormat, dateFormat } from '../../locale'
 
 // Numbers, dates and durations for area detail (build note 20.7): Intl in the app language and region.
 
@@ -44,30 +45,25 @@ export const formattersFor = (t: TFunction, locale: string): Formatters => {
 export const shortDate = (day: string, language: string, locale: string): string => {
   const date = dateOf(day)
   if (language === 'ja') {
-    const weekday = new Intl.DateTimeFormat('ja', { weekday: 'short' }).format(date)
+    const weekday = dateFormat('ja', { weekday: 'short' }).format(date)
     return `${date.getMonth() + 1}/${date.getDate()}（${weekday}）`
   }
-  try {
-    return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(date)
-  } catch {
-    return new Intl.DateTimeFormat(language, { weekday: 'short', day: 'numeric', month: 'short' }).format(date)
-  }
+  return dateFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(date)
 }
 
 // In the app language and the phone's region (RF-105): a GB phone gets "Saturday 28 November", not US order.
-const regionalDate = (day: string, language: string, locale: string, options: Intl.DateTimeFormatOptions): string => {
-  try {
-    return new Intl.DateTimeFormat(locale, options).format(dateOf(day))
-  } catch {
-    return new Intl.DateTimeFormat(language, options).format(dateOf(day))
-  }
+export const longDate = (day: string, locale: string): string => dateFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
+
+export const mediumDate = (day: string, locale: string): string => dateFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(dateOf(day))
+
+/** "26 December 2026, 08:40" for an ISO time, in the phone's time zone; JA 「2026年12月26日 8:40」. */
+export const dateWithTime = (at: string, locale: string): string => {
+  const time = new Date(at)
+  return [mediumDate(dateKey(time), locale), clockTimeFormat(locale).format(time)].join(locale.startsWith('ja') ? ' ' : ', ')
 }
 
-export const longDate = (day: string, language: string, locale: string): string =>
-  regionalDate(day, language, locale, { weekday: 'long', day: 'numeric', month: 'long' })
-
-export const mediumDate = (day: string, language: string, locale: string): string =>
-  regionalDate(day, language, locale, { day: 'numeric', month: 'long', year: 'numeric' })
+/** "12 December"; JA 「12月12日」. */
+export const dayAndMonth = (day: string, locale: string): string => dateFormat(locale, { day: 'numeric', month: 'long' }).format(dateOf(day))
 
 // Joined in the app language ("Apple Health and your check-ins"). Hermes may lack ListFormat: then a comma list.
 export const joinList = (items: readonly string[], language: string): string => {

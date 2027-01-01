@@ -56,7 +56,7 @@ afterEach(() => jest.restoreAllMocks())
 const today = '2026-11-30'
 const doneToday = checkInRecord(today, { mood: 4, doneAt: 'done' })
 // Today is a Monday. With the review on Monday, this review week began on Tuesday 24 November.
-const reviewOnMonday: CheckInSetup['onboarding'] = { rhythm: { ...emptyAnswers.rhythm, reviewDay: 'mon' } }
+const reviewOnMonday: CheckInSetup['onboarding'] = { rhythm: { ...emptyAnswers.rhythm, reviewDay: 'mon' }, profile: { ...emptyAnswers.profile, wheelchair: false } }
 
 const walk = { id: 'f1', weekStart: '2026-11-26', pillar: 'activity', action: 'activity.walkAfterDinner', progressDays: 0, dismissedPillars: [], countsFrom: null, updatedAt: 't' }
 
@@ -186,7 +186,7 @@ describe('where it opens and where it returns', () => {
 
   // With `mealStore`, /snap is the real Snap or say screen; otherwise a stand-in.
   type AppSetup = CheckInSetup & { clock?: { now: Date }; mealStore?: MemoryMealLogStore }
-  const openMood = async ({ clock = { now: new Date(2026, 10, 30, 15, 0) }, mealStore, ...setup }: AppSetup = {}) => {
+  const openAppAt = async (initialUrl: string, { clock = { now: new Date(2026, 10, 30, 15, 0) }, mealStore, ...setup }: AppSetup = {}) => {
     const { Providers, store } = setUpCheckIn({ ...setup, services: { now: () => clock.now } })
     const Layout = () => (
       <Providers>
@@ -210,10 +210,14 @@ describe('where it opens and where it returns', () => {
         'check-in': CheckInRoute,
         'check-in-finished': CheckInFinishedRoute,
       },
-      { initialUrl: '/' },
+      { initialUrl },
     )
-    await act(async () => router.push('/mood'))
     return { store, clock }
+  }
+  const openMood = async (setup?: AppSetup) => {
+    const app = await openAppAt('/', setup)
+    await act(async () => router.push('/mood'))
+    return app
   }
   const openCheckInFromMood = async (setup?: AppSetup) => {
     const app = await openMood(setup)
@@ -292,6 +296,62 @@ describe('where it opens and where it returns', () => {
       await goBack()
       await waitFor(() => expect(screen).toHavePathname('/mood'))
       expect(screen.getByTestId('probe.toast')).toHaveTextContent('changesSaved')
+    })
+  })
+
+  // A link opened the app on the check-in (a tap on a reminder puts it over Home): there is no screen to go back to, so
+  // closing leads to Home.
+  describe('opened by a link, with nothing under it', () => {
+    const openByLink = async (setup?: AppSetup) => {
+      const app = await openAppAt('/check-in', setup)
+      await screen.findByTestId('checkIn.footer.done')
+      expect(router.canGoBack()).toBe(false)
+      return app
+    }
+
+    it('Done that waited under Need help: the finished screen, then Home', async () => {
+      const { store } = await openByLink()
+      await press('checkIn.mood.answer.4')
+      const { release } = holdDone(store)
+      await press('checkIn.footer.done')
+      await press('checkIn.mood.needHelp')
+      await release()
+      expect(screen).toHavePathname('/need-help')
+      await goBack()
+      await waitFor(() => expect(screen).toHavePathname('/check-in-finished'))
+      await press('checkIn.finished.done')
+      await waitFor(() => expect(screen).toHavePathname('/'))
+    })
+
+    it('a later Done that waited under Need help: Home, with "Changes saved."', async () => {
+      const { store } = await openByLink({ records: [checkInRecord(today, { mood: 3, doneAt: 'done' })] })
+      const { release } = holdDone(store)
+      await press('checkIn.footer.done')
+      await press('checkIn.mood.needHelp')
+      await release()
+      expect(screen).toHavePathname('/need-help')
+      await goBack()
+      await waitFor(() => expect(screen).toHavePathname('/'))
+      expect(screen.getByTestId('probe.toast')).toHaveTextContent('changesSaved')
+    })
+
+    // Inside the focus event the router still counts the screen that closes, so "Back" would do nothing here.
+    it('the finished screen of the day before, waiting under a new check-in, goes to Home', async () => {
+      const { clock } = await openByLink()
+      await answerAndFinish()
+      await waitFor(() => expect(screen).toHavePathname('/check-in-finished'))
+      await act(async () => router.push('/check-in'))
+      clock.now = new Date(2026, 11, 1, 9, 0)
+      await comeToForeground()
+      expect(screen).toHavePathname('/check-in')
+      await goBack()
+      await waitFor(() => expect(screen).toHavePathname('/'))
+    })
+
+    it('"Close": Home', async () => {
+      await openByLink()
+      await press('checkIn.sheet.close')
+      await waitFor(() => expect(screen).toHavePathname('/'))
     })
   })
 

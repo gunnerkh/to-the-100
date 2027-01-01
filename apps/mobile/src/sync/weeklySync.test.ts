@@ -74,6 +74,15 @@ describe('weekly review wire records', () => {
     })
     expect(toFoodDaySyncRecord({ ...meta, day: '2026-11-30', source: 'guess' } as never)).toBeNull()
   })
+
+  it('food days: whether several phones logged is passed on; from an older server it stays missing', () => {
+    const wire = { ...meta, day: '2026-11-30', source: 'photo', goodGroups: [], limitGroups: [] }
+    for (const severalPhones of [true, false]) {
+      const record = { ...wire, severalPhones }
+      expect(toFoodDaySyncRecord(record)).toEqual(record)
+    }
+    for (const record of [wire, { ...wire, severalPhones: null }]) expect(toFoodDaySyncRecord(record)).not.toHaveProperty('severalPhones')
+  })
 })
 
 // Architecture 5.3.5: the server sends tombstones with null in these columns. Null is allowed only on a tombstone, and a

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { saveSetupProfile } from '../testing/saveSetupProfile'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { bindAccount } from './accountBinding'
 import { createCheckInRepository } from './checkInRepository'
@@ -43,6 +45,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('the mark', () => {
@@ -185,11 +188,12 @@ describe("screen 8's answers after an erase", () => {
     const onboarding = createOnboardingRepository(db)
     const profile = { id: 'local-profile', birthYear: 1965, sex: 'male' as const, heightCm: 175, wheelchair: true, region: 'GB', language: 'en', hideWeight: false }
     const wheelchair = async () => (await db.getFirst<{ wheelchair: number | null }>('SELECT wheelchair FROM profile'))?.wheelchair
+    await onboarding.recordConsent({ id: 'c1', purpose: 'healthProcessing', version: '2026-11-29-eu', granted: true, recordedAt: '2026-11-29T10:00:00.000Z' })
     const before = await readHealthEraseCount(db)
-    await onboarding.saveProfile(profile, at, { unlessHealthErasedSince: before })
+    await saveSetupProfile(onboarding, profile, at, { unlessHealthErasedSince: before })
     expect(await wheelchair()).toBe(1)
     await store().erase({ at, serverErasePending: false })
-    const refused = await onboarding.saveProfile(profile, at, { unlessHealthErasedSince: before }).catch((error: unknown) => error)
+    const refused = await saveSetupProfile(onboarding, profile, at, { unlessHealthErasedSince: before }).catch((error: unknown) => error)
     expect(isHealthErasedError(refused)).toBe(true)
     expect(await wheelchair()).toBeNull()
   })

@@ -22,7 +22,6 @@ const notRecordTables: ReadonlySet<string> = new Set(['onboarding_state', 'weekl
  */
 const serverOnlyTables: Readonly<Record<string, string>> = {
   activities: 'F6: not on the phone yet',
-  health_daily: 'F6: not on the phone yet',
   extras: 'F6: not on the phone yet',
   events: 'write-only product events: pushed, never pulled',
 }
@@ -78,6 +77,15 @@ describe('sync table lists (RF-20)', () => {
     expect(localTableClasses.score_snapshots).toBe('health')
     expect(localOnlyRecordTables).not.toContain('score_snapshots')
     expect(Object.keys(serverOnlyTables)).not.toContain('score_snapshots')
+  })
+
+  // The first is refused or stopped: the second must not come down without it (RF-157, RF-245, RF-264).
+  it.each([
+    ['score_snapshots', 'health_daily'],
+    ['food_days', 'checkins'],
+    ['health_number_settings', 'health_numbers'],
+  ] as const)('pulls %s before %s', (first, second) => {
+    expect(appPullTables.indexOf(first)).toBeLessThan(appPullTables.indexOf(second))
   })
 
   it('health numbers sync, are pulled, are erased and are not counted as local only', () => {

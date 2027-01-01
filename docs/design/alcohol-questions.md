@@ -24,7 +24,7 @@ From top to bottom:
 
 1. Back · Skip, and the progress bar. The bar stays at step 6 for all three.
 2. The question, as the title.
-3. The line that starts "These answers don't change your score.": **on the first page, and on page 2 or 3 if setup reopens there** after the app was closed (Dr. Fatima, 27 Dec 2026). So it is always on the first of these pages the person sees in a visit.
+3. The line that starts "These answers don't change your score.": **on the first page, and on page 2 or 3 if setup reopens there** after the app was closed (Dr. Fatima, 27 Dec 2026). So it is always on the first of these pages the person sees in a visit. After setup reopens, it can show again when the person goes Back. That is fine.
 4. **The safety note**, secondary text, on all three pages. It is there when the page opens and always **above the answers**, so nobody reaches an answer without passing it, also at large text.
 5. **Questions 2 and 3:** the drink-size line, "See drink sizes" (opens in place), and "If you're between two answers, choose the higher one."
 6. The answers.
@@ -42,6 +42,8 @@ From top to bottom:
 - Every answer is at least 52 pt high and has its circle from the start, so nothing moves when it is ticked. Long answers wrap to two lines; the answers in one row are then equally high. Words are never shortened.
 - **Nothing leaves its button.** Questions 2 and 3 go to one column as soon as one word doesn't fit in half the width. In Japanese at 360 wide that is already the next text size above normal ("わかりません").
 - Japanese answers break only between words: 「1ドリンク / 以下」, 「4〜5 / ドリンク」, never inside ドリンク (fixed by hand, like the other Japanese lines).
+- **The three titles in Japanese** break only between words too, on the pages and in the rows of section 3: 「ふだんの / 1週間で、」, never 「飲 / む」 (Halimat, 28 Dec 2026). For drawing only: screen readers get the plain text.
+- **The three titles grow to 150% at most,** in all three languages, like the other long titles (`longTitleMaxFontSizeMultiplier`; Halimat, 28 Dec 2026). Otherwise 「過去4週間で、」 wouldn't fit on one line at the largest text.
 - **Narrow phones:** on question 3 in Azerbaijani and Japanese at 360 x 800, "Not sure" is partly under the bottom bar and needs a small scroll. That is fine: the bar with Continue is always there, the half-visible button shows that there is more, and the safety note stays above the answers.
 - Nothing is chosen in advance. "Not sure" looks like the others.
 - **Continue** goes on with or without an answer. **Skip** goes to the next question and saves this one as not answered. Back keeps the answers.
@@ -54,7 +56,7 @@ From top to bottom:
 - The question page has Back and no Skip. It shows the line, the safety note and the drink sizes as in setup, and the saved answer ticked. A tap on an answer saves and closes, as for Sex.
 - **"Clear"** (`common.clear`) under the answers, only when one is saved: it clears at once, closes, and the row shows "—". A cleared answer counts as not answered, so "An alcohol-free day" isn't offered (Dr. Fatima). No window: it is one tap to answer again.
 - **"Yes" chosen now:** saves and stays on the page, and the three rows appear. Before, it closed.
-- **"No or rarely":** saves and closes, as today, and **deletes the three answers** in the same save (Dr. Fatima, section 5). The safety note was already on the page if it applied.
+- **"No or rarely":** saves and closes, as today, and **deletes the three answers** in the same save (Dr. Fatima, section 5). The safety note was already on the page if it applied. Known limit with a second phone that is offline: RF-246 (Dr. Fatima, section 5).
 - **The three answers count only while the alcohol answer is "Yes".** With any other answer, or none, the app ignores them everywhere: no rows, no safety note and no blocked idea because of them. This matters with two phones: one that was offline can still send its three answers after the other phone saved "No or rarely" (Hirao, 27 Dec 2026). **So they don't stay saved either:** if the alcohol answer isn't "Yes" after a complete pull, the app deletes any of the three that are still saved, and the delete goes to the account and the other phones.
 - "Delete my health information" removes them too.
 - The Alcohol row in Profile still says only "Yes" or "No or rarely".
@@ -87,7 +89,7 @@ One size per line, in place of the two lines with dots: the drink at the start, 
 - Answers are one group: "3, radio button, 4 of 9". On question 1 the numbers have no unit, so the group's name is the question.
 - Row in Profile: question, answer, button. Not answered: "{question}, not added yet, button" (`profile.rowEmptyA11y`).
 
-**Test IDs.** Setup: `onboarding.alcohol.days`, `.usual`, `.most`, each with `.continue`, `.skip`, `.caution`, `.sizes`, `.answer.<value>`. Profile: `me.alcohol.days`, `.usual`, `.most` for the rows; the pages `me.alcohol.days.screen` and so on, with `.answer.<value>`, `.caution`, `.sizes`, `.clear`. Areas to add: the same under `area.add.alcohol`. Values: `lessThan1`, `1` to `7`, `notSure`; `none`, `upTo1`, `2`, `3`, `4to5`, `6plus`, `notSure`. The reserved `.auditC` in `docs/qa/e2e.md` goes.
+**Test IDs.** Setup: `onboarding.alcohol.days`, `.usual`, `.most`, each with `.continue`, `.skip`, `.caution`, `.sizes`, `.answer.<value>`. Profile: `me.alcohol.days`, `.usual`, `.most` for the rows; the pages `me.alcohol.days.screen` and so on, with `.answer.<value>`, `.caution`, `.sizes`, `.clear`. Areas to add: the same with `area.add.alcoholDays`, `area.add.alcoholUsual` and `area.add.alcoholMost`, so `area.add.alcoholDays.answer.2` (Halimat, 28 Dec 2026: at most five parts). Values: `lessThan1`, `1` to `7`, `notSure`; `none`, `upTo1`, `2`, `3`, `4to5`, `6plus`, `notSure`. The reserved `.auditC` in `docs/qa/e2e.md` goes.
 
 ## 7. Decided
 
@@ -100,8 +102,8 @@ Decided 27 Dec 2026 (Dr. Fatima): she approved the pictures; the "These answers 
 1. Setup, "Yes": three pages, nothing ticked, the note above the answers on each. Skip on all three: screen 7, three times "—" in Profile.
 2. "No or rarely", or Skip on "Do you drink alcohol?": no questions.
 3. Any answers: the score, its text and the first step are the same as without them, except that "An alcohol-free day" is never offered because of them.
-4. Profile: change, Clear, then "No or rarely". The three answers are gone from the phone, the account and the export. The same when another phone sends its answers later (test 7).
+4. Profile: change, Clear, then "No or rarely". The three answers are gone from the phone, the account and the export. The same when another phone sends its answers later (test 7). Not when "Yes" is chosen again before the other phone sends them (RF-246).
 5. 6 or 7 days, or a heavy day (for each answer about sex): the note on the Alcohol page and in Profile before the first tap. "Not sure" alone: not on those two; on the focus page of "An alcohol-free day" it shows.
 6. EN, AZ and JA at 100%, the next size up, 145% and 200% on 360 x 800: no word cut, broken or outside its button, the note above the first answer. Close the app on page 2 and on page 3: setup reopens there with the "These answers…" line. At 100% on an iPhone 17 every answer of question 1 is visible without scrolling.
-7. Two phones: phone B is offline and has 6 days saved. Phone A saves "No or rarely". B comes online: on both phones no rows and no safety note because of the three answers. After both have synced, the three answers are gone from both phones, the account and the export.
-8. Preview and production builds refuse until the three signatures are there.
+7. Two phones: phone B is offline and has 6 days saved. Phone A saves "No or rarely". B comes online: on both phones no rows and no safety note because of the three answers. After both have synced, the three answers are gone from both phones, the account and the export. A "Yes" on phone A before B comes online is the known limit RF-246: B's answers count again.
+8. Preview and production builds refuse until the physician, the mental-health advisor, counsel and both native reviewers have signed, and RF-246 is fixed.

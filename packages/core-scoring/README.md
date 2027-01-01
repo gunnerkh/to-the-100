@@ -31,7 +31,7 @@ The engine expects **pre-aggregated** input for one day. The input builder in th
 - drop values that are past their validity period (weight 90 days, waist 180 days, WHO-5 60 days, and so on) before passing them in;
 - pass the counts (step days, logged food days, nights, mood taps, weeks answered) so the engine can apply the minimum-data rules.
 
-For daily check-ins the windows are applied here, not in the app: `foodFromCheckIns`, `alcoholFromCheckIns`, `moodFromCheckIns`, `restedFromCheckIns` and `smokingDaysFromCheckIns` take one `CheckInDay` per local day (oldest first, ending today) and use `config.windows`. A `null` answer is "not answered" and is never read as 0 or "no"; a food day counts only when both food questions were answered. After "No or rarely", `alcoholFromCheckIns` still counts days with drinks until they leave the 7-day window (spec 6.8).
+For daily check-ins the windows are applied here, not in the app: `foodFromCheckIns`, `alcoholFromCheckIns`, `moodFromCheckIns`, `restedFromCheckIns` and `smokingDaysFromCheckIns` take one `CheckInDay` per local day (oldest first, ending today) and use `config.windows`. A `null` answer is "not answered" and is never read as 0 or "no"; a food day counts only when both food questions were answered. In a break `foodFromCheckIns` keeps the last measured value (`windows.foodCarryDays`, spec section 5), so pass at least 21 days. After "No or rarely", `alcoholFromCheckIns` still counts days with drinks until they leave the 7-day window (spec 6.8).
 
 The engine applies everything else: component rules, the 12-month rule for health numbers, missing-data handling, levels, the overall score and focus selection.
 
@@ -50,13 +50,13 @@ pillarProgress('sleep', input) // the same count, straight from the input
 ```
 
 - It reads the same input counts and `config.minimumData` the score uses, so `have >= need` is true exactly when the pillar is measured. A count without its value (step days with no average) counts as 0.
-- `have = 0` is Not added (S3), `0 < have < need` is Building (S4).
+- `have = 0` is Not added (S3), `0 < have < need` is Building (S4). Food at 0 that was logged before has `hasEarlierAnswers` and is Building too.
 - `null` when one answer measures the pillar for this user, so it is never Building: Smoke-free (quit mode included), Body, Purpose, Health numbers, non-drinkers, a close-people answer, a VO2 max value, a WHO-5 answer.
 - Screens read `progress` from the stored `ScoreResult`; call `pillarProgress` directly only where the input is at hand (tests, the input builder).
 
 | Pillar | Counted | Unit | Need (v1) |
 |---|---|---|---|
-| Activity | days with steps (pushes for wheelchair users) in the last 7 | days | 4 |
+| Activity | days with steps in the last 7 (only after "No" to the wheelchair question) | days | 4 |
 | Food | logged days in the last 7 | days | 3 |
 | Alcohol | answered days in the last 7 | days | 4 |
 | Sleep | nights in the last 7 | nights | 4 |

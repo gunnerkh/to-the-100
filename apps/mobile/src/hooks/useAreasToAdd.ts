@@ -3,7 +3,8 @@ import { useCallback, useMemo } from 'react'
 import { areasToAdd, suggestedItem, withItemPutOff, type AreaItem, type AreaItemId, type AreasToAddGroups } from '../areasToAdd'
 import type { MeasureKind } from '../consts'
 import { checkMeasure, lastWeightFor } from '../measureCheck'
-import type { AlcoholAnswer, TobaccoAnswers } from '../onboardingAnswers'
+import type { AlcoholAnswer, DrinkingAnswer, DrinkingQuestion, TobaccoAnswers } from '../onboardingAnswers'
+import { canCalculateScore, setAlcohol, setDrinking } from '../onboardingFlow'
 import { purposeAnswer } from '../weeklyReview'
 import { useAreaAnswers, type StoredAreaAnswers } from './useAreaAnswers'
 import { useCheckIn } from './useCheckIn'
@@ -23,6 +24,8 @@ export type SaveMeasureOptions = {
 
 // Each resolves true once the answer is on the phone (the score then follows, and sync sends it), and false when nothing
 // was saved, so the screen stays open.
+// False when it wasn't stored. Rejects when the health agreement refused it (`healthSaveRefusalOf`); the height and clearing
+// an answer never are.
 export type SaveAreaAnswer = {
   // For the review week the question was shown for, also when that week has ended since.
   strengthDays: (weekStart: string, days: number, typedAtEraseCount?: number) => Promise<boolean>
@@ -30,6 +33,8 @@ export type SaveAreaAnswer = {
   groups: (isInGroup: boolean) => Promise<boolean>
   purpose: (statements: readonly [number, number]) => Promise<boolean>
   alcohol: (answer: AlcoholAnswer) => Promise<boolean>
+  // One of our three alcohol questions; null clears it.
+  drinking: (question: DrinkingQuestion, answer: DrinkingAnswer | null) => Promise<boolean>
   tobacco: (tobacco: TobaccoAnswers) => Promise<boolean>
   // In kg or cm.
   measure: (kind: MeasureKind, typed: number, options?: SaveMeasureOptions) => Promise<SaveMeasureResult>
@@ -49,7 +54,7 @@ export type AreasToAdd = {
 // Areas to add (home-and-pillars, "Areas to add: build spec"): what is missing, "Not now", and saving one answer in the
 // same place as setup and the weekly review do.
 export const useAreasToAdd = (): AreasToAdd => {
-  const { answers, completedAt, healthLink, saveAnswer, editProfile, services } = useOnboarding()
+  const { answers, completedAt, healthConsent, healthLink, saveAnswer, editProfile, services } = useOnboarding()
   const { score } = useCheckIn()
   const { status: weeklyStatus, data, answerWeek, eraseCountNow, savePeriodic, updateState } = useWeeklyReview()
   const { saveFirstAnswer } = useQuitPlan()
@@ -57,13 +62,12 @@ export const useAreasToAdd = (): AreasToAdd => {
   const { mainFocus } = answers
   const { weightKg, hideWeight } = answers.profile
   const areaAnswers = useAreaAnswers()
-  const canConnectHealth = healthLink === 'notConnected'
   // Before the weekly answers and the readings are read, also after a failed read, what they hold would look missing.
   const result = score.status === 'ready' && weeklyStatus === 'ready' && areaAnswers.isReady && areaAnswers.areReadingsKnown ? score.result : null
 
   const groups = useMemo(
-    () => (result ? areasToAdd({ ...areaAnswers, result, mainFocus, canConnectHealth }) : null),
-    [result, mainFocus, areaAnswers, canConnectHealth],
+    () => (result ? areasToAdd({ ...areaAnswers, result, mainFocus, healthLink }) : null),
+    [result, mainFocus, areaAnswers, healthLink],
   )
   const suggestion = groups ? suggestedItem(groups.items, { putOff: data.state.areasPutOff, today, hideWeight }) : null
 
@@ -72,17 +76,18 @@ export const useAreasToAdd = (): AreasToAdd => {
 
   const putOff = useCallback((id: AreaItemId) => updateState((state) => withItemPutOff(state, id, todayNow())), [todayNow, updateState])
 
-  const { periodic } = data
+  const { periodic, healthWeights } = data
+  const isHealthOn = canCalculateScore(healthConsent)
   const saveMeasure = useCallback(
     async (kind: MeasureKind, typed: number, { isConfirmed = false, typedAtEraseCount }: SaveMeasureOptions = {}): Promise<SaveMeasureResult> => {
       const day = todayNow()
-      const { value, outcome } = checkMeasure(kind, typed, lastWeightFor(day, { periodic, setupWeightKg: weightKg, completedAt }))
+      const { value, outcome } = checkMeasure(kind, typed, lastWeightFor(day, { periodic, setupWeightKg: weightKg, completedAt, healthWeights, isHealthOn }))
       if (outcome === 'refused' || (outcome === 'ask' && !isConfirmed)) return outcome
       const isSaved =
         kind === 'height' ? await editProfile({ heightCm: value }) : await savePeriodic({ answerType: kind, answeredOn: day, value, itemAnswers: null }, typedAtEraseCount)
       return isSaved ? 'saved' : 'failed'
     },
-    [completedAt, periodic, editProfile, savePeriodic, todayNow, weightKg],
+    [completedAt, periodic, healthWeights, isHealthOn, editProfile, savePeriodic, todayNow, weightKg],
   )
 
   const save = useMemo<SaveAreaAnswer>(
@@ -95,7 +100,8 @@ export const useAreasToAdd = (): AreasToAdd => {
       closePeople: (answer) => savePeriodic({ answerType: 'close_people', answeredOn: todayNow(), value: closePeopleValueFor(answer), itemAnswers: null }),
       groups: (isInGroup) => savePeriodic({ answerType: 'groups', answeredOn: todayNow(), value: isInGroup ? 1 : 0, itemAnswers: null }),
       purpose: (statements) => savePeriodic(purposeAnswer(statements, todayNow())),
-      alcohol: (alcohol) => saveAnswer((current) => ({ ...current, alcohol })),
+      alcohol: (alcohol) => saveAnswer((current) => setAlcohol(current, alcohol)),
+      drinking: (question, answer) => saveAnswer((current) => setDrinking(current, question, answer), { isClearing: answer === null }),
       tobacco: saveFirstAnswer,
       measure: saveMeasure,
     }),

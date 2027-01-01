@@ -10,7 +10,8 @@ import { emptyAnswers, emptyBaseline, emptyProfile } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { toPeriodicAnswerInput } from '../weeklyReviewScore'
 import { createAppSync, onAnyTableChanged, setupAnswersSyncTables, type AppSyncDependencies } from './appSync'
-import { openTestDatabase } from './testDatabase'
+import { saveAfter } from './saveAfterTestHelper'
+import { openAgreedDatabase } from '../healthConsentTestHarness'
 
 // RF-210 part S: confirmed sleep times between two phones of one account (docs/architecture/rf210-answers-sync.md
 // section 5), with the app's real sync and phone tables. Against the real server: twoDevices.integration.test.ts.
@@ -133,7 +134,7 @@ const opened: { stop: () => void }[] = []
 afterEach(() => opened.splice(0).forEach((sync) => sync.stop()))
 
 const openPhone = async (account: Account, { db, ...overrides }: Partial<AppSyncDependencies> = {}) => {
-  const database = db ?? (await openTestDatabase())
+  const database = db ?? (await openAgreedDatabase())
   const sync = await createAppSync({
     db: database,
     backend: { auth, rpc: account.rpc },
@@ -281,29 +282,29 @@ describe('an answer saved during the push of sleep times', () => {
     expect(account.onServer()).toMatchObject(inAccount(otherNight))
     expect(await phone.hasLine()).toBe(false)
   })
-})
 
-/** Starts `save` right after the phone runs a statement that `matches`, as a tap at that moment would. Once. */
-const saveAfter = ({ db }: Phone, matches: (sql: string, params: SqlParams) => boolean, save: () => Promise<void>) => {
-  const { run, getAll } = db
-  let saving: Promise<void> | undefined
-  const check = (sql: string, params: SqlParams = []) => {
-    if (!saving && matches(sql, params)) saving = save()
-  }
-  db.run = async (sql, params) => {
-    await run(sql, params)
-    check(sql, params)
-  }
-  db.getAll = async <Result,>(sql: string, params?: SqlParams) => {
-    const rows = await getAll<Result>(sql, params)
-    check(sql, params)
-    return rows
-  }
-  return async () => {
-    expect(saving).toBeDefined()
-    await saving
-  }
-}
+  // The moved answer leaves the times out, because this phone has none of its own to send. Filled in from the account, they
+  // would count as changed here and go again with the next answer.
+  it.each(['no night yet', 'a night'] as const)('an answer moved onto the check-in of another phone, with %s: a night confirmed there later stays', async (start) => {
+    const account = createAccount()
+    const phoneA = await openPhone(account)
+    const phoneB = await openPhone(account)
+    await phoneA.save(start === 'a night' ? { mood: 4, ...night } : { mood: 4 })
+    await phoneA.sync.syncNow()
+
+    await phoneB.save({ mood: 2 })
+    account.setDuringPush(() => phoneB.save({ mood: 3 }))
+    await phoneB.sync.syncNow()
+    expect(await phoneB.sync.outbox.size()).toBe(1)
+
+    await phoneA.save(otherNight)
+    await phoneA.sync.syncNow()
+    expect(account.onServer()).toMatchObject(inAccount(otherNight))
+    await phoneB.save({ rested: 4 })
+    await phoneB.sync.syncNow()
+    expect(account.onServer()).toMatchObject({ mood: 3, rested: 4, ...inAccount(otherNight) })
+  })
+})
 
 // The server's answer is handled in several steps on the phone. A tap between two of them must not be lost.
 describe('an answer saved while the phone handles what the server sent', () => {

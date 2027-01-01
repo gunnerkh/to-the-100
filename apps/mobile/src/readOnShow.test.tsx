@@ -12,7 +12,7 @@ import { AiConsentView, CheckInSheet, HealthConsentView, HomeScreen, PrivacySect
 import { StatusMessage } from './components/OnboardingParts'
 import { newNotice, unreadNotice } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyTobacco, serializeAnswers } from './onboardingAnswers'
-import { createFakeServices, createMemoryRepository, createRouteMap, type MemoryRepository } from './onboardingTestHarness'
+import { createFakeServices, createMemoryRepository, createRouteMap, storeMemoryHealthDecision, type MemoryRepository } from './onboardingTestHarness'
 
 // RF-186: iPhone has no live regions, so VoiceOver said nothing when a short message came up. Each message is read once,
 // again when the same thing happens again, and the focus stays where it is. Android keeps its live region alone.
@@ -201,6 +201,7 @@ describe('setup', () => {
 
   it('an answer that is not saved: read once, not again on the next pages, and again for the next answer', async () => {
     await openSetup('tobacco', 'tobacco', (repository) => {
+      storeMemoryHealthDecision(repository)
       repository.saveState = failing
     })
     await press('onboarding.tobacco.answer.never')
@@ -215,6 +216,7 @@ describe('setup', () => {
 
   it('a new answer that fails together with the page change before it: read again', async () => {
     const repository = await openSetup('tobacco', 'tobacco', (opened) => {
+      storeMemoryHealthDecision(opened)
       opened.saveState = failing
     })
     await press('onboarding.tobacco.answer.never')

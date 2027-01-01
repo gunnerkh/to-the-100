@@ -32,6 +32,9 @@ const paths: Record<OnboardingStep, string> = {
   profile: '/onboarding/profile',
   tobacco: '/onboarding/tobacco',
   alcohol: '/onboarding/alcohol',
+  alcoholDays: '/onboarding/alcohol-days',
+  alcoholUsual: '/onboarding/alcohol-usual',
+  alcoholMost: '/onboarding/alcohol-most',
   baseline: '/onboarding/baseline',
   checkIn: '/onboarding/check-in',
   firstScore: '/onboarding/score',
@@ -62,6 +65,9 @@ const rootIds: Record<OnboardingStep, string> = {
   profile: 'onboarding.profile',
   tobacco: 'onboarding.tobacco',
   alcohol: 'onboarding.alcohol',
+  alcoholDays: 'onboarding.alcohol.days',
+  alcoholUsual: 'onboarding.alcohol.usual',
+  alcoholMost: 'onboarding.alcohol.most',
   baseline: 'onboarding.baseline',
   checkIn: 'onboarding.checkIn',
   firstScore: 'onboarding.firstScore',
@@ -174,7 +180,7 @@ describe('onboarding flow', () => {
   })
 
   it('clears a skipped screen and moves on', async () => {
-    const { repository } = await start({ step: 'baseline', answers: { baseline: { vegDays: '6-7', closePeople: null, strengthDays: null, bloodPressure: null } } })
+    const { repository } = await start({ step: 'baseline', consent: 'granted', answers: { baseline: { vegDays: '6-7', closePeople: null, strengthDays: null, bloodPressure: null } } })
 
     await press('onboarding.baseline.skip')
 
@@ -192,7 +198,7 @@ describe('onboarding flow', () => {
 
 describe('tobacco: smoker and non-smoker', () => {
   it('asks a non-smoker only the home question', async () => {
-    await start({ step: 'tobacco' })
+    await start({ step: 'tobacco', consent: 'granted' })
 
     await press('onboarding.tobacco.answer.never')
 
@@ -203,7 +209,7 @@ describe('tobacco: smoker and non-smoker', () => {
   })
 
   it('asks a former smoker when they stopped', async () => {
-    await start({ step: 'tobacco' })
+    await start({ step: 'tobacco', consent: 'granted' })
 
     await press('onboarding.tobacco.answer.usedTo')
 
@@ -212,7 +218,7 @@ describe('tobacco: smoker and non-smoker', () => {
   })
 
   it('asks a smoker which products and how many, offers a quit plan, and saves it all', async () => {
-    const { repository } = await start({ step: 'tobacco' })
+    const { repository } = await start({ step: 'tobacco', consent: 'granted' })
 
     await press('onboarding.tobacco.answer.yes')
     await press('onboarding.tobacco.type.cigarettes')
@@ -233,7 +239,7 @@ describe('tobacco: smoker and non-smoker', () => {
   })
 
   it('drops the smoker answers when the user changes to never', async () => {
-    const { repository } = await start({ step: 'tobacco' })
+    const { repository } = await start({ step: 'tobacco', consent: 'granted' })
     await press('onboarding.tobacco.answer.yes')
     await press('onboarding.tobacco.type.vape')
 
@@ -245,7 +251,7 @@ describe('tobacco: smoker and non-smoker', () => {
 
 describe('alcohol and the first check-in', () => {
   it('asks drinkers about drinks today', async () => {
-    const { repository } = await start({ step: 'checkIn', answers: { alcohol: 'yes' } })
+    const { repository } = await start({ step: 'checkIn', consent: 'granted', answers: { alcohol: 'yes' } })
 
     await press('onboarding.checkIn.drinks.3plus')
     await press('onboarding.checkIn.drinks.count.increase')
@@ -254,13 +260,13 @@ describe('alcohol and the first check-in', () => {
   })
 
   it('never asks non-drinkers about drinks', async () => {
-    await start({ step: 'checkIn', answers: { alcohol: 'noOrRarely' } })
+    await start({ step: 'checkIn', consent: 'granted', answers: { alcohol: 'noOrRarely' } })
 
     expect(screen.queryByTestId('onboarding.checkIn.drinks')).toBeNull()
   })
 
   it('reads each mood face with its position', async () => {
-    await start({ step: 'checkIn' })
+    await start({ step: 'checkIn', consent: 'granted' })
 
     expect(screen.getByLabelText('Very low, 1 of 5')).toBeOnTheScreen()
     expect(screen.getByLabelText('Very happy, 5 of 5')).toBeOnTheScreen()
@@ -459,7 +465,7 @@ describe('first score', () => {
     expect(await screen.findByTestId('onboarding.rhythm')).toBeOnTheScreen()
   })
 
-  it('without consent, "Turn on health information" opens screen 3; agreeing goes on to screens 5-7 (tobacco first)', async () => {
+  it('without consent, "Turn on health information" opens screen 3; agreeing goes on to Profile, then screens 5-7', async () => {
     const unknown = { state: 'deniedOrUnknown' as const, canRequest: true, grantedDataTypes: [] }
     const { repository } = await start({
       step: 'firstScore',
@@ -471,8 +477,10 @@ describe('first score', () => {
     await press('onboarding.consent.healthDataCheckbox')
     await press('onboarding.consent.connectHealth')
 
-    expect(await screen.findByTestId('onboarding.tobacco')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.profile')).toBeOnTheScreen()
     expect(repository.consents.at(-1)).toMatchObject({ purpose: 'healthProcessing', granted: true })
+    await press('onboarding.profile.continue')
+    expect(await screen.findByTestId('onboarding.tobacco')).toBeOnTheScreen()
   })
 
   it('without consent, "Turn on health information" then "Not now" on screen 3 comes back to screen 8 with nothing turned on', async () => {
@@ -524,6 +532,23 @@ describe('first score', () => {
 
     await press('onboarding.firstScore.chooseLater')
 
+    await screen.findByTestId('onboarding.rhythm')
+    expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
+  })
+
+  // RF-249: steps alone measure Activity only after "No", so with nothing else to improve there is no first step to choose.
+  it('the wheelchair question skipped, with only Smoke-free measured: no Activity line and no first step, and Continue goes on', async () => {
+    const { repository } = await start({
+      step: 'firstScore',
+      consent: 'granted',
+      services: { healthAdapter: createFakeHealthAdapter('android', { state: 'granted', canRequest: false, grantedDataTypes: ['steps'] }) },
+      answers: { healthConnection: 'connected', alcohol: 'yes', tobacco: { ...emptyAnswers.tobacco, status: 'never', smokeAtHome: false } },
+    })
+    expect((await screen.findByTestId('onboarding.firstScore.building')).props.accessibilityLabel).toContain('1 of 11 areas measured')
+    expect(screen.getByText('Smoke-free: Great')).toBeOnTheScreen()
+    expect(screen.queryByText(/^Activity:/)).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.firstStep')).toBeNull()
+    await press('onboarding.firstScore.continue')
     await screen.findByTestId('onboarding.rhythm')
     expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
   })
@@ -853,7 +878,9 @@ describe('write failures', () => {
 
   it('does not finish onboarding when the profile cannot be stored', async () => {
     const { repository } = await start({ step: 'save' })
-    repository.saveProfile = failingWrite()
+    const { saveState } = repository
+    const failing = failingWrite()
+    repository.saveState = (state, options) => (options?.setupProfile ? failing() : saveState(state, options))
 
     await press('onboarding.save.notNow')
 
@@ -1074,14 +1101,15 @@ describe('signed in already: "Save your score" is skipped (Dr. Fatima, RF-210 ru
 
   it('while setup finishes, Back and a second tap do nothing', async () => {
     const { repository, view } = await start({ step: 'rhythm', services: signedIn })
-    const saveProfile = jest.fn(() => new Promise<never>(() => undefined))
-    repository.saveProfile = saveProfile
+    const { saveState } = repository
+    const finishing = jest.fn(() => new Promise<never>(() => undefined))
+    repository.saveState = (state, options) => (options?.setupProfile ? finishing() : saveState(state, options))
     await press('onboarding.rhythm.continue')
     await press('onboarding.rhythm.continue')
     await press('onboarding.back')
     expect(await screen.findByTestId('onboarding.rhythm.busy')).toHaveTextContent('Loading…')
     expect(view.getPathname()).toBe('/onboarding/rhythm')
-    expect(saveProfile).toHaveBeenCalledTimes(1)
+    expect(finishing).toHaveBeenCalledTimes(1)
   })
 
   it.each([true, false])('while the app checks the sign-in (signed in %s), Back and Skip do nothing', async (isSignedIn) => {

@@ -22,14 +22,14 @@ const drinksFor: Record<DrinksChoice, number> = { none: 0, '1': 1, '2': 2, three
 // TODO(Halimat): custom face drawings; until then each face is a labelled answer button.
 export const CheckInStep = () => {
   const { t, i18n } = useTranslation()
-  const { answers, update } = useOnboarding()
+  const { answers, updateHealthAnswer } = useOnboarding()
   const { goNext } = useOnboardingNavigation('checkIn')
   const { checkIn } = answers
   const numberFormat = new Intl.NumberFormat(i18n.language)
   const drinksChoice = drinksChoiceFor(checkIn.drinksToday)
 
   const set = (change: Partial<CheckInAnswers>) =>
-    update((current) => ({ ...current, checkIn: { ...current.checkIn, ...change } }))
+    updateHealthAnswer((current) => ({ ...current, checkIn: { ...current.checkIn, ...change } }))
 
   return (
     <OnboardingScreen

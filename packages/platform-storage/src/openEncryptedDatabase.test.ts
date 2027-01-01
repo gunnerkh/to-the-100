@@ -3,7 +3,7 @@ import { openMemoryConnection, type MemoryConnection } from '../testing/testData
 import { migrations } from './consts/migrations'
 import { databaseKeyStorageKey } from './databaseKey'
 import { createExpoSqlDatabase, type SqlConnection } from './expoSqlDatabase'
-import { deleteEncryptedDatabase, openEncryptedDatabase } from './openEncryptedDatabase'
+import { deleteEncryptedDatabase, isDatabaseUnopenable, openEncryptedDatabase } from './openEncryptedDatabase'
 import { StorageError } from './StorageError'
 import type { SecureKeyStore } from './types'
 
@@ -50,6 +50,20 @@ describe('openEncryptedDatabase', () => {
     expect(items.size).toBe(0)
   })
 
+  it('refuses a database without SQLCipher: closed again, and no table made', async () => {
+    // Plain SQLite takes the key without an error and has no cipher version.
+    const plain = await openMemoryConnection()
+    const execAsync = vi.spyOn(plain, 'execAsync')
+    const closeAsync = vi.spyOn(plain, 'closeAsync')
+    native.openDatabaseAsync.mockResolvedValue(plain)
+
+    await expect(openEncryptedDatabase({ keyStore: memoryKeyStore(), databaseExists: () => false })).rejects.toMatchObject({
+      code: 'encryptionUnavailable',
+    })
+    expect(execAsync.mock.calls).toEqual([[expect.stringMatching(/^PRAGMA key/)]])
+    expect(closeAsync).toHaveBeenCalledTimes(1)
+  })
+
   it('names the step that failed and keeps the native error as the cause', async () => {
     const nativeError = new Error('file is not a database')
     const getFirstAsync = connection.getFirstAsync
@@ -63,6 +77,117 @@ describe('openEncryptedDatabase', () => {
     await expect(opening).rejects.toBeInstanceOf(StorageError)
     await expect(opening).rejects.toMatchObject({ code: 'openFailed', cause: nativeError })
     await expect(opening).rejects.toThrow('step "readSchema"')
+  })
+})
+
+// MOB-006. The number is only in the text: iOS and Android put it after "Caused by".
+const iosError = (cause: string) => new Error(`Calling the 'prepareAsync' function has failed\n→ Caused by: ${cause}`)
+const androidError = (cause: string) => new Error(`Call to function 'NativeDatabase.prepareAsync' has been rejected.\n→ Caused by: ${cause}`)
+
+const failAt = (part: string, error: Error) => {
+  const getFirstAsync = connection.getFirstAsync
+  connection.getFirstAsync = (async (sql: string, params: never) => {
+    if (sql.includes(part)) throw error
+    return getFirstAsync(sql, params)
+  }) as MemoryConnection['getFirstAsync']
+}
+
+const damaged = ['Error code 26: file is not a database', 'Error code 11: database disk image is malformed']
+const notDamaged = [
+  'Error code 13: database or disk is full',
+  'Error code 10: disk I/O error',
+  'Error code 5: database is locked',
+  'Error code 110: unknown error',
+  'Error code 267: unknown error',
+  'file is not a database',
+  'database disk image is malformed',
+]
+const formats = [['iOS', iosError], ['Android', androidError]] as const
+const usableKey = () => memoryKeyStore(new Map([[databaseKeyStorageKey, '5a'.repeat(32)]]))
+
+describe.each(formats)('a schema that can not be read, as %s says it (MOB-006)', (_system, asPhone) => {
+  it.each(damaged)('%s: damaged, now and when asked again', async (text) => {
+    const nativeError = asPhone(text)
+    failAt('sqlite_master', nativeError)
+    await expect(openEncryptedDatabase({ keyStore: usableKey(), databaseExists: () => true })).rejects.toMatchObject({ code: 'databaseDamaged', cause: nativeError })
+    connection = await openMemoryConnection({ requireKey: true })
+    failAt('sqlite_master', nativeError)
+    native.openDatabaseAsync.mockResolvedValue(connection)
+    expect(await isDatabaseUnopenable({ keyStore: usableKey() })).toBe(true)
+  })
+
+  it.each(notDamaged)('%s: never damaged', async (text) => {
+    const nativeError = asPhone(text)
+    failAt('sqlite_master', nativeError)
+    await expect(openEncryptedDatabase({ keyStore: usableKey(), databaseExists: () => true })).rejects.toMatchObject({ code: 'openFailed', cause: nativeError })
+    connection = await openMemoryConnection({ requireKey: true })
+    failAt('sqlite_master', nativeError)
+    native.openDatabaseAsync.mockResolvedValue(connection)
+    await expect(isDatabaseUnopenable({ keyStore: usableKey() })).rejects.toMatchObject({ code: 'openFailed' })
+  })
+
+  it('the same number at another step is not damage', async () => {
+    failAt('cipher_version', asPhone('Error code 26: file is not a database'))
+    await expect(openEncryptedDatabase({ keyStore: usableKey(), databaseExists: () => true })).rejects.toMatchObject({ code: 'openFailed' })
+  })
+})
+
+describe('isDatabaseUnopenable (MOB-006)', () => {
+  it('asks on a new connection, changes nothing and closes it', async () => {
+    const execAsync = vi.spyOn(connection, 'execAsync')
+    const closeAsync = vi.spyOn(connection, 'closeAsync')
+    native.openDatabaseAsync.mockClear()
+    expect(await isDatabaseUnopenable({ keyStore: usableKey() })).toBe(false)
+    expect(native.openDatabaseAsync.mock.calls).toEqual([['tothe100.db', { useNewConnection: true }]])
+    expect(execAsync.mock.calls).toEqual([[expect.stringMatching(/^PRAGMA key/)]])
+    expect(closeAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes the connection after a failure too', async () => {
+    const closeAsync = vi.spyOn(connection, 'closeAsync')
+    failAt('sqlite_master', iosError('Error code 26: file is not a database'))
+    expect(await isDatabaseUnopenable({ keyStore: usableKey() })).toBe(true)
+    expect(closeAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['missing', new Map<string, string>()],
+    ['in the wrong format', new Map([[databaseKeyStorageKey, 'not-a-key']])],
+  ])('a key that is %s: yes, without opening the file or making a key', async (_name, items) => {
+    const before = [...items]
+    native.openDatabaseAsync.mockClear()
+    expect(await isDatabaseUnopenable({ keyStore: memoryKeyStore(items) })).toBe(true)
+    expect(native.openDatabaseAsync).not.toHaveBeenCalled()
+    expect([...items]).toEqual(before)
+  })
+
+  it.each([
+    ['the key can not be read', () => ({ ...usableKey(), getItem: () => Promise.reject(new Error('keychain')) })],
+    ['the file can not be opened', () => (native.openDatabaseAsync.mockRejectedValue(new Error('no file')), usableKey())],
+    ['the connection does not close', () => {
+      failAt('sqlite_master', iosError('Error code 26: file is not a database'))
+      connection.closeAsync = () => Promise.reject(new Error('busy'))
+      return usableKey()
+    }],
+  ])('%s: no answer, never "yes"', async (_name, prepare) => {
+    // Its own name: a connection that stays open is kept for that file.
+    await expect(isDatabaseUnopenable({ name: 'no-answer.db', keyStore: prepare() })).rejects.toThrow()
+  })
+
+  it('without SQLCipher: no answer, because every encrypted file looks damaged then', async () => {
+    const plain = await openMemoryConnection()
+    native.openDatabaseAsync.mockResolvedValue(plain)
+    await expect(isDatabaseUnopenable({ keyStore: usableKey() })).rejects.toMatchObject({ code: 'encryptionUnavailable' })
+  })
+
+  it('a connection that did not close is closed by the next delete, which could not delete the file otherwise', async () => {
+    const close = vi.fn().mockRejectedValueOnce(new Error('busy')).mockResolvedValue(undefined)
+    connection.closeAsync = close
+    await expect(isDatabaseUnopenable({ name: 'stuck.db', keyStore: usableKey() })).rejects.toThrow('busy')
+    native.openDatabaseAsync.mockResolvedValue({ closeAsync: async () => undefined })
+    native.deleteDatabaseAsync.mockImplementation(async () => void expect(close).toHaveBeenCalledTimes(2))
+    await deleteEncryptedDatabase({ name: 'stuck.db', keyStore: usableKey() })
+    expect(close).toHaveBeenCalledTimes(2)
   })
 })
 

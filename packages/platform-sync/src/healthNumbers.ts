@@ -1,10 +1,11 @@
 import type { SyncRecord } from './types'
 
 // Health numbers in the sync wire format (architecture 5.3.7, F7; backend `health_numbers` and
-// `health_number_settings`, migrations 20261128100300 and 20261217100000). Both are `edit` mode, last write wins, and
+// `health_number_settings`, migrations 20261128100300, 20261217100000, 20270115100000 and 20270118100000). Both are `edit` mode, last write wins, and
 // health tables: they sync only under the health-data consent and go with "Delete my health information".
 // - `health_numbers`: one row per reading, no natural key (several readings a day are fine). Stored as entered, in the
-//   person's unit; nothing is converted here or anywhere in sync (ruling 1).
+//   person's unit; nothing is converted here or anywhere in sync (ruling 1). Blood pressure from the health app (source
+//   `health`) has no numbers here: they stay on the phone that read them, and the server refuses them (5.3.7, the storage rule).
 // - `health_number_settings`: one live row per user (natural key `{}`), the "Leave blood sugar out of my score" flag
 //   with its date (no reason, ruling 9) and the remembered unit per number.
 // The lists below mirror the server's CHECK constraints, which are the wire contract. The entry checks (bands, confirm
@@ -20,7 +21,7 @@ export type HealthNumberWireType = (typeof healthNumberWireTypes)[number]
 export const healthNumberWireUnits = ['mmHg', 'percent', 'mmol/mol', 'mmol/L', 'mg/dL'] as const
 export type HealthNumberWireUnit = (typeof healthNumberWireUnits)[number]
 
-export const healthNumberWireSources = ['manual', 'lab_photo'] as const
+export const healthNumberWireSources = ['manual', 'lab_photo', 'health'] as const
 export type HealthNumberWireSource = (typeof healthNumberWireSources)[number]
 
 export const targetRangeWireAnswers = ['yes', 'no', 'not_sure'] as const
@@ -43,8 +44,9 @@ type SyncMetadataFields = Pick<SyncRecord, 'id' | 'updatedAt' | 'deleted' | 'dev
 
 /**
  * One reading, camelCase (`toWireRecord` turns it into the server's snake_case). A tombstone keeps no content
- * (architecture 5.3.5): every content field is null there. On a live reading only `valueSecondary` (blood pressure
- * only) may be null; `savedAt` is required there, as on the server and the phone (RF-72).
+ * (architecture 5.3.5): every content field is null there, except `measuredAt`. On a live reading only `valueSecondary` (blood
+ * pressure only) may be null; `savedAt` is required there, as on the server and the phone (RF-72). One from the health app
+ * has `measuredAt`, never a value, and no answer until the person gives one.
  */
 export type HealthNumberSyncRecord = SyncMetadataFields & {
   numberType: HealthNumberWireType | null
@@ -59,6 +61,16 @@ export type HealthNumberSyncRecord = SyncMetadataFields & {
   source: HealthNumberWireSource | null
   /** ISO time the person saved the reading (export "date saved", ruling 6). Not moved by later edits. */
   savedAt: string | null
+  /**
+   * ISO time a reading from the health app was measured; null on every other live one. On a tombstone: the person deleted it in
+   * the app, so no phone copies it again. Null there: replaced by a newer one, or not from the health app.
+   */
+  measuredAt: string | null
+  /**
+   * "YYYY-MM-DD", the check-in day in which the reading got its `measuredOn` (RF-238). The phone sets it and leaves it out
+   * when it has none: the server then keeps its own, or clears it when the date changes. Null when the server has none.
+   */
+  dateSetOn?: string | null
 }
 
 /** The settings row, camelCase. A tombstone keeps no content: every content field is null there. */
@@ -106,15 +118,39 @@ const metadata = (record: SyncRecord): SyncMetadataFields => ({
   deviceId: record.deviceId,
 })
 
+// Without numbers, whatever the row carries: they may not leave the phone that read them.
+const toImportedRecord = (record: SyncRecord, numberType: HealthNumberWireType, measuredOn: string): HealthNumberSyncRecord | null => {
+  const fields: Record<string, unknown> = record
+  const measuredAt = isoTimeOrNull(fields.measuredAt)
+  const savedAt = isoTimeOrNull(fields.savedAt)
+  const inTargetRange = fields.inTargetRange ?? null
+  if (numberType !== 'blood_pressure' || measuredAt === null || savedAt === null) return null
+  if (inTargetRange !== null && !isOneOf(targetRangeWireAnswers, inTargetRange)) return null
+  return {
+    ...metadata(record),
+    numberType,
+    value: null,
+    valueSecondary: null,
+    unit: 'mmHg',
+    measuredOn,
+    inTargetRange,
+    source: 'health',
+    savedAt,
+    measuredAt,
+    dateSetOn: null,
+  }
+}
+
 /**
  * A pulled (or push-returned) `health_numbers` row to the wire record. Returns null, so the row is not stored, for a
  * live row the phone's table would refuse: an unknown type, unit, source or answer (a newer app's), a unit that doesn't
  * belong to the type, a missing or non-positive value, a diastolic on a non-blood-pressure type or one not below the
  * systolic, a malformed date, or a missing or unreadable save time (RF-72). `savedAt` comes back as `...Z` ISO time.
- * A tombstone is returned with no content, whatever it carries. Unknown fields are ignored. The value is never
- * converted or rounded.
+ * An unreadable `dateSetOn` is read as none, so no reading is lost over it. A blood pressure from the health app needs its time
+ * instead of a value and may have no answer. A tombstone is returned with no content but `measuredAt`, whatever it carries. Unknown fields are ignored. The value is never converted or rounded.
  */
 export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRecord | null => {
+  const fields: Record<string, unknown> = record
   if (record.deleted) {
     return {
       ...metadata(record),
@@ -126,16 +162,20 @@ export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRe
       inTargetRange: null,
       source: null,
       savedAt: null,
+      measuredAt: isoTimeOrNull(fields.measuredAt),
+      dateSetOn: null,
     }
   }
-  const fields: Record<string, unknown> = record
   const { numberType, unit, inTargetRange, source, savedAt } = fields
   if (!isOneOf(healthNumberWireTypes, numberType)) return null
   if (!isOneOf(healthNumberWireUnits, unit) || !unitsForType[numberType].includes(unit)) return null
-  if (!isOneOf(targetRangeWireAnswers, inTargetRange) || !isOneOf(healthNumberWireSources, source)) return null
-  const value = positiveNumberOrNull(fields.value)
+  if (!isOneOf(healthNumberWireSources, source)) return null
   const measuredOn = dayOrNull(fields.measuredOn)
-  if (value === null || measuredOn === null) return null
+  if (measuredOn === null) return null
+  if (source === 'health') return toImportedRecord(record, numberType, measuredOn)
+  if (!isOneOf(targetRangeWireAnswers, inTargetRange)) return null
+  const value = positiveNumberOrNull(fields.value)
+  if (value === null) return null
   const isBloodPressure = numberType === 'blood_pressure'
   const valueSecondary = positiveNumberOrNull(fields.valueSecondary)
   if (isBloodPressure !== (valueSecondary !== null)) return null
@@ -153,6 +193,8 @@ export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRe
     inTargetRange,
     source,
     savedAt: savedAtTime,
+    measuredAt: null,
+    dateSetOn: dayOrNull(fields.dateSetOn),
   }
 }
 

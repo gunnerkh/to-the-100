@@ -1,10 +1,13 @@
 export {
+  bloodPressureRanges,
+  copiedReadingMaxGapMs,
   coverageDayCount,
   healthConnectInstallUrl,
   healthConnectPackageName,
   requiredDataTypes,
   stepsCoverageThreshold,
 } from './consts'
+export { toBloodPressureReadings } from './bloodPressure'
 export { toDailyWeights, toHeightCm } from './bodyMeasurements'
 export { computeSleepCoverage, computeStepsCoverage, coveragePercent } from './coverage'
 export { readHealthCoverageReport } from './coverageReport'
@@ -15,7 +18,7 @@ export { healthConnectSource, healthKitSource, uniqueSources } from './dataSourc
 export { createHealthConnectAdapter } from './healthConnectAdapter'
 export { createHealthKitAdapter } from './healthKitAdapter'
 export type { Interval } from './intervals'
-export { bucketStartToLocalDateKey, createLocalDayRange, sleepQueryStart, toLocalDateKey } from './localDays'
+export { bucketStartToLocalDateKey, createLocalDayRange, laterOf, sleepQueryStart, toLocalDateKey } from './localDays'
 export {
   isHealthAvailable,
   mapHealthConnectPermission,
@@ -26,6 +29,7 @@ export type { HealthConnectSdkStatus, HealthKitRequestStatus } from './permissio
 export { toSleepNights, toSleepSessions, unionMinutes } from './sleepNights'
 export { toWorkouts } from './workouts'
 export type {
+  BloodPressureReading,
   DailySteps,
   DailyWeight,
   HealthAdapter,
@@ -40,6 +44,7 @@ export type {
   HealthProfileDetails,
   LocalDateKey,
   LocalDayRange,
+  RecordedBloodPressure,
   RecordedWeight,
   RecordedWorkout,
   SleepCoverage,

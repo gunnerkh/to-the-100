@@ -1,4 +1,5 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TypedNumbersContext, useAreasToAdd, useEntrySave, useOnboarding, useReviewDays, useTypedNumbers, useWeeklyReview } from '../../hooks'
@@ -11,7 +12,7 @@ import type { EntryProps } from './types'
 // `givenAtEraseCount`: days chosen before a health erase, tapped or typed, are not saved after it.
 type Answer = { days: number | null; givenAtEraseCount?: number }
 
-export const StrengthEntry = ({ onSaved, onBack }: EntryProps) => {
+export const StrengthEntry = ({ onSaved, onRefused, onBack }: EntryProps) => {
   const { t } = useTranslation()
   const { save } = useAreasToAdd()
   const { services } = useOnboarding()
@@ -38,9 +39,18 @@ export const StrengthEntry = ({ onSaved, onBack }: EntryProps) => {
     run(async () => {
       typedNumbers.saveAll()
       const { days, givenAtEraseCount } = latest.current
-      if (days === null) show(t('areasToAdd.needValue'))
-      else if (await save.strengthDays(week.weekStart, days, givenAtEraseCount)) onSaved()
-      else show(t('common.saveError'))
+      if (days === null) {
+        show(t('areasToAdd.needValue'))
+        return
+      }
+      try {
+        if (await save.strengthDays(week.weekStart, days, givenAtEraseCount)) onSaved()
+        else show(t('common.saveError'))
+      } catch (error) {
+        const refusedAs = healthSaveRefusalOf(error)
+        if (refusedAs) onRefused(refusedAs)
+        else show(t('common.saveError'))
+      }
     })
 
   return (

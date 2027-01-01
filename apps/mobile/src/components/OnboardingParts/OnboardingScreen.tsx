@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { BackHandler, KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
-import { useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useRef } from 'react'
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useOnboarding, useOnboardingNavigation, useReadOnShow, useThemeColors } from '../../hooks'
-import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
+import { onboardingSteps, previousStep, progressFor, showsStepText, stepInsteadOf, stepPaths, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { FieldScrollView } from '../FieldScrollView'
 import { BackButton } from '../TopBar'
-import { AnswerHeightContext } from './AnswerButton'
+import { AnswerHeightContext, setupAnswerHeight } from './AnswerButton'
 import { AppText } from './AppText'
 import { TextLink } from './Buttons'
 import { StatusMessage } from './Disclosure'
@@ -46,6 +46,10 @@ const SetupProgress = ({ progress, showsText }: SetupProgressProps) => {
 
 export type OnboardingFrameProps = {
   title?: string
+  // The title with its line breaks (japaneseBreaks.ts), for drawing only.
+  drawnTitle?: string
+  // For a title whose longest word wouldn't fit at 200%.
+  titleMaxScale?: number
   // In Skip's place, on a screen without one: the language button on screen 1.
   headerEnd?: ReactNode
   // A picture above the title.
@@ -76,12 +80,39 @@ export type OnboardingScreenProps = Omit<OnboardingFrameProps, 'progress' | 'onB
 // From this text size the footer scrolls with the content instead of being pinned, so large buttons
 // never cover the question (design README 7, "Large text").
 const largeTextFontScale = 1.5
-const setupAnswerHeight = 52
 export const doesFooterScroll = (fontScale: number): boolean => fontScale >= largeTextFontScale
 
-// A numbered onboarding screen. The step follows the focused screen, so the system back gesture and
+// A numbered onboarding screen. A health page without an agreement that counts opens the step where setup would reopen (RF-248).
+export const OnboardingScreen = (props: OnboardingScreenProps) => {
+  const { answers, healthConsent } = useOnboarding()
+  const instead = stepInsteadOf(props.step, healthConsent, answers.alcohol)
+  return instead ? <OpenInstead step={instead} before={previousStep(props.step, healthConsent, answers.alcohol)} /> : <StepScreen {...props} />
+}
+
+// `dismissTo` goes back to a page when it is under this one, so Back doesn't pass it again; otherwise it replaces this one.
+// `before`: the last page still asked before this one. A later page opens on top of it, without the pages between. When
+// this page came up with the swipe back or Android's Back, the person was going there.
+const OpenInstead = ({ step, before }: { step: OnboardingStep; before: OnboardingStep | null }) => {
+  const router = useRouter()
+  const navigation = useNavigation()
+  const [wasUnderAnother] = useState(() => !navigation.isFocused())
+  const isLater = before !== null && onboardingSteps.indexOf(step) > onboardingSteps.indexOf(before)
+  useFocusEffect(
+    useCallback(() => {
+      if (!isLater) {
+        router.dismissTo(stepPaths[step])
+        return
+      }
+      router.dismissTo(stepPaths[before])
+      if (!wasUnderAnother) router.push(stepPaths[step])
+    }, [before, isLater, router, step, wasUnderAnother]),
+  )
+  return null
+}
+
+// The step follows the focused screen, so the system back gesture and
 // Android back keep the saved step right, not only the Back link.
-export const OnboardingScreen = ({ step, onSkip, ...frame }: OnboardingScreenProps) => {
+const StepScreen = ({ step, onSkip, ...frame }: OnboardingScreenProps) => {
   const { currentStep, goToStep, healthConsent } = useOnboarding()
   const { goBack, skip } = useOnboardingNavigation(step)
   // Read through a ref so the effect runs on focus only, not when Next changes the step on the way out.
@@ -110,7 +141,7 @@ export const OnboardingScreen = ({ step, onSkip, ...frame }: OnboardingScreenPro
 // button. Everything scrolls at 200% text, so nothing is clipped. With the keyboard open the screen ends above it, footer
 // included, so the last field and button can be scrolled into view (RF-141). `padding` on Android too: our window reaches
 // under the keyboard there, and where Android does make it smaller, the padding comes out as 0.
-export const OnboardingFrame = ({ title, headerEnd, drawing, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, saveErrorReading = 'now', testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
+export const OnboardingFrame = ({ title, drawnTitle = title, titleMaxScale, headerEnd, drawing, children, footer, scrollRef, contentRef, onScrollLayout, hidesSaveError = false, saveErrorReading = 'now', testID, progress, onBack, onSkip, isBusy = false }: OnboardingFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -148,7 +179,11 @@ export const OnboardingFrame = ({ title, headerEnd, drawing, children, footer, s
       <FieldScrollView scrollRef={scrollRef} onLayout={onScrollLayout} testID={`${testID}.scroll`}>
         <View ref={contentRef} collapsable={false} style={[styles.content, onBack && !progress && styles.contentUnderBack]}>
           {drawing}
-          {title ? <AppText variant="title">{title}</AppText> : null}
+          {title ? (
+            <AppText variant="title" maxScale={titleMaxScale} accessibilityLabel={drawnTitle === title ? undefined : title}>
+              {drawnTitle}
+            </AppText>
+          ) : null}
           {children}
         </View>
         {isFooterPinned ? null : footerView}

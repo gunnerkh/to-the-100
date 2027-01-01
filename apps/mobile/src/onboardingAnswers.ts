@@ -29,6 +29,12 @@ export type TobaccoProduct = ScoringTobaccoProduct
 
 export type AlcoholAnswer = 'noOrRarely' | 'yes'
 
+export type AlcoholDays = 'lessThan1' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | 'notSure'
+
+export type AlcoholUsual = 'upTo1' | '2' | '3' | '4to5' | '6plus' | 'notSure'
+
+export type AlcoholMost = 'none' | AlcoholUsual
+
 export type VegDays = '0-2' | '3-5' | '6-7' | 'notSure'
 
 export type ClosePeople = '0' | '1-2' | '3-5' | '6+' | 'notSure'
@@ -58,6 +64,21 @@ export type TobaccoAnswers = {
   wantsQuitPlan: boolean | null
   smokeAtHome: boolean | null
 }
+
+// Our three alcohol questions (alcohol-questions.md), null when not answered. They count only while the alcohol answer is
+// "Yes": read them with `drinkingOf` (drinking.ts), never from here.
+export type DrinkingAnswers = {
+  // Days with alcohol in a usual week.
+  days: AlcoholDays | null
+  // How much on such a day.
+  usual: AlcoholUsual | null
+  // The most in one day in the last 4 weeks.
+  most: AlcoholMost | null
+}
+
+export type DrinkingQuestion = keyof DrinkingAnswers
+
+export type DrinkingAnswer = AlcoholDays | AlcoholMost
 
 export type BaselineAnswers = {
   vegDays: VegDays | null
@@ -96,8 +117,12 @@ export type OnboardingAnswers = {
   // The health-data consent is not kept here: the append-only consents table is the only record of it.
   healthConnection: HealthConnection | null
   profile: ProfileAnswers
+  // Profile comes again after a later "Yes" in setup, with answers from the page without an agreement (RF-248): Skip there
+  // keeps them, also after a restart.
+  isProfileAskedAgain: boolean
   tobacco: TobaccoAnswers
   alcohol: AlcoholAnswer | null
+  drinking: DrinkingAnswers
   baseline: BaselineAnswers
   checkIn: CheckInAnswers
   // Null for "Choose later", or when no area is measured yet.
@@ -117,6 +142,8 @@ export const emptyTobacco: TobaccoAnswers = {
   wantsQuitPlan: null,
   smokeAtHome: null,
 }
+
+export const emptyDrinking: DrinkingAnswers = { days: null, usual: null, most: null }
 
 export const emptyBaseline: BaselineAnswers = { vegDays: null, closePeople: null, strengthDays: null, bloodPressure: null }
 
@@ -148,8 +175,10 @@ export const emptyAnswers: OnboardingAnswers = {
   mainFocus: null,
   healthConnection: null,
   profile: emptyProfile,
+  isProfileAskedAgain: false,
   tobacco: emptyTobacco,
   alcohol: null,
+  drinking: emptyDrinking,
   baseline: emptyBaseline,
   checkIn: emptyCheckIn,
   focusPillar: null,
@@ -177,6 +206,7 @@ export const parseAnswers = (json: string | null | undefined): OnboardingAnswers
       ...(rest as Partial<OnboardingAnswers>),
       profile: section(emptyProfile, stored.profile),
       tobacco: section(emptyTobacco, stored.tobacco),
+      drinking: section(emptyDrinking, stored.drinking),
       baseline: section(emptyBaseline, stored.baseline),
       checkIn: section(emptyCheckIn, stored.checkIn),
       rhythm: section(defaultRhythm, stored.rhythm),

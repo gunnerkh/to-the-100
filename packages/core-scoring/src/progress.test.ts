@@ -26,13 +26,6 @@ const countedCases: CountedCase[] = [
     withCount: (stepDays) => ({ ...baseInput, activity: { stepDays, avgDailySteps: 7000 } }),
   },
   {
-    name: 'Activity: days with pushes (wheelchair)',
-    id: 'activity',
-    unit: 'days',
-    need: min.stepDays,
-    withCount: (stepDays) => ({ ...baseInput, wheelchair: true, activity: { stepDays, avgDailyPushes: 2000 } }),
-  },
-  {
     name: 'Food: logged days (daily habit)',
     id: 'food',
     unit: 'days',
@@ -139,9 +132,13 @@ describe('pillarProgress: not added', () => {
     expect(pillar(calculateScore(input), 'activity').measured).toBe(false)
   })
 
-  it('a wheelchair user counts pushes, not steps', () => {
-    const input = { ...baseInput, wheelchair: true, activity: { stepDays: 3, avgDailySteps: 8000 } }
-    expect(pillarProgress('activity', input)?.have).toBe(0)
+  it.each([
+    ['yes', true],
+    ['not answered', null],
+  ])('wheelchair answer %s: no count of step days, so Activity is never Building', (_name, wheelchair) => {
+    const input = { ...baseInput, wheelchair, activity: { stepDays: 3, avgDailySteps: 8000 } }
+    expect(pillarProgress('activity', input)).toBeNull()
+    expect(isBuilding(pillar(calculateScore(input), 'activity'))).toBe(false)
   })
 
   it('a negative count is floored at 0', () => {
@@ -185,5 +182,14 @@ describe('public API', () => {
   it('exports pillarProgress and isBuilding from the package entry', () => {
     expect(publicApi.pillarProgress).toBe(pillarProgress)
     expect(publicApi.isBuilding).toBe(isBuilding)
+  })
+})
+
+describe('Food with only older answers', () => {
+  it('is building at 0 of 3, not "not added"', () => {
+    const food = pillar(calculateScore({ ...baseInput, food: { loggedDays: 0, avgGoodGroups: null, avgLimitGroups: null, hasEarlierAnswers: true } }), 'food')
+    expect(food.progress).toEqual({ have: 0, need: min.foodLoggedDays, unit: 'days', hasEarlierAnswers: true })
+    expect(food.measured).toBe(false)
+    expect(isBuilding(food)).toBe(true)
   })
 })

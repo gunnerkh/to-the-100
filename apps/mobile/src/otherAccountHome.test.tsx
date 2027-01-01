@@ -12,8 +12,10 @@ import type * as MockTimers from 'timers'
 import {
   bindAccount,
   createCheckInRepository,
+  createHealthNumbersRepository,
   createOnboardingRepository,
   deleteEncryptedDatabase,
+  migrations,
   openEncryptedDatabase,
 } from '@tothe100/platform-storage'
 import { storeHealthDecision } from './healthConsentTestHarness'
@@ -26,8 +28,11 @@ import MeRoute from './app/(tabs)/me'
 import ProgressRoute from './app/(tabs)/progress'
 import AccountMismatchRoute from './app/account-mismatch'
 import CheckInRoute from './app/check-in'
+import ConnectedDataRoute from './app/connected-data/index'
 import CountryRoute from './app/country'
 import DeleteAccountRoute from './app/delete-account'
+import ReadingRoute from './app/health-numbers/[id]'
+import PastReadingsRoute from './app/health-numbers/index'
 import { closeScreensMs } from './consts'
 import { cacheUri, phoneFiles } from './fileSystemTestHarness'
 import NeedHelpRoute from './app/need-help'
@@ -70,6 +75,8 @@ const mockStoreSession = (session: MockSession) => {
 const mockOwnerRead = { mode: 'answers' as 'answers' | 'fails' | 'waits', waiting: [] as (() => void)[] }
 // Deleting the database file: works, fails, or waits until `letDeleteGo`. `asked` counts the calls.
 const mockFileDelete = { mode: 'works' as 'works' | 'fails' | 'waits', asked: 0, waiting: [] as (() => void)[] }
+// A new database is getting its tables: from the first read of its version until the last migration is stored.
+const mockMigrations = { areRunning: false, latest: migrations.length }
 const mockServerDelete = { result: 'deleted' as DeleteAccountOnServerResult | 'throws', waits: false, waiting: [] as (() => void)[] }
 const mockDeviceLock = { unlock: (): void => undefined }
 const mockStoredSession = { neverAnswers: false }
@@ -115,6 +122,7 @@ jest.mock('expo-crypto', () => {
 })
 
 jest.mock('expo-network', () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
   getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true }),
 }))
@@ -147,12 +155,14 @@ jest.mock('expo-sqlite', () => {
         const rows: unknown[] = []
         while (statement.step()) rows.push(statement.getAsObject())
         statement.free()
+        if (sql === 'PRAGMA user_version') mockMigrations.areRunning = Number(Object.values(rows[0] as object)[0]) < mockMigrations.latest
         return rows
       }
       return {
         execAsync: async (sql: string) => {
           await answerLater()
           database.exec(sql)
+          if (sql === `PRAGMA user_version = ${mockMigrations.latest}`) mockMigrations.areRunning = false
         },
         runAsync: async (sql: string, params: readonly unknown[] = []) => {
           await answerLater()
@@ -198,6 +208,33 @@ jest.mock('expo-notifications', () => ({
     return { remove: () => mockTaps.delete(listener) }
   },
 }))
+
+// The phone's Health, as on this computer (none), except in the tests of Connected data.
+const mockHealth = { isOn: false, reads: 0, waits: false, waiting: [] as (() => void)[] }
+jest.mock('@tothe100/platform-health', () => {
+  const actual = jest.requireActual('@tothe100/platform-health')
+  return {
+    ...actual,
+    createHealthAdapter: () => {
+      const real = actual.createHealthAdapter()
+      return {
+        ...real,
+        getPermissionStatus: async () => (mockHealth.isOn ? { state: 'deniedOrUnknown', canRequest: false, grantedDataTypes: [] } : real.getPermissionStatus()),
+        readDailySteps: async (range: { dateKeys: string[] }) => {
+          if (!mockHealth.isOn) return real.readDailySteps(range)
+          mockHealth.reads += 1
+          if (mockHealth.waits) await new Promise<void>((resolve) => mockHealth.waiting.push(resolve))
+          return range.dateKeys.map((date) => ({ date, steps: 9000 }))
+        },
+        readSleepSegments: async (range: unknown) => {
+          if (!mockHealth.isOn) return real.readSleepSegments(range)
+          mockHealth.reads += 1
+          return []
+        },
+      }
+    },
+  }
+})
 
 // The server's part of "Delete my account"; the wipe of the phone is the real one.
 jest.mock('./privacyDeletionServices', () => ({
@@ -279,7 +316,7 @@ const realSnap = { isOn: false }
 // A log whose save has failed after Snap or say was closed.
 const FailedLog = () => {
   const { watchLogSave } = useCheckIn()
-  return <Text testID="probe.failLog" onPress={() => watchLogSave()('home')}>Progress</Text>
+  return <Text testID="probe.failLog" onPress={() => watchLogSave()('home', null)}>Progress</Text>
 }
 // Progress is the failed log above, except in the tests of its past weeks.
 const realProgress = { isOn: false }
@@ -289,6 +326,11 @@ const SnapOrStandIn = () => (realSnap.isOn ? <SnapRoute /> : <PersonalScreen />)
 const realWipeScreens = { isOn: false }
 const SignOutOrStandIn = () => (realWipeScreens.isOn ? <SignOutRoute /> : <PersonalScreen />)
 const DeleteAccountOrStandIn = () => (realWipeScreens.isOn ? <DeleteAccountRoute /> : <PersonalScreen />)
+// The list of readings and the change page, except in their own tests.
+const realReadings = { isOn: false }
+const PastReadingsOrStandIn = () => (realReadings.isOn ? <PastReadingsRoute /> : <PersonalScreen />)
+const ReadingOrStandIn = () => (realReadings.isOn ? <ReadingRoute /> : <PersonalScreen />)
+const ConnectedDataOrStandIn = () => (mockHealth.isOn ? <ConnectedDataRoute /> : <PersonalScreen />)
 const standInRoutes = personalRoutes.map(({ name }) => name).filter((name) => !builtHere.includes(name))
 
 const routes = {
@@ -302,7 +344,10 @@ const routes = {
   '(tabs)/me': MeRoute,
   'account-mismatch': AccountMismatchRoute,
   'check-in': CheckInRoute,
+  'connected-data/index': ConnectedDataOrStandIn,
   country: CountryRoute,
+  'health-numbers/index': PastReadingsOrStandIn,
+  'health-numbers/[id]': ReadingOrStandIn,
   snap: SnapOrStandIn,
   'sign-out': SignOutOrStandIn,
   'delete-account': DeleteAccountOrStandIn,
@@ -315,14 +360,23 @@ const routes = {
 
 // `renderRouter` turns on fake timers, so time moves only here: 60 real turns of the event loop for the database calls,
 // with 10 ms on the clock at each. That is 0.6 s, less than the 2 s a saved record waits for its pass, so a later pass
-// can't hide a screen the person was left on.
+// can't hide a screen the person was left on. While a new database is getting its tables no turn counts and the clock
+// stands still, so a new migration never uses up the turns the screens need.
 const settle = async (isDone = () => false) => {
   const { setImmediate: nextTurn } = jest.requireActual<typeof MockTimers>('timers')
-  for (let turn = 0; turn < 60 && !isDone(); turn += 1) {
-    await act(async () => {
-      jest.advanceTimersByTime(10)
+  const takeTurn = (ms: number) =>
+    act(async () => {
+      jest.advanceTimersByTime(ms)
       await new Promise<void>((resolve) => nextTurn(resolve))
     })
+  // The last 40 turns are for more calls to the database at start. They don't move the clock: the tests count on 600 ms.
+  const turnsWithTime = 60
+  for (let turn = 0; turn < turnsWithTime + 40 && !isDone(); turn += 1) {
+    await takeTurn(turn < turnsWithTime ? 10 : 0)
+    for (let setupTurn = 0; mockMigrations.areRunning && !isDone(); setupTurn += 1) {
+      if (setupTurn > 1000) throw new Error('The migrations of a new database do not end')
+      await takeTurn(0)
+    }
   }
 }
 
@@ -434,7 +488,10 @@ beforeEach(async () => {
   seededAnswers.value = '{}'
   realSnap.isOn = false
   realProgress.isOn = false
+  realReadings.isOn = false
+  Object.assign(mockHealth, { isOn: false, reads: 0, waits: false, waiting: [] })
   realWipeScreens.isOn = false
+  mockMigrations.areRunning = false
   mockFileDelete.mode = 'works'
   mockFileDelete.waiting = []
   mockServerDelete.result = 'deleted'
@@ -745,6 +802,124 @@ describe("another account's tap in the check-in (RF-126)", () => {
       .map(({ pillar_fractions: fractions }) => (fractions as { mood: number }).mood)
     expect(sentMoods.length).toBeGreaterThan(0)
     expect(new Set(sentMoods)).toEqual(new Set([moodBefore]))
+  }, 30_000)
+})
+
+// Health-numbers 6 and 7: the readings are the most private thing on these two screens.
+describe("the owner's health readings when another account signs in", () => {
+  const readingId = '00000000-0000-4000-8000-000000000901'
+  const seedReading = async () => {
+    realReadings.isOn = true
+    await seedPhoneOfUserA()
+    const { db } = await openEncryptedDatabase({ databaseExists: () => false })
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(
+      { numberType: 'blood_pressure', value: 128, valueSecondary: 82, unit: 'mmHg', measuredOn: '2026-12-20', inTargetRange: 'yes', source: 'manual' },
+      { updatedAt: new Date().toISOString(), newId: () => readingId, deviceId: 'phone-a' },
+    )
+    return readings
+  }
+  const settleTimes = async (times: number) => {
+    for (let turn = 0; turn < times; turn += 1) await settle()
+  }
+  const shown = () => screen.queryAllByTestId(/^healthNumbers/, { includeHiddenElements: true })
+  const hidden = { includeHiddenElements: true }
+
+  it.each(['/health-numbers', `/health-numbers/${readingId}`])('a cold start on %s shows none of them', async (path) => {
+    await seedReading()
+    mockStoreSession(session('user-b'))
+    await startApp(path)
+    await settleTimes(6)
+    await expectMismatchScreen()
+    expect(shown()).toHaveLength(0)
+  })
+
+  it('the list and the change page open: both go, and a "Save reading" tapped before the check ends changes and sends nothing', async () => {
+    const readings = await seedReading()
+    mockStoreSession(session('user-a'))
+    await startApp('/health-numbers')
+    await settleTimes(4)
+    await press('healthNumbers.list.reading.bloodPressure.1')
+    await settleTimes(4)
+    expect(screen).toHavePathname(`/health-numbers/${readingId}`)
+    await fireEvent.changeText(screen.getByTestId('healthNumbers.add.top'), '124')
+    await press('healthNumbers.add.next')
+
+    mockOwnerRead.mode = 'waits'
+    await reportUser('user-b')
+    mockPushes.length = 0
+    await fireEvent.press(screen.getByTestId('healthNumbers.add.save', hidden))
+    await letOwnerReadsGo()
+    await settleTimes(6)
+    await expectMismatchScreen()
+    expect(shown()).toHaveLength(0)
+    expect(screen.queryByText(/128|124/, hidden)).toBeNull()
+    expect((await readings.listReadings()).map(({ value }) => value)).toEqual([128])
+    expect(mockPushes).toEqual([])
+  }, 30_000)
+
+  it('the owner alone: a change saved here shows in the list, on the services of the app itself', async () => {
+    const readings = await seedReading()
+    mockStoreSession(session('user-a'))
+    await startApp('/health-numbers')
+    await settleTimes(4)
+    await press('healthNumbers.list.reading.bloodPressure.1')
+    await settleTimes(4)
+    await fireEvent.changeText(screen.getByTestId('healthNumbers.add.top'), '124')
+    await press('healthNumbers.add.next')
+    await press('healthNumbers.add.save')
+    await settleTimes(6)
+    expect(screen).toHavePathname('/health-numbers')
+    expect(screen.getByTestId('healthNumbers.list.reading.bloodPressure.1').props.accessibilityLabel).toContain('124 over 82')
+    expect((await readings.listReadings()).map(({ value }) => value)).toEqual([124])
+  }, 30_000)
+})
+
+// Connected data says on which days the owner has steps and sleep.
+describe('Connected data when another account signs in', () => {
+  const seedConnectedPhone = async () => {
+    mockHealth.isOn = true
+    seededAnswers.value = serializeAnswers({ ...emptyAnswers, healthConnection: 'requested' })
+    await seedPhoneOfUserA()
+  }
+  const shown = () => screen.queryAllByTestId(/^connectedData/, { includeHiddenElements: true })
+  const settleTimes = async (times: number) => {
+    for (let turn = 0; turn < times; turn += 1) await settle()
+  }
+
+  it('a cold start on it with the other account: nothing of it shows, and Health is not read', async () => {
+    await seedConnectedPhone()
+    mockStoreSession(session('user-b'))
+    await startApp('/connected-data')
+    await settleTimes(4)
+    await expectMismatchScreen()
+    expect(shown()).toHaveLength(0)
+    expect(mockHealth.reads).toBe(0)
+  })
+
+  it.each([false, true])('open, a reading under way: %s: it goes, nothing of the owner stays, and Health is not read again', async (isReading) => {
+    await seedConnectedPhone()
+    mockStoreSession(session('user-a'))
+    await startApp('/connected-data')
+    await settleTimes(4)
+    expect(screen.getByTestId('connectedData.item.steps')).toHaveTextContent('StepsLatest data: today')
+    if (isReading) {
+      mockHealth.waits = true
+      await act(async () => appStateListeners.forEach((listener) => listener('active')))
+      await settle()
+      expect(mockHealth.waiting.length).toBeGreaterThan(0)
+    }
+
+    await reportUser('user-b')
+    const reads = mockHealth.reads
+    await act(async () => mockHealth.waiting.splice(0).forEach((letGo) => letGo()))
+    await settleTimes(4)
+    await expectMismatchScreen()
+    expect(shown()).toHaveLength(0)
+    expect(screen.queryByText(/Latest data/, { includeHiddenElements: true })).toBeNull()
+    await act(async () => appStateListeners.forEach((listener) => listener('active')))
+    await settleTimes(2)
+    expect(mockHealth.reads).toBe(reads)
   }, 30_000)
 })
 
@@ -1213,6 +1388,8 @@ describe('the app starts again after a wipe (RF-137)', () => {
   }
   const expectWelcome = async () => {
     await pass(closeScreensMs)
+    // The emptied database is made again, which takes a few turns for every migration.
+    await settle()
     await settle()
     await settle()
     expect(screen).toHavePathname('/onboarding/welcome')
@@ -1336,10 +1513,10 @@ describe('the app starts again after a wipe (RF-137)', () => {
 
   it('nothing open: no wait', async () => {
     await startAsOwner()
+    const startedAt = performance.now()
     await comeBackDeleted()
-    await settle()
-    // The new database takes about 62 turns of 10 ms, one for each statement of its migrations; a wait would add 70.
-    for (let turn = 0; turn < 20; turn += 1) await pass(10)
+    // The clock stood still for the new database, so a wait of `closeScreensMs` would not be over yet.
+    expect(performance.now() - startedAt).toBeLessThan(closeScreensMs)
     expect(screen).toHavePathname('/onboarding/welcome')
   })
 

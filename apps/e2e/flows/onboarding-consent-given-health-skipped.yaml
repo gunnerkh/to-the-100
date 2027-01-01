@@ -77,6 +77,29 @@ env:
     id: onboarding.alcohol.answer.yes
 - tapOn:
     id: onboarding.alcohol.continue
+# "Yes": our three questions, one page each (docs/design/alcohol-questions.md 2). An answer, Skip, and Continue without one.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.days
+    timeout: 5000
+- assertVisible:
+    id: onboarding.alcohol.days.caution
+- tapOn:
+    id: onboarding.alcohol.days.answer.3
+- tapOn:
+    id: onboarding.alcohol.days.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.usual
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.usual.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol.most
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.most.continue
 - extendedWaitUntil:
     visible:
       id: onboarding.baseline

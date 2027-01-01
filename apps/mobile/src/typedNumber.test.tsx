@@ -3,6 +3,8 @@ import { eraseHealthData } from '@tothe100/platform-storage'
 import { AccessibilityInfo, AppState, BackHandler, ScrollView, type AppStateStatus } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, WeeklyReviewScreen } from './components'
+import { storeHealthDecision } from './healthConsentTestHarness'
+import { notSavedToast } from './notSavedToast'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 import type { ScreenId } from './weeklyReview'
@@ -66,9 +68,9 @@ afterEach(() => {
 })
 
 type Row = Record<string, number | string>
-type Seed = { screens?: ScreenId[]; week?: Row; lastWeek?: Row; hideWeight?: boolean }
+type Seed = { screens?: ScreenId[]; week?: Row; lastWeek?: Row; hideWeight?: boolean; healthWeightKg?: number }
 
-const setUp = ({ screens, week, lastWeek, hideWeight = false }: Seed, extra: Partial<WeeklyReviewSetup> = {}) =>
+const setUp = ({ screens, week, lastWeek, hideWeight = false, healthWeightKg }: Seed, extra: Partial<WeeklyReviewSetup> = {}) =>
   setUpWeeklyReview({
     onboarding: {
       tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
@@ -82,6 +84,7 @@ const setUp = ({ screens, week, lastWeek, hideWeight = false }: Seed, extra: Par
         const state = { plan: { weekStart, screens }, reached: { weekStart, screen: screens[1] } }
         await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', ?, 't')", [JSON.stringify(state)])
       }
+      if (healthWeightKg !== undefined) await db.run("INSERT INTO health_daily (id, day, weight_kg, updated_at) VALUES ('h-1', '2026-11-28', ?, 't')", [healthWeightKg])
       for (const [start, answers] of [[weekStart, week], [lastWeekStart, lastWeek]] as const) {
         if (!answers) continue
         const columns = Object.keys(answers)
@@ -349,6 +352,15 @@ describe('a number typed before a health delete', () => {
 })
 
 // Areas to add saves the same row (home-and-pillars A4, case 11b).
+it('"Change answers", and the number was typed before a health delete: never "Changes saved."', async () => {
+  const harness = await renderReview({ screens: ['week', 'strength', 'focus'], week: { social_days: 3, completed_at: '2026-11-29T05:00:00.000Z' } }, 'edit')
+  await typeIn('weeklyReview.strength.days', '3')
+  await eraseHealthData(harness.db, { at: 't2', serverErasePending: false })
+  await press('weeklyReview.edit.done')
+  await settle()
+  expect(harness.onClose.mock.calls).toEqual([[null]])
+})
+
 describe('strength days given in Areas to add before the review', () => {
   it('are filled in, and a change replaces them: one weekly answer', async () => {
     const harness = await renderReview({ screens: ['week', 'strength', 'focus'], week: { strength_days: 2 } })
@@ -447,6 +459,16 @@ describe('weight and waist', () => {
     expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 172 }])
   })
 
+  it('Continue also compares with the weight from the health app, and says nothing about it', async () => {
+    const harness = await renderReview({ screens: ['week', 'weight', 'focus'], healthWeightKg: 60 })
+    await fireEvent.changeText(await screen.findByTestId('weeklyReview.weight.field'), '80')
+    await press('weeklyReview.continue')
+    const asked = within(screen.getByTestId('valueCheck.window'))
+    expect(asked.getByText('You entered 80 kg.')).toBeOnTheScreen()
+    expect(asked.queryByText(/60/)).toBeNull()
+    expect(await loadMeasures(harness)).toEqual([])
+  })
+
   it('Continue refuses a number that cannot be right, with a line; Skip still leaves', async () => {
     const harness = await openMeasure('waist', '29')
     await press('weeklyReview.continue')
@@ -474,6 +496,84 @@ describe('weight and waist', () => {
     expect(screen.getByTestId(`weeklyReview.${kind}.field`).props.secureTextEntry).toBe(true)
     await press('weeklyReview.continue')
     expect(within(screen.getByTestId('valueCheck.window')).queryByText(/210/)).toBeNull()
+  })
+})
+
+// RF-250: only the database knows of the "no", as when another phone's has just been downloaded.
+describe('a typed weight or waist the health agreement refuses', () => {
+  const sayNo = (harness: Harness) => storeHealthDecision(harness.db, { granted: false, recordedAt: '2026-11-29T14:59:00.000Z' })
+  const openWith = async (kind: 'weight' | 'waist', typed: string) => {
+    const harness = await renderReview({ screens: ['week', kind, 'focus'] })
+    await fireEvent.changeText(await screen.findByTestId(`weeklyReview.${kind}.field`), typed)
+    return { harness, count: notSavedToast.count() }
+  }
+  const expectRefused = async ({ harness, count }: Awaited<ReturnType<typeof openWith>>) => {
+    expect(await loadMeasures(harness)).toEqual([])
+    expect(harness.onClose.mock.calls).toEqual([[null]])
+    expect([notSavedToast.current(), notSavedToast.count()]).toEqual(['healthOff', count + 1])
+    expect(screen.queryByTestId('weeklyReview.saveError')).toBeNull()
+  }
+  afterEach(() => notSavedToast.dismiss())
+
+  const editWeight = async () => {
+    const harness = await renderReview({ screens: ['week', 'weight', 'focus'], week: { social_days: 3, completed_at: '2026-11-29T05:00:00.000Z' } }, 'edit')
+    await fireEvent.changeText(await screen.findByTestId('weeklyReview.weight.field'), '90')
+    return harness
+  }
+
+  it('"Change answers", Done on the last question: never "Changes saved."', async () => {
+    const harness = await editWeight()
+    await sayNo(harness)
+    await press('weeklyReview.edit.done')
+    await settle()
+    expect(harness.onClose.mock.calls).toEqual([[null]])
+    expect(notSavedToast.current()).toBe('healthOff')
+  })
+
+  it('"Change answers", and the save fails for another reason: the screen stays, and Done works the next time', async () => {
+    const harness = await editWeight()
+    const write = jest.spyOn(harness.db, 'transaction').mockRejectedValueOnce(new Error('disk'))
+    await press('weeklyReview.edit.done')
+    await settle()
+    expect(harness.onClose).not.toHaveBeenCalled()
+    write.mockRestore()
+    await press('weeklyReview.edit.done')
+    await settle()
+    expect(harness.onClose.mock.calls).toEqual([['changesSaved']])
+    expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 90 }])
+  })
+
+  it.each([
+    ['its "no" is here too: the toast says it', true, 'healthOff'],
+    ['the agreement still counts: closed without a claim', false, null],
+  ])('all health information deleted elsewhere while typing, %s', async (_name, saysNo, toast) => {
+    const harness = await editWeight()
+    await eraseHealthData(harness.db, { at: 't2', serverErasePending: false })
+    if (saysNo) await sayNo(harness)
+    await press('weeklyReview.edit.done')
+    await settle()
+    expect(harness.onClose.mock.calls).toEqual([[null]])
+    expect(notSavedToast.current()).toBe(toast)
+    expect(await loadMeasures(harness)).toEqual([])
+  })
+
+  it.each((['weight', 'waist'] as const).flatMap((kind) => leaveReview.map(({ name, leave }) => ({ kind, name, leave }))))(
+    '$kind, $name: nothing is stored, the review closes once, and one toast says why',
+    async ({ kind, leave }) => {
+      const opened = await openWith(kind, '90')
+      await sayNo(opened.harness)
+      await leave()
+      await expectRefused(opened)
+    },
+  )
+
+  it('after "Is this right?": the window and the review close, with the toast', async () => {
+    const opened = await openWith('weight', '172')
+    await press('weeklyReview.continue')
+    await sayNo(opened.harness)
+    await press('valueCheck.window.confirm')
+    await expectRefused(opened)
+    expect(screen.queryByTestId('valueCheck.window')).toBeNull()
   })
 })
 

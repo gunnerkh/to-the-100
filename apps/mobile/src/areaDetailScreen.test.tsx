@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { PillarId } from '@tothe100/core-scoring'
-import { createFocusRepository } from '@tothe100/platform-storage'
+import { createFocusDaysRepository, createFocusRepository } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { StyleSheet } from 'react-native'
@@ -37,6 +37,9 @@ const neverSmoker: CheckInSetup['onboarding'] = {
   profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
   baseline: { ...emptyBaseline, closePeople: '3-5' },
 }
+
+// Answers to our three alcohol questions that leave "An alcohol-free day" open.
+const drinker: CheckInSetup['onboarding'] = { ...neverSmoker, alcohol: 'yes', drinking: { days: '2', usual: '2', most: '3' } }
 
 const sleepNight = (offset: number) => ({
   sleepStart: new Date(2026, 10, 29 + offset, 23, 0).toISOString(),
@@ -179,7 +182,7 @@ describe('Area detail: the Morning Garden look', () => {
     const { Providers } = setUpCheckIn({ onboarding: neverSmoker })
     await render(
       <Providers>
-        <NextStepCard step={step} pillar="food" area="Food" locale="en-GB" onOpen={jest.fn()} onConnectHealth={jest.fn()} onMakeFocus={jest.fn()} />
+        <NextStepCard step={step} pillar="food" area="Food" locale="en-GB" onOpen={jest.fn()} onOpenHealth={jest.fn()} onMakeFocus={jest.fn()} />
       </Providers>,
     )
     await screen.findByTestId(`area.detail.nextStep.${link}`)
@@ -212,6 +215,28 @@ describe('Area detail: the Morning Garden look', () => {
   })
 })
 
+describe('Area detail: Building, the parts the daily check-in fills', () => {
+  it('Food: each row is one element that says so, no "Add", no line about parts not added', async () => {
+    await renderArea('food', { records: [checkInRecord(addDays(today, -1), foodAnswers)] })
+    await screen.findByTestId('area.detail.state.building')
+    expect(screen.getByTestId('area.detail.part.goodGroups').props.accessibilityLabel).toBe(
+      'Good food groups. Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, healthy oils. Asked in your daily check-in',
+    )
+    expect(screen.getByTestId('area.detail.part.limitFoods').props.accessibilityLabel).toMatch(/Asked in your daily check-in$/)
+    expect(screen.queryByTestId(/^area\.detail\.addPart\./)).toBeNull()
+    expect(screen.queryByTestId('area.detail.gapHelper')).toBeNull()
+    expect(screen.queryByText('Not added yet')).toBeNull()
+  })
+
+  it('Not added stays as it was', async () => {
+    await renderArea('food')
+    await screen.findByTestId('area.detail.state.notAdded')
+    expect(screen.queryByText('Asked in your daily check-in')).toBeNull()
+    expect(screen.getByTestId('area.detail.addPart.goodGroups')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.gapHelper')).toBeOnTheScreen()
+  })
+})
+
 describe('Area detail: measured', () => {
   it('Food on 3 days: level, status lines, a focus idea and the points', async () => {
     await renderArea('food', { records: [-2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), foodAnswers)) })
@@ -236,7 +261,7 @@ describe('Area detail: measured', () => {
 
   it('Dr. Fatima 5.4: drinks on 6 of the last 7 days show the talk-to-a-doctor line in Alcohol, as plain text', async () => {
     const records = [-5, -4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), { drinks: 3 }))
-    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
+    await renderArea('alcohol', { onboarding: drinker, records })
     expect(await screen.findByTestId('area.detail.alcoholCaution')).toHaveTextContent(
       'If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day.',
     )
@@ -245,7 +270,7 @@ describe('Area detail: measured', () => {
 
   it('no caution line with drinks on 5 of 7 days', async () => {
     const records = [-4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), { drinks: 3 }))
-    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
+    await renderArea('alcohol', { onboarding: drinker, records })
     await screen.findByTestId('area.detail.title')
     expect(screen.queryByTestId('area.detail.alcoholCaution')).toBeNull()
   })
@@ -260,14 +285,14 @@ describe('Area detail: measured', () => {
     ['test 6, today unanswered, drinks on all 6 days before', [0, 3, 3, 3, 3, 3, 3, null], 'Choose a smaller glass', true],
   ])('RF-146, %s: the next step in Alcohol and the note', async (_name, drinksAnswers, idea, showsNote) => {
     const records = drinksAnswers.map((drinks, index) => checkInRecord(addDays(today, index - drinksAnswers.length + 1), { drinks }))
-    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
+    await renderArea('alcohol', { onboarding: drinker, records })
     const button = await screen.findByTestId('area.detail.nextStep.makeFocus')
     expect(button.props.accessibilityLabel).toBe(`Make it my focus: ${idea}`)
     expect(screen.queryByTestId('area.detail.alcoholCaution') !== null).toBe(showsNote)
   })
 
   it('RF-146, test 1, day 1: Alcohol has no idea yet and no note', async () => {
-    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records: [checkInRecord(today, { drinks: 9 })] })
+    await renderArea('alcohol', { onboarding: drinker, records: [checkInRecord(today, { drinks: 9 })] })
     await screen.findByTestId('area.detail.state.building')
     expect(screen.queryByTestId('area.detail.nextStep.makeFocus')).toBeNull()
     expect(screen.queryByTestId('area.detail.alcoholCaution')).toBeNull()
@@ -296,7 +321,7 @@ describe('Area detail: measured', () => {
     const records = [0, 3, 3, 3, 3, 3, 0].map((drinks, index) => checkInRecord(addDays(day, index - 6), { drinks }))
     const harness = await setUpWeeklyReview({
       now,
-      onboarding: { ...neverSmoker, alcohol: 'yes' },
+      onboarding: drinker,
       records,
       seed: (db) =>
         createFocusRepository(db).saveFocus(
@@ -304,7 +329,7 @@ describe('Area detail: measured', () => {
           { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => 'seed-1' },
         ),
     })
-    const checkIn = { answer: (() => undefined) as ReturnType<typeof useCheckIn>['answer'] }
+    const checkIn = { answer: (async () => false) as ReturnType<typeof useCheckIn>['answer'] }
     const Probe = () => {
       checkIn.answer = useCheckIn().answer
       return null
@@ -353,6 +378,94 @@ describe('Area detail: measured', () => {
     }
     expect(screen.queryAllByTestId(/^area\.changeFocus/, { includeHiddenElements: true })).toEqual([])
     windows.expectNoneRemovedOpen()
+  })
+
+  describe('"Make it my focus" saves for the week the person is choosing for', () => {
+    const sunday = '2026-12-06'
+    const thisWeek = '2026-11-30'
+    const nextWeek = '2026-12-07'
+    const walk = { pillar: 'activity', action: 'activity.walkAfterLunch' } as const
+    const bedtime = { pillar: 'sleep', action: 'sleep.sameBedtime' } as const
+
+    const openFood = async (rows: readonly { weekStart: string; pillar: PillarId; action: string }[], wheelchair: boolean | null) => {
+      const harness = await setUpWeeklyReview({
+        now: new Date(2026, 11, 6, 15, 0),
+        onboarding: { ...neverSmoker, profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair, hideWeight: false } },
+        records: [-2, -1, 0].map((offset) => checkInRecord(addDays(sunday, offset), foodAnswers)),
+        seed: async (db) => {
+          for (const row of rows) {
+            await createFocusRepository(db).saveFocus({ ...row, progressDays: 0, dismissedPillars: [] }, { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => row.weekStart })
+          }
+        },
+      })
+      await render(
+        <harness.Providers>
+          <AreaDetailScreen pillar="food" onOpen={jest.fn()} onBack={jest.fn()} />
+        </harness.Providers>,
+      )
+      await fireEvent.press(await screen.findByTestId('area.detail.nextStep.makeFocus'))
+      const savedRows = async () =>
+        (await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31'))
+          .map(({ weekStart, pillar }) => `${weekStart} ${pillar}`)
+          .sort()
+      return { savedRows }
+    }
+
+    it("next week's focus saved and shown: the sheet and the toast say next week, and only that row changes", async () => {
+      const { savedRows } = await openFood([{ ...bedtime, weekStart: thisWeek }, { ...walk, weekStart: nextWeek }], false)
+      const sheet = within(await screen.findByTestId('area.changeFocus'))
+      expect(sheet.getByText("Change next week's focus")).toBeOnTheScreen()
+      expect(sheet.getByText('Your new focus starts tomorrow.')).toBeOnTheScreen()
+      expect(sheet.queryByText(/starts today/)).toBeNull()
+      await fireEvent.press(screen.getByTestId('area.changeFocus.confirm'))
+      expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/Next week's focus: /)
+      expect(await savedRows()).toEqual([`${thisWeek} sleep`, `${nextWeek} food`])
+    })
+
+    it("next week's focus saved but hidden: it is replaced without a sheet, so tomorrow has a focus", async () => {
+      const { savedRows } = await openFood([{ ...bedtime, weekStart: thisWeek }, { ...walk, weekStart: nextWeek }], null)
+      expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/Next week's focus: /)
+      expect(screen.queryByTestId('area.changeFocus')).toBeNull()
+      expect(await savedRows()).toEqual([`${thisWeek} sleep`, `${nextWeek} food`])
+    })
+
+    it('an ordinary week: the sheet says today, and this week is saved', async () => {
+      const { savedRows } = await openFood([{ ...bedtime, weekStart: thisWeek }], false)
+      const sheet = within(await screen.findByTestId('area.changeFocus'))
+      expect(sheet.getByText("Change this week's focus?")).toBeOnTheScreen()
+      expect(sheet.getByText(/^Your new focus starts today\./)).toBeOnTheScreen()
+      await fireEvent.press(screen.getByTestId('area.changeFocus.confirm'))
+      expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/This week's focus: /)
+      expect(await savedRows()).toEqual([`${thisWeek} food`])
+    })
+
+    it('a focus with an idea this app does not know is named by its area in the sheet', async () => {
+      await openFood([{ weekStart: thisWeek, pillar: 'sleep', action: 'sleep.fromANewerApp' }], false)
+      const sheet = within(await screen.findByTestId('area.changeFocus'))
+      expect(sheet.getByText(/\bSleep\b/)).toBeOnTheScreen()
+    })
+
+    it('a one-off idea done five focus weeks before next week is offered again', async () => {
+      const done = { weekStart: '2026-11-02', day: '2026-11-03', action: 'smokeFree.smokeFreeHome', source: 'tap', markedOn: '2026-11-03' } as const
+      const options = { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => 'done-1' }
+      const harness = await setUpWeeklyReview({
+        now: new Date(2026, 11, 6, 15, 0),
+        onboarding: { ...neverSmoker, tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: true } },
+        records: [checkInRecord(sunday, foodAnswers)],
+        seed: async (db) => {
+          for (const weekStart of ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', thisWeek, nextWeek]) {
+            await createFocusRepository(db).saveFocus({ ...bedtime, weekStart, progressDays: 0, dismissedPillars: [] }, { ...options, newId: () => weekStart })
+          }
+          await createFocusDaysRepository(db).insertFocusDays([done], options)
+        },
+      })
+      await render(
+        <harness.Providers>
+          <AreaDetailScreen pillar="smokeFree" onOpen={jest.fn()} onBack={jest.fn()} />
+        </harness.Providers>,
+      )
+      expect(await screen.findByTestId('area.detail.nextStep.makeFocus')).toBeOnTheScreen()
+    })
   })
 
   it('Alcohol for a non-drinker: the answer, no list and no alcohol-free count (test 23)', async () => {
@@ -452,20 +565,19 @@ describe('Area detail: score off, Mood, error (tests 16 and 24)', () => {
     const whatCounts = screen.getByTestId('area.detail.whatCounts')
     expect(within(whatCounts).getByText('What counts')).toBeOnTheScreen()
     expect(screen.getByTestId('area.detail.part.duration').props.accessibilityLabel).toBe('Sleep length')
-    expect(screen.getByTestId('area.detail.part.regularity').props.accessibilityLabel).toBe(
-      'Regular times. Going to sleep and waking at about the same times',
-    )
+    // Nothing in the app fills Regular times yet.
+    expect(screen.queryByTestId('area.detail.part.regularity')).toBeNull()
     expect(screen.getByTestId('area.detail.part.rested').props.accessibilityLabel).toBe('Feeling rested. The optional faces on the sleep card')
     expect(screen.queryByText('Not added yet')).toBeNull()
     expect(screen.queryByTestId('area.detail.gapHelper')).toBeNull()
     expect(screen.queryByTestId(/^area\.detail\.addPart\./)).toBeNull()
   })
 
-  it('with the score off: parts that cannot be added stay out of What counts (Fitness functional test)', async () => {
+  it('with the score off: parts that cannot be added stay out of What counts (Fitness: cardio fitness, functional test)', async () => {
     await renderArea('fitness', { consent: false })
     await settle('area.detail.state.scoreOff')
 
-    expect(screen.getByTestId('area.detail.part.cardio')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.part.cardio')).toBeNull()
     expect(screen.getByTestId('area.detail.part.strength')).toBeOnTheScreen()
     expect(screen.queryByTestId('area.detail.part.functional')).toBeNull()
   })

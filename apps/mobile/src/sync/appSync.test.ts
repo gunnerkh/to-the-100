@@ -10,11 +10,14 @@ import {
   createSyncStateRepository,
   createUserSettingsRepository,
   createWeeklyReviewStateRepository,
+  readScoreChanges,
+  scoreChangesKey,
   healthRevealingEventNames,
   readFirstScoreMark,
   type SqlDatabase,
   readOtherAccountSeen,
   createCheckInRepository,
+  storeConsentFloors,
 } from '@tothe100/platform-storage'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -39,7 +42,8 @@ import {
 } from './appSync'
 import { createAiConsentGate } from '../aiConsent'
 import { openOnboardingRepository } from '../healthConsent'
-import { storeHealthDecision } from '../healthConsentTestHarness'
+import { storeHealthDecision, storeSyncedHealthYes } from '../healthConsentTestHarness'
+import { noMealLogSafeguards, noWeeklyReviewSafeguards } from '../noSafeguardsTestHarness'
 import { carriedHealthEraseKey } from './carriedHealthErase'
 import { wipePendingKey } from './localDataWipe'
 import { toCheckInSyncRecord, toConsentSyncRecord, toUserSettingsSyncRecord } from './syncAdapters'
@@ -89,6 +93,13 @@ const serverRow = (id: string, overrides: Record<string, unknown> = {}) => ({
 })
 
 type PushArgs = { p_table: string; p_records: { op: string; record: { id: string } & Record<string, unknown> }[] }
+
+const isRow = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+// The rows in the answer to a push.
+const acceptedRows = (data: unknown): readonly Record<string, unknown>[] => {
+  if (!isRow(data) || !Array.isArray(data.accepted) || !data.accepted.every(isRow)) throw new Error('No accepted rows')
+  return data.accepted
+}
 
 // Accepts every push and answers pulls with the given pages.
 const fakeRpc = ({ reject = false, pulls = [] as unknown[] } = {}) => {
@@ -152,6 +163,114 @@ describe('createAppSync', () => {
     await saveMood(sync, 3)
     expect(await sync.syncNow()).toBe('notAllowed')
     expect(server.rpc).not.toHaveBeenCalled()
+  })
+
+  describe('to the background (MOB-008)', () => {
+    // Longer than reading the outbox takes; a pass that starts would have called the server by then.
+    const goToBackground = async (sync: Awaited<ReturnType<typeof open>>) => {
+      sync.request('background')
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      await sync.scheduler.settled()
+    }
+
+    it('sends a change that waits', async () => {
+      const server = fakeRpc()
+      const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+      await saveMood(sync, 3)
+      await goToBackground(sync)
+      expect(server.pushes.map(({ p_table }) => p_table)).toContain('checkins')
+      expect(await sync.outbox.size()).toBe(0)
+      sync.stop()
+    })
+
+    it('sends a health deletion that waits, with nothing in the outbox', async () => {
+      const server = fakeRpc()
+      const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+      await createHealthEraseStore(db, newId).erase({ at: now().toISOString(), serverErasePending: true })
+      expect(await sync.outbox.size()).toBe(0)
+      await goToBackground(sync)
+      expect(jest.mocked(server.rpc).mock.calls.map(([name]) => name)).toContain('erase_my_health_data')
+      sync.stop()
+    })
+
+    it('asks the server nothing when nothing waits', async () => {
+      const server = fakeRpc()
+      const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+      await goToBackground(sync)
+      expect(server.rpc).not.toHaveBeenCalled()
+      sync.stop()
+    })
+
+    it.each(['background', 'online'] as const)('%s: asks the server nothing without an account, or after the sign-out stopped sync', async (trigger) => {
+      const server = fakeRpc()
+      const signedOut = await open({ backend: { auth: fakeAuth(null), rpc: server.rpc }, scheduler: { onlineDelayMs: 0 } })
+      await saveMood(signedOut, 3)
+      const stopped = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, scheduler: { onlineDelayMs: 0 } })
+      stopped.stop()
+      for (const sync of [signedOut, stopped]) {
+        sync.request(trigger)
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        await sync.scheduler.settled()
+      }
+      expect(server.rpc).not.toHaveBeenCalled()
+      signedOut.stop()
+    })
+  })
+
+  // RF-270. The scheduler's own passes are in accountGateServices.test.ts.
+  describe('stop during a pass of syncNow', () => {
+    // Stops while the server works on the first call of this name; that one is still answered.
+    const stopDuring = async (name: Parameters<RpcCaller>[0], { isErasePending = false } = {}) => {
+      const server = fakeRpc()
+      const holder: { sync?: Awaited<ReturnType<typeof open>> } = {}
+      const rpc: RpcCaller = async (fn, args) => {
+        if (fn === name) holder.sync?.stop()
+        if (fn === 'erase_my_health_data') {
+          await server.rpc(fn, args)
+          return { data: 1, error: null }
+        }
+        return server.rpc(fn, args)
+      }
+      const sync = await open({ backend: { auth: fakeAuth(), rpc } })
+      holder.sync = sync
+      await storeSyncedHealthYes(db)
+      await saveMood(sync, 3)
+      await sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: day, value: 81.2, itemAnswers: null }, { updatedAt: now().toISOString(), newId })
+      if (isErasePending) await createHealthEraseStore(db, newId).erase({ at: now().toISOString(), serverErasePending: true })
+      const result = await sync.syncNow().catch(() => 'blocked' as const)
+      return { sync, result, calls: jest.mocked(server.rpc).mock.calls.map(([fn]) => fn) }
+    }
+
+    it.each([
+      ['the floors are read', 'health_consent_floors', false],
+      ['a waiting health deletion is sent', 'erase_my_health_data', true],
+      ['a change is sent', 'sync_push', false],
+    ] as const)('while %s: no other request leaves', async (_name, call, isErasePending) => {
+      const { sync, calls } = await stopDuring(call, { isErasePending })
+      expect(calls.at(-1)).toBe(call)
+      expect(calls.filter((name) => name === call)).toHaveLength(1)
+      expect(await sync.syncNow()).toBe('notAllowed')
+    })
+
+    it('what waits still waits, not counted as failed and not parked', async () => {
+      const { sync, result } = await stopDuring('sync_push')
+      expect(result).toMatchObject({ status: 'failed', pushed: 1, rejected: [], parked: [], error: { kind: 'stopped' } })
+      expect((await sync.outbox.peek(10)).map(({ table, rejections, parked }) => ({ table, rejections, parked }))).toEqual([{ table: 'periodic_answers', rejections: 0, parked: false }])
+    })
+
+    it('while the session is read for a request: that request does not leave', async () => {
+      const server = fakeRpc()
+      const auth = fakeAuth()
+      const sync = await open({ backend: { auth, rpc: server.rpc } })
+      await saveMood(sync, 3)
+      await sync.scheduler.settled()
+      auth.currentSession = async () => {
+        sync.stop()
+        return { userId: 'user-1', accessToken: 'token-user-1' }
+      }
+      await sync.syncNow().catch(() => undefined)
+      expect(server.rpc).not.toHaveBeenCalled()
+    })
   })
 
   it('sends nothing without health-data consent', async () => {
@@ -241,6 +360,35 @@ describe('createAppSync', () => {
     expect(pushed()).toEqual([['user_settings', 'az']])
     // The check-in waits on the phone.
     expect(await sync.outbox.size()).toBe(1)
+  })
+
+  it.each<[string, () => Promise<unknown>, number]>([
+    ['"no"', () => storeHealthDecision(db, { granted: false, recordedAt: '2026-11-30T08:00:00.000Z' }), 0],
+    ['never answered', async () => undefined, 0],
+    ['asked again after a new country', async () => (await storeSyncedHealthYes(db), await db.run("UPDATE user_settings SET consent_market = 'jp'")), 0],
+    ['update the app first', () => storeHealthDecision(db, { recordedAt: '2026-11-30T08:00:00.000Z' }), 9],
+  ])('RF-250: a check-in and a meal log without alcohol stay on this phone (%s), and go after a "yes"', async (_state, prepare, required) => {
+    await prepare()
+    const server = fakeRpc()
+    let requiredMajor = required
+    const rpc: RpcCaller = async (fn, args) => (fn === 'health_consent_floors' ? { data: [{ market: 'uk', required_major: requiredMajor }], error: null } : server.rpc(fn, args))
+    const sync = await open({ backend: { auth: fakeAuth(), rpc }, hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent() })
+    // Reads the floors.
+    await sync.syncNow()
+    const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
+    await sync.checkIns.saveAnswers('2026-11-30', { mood: 4, rested: 3, extras: ['sauna'], goodGroups: ['vegetables'] }, options)
+    await sync.checkIns.setDoneAt('2026-11-30', now().toISOString(), options)
+    await sync.foodDays.addLog('2026-11-30', { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 0, source: 'photo' }, options)
+    const sent = () => server.pushes.filter(({ p_table }) => p_table === 'checkins' || p_table === 'food_days').map(({ p_table, p_records }) => [p_table, p_records[0]?.record.day])
+    await sync.syncNow()
+    expect(sent()).toEqual([])
+
+    // As after an update of the app, whose text is new enough.
+    requiredMajor = 0
+    await storeConsentFloors(db, { uk: 0 })
+    await storeHealthDecision(db, { recordedAt: '2026-11-30T09:30:00.000Z' })
+    await sync.syncNow()
+    expect(sent().sort()).toEqual([['checkins', '2026-11-30'], ['food_days', '2026-11-30']])
   })
 
   describe('the server floors (RF-127, C5)', () => {
@@ -553,6 +701,7 @@ describe('createAppSync', () => {
   it('pushes a confirmed meal log as a food day, without grams or the log count', async () => {
     const server = fakeRpc()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await storeSyncedHealthYes(db)
     await sync.foodDays.addLog(
       day,
       { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 13.02, source: 'voice' },
@@ -566,6 +715,36 @@ describe('createAppSync', () => {
     expect(record).not.toHaveProperty('alcohol_grams')
     expect(record).not.toHaveProperty('log_count')
     expect((await sync.foodDays.loadDay(day))?.alcoholGrams).toBeCloseTo(13.02)
+  })
+
+  it('RF-272: a note for past scores ends at a start more than 7 days after it was added, also without the health agreement', async () => {
+    const dayAgo = (days: number) => checkInDayFor(new Date(now().getTime() - days * 86_400_000))
+    const note = (kind: string, days: number) => ({ kind, day: dayAgo(days), token: kind, addedOn: dayAgo(days) })
+    await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [scoreChangesKey, JSON.stringify([note('weightDeleted', 8), note('waistDeleted', 7)])])
+    await open({ backend: null, hasHealthConsent: async () => false })
+    expect((await readScoreChanges(db)).map(({ kind }) => kind)).toEqual(['waistDeleted'])
+  })
+
+  it('the weight from the health app: a day deleted on another phone stays deleted, also after this phone sent its number', async () => {
+    const server = fakeRpc()
+    // The server's trigger: the day was deleted on another phone, so its answer has no number (20270113100000).
+    const rpc: RpcCaller = async (fn, args) => {
+      const answer = await server.rpc(fn, args)
+      if (fn !== 'sync_push' || args.p_table !== 'health_daily') return answer
+      return { data: { accepted: acceptedRows(answer.data).map((record) => ({ ...record, weight_kg: null, weight_deleted: true, steps: null })) }, error: null }
+    }
+    const sync = await open({ backend: { auth: fakeAuth(), rpc } })
+    await storeSyncedHealthYes(db)
+    const reading = { weights: [{ day, kg: 71.44 }], fromDay: '2026-11-01', toDay: day, isAllowed: true }
+    const options = { today: day, arePastDaysSaved: true, updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
+    expect((await sync.healthWeights.settleReading(reading, options)).isChanged).toBe(true)
+    await sync.syncNow()
+    expect(server.pushes[0]).toMatchObject({ p_table: 'health_daily', p_records: [{ op: 'insert', record: { day, weight_kg: 71.4, weight_deleted: false } }] })
+    expect(await sync.healthWeights.load()).toEqual({ weights: [], replacedDays: [], deletedDays: [day] })
+    // Nor does this phone keep the number it copied (Dr. Fatima, 27 Dec 2026).
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key = 'healthWeight.savedHere'")).toEqual([])
+    expect((await sync.healthWeights.settleReading(reading, options)).isChanged).toBe(false)
+    expect(await sync.outbox.size()).toBe(0)
   })
 
   it('stores a pulled food day and tells its listeners', async () => {
@@ -590,7 +769,7 @@ describe('createAppSync', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'food_days', 'checkins', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days', 'score_snapshots', 'setup_answers', 'review_days'])
+    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'food_days', 'checkins', 'health_number_settings', 'health_numbers', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days', 'score_snapshots', 'health_daily', 'setup_answers', 'review_days'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -605,6 +784,7 @@ describe('createAppSync', () => {
   it('pushes a weekly review save in the wire format, and its delete as a tombstone', async () => {
     const server = fakeRpc()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await storeSyncedHealthYes(db)
     const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
     await sync.weeklyAnswers.saveAnswers('2026-11-24', { socialDays: 2, callShare: 1 }, options)
     await sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: '2026-11-30', value: 81.2, itemAnswers: null }, options)
@@ -639,6 +819,7 @@ describe('createAppSync', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus_days', listener)
+    await storeSyncedHealthYes(db)
     const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
     const [stored] = await sync.focusDays.insertFocusDays([{ weekStart: '2026-12-01', day: '2026-12-01', action: 'sleep.sameBedtime', source: 'tap', markedOn: '2026-12-01' }], options)
 
@@ -662,6 +843,7 @@ describe('createAppSync', () => {
     const listener = jest.fn()
     sync.onTableChanged('score_snapshots', listener)
     const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
+    await storeSyncedHealthYes(db)
     await sync.scoreSnapshots.saveScoreSnapshot('2026-12-15', { score: 64, measuredCount: 7, configVersion: 'v1', pillarFractions: { sleep: 0.75, healthNumbers: 0.5 } }, options)
 
     await sync.syncNow()
@@ -719,6 +901,24 @@ describe('createAppSync', () => {
     expect(await later.hasFinishedFirstPull()).toBe(true)
     // The held-back pass asked for settleHeld (RF-113 13): stop both, so no timer outlives the test.
     ;[sync, later].forEach((each) => each.scheduler.stop())
+  })
+
+  it('RF-264: a table the server doesn’t know: the other answers still go up, but the first download is not finished', async () => {
+    const server = fakeRpc()
+    const olderServer: RpcCaller = (fn, args) =>
+      args.p_table === 'review_days' ? Promise.resolve({ data: null, error: { code: '22023', message: 'not synced' }, status: 400 }) : server.rpc(fn, args)
+    const sync = await open({ backend: { auth: fakeAuth('user-1'), rpc: olderServer } })
+    await sync.reviewDays.change({ fromDay: day, day: 'mon' }, { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
+    const waiting = await sync.outbox.peek(10)
+    await saveMood(sync, 3)
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'failed', phase: 'push', table: 'review_days' })
+    expect(server.pushes.map(({ p_table }) => p_table)).toEqual(['checkins'])
+    expect(server.pullCursors.map(({ table }) => table)).toEqual(appPullTables.filter((table) => table !== 'review_days'))
+    // Untouched: not counted, not parked.
+    expect(await sync.outbox.peek(10)).toEqual(waiting)
+    expect(await sync.hasFinishedFirstPull()).toBe(false)
+    sync.stop()
   })
 
   it('RF-113 13: a first pull that held rows back asks for one more pass after the settle window; a later held pass does not', async () => {
@@ -1112,7 +1312,9 @@ describe('toCheckInSyncRecord', () => {
 describe('toConsentSyncRecord', () => {
   it('keeps the decision fields; a row without them is not stored', () => {
     const row = { id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', language: null, granted: true, decidedAt: 't', userId: 'x' }
-    expect(toConsentSyncRecord(row as never)).toEqual({ id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', language: null, granted: true, decidedAt: 't' })
+    expect(toConsentSyncRecord(row as never)).toEqual({ id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', language: null, granted: true, decidedAt: 't', phoneDecidedAt: null, madeAfter: null, orderUnknownWith: null })
+    const order = { phoneDecidedAt: '2026-12-27T08:00:00.123456Z', madeAfter: '2026-12-27T07:00:00.654321Z', orderUnknownWith: 'other' }
+    expect(toConsentSyncRecord({ ...row, ...order, sharingStopped: [] } as never)).toMatchObject(order)
     expect(toConsentSyncRecord({ ...row, granted: 'yes' } as never)).toBeNull()
     expect(toConsentSyncRecord({ ...row, decidedAt: undefined } as never)).toBeNull()
   })
@@ -1141,8 +1343,8 @@ describe('screens reload after a pull', () => {
     const server = fakeRpc({ pulls: [noSettingsPage, empty, noProfilePage, empty, empty, empty, empty, page(weeklyRow, 'w1'), empty, empty, page(focusRow, 'f1')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createWeeklyReviewStore(
-      { weeklyAnswers: sync.weeklyAnswers, periodicAnswers: sync.periodicAnswers, focus: sync.focus, state: createWeeklyReviewStateRepository(db) },
-      { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables) },
+      { weeklyAnswers: sync.weeklyAnswers, periodicAnswers: sync.periodicAnswers, healthWeights: sync.healthWeights, focus: sync.focus, state: createWeeklyReviewStateRepository(db) },
+      { ...noWeeklyReviewSafeguards, now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables) },
     )
     const listener = jest.fn()
     store.onExternalChange?.(listener)
@@ -1158,12 +1360,12 @@ describe('screens reload after a pull', () => {
   it('tells the meal log store about pulled food days, and stops after unsubscribing', async () => {
     const laterRow = { ...foodRow, good_groups: ['vegetables'], updated_at: '2026-11-30T10:00:02.000000+00:00' }
     // One pull per table and pass, in appPullTables order: the market, consents, the profile, food days, check-ins, then
-    // the rest (15 tables a pass).
+    // the rest (16 tables a pass).
     const server = fakeRpc({
-      pulls: [noSettingsPage, empty, noProfilePage, page(foodRow, 'f1'), ...Array.from({ length: 11 }, () => empty), noSettingsPage, empty, noProfilePage, page(laterRow, 'f2'), empty],
+      pulls: [noSettingsPage, empty, noProfilePage, page(foodRow, 'f1'), ...Array.from({ length: 12 }, () => empty), noSettingsPage, empty, noProfilePage, page(laterRow, 'f2'), empty],
     })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
-    const store = createMealLogStore(sync.foodDays, { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })
+    const store = createMealLogStore(sync.foodDays, { ...noMealLogSafeguards, now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })
     const listener = jest.fn()
     const unsubscribe = store.onExternalChange?.(listener)
 

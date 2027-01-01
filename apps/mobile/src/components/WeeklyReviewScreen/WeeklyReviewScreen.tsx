@@ -1,7 +1,7 @@
 import { checkInDayFor, type FocusDay, type ScoreResult } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import { supportedLanguages } from '@tothe100/core-i18n'
-import type { PeriodicAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, type HealthSaveRefusal, type PeriodicAnswer, type WeeklyAnswers } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, Keyboard, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
@@ -9,18 +9,23 @@ import { focusNow, type FocusTarget } from '../../accessibilityFocus'
 import type { LastWeeklyScore } from '../../homeState'
 import { measureText, measureUnitFor, unitLabelKeys, type TypedMeasure } from '../../measureUnits'
 import { checkMeasure, lastWeightFor, type MeasureCheck } from '../../measureCheck'
-import { addDays } from '../../checkInAnswers'
+import { addDays, type AnswersChange, type AnswersPatch } from '../../checkInAnswers'
+import { canCalculateScore } from '../../onboardingFlow'
 import { nextReviewWeekday } from '../../reviewDays'
+import type { ScoreReasonLink } from '../../scoreReasonLink'
 import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
   newNotice,
   TypedNumbersContext,
+  useActionError,
   useCheckIn,
   useDelayedFlag,
   useFocusOffer,
   useRecentFocusDaysLoaded,
   useIsOffline,
+  useLeaveInFront,
+  useLeaveRefused,
   useMealLogs,
   useOnboarding,
   useOptionalFocusDays,
@@ -37,6 +42,7 @@ import {
   useWeeklyReview,
   unreadNotice,
   type EntryMessage,
+  type Notice,
 } from '../../hooks'
 import {
   blockOf,
@@ -45,14 +51,14 @@ import {
   monthOf,
   quitOfferFor,
   reviewMinutesFor,
+  runningFocusRows,
   stepLineFor,
   type ReviewWeek,
   type ScreenId,
 } from '../../weeklyReview'
-import type { ScoreReasonLink } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { ValueCheckDialog } from '../ValueCheckDialog'
-import { FocusScreen, type FocusPicker, type FocusPickerInput } from './FocusStep'
+import { checkFocusToSave, FocusScreen, type FocusPicker, type FocusPickerInput } from './FocusStep'
 import { OtherDaysQuestion } from './OtherDaysQuestion'
 import { ClosePeopleQuestion, GroupsQuestion, MeasureQuestion, PurposeQuestion, Who5Question, type CommittedMeasure } from './PeriodicScreens'
 import { CigarettesQuestion, SittingQuestion, SocialQuestion, StrengthQuestion, TypicalDayQuestion } from './QuestionScreens'
@@ -103,6 +109,12 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   const weekly = useWeeklyReview()
   const checkIn = useCheckIn()
   const reviewToday = useReviewToday()
+  // It closes once, also when the agreement went off and a save was refused in the same moment.
+  const { leave: leaveInFront } = useLeaveInFront()
+  const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
+  const { onClose } = props
+  const close = useCallback((exit: ReviewExit) => leave(() => onClose(exit)), [leave, onClose])
+  const closeRefused = useCallback((refusedAs: HealthSaveRefusal) => leaveRefused(refusedAs, () => onClose(null)), [leaveRefused, onClose])
   const week = props.mode === 'edit' ? reviewToday.editable : (reviewToday.review?.week ?? null)
   const isUnavailable = weekly.status === 'ready' && checkIn.status === 'ready' && (!reviewToday.hasConsent || !week)
   // Step 1 is fixed when the review opens, so its focus result waits for the counted days (MF-19). A failed read
@@ -119,12 +131,12 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
 
   // Section 14: with consent off (or no review today) a reminder tap or a stale link just goes back to Home.
   useEffect(() => {
-    if (isUnavailable) props.onClose(null)
-  }, [isUnavailable, props])
+    if (isUnavailable) close(null)
+  }, [close, isUnavailable])
 
   if (weekly.status === 'ready' && checkIn.status === 'ready' && week && reviewToday.onboardingDay && !isFocusDaysLoading && !isWeeklyScoreLoading) {
     hasOpened.current = true
-    return <ReviewContent {...props} week={week} onboardingDay={reviewToday.onboardingDay} isFirstReview={reviewToday.review?.isFirst ?? false} />
+    return <ReviewContent {...props} onClose={close} onRefused={closeRefused} week={week} onboardingDay={reviewToday.onboardingDay} isFirstReview={reviewToday.review?.isFirst ?? false} />
   }
   const failed = weekly.status === 'error' || checkIn.status === 'error'
   return (
@@ -140,7 +152,7 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
             }}
             testID="weeklyReview.tryAgain"
           />
-          <TextLink label={t('common.close')} onPress={() => props.onClose(null)} testID="weeklyReview.close" />
+          <TextLink label={t('common.close')} onPress={() => close(null)} testID="weeklyReview.close" />
         </>
       ) : (
         <>
@@ -152,16 +164,22 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   )
 }
 
-type ReviewContentProps = WeeklyReviewScreenProps & { week: ReviewWeek; onboardingDay: string; isFirstReview: boolean }
+type ReviewContentProps = WeeklyReviewScreenProps & {
+  week: ReviewWeek
+  onboardingDay: string
+  isFirstReview: boolean
+  // The health agreement refused an answer (RF-250): the review closes, and the toast says why.
+  onRefused: (refusedAs: HealthSaveRefusal) => void
+}
 
-const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNeedHelp, onOpenQuitPlan, onOpenPaywall, onOpenScoreReason }: ReviewContentProps) => {
+const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRefused, onNeedHelp, onOpenQuitPlan, onOpenPaywall, onOpenScoreReason }: ReviewContentProps) => {
   const { t, i18n } = useTranslation()
   const weekly = useWeeklyReview()
   // A health erase makes the check-in load again, and the review then opens anew with a new count.
   const [openedAtEraseCount] = useState(weekly.eraseCountNow)
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
-  const { answers, completedAt, services } = useOnboarding()
+  const { answers, completedAt, healthConsent, services } = useOnboarding()
   const { history: reviewDays } = useReviewDays()
   const isOffline = useIsOffline()
   const isScreenReaderOn = useScreenReaderEnabled()
@@ -189,6 +207,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       answersFor: checkIn.answersFor,
       mealLogFor: (day) => mealLogs?.forDay(day) ?? null,
       health: checkIn.health,
+      isHealthOn: canCalculateScore(healthConsent),
       result,
       // Home's comparison (rows 7 and 8), read with the score above; the screen waited for it.
       lastWeeklyScore: weeklyScoreFor(checkIn.lastWeeklyScore, result),
@@ -226,7 +245,52 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const [focusMode, setFocusMode] = useState<FocusPicker['mode']>('ideas')
   const screen = screens[index] ?? 'week'
   const record = weekly.data.weeks.find((entry) => entry.weekStart === week.weekStart) ?? null
-  const { updateState } = weekly
+  const { updateState, savePeriodic: storePeriodic } = weekly
+  const isRefused = useRef(false)
+  const closeIfRefused = useCallback(
+    (error: unknown) => {
+      const refusedAs = healthSaveRefusalOf(error)
+      if (refusedAs) {
+        isRefused.current = true
+        onRefused(refusedAs)
+      }
+      return false
+    },
+    [onRefused],
+  )
+  // Done and "Save my week" wait for every save still running. One that failed shows its line, also when a later one worked and
+  // took the usual line away.
+  const runningSaves = useRef(new Set<Promise<boolean>>())
+  const failedSaves = useRef(0)
+  const [unsavedNotice, setUnsavedNotice] = useState<Notice | null>(null)
+  const keepRunning = useCallback((saving: Promise<boolean>) => {
+    setUnsavedNotice(null)
+    runningSaves.current.add(saving)
+    void saving.then((isSaved) => {
+      runningSaves.current.delete(saving)
+      if (!isSaved) failedSaves.current += 1
+    })
+    return saving
+  }, [])
+  const areRunningSaved = useCallback(async () => {
+    setUnsavedNotice(null)
+    const failedBefore = failedSaves.current
+    // An answer can be changed while this waits: then that save counts too.
+    while (runningSaves.current.size > 0) await Promise.all(runningSaves.current)
+    if (failedSaves.current === failedBefore) return true
+    // Refused or after a health erase, the review closes by itself.
+    if (!isRefused.current && weekly.eraseCountNow() === openedAtEraseCount) setUnsavedNotice(newNotice())
+    return false
+  }, [openedAtEraseCount, weekly])
+  // The last save, which ends after all the earlier ones. Done never says "saved" when it failed.
+  const lastSave = useRef<Promise<boolean>>(Promise.resolve(true))
+  const savePeriodic = useCallback(
+    (answer: PeriodicAnswer, typedAtEraseCount?: number) => {
+      lastSave.current = keepRunning(storePeriodic(answer, typedAtEraseCount).catch(closeIfRefused))
+      return lastSave.current
+    },
+    [closeIfRefused, keepRunning, storePeriodic],
+  )
 
   // Saved once when the review opens: the plan (so "Change answers" shows the same screens), the resume point
   // and "started" for Home's "Finish your weekly review" (K1). After a health erase the review opens again and plans anew.
@@ -247,18 +311,37 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     (patch: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
       letGo()
       lastAnswer.current = patch
-      void weekly.answerWeek(week.weekStart, patch, typedAtEraseCount)
+      lastSave.current = keepRunning(
+        weekly
+          .answerWeek(week.weekStart, patch, typedAtEraseCount)
+          // Also true for a number dropped after a health erase, which is no "saved".
+          .then((isDone) => isDone && (typedAtEraseCount === undefined || typedAtEraseCount === weekly.eraseCountNow()))
+          .catch(closeIfRefused),
+      )
     },
-    [letGo, weekly, week.weekStart],
+    [closeIfRefused, keepRunning, letGo, weekly, week.weekStart],
   )
 
+  // The same for "Fill in other days": the check-in stores these, in an order of its own.
+  const lastOtherDaySave = useRef<Promise<boolean>>(Promise.resolve(true))
+  const answerOtherDay = (day: string, change: AnswersPatch | AnswersChange) => {
+    lastOtherDaySave.current = keepRunning(checkIn.answer(day, change).catch(closeIfRefused))
+  }
+
+  const isFinishing = useRef(false)
+  // From the tap on "Save my week": a second tap does nothing. While it is written, Back and ✕ don't either; before that it takes
+  // the tap back.
+  const isSavingWeek = useRef(false)
+  const isWritingWeek = useRef(false)
   const finish = useCallback(async () => {
-    if (mode === 'edit') {
-      onClose('changesSaved')
-      return
-    }
-    onClose('weekSaved')
-  }, [mode, onClose])
+    if (isFinishing.current) return
+    isFinishing.current = true
+    const isSaved = (await areRunningSaved()) && (await lastSave.current) && (await lastOtherDaySave.current)
+    isFinishing.current = false
+    if (isSaved) onClose(mode === 'edit' ? 'changesSaved' : 'weekSaved')
+    // Otherwise the screen stays, with the message of the failed save. Refused, or dropped after a health erase, the review
+    // closes by itself.
+  }, [areRunningSaved, mode, onClose])
 
   const goTo = useCallback(
     (next: number) => {
@@ -282,7 +365,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   const saveMeasure = async ({ kind, check, typedAtEraseCount }: OpenMeasure) => {
     const editsAtStart = measureEdits.current[kind]
-    const isSaved = await weekly.savePeriodic({ answerType: kind, answeredOn: today, value: check.value, itemAnswers: null }, typedAtEraseCount)
+    const isSaved = await savePeriodic({ answerType: kind, answeredOn: today, value: check.value, itemAnswers: null }, typedAtEraseCount)
     if (isSaved && measureEdits.current[kind] === editsAtStart) setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
   }
 
@@ -295,7 +378,13 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   const commitMeasure = (kind: 'weight' | 'waist', { typed, metric, typedAtEraseCount, isUnitCorrection }: CommittedMeasure) => {
     const periodic = isUnitCorrection ? weekly.data.periodic.filter(({ answeredOn }) => answeredOn !== today) : weekly.data.periodic
-    const lastWeight = lastWeightFor(today, { periodic, setupWeightKg: answers.profile.weightKg, completedAt })
+    const lastWeight = lastWeightFor(today, {
+      periodic,
+      setupWeightKg: answers.profile.weightKg,
+      completedAt,
+      healthWeights: weekly.data.healthWeights,
+      isHealthOn: canCalculateScore(healthConsent),
+    })
     const measure = { kind, typed, check: checkMeasure(kind, metric, lastWeight), typedAtEraseCount }
     if (measure.check.outcome === 'save') void saveMeasure(measure)
     else openMeasure.current = measure
@@ -342,6 +431,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   }
 
   const back = useCallback(() => {
+    if (isWritingWeek.current) return
     if (advanceTimer.current) clearTimeout(advanceTimer.current)
     typedNumbers.saveAll()
     if (index === 0) {
@@ -352,6 +442,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   }, [goTo, index, onClose, typedNumbers])
 
   const close = () => {
+    if (isWritingWeek.current) return
     typedNumbers.saveAll()
     onClose(null)
   }
@@ -375,7 +466,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   // WHO-5 and purpose: a draft on the phone until every statement is answered; stored only when complete (6.1, 7).
   const answerItem = (kind: 'who5' | 'purpose', itemIndex: number, value: number) => {
-    weekly.answerItem({ kind, weekStart: week.weekStart, index: itemIndex, value, today })
+    lastSave.current = keepRunning(weekly.answerItem({ kind, weekStart: week.weekStart, index: itemIndex, value, today }).catch(closeIfRefused))
     answered()
   }
 
@@ -394,7 +485,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     goTo(index + 1)
   }
 
-  const focusOffer = useFocusOffer(week.focusWeekStart)
+  const focusOffer = useFocusOffer(week.focusWeekStart, { isOpen: screen === 'focus' })
   // One-offs done in the last focus weeks (8.1) and the logged alcohol (RF-147) are read first, so no idea flashes up or
   // is ticked and dropped.
   const recentLoaded = useRecentFocusDaysLoaded()
@@ -403,12 +494,13 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const pickerInput: FocusPickerInput | null = result
     ? {
         result,
-        current: currentFocusFor(weekly.data.focus, week.reviewDay),
+        current: currentFocusFor(runningFocusRows(weekly.data, week.reviewDay), week.reviewDay),
         focusWeekStart: week.focusWeekStart,
         dismissed: dismissedPillarsFor(weekly.data.focus, week.focusWeekStart),
         fallbackPillar: fallbackFocusPillar(answers),
         typicalDay: weekly.data.typicalDay,
         offer: focusOffer,
+        ideaCanGo: focusOffer.ideaCanGo,
         hasActiveQuitPlan: quitMode,
       }
     : null
@@ -443,12 +535,31 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const autoAdvances = answerButtonScreens(screen)
 
   // "Save my week" (section 8): next week's focus, the review marked done, back to Home with the toast.
+  const actionError = useActionError()
+  const { clear: clearActionError } = actionError
   const saveWeek = async () => {
-    const focus = focusHandle.current?.toSave() ?? null
+    if (isSavingWeek.current || focusHandle.current?.isMeantForOldIdea()) return
+    isSavingWeek.current = true
+    await checkAndSaveWeek().finally(() => {
+      isSavingWeek.current = false
+    })
+  }
+  const checkAndSaveWeek = async () => {
+    if (!(await areRunningSaved())) return
+    actionError.tryAgain()
+    const checked = await checkFocusToSave(focusHandle, focusOffer.checkIdea)
+    if (checked === 'notYet') actionError.show()
+    else clearActionError()
+    if (typeof checked === 'string') return
+    const { focus } = checked
     try {
+      isWritingWeek.current = true
       if (await weekly.saveWeek(week.weekStart, focus, openedAtEraseCount)) onClose('weekSaved')
-    } catch {
-      // The save error line is shown from weekly.saveError; the screen stays open.
+    } catch (error) {
+      // Any other failure: the save error line is shown from weekly.saveError, and the screen stays open.
+      closeIfRefused(error)
+    } finally {
+      isWritingWeek.current = false
     }
   }
 
@@ -475,7 +586,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
           <TypicalDayQuestion
             value={weekly.data.typicalDay}
             onSelect={(value) => {
-              weekly.setTypicalDay(value)
+              lastSave.current = keepRunning(weekly.setTypicalDay(value).catch(closeIfRefused))
               answered()
             }}
           />
@@ -497,7 +608,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
           />
         )
       case 'otherDays':
-        return <OtherDaysQuestion days={session.otherDays} scrollRef={scrollRef} />
+        return <OtherDaysQuestion days={session.otherDays} onAnswer={answerOtherDay} scrollRef={scrollRef} />
       case 'who5.0':
       case 'who5.1':
       case 'who5.2':
@@ -536,7 +647,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             value={latestToday('close_people')}
             showIntro={firstQuarterly}
             onSelect={(value) => {
-              void weekly.savePeriodic({ answerType: 'close_people', answeredOn: today, value, itemAnswers: null })
+              void savePeriodic({ answerType: 'close_people', answeredOn: today, value, itemAnswers: null })
               answered()
             }}
           />
@@ -547,7 +658,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             value={latestToday('groups')}
             showIntro={firstQuarterly}
             onSelect={(value) => {
-              void weekly.savePeriodic({ answerType: 'groups', answeredOn: today, value, itemAnswers: null })
+              void savePeriodic({ answerType: 'groups', answeredOn: today, value, itemAnswers: null })
               answered()
             }}
           />
@@ -574,7 +685,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
             </View>
           )
         }
-        return <FocusScreen input={pickerInput} handle={focusHandle} onModeChange={setFocusMode} />
+        return <FocusScreen input={pickerInput} handle={focusHandle} onModeChange={setFocusMode} onChoiceChange={clearActionError} />
     }
   }
 
@@ -617,8 +728,9 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         footer={isAreaPicker ? null : footer}
         footerRef={continueRef}
         answerCount={autoAdvances ? 6 : undefined}
-        saveError={weekly.saveError || checkIn.saveError}
-        saveErrorNotice={unreadNotice(weekly.saveErrorNotice, checkIn.saveErrorNotice)}
+        saveError={weekly.saveError || checkIn.saveError || unsavedNotice !== null}
+        actionError={screen === 'focus' ? actionError.message : null}
+        saveErrorNotice={unreadNotice(weekly.saveErrorNotice, checkIn.saveErrorNotice) ?? unsavedNotice}
       >
         <TypedNumbersContext.Provider value={typedNumbers}>
           <View style={styles.body}>{renderScreen()}</View>

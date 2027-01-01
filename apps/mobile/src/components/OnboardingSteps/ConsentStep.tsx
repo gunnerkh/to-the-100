@@ -44,7 +44,7 @@ export const ConsentStep = () => {
   const { goNextWith, goTo } = useOnboardingNavigation('consent')
   const router = useRouter()
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>()
-  // Opened again from screen 8 without consent (T8): a "yes" goes on to screens 5-7, a "no" back to screen 8.
+  // Opened again from screen 8 without consent (T8): a "yes" goes on to Profile, a "no" back to screen 8.
   const isLateConsent = returnTo === lateConsentParam.returnTo
   const goOn = (decision: HealthConsentState | null) => {
     if (!isLateConsent) {
@@ -72,6 +72,7 @@ export const ConsentStep = () => {
     stopWaiting()
   }, [stopWaiting])
   useFocusEffect(useCallback(() => stopConnecting, [stopConnecting]))
+  useFocusEffect(useCallback(() => services.onHealthTextShown?.(), [services]))
   // Never pre-ticked; it shows ticked only if the user gave consent before, came back, and that "yes" still counts.
   const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
   const { fontScale } = useWindowDimensions()

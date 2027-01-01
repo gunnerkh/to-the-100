@@ -13,12 +13,13 @@ import {
   SleepStageType,
 } from 'react-native-health-connect'
 import type { Permission, ReadRecordsOptions, RecordResult } from 'react-native-health-connect'
+import { measuredFrom, toBloodPressureReadings } from './bloodPressure'
 import { toDailyWeights, toHeightCm } from './bodyMeasurements'
 import { coverageDayCount, healthConnectRecordTypes, healthConnectWorkoutKinds, profileDetails, requiredDataTypes } from './consts'
 import { toDailySteps } from './dailySteps'
 import { healthConnectSource, uniqueSources } from './dataSources'
 import { coveredMs, minuteMs, withoutPauses } from './intervals'
-import { bucketStartToLocalDateKey, createLocalDayRange, sleepQueryStart } from './localDays'
+import { bucketStartToLocalDateKey, createLocalDayRange, laterOf, sleepQueryStart } from './localDays'
 import { mapHealthConnectPermission } from './permissionState'
 import type { HealthConnectSdkStatus } from './permissionState'
 import type {
@@ -37,8 +38,8 @@ import type {
 import { startedFrom, toWorkouts } from './workouts'
 
 // Read-only, and no BackgroundAccessPermission or ReadHealthDataHistory: reads happen only in the foreground.
-// Workouts, weight and height have readers but are not asked for yet: the privacy text and the screens come first
-// (feature plan, 2a).
+// Workouts, weight, height and blood pressure have readers but are not asked for yet: the privacy text and the screens come
+// first (feature plan, 2a and 2b).
 const readPermissions: Permission[] = [
   { accessType: 'read', recordType: healthConnectRecordTypes.steps },
   { accessType: 'read', recordType: healthConnectRecordTypes.sleep },
@@ -165,7 +166,12 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     return toDailySteps(buckets, range)
   }
 
-  const readAllRecords = async <T extends 'SleepSession' | 'ExerciseSession' | 'Weight'>(recordType: T, start: Date, end: Date) => {
+  const readAllRecords = async <T extends 'SleepSession' | 'ExerciseSession' | 'Weight' | 'BloodPressure'>(
+    recordType: T,
+    start: Date,
+    end: Date,
+    { mustBeComplete = false } = {},
+  ) => {
     await ensureInitialized()
     const records: RecordResult<T>[] = []
     let pageToken: string | undefined
@@ -182,6 +188,9 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
         break
       }
     }
+    if (mustBeComplete && pageToken) {
+      throw new Error('Health Connect has more records than were read')
+    }
     return records
   }
 
@@ -189,15 +198,17 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
 
   const readSleepSegments = async (range: LocalDayRange) => (await readSleepRecords(range)).flatMap(sleepRecordToSegments)
 
-  const readDataSources = async (range: LocalDayRange, dataTypes: readonly HealthDataType[] = requiredDataTypes) => {
+  const readDataSources = async (range: LocalDayRange, dataTypes: readonly HealthDataType[] = requiredDataTypes, since?: Date | null) => {
     await ensureInitialized()
     const [stepsOrigins, sleepRecords] = await Promise.all([
       dataTypes.includes('steps')
-        ? aggregateRecord({ recordType: healthConnectRecordTypes.steps, timeRangeFilter: between(range.start, range.end) }).then(({ dataOrigins }) => dataOrigins)
+        ? aggregateRecord({ recordType: healthConnectRecordTypes.steps, timeRangeFilter: between(laterOf(range.start, since), range.end) }).then(({ dataOrigins }) => dataOrigins)
         : [],
       dataTypes.includes('sleep') ? readSleepRecords(range) : [],
     ])
-    const sleepOrigins = sleepRecords.flatMap((record) => (record.metadata?.dataOrigin ? [record.metadata.dataOrigin] : []))
+    // Sleep that ended after the deletion is still used, also when it began before it.
+    const usedSleep = since ? sleepRecords.filter(({ endTime }) => Date.parse(endTime) > since.getTime()) : sleepRecords
+    const sleepOrigins = usedSleep.flatMap((record) => (record.metadata?.dataOrigin ? [record.metadata.dataOrigin] : []))
     return {
       steps: uniqueSources(stepsOrigins.map(healthConnectSource)),
       sleep: uniqueSources(sleepOrigins.map(healthConnectSource)),
@@ -209,6 +220,15 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     return toWorkouts(startedFrom(records.map(toRecordedWorkout), since), range, maxMinutes)
   }
 
+  const canRead = async (wanted: string) => {
+    if (toSdkStatus(await getSdkStatus()) !== 'available') return false
+    await ensureInitialized()
+    const granted: readonly { accessType: string; recordType: string }[] = await getGrantedPermissions()
+    return granted.some(({ accessType, recordType }) => accessType === 'read' && recordType === wanted)
+  }
+
+  const canReadWeights = () => canRead(healthConnectRecordTypes.weight)
+
   const readWeights = async (range: LocalDayRange) => {
     const records = await readAllRecords(healthConnectRecordTypes.weight, range.start, range.end)
     const recordings = records.map((record) => ({
@@ -217,6 +237,21 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
       sourceId: record.metadata?.dataOrigin ?? 'unknown',
     }))
     return toDailyWeights(recordings, range)
+  }
+
+  const canReadBloodPressure = () => canRead(healthConnectRecordTypes.bloodPressure)
+
+  // Only the time, the two values and the source are used: never the body position or where on the arm. A saved reading that
+  // isn't in the result counts as deleted in the health app, so one that leaves readings out is a failed read.
+  const readBloodPressure = async (range: LocalDayRange, since?: Date | null) => {
+    const records = await readAllRecords(healthConnectRecordTypes.bloodPressure, range.start, range.end, { mustBeComplete: true })
+    const recordings = records.map((record) => ({
+      measuredAt: new Date(record.time),
+      systolic: record.systolic.inMillimetersOfMercury,
+      diastolic: record.diastolic.inMillimetersOfMercury,
+      sourceId: record.metadata?.dataOrigin ?? 'unknown',
+    }))
+    return toBloodPressureReadings(measuredFrom(recordings, since), range)
   }
 
   // Health Connect has no birth date, sex or wheelchair use: those stay null, and the app asks. The height is searched only
@@ -245,7 +280,10 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     readSleepSegments,
     readDataSources,
     readWorkouts,
+    canReadWeights,
     readWeights,
+    canReadBloodPressure,
+    readBloodPressure,
     readProfileDetails,
     openSettings: async () => openHealthConnectSettings(),
   }

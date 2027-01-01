@@ -22,18 +22,23 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
 }))
 
-// A drinker who never used tobacco: mood Happy and "None" for drinks on screen 8.
+// A drinker who never used tobacco and doesn't use a wheelchair, so steps give a first step to choose: mood Happy and "None" for drinks on screen 8.
 const onboardAsDrinker = async () => {
   await press('onboarding.welcome.continue')
   await press('onboarding.focus.continue')
   await press('onboarding.consent.healthDataCheckbox')
   await press('onboarding.consent.connectHealth')
+  await press('onboarding.profile.wheelchair.no')
   await press('onboarding.profile.continue')
   await press('onboarding.tobacco.answer.never')
   await press('onboarding.tobacco.smokeAtHome.no')
   await press('onboarding.tobacco.continue')
   await press('onboarding.alcohol.answer.yes')
   await press('onboarding.alcohol.continue')
+  await press('onboarding.alcohol.days.answer.6')
+  await press('onboarding.alcohol.days.continue')
+  await press('onboarding.alcohol.usual.continue')
+  await press('onboarding.alcohol.most.continue')
   await press('onboarding.baseline.continue')
   await press('onboarding.checkIn.mood.4')
   await press('onboarding.checkIn.drinks.none')
@@ -100,6 +105,23 @@ describe('"Delete my health information" and Health Connect (RF-155, Dr. Fatima)
 
     expect(await connection()).toBe('connected')
     expect(screen.getByTestId('home.today')).not.toHaveTextContent(/9,000/)
+  })
+})
+
+describe('"Delete my health information" and our three alcohol questions (alcohol-questions.md 3)', () => {
+  it('takes them away with the alcohol answer, also after a restart', async () => {
+    const phone = await startDrinker()
+    const saved = async (): Promise<unknown> => JSON.parse((await createOnboardingRepository(phone.db).loadState())?.answers ?? '{}')
+    expect(await saved()).toMatchObject({ alcohol: 'yes', drinking: { days: '6', usual: null, most: null } })
+
+    await deleteHealthInformation()
+    await settle()
+    expect(await saved()).toMatchObject({ alcohol: null, drinking: { days: null, usual: null, most: null } })
+
+    await act(async () => restartApp())
+    await eventually(() => screen.getByTestId('home.today'))
+    await settle()
+    expect(await saved()).toMatchObject({ alcohol: null, drinking: { days: null, usual: null, most: null } })
   })
 })
 

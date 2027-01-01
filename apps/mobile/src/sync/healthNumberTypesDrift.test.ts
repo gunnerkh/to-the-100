@@ -57,9 +57,10 @@ describe('health number types and units agree across layers (RF-20)', () => {
     expect(sorted(unitsByType.non_hdl_cholesterol)).toEqual(['mg/dL', 'mmol/L'])
   })
 
-  it('the sources are the same', () => {
+  // Blood pressure from the health app is never entered, so it is no source of core-health-numbers.
+  it('the sources are the same, and `health` on the wire', () => {
     const entrySources: readonly HealthNumberSource[] = ['manual', 'lab_photo']
-    expect(sorted(healthNumberWireSources)).toEqual(sorted(entrySources))
+    expect(sorted(healthNumberWireSources)).toEqual(sorted([...entrySources, 'health']))
   })
 
   it('the storage row types match core-health-numbers and the wire (checked by typecheck)', () => {
@@ -69,7 +70,7 @@ describe('health number types and units agree across layers (RF-20)', () => {
       true satisfies Same<HealthNumberRowUnit, HealthNumberUnit>,
       true satisfies Same<HealthNumberWireUnit, HealthNumberUnit>,
       true satisfies Same<HealthNumberRowSource, HealthNumberSource>,
-      true satisfies Same<HealthNumberWireSource, HealthNumberSource>,
+      true satisfies Same<HealthNumberWireSource, HealthNumberSource | 'health'>,
       true satisfies Same<TargetRangeWireAnswer, TargetRangeAnswer>,
       true satisfies Same<TargetRangeRowAnswer, TargetRangeAnswer>,
       true satisfies Same<HealthNumberSettings['glucoseUnit'], HealthNumberSettingsSyncRecord['glucoseUnit']>,

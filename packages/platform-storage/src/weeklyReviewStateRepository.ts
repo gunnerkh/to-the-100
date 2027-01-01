@@ -1,13 +1,13 @@
-import { healthErasedError, isHealthErasedSince } from './healthErase'
-import { queueProfileWrite } from './profileRepository'
-import type { SqlDatabase } from './types'
-import type { RepositoryHooks } from './weeklyAnswersRepository'
+import { checkLatestHealthAnswer, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
+import { writeProfile } from './profileRepository'
+import type { SqlDatabase, WriteOptions } from './types'
 
 export type WeeklyReviewStateRepository = {
   // The app's own JSON for `key`, or null. Local only, never synced.
   get: (key: string) => Promise<string | null>
-  // `unlessHealthErasedSince`: as WriteOptions' (RF-101), checked in the write's own transaction; throws `healthErased`.
-  set: (key: string, value: string, updatedAt: string, guard?: { unlessHealthErasedSince?: number }) => Promise<void>
+  // `unlessHealthErasedSince`: as WriteOptions' (RF-101), checked in the write's own transaction; throws `healthErased`. This
+  // and `setTypicalDay` throw `healthConsentRequired` without a valid health agreement (RF-250).
+  set: (key: string, value: string, updatedAt: string, guard?: Pick<WriteOptions, 'unlessHealthErasedSince'>) => Promise<void>
   remove: (key: string) => Promise<void>
   // `profile.typical_day` (Build notes): a stable id, never translated. Kept in local state when no profile row exists.
   getTypicalDay: () => Promise<string | null>
@@ -16,18 +16,25 @@ export type WeeklyReviewStateRepository = {
 
 const typicalDayKey = 'typicalDay'
 
+export type ReviewStateEntry = { key: string; value: string }
+
+// In the caller's transaction, which has checked the health agreement.
+export const writeReviewStateIn = async (transaction: SqlDatabase, { key, value }: ReviewStateEntry, updatedAt: string): Promise<void> => {
+  await transaction.run(
+    'INSERT INTO weekly_review_state (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+    [key, value, updatedAt],
+  )
+}
+
 // Local-only review state (migration 6, `weekly_review_state`) and the typical day on the profile. A typical day written
 // to the profile is a real profile write: queued for sync in the same transaction (RF-89), and `onRecordChanged` runs.
-export const createWeeklyReviewStateRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): WeeklyReviewStateRepository => {
+export const createWeeklyReviewStateRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): WeeklyReviewStateRepository => {
   const get = async (key: string) => (await db.getFirst<{ value: string }>('SELECT value FROM weekly_review_state WHERE key = ?', [key]))?.value ?? null
-  const set = (key: string, value: string, updatedAt: string, guard: { unlessHealthErasedSince?: number } = {}) =>
-    db.transaction(async (transaction) => {
-      if (await isHealthErasedSince(transaction, guard.unlessHealthErasedSince)) throw healthErasedError()
-      await transaction.run(
-        'INSERT INTO weekly_review_state (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-        [key, value, updatedAt],
-      )
-    })
+  const set = (key: string, value: string, updatedAt: string, { unlessHealthErasedSince }: Pick<WriteOptions, 'unlessHealthErasedSince'> = {}) =>
+    saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, (transaction) => writeReviewStateIn(transaction, { key, value }, updatedAt))
 
   return {
     get,
@@ -38,17 +45,13 @@ export const createWeeklyReviewStateRepository = (db: SqlDatabase, { onRecordCha
       return profile?.typical_day ?? (await get(typicalDayKey))
     },
     setTypicalDay: (typicalDay, updatedAt) =>
-      db.transaction(async (transaction) => {
+      saveHealthInformation(db, { checkHealthAgreement }, async (transaction) => {
         const profile = await transaction.getFirst<{ id: string }>('SELECT id FROM profile WHERE deleted = 0 LIMIT 1')
         if (profile) {
-          await transaction.run('UPDATE profile SET typical_day = ?, updated_at = ? WHERE id = ?', [typicalDay, updatedAt, profile.id])
-          await queueProfileWrite(transaction, profile.id, { typicalDay }, onRecordChanged)
+          await writeProfile(transaction, profile.id, { typicalDay }, { updatedAt, onRecordChanged })
           return
         }
-        await transaction.run(
-          'INSERT INTO weekly_review_state (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-          [typicalDayKey, typicalDay, updatedAt],
-        )
+        await writeReviewStateIn(transaction, { key: typicalDayKey, value: typicalDay }, updatedAt)
       }),
   }
 }

@@ -1,10 +1,9 @@
 import type { Href } from 'expo-router'
-import type { AreaLink } from './components'
+import type { AreaLink } from './areaLink'
 import { connectStepHref } from './connectStepReturn'
 
 // Where each area detail link goes (pillar-detail 2).
 // TODO(Sulaman): these are hidden until their screens exist (RF-192). Bring each one back with its screen:
-// - "Check settings" on Home and in area detail: the health settings screen
 // - "See Plus", the weekly insight line and the Plus offer in `ai.limit.freeReached`: the paywall
 // - the Family tab: Family (consts/tabs.ts)
 export const hrefForAreaLink = (link: AreaLink): Href => {
@@ -19,6 +18,10 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return '/health-consent'
     case 'connectHealth':
       return connectStepHref
+    case 'wheelchairQuestion':
+      return '/profile/wheelchair'
+    case 'connectedData':
+      return '/connected-data'
     case 'area':
       return { pathname: '/area/[pillar]', params: { pillar: link.pillar } }
     case 'why':
@@ -31,6 +34,10 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return '/quit-plan'
     case 'focusDetail':
       return '/focus'
+    case 'pastReadings':
+      return '/health-numbers'
+    case 'pastReading':
+      return { pathname: '/health-numbers/[id]', params: { id: link.id } }
     case 'healthNumberEntry':
       return link.number ? { pathname: '/health-numbers/add', params: { number: link.number } } : '/health-numbers/add'
   }

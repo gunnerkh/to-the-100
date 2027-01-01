@@ -9,7 +9,7 @@ import { alcoholCaution } from './consts'
 import { useCheckIn, useFocusOffer, useMealLogs } from './hooks'
 import type { MealLogStore } from './mealLogStore'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
-import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
+import { emptyBaseline, emptyTobacco, type DrinkingAnswers } from './onboardingAnswers'
 import type { SnapItem } from './snapItems'
 import { setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 
@@ -27,6 +27,8 @@ type Logs = Readonly<Record<string, number>>
 const known: WeeklyReviewSetup['onboarding'] = {
   tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
   alcohol: 'yes',
+  // Answers that leave the idea open: these tests are about the drinks of the last days.
+  drinking: { days: '2', usual: '2', most: '3' },
   profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
   baseline: { ...emptyBaseline, closePeople: '3-5' },
 }
@@ -134,6 +136,31 @@ describe('one rule on every screen that suggests the idea', () => {
     await fireEvent.press(await screen.findByTestId('weeklyReview.areaPicker.area.alcohol'))
     expect(await screen.findByText(smallerGlass)).toBeOnTheScreen()
     expect(screen.queryByText(freeDay) !== null).toBe(offered)
+  })
+
+  it.each<[string, DrinkingAnswers]>([
+    ['6 days', { days: '6', usual: '2', most: '3' }],
+    ['a heavy day', { days: '2', usual: '2', most: '6plus' }],
+  ])('our three questions, %s: no alcohol-free day, and the note on both pages', async (_name, drinking) => {
+    const answers = [3, 3, 0, 3, 0, 0, 0]
+    await open(area, { onboarding: { ...known, drinking }, answers })
+    await expectArea({ idea: smallerGlass, note: true })
+    await screen.unmount()
+    await open(focusPage, { onboarding: { ...known, drinking }, answers, focus: alcoholCaution.freeDayIdeaId })
+    await expectFocusPageNote(true)
+  })
+
+  it.each<[string, DrinkingAnswers]>([
+    ['"Not sure"', { days: '2', usual: 'notSure', most: '3' }],
+    ['one not answered', { days: '2', usual: '2', most: null }],
+    ['"Yes" from before the questions', { days: null, usual: null, most: null }],
+  ])('our three questions, %s: no alcohol-free day; the note only on its focus page', async (_name, drinking) => {
+    const answers = [3, 3, 0, 3, 0, 0, 0]
+    await open(area, { onboarding: { ...known, drinking }, answers })
+    await expectArea({ idea: smallerGlass, note: false })
+    await screen.unmount()
+    await open(focusPage, { onboarding: { ...known, drinking }, answers, focus: alcoholCaution.freeDayIdeaId })
+    await expectFocusPageNote(true)
   })
 
   it('test 5: "No or rarely" in setup, with alcohol logged on 6 of 7 days: the note and no Alcohol idea', async () => {
@@ -486,14 +513,14 @@ describe('a drink logged after "No or rarely"', () => {
     expect(app.current().checkIn.planNow().cards.map(({ card }) => card)).toContain('drinks')
   })
 
-  it('health information off: nothing is filled in', async () => {
+  it('health information off: the log is refused and nothing is filled in (RF-250)', async () => {
     const app = await open(null, { ...rarely, consent: false })
-    await log(app, today)
+    await expect(log(app, today)).rejects.toMatchObject({ code: 'healthConsentRequired' })
     expect(drinksOn(app, today)).toBeNull()
   })
 
   it('"Fill in other days" has the card on that day only', async () => {
-    const app = await open(<OtherDaysQuestion days={[yesterday, addDays(today, -2)]} scrollRef={{ current: null }} />, rarely)
+    const app = await open(<OtherDaysQuestion onAnswer={jest.fn()} days={[yesterday, addDays(today, -2)]} scrollRef={{ current: null }} />, rarely)
     await log(app, yesterday)
     await fireEvent.press(await screen.findByTestId('weeklyReview.otherDays.day0'))
     expect(await screen.findByTestId('weeklyReview.otherDays.drinks.answer.1')).toBeSelected()

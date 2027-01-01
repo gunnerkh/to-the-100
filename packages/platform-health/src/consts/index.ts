@@ -1,5 +1,7 @@
 export {
   appleBuiltInSourcePrefix,
+  bloodPressureRanges,
+  copiedReadingMaxGapMs,
   coverageDayCount,
   healthConnectInstallUrl,
   healthConnectPackageName,
@@ -7,6 +9,7 @@ export {
   healthKitIdentifiers,
   heightCmRange,
   knownHealthConnectApps,
+  mmHgPerUnit,
   profileDetails,
   requiredDataTypes,
   sleepSessionGapMinutes,

@@ -27,6 +27,7 @@ import type { AiExtractRequest } from './aiExtractClient'
 import { healthConsentPurpose } from './consts'
 import { createSupabaseAiExtractClient } from './supabaseAiExtractClient'
 import { createAppSync } from './sync'
+import { createAutomaticPasses } from './sync/automaticPassesTestHelper'
 import { openTestDatabase } from './sync/testDatabase'
 
 // platform-auth's index also exports the Keychain store; this test keeps sessions in memory instead.
@@ -62,20 +63,35 @@ const admin = () =>
 
 const emailCode = async (email: string): Promise<string> => {
   const { data, error } = await admin().auth.admin.generateLink({ type: 'magiclink', email })
-  if (error || !data.properties.email_otp) throw new Error('Could not create a sign-in code')
+  // Status and error code only: Auth's message can name the address.
+  if (error) throw new Error(`Could not create a sign-in code (Auth ${error.status ?? 'no status'}, ${error.code ?? 'no code'})`)
+  if (!data.properties.email_otp) throw new Error('Could not create a sign-in code (the answer has none)')
   return data.properties.email_otp
 }
 
+/** Keeps the status and error code of Auth's last refusal: the app's sign-in answers only an outcome such as 'failed'. */
+const watchAuth = () => {
+  let refusal = 'no refusal seen'
+  const watchedFetch: typeof fetch = async (input, init) => {
+    const response = await realFetch(input, init)
+    if (!response.ok) refusal = `Auth ${response.status}, ${response.headers.get('x-sb-error-code') ?? 'no code'}`
+    return response
+  }
+  return { watchedFetch, lastRefusal: () => refusal }
+}
+
 const signedInPhone = async (email: string, hasAiConsent: () => Promise<boolean>) => {
+  const { watchedFetch, lastRefusal } = watchAuth()
   const client = createBackendClient({
     url: url ?? '',
     publishableKey: publishableKey ?? '',
     storage: createChunkedSessionStorage(memoryKeyStore()),
     autoRefreshToken: false,
-    fetch: realFetch,
+    fetch: watchedFetch,
   })
   const auth = createAuthService(client.auth)
-  expect(await auth.verifyEmailCode(email, await emailCode(email))).toBe('signedIn')
+  const outcome = await auth.verifyEmailCode(email, await emailCode(email))
+  if (outcome !== 'signedIn') throw new Error(`The sign-in failed: ${outcome} (${lastRefusal()})`)
   const call = createEdgeFunctionCaller({ url: url ?? '', publishableKey: publishableKey ?? '', accessToken: sessionAccessToken(client.auth), fetch: realFetch })
   return { auth, ai: createSupabaseAiExtractClient({ call, hasAiConsent }), rpc: ((fn, args) => client.rpc(fn, args)) as RpcCaller }
 }
@@ -284,6 +300,7 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
     await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: '2026-11-29-default', granted: true, recordedAt: new Date().toISOString() })
     const gateRef: { status: () => Promise<string> } = { status: async () => 'needed' }
     const { auth, ai, rpc } = await signedInPhone(email, async () => (await gateRef.status()) === 'granted')
+    const automaticPasses = createAutomaticPasses()
     const sync = await createAppSync({
       db,
       backend: { auth, rpc },
@@ -292,8 +309,9 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
       appVersion: 'test',
       newId: randomUUID,
       now: () => new Date(),
+      scheduler: { timers: automaticPasses.timers },
     })
-    sync.stop()
+    automaticPasses.switchOff(sync)
     const gate = createAiConsentGate({ openConsents: async () => consents, openSync: async () => sync, newId: randomUUID, now: () => new Date() })
     gateRef.status = gate.status
 
@@ -314,5 +332,6 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
     await gate.beforeRead()
     const { ai: otherPhone } = await signedInPhone(email, async () => true)
     expect(await otherPhone.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
+    sync.stop()
   })
 })

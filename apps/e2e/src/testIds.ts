@@ -19,12 +19,16 @@ export const testIdFeatures = [
   'healthNumbers',
   'family',
   'me',
+  // Me → Connected data and its help page (docs/design/connected-data.md)
+  'connectedData',
   // The language answers and their window, the same on onboarding screen 1 and in Me (docs/design/language-and-units.md 9)
   'language',
   // "Is this right?", the same window wherever a height, weight or waist is typed (docs/design/profile.md)
   'valueCheck',
   // "Are you 18 or older?", the same window in setup and in Profile (docs/design/profile.md)
   'ageCheck',
+  // Why the health agreement refused a save, the same on every page (docs/design/README.md 7.1)
+  'notSaved',
   // The entry pages of Me → Profile, `profile.edit.<field>` (docs/design/profile.md 8)
   'profile',
   'paywall',
@@ -35,6 +39,9 @@ export const testIdFeatures = [
   'debug',
   'common',
 ] as const
+
+/** A save the health agreement refused (RF-250): the toast after a page closed, the line on one that stays. */
+export const notSavedTestIds: readonly string[] = ['notSaved.toast', 'notSaved.line']
 
 // Starts with a lowercase letter or a digit, so translated text such as "Davam" cannot pass as a segment.
 const segment = '[a-z0-9][a-zA-Z0-9]*'

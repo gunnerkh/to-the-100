@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { exportLocalData } from './exportLocalData'
@@ -6,8 +7,9 @@ import { eraseHealthData } from './healthErase'
 import { createOnboardingRepository } from './onboardingRepository'
 import { createPeriodicAnswersRepository } from './periodicAnswersRepository'
 import { runMigrations } from './runMigrations'
-import { setupAnswersCopiedKey, setupAnswerValues, setupQuestions } from './setupAnswersKeys'
-import { countHeldSetupAnswers, createSetupAnswersRepository } from './setupAnswersRepository'
+import { setupAnswersCopiedKey, setupAnswerUnknownKey, setupAnswerValues, setupQuestions, type SetupQuestionId } from './setupAnswersKeys'
+import { countHeldSetupAnswers, createSetupAnswersRepository, type SetupChoiceChanges } from './setupAnswersRepository'
+import { createSyncOutboxRepository } from './syncOutboxRepository'
 import type { SqlDatabase } from './types'
 
 // RF-210 part A on the phone (docs/architecture/rf210-answers-sync.md section 3): the one-time copy of the setup answers.
@@ -19,14 +21,19 @@ const at = '2026-12-26T09:00:00.000Z'
 const setupAt = '2026-12-01T09:00:00.000Z'
 const options = () => ({ updatedAt: at, newId: () => `new-${(ids += 1)}`, deviceId: 'phone-a' })
 
-type Held = { alcohol?: string | null; mainFocus?: string | null; weightKg?: number | null; closePeople?: string | null }
+type Drinking = { days: string | null; usual: string | null; most: string | null }
 
-const answersOf = ({ alcohol = null, mainFocus = null, weightKg = null, closePeople = null }: Held) => ({
+const noDrinking: Drinking = { days: null, usual: null, most: null }
+
+type Held = { alcohol?: string | null; mainFocus?: string | null; weightKg?: number | null; closePeople?: string | null; drinking?: Drinking }
+
+const answersOf = ({ alcohol = null, mainFocus = null, weightKg = null, closePeople = null, drinking = noDrinking }: Held) => ({
   alcohol,
   mainFocus,
   reasons: ['travel'],
   profile: { heightCm: 165, weightKg },
   baseline: { vegDays: '3-5', closePeople },
+  drinking,
 })
 
 const saveSetup = (held: Held, completedAt: string | null = setupAt) =>
@@ -39,7 +46,7 @@ const stored = async () =>
 const periodic = () => db.getAll('SELECT answer_type, answered_on, value FROM periodic_answers WHERE deleted = 0 ORDER BY answer_type, answered_on')
 const outbox = () => db.getAll<{ table_name: string; operation: string }>('SELECT table_name, operation FROM sync_outbox ORDER BY sequence')
 const isCopied = async () => (await db.getFirst('SELECT 1 FROM sync_state WHERE key = ?', [setupAnswersCopiedKey])) !== null
-const fromAccount = (question: 'alcohol' | 'main_focus', answer: string) =>
+const fromAccount = (question: SetupQuestionId, answer: string) =>
   createSetupAnswersRepository(db).putSyncRecords([{ id: `server-${question}`, updatedAt: at, deleted: false, deviceId: 'phone-b', question, answer }])
 const weightRow = (id: string, day: string, value: number) =>
   db.run("INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES (?, 'weight', ?, ?, ?)", [id, day, value, at])
@@ -48,6 +55,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('the one-time copy', () => {
@@ -251,12 +259,12 @@ describe('the one-time copy', () => {
     for (const question of setupQuestions) {
       for (const answer of setupAnswerValues[question]) await fromAccount(question, answer)
     }
-    expect(await createSetupAnswersRepository(db).load()).toEqual({ alcohol: 'yes', main_focus: 'notSure' })
+    expect(await createSetupAnswersRepository(db).load()).toEqual({ alcohol: 'yes', main_focus: 'notSure', alcohol_days: 'notSure', alcohol_usual: 'notSure', alcohol_most: 'notSure' })
   })
 })
 
 describe('an answer changed on this phone', () => {
-  const saveChoice = (choices: { alcohol?: string; main_focus?: string }, held: Held = {}) =>
+  const saveChoice = (choices: SetupChoiceChanges, held: Held = {}) =>
     createOnboardingRepository(db).saveState(
       { currentStep: 'done', answers: JSON.stringify(answersOf(held)), completedAt: setupAt, updatedAt: at },
       { setupChoices: { choices, newId: options().newId, deviceId: 'phone-a' } },
@@ -287,6 +295,22 @@ describe('an answer changed on this phone', () => {
     expect(await outbox()).toEqual([{ table_name: 'setup_answers', operation: 'insert' }])
   })
 
+  it("before the copy, a held answer the account's row has too leaves the setup state; another one stays", async () => {
+    await fromAccount('alcohol', 'yes')
+    await fromAccount('main_focus', 'sleep')
+    await fromAccount('alcohol_days', '6')
+    await fromAccount('alcohol_usual', '2')
+    await saveChoice({}, { alcohol: 'yes', mainFocus: 'stress', weightKg: 70.5, closePeople: '3-5', drinking: { days: '6', usual: '3', most: '4to5' } })
+    expect(await stored()).toMatchObject({
+      alcohol: null,
+      mainFocus: 'stress',
+      profile: { weightKg: 70.5 },
+      baseline: { closePeople: '3-5' },
+      drinking: { days: null, usual: '3', most: '4to5' },
+    })
+    expect(await outbox()).toEqual([])
+  })
+
   it('makes a row after the copy, and queues nothing when the answer is the same', async () => {
     await saveSetup({})
     await createSetupAnswersRepository(db).settleSetupAnswers(options())
@@ -309,5 +333,240 @@ describe('export and deletion', () => {
     expect(await db.getAll('SELECT * FROM setup_answers')).toEqual([])
     expect(await db.getAll('SELECT day FROM review_days')).toEqual([{ day: 'mon' }])
     expect(await isCopied()).toBe(true)
+  })
+})
+
+const three: Drinking = { days: '3', usual: '2', most: '4to5' }
+const threeRows = { alcohol_days: '3', alcohol_usual: '2', alcohol_most: '4to5' }
+const threeFromAccount = async () => {
+  for (const [question, answer] of Object.entries(threeRows)) await fromAccount(question as SetupQuestionId, answer)
+}
+const deletedQuestions = async () =>
+  (await db.getAll<{ question: string }>('SELECT question FROM setup_answers WHERE deleted = 1 AND answer IS NULL ORDER BY rowid')).map(({ question }) => question)
+
+describe('migration 26: the three alcohol questions', () => {
+  const olderDatabase = async () => {
+    const older = await openMemoryDatabase()
+    await runMigrations(older, migrations.filter(({ version }) => version < 26))
+    const insert = 'INSERT INTO setup_answers (id, question, answer, updated_at, deleted, device_id) VALUES (?, ?, ?, ?, ?, ?)'
+    await older.run(insert, ['a', 'alcohol', 'yes', 't1', 0, 'phone-a'])
+    await older.run(insert, ['m', 'main_focus', 'sleep', 't2', 0, null])
+    await older.run(insert, ['gone', 'alcohol', 'noOrRarely', 't0', 1, 'phone-b'])
+    await older.run("INSERT INTO review_days (id, from_day, day, updated_at) VALUES ('r', '2026-12-20', 'mon', 't3')")
+    await createSyncOutboxRepository(older).enqueue('setup_answers', { id: 'a', updatedAt: 't1', deleted: false, deviceId: 'phone-a' }, 'insert')
+    return older
+  }
+  const upgrade = async (older: SqlDatabase) =>
+    expect(await runMigrations(older, migrations)).toMatchObject({ fromVersion: 25, applied: ['setup_answers_alcohol_questions', 'health_numbers_from_health'] })
+
+  it('keeps every row and what waits to be sent, and takes the three questions', async () => {
+    const older = await olderDatabase()
+    const rows = () => older.getAll('SELECT * FROM setup_answers ORDER BY id')
+    const outboxRows = () => older.getAll('SELECT * FROM sync_outbox')
+    const [before, waiting] = [await rows(), await outboxRows()]
+    expect(before).toHaveLength(3)
+    await upgrade(older)
+    expect(await rows()).toEqual(before)
+    expect(await outboxRows()).toEqual(waiting)
+    await older.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('d', 'alcohol_days', 'lessThan1', 't4')")
+    await expect(older.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('d2', 'alcohol_days', '2', 't4')")).rejects.toThrow(/UNIQUE/)
+    await expect(older.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('u', 'alcohol_usual', 'none', 't4')")).rejects.toThrow(/CHECK/)
+    await expect(older.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('x', 'why', 'yes', 't4')")).rejects.toThrow(/CHECK/)
+  })
+
+  it("makes the triggers of setup_answers again, and leaves the review days' alone", async () => {
+    const older = await olderDatabase()
+    const triggers = () => older.getAll<{ name: string }>("SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN ('setup_answers', 'review_days') ORDER BY name")
+    const before = await triggers()
+    expect(before).toHaveLength(4)
+    await upgrade(older)
+    expect(await triggers()).toEqual(before)
+    await older.run("UPDATE setup_answers SET deleted = 1 WHERE id = 'm'")
+    await older.run("INSERT INTO setup_answers (id, question, answer, updated_at, deleted) VALUES ('new', 'alcohol_most', 'none', 't4', 1)")
+    expect(await older.getAll("SELECT answer FROM setup_answers WHERE id IN ('m', 'new')")).toEqual([{ answer: null }, { answer: null }])
+  })
+
+  it.each([
+    ['before the first pull', [], false],
+    ['between two pulls', [['cursor.setup_answers', 'c']], true],
+    ['in the middle of a full pull', [['cursor.setup_answers', 'c'], ['fullPull.setup_answers', '["a"]']], true],
+    ['at the start of a full pull', [['fullPull.setup_answers', '[]']], true],
+  ])('%s: the setup answers alone are downloaded again, as a full pull from its start', async (_name, state, isMarked) => {
+    const older = await olderDatabase()
+    for (const [key, value] of [...state, ['cursor.review_days', 'r'], ['fullPull.review_days', '[]']]) await older.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [key ?? '', value ?? ''])
+    await upgrade(older)
+    expect(await older.getAll("SELECT key, value FROM sync_state WHERE key LIKE 'cursor.%' OR key LIKE 'fullPull.%' ORDER BY key")).toEqual([
+      { key: 'cursor.review_days', value: 'r' },
+      { key: 'fullPull.review_days', value: '[]' },
+      ...(isMarked ? [{ key: 'fullPull.setup_answers', value: '[]' }] : []),
+    ])
+  })
+})
+
+describe('the three alcohol questions', () => {
+  const repository = () => createSetupAnswersRepository(db)
+  const saveChoice = (choices: SetupChoiceChanges, held: Held = {}, completedAt: string | null = setupAt) =>
+    createOnboardingRepository(db).saveState(
+      { currentStep: 'done', answers: JSON.stringify(answersOf(held)), completedAt, updatedAt: at },
+      { setupChoices: { choices, newId: options().newId, deviceId: 'phone-a' } },
+    )
+
+  describe('the one-time copy', () => {
+    it('takes them along, counts them for the sign-out check before it, and empties them', async () => {
+      await saveSetup({ alcohol: 'yes', drinking: three })
+      expect(await countHeldSetupAnswers(db)).toBe(4)
+      expect(await repository().isCopied()).toBe(false)
+      expect(await repository().settleSetupAnswers(options())).toBe('copied')
+      expect(await repository().isCopied()).toBe(true)
+      expect(await repository().load()).toEqual({ alcohol: 'yes', ...threeRows })
+      expect(await outbox()).toHaveLength(4)
+      expect((await stored()).drinking).toEqual(noDrinking)
+      expect(await countHeldSetupAnswers(db)).toBe(0)
+    })
+
+    it('leaves a question without an answer without a row', async () => {
+      await saveSetup({ alcohol: 'yes', drinking: { ...three, usual: null } })
+      await repository().settleSetupAnswers(options())
+      expect(await repository().load()).toEqual({ alcohol: 'yes', alcohol_days: '3', alcohol_most: '4to5' })
+    })
+
+    it('leaves them out, and empties them, when the account says "No or rarely"', async () => {
+      await saveSetup({ alcohol: 'yes', drinking: three })
+      await fromAccount('alcohol', 'noOrRarely')
+      expect(await countHeldSetupAnswers(db)).toBe(0)
+      await repository().settleSetupAnswers(options())
+      expect(await repository().load()).toEqual({ alcohol: 'noOrRarely' })
+      expect(await outbox()).toEqual([])
+      expect((await stored()).drinking).toEqual(noDrinking)
+    })
+
+    it("keeps the account's answers and sends none over one a newer app gave", async () => {
+      await saveSetup({ alcohol: 'yes', drinking: three })
+      await fromAccount('alcohol', 'yes')
+      await fromAccount('alcohol_days', '6')
+      await repository().setUnknownAnswer('alcohol_usual', true)
+      await repository().settleSetupAnswers(options())
+      expect(await repository().load()).toEqual({ alcohol: 'yes', alcohol_days: '6', alcohol_most: '4to5' })
+      expect(await outbox()).toEqual([{ table_name: 'setup_answers', operation: 'insert' }])
+    })
+
+    it('after it, a save from an old screen leaves nothing in the setup state', async () => {
+      await saveSetup({})
+      await repository().settleSetupAnswers(options())
+      await saveChoice({ alcohol_days: '3' }, { alcohol: 'yes', drinking: three })
+      expect((await stored()).drinking).toEqual(noDrinking)
+      expect(await repository().load()).toEqual({ alcohol_days: '3' })
+    })
+  })
+
+  describe('deleting', () => {
+    it('"No or rarely" deletes the three in the same save, and the deletes wait to be sent', async () => {
+      await fromAccount('alcohol', 'yes')
+      await threeFromAccount()
+      await saveChoice({ alcohol: 'noOrRarely' }, { alcohol: 'noOrRarely' })
+      expect(await repository().load()).toEqual({ alcohol: 'noOrRarely' })
+      expect(await deletedQuestions()).toEqual(Object.keys(threeRows))
+      const entries = await createSyncOutboxRepository(db).peek(10)
+      expect(entries.map(({ record }) => record)).toEqual([
+        expect.objectContaining({ question: 'alcohol', answer: 'noOrRarely', deleted: false }),
+        ...Object.keys(threeRows).map((question) => expect.objectContaining({ question, answer: null, deleted: true, deviceId: 'phone-a' })),
+      ])
+    })
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['the row already says so', () => fromAccount('alcohol', 'noOrRarely')],
+      ['there is no alcohol row', async () => undefined],
+    ])('also when %s', async (_name, prepare) => {
+      await prepare()
+      await threeFromAccount()
+      await saveChoice({ alcohol: 'noOrRarely' }, { alcohol: 'noOrRarely' })
+      expect(await deletedQuestions()).toEqual(Object.keys(threeRows))
+    })
+
+    it('"No or rarely" wins over an answer in the same save', async () => {
+      await threeFromAccount()
+      await saveChoice({ alcohol: 'noOrRarely', alcohol_days: '5' }, { alcohol: 'noOrRarely' })
+      expect(await deletedQuestions()).toEqual(Object.keys(threeRows))
+    })
+
+    it('is all or nothing with the save', async () => {
+      await fromAccount('alcohol', 'yes')
+      await threeFromAccount()
+      const failing = createOnboardingRepository(db, {
+        onRecordChanged: async (_transaction, { record }) => {
+          if ((record as { question?: string }).question === 'alcohol_most') throw new Error('stopped')
+        },
+      })
+      const save = failing.saveState(
+        { currentStep: 'done', answers: JSON.stringify(answersOf({ alcohol: 'noOrRarely' })), completedAt: setupAt, updatedAt: at },
+        { setupChoices: { choices: { alcohol: 'noOrRarely' }, newId: options().newId } },
+      )
+      await expect(save).rejects.toThrow('stopped')
+      expect(await repository().load()).toEqual({ alcohol: 'yes', ...threeRows })
+      expect(await outbox()).toEqual([])
+    })
+
+    it('"Clear" deletes only that answer, and a new one gets a new row after the copy', async () => {
+      await saveSetup({ alcohol: 'yes', drinking: three })
+      await repository().settleSetupAnswers(options())
+      await saveChoice({ alcohol_usual: null })
+      expect(await repository().load()).toEqual({ alcohol: 'yes', alcohol_days: '3', alcohol_most: '4to5' })
+      await saveChoice({ alcohol_usual: '6plus' })
+      expect(await repository().load()).toMatchObject({ alcohol_usual: '6plus' })
+      expect(await deletedQuestions()).toEqual(['alcohol_usual'])
+    })
+
+    it('"Yes" and the main focus delete nothing', async () => {
+      await threeFromAccount()
+      await saveChoice({ alcohol: 'yes', main_focus: 'sleep' }, { alcohol: 'yes', mainFocus: 'sleep' })
+      expect(await repository().load()).toMatchObject(threeRows)
+      expect(await deletedQuestions()).toEqual([])
+    })
+  })
+
+  describe('the clean-up after a complete pull', () => {
+    const cleanUp = () => repository().deleteUncountedDrinking(options())
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['"No or rarely"', () => fromAccount('alcohol', 'noOrRarely')],
+      ['no alcohol answer', async () => undefined],
+    ])('deletes what is left with %s, once, and queues it', async (_name, prepare) => {
+      await prepare()
+      await threeFromAccount()
+      expect(await repository().hasUncountedDrinking()).toBe(true)
+      expect(await cleanUp()).toBe(true)
+      expect(await deletedQuestions()).toEqual(Object.keys(threeRows))
+      expect(await outbox()).toEqual(Object.keys(threeRows).map(() => ({ table_name: 'setup_answers', operation: 'update' })))
+      expect(await repository().hasUncountedDrinking()).toBe(false)
+      expect(await cleanUp()).toBe(false)
+    })
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['the account says "Yes"', () => fromAccount('alcohol', 'yes')],
+      ['the account has an alcohol answer only a newer app knows', () => repository().setUnknownAnswer('alcohol', true)],
+      ['a "Yes" still waits in an unfinished setup', () => saveSetup({ alcohol: 'yes' }, null)],
+      [
+        'that "Yes" is newer than the "No or rarely" the pull brought',
+        async () => {
+          await saveSetup({ alcohol: 'yes' }, null)
+          await fromAccount('alcohol', 'noOrRarely')
+        },
+      ],
+    ])('deletes nothing while %s', async (_name, prepare) => {
+      await prepare()
+      await threeFromAccount()
+      expect(await repository().hasUncountedDrinking()).toBe(false)
+      expect(await cleanUp()).toBe(false)
+      expect(await repository().load()).toMatchObject(threeRows)
+      expect(await outbox()).toEqual([])
+    })
+  })
+
+  it('the health erase deletes the rows and the marks of answers a newer app gave', async () => {
+    await threeFromAccount()
+    for (const question of setupQuestions) await repository().setUnknownAnswer(question, true)
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await db.getAll('SELECT * FROM setup_answers')).toEqual([])
+    for (const question of setupQuestions) expect(await db.getFirst('SELECT 1 FROM sync_state WHERE key = ?', [setupAnswerUnknownKey(question)])).toBeNull()
   })
 })

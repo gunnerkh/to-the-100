@@ -1,5 +1,5 @@
 import type { PeriodicAnswerInput, PeriodicAnswerType, WeeklyAnswerWeek, WeeklyReviewSources } from '@tothe100/core-scoring'
-import type { PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import type { HealthWeight, PeriodicAnswerRecord, ScoreChange, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { daysBetween } from './homeState'
 
@@ -33,13 +33,28 @@ export const toPeriodicAnswerInput = (record: PeriodicAnswerRecord, today: strin
   value: record.value,
 })
 
-export type WeeklyScoringData = { weeks: readonly WeeklyAnswersRecord[]; periodic: readonly PeriodicAnswerRecord[] }
+/** The days of deleted weights and waists, and of cleared nights, that past days still have to follow (`followDeletions`). */
+export type DeletedMeasures = { weightDays: readonly string[]; waistDays: readonly string[]; nights?: readonly string[] }
+
+export type WeeklyScoringData = {
+  weeks: readonly WeeklyAnswersRecord[]
+  periodic: readonly PeriodicAnswerRecord[]
+  healthWeights?: readonly HealthWeight[]
+  /** Read only for what a saved past score keeps (`areasPastDayKeeps`), as the two below. */
+  replacedHealthWeightDays?: readonly string[]
+  deletedHealthWeightDays?: readonly string[]
+  justDeleted?: DeletedMeasures
+  /** The stored list of changes, read before these answers: a change on it is already in them. */
+  scoreChanges?: readonly ScoreChange[]
+  /** Whether the setup weight and close people had been copied to these answers when they were read. Left out: not known. */
+  isSetupCopied?: boolean
+}
 
 // Weeks that haven't ended yet count from their last day, so a row for a future week is left out (negative age).
-export const weeklyScoringSources = ({ weeks, periodic }: WeeklyScoringData, today: string, heightCm: number | null): WeeklyReviewSources => ({
+export const weeklyScoringSources = ({ weeks, periodic, healthWeights = [] }: WeeklyScoringData, today: string, heightCm: number | null): WeeklyReviewSources => ({
   weeks: weeks.map((record) => toWeeklyAnswerWeek(record, today)),
   periodic: periodic.map((record) => toPeriodicAnswerInput(record, today)),
-  // TODO(Sulaman): Health weights once platform-health reads them (H4: the newest date wins, typed wins on the same day).
-  healthWeights: [],
+  // H4: the newest date wins, typed wins on the same day (core-scoring).
+  healthWeights: healthWeights.map(({ day, kg }) => ({ ageDays: daysBetween(day, today), kg })),
   heightCm,
 })

@@ -2,6 +2,7 @@ import type { FocusDay, FocusWeek } from '@tothe100/core-scoring'
 import type { TFunction } from 'i18next'
 import { dateOf } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
+import { dateFormat } from '../../locale'
 
 export type ProgressCounts = { done: number; target: number }
 
@@ -23,12 +24,12 @@ export const howItCountsFor = (t: TFunction, idea: FocusIdea, locale: string): s
 
 /** Slot J: "Until Sunday 6 December". */
 export const untilLineFor = (t: TFunction, lastDay: string, locale: string): string =>
-  t('focusDetail.until', { date: new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(lastDay)) })
+  t('focusDetail.until', { date: dateFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(lastDay)) })
 
 /** Slot K: "Days counted: Monday, Tuesday", oldest first. Never names a day not done. */
 export const daysCountedLineFor = (t: TFunction, countedDays: readonly string[], locale: string): string | null => {
   if (countedDays.length === 0) return null
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' })
+  const weekday = dateFormat(locale, { weekday: 'long' })
   const names = [...countedDays].sort().map((day) => weekday.format(dateOf(day)))
   return t('focusDetail.daysCounted', { days: names.join(t('focusDetail.daySeparator')) })
 }

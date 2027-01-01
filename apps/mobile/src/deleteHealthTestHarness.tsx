@@ -2,10 +2,13 @@ import { createI18n } from '@tothe100/core-i18n'
 import type { HealthAdapter } from '@tothe100/platform-health'
 import {
   createExpoSqlDatabase,
+  createSyncStateRepository,
   createWeeklyReviewStateRepository,
   migrations,
   readHealthEraseCount,
+  readScoreChanges,
   runMigrations,
+  setupAnswersCopiedKey,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import { Stack, router } from 'expo-router'
@@ -21,6 +24,9 @@ import CheckInSheetRoute from './app/check-in'
 import FocusRoute from './app/focus'
 import OnboardingLayout from './app/onboarding/_layout'
 import AlcoholRoute from './app/onboarding/alcohol'
+import AlcoholDaysRoute from './app/onboarding/alcohol-days'
+import AlcoholMostRoute from './app/onboarding/alcohol-most'
+import AlcoholUsualRoute from './app/onboarding/alcohol-usual'
 import BaselineRoute from './app/onboarding/baseline'
 import CheckInRoute from './app/onboarding/check-in'
 import ConsentRoute from './app/onboarding/consent'
@@ -74,7 +80,7 @@ import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewS
 // detail and the delete screen, over the app's sync (no backend, as in the phone-only APK) and the expo-sqlite adapter,
 // so database calls queue the way they do on the phone. Only the database file (sql.js) and Health are stand-ins.
 // The providers are a hand-made copy of onboardingServices.ts and app/_layout.tsx, kept here once: a change to that
-// wiring (for example a store losing onHealthErased) must be copied here too, or these tests will not see it.
+// wiring must be copied here too, or these tests will not see it. A safeguard lost there fails the type check.
 //
 // Each test file still mocks `expo-secure-store` and `useWindowDimensions` itself (jest.mock is hoisted per file).
 
@@ -159,6 +165,12 @@ export const openPhone = async ({ backend = null, healthAdapter = createFakeHeal
   return { db, sync: await openPhoneSync(db, backend), healthAdapter }
 }
 
+/** The app closed and opened again on this phone: what sync held in memory is gone, the database stays. */
+export const reopenPhone = async (phone: Phone, backend: AppSyncDependencies['backend']): Promise<Phone> => {
+  phone.sync.stop()
+  return { ...phone, sync: await openPhoneSync(phone.db, backend) }
+}
+
 // A test may put a stand-in around the weekly review store (for example to hold its first load).
 export type AppOptions = {
   wrapWeeklyReviewStore?: (store: WeeklyReviewStore) => WeeklyReviewStore
@@ -224,7 +236,7 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
               createWeeklyReviewStore(
                 {
                   weeklyAnswers: sync.weeklyAnswers,
-                  periodicAnswers: sync.periodicAnswers,
+                  periodicAnswers: sync.periodicAnswers, healthWeights: sync.healthWeights,
                   focus: sync.focus,
                   state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
                 },
@@ -236,6 +248,8 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
                   onHealthErased: sync.onHealthErased,
                   healthEraseCount,
                   readHealthEraseCount: () => readHealthEraseCount(db),
+                  readScoreChanges: () => readScoreChanges(db),
+                  isSetupCopied: async () => (await createSyncStateRepository(db).get(setupAnswersCopiedKey)) !== null,
                 },
               ),
             )
@@ -275,7 +289,7 @@ const AppProviders = ({ phone, phone: { db, sync }, options: { wrapWeeklyReviewS
                 openStore={async () => createFocusDaysStore(sync.focusDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, ['focus_days']) })}
               >
                 <MealLogProvider
-                  openStore={async () => createMealLogStore(sync.foodDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables), readHealthEraseCount: () => readHealthEraseCount(db) })}
+                  openStore={async () => createMealLogStore(sync.foodDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables), drinkDays: sync.drinkDays, loadCheckIns: (fromDay, toDay) => sync.checkIns.listDays(fromDay, toDay), readHealthEraseCount: () => readHealthEraseCount(db) })}
                 >
                   {children}
                 </MealLogProvider>
@@ -343,6 +357,9 @@ export const startApp = (phone: Phone, initialUrl: string, options: AppOptions =
       'onboarding/profile': ProfileRoute,
       'onboarding/tobacco': TobaccoRoute,
       'onboarding/alcohol': AlcoholRoute,
+      'onboarding/alcohol-days': AlcoholDaysRoute,
+      'onboarding/alcohol-usual': AlcoholUsualRoute,
+      'onboarding/alcohol-most': AlcoholMostRoute,
       'onboarding/baseline': BaselineRoute,
       'onboarding/check-in': CheckInRoute,
       'onboarding/score': FirstScoreRoute,

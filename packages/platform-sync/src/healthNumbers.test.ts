@@ -25,6 +25,8 @@ const pulledReading = {
   in_target_range: 'not_sure',
   source: 'manual',
   saved_at: '2026-12-05T09:00:00+00:00',
+  measured_at: null,
+  date_set_on: '2026-12-04',
 }
 
 const pulledSettings = {
@@ -63,7 +65,13 @@ describe('toHealthNumberSyncRecord', () => {
       inTargetRange: 'not_sure',
       source: 'manual',
       savedAt: '2026-12-05T09:00:00.000Z',
+      measuredAt: null,
+      dateSetOn: '2026-12-04',
     })
+  })
+
+  it.each([[null], [undefined], ['2026-13-01'], [20261204]])('keeps a reading whose date-set day is %s, without the day (RF-238)', (dateSetOn) => {
+    expect(toHealthNumberSyncRecord(reading({ dateSetOn }))).toMatchObject({ value: 128, dateSetOn: null })
   })
 
   it('normalises the save time: +00:00 comes out as Z', () => {
@@ -126,6 +134,49 @@ describe('toHealthNumberSyncRecord', () => {
       inTargetRange: null,
       source: null,
       savedAt: null,
+      measuredAt: null,
+      dateSetOn: null,
+    })
+  })
+
+  describe('blood pressure from the health app (the storage rule)', () => {
+    const imported = (fields: Record<string, unknown> = {}) =>
+      reading({ source: 'health', value: null, valueSecondary: null, inTargetRange: null, dateSetOn: null, measuredAt: '2026-12-01T07:30:00+00:00', ...fields })
+
+    it('needs its time and no value; the answer may be missing', () => {
+      expect(toHealthNumberSyncRecord(imported())).toEqual<HealthNumberSyncRecord>({
+        ...meta,
+        numberType: 'blood_pressure',
+        value: null,
+        valueSecondary: null,
+        unit: 'mmHg',
+        measuredOn: '2026-12-01',
+        inTargetRange: null,
+        source: 'health',
+        savedAt: '2026-12-05T09:00:00.000Z',
+        measuredAt: '2026-12-01T07:30:00.000Z',
+        dateSetOn: null,
+      })
+      expect(toHealthNumberSyncRecord(imported({ inTargetRange: 'yes' }))).toMatchObject({ inTargetRange: 'yes' })
+    })
+
+    it('never takes numbers, whatever the row carries', () => {
+      expect(toHealthNumberSyncRecord(imported({ value: 128, valueSecondary: 82 }))).toMatchObject({ value: null, valueSecondary: null })
+    })
+
+    it.each([
+      ['another number', { numberType: 'hba1c', unit: 'percent' }],
+      ['no time', { measuredAt: null }],
+      ['an unreadable time', { measuredAt: 'this morning' }],
+      ['an unknown answer', { inTargetRange: 'maybe' }],
+      ['no save time', { savedAt: null }],
+    ])('drops one with %s', (_case, fields) => {
+      expect(toHealthNumberSyncRecord(imported(fields))).toBeNull()
+    })
+
+    it('a deleted one keeps only the time it was measured', () => {
+      const { numberType, value, inTargetRange, source, measuredAt } = toHealthNumberSyncRecord(imported({ deleted: true, inTargetRange: 'yes' }))!
+      expect({ numberType, value, inTargetRange, source, measuredAt }).toEqual({ numberType: null, value: null, inTargetRange: null, source: null, measuredAt: '2026-12-01T07:30:00.000Z' })
     })
   })
 })

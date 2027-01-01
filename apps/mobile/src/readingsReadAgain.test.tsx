@@ -9,12 +9,14 @@ import {
   type HealthNumberInput,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import type { ContextType } from 'react'
 import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native'
 import { areasNow, newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
 import { AreaDetailScreen, HomeScreen, ProgressScreen } from './components'
 import { useCheckIn, type CheckInContextValue } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { purposeAnswer } from './weeklyReview'
 
 // The test renderer has no native views, so here findNodeHandle answers the testID: a test then sees what got focus.
 jest.mock('react-native', () =>
@@ -47,7 +49,7 @@ const onboarding: Partial<OnboardingAnswers> = {
   alcohol: 'noOrRarely',
 }
 const seedSix = async (db: SqlDatabase, savedAt = areasNow) => {
-  await createPeriodicAnswersRepository(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 8, itemAnswers: [4, 4] }, options)
+  await createPeriodicAnswersRepository(db).saveAnswer(purposeAnswer([4, 4], '2026-11-29'), options)
   await createHealthNumbersRepository(db).insertReading(reading('2026-11-30'), { ...options, updatedAt: savedAt.toISOString() })
 }
 // The reading was saved on Monday, so yesterday has 6 areas too.
@@ -107,6 +109,14 @@ const holdNextWrite = (app: App) => {
   jest.spyOn(scoreSnapshots, 'noteAnswers').mockImplementationOnce(held)
   return release
 }
+// Yesterday's row, as the app saved it that day; its number is none the answers give now.
+const seedYesterday = ({ db }: App) =>
+  createScoreSnapshotRepository(db).saveScoreSnapshot(
+    '2026-12-01',
+    { score: 41, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { smokeFree: 1, familyFriends: 1, body: 1, alcohol: 1, healthNumbers: 1, purpose: 0.1 } },
+    { ...options, deviceId: 'phone-a' },
+  )
+const scoreByDay = async (app: App) => Object.fromEntries((await allRows(app)).map(({ day, score }) => [day, score]))
 const allRows = ({ db }: App) => createScoreSnapshotRepository(db).listScoreSnapshots('2026-11-01', today)
 
 const appStateListeners = new Set<(state: AppStateStatus) => void>()
@@ -193,11 +203,13 @@ describe('while the readings are read again', () => {
       release = holdNextWrite(setup)
     })
     expect(await allRows(app)).toEqual([])
+    await seedYesterday(app)
     await save(app, reading('2026-12-01', 'yes', { numberType: 'ldl_cholesterol', value: 2.6, valueSecondary: null, unit: 'mmol/L' }))
     await settle()
     release()
     await settle()
-    expect((await allRows(app)).map(({ day }) => day)).toEqual(expect.arrayContaining(['2026-12-01', today]))
+    expect(await scoreByDay(app)).toEqual({ '2026-12-01': expect.any(Number), [today]: expect.any(Number) })
+    expect((await scoreByDay(app))['2026-12-01']).not.toBe(41)
   })
 })
 
@@ -205,6 +217,7 @@ describe('a failed read', () => {
   it('again: writes that already waited store nothing, today or yesterday, until a read succeeds', async () => {
     const { app } = await start({ seed: sixSinceMonday })
     await app.db.run('DELETE FROM score_snapshots')
+    await seedYesterday(app)
     const release = holdNextWrite(app)
     await act(async () => latest?.answer('2026-12-01', { mood: 4 }))
     await act(async () => latest?.answer(today, { mood: 4 }))
@@ -214,9 +227,10 @@ describe('a failed read', () => {
     await settle()
     release()
     await settle()
-    expect(await allRows(app)).toEqual([])
+    expect(await scoreByDay(app)).toEqual({ '2026-12-01': 41 })
     await returnToApp()
-    expect((await allRows(app)).map(({ day }) => day)).toEqual(expect.arrayContaining(['2026-12-01', today]))
+    expect(await scoreByDay(app)).toEqual({ '2026-12-01': expect.any(Number), [today]: expect.any(Number) })
+    expect((await scoreByDay(app))['2026-12-01']).not.toBe(41)
   })
 
   it('again: the last good readings stay on screen, nothing is stored from them, and a return to the app reads again', async () => {
@@ -303,13 +317,12 @@ it('a "Yes" saved at 01:00 with the new date counts at once, and its page shows 
 })
 
 describe('a cold start after the number has gone', () => {
-  it('never offers the old number; the row stays; a new number is offered again', async () => {
+  it('never offers the old number; its row is removed; a new number is offered again', async () => {
     const first = await start()
-    const row = await rowToday(first.app)
-    expect(row?.score).toEqual(expect.any(Number))
+    expect((await rowToday(first.app))?.score).toEqual(expect.any(Number))
     await save(first.app, reading('2026-12-01', 'no'))
     await settle()
-    expect(await rowToday(first.app)).toEqual(row)
+    expect(await rowToday(first.app)).toBeUndefined()
     await first.view.unmount()
 
     storedScores = []
@@ -327,7 +340,7 @@ describe('a cold start after the number has gone', () => {
     const first = await start()
     await save(first.app, reading('2026-12-01', 'no'))
     await settle()
-    jest.spyOn(scoresOf(first.app), 'save').mockRejectedValue(new Error('disk'))
+    jest.spyOn(scoresOf(first.app), 'saveShown').mockRejectedValue(new Error('disk'))
     await save(first.app, reading(today))
     await settle()
     expect(isMeasured()).toBe(true)
@@ -355,11 +368,11 @@ it('back from the entry screen with nothing left to add: the card is gone and sc
     },
   })
   let isFocused = true
-  let onFocus = () => undefined as void
+  const focusListeners: (() => void)[] = []
   const navigation = {
     isFocused: () => isFocused,
     addListener: (_type: string, listener: () => void) => {
-      onFocus = listener
+      focusListeners.push(listener)
       return () => undefined
     },
   }
@@ -380,7 +393,7 @@ it('back from the entry screen with nothing left to add: the card is gone and sc
   // Not while the entry screen is still on top.
   expect(focus).not.toHaveBeenCalled()
   isFocused = true
-  await act(async () => onFocus())
+  await act(async () => focusListeners.forEach((listener) => listener()))
   await settle()
   expect(focus.mock.calls).toEqual([['area.detail.header']])
 })

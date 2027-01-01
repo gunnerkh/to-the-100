@@ -28,6 +28,7 @@ const toastKeys: Record<QuitPlanToast, TranslationKey> = {
 export const QuitPlanToastHost = () => {
   const { t } = useTranslation()
   const quitPlan = useOptionalQuitPlan()
-  if (!quitPlan?.toast) return null
-  return <Toast text={t(toastKeys[quitPlan.toast])} onHide={quitPlan.dismissToast} testID="quit.toast" />
+  const toast = quitPlan?.toast
+  if (!toast) return null
+  return <Toast text={t(toastKeys[toast])} onHide={quitPlan.dismissToast} testID="quit.toast" />
 }

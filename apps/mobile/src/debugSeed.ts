@@ -1,8 +1,8 @@
 import { checkInDayFor, combinePillars, levelFor, currentScoringConfig, type PillarFractionMap, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
-import type { CheckInAnswers } from '@tothe100/platform-storage'
+import type { CheckInAnswers, HealthWeight, TargetRangeRowAnswer } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
-import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
+import { emptyBaseline, emptyDrinking, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
 import { historyFromSetup } from './reviewDays'
 import { scoreForDay, type DayScoringSources } from './scoreSnapshots'
 import type { TobaccoRowValues } from './quitPlan'
@@ -58,6 +58,24 @@ export type SeedScenario = {
   // weekly review trend scenarios), today is the review day (the moved clock) and the row is for the review day a
   // week back; both `onboardingDaysAgo` are then the same.
   trend?: { row: SeedTrendRow; onboardingDaysAgo: number }
+  // Weights as if this phone had copied them from the health app (2i). No build may read weights yet, so only the seed can
+  // bring them. Every other scenario writes none.
+  healthWeights?: { daysAgo: number; kg: number }[]
+  // Blood pressures, oldest first, for the pictures of 2b (health-numbers 6.1 and 7.1). Nothing imports them yet, so only the
+  // seed can bring one from the health app. Every other scenario writes none.
+  bloodPressures?: SeedBloodPressure[]
+}
+
+// `otherPhone`: from the health app of another phone, so its numbers aren't here.
+export type SeedBloodPressure = {
+  from: 'typed' | 'healthApp' | 'otherPhone'
+  daysAgo: number
+  hour: number
+  minute: number
+  top: number
+  bottom: number
+  // Null only for one that isn't typed.
+  answer: TargetRangeRowAnswer | null
 }
 
 /**
@@ -67,8 +85,8 @@ export type SeedScenario = {
  *   "See why" when `change` is negative);
  * - `oldConfig`: a row from another scoring config, 30 points away from today. Home recalculates the day in memory
  *   (scoring spec 10), so the old number never shows; with the same check-ins every day that is "Same as last week";
- * - `none`: no row for the review day. Its own data has fewer than 6 areas, so the app's backfill writes none either and
- *   Home shows the waiting line (row 4b). A row with today's score is written on the onboarding day instead: Home's
+ * - `none`: no row for the review day. Its own data has fewer than 6 areas, and the app never writes one
+ *   for a past day, so Home shows the waiting line (row 4b). A row with today's score is written on the onboarding day instead: Home's
  *   baseline counts from the earliest row (RF-113 item 9), and with no earlier row today would be baseline day 1;
  * - `areas`: today's areas, with these pillars at these fractions on the review day. The row's score is what
  *   core-scoring's `combinePillars` gives for them (never a hand-set total), so Why your score moved (part 4) has real
@@ -103,6 +121,17 @@ const lastFourDays = [3, 2, 1, 0]
 
 // The same 4 areas, but a drinker: the weekly review's "Fill in other days" then asks Alcohol too.
 const fourAreasDrinker: Partial<OnboardingAnswers> = { ...fourAreas, alcohol: 'yes' }
+
+// 128/82 typed 24 days ago with "Yes", as in the pictures (docs/design/step2-2026-12-27/readings-2.html, 19 to 24).
+const typedPressure: SeedBloodPressure = { from: 'typed', daysAgo: 24, hour: 9, minute: 0, top: 128, bottom: 82, answer: 'yes' }
+const lastWeekPressure: SeedBloodPressure = { from: 'healthApp', daysAgo: 8, hour: 7, minute: 55, top: 127, bottom: 81, answer: 'yes' }
+const todayPressure: SeedBloodPressure = { from: 'healthApp', daysAgo: 0, hour: 8, minute: 40, top: 131, bottom: 84, answer: null }
+const withPressures = (bloodPressures: SeedBloodPressure[]): SeedScenario => ({
+  onboarding: fourAreas,
+  healthConsent: true,
+  days: lastFourDays.map((daysAgo) => ({ daysAgo, sleep: true, answers: daysAgo <= 2 ? foodAnswers : {}, done: false })),
+  bloodPressures,
+})
 
 const monthlyReviewDue = (hideWeight: boolean): SeedScenario => ({
   onboarding: { ...fourAreas, profile: { ...fourAreasProfile, hideWeight } },
@@ -158,7 +187,7 @@ export const seedScenarios = {
   },
   // MT-WR-08: a review past the first one with the monthly weight question due (weekly review 6, WR5). Onboarding
   // finished 35 days before the review day: the first review is weeks behind, the onboarding weight (75 kg) is older
-  // than 28 days (weightDueAfterDays) and the 13-week quarterly block is not due yet. No smart scale is read, so the
+  // than 28 days (weightDueAfterDays) and the 13-week quarterly block is not due yet. The seed has no weight from the health app, so the
   // question is asked; WHO-5 stays off in every language until the licence. Five check-in days in the review week
   // (sleep and food), so "Fill in other days" doesn't come first. Run on a fresh install: a weight typed in an earlier
   // review on this phone would make it not due.
@@ -193,7 +222,7 @@ export const seedScenarios = {
   },
   // Home trend, row 4b: "First comparison after your review on <day>". The `sixAreas` check-ins (sleep on the last 4
   // mornings, food on the last 3 days), so today has 6 areas and the review day, 2 to 6 days back, at most 4 (no
-  // number, so no row, and the backfill writes none either). Only on a fresh install: the seed adds data and never
+  // number, so no row). Only on a fresh install: the seed adds data and never
   // removes any, so after another trend scenario the review day keeps that one's row and check-ins, and the seed stops
   // with its error instead (`checkWaitingReviewDay`).
   trendWaiting: {
@@ -230,6 +259,29 @@ export const seedScenarios = {
     ...reviewTrendDays,
     trend: { row: { kind: 'areaAdded', pillar: 'mood' }, onboardingDaysAgo: trendOnboardingDaysAgo },
   },
+  // Me → Profile → Weight with two weights from the health app next to each other (docs/design/profile.md 6; Dr. Fatima,
+  // 27 Dec 2026, section 5, condition 2). No weight from setup, or a third row would say "From setup". A drinker with none
+  // of the three alcohol questions answered, so the same link serves the pictures of those pages. Fresh install with Health
+  // never connected: once it is connected, the app's own reading keeps only the newest weight.
+  healthWeights: {
+    onboarding: { ...fourAreasDrinker, drinking: emptyDrinking, profile: { ...fourAreasProfile, weightKg: null } },
+    healthConsent: true,
+    days: [],
+    healthWeights: [
+      { daysAgo: 1, kg: 74.6 },
+      { daysAgo: 4, kg: 75.2 },
+    ],
+  },
+  // Blood pressure from the health app (2b), on top of `sixAreas`. Pictures 19, 21 and 22: typed, answered and not answered.
+  bloodPressureImported: withPressures([typedPressure, lastWeekPressure, todayPressure]),
+  // Picture 20: the typed "Yes" counts, and a newer one waits under it.
+  bloodPressureAfterTyped: withPressures([typedPressure, todayPressure]),
+  // Pictures 23 and 24: both read by another phone.
+  bloodPressureElsewhere: withPressures([typedPressure, { ...lastWeekPressure, from: 'otherPhone' }, { ...todayPressure, from: 'otherPhone' }]),
+  // The only reading there is, without an answer.
+  bloodPressureFirst: withPressures([todayPressure]),
+  // The same with a very high number: every screen has to look and say the same as with any other (rulings-2026-12-27.md 8.1).
+  bloodPressureHighToday: withPressures([{ ...todayPressure, top: 190, bottom: 120 }]),
 } satisfies Record<string, SeedScenario>
 
 export type SeedScenarioName = keyof typeof seedScenarios
@@ -255,6 +307,23 @@ export const seedRecordsFor = (name: SeedScenarioName, today: string, now: Date)
   seedScenarios[name].days.map(({ daysAgo, sleep, answers, done }) => {
     const day = addDays(today, -daysAgo)
     return { day, answers: { ...(sleep ? sleepNightFor(day) : {}), ...answers }, doneAt: done ? now.toISOString() : null }
+  })
+
+/** The health app weights a scenario writes, oldest first: the app takes a newer one only next to an older one. */
+export const seedHealthWeightsFor = (name: SeedScenarioName, today: string): HealthWeight[] =>
+  (seedScenarioOf(name).healthWeights ?? [])
+    .map(({ daysAgo, kg }) => ({ day: addDays(today, -daysAgo), kg }))
+    .sort((a, b) => a.day.localeCompare(b.day))
+
+export type SeedReading = Omit<SeedBloodPressure, 'daysAgo' | 'hour' | 'minute'> & { measuredOn: string; measuredAt: string }
+
+/** The blood pressures a scenario writes, oldest first, at the phone's local time. */
+export const seedReadingsFor = (name: SeedScenarioName, today: string): SeedReading[] =>
+  (seedScenarioOf(name).bloodPressures ?? []).map(({ daysAgo, hour, minute, ...reading }) => {
+    const measuredOn = addDays(today, -daysAgo)
+    const at = dateOf(measuredOn)
+    at.setHours(hour, minute, 0, 0)
+    return { ...reading, measuredOn, measuredAt: at.toISOString() }
   })
 
 const weekdayOf = (day: ReviewDay): number => reviewDayOptions.find((option) => option.value === day)?.weekday ?? 0
@@ -304,7 +373,7 @@ export const seedReviewDayFor = (name: SeedScenarioName, today: string): ReviewD
 
 /**
  * The row a Home trend scenario writes for the last review day before `today` (`seedReviewDayFor`: on the review day
- * itself, the one a week back), for `none` the onboarding day's row, or null (not a trend scenario). Today's score is worked out like the app's backfill of today (`scoreForDay`), from the stored check-ins
+ * itself, the one a week back), for `none` the onboarding day's row, or null (not a trend scenario). Today's score is worked out like a past day's (`scoreForDay`), from the stored check-ins
  * and the seeded onboarding answers, so the change Home shows is known. Throws when today has no number or the row's
  * score would leave 0 to 100: the seed then shows its error instead of a wrong state.
  */
@@ -337,8 +406,7 @@ export const seedWaitingReviewDayFor = (name: SeedScenarioName, today: string): 
 
 /**
  * The waiting line (row 4b) needs the review day without a score row and without a number from the stored check-ins
- * (else the app's backfill writes a row for it). The seed only adds data and the app has no way to remove a day's row
- * or check-ins, so on an install where an earlier seed left either (the 20 Dec Sunday report: after `trendDownAreas`,
+ * (else the install isn't fresh, and today's score isn't the one this scenario gives). The seed only adds data, so on an install where an earlier seed left either (the 20 Dec Sunday report: after `trendDownAreas`,
  * its row and 37 days of check-ins, Home said "6 lower than last week") this throws and the seed shows its error, never
  * a trend line. `hasRow`: the review day has a live row; `sources`: Home's sources with the check-ins of the review
  * day's 30 days.

@@ -48,6 +48,10 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'profile/weights' },
   { name: 'profile/waists' },
   { name: 'profile/alcohol' },
+  { name: 'profile/alcohol/[question]' },
+  // What arrives from Apple Health or Health Connect (connected-data.md): pushed, Back and the edge swipe go back.
+  { name: 'connected-data/index' },
+  { name: 'connected-data/help' },
   // The app's language (language-and-units.md 5): pushed, Back and the edge swipe go to Me.
   { name: 'language' },
   // Help and contact (other-screens, 1f): pushed, Back and the edge swipe go to Me.
@@ -60,12 +64,16 @@ export const personalRoutes: readonly GatedRoute[] = [
   // The quit plan: pushed with Back and the edge swipe, no tab bar (quit-plan 2.3).
   { name: 'quit-plan/index' },
   { name: 'quit-plan/date' },
-  // Health numbers entry (health-numbers 3, 5.1 E8): Back asks before discarding typed values.
+  // Past readings (health-numbers 6): pushed, Back and the edge swipe pop.
+  { name: 'health-numbers/index' },
+  // Adding and changing a reading (health-numbers 3, 5.1 E8, 7): Back asks before discarding typed values.
   { name: 'health-numbers/add', options: noSwipe },
+  { name: 'health-numbers/[id]', options: noSwipe },
   // Areas to add: the list (home-and-pillars, A3).
   { name: 'add/index' },
   // One missing answer (home-and-pillars, A4): pushed, Back and the edge swipe save nothing.
   { name: 'add/[question]' },
+  { name: 'add/alcohol/[question]' },
   { name: notBuiltRouteName },
   { name: 'debug/account-delete-fake' },
   { name: 'debug/app-lock-fake' },

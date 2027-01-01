@@ -17,27 +17,30 @@ import { appCrashReports } from './crashReportServices'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
-  clearHealthEmptyLoads,
+  clearScoreChanges,
   createSyncStateRepository,
   createWeeklyReviewStateRepository,
   deleteEncryptedDatabase,
   expoSecureKeyStore,
   healthEraseStateKeys,
-  isDatabaseKeyMissing,
+  isDatabaseUnopenable,
   noteScoringAnswers,
   openEncryptedDatabase,
+  readHealthAnswersDiffer,
   readHealthEraseCount,
   readLastAppOpenDay,
+  readScoreChanges,
+  setupAnswersCopiedKey,
   isScoreNumberGone,
-  noteScoreNumber,
-  recordHealthEmptyLoad,
-  StorageError,
+  keepStoredScoreChanges,
+  storeHealthAnswersDifferSeen,
   storeLastAppOpenDay,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import {
   createSupabaseAccountServer,
   type EdgeFunctionCaller as AccountEdgeFunctionCaller,
+  type HealthImportFloor,
   type RefreshSession,
 } from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
@@ -47,7 +50,7 @@ import { getNetworkStateAsync } from 'expo-network'
 import { Linking } from 'react-native'
 import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
-import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
+import { createScoreSnapshotStore } from './scoreSnapshots'
 import { isAiReadingAvailable } from './supabaseAiExtractClient'
 import {
   checkDeletionReceiptOnStart,
@@ -57,15 +60,18 @@ import {
 } from './deletionReceipts'
 import { databaseExists, keepDatabaseOutOfBackups } from './databaseFile'
 import { clearExportFolder, endExport } from './exportServices'
+import { canStartOver, startFaultOf } from './failedStart'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
-import { openOnboardingRepository } from './healthConsent'
+import { healthAgreementCheck, openOnboardingRepository } from './healthConsent'
 import { createChangeSignal } from './changeSignal'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
+import { createHealthWeightService, type HealthWeightService } from './healthWeight'
 import type { EmailSignIn, OnboardingServices } from './hooks'
 import { appLanguage, i18n } from './i18n'
 import { appUnits } from './units'
+import { createPastReadingsStore, type PastReadingsStore } from './pastReadings'
 import { createSavedReadingsStore, type SavedReadingsStore } from './savedReadings'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
@@ -286,22 +292,30 @@ export const createAppEmailSignIn = (): EmailSignIn | null => {
   }
 }
 
+const healthImportFloor = async (): Promise<HealthImportFloor> => {
+  // No Health read while a wipe runs or after it failed, also when the database is still open (RF-145).
+  if (appWipeState.isActive()) return { canReadHealth: false, reason: 'offline' }
+  return (await openAppSync()).healthImportFloor()
+}
+
 // The real services for the app. Onboarding answers stay on the phone; only signing in talks to the backend.
 export const createAppOnboardingServices = (): OnboardingServices => {
   const auth = appBackend()?.auth ?? null
   const emailSignIn = createAppEmailSignIn()
+  // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
+  // information" never come back, and signed in, nothing is read until the server's erase time is known.
+  // The account gate is outside the floor, which answers "no data" when it can't be read (RF-126).
+  const healthAdapter = gateHealthAdapter(
+    createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor),
+    (work) => appAccountGate().run(work),
+  )
   return {
-    // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
-    // information" never come back, and signed in, nothing is read until the server's erase time is known.
-    // The account gate is outside the floor, which answers "no data" when it can't be read (RF-126).
-    healthAdapter: gateHealthAdapter(
-      createFlooredHealthAdapter(createHealthAdapter(), async () => {
-        // No Health read while a wipe runs or after it failed, also when the database is still open (RF-145).
-        if (appWipeState.isActive()) return { canReadHealth: false, reason: 'offline' }
-        return (await openAppSync()).healthImportFloor()
-      }),
-      (work) => appAccountGate().run(work),
-    ),
+    healthAdapter,
+    readLatestWeight: async (options) => (await openAppHealthWeightService()).readLatest(options),
+    deleteHealthWeight: async (day) => (await openAppHealthWeightService()).deleteWeight(day),
+    healthReader: (isWanted) =>
+      gateHealthAdapter(createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, isWanted), (work) => appAccountGate().run(work)),
+    healthImportFloor: () => appAccountGate().run(healthImportFloor),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     region: deviceRegion(),
     now: () => new Date(),
@@ -327,6 +341,24 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     hasBackend: auth !== null,
     // The account gate's own answer, so the save step and the routes never disagree (RF-126).
     isSignedIn: async () => appAccountGate().isSignedIn(),
+    healthAnswersDiffer: {
+      read: async () => {
+        // Both before the wait: a wipe during it must not make this read open the next database.
+        const sync = await openPersonalSync()
+        const db = await openPersonalDatabase()
+        // Before the pass has ended a "no" may still be on its way: a "yes" given then would lose to it again.
+        await sync.scheduler.settled()
+        return readHealthAnswersDiffer(db)
+      },
+      markSeen: async (ids) => storeHealthAnswersDifferSeen(await openPersonalDatabase(), ids),
+      onChange: onAppHealthConsentChanged,
+    },
+    onHealthTextShown: () => {
+      openAppSync().then(
+        (sync) => sync.request('recordSaved'),
+        () => undefined,
+      )
+    },
     onAccountChange: (listener) => appAccountGate().onChange(listener),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
@@ -427,8 +459,13 @@ export const mayHealthEraseWait = async (): Promise<boolean> => {
 // file can't be deleted by the next try.
 let databaseAtStart: SqlDatabase | null = null
 
+// The database has opened in this run, and no wipe has removed it since. Then "Delete and start again" writes no marker:
+// the next cold start would delete a database that works. When its file is damaged only after that, the button does nothing
+// until the app is closed and opened again.
+let hasDatabaseOpened = false
+
 // The start failed: an unfinished wipe has its own screen (RF-145; the marker is still there exactly when one is), and so
-// has a database whose key is gone (RF-191).
+// has a database that doesn't open for a reason the app knows (RF-191, MOB-006).
 const reportFailedStart = async (error: unknown): Promise<void> => {
   const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
   if (failed !== null) {
@@ -436,9 +473,10 @@ const reportFailedStart = async (error: unknown): Promise<void> => {
     appWipeState.failAtStart(failed, await mayCarryHealthErase(expoSecureKeyStore))
     return
   }
-  if (error instanceof StorageError && error.code === 'keyMissing') {
+  const fault = startFaultOf(error)
+  if (fault !== null) {
     appScreenLinks.startWipe()
-    appWipeState.failAtStart('keyMissing', await mayCarryHealthErase(expoSecureKeyStore))
+    appWipeState.failAtStart(fault, await mayCarryHealthErase(expoSecureKeyStore))
     return
   }
   if (!appWipeState.isFromStart()) return
@@ -464,11 +502,26 @@ const finishFailedStart = async (): Promise<void> => {
   appWipeState.finish()
 }
 
+// The check and the marker of a confirmed "Delete and start again". Only inside a start, so no other start fits in between.
+const markStartOver = async (): Promise<void> => {
+  if (hasDatabaseOpened) return
+  try {
+    if (!(await isDatabaseUnopenable())) return
+    if ((await readPendingWipe(expoSecureKeyStore)) !== null) return
+    await expoSecureKeyStore.setItem(wipePendingKey, 'startOver' satisfies WipeMode)
+  } catch {
+    // Nothing was deleted. The rest of the start finds out what is true now.
+  }
+}
+
 // One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again. A sign-out wipe
 // that stopped half way (the app was killed) is finished first, so the app never opens a half-deleted database.
-export const openAppDatabase = (): Promise<SqlDatabase> => {
+export const openAppDatabase = (): Promise<SqlDatabase> => startDatabase()
+
+const startDatabase = (beforePendingWipe?: () => Promise<void>): Promise<SqlDatabase> => {
   openingDatabase ??= (async () => {
     await keepDatabaseOutOfBackups()
+    await beforePendingWipe?.()
     const hasFinishedWipe = await finishPendingWipe({
       ...wipeSteps(databaseAtStart),
       signOut: async () => {
@@ -478,6 +531,7 @@ export const openAppDatabase = (): Promise<SqlDatabase> => {
     // A finished wipe closed it. It may be closed already, so it isn't used again.
     if (!hasFinishedWipe) await databaseAtStart?.close().catch(() => undefined)
     databaseAtStart = (await openEncryptedDatabase({ databaseExists })).db
+    hasDatabaseOpened = true
     const db = await checkPendingDeletionOnStart(databaseAtStart)
     databaseAtStart = null
     return db
@@ -491,23 +545,20 @@ export const openAppDatabase = (): Promise<SqlDatabase> => {
 }
 
 /**
- * "Delete and start again" when the database's key is gone (RF-191), after the person has confirmed it. The key is asked
- * for once more: only when it is really missing is the wipe's marker written, and the start then finishes that wipe like
- * any interrupted one. When the key is back, or can't be read right now, nothing is deleted and the start says so.
+ * "Delete and start again" when the database's key is gone (RF-191) or its file can't be read (MOB-006), after the person
+ * has confirmed it. A start of its own checks once more, on a new connection: only when the database really can't be opened
+ * is the wipe's marker written, and the same start then finishes that wipe like any interrupted one. When it can be opened,
+ * or that can't be told right now, nothing is deleted and the start says so.
  */
 export const startOverWithoutKey = async (): Promise<void> => {
   const { failedMode, isRetrying } = appWipeState.snapshot()
-  if (failedMode !== 'keyMissing' || isRetrying) return
+  if (!canStartOver(failedMode) || isRetrying) return
   appWipeState.retry()
-  // A start that runs already has read the marker, so it can't finish this wipe. It may report the missing key again.
-  await openingDatabase?.catch(() => undefined)
+  // A start that runs already goes first. If it opens the database, there is nothing to start over.
+  while (openingDatabase) if (await openingDatabase.then(() => true, () => false)) return
+  // It may have reported the same again.
   appWipeState.retry()
-  try {
-    if (await isDatabaseKeyMissing(expoSecureKeyStore)) await expoSecureKeyStore.setItem(wipePendingKey, 'startOver' satisfies WipeMode)
-  } catch {
-    // Nothing was deleted. The start below finds out what is true now.
-  }
-  await openAppDatabase().catch(() => undefined)
+  await startDatabase(markStartOver).catch(() => undefined)
 }
 
 /** The app's database behind the account gate (RF-126), for everything that reads or writes the person's information. */
@@ -538,8 +589,10 @@ export const openAppSync = (): Promise<AppSync> => {
       deletionReceipts: server ? { store: deletionReceiptStore, crypto: deletionReceiptCrypto, refreshSession: server.refreshSession } : undefined,
       isOnline: isPhoneOnline,
       hasHealthConsent: () => consents.hasHealthConsent(),
+      region: deviceRegion(),
       allowsProductEvents: async () => (await consents.latestConsent(productEventsConsentPurpose))?.granted === true,
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
+      buildCommit: Constants.expoConfig?.extra?.buildCommit,
       newId: randomUUID,
       now: () => new Date(),
       endExport,
@@ -589,6 +642,7 @@ export const resetAppServices = (): void => {
   // After a wipe finished by the app start, the database that just opened is the new one already.
   if (!appWipeState.isFromStart()) {
     openingDatabase = null
+    hasDatabaseOpened = false
     openingSync = null
   }
   isRestartAsked = false
@@ -675,13 +729,10 @@ export const isSignedIn = async (): Promise<boolean> => ((await appBackend()?.au
 /** A build with a backend can sign in (RF-29); the phone-only build has nothing to sign in to. */
 export const canSignIn = (): boolean => appBackend() !== null
 
-// The empty-Health load count, counted across restarts (`sync_state`, platform-storage healthEmptyLoads.ts). Built once:
-// it remembers a clear that failed after Health data until the next count (#466, Hirao's note 3).
-const appHealthEmptyLoads = createHealthEmptyLoadCount({
-  record: async (day) => recordHealthEmptyLoad(await openPersonalDatabase(), day),
-  clear: async () => clearHealthEmptyLoads(await openPersonalDatabase()),
-})
+// The setup weight and close people are in `periodic_answers` now, not in the setup answers any more (RF-210).
+const isSetupCopied = async (db: SqlDatabase): Promise<boolean> => (await createSyncStateRepository(db).get(setupAnswersCopiedKey)) !== null
 
+// Copied in scoreHistoryTestHarness.tsx (`openApp`): a change here must be made there too.
 export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
@@ -711,11 +762,14 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       // Home's baseline start waits for the first pull, then is read again (RF-113 14).
       onFirstPullFinished: sync.onFirstPullFinished,
       requestFirstPull: () => sync.request('foreground'),
-      // Past days wait while Health is connected but empty, at most 3 loads over 2 days (RF-113 12): one count for the
-      // app, since a new store is opened on each load (#466).
-      healthEmptyLoads: appHealthEmptyLoads,
-      scoreNumber: { note: (hasNumber, guard) => noteScoreNumber(db, hasNumber, guard), isGone: () => isScoreNumberGone(db) },
-      noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
+      isScoreNumberGone: () => isScoreNumberGone(db),
+      isSetupCopied: () => isSetupCopied(db),
+      noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, { ...options, checkHealthAgreement: healthAgreementCheck(deviceRegion()) }),
+      scoreChanges: {
+        read: () => readScoreChanges(db),
+        keepStored: (seen) => keepStoredScoreChanges(db, seen),
+        clear: (followed) => clearScoreChanges(db, followed),
+      },
     }),
   })
 }
@@ -731,28 +785,37 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
     deviceId: sync.deviceId,
     onSaved: () => sync.request('recordSaved'),
     onExternalChange: onAnyTableChanged(sync, mealLogSyncTables),
+    drinkDays: sync.drinkDays,
+    loadCheckIns: (fromDay, toDay) => sync.checkIns.listDays(fromDay, toDay),
     readHealthEraseCount: () => readHealthEraseCount(db),
   })
 }
 
-// A reading saved on this phone: the entry screen writes it itself.
+// A reading saved, changed or deleted on this phone: the Health numbers screens write it themselves.
 export const appReadingChanges = createChangeSignal()
+
+const onReadingsChanged = (sync: AppSync) => (listener: () => void) => {
+  const unsubscribes = [appReadingChanges.subscribe(listener), onAnyTableChanged(sync, ['health_numbers', 'health_number_settings'])(listener)]
+  return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+}
 
 // The saved health readings, for the score, Home, Areas to add and the Health numbers page. Read again after a reading saved
 // here, a pull from another phone and a health erase.
+// Copied in scoreHistoryTestHarness.tsx (`openApp`): a change here must be made there too.
 export const openAppSavedReadingsStore = async (): Promise<SavedReadingsStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
   return createSavedReadingsStore(
     { readings: sync.healthNumbers, settings: sync.healthNumberSettings },
-    {
-      readHealthEraseCount: () => readHealthEraseCount(db),
-      onExternalChange: (listener) => {
-        const unsubscribes = [appReadingChanges.subscribe(listener), onAnyTableChanged(sync, ['health_numbers', 'health_number_settings'])(listener)]
-        return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
-      },
-    },
+    { readScoreChanges: () => readScoreChanges(db), readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) },
   )
+}
+
+// The same readings with their values, for the past readings list and the change page.
+export const openAppPastReadingsStore = async (): Promise<PastReadingsStore> => {
+  const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
+  return createPastReadingsStore(sync.healthNumbers, { readHealthEraseCount: () => readHealthEraseCount(db), onExternalChange: onReadingsChanged(sync) })
 }
 
 // The weekly review's answers, periodic answers and focus (migration 6), in the same encrypted database. The three
@@ -760,6 +823,7 @@ export const openAppSavedReadingsStore = async (): Promise<SavedReadingsStore> =
 // The typical day is written to the synced profile (RF-89): queued in the same transaction, and it asks for a pass.
 // A pull from another phone reloads the review and Home's focus card (both read the weekly review snapshot), and a pull
 // of the profile reloads the typical day.
+// Copied in scoreHistoryTestHarness.tsx (`openApp`): a change here must be made there too.
 export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
@@ -769,8 +833,9 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
     {
       weeklyAnswers: sync.weeklyAnswers,
       periodicAnswers: sync.periodicAnswers,
+      healthWeights: sync.healthWeights,
       focus: sync.focus,
-      state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
+      state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged, checkHealthAgreement: healthAgreementCheck(deviceRegion()) }),
     },
     {
       now: () => new Date(),
@@ -778,12 +843,44 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       deviceId: sync.deviceId,
       onSaved: () => sync.request('recordSaved'),
       onEvent: (name) => void sync.recordEvent(name),
-      onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
+      onExternalChange: (listener) => {
+        const unsubscribes = [
+          onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables])(listener),
+          appHealthWeightChanges.subscribe(listener),
+        ]
+        return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+      },
       onHealthErased: sync.onHealthErased,
       healthEraseCount,
       readHealthEraseCount: () => readHealthEraseCount(db),
+      readScoreChanges: () => readScoreChanges(db),
+      isSetupCopied: () => isSetupCopied(db),
     },
   )
+}
+
+// The weight from the health app was saved, replaced or deleted on this phone: the weekly review's data is read again.
+const appHealthWeightChanges = createChangeSignal()
+
+/** Reads and deletes the weight from the health app (healthWeight.ts). */
+export const openAppHealthWeightService = async (): Promise<HealthWeightService> => {
+  const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
+  return createHealthWeightService({
+    adapter: createHealthAdapter(),
+    gate: (adapter) => gateHealthAdapter(adapter, (work) => appAccountGate().run(work)),
+    readFloor: healthImportFloor,
+    hasHealthConsent: () => openOnboardingRepository(db).hasHealthConsent(),
+    readHealthEraseCount: () => readHealthEraseCount(db),
+    repository: sync.healthWeights,
+    now: () => new Date(),
+    newId: randomUUID,
+    deviceId: sync.deviceId,
+    onChanged: () => {
+      sync.request('recordSaved')
+      appHealthWeightChanges.notify()
+    },
+  })
 }
 
 // Counted focus days (architecture 5.3.6, migration 13), in the same encrypted database. Each write is queued for sync
@@ -857,7 +954,7 @@ export const openAppReviewDaysStore = async (): Promise<ReviewDaysStore> => crea
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
-  const store = createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+  const store = createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged, region: deviceRegion() }), {
     now: () => new Date(),
     newId: randomUUID,
     region: deviceRegion(),

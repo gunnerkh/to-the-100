@@ -337,7 +337,11 @@ const field = <TextInput testID="field" />
 const healthNumberServices = {
   loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }),
   saveReading: async () => undefined,
+  changeReading: async () => true,
+  answerImported: async () => true,
+  deleteReading: async () => true,
   rememberUnit: async () => undefined,
+  leaveOutBloodSugar: async () => undefined,
   openDialler: async () => undefined,
 }
 const frames: [name: string, testID: string, element: ReactElement][] = [

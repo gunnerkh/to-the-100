@@ -19,7 +19,7 @@ jobs:
   checks:
     name: Typecheck and test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25 # usually 12 to 14 minutes; slow machines need more
     steps:
       - uses: actions/checkout@v7
 
@@ -50,6 +50,13 @@ jobs:
       run:
         working-directory: apps/backend
     steps:
+      # These ports lie in the range Linux gives to outgoing connections, so a download can hold one when the stack
+      # starts. First step: a connection that already holds a port keeps it.
+      - name: Keep the stack's ports free
+        # The job's own folder doesn't exist before the checkout.
+        working-directory: ${{ github.workspace }}
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429
+
       - uses: actions/checkout@v7
 
       # Third-party action pinned to a commit; the CLI version is pinned too.
@@ -105,6 +112,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # These ports lie in the range Linux gives to outgoing connections, so a download can hold one when the stack
+      # starts. First step: a connection that already holds a port keeps it.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429
+
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
@@ -126,9 +138,32 @@ jobs:
         working-directory: apps/backend
         run: supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,postgres-meta
 
+      # SEC-001 (architecture 8.1): a stranger's registration never opens the owner's account, in any order. It also
+      # starts a second auth server with the old settings, to prove that the test still sees a takeover.
+      - name: Sign-in takeover tests
+        working-directory: apps/backend
+        run: bash scripts/test-sign-in-takeover.sh
+
+      # Architecture 5.4.1: an account deletion and its receipt, with the real auth server and edge functions. Before the AI
+      # suite, which uses the same functions. REQUIRE_DATABASE=1: a skip is a failure.
+      - name: Account deletion receipt test
+        working-directory: apps/backend
+        run: bash scripts/test-receipt-roundtrip.sh
+        env:
+          REQUIRE_DATABASE: '1'
+
+      # "Export my data" for two accounts, against the real function and database. Before the AI suite too, which serves the
+      # functions itself. REQUIRE_STACK=1: a skip is a failure.
+      - name: Export integration test (two accounts)
+        working-directory: apps/mobile
+        run: pnpm test:export-integration --ci
+        env:
+          REQUIRE_STACK: '1'
+
+      # Every case except those of RF-226, which the next job runs at the same time.
       - name: Sync integration tests (two phones)
         working-directory: apps/mobile
-        run: pnpm test:sync-integration --ci
+        run: pnpm test:sync-integration --ci -t '^(?!.*RF-226:)'
         env:
           REQUIRE_STACK: '1'
 
@@ -138,7 +173,93 @@ jobs:
         env:
           REQUIRE_STACK: '1'
 
+      # RF-231: the runbook "Restoring a backup", server side, in two databases of its own on this stack.
+      - name: Restore rehearsal (server only)
+        working-directory: apps/backend
+        run: bash scripts/rehearse-restore.sh
+
       - name: Stop the local stack
         if: always()
         working-directory: apps/backend
         run: supabase stop --no-backup
+
+  # RF-226 (architecture 5.3.13): which answer about health information counts when a phone's clock is wrong. The other half
+  # of the two-phone file, on a stack of its own, so the two halves run at the same time.
+  consent-order:
+    name: Two-phone tests, answers and wrong clocks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # First step, for the same reason as in the job above.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429
+
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+
+      - name: Start the local stack
+        working-directory: apps/backend
+        run: supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,postgres-meta
+
+      - name: Sync integration tests (RF-226)
+        working-directory: apps/mobile
+        run: pnpm test:sync-integration --ci -t 'RF-226:'
+        env:
+          REQUIRE_STACK: '1'
+
+      - name: Stop the local stack
+        if: always()
+        working-directory: apps/backend
+        run: supabase stop --no-backup
+
+  # RF-231: the server goes back to a backup and two phones come back (architecture 5.3.12, section 15). Two runs, each on a
+  # machine of its own: with the whole old database, and with none of its tables with answers. The script starts a
+  # stack of its own with its own project id and ports, empties and restores it, and removes it, also when a test fails. The
+  # keys are that stack's own development keys; no secrets or remote project.
+  restore-rehearsal:
+    name: Restore rehearsal (two phones, ${{ matrix.run }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [complete, left-out]
+    steps:
+      # These ports lie in the range Linux gives to outgoing connections, so a download can hold one when the stack
+      # starts. First step: a connection that already holds a port keeps it.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55820-55829,55920-55929
+
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+
+      - name: Restore rehearsal
+        run: pnpm --filter @tothe100/backend test:restore
+        env:
+          REHEARSAL_RUN: ${{ matrix.run }}

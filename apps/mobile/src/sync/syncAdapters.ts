@@ -1,4 +1,5 @@
 import {
+  consentsHaveMorePagesKey,
   isConsentMarketSetting,
   type CheckInRepository,
   type CheckInSyncRecord,
@@ -10,6 +11,7 @@ import {
   type FoodDaySyncRecord,
   type HealthNumberSettingsRepository,
   type HealthNumbersRepository,
+  type HealthWeightRepository,
   type ProfileRepository,
   type ReviewDaysRepository,
   type ScoreSnapshotRepository,
@@ -25,6 +27,7 @@ import {
   setupAnswerChoices,
   syncTables,
   toFocusDaySyncRecord,
+  toHealthDailySyncRecord,
   toHealthNumberSettingsSyncRecord,
   toHealthNumberSyncRecord,
   toProfileSyncRecord,
@@ -133,6 +136,10 @@ export const toConsentSyncRecord = (record: SyncRecord): ConsentSyncRecord | nul
     granted,
     decidedAt,
     language,
+    // As text: a JS Date would cut the six decimals.
+    phoneDecidedAt: stringOrNull(fields.phoneDecidedAt),
+    madeAfter: stringOrNull(fields.madeAfter),
+    orderUnknownWith: stringOrNull(fields.orderUnknownWith),
   }
 }
 
@@ -173,6 +180,8 @@ export const toFoodDaySyncRecord = (record: SyncRecord): FoodDaySyncRecord | nul
     goodGroups: listOrNull(fields.goodGroups) ?? [],
     limitGroups: listOrNull(fields.limitGroups) ?? [],
     source,
+    // RF-267. A server without the column sends nothing, which isn't "no".
+    ...(typeof fields.severalPhones === 'boolean' ? { severalPhones: fields.severalPhones } : {}),
   }
 }
 
@@ -190,9 +199,12 @@ export type LocalSyncTable = {
 
 export type LocalSyncTables = Partial<Record<SyncTable, LocalSyncTable>>
 
-/** Joins a repository with its wire conversion. `fromWire` returns null for a record the table cannot hold. */
+/**
+ * Joins a repository with its wire conversion. `fromWire` returns null for a record the table cannot hold. A repository may
+ * read a waiting record with only the fields that change (health_number_settings and profile, RF-251 and RF-252).
+ */
 export const localSyncTable = <TRecord extends SyncRecord>(
-  repository: TableSyncRepository<TRecord>,
+  repository: Omit<TableSyncRepository<TRecord>, 'getSyncRecords'> & Pick<LocalSyncTable, 'getSyncRecords'>,
   fromWire: (record: SyncRecord) => TRecord | null,
 ): LocalSyncTable => ({
   getSyncRecords: (ids) => repository.getSyncRecords(ids),
@@ -237,7 +249,7 @@ const reviewDaysLocalTable = (repository: ReviewDaysRepository): LocalSyncTable 
 /**
  * The tables this app keeps locally: the consent market, consents, check-ins, food days, the weekly review tables
  * (not its local state), the tobacco row (the quit plan), the profile, the health numbers, the daily
- * score, the setup answers and the review days.
+ * score, the setup answers, the review days and the weight from the health app.
  */
 export const localSyncTables = ({
   userSettings,
@@ -253,6 +265,7 @@ export const localSyncTables = ({
   scoreSnapshots,
   setupAnswers,
   reviewDays,
+  healthWeights,
 }: {
   /** The consent market row; syncs without the health-data consent (platform-storage createUserSettingsRepository). */
   userSettings?: UserSettingsRepository
@@ -287,6 +300,8 @@ export const localSyncTables = ({
   setupAnswers?: SetupAnswersRepository
   /** The weekly review day (RF-210): a setting, natural key `{fromDay}`. */
   reviewDays?: ReviewDaysRepository
+  /** The weight from the health app (architecture 5.3.4, H4): a health table, natural key `{day}`, weight columns only. */
+  healthWeights?: HealthWeightRepository
 }): LocalSyncTables => ({
   ...(userSettings ? { user_settings: localSyncTable(userSettings, toUserSettingsSyncRecord) } : {}),
   ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
@@ -312,6 +327,7 @@ export const localSyncTables = ({
   ...(healthNumberSettings ? { health_number_settings: localSyncTable(healthNumberSettings, toHealthNumberSettingsSyncRecord) } : {}),
   ...(scoreSnapshots ? { score_snapshots: localSyncTable(scoreSnapshots, toScoreSnapshotSyncRecord) } : {}),
   ...(setupAnswers ? { setup_answers: setupAnswersLocalTable(setupAnswers) } : {}),
+  ...(healthWeights ? { health_daily: localSyncTable(healthWeights, toHealthDailySyncRecord) } : {}),
   ...(reviewDays ? { review_days: reviewDaysLocalTable(reviewDays) } : {}),
 })
 
@@ -331,7 +347,7 @@ export type SyncStoreAdapterOptions = {
 }
 
 export const cursorKey = (table: SyncTable) => `cursor.${table}`
-const fullPullKey = (table: SyncTable) => `fullPull.${table}`
+export const fullPullKey = (table: SyncTable) => `fullPull.${table}`
 
 /**
  * The local copies for platform-sync. Tables without a local copy read as empty and ignore writes, so they must
@@ -359,6 +375,10 @@ export const createSyncStoreAdapter = ({ tables, state, onWritten }: SyncStoreAd
   },
   getCursor: (table) => state.get(cursorKey(table)),
   setCursor: (table, cursor) => state.set(cursorKey(table), cursor),
+  // Only a consent decision says how far this phone had downloaded (RF-226).
+  setHasMorePages: async (table, hasMore) => {
+    if (table === 'consents') await state.set(consentsHaveMorePagesKey, hasMore ? '1' : null)
+  },
   listIds: async (table) => [...((await tables[table]?.listIds()) ?? [])],
   getFullPull: async (table) => {
     const raw = await state.get(fullPullKey(table))

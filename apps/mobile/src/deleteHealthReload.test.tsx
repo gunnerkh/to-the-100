@@ -4,6 +4,7 @@ import {
   createCheckInRepository,
   createFocusRepository,
   createOnboardingRepository,
+  createHealthWeightRepository,
   createPeriodicAnswersRepository,
   createTobaccoRepository,
   createWeeklyAnswersRepository,
@@ -20,6 +21,7 @@ import { addDays } from './checkInAnswers'
 import { createCheckInStore } from './checkInStore'
 import { CheckInProvider, HomeScreen, OnboardingProvider, QuitPlanProvider, WeeklyReviewProvider } from './components'
 import { useCheckIn, useOnboarding, useOptionalWeeklyReview, useReviewDays, useReviewToday, type OnboardingServices } from './hooks'
+import { noCheckInSafeguards, noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers, emptyBaseline, emptyTobacco, parseAnswers, serializeAnswers } from './onboardingAnswers'
 import { createFakeServices } from './onboardingTestHarness'
 import { createOnboardingStore } from './onboardingStore'
@@ -135,6 +137,7 @@ const mount = async (db: SqlDatabase, bus: ReturnType<typeof createEraseBus>) =>
   const weeklyRepositories = {
     weeklyAnswers: createWeeklyAnswersRepository(db),
     periodicAnswers: createPeriodicAnswersRepository(db),
+    healthWeights: createHealthWeightRepository(db),
     focus: createFocusRepository(db),
     state: createWeeklyReviewStateRepository(db),
   }
@@ -153,10 +156,10 @@ const mount = async (db: SqlDatabase, bus: ReturnType<typeof createEraseBus>) =>
           }
           services={services}
         >
-          <WeeklyReviewProvider openStore={async () => createWeeklyReviewStore(weeklyRepositories, { now: () => now, newId, onExternalChange: bus.onTableChanged })}>
+          <WeeklyReviewProvider openStore={async () => createWeeklyReviewStore(weeklyRepositories, { ...noWeeklyReviewSafeguards, now: () => now, newId, onExternalChange: bus.onTableChanged })}>
             <QuitPlanProvider openStore={async () => createQuitPlanStore(createTobaccoRepository(db), checkIns, { now: () => now, newId, onExternalChange: bus.onTableChanged })}>
               <CheckInProvider
-                openStore={async () => createCheckInStore(checkIns, { now: () => now, newId, onExternalChange: bus.onTableChanged, onHealthErased: bus.onHealthErased })}
+                openStore={async () => createCheckInStore(checkIns, { ...noCheckInSafeguards, now: () => now, newId, onExternalChange: bus.onTableChanged, onHealthErased: bus.onHealthErased })}
               >
                 {children}
               </CheckInProvider>
