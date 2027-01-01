@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 195 cases: 75 P0, 113 P1, 7 P2. 160 run on the take-home APK, whole or in part (recounted 1 Jan 2027: at least one step runs there; the steps for another build are marked). The other 35: MT-GEN-05 on a prepared development build (added 31 Dec), 11 only on an in-room build (MT-AREA-17 to 19, MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 21 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec), MT-BE-20 one with 2b D2 and the seed link (added 31 Dec), MT-BE-21 one with RF-250, parts 1 and 3 to 5 (added 1 Jan 2027); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-QP-07 and 08 the one with RF-250, part 1 (added 1 Jan 2027), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-AREA-14 the one with 2d part B (added 31 Dec), MT-AREA-15 the one with Food in a break and MT-AREA-16 the one with RF-249 (both added 31 Dec), MT-AREA-17 to 19 the in-room debug one with 2b D2 (added 31 Dec; blood pressure from the health app is switched off, only the seed link shows it), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 203 cases: 76 P0, 120 P1, 7 P2. 168 run on the take-home APK, whole or in part (recounted 1 Jan 2027; 8 added 2 Jan for the changes since 26 Dec, of which MT-AREA-21, MT-WR-15 and MT-FOC-06 need the clock moved there: at least one step runs there; the steps for another build are marked). The other 35: MT-GEN-05 on a prepared development build (added 31 Dec), 11 only on an in-room build (MT-AREA-17 to 19, MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 21 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec), MT-BE-20 one with 2b D2 and the seed link (added 31 Dec), MT-BE-21 one with RF-250, parts 1 and 3 to 5 (added 1 Jan 2027); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-QP-07 and 08 the one with RF-250, part 1 (added 1 Jan 2027), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-AREA-14 the one with 2d part B (added 31 Dec), MT-AREA-15 the one with Food in a break and MT-AREA-16 the one with RF-249 (both added 31 Dec), MT-AREA-17 to 19 the in-room debug one with 2b D2 (added 31 Dec; blood pressure from the health app is switched off, only the seed link shows it), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -1023,6 +1023,41 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 7 | Screen reader, from Health numbers: open it, "Yes", Save | "Reading saved." is read out. The focus is on the Blood pressure row, because the link is gone | |
 | 8 | Dark: list, page, delete window, Health numbers | Everything can be read, and no line has a colour of its own | |
 
+#### MT-AREA-20 · Body: weight and waist with value and date · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-296, RF-216; pillar-detail.md section 9 | From the build with #648. Health information on, weight and waist typed in Me → Profile on different days, numbers not hidden | AZ, JA, 200%, TalkBack, VoiceOver | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open the Body area and read "Weight and height" and "Waist" under What counts | "{value} · added {date}" (`pillar.body.bmi.status`), in the unit chosen in Me, with the same value and date as the row in Me → Profile. The year shows only when it isn't this year. No arrow, no change and no colour | |
+| 2 | Change the unit in Me → Language and units and come back | The same weight and waist in the new unit | |
+| 3 | Turn on "Hide my weight numbers" and open Body again. Also with a screen reader | "Added {date}" (`statusHidden`) for both. No number is shown or read out | |
+| 4 | A weight known only from setup, nothing typed since (fresh install) | "{value} · From setup", never "added" | |
+| 5 | Delete the waist in Me → Profile and open Body | Waist: "Not added yet" with "Add" | |
+| 6 | AZ, then JA, at 200% | The line wraps. Nothing is cut and no word breaks inside | |
+
+By unit test, not by hand: a saved answer that can't be read, and a weight older than 90 days.
+
+#### MT-AREA-21 · Smoke-free: "Change answer", and an answer older than 13 months · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-285; pillar-detail.md section 11; profile.md 7.2 and 7.3; scoring spec 5 | From the build with #645. "I used to" in setup, stopped 1 to 5 years ago, health information on. Steps 4 to 6 need `tothe100://debug/seed-quit-plan?today=YYYY-MM-DD` (development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; moves only the app's date and keeps the data) | AZ, JA, 200%, TalkBack | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Smoke-free | Under the tobacco line: "Change answer" (`pillar.detail.changeAnswer`). The next step card says "Points go up at 1, 5 and 15 years after quitting. The app asks about this again about once a year." (`risesEachYear`) | |
+| 2 | Tap "Change answer", then Back | The tobacco page of Me → Profile with the saved answer. Back returns to Smoke-free; nothing changed | |
+| 3 | Repeat step 1 with "Never" and with "Yes" as the answer, and with a quit plan running | The link is there each time. With a plan, only what doesn't touch the plan can be changed | |
+| 4 | With "Never" or "I used to": move the date 12 months on and open Smoke-free | The answer still counts | |
+| 5 | Move the date to 14 months after the answer | The tobacco line says "Last added {monthYear}. You can add a new one." (`gapExpired`) with "Add". Smoke-free isn't measured, and nothing says the person did something wrong | |
+| 6 | Tap "Add" and save the same answer | The page opens with the saved answer and doesn't close by itself. "When did you stop?" is empty, unless it was "More than 15 years ago". After Save the area counts again | |
+| 7 | "Yes", 14 months later | "Yes" still counts: it has no time limit | |
+
+By unit test, not by hand: the exact day after 13 months (`core-scoring`, `tobaccoAnswer`).
+
 #### MT-SCORE-01 · "How your score works" · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
@@ -1049,6 +1084,20 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 1 | Skip today's check-in entirely | Tomorrow the number is not lower just because today has no answers | |
 | 2 | Delete my health information (MT-PRIV-04) | Home goes back to the building state with no number (PD2) | |
 | 3 | Close and reopen the app | Still no number; the old score does not come back | |
+
+#### MT-SCORE-03 · A past day answered, and the app closed at once · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-243; scoring spec 8.1 | From the build with #650. A finished week with a score on Progress, today the review day, "Fill in other days" with at least one day to fill. Note the scores of the past weeks | — | No (unit: `scoreHistoryAnswers.test.tsx`) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | In the review, fill in food for one day. Swipe the app away within a second | — | |
+| 2 | Open the app and the same day in the review | The answer is saved | |
+| 3 | Wait 10 seconds on Home. Close and open the app once more, then look at Home and Progress | Home's number is the same in both starts. A week that doesn't contain the day keeps its score | |
+
+The score of a single past day isn't shown anywhere, so that it is corrected is proved by the unit test. This case only shows that nothing is lost.
 
 ---
 
@@ -1241,6 +1290,38 @@ Always tap the button **straight away**, without closing the keyboard first.
 
 By unit test, not by hand: day 36, and health information off (`weeklyReview.test.ts`, `weeklyReviewFlow.test.tsx`).
 
+#### MT-WR-14 · "Fill in other days": half-answered days and corrections · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-260, RF-203; weekly-review.md 5.6, cases 14a and 14b | From the build with #648. Drinker, review day today, fewer than 4 check-in days in the week: `tothe100://debug/seed-home?scenario=reviewDay`. In the seed, yesterday has food but no alcohol answer | AZ, JA, 200%, TalkBack, VoiceOver | Partly: `weeklyreview-other-days.yaml`. **It still expects the row from before RF-203, so it must be updated before it can pass** |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Reach "Fill in other days this week?" and read yesterday's row | Two lines: "Food · Added" with a check mark and "Alcohol · Add". A screen reader says the date and both lines | |
+| 2 | Open the day before and answer only the first food question. Open another day | The row still says "Add" (`otherDays.add`). No "incomplete", no "missing", no warning colour | |
+| 3 | Open the half-answered day again | The given answer is filled in, the other question is empty and not "No" | |
+| 4 | Tap "Yes" to "Any of these that day?" and choose no food | Still "Add" | |
+| 5 | Choose a food, then answer Alcohol | First "Food · Added" and "Alcohol · Add"; then one line, "Added" | |
+| 6 | Continue, close the review and open it again. Later also with "Change answers" after "Save my week" | The days filled in here are still listed. Open one and change an answer: it is saved | |
+| 7 | Complete a listed day in the normal check-in instead (today's check-in between 04:00 and 12:00 asks about yesterday) | That day isn't listed any more | |
+| 8 | A week with 4 check-in days, 2 of them with both food questions answered and one half-answered | Only the half-answered day is listed. With 3 complete food days the step isn't there | |
+
+Steps 7 and 8 are also unit-tested (`weeklyReview.test.ts`); on a simulator, run them only if time is left.
+
+#### MT-WR-15 · Next week's focus on the area page · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-262; pillar-detail.md 5.3 rule 0, case 15a | From the build with #648. Review day today (seed `reviewDay`), before the review is saved | AZ, JA, 200%, TalkBack | No. `weeklyreview-starts-tomorrow.yaml` checks Home only |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | In the review choose an idea for Family and friends and tap "Save my week". Open the Family and friends area | "Next week's focus" (`weeklyReview.focus.title`), the idea and "Starts tomorrow" (`home.focus.startsTomorrow`). No button, no day count and no link | |
+| 2 | Open another area and tap "Make it my focus" | A window "Change next week's focus" with "Your new focus starts tomorrow."; after the change "Next week's focus: {action}" | |
+| 3 | Open both areas again | The new one shows "Starts tomorrow"; the old one offers its idea again | |
+| 4 | Move the date to the next day with `tothe100://debug/seed-quit-plan?today=YYYY-MM-DD` (development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; moves only the app's date and keeps the data) and open the area | The normal focus card of this week | |
+
 ---
 
 ## 7. Focus days (MT-FOC)
@@ -1317,6 +1398,20 @@ Coverage: Done today and Undo, yesterday before and after 12:00, days counted, t
 | 5 | Open the Alcohol ideas in "Choose a focus" | "An alcohol-free day" isn't offered. The other Alcohol ideas are | |
 | 6 | Compare the Alcohol points and "Drinks in the last 7 days" with before the drink was logged | The same: the logged drink changes only the idea and the note | |
 | 7 | Start again with drinks on 3 days and "None" on the other 4, today included. Log one beer today | "An alcohol-free day" is still offered, with no note (drinks on 4 of 7 days) | |
+
+#### MT-FOC-06 · A focus ends on its last day · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-294, RF-295; focus-detail.md section 2; weekly-review.md 1 | From the build with #649. Review day Sunday, no focus. Move the date with `tothe100://debug/seed-quit-plan?today=YYYY-MM-DD` (development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; moves only the app's date and keeps the data) | AZ, JA | No (unit: `focusDays.test.ts`) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Move the date to a Monday and choose a focus. Don't do the next review | The focus is on Home | |
+| 2 | Move to the Sunday of that week | Still the same focus | |
+| 3 | Move to the next Monday | "Pick one small step for this week." (`home.focus.pick`) with "Choose a focus". Nothing says the week was missed. The last focus isn't carried over yet (RF-295) | |
+| 4 | Move to the next Saturday and choose a focus. Move to the Sunday a day later, then to the Monday after it | The focus is still there on both days: it runs to the Sunday after that | |
+| 5 | Move to that second Sunday, then one day on | On the Sunday the focus is there; on the Monday "Pick one small step for this week." | |
 
 ---
 
@@ -2212,6 +2307,22 @@ By unit test, not by hand: health information turned off while the page is open 
 
 By unit test, not by hand: a real reading, a weight that goes by itself after a delete in the health app, one older than 90 days, two phones and the restore from the server.
 
+#### MT-ME-33 · After "Turn off", nothing more is read from the health app · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-241; compliance.md (consent) | From the build with #654. Health information on, Apple Health or Health Connect connected. On a simulator type the steps by hand in the Health app. Start with 1,000 steps for today | iPhone, Android | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Home | Steps show 1,000 | |
+| 2 | Close the app. Open it and go at once to Me → "Health information for your score" → "Turn off" | It is off. No steps or sleep on Home | |
+| 3 | In the health app add 500 steps for today. Open the app, leave it and return, and close and open it | Still no steps or sleep anywhere | |
+| 4 | Export my data | If today's steps are in the file, they are 1,000, not 1,500 | |
+| 5 | Turn health information on again. Connect again if the app asks | Now 1,500 | |
+
+A reading that starts in the same moment as the "no" can't be timed by hand: unit tests in #654.
+
 ---
 
 ## 13. Export and deletion (MT-PRIV)
@@ -2372,6 +2483,19 @@ Step 8 needs a signed-in account or a forced state.
 | 7 | Make the marker readable, with nothing unfinished, and tap "Try again" | The app opens as usual, with all its data | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **part, no Fail** (failures forced, unlock simulated). Steps 1, 4, 6 and 7 ran as written. Step 2 without checking the phone numbers. Step 3 showed an empty grey screen for about 0.15 s: not as written in the older text ("No black or empty screen"), but it fits the new one. Step 5 not as written: after 1 minute away the app finished the deletion by itself behind the lock, so the welcome screen followed. To see the failed screen there, the deletion must fail once more. Not run: Android, screen readers.
+
+#### MT-PRIV-12 · The export explains its sleep number · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-224; [export plan](export-test-plan.md) | From the build with #650. At least one check-in with sleep times | AZ, JA | No (unit: `exportSettings.test.ts`) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Export and open the file | `formatVersion` is 2. `notes`, near the top, explains `sleep_sync` in the app's language | |
+| 2 | Change the app to AZ, then JA, and export again | The note is in that language. The names and values in the file are the same | |
+| 3 | Run `pnpm --filter @tothe100/e2e export:check <file>` on each file | Passes | |
+| 4 | Fresh install without any check-in, export | No `notes`; the check passes | |
 
 ---
 
@@ -3019,21 +3143,21 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-ONB | 5 | 17 | 1 | 23 |
 | MT-HOME | 3 | 3 | 2 | 8 |
 | MT-CHK | 3 | 8 | 0 | 11 |
-| MT-AREA | 3 | 16 | 0 | 19 |
-| MT-SCORE | 1 | 1 | 0 | 2 |
-| MT-WR | 1 | 11 | 1 | 13 |
-| MT-FOC | 1 | 4 | 0 | 5 |
+| MT-AREA | 3 | 18 | 0 | 21 |
+| MT-SCORE | 1 | 2 | 0 | 3 |
+| MT-WR | 1 | 13 | 1 | 15 |
+| MT-FOC | 1 | 5 | 0 | 6 |
 | MT-QP | 4 | 4 | 0 | 8 |
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 12 | 19 | 1 | 32 |
-| MT-PRIV | 8 | 2 | 1 | 11 |
+| MT-ME | 13 | 19 | 1 | 33 |
+| MT-PRIV | 8 | 3 | 1 | 12 |
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 5 | 0 | 5 |
 | MT-BE | 13 | 8 | 0 | 21 |
-| **All** | **75** | **113** | **7** | **195** |
+| **All** | **76** | **120** | **7** | **203** |
 
 ### 18.2 Stories and areas to cases
 
@@ -3045,17 +3169,17 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F2 Home | MT-HOME-01 to 08 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
-| PRD F5 Weekly review and focus | MT-WR-01 to 13, MT-FOC-01 to 05, MT-AREA-04 |
-| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30; MT-ME-32, MT-WR-13 (weight); MT-AREA-17 to 19, MT-BE-20 (blood pressure, switched off) |
+| PRD F5 Weekly review and focus | MT-WR-01 to 15, MT-FOC-01 to 06, MT-AREA-04 |
+| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30, 33; MT-ME-32, MT-WR-13 (weight); MT-AREA-17 to 19, MT-BE-20 (blood pressure, switched off) |
 | PRD F7 Health numbers | MT-AREA-13, 14; MT-AREA-17 to 19, MT-BE-20 (blood pressure from the health app, switched off); MT-AREA-06 step 4 (the area page), MT-AREA-08 step 4. The lab photo isn't built |
-| PRD F8 Area detail, How your score works | MT-AREA-01 to 19, MT-SCORE-01, 02 |
+| PRD F8 Area detail, How your score works | MT-AREA-01 to 21, MT-SCORE-01 to 03 |
 | PRD F9 Quit-smoking mode | MT-QP-01 to 08, MT-AREA-06, MT-CHK-06, MT-WR-05 |
 | PRD F10 Buddy | **none**: not built (Family tab is a placeholder, MT-HOME-06) |
 | PRD F11 Extras badges | MT-CHK-01 step 6 (the extras card only); **badges: none**, not built |
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
 | PRD F13 Need help and safety | MT-HELP-01 to 10, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
-| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 19, 21 |
+| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, 33, MT-PRIV-01 to 12, MT-BE-04 to 07, 09 to 19, 21 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | Connected data in Me (2e) | MT-ME-30, MT-HOME-06 step 1 |
@@ -3071,7 +3195,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PD1 Delete my health information | MT-PRIV-03 to 06 |
 | PD2 Deleted days stay deleted | MT-PRIV-03 step 8, MT-SCORE-02 |
 | PD3 Delete my account | MT-PRIV-07, 08, 10, 11; MT-BE-07 |
-| PD4 Export my data | MT-PRIV-01, 02, 09 |
+| PD4 Export my data | MT-PRIV-01, 02, 09, 12 |
 | PD5 App lock | MT-ME-05 to 07, MT-PRIV-02, 08, MT-NOT-07, MT-HELP-01 step 3, MT-INS-04 |
 | PD6 Quit day 1 | MT-QP-02 |
 | NT1 Daily reminder | MT-NOT-03, 04, 09 |
@@ -3084,14 +3208,14 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | WR1 Know when my review is ready | MT-WR-01, MT-NOT-05 |
 | WR2 See my week | MT-WR-01 |
 | WR3 One personal insight (Plus) | **none**: needs the paywall; MT-WR-01 step 2 checks that its line is hidden |
-| WR4 Answer this week's questions | MT-WR-01, 04, 05, 10 |
+| WR4 Answer this week's questions | MT-WR-01, 04, 05, 10, 14 |
 | WR5 Monthly questions (WHO-5 and weight) | MT-WR-08 (weight, in-room debug build with the `monthlyReviewDue` seeds, built in #277), MT-WR-13 (not asked with a recent weight from the health app); **WHO-5: none**, off until the licence |
 | WR6 Quarterly questions | MT-WR-09 (P1, due before the 15 Feb store submission) |
-| WR7 Choose next week's focus | MT-WR-01, 06, MT-AREA-04 |
+| WR7 Choose next week's focus | MT-WR-01, 06, 15, MT-AREA-04 |
 | WR8 Stop and come back, or skip it | MT-WR-02, 07 |
 | WR9 First review | MT-WR-03 |
 | WR10 Easy at any age and text size | MT-WR-01 step 7 (under 1 minute) and its variants |
-| WR11 Count my focus days | MT-FOC-01 to 05 |
+| WR11 Count my focus days | MT-FOC-01 to 06 |
 | WR12 Focus ideas that fit the week | MT-WR-01 step 5 (shown; the rules are unit-tested) |
 | HN1 to HN8 Health numbers | MT-AREA-13 (all readings, change, delete), MT-AREA-14 (leaving blood sugar out), MT-AREA-17 to 19 and MT-BE-20 (from the health app, switched off); the lab photo isn't built |
 | Decision 80 (take-home release APK) | MT-INS-01, MT-HELP-02 to 05, MT-SNAP-01, MT-ONB-18 |
