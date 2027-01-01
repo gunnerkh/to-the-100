@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { createDeleteAccountFlow, type DeleteAccountOnServerResult, type DeleteAccountPhase, type KeepAccountOutcome } from './deleteAccountFlow'
+import { createDeleteAccountFlow, deletedItemsFor, type DeleteAccountOnServerResult, type DeleteAccountPhase, type KeepAccountOutcome } from './deleteAccountFlow'
 import { createDeleteHealthFlow, type DeleteHealthPhase, type DeleteHealthServer } from './deleteHealthFlow'
 
 // F15's two delete flows without the screens (Hirao's F15 plan 5 and 6; other-screens "Delete my health information").
@@ -50,6 +50,12 @@ describe('createDeleteHealthFlow', () => {
     expect(phases.map(({ kind }) => kind)).toEqual(['working', 'failed', 'working', 'done'])
     expect(deleteHealthData).toHaveBeenCalledTimes(2)
   })
+})
+
+it('"What\'s deleted" names buddies only for a signed-in person with Family on (RF-299)', () => {
+  expect(deletedItemsFor({ isSignedIn: true }, false)).toEqual(['account', 'health', 'profile'])
+  expect(deletedItemsFor({ isSignedIn: true }, true)).toEqual(['account', 'health', 'profile', 'buddies'])
+  expect(deletedItemsFor({ isSignedIn: false }, true)).toEqual(['health', 'profile'])
 })
 
 describe('createDeleteAccountFlow', () => {

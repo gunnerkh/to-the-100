@@ -2,7 +2,7 @@ import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring
 import type { FocusRecord, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { historyFromSetup } from './reviewDays'
 import { checkInRecord } from './checkInTestHarness'
-import { focusIdeaById, focusLibrary } from './consts'
+import { focusIdeaById, focusLibrary, who5Enabled } from './consts'
 import {
   canCarryFocusForward,
   catchUpQuestionFor,
@@ -199,10 +199,21 @@ describe('monthly block (section 6)', () => {
     expect(monthlyDueFor({ ...input, periodic: [old], onboardingWeightDay: '2027-03-01' }).weight).toBe(true)
     expect(monthlyDueFor({ ...input, periodic: [periodic('weight', '2026-11-30', 70)] }).weight).toBe(false)
   })
+
+  // RF-280.
+  it('WHO-5 of a later day this month does not count as given', () => {
+    const flag = jest.replaceProperty(who5Enabled, 'en', true)
+    const early = { ...input, reviewDay: '2026-11-08', today: '2026-11-09' }
+    const given = (day: string) => monthlyDueFor({ ...early, periodic: [periodic('who5', day, 15)] }).who5
+    expect(given('2026-11-10')).toBe(true)
+    expect(given('2026-11-09')).toBe(false)
+    expect(given('2026-11-01')).toBe(false)
+    flag.restore()
+  })
 })
 
 describe('quarterly block (section 7)', () => {
-  const input = { reviewDay: sunday, firstReviewDay: '2026-08-30', periodic: [], state: emptyLocalState, onboardingClosePeopleDay: null }
+  const input = { reviewDay: sunday, today: '2026-11-30', firstReviewDay: '2026-08-30', periodic: [], state: emptyLocalState, onboardingClosePeopleDay: null }
 
   it('test 19: due 13 weeks after the first review; waist only for users who added one', () => {
     expect(quarterlyDueFor(input)).toEqual({ purpose: true, closePeople: true, groups: true, waist: false })
@@ -216,6 +227,32 @@ describe('quarterly block (section 7)', () => {
 
   it('a recent answer is not due again', () => {
     expect(quarterlyDueFor({ ...input, periodic: [periodic('purpose', '2026-11-01', 3)] }).purpose).toBe(false)
+  })
+
+  // RF-280: saved while the phone's clock was ahead.
+  it.each([
+    ['purpose', 'purpose'],
+    ['close_people', 'closePeople'],
+    ['groups', 'groups'],
+    ['waist', 'waist'],
+  ] as const)('an answer of a day after today does not count as given: %s', (type, item) => {
+    const due = (...days: string[]) => quarterlyDueFor({ ...input, periodic: days.map((day) => periodic(type, day, 1)) })[item]
+    expect(due('2026-12-01')).toBe(true)
+    expect(due('2026-12-01', '2026-01-01')).toBe(true)
+    expect(due('2026-12-01', '2026-11-20')).toBe(false)
+    // The review day was Sunday and it is opened on Monday.
+    expect(due('2026-11-30')).toBe(false)
+  })
+
+  it('a setup day after today does not count for close people', () => {
+    expect(quarterlyDueFor({ ...input, onboardingClosePeopleDay: '2026-12-01' }).closePeople).toBe(true)
+    expect(quarterlyDueFor({ ...input, onboardingClosePeopleDay: '2026-11-01' }).closePeople).toBe(false)
+  })
+
+  it('a last block dated after today does not hold this one back', () => {
+    const after = (lastQuarterlyOn: string) => quarterlyDueFor({ ...input, state: { ...emptyLocalState, lastQuarterlyOn } }).purpose
+    expect(after('2027-03-07')).toBe(true)
+    expect(after(sunday)).toBe(false)
   })
 })
 
@@ -233,6 +270,49 @@ describe('fill in other days (5.6)', () => {
   it('is not shown with 4 or more check-in days', () => {
     const records = ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'].map((day) => checkInRecord(day, { mood: 3 }))
     expect(otherDaysFor({ week, today: sunday, onboardingDay: '2026-11-01', records, isDrinker: true })).toEqual([])
+  })
+})
+
+// RF-260 (Dr. Fatima and Kataoka, 1 Jan 2027).
+describe('fill in other days: a day with one of the two food questions answered', () => {
+  const complete = { goodGroups: ['fruit'], limitAnswer: false }
+  const halves = [
+    ['only what was eaten, as after a snapped meal', { goodGroups: ['vegetables'] }],
+    ['only "No" to the limit foods', { limitAnswer: false }],
+    ['"Yes" to the limit foods, with no food chosen', { limitAnswer: true }],
+    ['what was eaten, and "Yes" with no food chosen', { goodGroups: [], limitAnswer: true, limitGroups: [] }],
+  ] as const
+  const daysFor = (records: Parameters<typeof otherDaysFor>[0]['records'], { isDrinker = false, onboardingDay = '2026-11-01' } = {}) =>
+    otherDaysFor({ week, today: sunday, onboardingDay, records, isDrinker })
+  const record = (day: string, answers: Parameters<typeof checkInRecord>[1]) => checkInRecord(day, answers)
+  const moods = (days: readonly string[]) => days.map((day) => checkInRecord(day, { mood: 3 }))
+
+  it.each(halves)('is listed with the others below 4 check-in days: %s', (_name, half) => {
+    expect(daysFor([record('2026-11-27', half), record('2026-11-28', complete)])).toEqual(['2026-11-27', '2026-11-26', '2026-11-25', '2026-11-24', '2026-11-23'])
+  })
+
+  it.each(halves)('is the only kind listed with 4 check-in days: %s', (_name, half) => {
+    expect(daysFor([record('2026-11-25', half), record('2026-11-27', half), ...moods(['2026-11-24', '2026-11-26'])])).toEqual(['2026-11-27', '2026-11-25'])
+  })
+
+  it('3 check-in days list every open day, 4 only the half-answered one', () => {
+    const three = [record('2026-11-27', { goodGroups: ['fruit'] }), ...moods(['2026-11-25', '2026-11-26'])]
+    expect(daysFor(three)).toHaveLength(6)
+    expect(daysFor([...three, ...moods(['2026-11-24'])])).toEqual(['2026-11-27'])
+  })
+
+  it('with 4 check-in days: listed with 2 complete food days, not with 3, today counted too', () => {
+    const half = record('2026-11-26', { goodGroups: ['fruit'] })
+    const two = [half, record('2026-11-24', complete), record('2026-11-25', complete), ...moods(['2026-11-27'])]
+    expect(daysFor(two)).toEqual(['2026-11-26'])
+    expect(daysFor([...two, record('2026-11-28', complete)])).toEqual([])
+    expect(daysFor([...two, record(sunday, complete)])).toEqual([])
+  })
+
+  it('with 4 check-in days: never today, a day before setup, or a day that only misses alcohol', () => {
+    const half = { goodGroups: ['fruit'] }
+    const records = [record('2026-11-23', half), record('2026-11-25', half), record(sunday, half), record('2026-11-26', { mood: 3 }), record('2026-11-27', complete)]
+    expect(daysFor(records, { isDrinker: true, onboardingDay: '2026-11-24' })).toEqual(['2026-11-25'])
   })
 })
 

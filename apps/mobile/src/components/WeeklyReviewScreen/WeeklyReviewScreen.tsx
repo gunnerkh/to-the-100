@@ -53,6 +53,7 @@ import {
   reviewMinutesFor,
   runningFocusRows,
   stepLineFor,
+  withOtherDayFilled,
   type ReviewWeek,
   type ScreenId,
 } from '../../weeklyReview'
@@ -325,7 +326,11 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   // The same for "Fill in other days": the check-in stores these, in an order of its own.
   const lastOtherDaySave = useRef<Promise<boolean>>(Promise.resolve(true))
   const answerOtherDay = (day: string, change: AnswersPatch | AnswersChange) => {
-    lastOtherDaySave.current = keepRunning(checkIn.answer(day, change).catch(closeIfRefused))
+    const saving = checkIn.answer(day, change).then((isSaved) => {
+      if (isSaved) updateState((state) => withOtherDayFilled(state, week.weekStart, day), { isAppMade: true })
+      return isSaved
+    })
+    lastOtherDaySave.current = keepRunning(saving.catch(closeIfRefused))
   }
 
   const isFinishing = useRef(false)

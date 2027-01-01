@@ -19,6 +19,7 @@ export {
 export { isBloodPressureImportOn } from './bloodPressureImport'
 export { cloudColor, drawingColors, gardenColors, moonColor, starColor } from './drawings'
 export type { DrawingColors, GardenColors } from './drawings'
+export { isFamilyOn } from './family'
 export { hareLogoLettersTransform, hareLogoPaths, hareLogoSizes, hareLogoViewBox } from './hareLogo'
 export {
   baselineDays,

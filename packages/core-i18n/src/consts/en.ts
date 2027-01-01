@@ -1046,7 +1046,8 @@ export const en = {
       addHeight: 'Add your height.',
       why: 'Your waist and weight compared with your height are linked to long-term health. The ranges are wider from age 65.',
       pointsHidden: 'Points are hidden because you chose to hide weight numbers.',
-      bmi: { name: 'Weight and height', statusHidden: 'Added {date}' },
+      // Weight and waist (RF-296). `statusWith`: a date alone for a weight from the health app, or "From setup".
+      bmi: { name: 'Weight and height', status: '{value} · added {date}', statusWith: '{value} · {detail}', statusHidden: 'Added {date}' },
       waistToHeight: { name: 'Waist', help: 'Measured around your middle, level with your belly button' },
     },
     purpose: {
@@ -2020,9 +2021,9 @@ export const en = {
         // row 586). Replaces `body` once both delete rows ship. {healthApp} = Apple Health / Health Connect, never translated.
         bodyWithDelete:
           "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
-        // F10 (Dr. Fatima, 22 Dec 2026): when the app knows there are no buddies. `bodyWithDelete` above also changes with
-        // F10, but the app shows it today, so it keeps the old text until F10's flag is on (other-screens, health-off 1).
-        // The new text in EN, AZ and JA waits in docs/localisation/native-review-batch-17.md, section 4.
+        // F10 (Dr. Fatima, 22 Dec 2026): when the app knows there are no buddies, so for everyone until Family is on
+        // (`isFamilyOn`, RF-299). `bodyWithDelete` above isn't shown before that, and changes with F10 (other-screens,
+        // health-off 1). The new text in EN, AZ and JA waits in docs/localisation/native-review-batch-17.md, section 4.
         bodyWithDeleteNoBuddies:
           "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
         // Its own paragraph, only while AI reading is on.
@@ -2069,6 +2070,8 @@ export const en = {
         kept: {
           account: "Your account, and your paid plan if you have one. Deleting doesn't cancel it.",
           profile: 'Your birth year, sex, height and typical day',
+          // Until Family is on (`isFamilyOn`, RF-299; Dr. Fatima, 1 Jan 2027). `settings` comes back with F10.
+          settingsNoBuddies: 'Your settings and reminders',
           settings: 'Your settings, reminders and buddies',
           // F10 (Dr. Fatima, 22 Dec 2026): replaces `settings` when something is shared, or the app can't tell.
           settingsAndSharing: 'Your settings, reminders and buddies, and what you chose to share with them',

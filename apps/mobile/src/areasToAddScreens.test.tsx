@@ -583,8 +583,8 @@ describe('weekly answers that could not be read (RF-216)', () => {
     await periodic.saveAnswer({ answerType: 'close_people', answeredOn: '2026-11-29', value: 4, itemAnswers: null }, writeOptions)
     await strengthAnswered(db)
   }
-  const setUpFailing = async (onboarding: Partial<OnboardingAnswers> = { profile: profile({ heightCm: 170 }) }) => {
-    const app = await setUpAreasToAdd({ onboarding, seed: saveWeekly })
+  const setUpFailing = async (onboarding: Partial<OnboardingAnswers> = { profile: profile({ heightCm: 170 }) }, seed = saveWeekly) => {
+    const app = await setUpAreasToAdd({ onboarding, seed })
     jest.spyOn(app.weekly, 'load').mockRejectedValueOnce(new Error('disk'))
     jest.spyOn(console, 'warn').mockImplementation(() => undefined)
     return app
@@ -618,6 +618,54 @@ describe('weekly answers that could not be read (RF-216)', () => {
     await screen.unmount()
     await renderPage(await setUpFailing(), 'sleep')
     expect(await screen.findByTestId('area.detail.state.notAdded')).toBeOnTheScreen()
+  })
+
+  const unreadParts = [
+    ['body', 'waistToHeight', 'waist'],
+    ['familyFriends', 'groups', 'groups'],
+  ] as const
+  it.each(unreadParts)('a saved part of a measured area, %s %s: the error, never "Not added yet"; "Try again" shows the answer', async (pillar, part, answerType) => {
+    const saveParts = async (db: SqlDatabase) => void (await createPeriodic(db).saveAnswer({ answerType, answeredOn: '2026-11-29', value: answerType === 'waist' ? 80 : 1, itemAnswers: null }, writeOptions))
+    await renderPage(await setUpFailing(threeAreas, saveParts), pillar)
+    const shown = async () => (await screen.findByTestId(`area.detail.part.${part}`)).props.accessibilityLabel as string
+    expect(await shown()).not.toMatch(/not added yet/i)
+    const unreadLabel = await shown()
+    const points = () => screen.getByText(/ of \d+ points/).props.children as string
+    const unreadPoints = points()
+    expect(screen.queryByText(/not added yet/i)).toBeNull()
+    expect(screen.queryByTestId(`area.detail.addPart.${part}`)).toBeNull()
+    // "Parts you haven't added" isn't about it. In Family and friends the weekly question is such a part.
+    if (pillar === 'body') expect(screen.queryByTestId('area.detail.gapHelper')).toBeNull()
+    expect(screen.getByTestId('area.detail.levelPill')).toBeOnTheScreen()
+    expect(within(screen.getByTestId('area.detail.partsError')).getByText("Couldn't load this area. Try again.")).toBeOnTheScreen()
+    // No "You have all N points", idea or "nothing to change" while the error stands.
+    expect(screen.queryByTestId('area.detail.nextStep')).toBeNull()
+    await press('area.detail.tryAgain')
+    await waitFor(() => expect(screen.queryByTestId('area.detail.partsError')).toBeNull())
+    expect(await screen.findByTestId('area.detail.nextStep')).toBeOnTheScreen()
+    // The answer is in the points now, and after the name.
+    await waitFor(() => expect(points()).not.toBe(unreadPoints))
+    expect(await shown()).toContain(`${unreadLabel}. `)
+    expect(screen.queryByTestId(`area.detail.addPart.${part}`)).toBeNull()
+    expect(screen.queryByText(/not added yet/i)).toBeNull()
+  })
+
+  it('the weight has no line while a newer one may be saved; "Try again" shows the newest (RF-296)', async () => {
+    await renderPage(await setUpFailing(threeAreas, async (db) => void (await createPeriodic(db).saveAnswer({ answerType: 'weight', answeredOn: '2026-11-29', value: 70, itemAnswers: null }, writeOptions))), 'body')
+    await screen.findByTestId('area.detail.partsError')
+    const weight = () => screen.getByTestId('area.detail.part.bmi').props.accessibilityLabel as string
+    expect(weight()).toBe('Weight and height')
+    await press('area.detail.tryAgain')
+    await waitFor(() => expect(weight()).toMatch(/70.kg · added 29 November$/))
+  })
+
+  it('a part that was never added says so again after "Try again"', async () => {
+    await renderPage(await setUpFailing(threeAreas, async () => undefined), 'body')
+    await screen.findByTestId('area.detail.partsError')
+    await press('area.detail.tryAgain')
+    await waitFor(() => expect(screen.getByTestId('area.detail.part.waistToHeight')).toHaveTextContent(/Not added yet/))
+    expect(screen.getByTestId('area.detail.addPart.waistToHeight')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.gapHelper')).toBeOnTheScreen()
   })
 
   it('Home says "not measured yet" for the four areas, and only for them', async () => {

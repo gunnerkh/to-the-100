@@ -1685,7 +1685,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap the "Health information for your score" row (On) | The dialog "Turn off use of your health information?" (`me.privacy.healthOff.title`) with "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." (`healthOff.bodyWithDelete`), then "Turn off" and "Keep on". The paragraph "AI reading of photos and voice will turn off too." (`healthOff.aiLine`) needs AI reading on, so it is checked on the in-room build | |
+| 1 | Tap the "Health information for your score" row (On) | The dialog "Turn off use of your health information?" (`me.privacy.healthOff.title`) with "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." (`healthOff.bodyWithDeleteNoBuddies`), then "Turn off" and "Keep on". The paragraph "AI reading of photos and voice will turn off too." (`healthOff.aiLine`) needs AI reading on, so it is checked on the in-room build | |
 | 2 | Tap "Keep on" | Nothing changes | |
 | 3 | Open the dialog again and tap "Turn off" | The row says "Off" | |
 | 4 | Go Home | "Your score is off · Turn it on"; no number, review card, focus card or areas. Today's Sleep and Steps rows are hidden; the check-in row stays. No "Snap or say a meal" and no Family tab in this build (RF-192) | |

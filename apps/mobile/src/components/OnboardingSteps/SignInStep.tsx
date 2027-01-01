@@ -9,8 +9,10 @@ import { AppText, OnboardingFrame, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
 import { SignInButtons } from './SignInButtons'
 
+const signInProviders: readonly SignInProvider[] = ['apple', 'google', 'email']
+
 export type SignInPanelProps = {
-  services: Pick<OnboardingServices, 'healthAdapter' | 'signIn' | 'emailSignIn'>
+  services: Pick<OnboardingServices, 'healthAdapter' | 'signIn' | 'emailSignIn' | 'canSignInWith'>
   onSignedIn: () => void
   // Signed in, but this phone's information belongs to another account (RF-126): the mismatch screen takes over.
   onOtherAccount: () => void
@@ -26,12 +28,14 @@ export type SignInPanelProps = {
 }
 
 // The sign-in buttons and the email form, shared by onboarding's "I already have an account" and the sign-in screen
-// outside onboarding (RF-29, architecture 5.3.3). Apple first on iOS, Google first on Android.
+// outside onboarding (RF-29, architecture 5.3.3). Apple first on iOS, Google first on Android. Only the ways to sign in that this
+// build has are shown (RF-276). With none, only a link from outside leads here, and the text says that it isn't ready.
 export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBusyChange, testID, body, unavailable, storageNoteKey }: SignInPanelProps) => {
   const { t } = useTranslation()
   const [unavailableNotice, setUnavailableNotice] = useState<Notice | null>(null)
   const [showEmailForm, setShowEmailForm] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
+  const isReady = signInProviders.some((provider) => services.canSignInWith?.(provider) ?? true)
   const changeBusy = (isNowBusy: boolean) => {
     setIsBusy(isNowBusy)
     onBusyChange?.(isNowBusy)
@@ -67,6 +71,7 @@ export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBu
                 platform={services.healthAdapter.platform}
                 isBusy={isBusy}
                 onSignIn={signIn}
+                canSignInWith={services.canSignInWith}
                 testIDs={{ apple: `${testID}.apple`, google: `${testID}.google`, email: `${testID}.email`, busy: `${testID}.busy` }}
               />
             )}
@@ -79,7 +84,7 @@ export const SignInPanel = ({ services, onSignedIn, onOtherAccount, onBack, onBu
         )
       }
     >
-      <AppText>{body}</AppText>
+      <AppText>{isReady ? body : unavailable}</AppText>
       {showEmailForm && services.emailSignIn ? (
         <EmailSignInForm
           emailSignIn={services.emailSignIn}

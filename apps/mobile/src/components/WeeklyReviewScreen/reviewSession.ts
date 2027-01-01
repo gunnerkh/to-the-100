@@ -18,11 +18,13 @@ import {
   isQuietWeek,
   monthlyDueFor,
   monthOf,
+  otherDaysFilledIn,
   otherDaysFor,
   planReview,
   quarterlyDueFor,
   runningFocusRows,
   wentWellLines,
+  withFilledDays,
   type ReviewLocalState,
   type ReviewWeek,
   type ScreenId,
@@ -103,10 +105,12 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     return record ? [record] : []
   })
   const isDrinker = answers.alcohol === 'yes'
-  const otherDays = otherDaysFor({ week, today, onboardingDay, records, isDrinker })
+  const otherDays = withFilledDays(otherDaysFor({ week, today, onboardingDay, records, isDrinker }), otherDaysFilledIn(data.state, week.weekStart))
   const isActivityPossible = countsSteps(answers.profile.wheelchair)
   const savedScreens = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens : null
-  const savedPlan = savedScreens?.filter((screen) => isActivityPossible || !activityScreens.includes(screen)) ?? null
+  // Without days to list, "Fill in other days" would be a step with nothing on it.
+  const isStillAsked = (screen: ScreenId) => (isActivityPossible || !activityScreens.includes(screen)) && (screen !== 'otherDays' || otherDays.length > 0)
+  const savedPlan = savedScreens?.filter(isStillAsked) ?? null
 
   const monthly = monthlyDueFor({
     isFirstReview,
@@ -120,6 +124,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   })
   const quarterly = quarterlyDueFor({
     reviewDay: week.reviewDay,
+    today,
     firstReviewDay: firstReviewDayFor(onboardingDay, input.reviewDays),
     periodic: data.periodic,
     state: data.state,

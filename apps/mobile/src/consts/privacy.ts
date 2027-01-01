@@ -1,8 +1,10 @@
+import { isFamilyOn } from './family'
+
 // F15: "Delete my health information" step 1 lists, in the spec's display order (other-screens, step 1; Dr. Fatima
 // placed `wheelchair` and `focusAndWhy` after `tobacco`, before `history`).
 export const deleteHealthDeletedItems = ['answers', 'logs', 'numbers', 'fromHealthApp', 'tobacco', 'wheelchair', 'focusAndWhy', 'history'] as const
 
-export const deleteHealthKeptItems = ['account', 'profile', 'settings', 'choices', 'healthApp'] as const
+export const deleteHealthKeptItems = ['account', 'profile', isFamilyOn ? 'settings' : 'settingsNoBuddies', 'choices', 'healthApp'] as const
 
 // "Deleting is usually under a second": the working line shows only after this, so it doesn't flash.
 export const deletingLineDelayMs = 300

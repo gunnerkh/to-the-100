@@ -55,6 +55,7 @@
 | [36](native-review-batch-36.md) | 31 Dec, row 3 on 1 Jan | 3 | Area page: Food in a break (`pillar.food.stillCounts`, SCO-003), and the line of the parts the check-in fills while an area is Building (`pillar.detail.gapCheckIn`). Row 3: the points after quitting (`pillar.smokeFree.risesEachYear`, RF-285), which **replaces** batch 4 row 91 | **Passed:** rows 1 and 2 on 31 Dec, row 3 on 1 Jan, English and the AZ and JA meaning | **Not yet:** once the texts are merged | No | Yes, all rows, as drafts (31 Dec; row 3 on 1 Jan) | Yes as of 1 Jan | |
 | [37](native-review-batch-37.md) | 31 Dec, row 14 on 1 Jan | 14 | Activity and the wheelchair question (10 new rows, PRD-002 and RF-249), and "təkərli kreslo" for "wheelchair" in 3 older rows. Rows 6 and 14 are also the link "Change answer" on the Smoke-free page (RF-285) | **Passed** 31 Dec: rows 1 to 13, English and the AZ and JA meaning. Row 14: not needed, no health wording | **Not yet:** once the texts are merged | No | Yes, all rows, as drafts (31 Dec; row 14 on 1 Jan) | Yes as of 1 Jan | |
 | [38](native-review-batch-38.md) | 31 Dec | 8 | MOB-006 (RF-253): what is saved on the phone doesn't open. It can't be read (`account.damaged.body`), an unfinished account deletion (last paragraph of `account.keyMissing.confirmBodyWithAccounts`), the app is too old (`account.needsUpdate.*`), the phone is full (`account.phoneFull.*`), the general error (`onboarding.storageError.*`). **Replaces** batch 2 rows 31 and 32, and adds a paragraph to batch 23 row 6. Rows 1 and 2 LEGAL | **Passed** 31 Dec for team builds: AZ and JA meaning, all 8 rows (row 2 JA changed). English signed 31 Dec. Rows 1 and 2 also wait for counsel; this doesn't hold up sending | **Not yet:** once the texts are merged | No | Yes, all 8 rows, as drafts (31 Dec) | Yes as of 31 Dec, all 8 rows | |
+| [40](native-review-batch-40.md) | 1 Jan | 3 | The lines for weight and waist on the Body page (RF-296), and "Your settings and reminders" in Delete my health information (RF-299) | **Passed** 1 Jan: all rows | **Not yet:** once the texts are merged | No | Yes, all rows, as drafts (1 Jan) | Yes as of 1 Jan | |
 
 ## What the founder can send now
 
@@ -140,6 +141,7 @@ As of 25 Dec 2026. Nothing in the files shows that any batch has gone out yet.
 | [36](native-review-batch-36.md) | The texts aren't merged | Sulaman, then Kataoka |
 | [37](native-review-batch-37.md) | The texts aren't merged | Sulaman, then Kataoka |
 | [38](native-review-batch-38.md) | The texts aren't merged. It can go with batch 23 | Sulaman, then Kataoka |
+| [40](native-review-batch-40.md) | The texts aren't merged. It can go with batch 38 | Sulaman, then Kataoka |
 | 17, row 110 | Held until the Family feature (F10) is switched on | Kataoka |
 
 ## Open items that touch several batches

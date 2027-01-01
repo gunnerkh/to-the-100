@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { PillarId } from '@tothe100/core-scoring'
-import { createFocusDaysRepository, createFocusRepository } from '@tothe100/platform-storage'
+import { createFocusDaysRepository, createFocusRepository, createWeeklyAnswersRepository } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { StyleSheet } from 'react-native'
 import { AreaDetailScreen, MealLogProvider, ScoreInfoScreen, WhyMattersScreen } from './components'
 import { NextStepCard } from './components/AreaDetailScreen/NextStepCard'
 import type { NextStep } from './areaDetail'
-import { colors } from './consts'
+import { colors, focusLibrary } from './consts'
 import { useCheckIn } from './hooks'
 import { glyph } from './iconTestHarness'
 import { expectEndFlushLink, expectFlushLink } from './linkTestHarness'
@@ -465,6 +465,86 @@ describe('Area detail: measured', () => {
         </harness.Providers>,
       )
       expect(await screen.findByTestId('area.detail.nextStep.makeFocus')).toBeOnTheScreen()
+    })
+  })
+
+  // RF-262.
+  describe('after "Save my week": the area page of next week\'s focus', () => {
+    const sunday = '2026-12-06'
+    const walk = { pillar: 'activity', action: 'activity.walkAfterLunch' } as const
+    const [foodIdea = '', otherFoodIdea = ''] = focusLibrary.filter(({ pillar }) => pillar === 'food').map(({ id }) => id)
+    const food = { pillar: 'food', action: foodIdea } as const
+    const thisWeek = '2026-11-30'
+    const nextWeek = '2026-12-07'
+
+    type Row = { weekStart: string; pillar: PillarId; action: string }
+    const openArea = async (pillar: PillarId, rows: readonly Row[], { now = new Date(2026, 11, 6, 15, 0), wheelchair = false as boolean | null } = {}) => {
+      const harness = await setUpWeeklyReview({
+        now,
+        onboarding: { ...neverSmoker, profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair, hideWeight: false } },
+        records: [-2, -1, 0].map((offset) => checkInRecord(addDays(sunday, offset), foodAnswers)),
+        seed: async (db) => {
+          for (const row of rows) {
+            await createFocusRepository(db).saveFocus({ ...row, progressDays: 0, dismissedPillars: [] }, { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => row.weekStart })
+          }
+          await createWeeklyAnswersRepository(db).markCompleted(thisWeek, '2026-12-06T14:00:00.000Z', { updatedAt: 't', newId: () => 'week' })
+        },
+      })
+      await render(
+        <harness.Providers>
+          <AreaDetailScreen pillar={pillar} onOpen={jest.fn()} onBack={jest.fn()} />
+        </harness.Providers>,
+      )
+      await screen.findByTestId('area.detail.nextStep')
+      return harness
+    }
+    const cardTexts = () =>
+      within(screen.getByTestId('area.detail.nextStep'))
+        .getAllByText(/.+/)
+        .map((line) => line.props.children)
+    const nextLines = ['Your next step', "Next week's focus", expect.any(String), 'Starts tomorrow']
+
+    it('shows the idea and that it starts tomorrow, with no button, day count or link', async () => {
+      await openArea('food', [{ ...walk, weekStart: thisWeek }, { ...food, weekStart: nextWeek }])
+      expect(await screen.findByTestId('area.detail.nextStep.nextFocus')).toBeOnTheScreen()
+      expect(cardTexts()).toEqual(nextLines)
+      expect(within(screen.getByTestId('area.detail.nextStep')).queryAllByRole('button')).toEqual([])
+      expect(within(screen.getByTestId('area.detail.nextStep')).queryAllByRole('link')).toEqual([])
+    })
+
+    it("wins over this week's focus in the same area", async () => {
+      await openArea('food', [{ ...food, action: otherFoodIdea, weekStart: thisWeek }, { ...food, weekStart: nextWeek }])
+      expect(await screen.findByTestId('area.detail.nextStep.nextFocus')).toBeOnTheScreen()
+      expect(screen.queryByTestId('area.detail.nextStep.isFocus')).toBeNull()
+    })
+
+    it('another area still offers its idea', async () => {
+      await openArea('food', [{ weekStart: nextWeek, pillar: 'sleep', action: 'sleep.sameBedtime' }])
+      expect(await screen.findByTestId('area.detail.nextStep.makeFocus')).toBeOnTheScreen()
+      expect(screen.queryByTestId('area.detail.nextStep.nextFocus')).toBeNull()
+    })
+
+    it('a hidden walking focus for next week is not shown: the food page with a walking idea keeps its offer', async () => {
+      await openArea('food', [{ weekStart: nextWeek, pillar: 'food', action: walk.action }], { wheelchair: null })
+      expect(await screen.findByTestId('area.detail.nextStep.makeFocus')).toBeOnTheScreen()
+      expect(screen.queryByTestId('area.detail.nextStep.nextFocus')).toBeNull()
+    })
+
+    it('appears right after "Make it my focus" that day, with the toast', async () => {
+      await openArea('food', [])
+      await fireEvent.press(await screen.findByTestId('area.detail.nextStep.makeFocus'))
+      expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/Next week's focus: /)
+      expect(await screen.findByTestId('area.detail.nextStep.nextFocus')).toBeOnTheScreen()
+      expect(cardTexts()).toEqual(nextLines)
+    })
+
+    it.each([
+      ['03:59', new Date(2026, 11, 7, 3, 59), 'nextFocus', 'isFocus'],
+      ['04:00', new Date(2026, 11, 7, 4, 0), 'isFocus', 'nextFocus'],
+    ])('at %s the next morning', async (_time, now, shown, gone) => {
+      await openArea('food', [{ ...food, weekStart: nextWeek }], { now })
+      expect(await screen.findByTestId(`area.detail.nextStep.${shown}`)).toBeOnTheScreen()
+      expect(screen.queryByTestId(`area.detail.nextStep.${gone}`)).toBeNull()
     })
   })
 

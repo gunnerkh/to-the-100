@@ -408,8 +408,8 @@ describe('Deletion copy the flows assert (docs/design/other-screens.md)', () => 
     ['privacy-delete-health-on.yaml', 'doneTitle'],
     ['privacy-delete-health-on.yaml', 'row'],
     ['privacy-delete-health-off.yaml', 'doneOffLine'],
-    ['privacy-delete-health-off.yaml', 'healthOffBodyWithDelete'],
-    ['privacy-health-off-dialog.yaml', 'healthOffBodyWithDelete'],
+    ['privacy-delete-health-off.yaml', 'healthOffBodyNoBuddies'],
+    ['privacy-health-off-dialog.yaml', 'healthOffBodyNoBuddies'],
   ]
   it.each(asserted)('%s matches %s', (name, key) => {
     const text = fullText(flowNamed(name))

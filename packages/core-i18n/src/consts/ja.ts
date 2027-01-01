@@ -1072,7 +1072,8 @@ export const ja: TranslationResource = {
       addHeight: '身長を追加してください。',
       why: '身長に対する腹囲と体重は、長い目で見た健康と関連しています。65歳からは、範囲が広くなります。',
       pointsHidden: '体重の数値を表示しない設定のため、点数は表示していません。',
-      bmi: { name: '体重と身長', statusHidden: '{date}に追加' },
+      // `status` and `statusWith`: NEEDS NATIVE REVIEW (batch 40).
+      bmi: { name: '体重と身長', status: '{value}・{date}に追加', statusWith: '{value}・{detail}', statusHidden: '{date}に追加' },
       waistToHeight: { name: '腹囲', help: 'おへその高さで、お腹まわりを測ります' },
     },
     purpose: {
@@ -2103,6 +2104,8 @@ export const ja: TranslationResource = {
         kept: {
           account: 'アカウントと、ご利用中の有料プラン。削除しても、有料プランは解約されません。',
           profile: '生まれた年、性別、身長、ふだんの1日',
+          // RF-299. NEEDS NATIVE REVIEW (batch 40).
+          settingsNoBuddies: '設定とお知らせ',
           settings: '設定、お知らせ、仲間',
           // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
           settingsAndSharing: '設定、お知らせ、仲間と、仲間に共有すると選んだ内容',

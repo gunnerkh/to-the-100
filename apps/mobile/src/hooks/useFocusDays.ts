@@ -19,7 +19,8 @@ export type FocusSavedToast = { action: string; next: boolean }
 
 export type FocusDaysContextValue = {
   status: FocusDaysStatus
-  // The time of the last refresh: every button and window comes from it, so nothing changes under a finger (5.3).
+  // The time of the last refresh: every button and window comes from it, so nothing changes under a finger (5.3)
+  // except when a new check-in day starts.
   clock: FocusClock
   focus: FocusToday
   // The focus week that counts today: this week's focus, also on review day after "Save my week" (S7, Q-H5).
@@ -37,7 +38,7 @@ export type FocusDaysContextValue = {
   // when the health agreement doesn't count (`healthSaveRefusalOf`), before both results; `undo` is never refused (RF-250).
   mark: (day: string) => Promise<boolean>
   undo: (day: string) => Promise<void>
-  // Works the state out again with the time now (the screen appearing, the app returning to the foreground).
+  // Works the state out again with the time now (the screen appearing, the app returning to the foreground, a new check-in day).
   refresh: () => void
   retry: () => void
   toast: FocusSavedToast | null
@@ -84,7 +85,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   const { status: onboardingStatus, completed, healthConsent, answers, services } = useOnboarding()
   const { wheelchair } = answers.profile
   const weekly = useOptionalWeeklyReview()
-  const { health, healthEraseCount } = useCheckIn()
+  const { checkInDay, health, healthEraseCount } = useCheckIn()
   const hasConsent = canCalculateScore(healthConsent)
   const [refreshedAt, setRefreshedAt] = useState(() => services.now())
   const [status, setStatus] = useState<FocusDaysStatus>('loading')
@@ -130,6 +131,11 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     })
     return () => subscription.remove()
   }, [refresh])
+
+  // A page left open over 04:00: the focus moves on with the check-in day, so its days and buttons do too (RF-292).
+  useEffect(() => {
+    if (clock.today !== checkInDay) refresh()
+  }, [clock.today, checkInDay, refresh])
 
   useEffect(() => {
     if (!isReadyToLoad) return undefined

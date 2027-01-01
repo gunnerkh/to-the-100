@@ -108,8 +108,8 @@ G exists only in the morning window **and** only when yesterday is inside this f
 
 ### 5.3 Crossing 04:00 or 12:00 while the screen is open
 
-- Same rule as the check-in (daily check-in 4.3): **nothing changes under the user's eyes, and a tap acts on the day its button showed** when the screen last refreshed. So "Done today" tapped at 04:01 on a screen opened at 03:55 counts the day it showed (now yesterday, which is allowed in the morning window anyway). "Done yesterday" or a yesterday Undo tapped at 12:01 on a screen opened before 12:00 still applies to yesterday.
-- The screen works its state out again **when it appears and when the app returns to the foreground** (`AppState` active). It doesn't tick by itself.
+- Same rule as the check-in (daily check-in 4.3): **nothing changes under the user's eyes, and a tap acts on the day its button showed** when the screen last refreshed. The one exception is the start of a new check-in day (next point). "Done yesterday" or a yesterday Undo tapped at 12:01 on a screen opened before 12:00 still applies to yesterday.
+- The screen works its state out again **when it appears, when the app returns to the foreground** (`AppState` active) **and when a new check-in day starts at 04:00** (RF-292, 1 Jan 2027, Hirao): the focus itself can change then, so its days and buttons change with it, here, on Home and on the area page. At 12:00 it doesn't change by itself. Nothing is announced at 04:00, no toast shows, and screen reader focus is not moved (Halimat).
 - Hirao's rule takes the time the screen last refreshed as `now` for these taps (Q-H3).
 
 ### 5.4 What Undo never does
