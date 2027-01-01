@@ -43,6 +43,8 @@ describe('migration 6', () => {
 })
 
 describe('weekly answers repository', () => {
+  beforeEach(() => storeHealthYes(db))
+
   it('has no row until the first answer (opening the review creates nothing)', async () => {
     expect(await createWeeklyAnswersRepository(db).loadWeek(week)).toBeNull()
   })
@@ -87,6 +89,8 @@ describe('weekly answers repository', () => {
 })
 
 describe('periodic answers repository', () => {
+  beforeEach(() => storeHealthYes(db))
+
   it('stores a complete WHO-5 with its item answers', async () => {
     const repository = createPeriodicAnswersRepository(db, { onRecordChanged: hook })
     await repository.saveAnswer({ answerType: 'who5', answeredOn: '2026-11-29', value: 14, itemAnswers: [3, 3, 2, 3, 3] }, options())
@@ -120,7 +124,39 @@ describe('periodic answers repository', () => {
   })
 })
 
+describe('two writes of one tap (RF-250)', () => {
+  beforeEach(() => storeHealthYes(db))
+  const focus = { weekStart: '2026-12-07', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }
+  const rows = (table: string) => db.getAll(`SELECT * FROM ${table}`)
+
+  it('"Save my week" stores next week\'s focus and "done" together', async () => {
+    await createWeeklyAnswersRepository(db).markCompleted('2026-11-30', 't', { ...options(), focus })
+    expect(await rows('focus')).toMatchObject([{ week_start: '2026-12-07', action: 'sleep.sameBedtime' }])
+    expect(await rows('weekly_answers')).toMatchObject([{ week_start: '2026-11-30', completed_at: 't' }])
+  })
+
+  it('or neither', async () => {
+    await db.run("CREATE TRIGGER no_weeks BEFORE INSERT ON weekly_answers BEGIN SELECT RAISE(ABORT, 'disk'); END")
+    await expect(createWeeklyAnswersRepository(db).markCompleted('2026-11-30', 't', { ...options(), focus })).rejects.toThrow()
+    expect(await rows('focus')).toEqual([])
+  })
+
+  it('an answer and the review state without its draft: both or neither', async () => {
+    const save = () =>
+      createPeriodicAnswersRepository(db).saveAnswer({ answerType: 'purpose', answeredOn: '2026-11-29', value: 4, itemAnswers: [4, 4] }, { ...options(), reviewState: { key: 'review', value: '{}' } })
+    await db.run("CREATE TRIGGER no_answers BEFORE INSERT ON periodic_answers BEGIN SELECT RAISE(ABORT, 'disk'); END")
+    await expect(save()).rejects.toThrow()
+    expect(await rows('weekly_review_state')).toEqual([])
+    await db.run('DROP TRIGGER no_answers')
+    await save()
+    expect(await rows('periodic_answers')).toHaveLength(1)
+    expect(await rows('weekly_review_state')).toMatchObject([{ key: 'review', value: '{}' }])
+  })
+})
+
 describe('focus repository', () => {
+  beforeEach(() => storeHealthYes(db))
+
   it('saves one live focus per week and replaces it on a second save', async () => {
     const repository = createFocusRepository(db, { onRecordChanged: hook })
     const focus = { weekStart: '2026-11-30', pillar: 'activity', action: 'activity.walkAfterDinner', progressDays: 0, dismissedPillars: [] }
@@ -135,6 +171,7 @@ describe('focus repository', () => {
 
 describe('weekly review state repository', () => {
   it('keeps local values by key', async () => {
+    await storeHealthYes(db)
     const state = createWeeklyReviewStateRepository(db)
     await state.set('who5.draft', '[5,4]', 't')
     expect(await state.get('who5.draft')).toBe('[5,4]')
@@ -142,9 +179,9 @@ describe('weekly review state repository', () => {
     expect(await state.get('who5.draft')).toBeNull()
   })
 
-  it('what the app marks by itself needs a valid health agreement (RF-250)', async () => {
+  it('every save needs a valid health agreement (RF-250)', async () => {
     const state = createWeeklyReviewStateRepository(db)
-    const save = () => state.set('review', '{"onboardingStrengthWritten":true}', 't', { needsHealthConsent: true })
+    const save = () => state.set('review', '{"onboardingStrengthWritten":true}', 't')
     await expect(save()).rejects.toMatchObject({ code: 'healthConsentRequired', refusedAs: 'agreementNeeded' })
     expect(await state.get('review')).toBeNull()
     await storeHealthYes(db)
@@ -153,6 +190,7 @@ describe('weekly review state repository', () => {
   })
 
   it('writes the typical day to the profile, or keeps it locally without one', async () => {
+    await storeHealthYes(db)
     const state = createWeeklyReviewStateRepository(db)
     await state.setTypicalDay('shiftWork', 't')
     expect(await state.getTypicalDay()).toBe('shiftWork')

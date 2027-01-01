@@ -93,10 +93,10 @@ export const titleKeyFor = (source: SnapSource, imageKind: 'meal' | 'drinkOnly' 
 
 const normalise = (text: string): string => text.trim().toLocaleLowerCase()
 
-export const suggestDishes = (query: string, language: SnapLanguage, section: 'food' | 'drink'): DishEntry[] => {
+export const suggestDishes = (query: string, language: SnapLanguage, section: 'food' | 'drink', offersAlcohol = true): DishEntry[] => {
   const typed = normalise(query)
   if (typed.length === 0) return []
-  const dishes = dishList[language].filter((dish) => dish.section === section)
+  const dishes = dishList[language].filter((dish) => dish.section === section && (offersAlcohol || !dish.drinkKind || !isAlcoholic(dish.drinkKind)))
   const starts = dishes.filter((dish) => normalise(dish.name).startsWith(typed))
   const contains = dishes.filter((dish) => !starts.includes(dish) && normalise(dish.name).includes(typed))
   return [...starts, ...contains].slice(0, maxDishSuggestions)

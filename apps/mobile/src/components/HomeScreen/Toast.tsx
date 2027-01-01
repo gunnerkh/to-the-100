@@ -2,6 +2,7 @@ import { useEffect, type ComponentProps } from 'react'
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, radius, spacing, toastDurationMs, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { notSavedToast } from '../../notSavedToast'
 import { SmallIcon } from '../SmallIcon'
 
 export type ToastProps = {
@@ -16,8 +17,27 @@ export type ToastProps = {
   readAfterMs?: number
 }
 
+/**
+ * One toast at a time, all in the same place: this one takes "That wasn't saved" away, which would cover it for up to 10
+ * seconds, and goes when that one comes.
+ */
+export const Toast = (props: ToastProps) => {
+  const { text, onHide } = props
+  useEffect(() => {
+    notSavedToast.dismiss()
+  }, [text])
+  useEffect(
+    () =>
+      notSavedToast.subscribe(() => {
+        if (notSavedToast.current()) onHide()
+      }),
+    [onHide],
+  )
+  return <ToastView {...props} />
+}
+
 // A small message at the bottom that goes by itself. Read out once; no animation, so nothing to reduce.
-export const Toast = ({ text, onHide, testID, bottom = spacing.section, icon = 'checkmark-circle', durationMs = toastDurationMs, readAfterMs }: ToastProps) => {
+export const ToastView = ({ text, onHide, testID, bottom = spacing.section, icon = 'checkmark-circle', durationMs = toastDurationMs, readAfterMs }: ToastProps) => {
   const themeColors = useThemeColors()
 
   useEffect(() => {

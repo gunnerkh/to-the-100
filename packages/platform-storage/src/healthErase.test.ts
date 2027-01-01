@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { carryKey } from './carriedColumns'
 import { createCheckInRepository } from './checkInRepository'
@@ -156,6 +157,7 @@ describe('eraseHealthData', () => {
 
   it('keeps the typical day stored without a profile row; the rest of the review state goes (Dr. Fatima, #280)', async () => {
     await db.run('DELETE FROM profile')
+    await storeHealthYes(db)
     const reviewState = createWeeklyReviewStateRepository(db)
     await reviewState.setTypicalDay('mostlySitting', at)
     expect(await db.getFirst("SELECT value FROM weekly_review_state WHERE key = 'typicalDay'")).toEqual({ value: 'mostlySitting' })
@@ -375,6 +377,7 @@ describe('the health erase count', () => {
     expect(await Promise.all(tables.map(count))).toEqual([0, 0, 0, 0, 0, 1])
 
     const after = await readHealthEraseCount(db)
+    await storeHealthYes(db)
     await focus.saveFocus({ weekStart: '2026-11-30', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, { ...options, unlessHealthErasedSince: after })
     await weeks.saveAnswers('2026-11-30', { strengthDays: 2 }, { updatedAt: at, newId: () => 'n9' })
     await weeks.markCompleted('2026-11-30', at, { ...options, unlessHealthErasedSince: after })

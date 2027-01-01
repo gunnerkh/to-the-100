@@ -27,7 +27,7 @@ import TobaccoRoute from './app/onboarding/tobacco'
 import WelcomeRoute from './app/onboarding/welcome'
 import { OnboardingProvider } from './components'
 import { healthConsentPurpose, healthConsentVersionFor } from './consts'
-import { healthConsentStatusOf } from './healthConsent'
+import { healthConsentStatusOf, healthSaveRefusalFor } from './healthConsent'
 import type { OnboardingServices } from './hooks'
 import { noServiceSafeguards } from './noSafeguardsTestHarness'
 import { createMemoryUnits } from './unitTestHarness'
@@ -52,9 +52,10 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
     profile: null,
     loadState: async () => repository.state,
     saveState: async (state, options) => {
-      if (options?.needsHealthConsent && !(await repository.hasHealthConsent())) throw new StorageError('healthConsentRequired', 'RF-248')
+      const refusedAs = options?.needsHealthConsent ? healthSaveRefusalFor(await repository.healthConsentFacts(), 'GB') : null
+      if (refusedAs !== null) throw new StorageError('healthConsentRequired', 'RF-248', { refusedAs })
       const { profile, keepsHealthAnswers = false } = options?.setupProfile ?? {}
-      if (keepsHealthAnswers && !(await isLatestYes())) throw new StorageError('healthConsentRequired', 'RF-248')
+      if (keepsHealthAnswers && !(await isLatestYes())) throw new StorageError('healthConsentRequired', 'RF-248', { refusedAs: 'healthOff' })
       if (profile) repository.profile = keepsHealthAnswers ? profile : { ...profile, wheelchair: null }
       repository.state = state
     },

@@ -12,6 +12,7 @@ import { groupLabel } from './snapText'
 
 export type AddItemViewProps = {
   newId: () => string
+  offersAlcohol: boolean
   // `opensEditor`: a drink, activity or "time with people" added by hand goes straight to its editor, where the
   // kind, size or minutes are chosen.
   onAdd: (item: SnapItem, opensEditor: boolean) => void
@@ -29,7 +30,7 @@ const sectionLabelKey = {
 
 // "Add an item" (snap-confirm 4.6): typed, with suggestions from the on-phone dish list. Never calls the AI, so it
 // never counts as an AI log and works offline. The keyboard's own microphone gives dictation.
-export const AddItemView = ({ newId, onAdd, onBack, initialText = '' }: AddItemViewProps) => {
+export const AddItemView = ({ newId, offersAlcohol, onAdd, onBack, initialText = '' }: AddItemViewProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const [section, setSection] = useState<ItemSection>('food')
@@ -38,7 +39,7 @@ export const AddItemView = ({ newId, onAdd, onBack, initialText = '' }: AddItemV
   const [limitGroups, setLimitGroups] = useState<LimitGroup[]>([])
   const [needsNameNotice, setNeedsNameNotice] = useState<Notice | null>(null)
   const hasName = section === 'food' || section === 'drink'
-  const suggestions = section === 'food' || section === 'drink' ? suggestDishes(text, snapLanguageOf(i18n.language), section) : []
+  const suggestions = section === 'food' || section === 'drink' ? suggestDishes(text, snapLanguageOf(i18n.language), section, offersAlcohol) : []
 
   const toggle = <Group extends string>(list: Group[], group: Group): Group[] =>
     list.includes(group) ? list.filter((entry) => entry !== group) : [...list, group]

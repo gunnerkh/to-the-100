@@ -19,7 +19,7 @@ import { useHealthOnReturn } from './useHealthOnReturn'
 import { useOnboarding } from './useOnboarding'
 import type { Notice } from './useReadOnShow'
 import { useReviewDays } from './useReviewDays'
-import { useStoredAnswers, type AnswersRead } from './useStoredAnswers'
+import { falseUnlessRefused, useStoredAnswers, type AnswersRead } from './useStoredAnswers'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
 import { useSavedReadings } from './useSavedReadings'
@@ -110,7 +110,8 @@ export type CheckInContextValue = {
   // Saves one tap at once, for the day the card records. Writes run in order. A change that builds on the day's answers (a
   // list) is a function: after a health erase it is made again on the answers read after it (RF-165).
   // `dropIfErasedSince`: not saved after an erase since that count, for what was worked out from other stored data.
-  answer: (day: string, change: AnswersPatch | AnswersChange, options?: { dropIfErasedSince?: number }) => void
+  // Resolves false when nothing was stored. Rejects only when the health agreement refused alcohol or smoke-free (`healthSaveRefusalOf`).
+  answer: (day: string, change: AnswersPatch | AnswersChange, options?: { dropIfErasedSince?: number }) => Promise<boolean>
   // True after a write failed, until the next one succeeds.
   saveError: boolean
   // The last failed save: a new one each time an answer isn't saved.
@@ -480,21 +481,22 @@ export const useCheckInState = (
     (arePastDaysSaved: boolean): Promise<void> => {
       weightQueue.current = weightQueue.current
         .then(async () => {
-          await services.readLatestWeight?.({ arePastDaysSaved })
+          await services.readLatestWeight?.({ arePastDaysSaved, mayRead: mayReadHealth })
         })
         .catch((error: unknown) => logStorageFailure('checkIn', error))
       return weightQueue.current
     },
-    [services],
+    [services, mayReadHealth],
   )
-  // Once per load, and only once the weekly review listens for changes. Older weights stay until the past days are saved.
+  // Once per load, and only once the weekly review listens for changes. Older weights stay until the past days are saved. Also
+  // when the health app was never connected: older weights still have to go, and `readLatest` then doesn't ask it (RF-279).
   const weightReadLoad = useRef(0)
   const isWeeklyLoading = weekly?.status === 'loading'
   useEffect(() => {
-    if (loadCount === weightReadLoad.current || isWeeklyLoading || !mayReadHealth) return
+    if (loadCount === weightReadLoad.current || isWeeklyLoading || !hasScoreConsent) return
     weightReadLoad.current = loadCount
     void readWeight(false)
-  }, [loadCount, isWeeklyLoading, mayReadHealth, readWeight])
+  }, [loadCount, isWeeklyLoading, hasScoreConsent, readWeight])
 
   // After the load's own effect, so a load that starts in the same render is counted first.
   useHealthOnReturn({
@@ -553,7 +555,7 @@ export const useCheckInState = (
         const patch = typeof change === 'function' ? change(answersNow) : change
         return { patch, isChange: changesAnything(answersNow, patch) }
       }
-      void commit({
+      return commit({
         apply: (current) => {
           const { patch, isChange } = patchFor(current)
           if (!isChange) return current
@@ -565,7 +567,7 @@ export const useCheckInState = (
           if (Object.keys(patch).length > 0) await store.saveAnswers(day, patch, guard)
         },
         dropAfterErase: dropIfErasedSince === undefined ? false : { since: dropIfErasedSince },
-      }).catch(() => undefined)
+      }).catch(falseUnlessRefused)
     },
     [commit, services],
   )

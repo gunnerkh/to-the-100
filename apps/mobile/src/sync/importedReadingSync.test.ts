@@ -5,12 +5,12 @@ import type { AuthService } from '@tothe100/platform-auth'
 import type { BloodPressureReading } from '@tothe100/platform-health'
 import { createSyncOutboxRepository, readHealthEraseCount, readScoreChanges } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { openAgreedDatabase } from '../healthConsentTestHarness'
 import { createHealthBloodPressureService } from '../healthBloodPressure'
 import { createFakeHealthAdapter } from '../onboardingTestHarness'
 import { noSavedReadingsSafeguards } from '../noSafeguardsTestHarness'
 import { createSavedReadingsStore } from '../savedReadings'
 import { createAppSync } from './appSync'
-import { openTestDatabase } from './testDatabase'
 
 // Blood pressure from the health app on two phones with one account (architecture 5.3.7, "the storage rule"). The app's real
 // sync, service and phone tables; the server is a stand-in with the rules of 20270118100000_health_numbers_from_health.
@@ -114,7 +114,7 @@ beforeEach(() => {
 })
 
 const openPhone = async (rpc: RpcCaller, healthApp: BloodPressureReading[]) => {
-  const db = await openTestDatabase()
+  const db = await openAgreedDatabase()
   const consent = { isGiven: true }
   const hasHealthConsent = async () => consent.isGiven
   const sync = await createAppSync({ db, backend: { auth, rpc }, hasHealthConsent, allowsProductEvents: async () => false, appVersion: '1.0.0', newId, now: () => clock })

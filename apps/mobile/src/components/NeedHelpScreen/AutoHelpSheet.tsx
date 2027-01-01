@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { BackHandler, StyleSheet, View } from 'react-native'
 import { focusOn, type FocusTarget } from '../../accessibilityFocus'
+import type { NeedHelpServices } from '../../needHelpServiceTypes'
 import { NeedHelpScreen } from './NeedHelpScreen'
-import type { AutoHelpKind, NeedHelpServices } from './types'
+import type { AutoHelpKind } from './types'
 
 // Anything screen-reader focus can go back to: a text field or a button.
 export type ReturnFocusTarget = FocusTarget

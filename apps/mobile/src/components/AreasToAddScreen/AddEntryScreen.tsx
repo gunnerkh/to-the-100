@@ -1,3 +1,4 @@
+import type { HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useState } from 'react'
 import { useCheckIn, useFocusOffer, useLeaveInFront, useLeaveRefused, useOnboarding, useQuitPlan, useWeeklyReview } from '../../hooks'
 import type { DrinkingQuestion } from '../../onboardingAnswers'
@@ -10,7 +11,7 @@ import { ClosePeopleEntry, GroupsEntry, PurposeEntry } from './AnswerEntries'
 import { EntryLoading } from './EntryLoading'
 import { MeasureEntry } from './MeasureEntry'
 import { StrengthEntry } from './StrengthEntry'
-import { TobaccoEntry, type TobaccoEntryProps } from './TobaccoEntry'
+import { TobaccoEntry } from './TobaccoEntry'
 import type { EntryProps, EntryQuestion } from './types'
 
 export type AddEntryScreenProps = {
@@ -66,7 +67,7 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion, 
     return true
   }
 
-  const entryProps = { onSaved: close, onBack: close }
+  const entryProps = { onSaved: close, onBack: close, onRefused: (refusedAs: HealthSaveRefusal) => leaveRefused(refusedAs, onHome) }
   switch (question) {
     case 'height':
     case 'waist':
@@ -84,12 +85,12 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion, 
     case 'alcohol':
       return hasConsent ? <AlcoholEntry place={place} onOpenQuestion={openAlcoholQuestion} {...entryProps} /> : null
     case 'tobacco':
-      return hasConsent ? <TobaccoAnswer onRefused={(refusedAs) => leaveRefused(refusedAs, onHome)} onOpenPlan={() => onOpenQuitPlan && openOnTop(onOpenQuitPlan)} {...entryProps} /> : null
+      return hasConsent ? <TobaccoAnswer onOpenPlan={() => onOpenQuitPlan && openOnTop(onOpenQuitPlan)} {...entryProps} /> : null
   }
 }
 
 // The first answer, or Profile's page for one that is too old to count (RF-285).
-const TobaccoAnswer = ({ onOpenPlan, ...props }: TobaccoEntryProps & { onOpenPlan: () => void }) => {
+const TobaccoAnswer = ({ onOpenPlan, ...props }: EntryProps & { onOpenPlan: () => void }) => {
   const { answers } = useOnboarding()
   const { row, today } = useQuitPlan()
   const { setupDay } = useCheckIn()
@@ -101,7 +102,7 @@ const TobaccoAnswer = ({ onOpenPlan, ...props }: TobaccoEntryProps & { onOpenPla
 }
 
 // The weight says nothing about Body without the height, so a missing height comes first. Each is saved by itself.
-const WeightEntry = ({ isShown, onSaved, onBack }: EntryProps & { isShown: boolean }) => {
+const WeightEntry = ({ isShown, onSaved, onRefused, onBack }: EntryProps & { isShown: boolean }) => {
   const { heightCm } = useOnboarding().answers.profile
   const [asksHeight] = useState(heightCm === null)
   const [kind, setKind] = useState<'height' | 'weight'>(asksHeight ? 'height' : 'weight')
@@ -113,6 +114,7 @@ const WeightEntry = ({ isShown, onSaved, onBack }: EntryProps & { isShown: boole
       kind={kind}
       isShown={isShown}
       onSaved={kind === 'height' ? toWeight : onSaved}
+      onRefused={onRefused}
       onBack={asksHeight && kind === 'weight' ? toHeight : onBack}
     />
   )

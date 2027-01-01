@@ -88,6 +88,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
       {messageOnHome ? (
         <LogNotSavedMessage
           notice={messageOnHome.notice}
+          refusedAs={messageOnHome.refusedAs}
           onClose={dismissLogNotSaved}
           onHeight={setMessageHeight}
           testID="home.logNotSaved"

@@ -4,14 +4,14 @@ import { scoreChangesKey } from './consts/scoreChangesKey'
 import { migrations } from './consts/migrations'
 import { eraseHealthData, syncStateMarkClasses } from './healthErase'
 import { runMigrations } from './runMigrations'
-import { addScoreChange, clearScoreChanges, expireScoreChanges, isDeletionOnDay, keepStoredScoreChanges, readScoreChanges, type ScoreChange } from './scoreChanges'
+import { addScoreChange, clearScoreChanges, expireScoreChanges, isChangeOnDay, isDeletionOnDay, keepStoredScoreChanges, readScoreChanges, type ScoreChange } from './scoreChanges'
 import type { SqlDatabase } from './types'
 
 let db: SqlDatabase
 
 const stored = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [scoreChangesKey]))?.value ?? null
 const store = (value: string) => db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [scoreChangesKey, value])
-const withoutToken = (changes: readonly ScoreChange[]) => changes.map(({ kind, day }) => ({ kind, day }))
+const withoutToken = (changes: readonly ScoreChange[]) => changes.map(({ token: _token, ...change }) => change)
 
 beforeEach(async () => {
   db = await openMemoryDatabase()
@@ -58,6 +58,33 @@ describe('the list of changes the past days still have to follow', () => {
   it('refuses a day that is not a date, without the value in the message', async () => {
     await expect(addScoreChange(db, { kind: 'readingDeleted', day: '2026-02-30' })).rejects.toThrow(/^score changes: the day is not a date$/)
     expect(await stored()).toBeNull()
+  })
+})
+
+describe('a first day that is only a guess (RF-283)', () => {
+  const guess = { kind: 'readingDeleted', day: '2026-12-10', isFirstDayGuess: true } as const
+  const sure = { kind: 'readingDeleted', day: '2026-12-10' } as const
+
+  it('is stored, and stays one when the end of the list is checked', async () => {
+    await addScoreChange(db, guess)
+    await expireScoreChanges(db, new Date())
+    expect(withoutToken(await readScoreChanges(db))).toEqual([guess])
+  })
+
+  it.each([
+    ['first the guess', [guess, sure], sure],
+    ['the guess last', [sure, guess], sure],
+    ['two guesses', [guess, guess], guess],
+  ])('with another deletion on the same day it is certain: %s', async (_name, changes, expected) => {
+    for (const change of changes) await addScoreChange(db, change)
+    expect(withoutToken(await readScoreChanges(db))).toEqual([expected])
+  })
+
+  it('proves no deletion on that day, but does from the next one; the day is scored again', async () => {
+    await addScoreChange(db, guess)
+    const changes = await readScoreChanges(db)
+    expect(['2026-12-09', '2026-12-10', '2026-12-11'].map((day) => isDeletionOnDay(changes, day))).toEqual([false, false, true])
+    expect(isChangeOnDay(changes[0]!, '2026-12-10')).toBe(true)
   })
 })
 

@@ -51,12 +51,12 @@ export type AlcoholEntryProps = EntryProps & {
   onOpenQuestion: (question: DrinkingQuestion) => boolean
 }
 
-export const AlcoholEntry = ({ place = 'areasToAdd', onOpenQuestion, onSaved, onBack }: AlcoholEntryProps) => {
+export const AlcoholEntry = ({ place = 'areasToAdd', onOpenQuestion, onSaved, onRefused, onBack }: AlcoholEntryProps) => {
   const ids = testIDs[place]
   const { t } = useTranslation()
   const areas = useAreasToAdd()
   const { alcoholCaution } = useFocusOffer()
-  const { save, isSaving, message } = useAnswerTap(onSaved)
+  const { save, isSaving, message } = useAnswerTap(onSaved, onRefused)
   const { alcohol } = useOnboarding().answers
   const title = t('onboarding.alcohol.title')
   const note = alcoholCaution ? t('focusDetail.alcoholCaution') : null

@@ -433,6 +433,12 @@ Past days keep Activity and Sleep, as in the table. If Home has no number today 
 - A late food answer that gives a day before yesterday a carried value for the first time doesn't add Food to that day.
 - If a phone on an app version from before "Food in a break" (5) scores yesterday last, Food goes from that row. From the next day the other phones keep it out.
 - Scores older than 7 days stay, also after a deletion. "Delete my health information" removes them.
+- **The phone's date goes back, or a day repeats after flying east over the date line (RF-281; Dr. Fatima, 1 January 2027).** A day that already has a score is then saved again as today. Answers changed and readings saved since then can count in it, and the row can go if the score has no number. Deleted information never counts in it. This is permanent for each day that repeats. On a review day, the weekly comparison uses that score.
+  - On such a day a wheelchair answer can also take Activity from a day that had it. This is an accepted exception to the rule of 31 December.
+  - A rule that keeps the finished score was designed and not built: it could keep points after a new "No" (against 6.5) and keep whole areas as they were on normal days.
+  - If a past day can change this way without the date going back or a day repeating, it goes back to Dr. Fatima. Before buddies are built, look again at what a buddy sees when a past score changes.
+- **The phone's date was too far ahead for a while:** the score saved then stays stored under that later day. When the app is opened on that day, it is saved again as usual. If it isn't opened that day, the row stays.
+- **No safety rule reads a saved score, now or later.** That is a condition for these limits. The low-weight protection uses height, weight and age; Need help uses the country.
 
 ## 9. Weekly focus
 

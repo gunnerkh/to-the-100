@@ -367,6 +367,29 @@ describe('the page of one reading', () => {
     expect(await answers()).toEqual(['yes'])
   })
 
+  it('another answer tapped while the first is being saved does nothing; after a failed save it can be changed (RF-284)', async () => {
+    const { path } = await start({ fill: () => bringIn(at(2, 8, 40)) })
+    await press(row(1))
+    await press('healthNumbers.imported.yes')
+    let finish: () => void = () => undefined
+    mockHold = new Promise((resolve) => (finish = resolve))
+    mockFails.answer = true
+    await press('healthNumbers.imported.save')
+    await press('healthNumbers.imported.no')
+    expect(screen.getByTestId('healthNumbers.imported.yes')).toBeSelected()
+    expect(screen.getByTestId('healthNumbers.imported.no')).not.toBeSelected()
+    await act(async () => finish())
+    await settle()
+    expect(screen.getByTestId('healthNumbers.imported.state.saveError')).toBeTruthy()
+    mockHold = null
+    mockFails.answer = false
+    await press('healthNumbers.imported.no')
+    expect(screen.getByTestId('healthNumbers.imported.no')).toBeSelected()
+    await press('healthNumbers.imported.save')
+    expect(path()).toBe('/health-numbers')
+    expect(await answers()).toEqual(['no'])
+  })
+
   it('a failed save stays on the page and says so; the next one works', async () => {
     const { path } = await start({ fill: () => bringIn(at(2, 8, 40)) })
     await press(row(1))

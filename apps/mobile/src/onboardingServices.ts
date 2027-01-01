@@ -592,6 +592,7 @@ export const openAppSync = (): Promise<AppSync> => {
       region: deviceRegion(),
       allowsProductEvents: async () => (await consents.latestConsent(productEventsConsentPurpose))?.granted === true,
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
+      buildCommit: Constants.expoConfig?.extra?.buildCommit,
       newId: randomUUID,
       now: () => new Date(),
       endExport,
@@ -953,7 +954,7 @@ export const openAppReviewDaysStore = async (): Promise<ReviewDaysStore> => crea
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
-  const store = createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+  const store = createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged, region: deviceRegion() }), {
     now: () => new Date(),
     newId: randomUUID,
     region: deviceRegion(),

@@ -3,6 +3,7 @@ import type { AuthService } from '@tothe100/platform-auth'
 import {
   bindAccount,
   clearFirstScoreMark,
+  correctFutureStamps,
   createCheckInRepository,
   createConsentSyncRepository,
   createFocusDaysRepository,
@@ -113,11 +114,11 @@ import {
   type SyncTable,
   type UnsyncedChanges,
 } from '@tothe100/platform-sync'
-import { healthAgreementCheck, isHealthConsentOnIn } from '../healthConsent'
+import { healthAgreementCheck } from '../healthConsent'
 import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { createDrinkDays, type DrinkDays } from './drinkDays'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
-import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, localSyncTables, pullTablesFor } from './syncAdapters'
+import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, fullPullKey, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
 
 /**
@@ -304,6 +305,8 @@ export type AppSyncDependencies = {
   /** False when the phone reports no connection ("Delete my account" asks first, E9). Default: online. */
   isOnline?: () => Promise<boolean>
   appVersion: string
+  /** The commit this build was made from. A new one is an app update too: test builds keep their version. None in a local build. */
+  buildCommit?: string
   newId: () => string
   now: () => Date
   scheduler?: Partial<Omit<SyncSchedulerOptions, 'run' | 'canSync' | 'onResult'>>
@@ -562,16 +565,29 @@ export const readBoundOwner = (db: SqlDatabase): Promise<string | null> => creat
 // platform-storage with the binding, which writes both in one transaction (#198).
 export { readSyncedProvider, syncedProviderKey }
 
+// Not downloaded again after an app update: the position goes with every new decision, as how far this phone had received
+// them (`made_after`, RF-226).
+const keptAfterUpdate: ReadonlySet<SyncTable> = new Set(['consents'])
+
 /**
- * Parked changes get another chance after an app update (architecture 5.3.2, decision 5): the new
- * version may accept what the old one sent wrongly. Once per version. The setup answers and the review days are pulled
- * from the start again: the old version left out answers it didn't know (RF-210).
+ * After an app update (`build`: another version or another commit), once: parked changes get another chance, because the new
+ * version may send right what the old one sent wrongly (architecture 5.3.2, decision 5). And every table this phone has
+ * downloaded is downloaded once more in full: the old version left out what it didn't know, and an older one could keep a
+ * record that was deleted long ago (RF-210, RF-242). The full-pull mark goes first, because without a position the server
+ * can't say that the phone missed deletes.
  */
-export const unparkAfterUpdate = async (state: SyncStateRepository, outbox: Outbox, appVersion: string) => {
-  if ((await state.get(unparkedVersionKey)) === appVersion) return
+export const unparkAfterUpdate = async (db: SqlDatabase, outbox: Outbox, build: string) => {
+  if ((await createSyncStateRepository(db).get(unparkedVersionKey)) === build) return
   await outbox.unparkAll()
-  for (const table of ['setup_answers', 'review_days'] as const) await state.set(cursorKey(table), null)
-  await state.set(unparkedVersionKey, appVersion)
+  await db.transaction(async (transaction) => {
+    const state = createSyncStateRepository(transaction)
+    for (const table of appPullTables) {
+      if (keptAfterUpdate.has(table) || (await state.get(cursorKey(table))) === null) continue
+      await state.set(fullPullKey(table), '[]')
+      await state.set(cursorKey(table), null)
+    }
+    await state.set(unparkedVersionKey, build)
+  })
 }
 
 /**
@@ -674,18 +690,18 @@ const noEdgeFunctions: EdgeFunctionCaller = async () => {
 // lists each function (healthSaves.test.ts).
 export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement }) => ({
   checkIns: createCheckInRepository(db, health),
-  foodDays: createFoodDayRepository(db),
+  foodDays: createFoodDayRepository(db, health),
   weeklyAnswers: createWeeklyAnswersRepository(db, health),
-  periodicAnswers: createPeriodicAnswersRepository(db),
+  periodicAnswers: createPeriodicAnswersRepository(db, health),
   focus: createFocusRepository(db, health),
   focusDays: createFocusDaysRepository(db, health),
   tobacco: createTobaccoRepository(db, health),
   // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
   // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
   // when a Me edit is built (pass `deviceId`).
-  profile: createProfileRepository(db, { onRecordChanged, isHealthConsentOn: isHealthConsentOnIn }),
-  healthNumbers: createHealthNumbersRepository(db),
-  healthNumberSettings: createHealthNumberSettingsRepository(db),
+  profile: createProfileRepository(db, { onRecordChanged, ...health }),
+  healthNumbers: createHealthNumbersRepository(db, health),
+  healthNumberSettings: createHealthNumberSettingsRepository(db, health),
   scoreSnapshots: createScoreSnapshotRepository(db, health),
   setupAnswers: createSetupAnswersRepository(db, health),
   reviewDays: createReviewDaysRepository(db),
@@ -718,7 +734,7 @@ const createPositionStore = (): SyncStore & { position: () => string | null } =>
 }
 
 export const createAppSync = async (dependencies: AppSyncDependencies): Promise<AppSync> => {
-  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData, endExport, clearPhotoFiles } = dependencies
+  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, buildCommit, newId, now, localData, endExport, clearPhotoFiles } = dependencies
   const isOnline = dependencies.isOnline ?? (async () => true)
   const signOutSyncLimitMs = dependencies.signOutSyncLimitMs ?? 15_000
   const state = createSyncStateRepository(db)
@@ -750,7 +766,10 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
   }
 
-  await unparkAfterUpdate(state, outbox, appVersion)
+  await unparkAfterUpdate(db, outbox, buildCommit ? `${appVersion}+${buildCommit}` : appVersion)
+  // Before the first pass, and also without an account (RF-279). When it fails, the app opens all the same and the next start
+  // tries again.
+  await correctFutureStamps(db, now()).catch(() => undefined)
   // An erase that committed but whose VACUUM didn't run or failed finishes it now (F15 5.2).
   // When it fails again (a full disk) the app opens all the same, and the next start tries again (RF-184).
   await runPendingVacuum(db).catch(() => undefined)

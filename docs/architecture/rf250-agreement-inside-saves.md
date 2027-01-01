@@ -1,6 +1,6 @@
 # RF-250: the health agreement is checked inside every save
 
-Gunduz, 1 January 2027. **Plan, approved by Hirao on 1 January 2027 with the changes in this text. PRs 1 and 2 are built (1 January); PRs 3 to 5 are not.** Rules: [Dr. Fatima's ruling](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027). Where the message shows: [design README 7.1](../design/README.md#71-a-save-refused-because-of-the-health-agreement-rf-250-1-jan-2027-halimat).
+Gunduz, 1 January 2027. **Plan, approved by Hirao on 1 January 2027 with the changes in this text. All five PRs are built (1 January).** Rules: [Dr. Fatima's ruling](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027). Where the message shows: [design README 7.1](../design/README.md#71-a-save-refused-because-of-the-health-agreement-rf-250-1-jan-2027-halimat).
 
 The app checks the agreement before most saves. This plan moves the check into the save's own transaction, as setup does since RF-248.
 
@@ -28,10 +28,10 @@ Repositories are in `packages/platform-storage/src`.
 | Meal log without alcohol | `foodDayRepository.addLog` | **Saved on this phone only**, no message | 5 |
 | Meal or drink log with alcohol | the same | Refused as a whole | 5 |
 
-- **Already safe:** `onboardingRepository.saveState` with `needsHealthConsent` (setup, and the alcohol and first tobacco answers after it) and `profileRepository.save` for wheelchair use. They get the reason for the message in PR 4.
+- **Already safe:** `onboardingRepository.saveState` with `needsHealthConsent` (setup, and the alcohol and first tobacco answers after it) and `profileRepository.save` for wheelchair use. They give the reason for the message since PR 4.
 - **Main focus:** no page changes it after setup, so nothing to do. A page that comes later needs the check.
 - **No check, not health answers:** the review day, and birth year, sex, height and "Hide my weight" in Profile (setup may save them without an agreement too).
-- **No check:** deletes, removing a focus without choosing a new one (`deleteFocus`, no page uses it yet), undoing a focus day, and clearing an answer without a new one. Clearing uses the save functions, so a change with only empty values passes when the row exists, and writes nothing when it doesn't. This holds for `saveAnswers` of the check-in and of the weekly answers only. "Count it again" (`false`) is a new choice, not a cleared one.
+- **No check:** deletes, removing a focus without choosing a new one (`deleteFocus`, no page uses it yet), undoing a focus day, and clearing an answer without a new one. Clearing uses the save functions, so a change with only empty values passes when the row exists, and writes nothing when it doesn't. This holds for `saveAnswers` of the check-in and of the weekly answers, and for clearing one of the three alcohol questions or the wheelchair answer. "Count it again" (`false`) is a new choice, not a cleared one.
 - **The check-in's exception is a list of the fields that are allowed,** not of the refused ones. A new field is then refused until someone decides.
 - **Not in this plan:** what sync downloads. Sync has its own check.
 
@@ -40,7 +40,7 @@ Repositories are in `packages/platform-storage/src`.
 - **One helper in platform-storage** for every save above: open the transaction, check for a health erase, check the agreement, write. The app gives the check, based on `isHealthConsentOnIn`. All repositories but the weekly review state are made in one place, `createRecordRepositories` in `appSync.ts`.
 - **Strict by default,** as in RF-248: without the app's check, the latest answer must be a "yes". About 75 test files make these repositories, so each package gets one test helper that stores a "yes", and each PR changes only the tests of its own repositories. No switch that turns the check off for tests. The debug seed pages and the walk-throughs need a stored "yes" too.
 - **The default doesn't know text versions or countries.** So the app gives its own check to all of them through one shared object in `createRecordRepositories`, and to the weekly review state in `onboardingServices.ts`.
-- **Functions that both the app and the person's taps use** (`saveFocus`, `insertFocusDays`, the weekly `saveAnswers`, the review state, `checkInRepository.saveAnswers`): PR 2 asks only for the app's own saves, with `needsHealthConsent`. PR 4 makes it the rule for the first four, together with their messages, and removes the option there. Setup's mood and drinks keep it.
+- **Functions that both the app and the person's taps use** (`saveFocus`, `insertFocusDays`, the weekly `saveAnswers`, the review state, `checkInRepository.saveAnswers`): PR 2 asks only for the app's own saves, with `needsHealthConsent`. Since PR 4 it is the rule for the first four, and the option is gone there. Setup's mood and drinks keep it.
 - **The error** stays `healthConsentRequired` and gets `refusedAs`, read in the same transaction:
 
 | `refusedAs` | State | Text |
@@ -53,6 +53,8 @@ Repositories are in `packages/platform-storage/src`.
 - **The phone's region** is needed for `needsAppUpdate` when no country is saved, and it isn't in the database. `openAppSync` passes it to the check, as `onboardingStore.ts` does now.
 
 - **In the app,** `useStoredAnswers` goes back to what is stored and passes the reason to the screen. That covers the weekly review, measurements and check-ins. A refused save never sets the "Try again" notice. Saves the app makes by itself catch only this error and stay silent; any other error is handled as today.
+- **One tap is one transaction** (PR 4): "Save my week" stores next week's focus and "done" together (`markCompleted`), and the last purpose statement its answer and the state without its draft (`periodicAnswers.saveAnswer`). Otherwise the agreement could stop between the two, and the page would say that nothing was saved.
+- **A value dropped after a health erase,** and a focus day that is counted already, ask for the agreement too (`requireAgreement`), so the page gives the reason.
 - **Setup's strength and focus** (`useWeeklyReview.ts`): when the save is refused, the mark "written" isn't set either, and the review still loads. Today an error there shows the page as failed.
 - **Scores get a result of their own for "refused".** The note of deletions that past scores must follow (`scoreSnapshots.changes`: day and kind, no value) is emptied only after a real save, so it is still there after a later "yes". Today `useCheckIn.ts` empties it after any result that isn't null, and `writePastScoreSnapshots` counts any result but `noRow` as done. With "refused" the whole pass counts as not finished: the note, the days that wait to be scored again and the mark that older weights may go all stay as they were.
 
@@ -69,23 +71,24 @@ Repositories are in `packages/platform-storage/src`.
 
 With a valid agreement nothing changes.
 
-## 4. The check-in: today and after the plan
+## 4. The check-in
 
-| | Ruling | Today |
+| | Ruling | Before this plan, and now |
 |---|---|---|
 | Mood, food, sleep, Extras | On this phone only: not scored, not sent | The same. They are stored and wait in the queue; sync sends nothing about health until a valid "yes" |
 | After a later "yes" | Used and, when signed in, sent. A past day without a score gets none | The same. A past day that has a score can be worked out again with them |
-| Alcohol, smoke-free | Refused | **Differs:** the cards are hidden when the check-in opens without an agreement, but the save has no check (PR 5) |
-| Weekly question in the check-in | Refused | **Differs:** the same (PR 4) |
-| Log with alcohol | Refused as a whole | **Differs:** the save has no check (PR 5) |
-| Alcoholic drinks while adding to a log | Not offered | **Differs:** always offered. Photo and voice logs ask for the agreement first, so this matters only when it stops while a log is open (PR 5) |
+| Alcohol, smoke-free | Refused | Before: the cards were hidden when the check-in opened without an agreement, but the save had no check. Now the save refuses a new answer; clearing one works |
+| Weekly question in the check-in | Refused | Before: the same. Now refused (PR 4) |
+| Log with alcohol | Refused as a whole | Before: no check. Now refused |
+| Alcoholic drinks while adding to a log | Not offered | Before: always offered. Photo and voice logs ask for the agreement first, so this matters only when it stops while a log is open. Now not offered then |
 | "Done" | Not an answer, so allowed: on this phone only | The same |
-| A score | Never worked out or stored | **Differs inside the save:** the check is before it (PR 2) |
+| A score | Never worked out or stored | Before: the check came before the save. Now it is inside it (PR 2) |
 
 - **Alcohol in a log** means more than 0 g. A 0% beer counts as without alcohol, as in RF-211 (Hirao, 1 January).
 - **A meal log also fills in the check-in.** If the agreement stops between the two saves, the food answer is still saved and the drinks answer is left out, without a message. For that `useMealLogs.ts` saves them as two changes, food first.
 - **A refused log** shows the ruling's text, not "wasn't saved, try again" (`useLogNotSaved`).
-- **An allowed and a refused answer in one save** happens nowhere else today. If it ever does, the save is refused as a whole.
+- **An allowed and a refused answer in one save** happens nowhere else today. If it ever does, the save is refused as a whole, because one save is one tap. Two taps are two saves, each with its own result.
+- **The fields that are allowed** are the list `savedWithoutAgreement` in `checkInRepository.ts`.
 
 ## 5. Pull requests
 
@@ -111,7 +114,7 @@ The times leave out Sulaman's work, reviews, GitHub's checks and waiting for the
 ## 6. Tests
 
 - One table test **in the app, with the app's own repositories**: every save function in all four states (no, never answered, asked again, update first), with the result from section 1. In platform-storage the default knows only "yes" and "not yes". A new save function must be added to it.
-- **What isn't checked yet** is a list in the same file (`healthSaves.test.ts`, `notYetChecked`), with the number of its PR. The test fails when a function of the app's repositories is in no list. **RF-250 closes only when that list is empty.**
+- **No save without a decision:** `healthSaves.test.ts` lists every function of the app's repositories as checked, or as one that needs no check and why. The test fails when a function is in no list. Until PR 5 there was a third list, `notYetChecked`; it became empty and is gone.
 - For each kind of save in the app: the agreement ends between the tap and the save. Nothing is stored, the right text shows once, the control goes back.
 - Each delete, clear and stop works in all four states, removing a focus too.
 - A plan whose year has passed can be stopped; another ends by itself after a later "yes".

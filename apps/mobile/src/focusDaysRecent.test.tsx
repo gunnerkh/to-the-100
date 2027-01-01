@@ -1,6 +1,6 @@
 import { act, render, waitFor } from '@testing-library/react-native'
 import { AppState, type AppStateStatus } from 'react-native'
-import { createFocusRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createFocusRepository, StorageError, type SqlDatabase } from '@tothe100/platform-storage'
 import { createMemoryFocusDaysStore, type FocusDaysStore, type MemoryFocusDaysStore } from './focusDaysStore'
 import { useFocusDays, useOptionalWeeklyReview, type FocusDaysContextValue } from './hooks'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
@@ -177,4 +177,17 @@ describe('FocusDaysProvider recentDays (8.1)', () => {
     await waitFor(() => expect(value().recentLoaded).toBe(true))
     expect(value().recentDays).toEqual([lastWeekDone])
   })
+})
+
+it('a day that is counted already, and the health agreement stopped counting: a second tap gets the reason, and Undo works (RF-250)', async () => {
+  const store = createMemoryFocusDaysStore()
+  const value = await renderProvider(store)
+  await waitFor(() => expect(value().status).toBe('ready'))
+  const day = '2026-12-02'
+  await act(async () => void (await value().mark(day)))
+  store.requireAgreement = async () => Promise.reject(new StorageError('healthConsentRequired', 'off', { refusedAs: 'healthOff' }))
+  await act(async () => void (await expect(value().mark(day)).rejects.toMatchObject({ refusedAs: 'healthOff' })))
+  expect(store.rows).toHaveLength(1)
+  await act(async () => value().undo(day))
+  expect(store.rows).toEqual([])
 })

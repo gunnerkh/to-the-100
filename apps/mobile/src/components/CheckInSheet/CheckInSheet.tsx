@@ -1,3 +1,4 @@
+import { healthSaveRefusalOf, type HealthSaveRefusal } from '@tothe100/platform-storage'
 import { createRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, KeyboardAvoidingView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
@@ -6,12 +7,13 @@ import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveInFront, useOnboarding, useReducedMotion, useSaveOnAppLeave, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
+import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveInFront, useLeaveRefused, useOnboarding, useReducedMotion, useSaveOnAppLeave, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { dateFormat, localeFor } from '../../locale'
 import { FieldScrollView } from '../FieldScrollView'
 import { LogNotSavedMessage, Toast } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { NotSavedLine, type RefusedSave } from '../NotSaved'
 import { CatchUpCard } from '../WeeklyReviewScreen'
 
 export type CheckInSheetProps = {
@@ -57,6 +59,9 @@ export const CheckInSheet = (props: CheckInSheetProps) => {
   )
 }
 
+// Of one answer: stored, failed, or refused by the health agreement and why.
+type AnswerResult = boolean | HealthSaveRefusal
+
 const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, focusFoodRequest = 0 }: CheckInSheetProps) => {
   const { t, i18n } = useTranslation()
   const { services } = useOnboarding()
@@ -83,28 +88,67 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
 
   const typedNumbers = useTypedNumbers()
   useSaveOnAppLeave(typedNumbers)
-  const { leave, openOnTop, isInFront } = useLeaveInFront()
+  const { leave: leaveInFront, openOnTop, isInFront } = useLeaveInFront()
+  const { leave, tellOnClose, isClosed } = useLeaveRefused(leaveInFront)
   const isFinishing = useRef(false)
-  const runningCatchUpSaves = useRef(new Set<Promise<boolean>>())
+  const isClosing = useRef(false)
+  // True: the weekly question's.
+  const runningSaves = useRef(new Map<Promise<AnswerResult>, boolean>())
   const [catchUpError, setCatchUpError] = useState<Notice | null>(null)
-  const onCatchUpSaving = (saving: Promise<boolean>) => {
-    runningCatchUpSaves.current.add(saving)
-    void saving.then((isSaved) => {
-      runningCatchUpSaves.current.delete(saving)
-      setCatchUpError(isSaved ? null : newNotice())
-    })
+  // A card's answer failed just before Done, and a later one worked and took `checkIn.saveError` away. Until the next answer.
+  const [unsavedNotice, setUnsavedNotice] = useState<Notice | null>(null)
+  // The health agreement refused alcohol, smoke-free or the weekly question (RF-250). Until the next answer.
+  const [refused, setRefused] = useState<RefusedSave | null>(null)
+  // A reason nobody has seen yet: a failed save's line is in its place, or Done is waiting. It is kept until the line or the
+  // next page says it.
+  const untold = useRef<HealthSaveRefusal | null>(null)
+  const tellUntold = () => {
+    if (untold.current) tellOnClose(untold.current)
+    untold.current = null
   }
+  const onSaving = (saving: Promise<boolean>, isCatchUp = false): Promise<AnswerResult> => {
+    setRefused(null)
+    setUnsavedNotice(null)
+    const result = saving.catch((error: unknown): AnswerResult => healthSaveRefusalOf(error) ?? false)
+    runningSaves.current.set(result, isCatchUp)
+    void result.then((outcome) => {
+      runningSaves.current.delete(result)
+      if (typeof outcome === 'string') untold.current = outcome
+      // Saved by leaving the page: the next page says it. At Done `finishOnce` does.
+      if (isClosing.current || isClosed()) tellUntold()
+      // Once for several quick taps.
+      else if (!isFinishing.current && runningSaves.current.size === 0) showUntold()
+    })
+    return result
+  }
+  const showUntold = () => {
+    if (untold.current) setRefused({ refusedAs: untold.current, notice: newNotice() })
+  }
+  const onCatchUpSaving = (saving: Promise<boolean>) =>
+    void onSaving(saving, true).then((outcome) => setCatchUpError(outcome === false ? newNotice() : null))
+
+  const hasSaveError = checkIn.saveError || catchUpError !== null || unsavedNotice !== null
+  const isLineShown = refused !== null && !hasSaveError
+  useEffect(() => {
+    if (isLineShown) untold.current = null
+  }, [isLineShown, refused])
 
   // Android Back: only the typed number is saved here. The system still closes the sheet, or a screen on top of it.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (isInFront()) {
+        isClosing.current = true
+        if (untold.current) tellOnClose(untold.current)
+      }
       typedNumbers.saveAll()
       return false
     })
     return () => subscription.remove()
-  }, [typedNumbers])
+  }, [isInFront, tellOnClose, typedNumbers])
 
   const close = () => {
+    isClosing.current = true
+    tellUntold()
     typedNumbers.saveAll()
     leave(onClose)
   }
@@ -177,28 +221,35 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   }
 
   const finishOnce = async () => {
+    // Refused earlier, with its line still here: nothing was changed after it.
+    const isSaidHere = isLineShown && runningSaves.current.size === 0
     // Every save still running can keep the sheet open. One that failed earlier can't: its line is on screen already.
-    if ((await Promise.all(runningCatchUpSaves.current)).includes(false)) {
-      // Also when the second of two numbers was saved after the first one failed.
-      setCatchUpError((current) => current ?? newNotice())
-      return
-    }
+    setUnsavedNotice(null)
+    const failed = await Promise.all([...runningSaves.current].map(async ([result, isCatchUp]) => (await result) === false && { isCatchUp }))
+    // Also when the second of two numbers was saved after the first one failed.
+    if (failed.some((one) => one && one.isCatchUp)) setCatchUpError((current) => current ?? newNotice())
+    if (failed.some((one) => one && !one.isCatchUp)) setUnsavedNotice(newNotice())
+    if (failed.some(Boolean)) return
     try {
       const finished = await checkIn.finish(plan)
       if (finished) {
+        // A refused one can't: it would be refused each time. The next page says it, without "Changes saved.".
+        const isRefused = untold.current !== null
+        tellUntold()
         leave(() => {
           if (finished === 'firstDone') {
             onFinished()
             return
           }
           // Only now: Home's toast goes away by itself, also while another screen is on top.
-          checkIn.showToast('changesSaved')
+          if (!isRefused && !isSaidHere) checkIn.showToast('changesSaved')
           onClose()
         })
         return
       }
       // Done is never disabled: with nothing answered it says what to do and moves focus to that line.
       setShowsNothingAnswered(true)
+      showUntold()
       if (isInFront()) focusOn(footerLineRef)
     } catch {
       // The save error line is shown from checkIn.saveError; the sheet stays open.
@@ -212,7 +263,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
       locale,
       onAnswer: (change) => {
         setShowsNothingAnswered(false)
-        checkIn.answer(planned.day, change)
+        void onSaving(checkIn.answer(planned.day, change))
       },
       onFinished: () => moveOn(index),
       dayTag: planned.isYesterday ? t('checkIn.dayTag.yesterday', { date: formatDay(locale, planned.day) }) : undefined,
@@ -277,13 +328,14 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
         {plan.showsExtras ? (
           <ExtrasRow
             answers={answersFor(plan.checkInDay)}
-            onAnswer={(change) => checkIn.answer(plan.checkInDay, change)}
+            onAnswer={(change) => void onSaving(checkIn.answer(plan.checkInDay, change))}
           />
         ) : null}
       </FieldScrollView>
       {checkIn.logNotSaved?.place === 'checkInSheet' ? (
         <LogNotSavedMessage
           notice={checkIn.logNotSaved.notice}
+          refusedAs={checkIn.logNotSaved.refusedAs}
           onClose={checkIn.dismissLogNotSaved}
           testID="checkIn.logNotSaved"
           closeTestID="checkIn.logNotSaved.close"
@@ -293,8 +345,10 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
         onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
         style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.divider }]}
       >
-        {checkIn.saveError || catchUpError ? (
-          <StatusMessage text={t('checkIn.saveError')} notice={unreadNotice(checkIn.saveErrorNotice, catchUpError)} testID="checkIn.footer.saveError" />
+        {hasSaveError ? (
+          <StatusMessage text={t('checkIn.saveError')} notice={unreadNotice(checkIn.saveErrorNotice, catchUpError) ?? unsavedNotice} testID="checkIn.footer.saveError" />
+        ) : refused ? (
+          <NotSavedLine refused={refused} />
         ) : null}
         <PrimaryButton label={t('common.done')} onPress={() => void onDone()} testID="checkIn.footer.done" />
         <View ref={footerLineRef} accessible accessibilityLiveRegion="polite" testID="checkIn.footer.answeredCount">

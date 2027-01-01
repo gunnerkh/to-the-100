@@ -1,5 +1,5 @@
 import type { HealthPermissionStatus } from '@tothe100/platform-health'
-import { StorageError } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, StorageError } from '@tothe100/platform-storage'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutSetupHealthAnswers } from '../onboardingFlow'
@@ -24,7 +24,7 @@ const createErasableStore = (answers: OnboardingAnswers) => {
   }
   const refuse = (guard?: { unlessHealthErasedSince?: number; needsHealthConsent?: boolean }) => {
     if (guard?.unlessHealthErasedSince !== stored.healthEraseCount) throw healthErased()
-    if (guard?.needsHealthConsent && stored.healthConsent !== 'granted') throw new StorageError('healthConsentRequired', 'off')
+    if (guard?.needsHealthConsent && stored.healthConsent !== 'granted') throw new StorageError('healthConsentRequired', 'off', { refusedAs: stored.healthConsent === 'declined' ? 'healthOff' : 'agreementNeeded' })
   }
   let onChange: () => void = () => undefined
   const store: OnboardingStore = {
@@ -230,22 +230,58 @@ describe('health answers of setup after the agreement stopped (RF-248)', () => {
       return phone
     }
 
-    it('saveAnswer says that nothing was saved, and the page sees the agreement', async () => {
+    const outcomeOf = (save: Promise<boolean>) => save.catch((error: unknown) => healthSaveRefusalOf(error) ?? 'no reason')
+
+    it('saveAnswer rejects with the reason, and the page sees the agreement', async () => {
       const { stored, result } = await stop()
-      let isSaved: boolean | undefined
-      await act(async () => void (isSaved = await result.current.saveAnswer(setAlcohol('noOrRarely'))))
-      expect(isSaved).toBe(false)
+      let outcome: unknown
+      await act(async () => void (outcome = await outcomeOf(result.current.saveAnswer(setAlcohol('noOrRarely')))))
+      expect(outcome).toBe('healthOff')
       expect(stored.answers).toEqual(old)
       expect(result.current).toMatchObject({ answers: old, healthConsent: 'declined', saveError: false })
     })
 
-    it('wheelchair use is refused the same way; the height is saved', async () => {
+    it('two answers at once: both get the reason', async () => {
       const { stored, result } = await stop()
-      const saved: boolean[] = []
-      await act(async () => void saved.push(await result.current.editProfile({ wheelchair: true })))
-      await act(async () => void saved.push(await result.current.editProfile({ heightCm: 170 })))
-      expect(saved).toEqual([false, true])
-      expect(stored.answers).toEqual({ ...old, profile: { ...old.profile, heightCm: 170 } })
+      let outcomes: unknown
+      await act(async () => {
+        outcomes = await Promise.all([setAlcohol('noOrRarely'), setAlcohol('yes')].map((change) => outcomeOf(result.current.saveAnswer(change))))
+      })
+      expect(outcomes).toEqual(['healthOff', 'healthOff'])
+      expect(stored.answers).toEqual(old)
+    })
+
+    it('another failure is false, with the notice', async () => {
+      const { store, result } = await openHook(old)
+      store.save = async () => Promise.reject(new Error('disk'))
+      let outcome: unknown
+      await act(async () => void (outcome = await outcomeOf(result.current.saveAnswer(setAlcohol('noOrRarely')))))
+      expect(outcome).toBe(false)
+      expect(result.current.saveError).toBe(true)
+    })
+
+    it('an answer that is only taken away is saved', async () => {
+      const { stored, result } = await stop()
+      let outcome: unknown
+      await act(async () => void (outcome = await outcomeOf(result.current.saveAnswer((current) => ({ ...current, alcohol: null }), { isClearing: true }))))
+      expect(outcome).toBe(true)
+      expect(stored.answers).toEqual({ ...old, alcohol: null })
+    })
+
+    it('wheelchair use is refused the same way; the height, and no answer about the wheelchair, are saved', async () => {
+      const { stored, result } = await stop()
+      const outcomes: unknown[] = []
+      for (const change of [{ wheelchair: true }, { heightCm: 170 }, { wheelchair: null }]) await act(async () => void outcomes.push(await outcomeOf(result.current.editProfile(change))))
+      expect(outcomes).toEqual(['healthOff', true, true])
+      expect(stored.answers).toEqual({ ...old, profile: { ...old.profile, heightCm: 170, wheelchair: null } })
+    })
+
+    it('the synced profile took the wheelchair answer, and the agreement stops before this phone keeps its copy: saved', async () => {
+      const phone = await openHook(old)
+      phone.store.editProfile = async () => void (phone.stored.healthConsent = 'declined')
+      let outcome: unknown
+      await act(async () => void (outcome = await outcomeOf(phone.result.current.editProfile({ wheelchair: true }))))
+      expect(outcome).toBe(true)
     })
   })
 

@@ -1,4 +1,3 @@
-import { checkInDayFor } from '@tothe100/core-scoring'
 import { lastAppOpenDayKey } from './appOpenMark'
 import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
@@ -7,7 +6,7 @@ import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { dropOrphanedSavedHere, healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
 import { otherPhoneSeenKey } from './otherPhoneKey'
-import { addScoreChangeOfRow } from './scoreChanges'
+import { addScoreChangeOfRow, firstDayOfDeletedReading } from './scoreChanges'
 import { scoringAnswersKey } from './scoringAnswersKey'
 import { reviewDayCopiedKey, reviewDayUnknownKey, setupAnswersCopiedKey, setupAnswerUnknownKey, setupHealthDecisionKey } from './setupAnswersKeys'
 import { StorageError } from './StorageError'
@@ -322,11 +321,12 @@ export const takeOverHealthErase = async (db: SqlDatabase, state: { healthEpoch:
     await dropOrphanedSavedHere(transaction)
     // Both sides are `toISOString` times. Only a reading from the health app, or its tombstone, has `measured_at`.
     const erasedAt = new Date(state.erasedAt).toISOString()
-    const answered = await transaction.getAll<{ saved_at: string }>(
-      'SELECT saved_at FROM health_numbers WHERE deleted = 0 AND in_target_range IS NOT NULL AND measured_at < ?',
+    const answered = await transaction.getAll<{ saved_at: string; date_set_on: string | null }>(
+      'SELECT saved_at, date_set_on FROM health_numbers WHERE deleted = 0 AND in_target_range IS NOT NULL AND measured_at < ?',
       [erasedAt],
     )
-    for (const { saved_at: savedAt } of answered) await addScoreChangeOfRow(transaction, { kind: 'readingDeleted', day: checkInDayFor(new Date(savedAt)) })
+    for (const { saved_at: savedAt, date_set_on: dateSetOn } of answered)
+      await addScoreChangeOfRow(transaction, { kind: 'readingDeleted', ...firstDayOfDeletedReading({ savedAt, dateSetOn }) })
     await removeUnsentRows(transaction, 'health_numbers', 'measured_at < ?', [erasedAt])
     await removeUnsentRows(transaction, 'score_snapshots', 'day <= ?', [localDayOf(state.erasedAt, scoreDaysAfterErase)])
     await writeState(transaction, healthEraseStateKeys.vacuumPending, state.erasedAt)

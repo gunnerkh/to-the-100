@@ -90,7 +90,7 @@ describe('a health answer of setup (RF-248)', () => {
 
   it('follows the app\'s own rule for a consent that counts', async () => {
     await repository.recordConsent(healthGrant('c1', '2026-11-29T10:00:00.000Z'))
-    const strict = createOnboardingRepository(db, { isHealthConsentOn: async () => false })
+    const strict = createOnboardingRepository(db, { checkHealthAgreement: async () => 'agreementNeeded' })
     await expect(strict.saveState(state, { needsHealthConsent: true })).rejects.toMatchObject({ code: 'healthConsentRequired' })
     await strict.saveState(state)
     expect(await strict.loadState()).toEqual(state)

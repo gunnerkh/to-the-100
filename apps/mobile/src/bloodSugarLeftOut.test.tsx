@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { currentScoringConfig, type PillarId } from '@tothe100/core-scoring'
-import { createCheckInRepository, createHealthNumbersRepository, createScoreSnapshotRepository, type HealthNumberInput } from '@tothe100/platform-storage'
+import { createCheckInRepository, createHealthNumberSettingsRepository, createHealthNumbersRepository, createScoreSnapshotRepository, type HealthNumberInput } from '@tothe100/platform-storage'
 import { Stack, router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native'
@@ -118,13 +118,15 @@ const show = async (url: string, now = areasNow) => {
   await settle()
   return view
 }
+// What was saved before: the health agreement counted then, also where it is off now.
+const whileItCounted = { checkHealthAgreement: async () => null }
 const withReadings = (...readings: HealthNumberInput[]): Pick<AreasToAddSetup, 'seed'> => ({
   seed: async (db) => {
-    for (const reading of readings) await createHealthNumbersRepository(db).insertReading(reading, { updatedAt: '2026-11-25T10:00:00.000Z', newId: newTestId })
+    for (const reading of readings) await createHealthNumbersRepository(db, whileItCounted).insertReading(reading, { updatedAt: '2026-11-25T10:00:00.000Z', newId: newTestId })
   },
 })
 const leaveOutEarlier = async (on = '2026-11-26') => {
-  await mockApp.readingSettings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: on }, { updatedAt: `${on}T10:00:00.000Z`, newId: newTestId })
+  await createHealthNumberSettingsRepository(mockApp.db, whileItCounted).saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: on }, { updatedAt: `${on}T10:00:00.000Z`, newId: newTestId })
 }
 const stored = () => mockApp.readingSettings.getSettings()
 

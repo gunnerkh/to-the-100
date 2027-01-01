@@ -1,7 +1,7 @@
 import type { CheckInAnswers, CheckInRecord, CheckInRepository } from '@tothe100/platform-storage'
 import type { ScoreSnapshotStore } from './scoreSnapshots'
 import type { ProductEventName } from './sync'
-import type { AppSaveGuard, HealthEraseGuard } from './weeklyReviewStore'
+import type { HealthEraseGuard } from './weeklyReviewStore'
 
 // Everything the check-in writes. Saves go to the encrypted database, which also queues them for sync; they
 // leave the phone only through sync, after sign-in and with health-data consent.
@@ -19,8 +19,9 @@ export type CheckInStore = {
   hasFoodBefore?: (day: string) => Promise<boolean>
   // One tap: writes only these answers for `day`. Rejects when the write fails. `guard`: the erase count of the
   // answers it was made on; rejects with `healthErased` after an erase since that count (RF-134, RF-165).
+  // Rejects with the reason (`healthSaveRefusalOf`) for alcohol and smoke-free when the health agreement doesn't count.
   // `onlyIfNoRecord`: writes nothing when the day has a check-in by then.
-  saveAnswers: (day: string, answers: Partial<CheckInAnswers>, guard?: AppSaveGuard & { onlyIfNoRecord?: boolean }) => Promise<void>
+  saveAnswers: (day: string, answers: Partial<CheckInAnswers>, guard?: HealthEraseGuard & { onlyIfNoRecord?: boolean; needsHealthConsent?: boolean }) => Promise<void>
   setDoneAt: (day: string, doneAt: string | null, guard?: HealthEraseGuard) => Promise<void>
   // Sync wrote check-ins from another phone. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void

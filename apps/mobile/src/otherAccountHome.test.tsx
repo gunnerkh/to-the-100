@@ -316,7 +316,7 @@ const realSnap = { isOn: false }
 // A log whose save has failed after Snap or say was closed.
 const FailedLog = () => {
   const { watchLogSave } = useCheckIn()
-  return <Text testID="probe.failLog" onPress={() => watchLogSave()('home')}>Progress</Text>
+  return <Text testID="probe.failLog" onPress={() => watchLogSave()('home', null)}>Progress</Text>
 }
 // Progress is the failed log above, except in the tests of its past weeks.
 const realProgress = { isOn: false }

@@ -6,7 +6,7 @@ import {
   type PeriodicAnswerType,
   type PillarId,
 } from '@tothe100/core-scoring'
-import type { HealthWeight, PeriodicAnswer } from '@tothe100/platform-storage'
+import { isSavedEarly, type HealthWeight, type PeriodicAnswer } from '@tothe100/platform-storage'
 import { bodyMassIndex, isLowBmiForIdeas } from './firstScore'
 import { daysBetween } from './homeState'
 import type { OnboardingAnswers } from './onboardingAnswers'
@@ -39,8 +39,8 @@ export const setupAnswerInputs = (answers: OnboardingAnswers, setupDay: string |
 
 type LowWeightSources = {
   /** Every answer of the weekly review on this phone, the newest weight included however old it is. */
-  periodic: readonly DatedAnswer[]
-  /** The saved weight from the health app, however old. */
+  periodic: readonly (DatedAnswer & { updatedAt?: string })[]
+  /** The saved weights from the health app, however old. */
   healthWeights: readonly HealthWeight[]
   setupDay: string | null
   now: Date
@@ -48,7 +48,11 @@ type LowWeightSources = {
 
 // On the same day the typed weight wins (H4), so the health app's come last.
 const datedWeights = ({ periodic, healthWeights }: LowWeightSources): HealthWeight[] => [
-  ...periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn, value }) => ({ day: answeredOn, kg: value })),
+  ...periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn, value, updatedAt }) => ({
+    day: answeredOn,
+    kg: value,
+    ...(updatedAt !== undefined && isSavedEarly(answeredOn, updatedAt) ? { savedEarlyAt: updatedAt } : {}),
+  })),
   ...healthWeights,
 ]
 
@@ -74,17 +78,39 @@ const lastKnownWeightKg = ({ profile }: OnboardingAnswers, sources: LowWeightSou
   return setupDay > newest.day || (setupDay === newest.day && !isTyped) ? profile.weightKg : newest.kg
 }
 
+const isWeightCurrent = (from: string, today: string): boolean => isPeriodicAnswerCurrent('weight', Math.max(0, daysBetween(from, today)))
+
+/**
+ * The weights that were saved before their own day (the phone's date was wrong), and the newest other one they would hide:
+ * nobody can tell which is right, so both count (RF-279). One saved early counts until day 90 after its date, or until a
+ * weight of a later day that wasn't saved early. Before its day: until 90 days after it was saved.
+ */
+const wrongDateWeightsKg = ({ profile }: OnboardingAnswers, sources: LowWeightSources): number[] => {
+  const today = checkInDayFor(sources.now)
+  const dated = datedWeights(sources)
+  // The weight held from setup has no time of its own, so it never looks early. Without a day it is the oldest.
+  const setup = profile.weightKg === null ? [] : [{ day: sources.setupDay ?? '', kg: profile.weightKg }]
+  const other = newestWeight([...dated.filter(({ savedEarlyAt }) => savedEarlyAt === undefined), ...setup].filter(({ day }) => day <= today))
+  const early = dated.filter(({ day, savedEarlyAt }) => {
+    if (savedEarlyAt === undefined || (other !== null && day < other.day)) return false
+    return isWeightCurrent(day > today ? checkInDayFor(new Date(savedEarlyAt)) : day, today)
+  })
+  return early.length === 0 ? [] : [...early, ...(other === null ? [] : [other])].map(({ kg }) => kg)
+}
+
 /**
  * The low-weight protection (compliance 6.3), the one check for every screen: no Body idea for a low BMI, from the last
  * known weight, however old, or from a weight dated tomorrow: another phone can be a day ahead, and this one after a long
- * flight. Tomorrow's can only switch it on (Dr. Fatima, 1 Jan 2027). For the protection only, never for the score. No height
+ * flight. Tomorrow's can only switch it on (Dr. Fatima, 1 Jan 2027). While a weight with a wrong date is known, it and the
+ * newest other one both count (`wrongDateWeightsKg`). For the protection only, never for the score. No height
  * or no weight: no protection.
  * Call it only once the saved weights are read; until then the protection counts as on (`useFocusOffer`).
  */
 export const hasLowWeight = (answers: OnboardingAnswers, sources: LowWeightSources): boolean => {
   const { birthYear, heightCm } = answers.profile
   const ageYears = birthYear ? sources.now.getFullYear() - birthYear : null
-  return [lastKnownWeightKg(answers, sources), ...tomorrowWeightsKg(answers, sources)].some((kg) => isLowBmiForIdeas(bodyMassIndex(heightCm, kg), ageYears))
+  const weightsKg = [lastKnownWeightKg(answers, sources), ...tomorrowWeightsKg(answers, sources), ...wrongDateWeightsKg(answers, sources)]
+  return weightsKg.some((kg) => isLowBmiForIdeas(bodyMassIndex(heightCm, kg), ageYears))
 }
 
 const scoringTypes: Record<PeriodicAnswer['answerType'], { type: PeriodicAnswerType; pillar: PillarId }> = {
