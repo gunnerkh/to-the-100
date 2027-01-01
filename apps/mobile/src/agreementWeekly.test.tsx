@@ -172,6 +172,20 @@ describe("the check-in's weekly question", () => {
       expect(seen.toast).toBe(toast)
       expect(notSavedToast.current()).toBe(isRefused ? 'healthOff' : null)
     })
+
+    it.each(['checkIn.footer.done', 'checkIn.sheet.close'])('the typed number is refused and Done itself fails: the reason comes with the next %s', async (button) => {
+      const app = await openCheckIn('2026-11-30T10:00:00.000Z')
+      await type()
+      await app.sayNo()
+      jest.spyOn(app.checkInStore, 'setDoneAt').mockRejectedValueOnce(new Error('disk full'))
+      await press('checkIn.footer.done')
+      expect(screen.getByTestId('checkIn.footer.saveError')).toBeOnTheScreen()
+      expect(app.onClose).not.toHaveBeenCalled()
+      await press(button)
+      expect(app.onClose).toHaveBeenCalledTimes(1)
+      expect([notSavedToast.current(), notSavedToast.count() - app.count]).toEqual(['healthOff', 1])
+      expect(seen.toast).toBeNull()
+    })
   })
 })
 

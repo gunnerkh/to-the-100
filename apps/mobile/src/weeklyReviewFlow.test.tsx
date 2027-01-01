@@ -625,6 +625,42 @@ describe('weekly review flow', () => {
     await fireEvent.press(await screen.findByTestId('weeklyReview.edit.done'))
     expect(harness.onClose).toHaveBeenCalledWith('changesSaved')
   })
+
+  it.each([
+    ['saved', true],
+    ['not saved', false],
+  ])('an answer changed while "Done" waits for the one before: it closes only once that is saved too (%s)', async (_name, isSaved) => {
+    const plan = JSON.stringify({ plan: { weekStart, screens: ['week', 'groups', 'focus'] }, reached: { weekStart, screen: 'focus' } })
+    const harness = await renderReview(
+      {
+        ...known,
+        seed: async (db) => {
+          await known.seed?.(db)
+          await db.run(`INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '${weekStart}', 't', 't')`)
+          await db.run(`INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', '${plan}', 't')`)
+        },
+      },
+      'edit',
+    )
+    const ends: ((isOk: boolean) => void)[] = []
+    const { savePeriodic } = harness.weeklyReviewStore
+    jest.spyOn(harness.weeklyReviewStore, 'savePeriodic').mockImplementation(async (...values) => {
+      if (!(await new Promise<boolean>((resolve) => ends.push(resolve)))) throw new Error('disk')
+      return savePeriodic(...values)
+    })
+    const pause = () => act(async () => new Promise((resolve) => setTimeout(resolve, 600)))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.groups.answer.yes'))
+    // It moves on by itself, which is "Done" on the last page.
+    await pause()
+    await fireEvent.press(screen.getByTestId('weeklyReview.groups.answer.no'))
+    await act(async () => ends[0]?.(true))
+    await pause()
+    expect(ends).toHaveLength(2)
+    expect(harness.onClose).not.toHaveBeenCalled()
+    await act(async () => ends[1]?.(isSaved))
+    await pause()
+    expect(harness.onClose.mock.calls).toEqual(isSaved ? [['changesSaved']] : [])
+  })
 })
 
 describe('large text (section 15)', () => {

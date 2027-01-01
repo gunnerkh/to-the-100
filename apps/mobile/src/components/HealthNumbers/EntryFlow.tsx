@@ -158,7 +158,6 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, onRe
   const saveRef = useRef<ViewInstance | null>(null)
   const deleteRef = useRef<ViewInstance | null>(null)
   const { scrollRef, place: messagePlace } = useMessageInView()
-  const leaveOutChoice = useLeaveOutSwitch(services.leaveOutBloodSugar, onRefused, preferences.settings.bloodSugarLeftOut)
   // The title of step 1, or the question of step 2.
   const headingRef = useRef<FocusTarget>(null)
   const setHeading = (view: FocusTarget) => void (headingRef.current = view)
@@ -180,11 +179,23 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, onRe
     backRef.current = null
     saveRef.current = null
     deleteRef.current = null
+    whenRef.current = null
   }
   const leave = () => {
     dropFocusTargets()
     onClose()
   }
+  // A window can be opened while the switch is saved.
+  const leaveRefusedSwitch = (refusedAs: HealthSaveRefusal) => {
+    setWhenOpen(false)
+    setConfirmOpen(false)
+    setDiscardOpen(false)
+    setDeleteOpen(false)
+    dropFocusTargets()
+    // A frame later: the window closes first (AppModal).
+    requestAnimationFrame(() => onRefused(refusedAs))
+  }
+  const leaveOutChoice = useLeaveOutSwitch(services.leaveOutBloodSugar, leaveRefusedSwitch, preferences.settings.bloodSugarLeftOut)
 
   const missing = firstMissingField(form)
   const hasInput = editing

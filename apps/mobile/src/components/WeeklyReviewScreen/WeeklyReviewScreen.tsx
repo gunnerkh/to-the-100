@@ -261,17 +261,23 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   // Done and "Save my week" wait for every save still running. One that failed shows its line, also when a later one worked and
   // took the usual line away.
   const runningSaves = useRef(new Set<Promise<boolean>>())
+  const failedSaves = useRef(0)
   const [unsavedNotice, setUnsavedNotice] = useState<Notice | null>(null)
   const keepRunning = useCallback((saving: Promise<boolean>) => {
     setUnsavedNotice(null)
     runningSaves.current.add(saving)
-    void saving.then(() => runningSaves.current.delete(saving))
+    void saving.then((isSaved) => {
+      runningSaves.current.delete(saving)
+      if (!isSaved) failedSaves.current += 1
+    })
     return saving
   }, [])
   const areRunningSaved = useCallback(async () => {
     setUnsavedNotice(null)
-    const results = await Promise.all(runningSaves.current)
-    if (!results.includes(false)) return true
+    const failedBefore = failedSaves.current
+    // An answer can be changed while this waits: then that save counts too.
+    while (runningSaves.current.size > 0) await Promise.all(runningSaves.current)
+    if (failedSaves.current === failedBefore) return true
     // Refused or after a health erase, the review closes by itself.
     if (!isRefused.current && weekly.eraseCountNow() === openedAtEraseCount) setUnsavedNotice(newNotice())
     return false

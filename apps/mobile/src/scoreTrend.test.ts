@@ -118,6 +118,14 @@ describe('readWeeklyScore', () => {
     expect(await read()).toBeNull()
     expect(recalculate).toHaveBeenCalledTimes(1)
   })
+
+  it('row 7: a recalculation that was refused (RF-250) gives nothing to compare with, and the next read tries again', async () => {
+    const recalculate = jest.fn(async (): Promise<ScoreResult | null> => result(61, sixPillars, 'v2')).mockResolvedValueOnce(null)
+    const entry: WeeklyRecalculationCache = { current: null }
+    const read = () => readWeeklyScore(storeWith([row('2026-11-29', 64, 'v1')]), { day: '2026-11-29', configVersion: 'v2', recalculate, cache: { key: 'k', entry } })
+    expect(await read()).toBeNull()
+    expect(await read()).toMatchObject({ score: 61 })
+  })
 })
 
 describe('lastWeeklyScoreFor', () => {
