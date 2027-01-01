@@ -1,4 +1,4 @@
-import { isHealthErasedError } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, isHealthErasedError } from '@tothe100/platform-storage'
 import { useCallback, useRef, useState } from 'react'
 import type { HealthEraseGuard } from '../weeklyReviewStore'
 import { newNotice, type Notice } from './useReadOnShow'
@@ -90,7 +90,8 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
     [readStored, setStored],
   )
 
-  // Resolves false when the change was dropped after an erase; rejects when it could not be saved.
+  // Resolves false when the change was dropped after an erase; rejects when it could not be saved, also when the health
+  // agreement refused it (`healthSaveRefusalOf`), then without a notice.
   const commit = useCallback(
     (change: AnswersChange<Store, Answers>): Promise<boolean> => {
       const store = storeRef.current
@@ -134,9 +135,10 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
           setSaveErrorNotice(null)
         },
         // The screen then shows what is really stored.
-        async () => {
+        async (error: unknown) => {
           isDone()
-          setSaveErrorNotice((current) => (isSameFailure && current ? current : newNotice()))
+          // Not one to try again: whoever saved it says why (RF-250).
+          if (healthSaveRefusalOf(error) === null) setSaveErrorNotice((current) => (isSameFailure && current ? current : newNotice()))
           await readAgain(store).catch(() => undefined)
         },
       )

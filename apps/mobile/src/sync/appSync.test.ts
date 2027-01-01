@@ -232,6 +232,7 @@ describe('createAppSync', () => {
       }
       const sync = await open({ backend: { auth: fakeAuth(), rpc } })
       holder.sync = sync
+      await storeSyncedHealthYes(db)
       await saveMood(sync, 3)
       await sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: day, value: 81.2, itemAnswers: null }, { updatedAt: now().toISOString(), newId })
       if (isErasePending) await createHealthEraseStore(db, newId).erase({ at: now().toISOString(), serverErasePending: true })
@@ -752,6 +753,7 @@ describe('createAppSync', () => {
   it('pushes a weekly review save in the wire format, and its delete as a tombstone', async () => {
     const server = fakeRpc()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await storeSyncedHealthYes(db)
     const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
     await sync.weeklyAnswers.saveAnswers('2026-11-24', { socialDays: 2, callShare: 1 }, options)
     await sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: '2026-11-30', value: 81.2, itemAnswers: null }, options)

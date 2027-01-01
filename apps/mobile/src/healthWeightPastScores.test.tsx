@@ -66,7 +66,7 @@ const loadWeekly = async (): Promise<WeeklyReviewContextValue> => {
     savePeriodic: nothingSaved,
     deletePeriodic: nothingSaved,
     reload: async () => true,
-    answerItem: () => undefined,
+    answerItem: async () => undefined,
     saveFocus: async () => undefined,
     eraseCountNow: () => undefined,
     saveWeek: nothingSaved,

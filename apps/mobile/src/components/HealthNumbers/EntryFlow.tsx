@@ -1,6 +1,6 @@
 import { unitsByType, type HealthNumberType, type HealthNumberUnit, type HealthReading, type SafetyLine } from '@tothe100/core-health-numbers'
 import type { TranslationKey } from '@tothe100/core-i18n'
-import type { HealthNumberInput, HealthNumberRecord, TargetRangeRowAnswer } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, type HealthNumberInput, type HealthNumberRecord, type HealthSaveRefusal, type TargetRangeRowAnswer } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -82,13 +82,15 @@ type EntryFlowProps = {
   // False: nothing shows and what was typed is gone; the windows stay mounted, closed (AppModal).
   isOpen: boolean
   onClose: () => void
+  // The health agreement refused a save here: the page closes, and the toast says why (RF-250).
+  onRefused: (refusedAs: HealthSaveRefusal) => void
   // The saved reading to change (design 7). Without it, a new one.
   editing?: {
     reading: HealthNumberRecord
     // Rejects on a failed write.
     onDelete: () => Promise<void>
-    // It was deleted before the change could be saved.
-    onGone: () => void
+    // Closes the page for a reading that is gone, with what really happened. False: it is still saved. Rejects on a failed read.
+    leaveIfGone: () => Promise<boolean>
   }
 }
 
@@ -96,7 +98,7 @@ type Blocked = { message: BlockedMessage; fields: readonly CheckedField[] }
 type Checked = { reading: HealthReading; confirmLines: readonly SafetyLine[] | null }
 
 // The two steps of a reading, new (design 4) or saved (design 7), with their windows. Nothing is saved until "Save reading".
-export const EntryFlow = ({ number, preferences, services, isOpen, onClose, editing }: EntryFlowProps) => {
+export const EntryFlow = ({ number, preferences, services, isOpen, onClose, onRefused, editing }: EntryFlowProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -156,7 +158,6 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   const saveRef = useRef<ViewInstance | null>(null)
   const deleteRef = useRef<ViewInstance | null>(null)
   const { scrollRef, place: messagePlace } = useMessageInView()
-  const leaveOutChoice = useLeaveOutSwitch(services.leaveOutBloodSugar, preferences.settings.bloodSugarLeftOut)
   // The title of step 1, or the question of step 2.
   const headingRef = useRef<FocusTarget>(null)
   const setHeading = (view: FocusTarget) => void (headingRef.current = view)
@@ -178,11 +179,23 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
     backRef.current = null
     saveRef.current = null
     deleteRef.current = null
+    whenRef.current = null
   }
   const leave = () => {
     dropFocusTargets()
     onClose()
   }
+  // A window can be opened while the switch is saved.
+  const leaveRefusedSwitch = (refusedAs: HealthSaveRefusal) => {
+    setWhenOpen(false)
+    setConfirmOpen(false)
+    setDiscardOpen(false)
+    setDeleteOpen(false)
+    dropFocusTargets()
+    // A frame later: the window closes first (AppModal).
+    requestAnimationFrame(() => onRefused(refusedAs))
+  }
+  const leaveOutChoice = useLeaveOutSwitch(services.leaveOutBloodSugar, leaveRefusedSwitch, preferences.settings.bloodSugarLeftOut)
 
   const missing = firstMissingField(form)
   const hasInput = editing
@@ -260,13 +273,22 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
     }
     try {
       if (!editing) await services.saveReading(input)
-      // Nothing changed: nothing is written, so what another phone changed meanwhile stays.
-      else if (hasInput && !(await services.changeReading(editing.reading.id, input))) {
+      // Nothing changed: nothing is written, so what another phone changed meanwhile stays. But "Reading saved." is only true
+      // while it is there.
+      else if (!hasInput || !(await services.changeReading(editing.reading.id, input))) {
+        if (await editing.leaveIfGone()) {
+          dropFocusTargets()
+          return
+        }
+        if (hasInput) throw new Error('The change was not saved')
+      }
+    } catch (error) {
+      const refusedAs = healthSaveRefusalOf(error)
+      if (refusedAs) {
         dropFocusTargets()
-        editing.onGone()
+        onRefused(refusedAs)
         return
       }
-    } catch {
       isSaving.current = false
       setSaveError(true)
       AccessibilityInfo.announceForAccessibility(t('healthNumbers.saveError'))
@@ -313,7 +335,8 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
   }
 
   const back = useCallback(() => {
-    if (isConfirmOpen || isWhenOpen || isDiscardOpen || isDeleteOpen) return
+    // While it is being saved nothing can be changed or discarded any more; the page closes by itself.
+    if (isSaving.current || isConfirmOpen || isWhenOpen || isDiscardOpen || isDeleteOpen) return
     if (step === 2) {
       goToStep(1)
       return
@@ -514,6 +537,7 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, edit
         options={(['yes', 'no', 'not_sure'] as const).map((value) => ({ value, label: t(answerKeys[value]), testID: answerTestIds[value] }))}
         selected={answer}
         onSelect={(value) => {
+          if (isSaving.current) return
           setAnswer(value)
           setSaveError(false)
         }}

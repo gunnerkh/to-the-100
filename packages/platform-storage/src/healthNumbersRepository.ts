@@ -2,10 +2,10 @@ import { checkInDayFor, isLaterReading, readingDayFor } from '@tothe100/core-sco
 import { randomUuidSql } from './consts/uuid'
 import { isFirstFullPullDone } from './firstFullPull'
 import { isHealthErasedSince } from './healthErase'
-import { addScoreChangeOfRow } from './scoreChanges'
+import { checkLatestHealthAnswer, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
+import { addScoreChangeOfRow, firstDayOfDeletedReading } from './scoreChanges'
 import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { RecordChangeHook, SqlDatabase, WriteOptions } from './types'
-import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 // Health number readings (architecture 5.3.7, F7; phone migration `create_health_numbers`, server `health_numbers`).
 // Stored as entered, in the person's unit: nothing here converts or rounds (ruling 1). The entry checks are
@@ -320,13 +320,8 @@ const forScore = (row: Omit<DatedRow, 'number_type'>) => ({
 // In this phone's time zone of now, like the end of the day `latestHealthNumbers` compares the save time with (`savedBy`).
 const savedDayOf = (row: DatedRow): string => checkInDayFor(new Date(row.saved_at))
 
-// The score of a past day counts a reading only from the day it was saved. After a flight east that day can be later than the
-// one it was scored on before, so the stored day (`date_set_on`) counts when it is earlier.
-const noteDeleted = (transaction: SqlDatabase, row: DatedRow) => {
-  const savedDay = savedDayOf(row)
-  const day = row.date_set_on !== null && row.date_set_on < savedDay ? row.date_set_on : savedDay
-  return addScoreChangeOfRow(transaction, { kind: 'readingDeleted', day })
-}
+const noteDeleted = (transaction: SqlDatabase, row: DatedRow) =>
+  addScoreChangeOfRow(transaction, { kind: 'readingDeleted', ...firstDayOfDeletedReading({ savedAt: row.saved_at, dateSetOn: row.date_set_on }) })
 
 const noteArrived = async (transaction: SqlDatabase, row: DatedRow) => {
   const ownDay = readingDayFor(forScore(row))
@@ -386,6 +381,13 @@ const takeNumbers = async (transaction: SqlDatabase, row: ImportedRow, copies: r
     .filter((copy) => copy.imported_value !== null && isSameReading(copy.measured_at, row.measured_at))
     .sort((first, second) => gapBetween(first.measured_at, row.measured_at) - gapBetween(second.measured_at, row.measured_at))
   if (nearest) await keepNumbers(transaction, row.id, { value: nearest.imported_value, valueSecondary: nearest.imported_value_secondary })
+}
+
+// A tombstone from the server clears the numbers of its copy before `settleSaved` can compare the two (RF-282).
+const takeNumbersOfGone = async (transaction: SqlDatabase, withNumbers: readonly ImportedRow[]) => {
+  const saved = await importedRows(transaction)
+  const gone = withNumbers.filter(({ id }) => !saved.some((row) => row.id === id))
+  for (const row of saved) await takeNumbers(transaction, row, gone)
 }
 
 type BloodPressure = Parameters<typeof isLaterReading>[0]
@@ -506,8 +508,10 @@ const followServerChange: AroundServerChange<HealthNumberRowSyncRecord> = (trans
           'SELECT id, measured_at, device_id FROM health_numbers WHERE deleted = 1 AND measured_at IS NOT NULL',
         )
       ).filter(({ id }) => unmarked.has(id))
+      const withNumbers = (await importedRows(transaction)).filter((row) => row.imported_value !== null)
       await apply()
       if (change === 'removed') return
+      await takeNumbersOfGone(transaction, withNumbers)
       // A provisional time in the form of `toISOString`, as every phone write has; the server stamps the row.
       const updatedAt = (await transaction.getFirst<{ now: string }>("SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AS now"))?.now
       if (updatedAt === undefined) throw new Error('health numbers: no time')
@@ -519,7 +523,10 @@ const followServerChange: AroundServerChange<HealthNumberRowSyncRecord> = (trans
 
 // Typed reads and writes for `health_numbers` (the entry screen, the lab confirm cards, the history). Each change is
 // queued in sync_outbox in the same transaction.
-export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): HealthNumbersRepository => ({
+export const createHealthNumbersRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): HealthNumbersRepository => ({
   ...createSyncedTable(db, spec, followServerChange),
 
   listReadings: async (numberType) => {
@@ -538,6 +545,7 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
     let isChanged = false
     await db.transaction(async (transaction) => {
       if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
+      if ((await checkHealthAgreement(transaction)) !== null) return
       const write = { transaction, stamp, onRecordChanged }
       await withScoreChanges(transaction, async () => {
         const before = (await importedRows(transaction)).map(({ id }) => id)
@@ -554,7 +562,7 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
 
   answerImported: async (id, answer, stamp) => {
     let answered: ImportedReadingRecord | null = null
-    await db.transaction(async (transaction) => {
+    await saveHealthInformation(db, { checkHealthAgreement }, async (transaction) => {
       await withScoreChanges(transaction, async () => {
         const device = deviceSql(stamp)
         const isHere = await transaction.getFirst("SELECT 1 AS isHere FROM health_numbers WHERE id = ? AND deleted = 0 AND source = 'health' AND imported_value IS NOT NULL", [id])
@@ -591,7 +599,7 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
   insertReading: async (input, { updatedAt, newId, deviceId }) => {
     const id = newId()
     const dateSetOn = checkInDayFor(new Date(updatedAt))
-    await db.transaction(async (transaction) => {
+    await saveHealthInformation(db, { checkHealthAgreement }, async (transaction) => {
       await withScoreChanges(transaction, async () => {
         await transaction.run(
           `INSERT INTO health_numbers (id, ${contentColumns.join(', ')}, saved_at, date_set_on, updated_at, device_id)
@@ -607,7 +615,7 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
 
   updateReading: async (id, input, { updatedAt, deviceId }) => {
     let changed = false
-    await db.transaction(async (transaction) => {
+    await saveHealthInformation(db, { checkHealthAgreement }, async (transaction) => {
       const stored = await liveReading(transaction, id)
       if (!stored) return
       const dateSetOn = stored.measuredOn === input.measuredOn ? stored.dateSetOn : checkInDayFor(new Date(updatedAt))
