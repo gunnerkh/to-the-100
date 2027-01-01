@@ -163,6 +163,8 @@ describe('the yes is set at the start of a reading', () => {
 
   it.each<[string, (on: Phone) => Promise<void>]>([
     ['a download position', (on) => on.db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.checkins', '2027-01-05T08:00:00.000000Z,00000000-0000-0000-0000-000000000000')")],
+    // Its last row is old: the third part says when the server last answered (migration 20270120100000).
+    ['the last answer in a download position', (on) => on.db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.checkins', '2026-12-01T08:00:00.000000Z,00000000-0000-0000-0000-000000000000,2027-01-05T08:00:00.000000Z')")],
     ['a weight the server stored', (on) => on.db.run("UPDATE health_daily SET updated_at = '2027-01-05T08:00:00.000000+00:00'")],
   ])('the clock is behind: a later time of the server counts (%s)', async (_name, give) => {
     await phone.read(`${wrongDay}T09:00:00.000Z`, [[wrongDay, 48]])
