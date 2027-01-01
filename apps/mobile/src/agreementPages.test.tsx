@@ -16,6 +16,10 @@ import { notSavedToast } from './notSavedToast'
 import { createPastReadingsStore } from './pastReadings'
 import { noPastReadingsSafeguards } from './noSafeguardsTestHarness'
 import { openTestDatabase } from './sync/testDatabase'
+import type * as WindowTestHarness from './windowTestHarness'
+import { watchWindows } from './windowTestHarness'
+
+jest.mock('./components/AppModal', () => jest.requireActual<typeof WindowTestHarness>('./windowTestHarness').createWatchedAppModal())
 
 // RF-250, part 3: the health agreement stops counting between the tap and the save, on every page that saves a reading, the
 // blood sugar choice or a periodic answer. Only the database knows it, as when another phone's "no" has just been downloaded.
@@ -236,6 +240,23 @@ it('quick taps on the switch: one toast, not one for each', async () => {
   })
   await settle()
   expect(notSavedToast.count()).toBe(count + 1)
+})
+
+it('the date window opened while the switch is saved, then refused: it closes before the page goes', async () => {
+  const windows = watchWindows()
+  const app = await open('/health-numbers/add?number=bloodSugar')
+  let write: () => void = () => undefined
+  const held = new Promise<void>((resolve) => (write = resolve))
+  mockBeforeWrite = () => held
+  await fireEvent(screen.getByTestId('healthNumbers.add.sugarLeaveOut'), 'valueChange', true)
+  await press('healthNumbers.add.when')
+  expect(screen.getByTestId('healthNumbers.when.sheet')).toBeOnTheScreen()
+  await app.sayNo()
+  await act(async () => write())
+  await settle()
+  expect(app.path()).toBe('/')
+  expectRefused()
+  windows.expectNoneRemovedOpen()
 })
 
 it.each([
