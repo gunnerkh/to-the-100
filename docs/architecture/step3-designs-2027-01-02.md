@@ -194,7 +194,7 @@ Checked from top to bottom; the first row that fits decides.
 - Random order of logs, taps and syncs on two phones: both end with the same number and mark.
 - Health information off: nothing is sent. Each delete, and both parts of the export.
 
-**Limits that stay.** Both phones log before they sync: the higher number, not the sum. That includes this case: both show 2, each adds a drink, both send 3, and it stays 3 instead of 4 (physician). Drinks logged on B before the alcohol question was answered on A aren't filled in (RF-214).
+**Limits that stay.** Both phones log before they sync: the higher number, not the sum. That includes this case: both show 2, each adds a drink, both send 3, and it stays 3 instead of 4 (physician). Drinks logged on B before the alcohol question was answered on A aren't filled in (RF-214). The person taps the number that B already shows, after A has changed it and before B has downloaded that: A's number stays until the next tap on B, and it can be the lower one, so Alcohol can get too many points (Dr. Fatima, ruling 3.2, condition 2; physician). On A the person taps the number that came from B's log, or changes it and back, before B has downloaded that: B still has the mark, so a later log on B can raise the number. Until part 3 is built, a download doesn't change that either, because the mark isn't sent.
 
 **Dr. Fatima: answered** (ruling 3.2, condition 2; physician, with the limit above). The person taps "None" or a lower number on A, and logs a drink on B before B has downloaded that answer: the higher number stays, with its mark. The card comes back the next morning, and the next answer the person taps wins again.
 
@@ -211,6 +211,7 @@ Checked from top to bottom; the first row that fits decides.
 - **Saved scores of past days stay** (Dr. Fatima's condition 4). So this save adds nothing to the list of past days to score again, unlike an ordinary check-in answer.
 - **Only with a valid health agreement,** checked in the same transaction. Without one neither is stored.
 - **Not** when the answer is removed, and not when it arrives from another phone.
+- **A log never overwrites an answer it didn't see.** The shared write (`saveAnswers` with `isFromLog`, and this fill-in) writes only if the stored number is empty or has the mark, checked in the same transaction. Otherwise a log could overwrite a number that a download has just stored (Gunduz, review of RF-212).
 
 **Trade-off.** If the person answers on phone B and logged the wine on phone A, nothing is filled in. Dr. Fatima accepted this limit on 26 December. Filling it in when the answer arrives would depend on the order of the download and could add to a day answered on phone B.
 
@@ -218,7 +219,7 @@ Checked from top to bottom; the first row that fits decides.
 
 **Order.** After RF-212, because it needs the mark. Hirao, 1 day. It doesn't start before RF-212 is merged. RF-267 part 3 comes after it and uses its shared write.
 
-**Tests.** Wine yesterday, then "No or rarely": not measured, never 6 points, also not for a moment. The same with "Yes": yesterday is filled in and shows in the morning. A "None" the person tapped stays. 7 days ago: not filled in; 6 days ago: filled in. A stop in the middle: both or neither. Yesterday's saved score is unchanged, also after the next start. A "no" to the agreement between tap and save: nothing is stored.
+**Tests.** A download stores the person's own number between the log and its save: that number stays. Wine yesterday, then "No or rarely": not measured, never 6 points, also not for a moment. The same with "Yes": yesterday is filled in and shows in the morning. A "None" the person tapped stays. 7 days ago: not filled in; 6 days ago: filled in. A stop in the middle: both or neither. Yesterday's saved score is unchanged, also after the next start. A "no" to the agreement between tap and save: nothing is stored.
 
 **Dr. Fatima.** Nothing new. The physician signs it together with RF-211.
 
