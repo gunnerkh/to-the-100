@@ -260,6 +260,8 @@ it.each<[string, (sync: AppSync) => Promise<unknown>]>([
 
 // Every function of the app's repositories is in exactly one of the lists below, or a new one could save health information
 // without anyone noticing that it isn't checked.
+// It doesn't see a repository made outside `createRecordRepositories`, or a write without a repository. For
+// `onboardingRepository` and `profile.save` the caller has to ask for the check itself (`needsHealthConsent`).
 
 /** May run without the agreement, and why. */
 const needsNoCheck: Readonly<Record<string, readonly string[]>> = {
