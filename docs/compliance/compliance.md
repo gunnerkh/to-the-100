@@ -233,7 +233,7 @@ In-app: export my data (machine-readable), delete my health information (two-ste
 
 - **EU AI Act Art. 50 transparency:** label AI features clearly ("AI read this. Please check.") and in the privacy policy.
 - **No emotion recognition** from voice, face or text (the AI Act bans it in workplaces and education, and the app does not need it anywhere).
-- **Vendor requirements:** EU (or Japan) region processing, no training on our data, zero retention (the consent text promises it; anything else changes the text, [snap-confirm 15.2](../design/snap-confirm.md#152-the-screen-exact-english)), signed DPA. The vendor gets the content and the app language only: no name, email, account ID, score or Health data. A change of vendor or region is a new major version of the AI consent.
+- **Vendor requirements:** EU region processing (decision 46), no training on our data, zero retention (the consent text promises it; anything else changes the text, [snap-confirm 15.2](../design/snap-confirm.md#152-the-screen-exact-english)), signed DPA. The vendor gets the content and the app language only: no name, email, account ID, score or Health data. A change of vendor or region is a new major version of the AI consent.
 - **Output limits:** AI returns only fixed fields (food groups, drinks, activities, social moments, lab values); it never gives medical or nutrition advice and never computes ranges.
 - **Prompt and input safety:** treat photo and voice content as data, not instructions; reject unexpected outputs.
 - **Accuracy:** measured before launch (target in [PRD F4](../product/prd.md)) and re-checked after each model change.
