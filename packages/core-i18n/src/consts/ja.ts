@@ -2040,6 +2040,9 @@ export const ja: TranslationResource = {
         failed: 'ファイルを準備できませんでした。何も変更されていません。',
         authReason: 'データを書き出すには、ご本人であることを確認してください。',
         linkWords: 'データを書き出して',
+        // In the exported file itself (RF-224). By Seima; meaning approved by Dr. Fatima, 1 Jan 2027; needs native review.
+        sleepSyncNote:
+          'sleep_sync：この夜の寝た時間と起きた時間が、アカウントにあるかどうかを示します。0 = 送るものはありません。1 = 送信を待っている変更があります。2 = これらの時間は、まだアカウントにない可能性があります。',
       },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // is onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
