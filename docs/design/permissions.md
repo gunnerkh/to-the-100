@@ -337,7 +337,7 @@ Someone who connected earlier allowed steps and sleep. The new items are asked f
 - **"Continue"** opens the phone's own window, with the new items only. Steps or sleep refused earlier aren't asked for again. Afterwards the page closes, whatever the answer was, and the Activity page is there. No result page: an iPhone doesn't tell us, and the data shows where it belongs.
 - **"Not now", ✕ and Back** close the page and change nothing. It doesn't come back by itself.
 - **Later, on Connected data:** on iPhone, an outline button "Bring in your health data" opens this page, until the phone's window has been shown once. On Android the button "Open Health Connect" is there already.
-- **Birth year, sex, height and wheelchair use** are saved only after the person says yes to each. That is a later question in step 2a and isn't drawn here.
+- **Birth year, sex, height and wheelchair use** are saved only after the person says yes to each. That happens in Profile, when the person opens it ([profile 10](profile.md#10-details-found-in-the-health-app-2a)). It never follows this page by itself.
 - **Screen reader and large text:** as 7.1, part 8. After closing, focus goes to the title of the Activity page, or to the button on Connected data.
 - **Tests (Malik):** shows once; "Not now" and then a restart: doesn't show; agreement off, paused or to be asked again: doesn't show, and the agreement comes first; the phone's window lists only the new items; a new person who connects for the first time gets all items in 7.1 and never this page; refused: Activity looks like "no permission" in [area detail 4.6](pillar-detail.md#46-activity-with-recorded-workouts-every-state).
 

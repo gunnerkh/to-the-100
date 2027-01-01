@@ -142,6 +142,10 @@ Things to check on a device: K10 at 200% on 360 x 800 and with 3-button navigati
 
 [activity-strength.html](activity-strength.html), 8 frames in the Morning Garden look. Specs: [area detail 4.6](../pillar-detail.md#46-activity-with-recorded-workouts-every-state), [weekly review 15.1](../weekly-review.md#151-the-strength-question-with-recorded-workouts-every-state), [permissions 7.2](../permissions.md#72-people-who-are-already-connected-one-question). To check one frame at another width and text size, add for example `#f=4&w=360&k=2` to the address.
 
+## 2 Jan 2027: details found in the health app
+
+[profile-from-health.html](profile-from-health.html), 8 frames. Spec: [profile 10](../profile.md#10-details-found-in-the-health-app-2a). The same way to check one frame as above.
+
 ## Usability test plan (5 people per language: English, Azerbaijani, Japanese)
 
 Participants are aged 40-70, at least 2 per language aged 60+, at least 2 on their own Android phone with their own font size, and at least 1 who uses large text.

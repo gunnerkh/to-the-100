@@ -305,3 +305,62 @@ What the person sees in that time:
 11j. Hide on, newest weight from the health app: Profile shows the date without "Added"; the list and the window show dates and texts but no number, also for VoiceOver.
 11k. Only a health app weight, deleted: "Not added yet", Profile "—", Body "—" without a waist. With the weight still there: no "From your answers" on the Body page.
 12. 195% text, 390 x 844 and 360 x 800, three languages, light and dark: nothing cut, both window buttons reachable.
+
+## 10. Details found in the health app (2a)
+
+Halimat, 2 Jan 2027. **Design only, not built; the founder decides on the pictures first:** [profile-from-health.html](wireframes/profile-from-health.html). The app reads height, and on iPhone also birth year, sex and wheelchair use. It asks before it saves each one ([ruling 3 of 27 Dec](../compliance/rulings-2026-12-27.md#3-workouts-weight-and-height-2a)). Weight isn't here: it has its own rules (6).
+
+**Where and when (recommended):** a card in Profile, above the first card, each time the person opens Profile while a found detail has no answer yet. Nowhere else: no page that opens by itself, no notification, no mark on Me, nothing in the check-in. Profile is where these details stand, and nobody has to answer.
+
+**The card**
+
+- Title, then one secondary line: where it was found, and that no answer is needed.
+- One part for each detail, in the order of the rows: birth year, sex, height, wheelchair. Name, value, and two equal outline buttons, "Save" and "Don't save". Nothing is picked, and there is no "Save all".
+- "Don't save" and not "No": beside "Wheelchair, Yes" a "No" could be read as the answer.
+
+| Case | What shows |
+|---|---|
+| One or several found, nothing in the profile | One part for each |
+| Different from the profile | The part also says what is in the profile now. Only "Save" replaces it |
+| The same as the profile, compared as shown ("164 cm") | Nothing |
+| Sex is "Prefer not to say" in the profile | Nothing: that is an answer, and it stays |
+| Wheelchair, not answered in the app | Found "Yes": the signed text about Activity (`pillar.activity.wheelchair.notMeasured`) stands above the buttons. Found "No": the signed text `pillar.activity.wheelchair.line` |
+| Wheelchair, answered in the app | Nothing, also when the health app says something else. The person's own answer isn't questioned |
+| Nothing found, not allowed, or the reading failed | No card and no message |
+| A height outside our limits, or a birth year we would refuse | Nothing |
+| Health information off, paused, or the agreement has to be asked again | No card. Nothing is read |
+
+**After a tap**
+
+- **"Save"** saves the detail as if the person had typed it, with the same checks (5): "Are you 18 or older?" and "Is this right?" can follow. The row below and the score change at once; past days stay. After wheelchair "Yes", Activity shows [area detail 4.5](pillar-detail.md#45-activity-and-the-wheelchair-question). Profile doesn't say that the score moved.
+- "Saved" or "Not saved" takes the place of the two buttons until the page is closed, so nothing moves under the finger. Then the part is gone. If saving fails: "That wasn't saved. Try again." (`common.saveError`), and the buttons stay.
+- **Each value is asked about once.** After "Save" or "Don't save" the same value never comes back, also when the person changes the row later. A new value in the health app is asked about once. The row itself can always be changed.
+- The card never appears or grows while Profile is open. What is found later shows the next time.
+- **What the phone remembers:** the value that was answered, on this phone only, never in the account. "Delete my health information" removes it for wheelchair use, which is never read again after that. For birth year, sex and height it stays, like the details themselves. A new phone may ask once more. Hirao checks this rule.
+
+**Setup** isn't changed by this. **Wheelchair found but not answered:** the Activity page keeps its own question and never shows what the health app says.
+
+**Large text and screen reader**
+
+- From 150% the two buttons stand under each other at full width. Everything wraps and the page scrolls.
+- Order: Back, title, note, the card, then the rows. The card's title is a heading. Each part is one element: "Height, 168 cm. In your profile now: 164 cm. Saving replaces it." Then its buttons: "Save: Height, 168 cm, button" and "Don't save: Height, 168 cm, button".
+- "Saved" or "Not saved" is announced, and focus goes to that word. The card isn't announced by itself when Profile opens.
+
+**Texts**
+
+| Key | English | State |
+|---|---|---|
+| `connectedData.found` | Found in {healthApp}. | Signed, in the app |
+| `common.save`, `common.saved` | Save / Saved | In the app |
+| `profile.fromHealth.title` | Save in your profile? | **New, for Dr. Fatima** |
+| `profile.fromHealth.optional` | You don't have to answer. | **New, for Dr. Fatima** |
+| `profile.fromHealth.replaces` | In your profile now: {value}. Saving replaces it. | **New, for Dr. Fatima** |
+| `profile.fromHealth.dontSave` | Don't save | **New, for Dr. Fatima** |
+| `profile.fromHealth.notSaved` | Not saved | **New, for Dr. Fatima** |
+| `profile.fromHealth.buttonA11y` | {action}: {item}, {value} | **New, for Dr. Fatima.** Screen reader only |
+
+Dr. Fatima also confirms the two signed Activity texts in this new place, and the rule that an own wheelchair answer is never questioned. Seima then translates; the Azerbaijani in picture 8 is a draft.
+
+**Test IDs:** `me.profile.fromHealth`, `.item.<field>`, `.item.<field>.save`, `.item.<field>.dontSave`, `.item.<field>.result`.
+
+**Tests (Malik):** each row of the table. "Don't save", close, open and restart: not asked again; another value in the health app: asked once. "Save", then the row changed by hand: not asked again. No tap: profile, score and export unchanged. Wheelchair "Yes" saved: Activity "Not measured", never 0. English, Azerbaijani and Japanese at 200% on 360 x 800, light and dark.
