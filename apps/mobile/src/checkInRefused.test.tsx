@@ -72,6 +72,15 @@ it('the refused answer is gone before the page hears of it, so "Done" doesn\'t c
   expect(checkInStore.records).toEqual([])
 })
 
+it('an answer that fails is gone before the page hears of it too', async () => {
+  const { app, checkInStore, outcomeOf } = await setUp()
+  const plan = app.checkIn.planNow()
+  checkInStore.failNextWrite = true
+  const outcomes = await outcomeOf(async () => [await app.checkIn.answer(today, { drinks: 3 }), await app.checkIn.finish(plan)])
+  expect(outcomes).toEqual([false, false])
+  expect(checkInStore.records).toEqual([])
+})
+
 it('the agreement stops right after a meal with a beer was logged: the food answer is saved, and the drinks answer left out without a word', async () => {
   const { app, checkInStore, mealLogStore, outcomeOf } = await setUp()
   const { addLog } = mealLogStore
