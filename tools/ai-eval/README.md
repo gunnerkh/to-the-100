@@ -51,7 +51,7 @@ A rejected answer or a failed call counts as "nothing found", so it lowers accur
 - `mock`: perturbs the gold label with seeded mistakes and malformed outputs. Its numbers test the harness, nothing else.
 - `core-fake`: the mock's answers sent through the core fake adapter and the `ai-extract` validator and thresholds. Its numbers test the pipeline, nothing else.
 - `google-vertex-eu`: real client (Gemini on Vertex AI, EU regional endpoint) from `@tothe100/core-ai-extraction`. Gated on keys, photos and the compliance items.
-- `anthropic-bedrock-eu`, `azure-openai-eu`, `mistral-eu`: typed stubs. They refuse to run until the client is written and all four compliance items (EU or Japan processing, zero retention, no training on inputs, signed DPA) are verified.
+- `anthropic-bedrock-eu`, `azure-openai-eu`, `mistral-eu`: typed stubs. They refuse to run until the client is written and all four compliance items (EU processing, zero retention, no training on inputs, signed DPA) are verified.
 
 ## Rules
 

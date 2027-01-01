@@ -113,6 +113,7 @@ export {
   sameImportedReadingMs,
   toHealthNumberRowSyncRecord,
 } from './healthNumbersRepository'
+export { putStorableRecords } from './unstorableRecords'
 export type {
   HealthAppReading,
   HealthAppReadings,

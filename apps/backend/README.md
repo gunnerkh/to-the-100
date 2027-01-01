@@ -18,6 +18,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 | `scripts/save-restored-stamps.sql`, `scripts/check-restore.sql` | Used only when a backup is restored (see "Restoring a backup") |
 | `scripts/rehearse-restore.sh` | Rehearses "Restoring a backup" on the local stack, in two databases of its own, without phones. Run by hand |
 | `scripts/test-server-restore.sh` | The same with two phones that come back, in two runs at the same time: with the whole old database, and with none of its tables with answers. Each run starts, empties and removes a stack of its own (`pnpm --filter @tothe100/backend test:restore`; CI job `restore-rehearsal`). `scripts/test-server-restore-refusals.sh` proves it refuses any other stack |
+| `scripts/test-pgtap-run.sh` | What `scripts/test.sh` counts as a failed pgTAP file (RF-297): any psql error, a lost connection included. Needs no Docker; `scripts/test.sh` runs it first |
 | `scripts/test.sh` | Database tests, run by the package `test` script (see below) |
 | `scripts/test-functions.sh` | Deno check, lint and tests of the edge functions, run by the package `test` script |
 
@@ -967,7 +968,7 @@ counts only.
 ### Vendor
 
 `AI_VENDOR` picks it: `google-vertex-eu` (Gemini on Vertex AI, regional EU endpoint, default
-`europe-west3`; only EU regions and `asia-northeast1` are accepted) or `fake` (local only, needs
+`europe-west3`; only regions in the EU are accepted) or `fake` (local only, needs
 `AI_ALLOW_FAKE_VENDOR=1`). Unset means `ai-extract` answers 503 without reserving anything. A real
 vendor is refused until its four compliance items are `verified` in
 `packages/core-ai-extraction/src/adapters/registry.ts` (all `toVerify` today). Keys come only

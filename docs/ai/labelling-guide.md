@@ -167,7 +167,7 @@ A photo of only a glass of beer is `drinkOnly` with one drink. A photo of a rece
 - No images from the internet or stock libraries (copyright and realism), and never photos from app users (those are deleted after extraction and must stay that way).
 
 **Consent**
-- Every photographer signs an evaluation-use consent before contributing. It says, in their language: the photos are used only to test AI meal recognition; they are sent to the named candidate AI vendors in EU (or Japan) regions under a data processing agreement with zero retention; they are kept until the evaluation set is retired; they can withdraw at any time and their photos are removed from the set and storage within 30 days.
+- Every photographer signs an evaluation-use consent before contributing. It says, in their language: the photos are used only to test AI meal recognition; they are sent to the named candidate AI vendors in EU regions under a data processing agreement with zero retention; they are kept until the evaluation set is retired; they can withdraw at any time and their photos are removed from the set and storage within 30 days.
 - The consent text is reviewed by Dr. Fatima before collection starts.
 - Each item carries `consent.evaluationUse: true` and a `consent.recordId` that points to the signed record. The loader refuses any item without it.
 

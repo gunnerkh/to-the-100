@@ -117,7 +117,7 @@ import { healthAgreementCheck } from '../healthConsent'
 import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { createDrinkDays, type DrinkDays } from './drinkDays'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
-import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, fullPullKey, localSyncTables, pullTablesFor } from './syncAdapters'
+import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, fullPullKey, localSyncTables, pullTablesFor, readSkippedIds, skippedKey } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
 
 /**
@@ -584,6 +584,7 @@ export const unparkAfterUpdate = async (db: SqlDatabase, outbox: Outbox, build: 
       if (keptAfterUpdate.has(table) || (await state.get(cursorKey(table))) === null) continue
       await state.set(fullPullKey(table), '[]')
       await state.set(cursorKey(table), null)
+      await state.set(skippedKey(table), null)
     }
     await state.set(unparkedVersionKey, build)
   })
@@ -687,7 +688,7 @@ const noEdgeFunctions: EdgeFunctionCaller = async () => {
 
 // `health`: the app's agreement check, for every repository that saves health information (RF-250). Exported for the test that
 // lists each function (healthSaves.test.ts).
-export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement }) => ({
+export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement; now?: () => Date }) => ({
   checkIns: createCheckInRepository(db, health),
   foodDays: createFoodDayRepository(db, health),
   weeklyAnswers: createWeeklyAnswersRepository(db, health),
@@ -744,7 +745,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // RF-126: the screens' repositories go through the account gate, the sync client's do not. A pass that waited for the
   // gate while a sign-in waits for the pass would never end, so nothing a pass runs may use `personal`.
   const personalDb = dependencies.personalDb ?? db
-  const health = { checkHealthAgreement: healthAgreementCheck(dependencies.region ?? null) }
+  const health = { checkHealthAgreement: healthAgreementCheck(dependencies.region ?? null), now }
   const own = createRecordRepositories(db, onRecordChanged, health)
   const personal = personalDb === db ? own : createRecordRepositories(personalDb, onRecordChanged, health)
   const outboxRepository = createSyncOutboxRepository(db)
@@ -777,7 +778,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // own, as the two can run at the same time. The erase, the account binding and the screens keep the plain handle.
   const createPassStorage = (options?: Parameters<typeof createHealthEraseGuard>[1]) => {
     const guard = createHealthEraseGuard(db, options)
-    const storageOn = (passDb: SqlDatabase, onWritten: (table: SyncTable) => void) => {
+    const storageOn = (passDb: SqlDatabase, onWritten: (table: SyncTable) => void, transaction?: SqlDatabase) => {
       const records = createRecordRepositories(passDb, onRecordChanged, health)
       const passState = createSyncStateRepository(passDb)
       const tables = localSyncTables({
@@ -801,13 +802,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         state: passState,
         outbox: createOutboxAdapter(createSyncOutboxRepository(passDb)),
         pullTables: pullTablesFor(tables),
-        store: createSyncStoreAdapter({ tables, state: passState, onWritten }),
+        store: createSyncStoreAdapter({ tables, state: passState, transaction, onWritten }),
       }
     }
     const reload = (table: SyncTable) => listeners.get(table)?.forEach((listener) => listener())
     const inTransaction: SyncClientOptions['inTransaction'] = async (task) => {
       const written = new Set<SyncTable>()
-      await guard.db.transaction((transaction) => task(storageOn(transaction, (table) => written.add(table))))
+      await guard.db.transaction((transaction) => task(storageOn(transaction, (table) => written.add(table), transaction)))
       // Only what was really saved, and only now that a screen can read it.
       written.forEach(reload)
     }
@@ -821,6 +822,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     account: async () => (backend ? ((await backend.auth.storedUserId()) ?? (await state.get(syncedUserKey))) : null),
     firstFullPullOf: () => state.get(firstFullPullKey),
     waitingIds: (table) => outboxRepository.pendingIds(table),
+    skippedIds: (table) => readSkippedIds(state, table),
   })
   const fullPass = createPassStorage()
   const consentsPass = createPassStorage()
@@ -1262,10 +1264,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     const isReviewDayCopied = reviewDaySettle.status === 'fulfilled' && reviewDaySettle.value === 'copied'
     if (isReviewDayCopied) listeners.get('review_days')?.forEach((listener) => listener())
     if (profileOutcome === 'merged') listeners.get('profile')?.forEach((listener) => listener())
-    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged' || isSetupCopied || isDrinkingDeleted || isReviewDayCopied) scheduler.request('recordSaved')
+    if (tobaccoOutcome === 'queued' || tobaccoOutcome === 'merged' || profileOutcome === 'queued' || profileOutcome === 'merged' || isSetupCopied || isDrinkingDeleted || isReviewDayCopied) scheduler.request('recordSaved')
     // RF-111 (Hirao, #401): a skipped settle needs a pass after the settle window. Nothing else may come for the whole
-    // session, and a real write on a held copy is queued as an insert (architecture 6.3 rule 6) that would land on the
-    // row the pull held back. One pass is asked for while a skipped table still has its held copy.
+    // session, and a change of a held copy waits with it (architecture 6.3 rule 6). One pass is asked for while a skipped table still has its held copy.
     const stillHeld = await Promise.all(
       heldOnboardingCopies
         .filter(({ table }) => heldBack.includes(table) && (table !== 'profile' || pullTables.includes('profile')))

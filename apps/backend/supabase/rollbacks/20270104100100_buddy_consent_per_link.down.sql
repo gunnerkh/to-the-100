@@ -224,3 +224,5 @@ drop function if exists private.buddy_consent_language(text);
 
 alter table public.consents drop constraint if exists consents_buddy_link_check;
 alter table public.consents drop column if exists buddy_link_id;
+
+delete from supabase_migrations.schema_migrations where version = '20270104100100';

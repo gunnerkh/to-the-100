@@ -57,7 +57,6 @@ const seedDatabase = async (db: SqlDatabase) => {
       alcohol: 'noOrRarely',
       reasons: ['family'],
       mainFocus: 'eating',
-      focusPillar: 'body',
       focusAction: 'body.halfPlateVegetables',
       tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], perDay: 10, smokeAtHome: false },
       profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
@@ -251,7 +250,7 @@ describe('after "Delete my health information" (MF-20, MF-21)', () => {
     expect(screen.getByTestId('home.focus.choose')).toBeTruthy()
     expect(await createTobaccoRepository(db).load()).toBeNull()
     const answers = await storedAnswers(db)
-    expect(answers).toMatchObject({ mainFocus: null, focusPillar: null, focusAction: null, reasons: [], alcohol: null })
+    expect(answers).toMatchObject({ mainFocus: null, focusAction: null, reasons: [], alcohol: null })
     expect(answers.tobacco.status).toBeNull()
     expect(answers.baseline).toEqual(emptyBaseline)
     expect(answers.profile).toMatchObject({ birthYear: 1965, sex: 'male', heightCm: 175, weightKg: null, wheelchair: null, hideWeight: false })

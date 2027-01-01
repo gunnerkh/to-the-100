@@ -120,7 +120,7 @@ export const FirstScoreStep = () => {
   // "Make it my focus" keeps the idea; the weekly review store saves it as a real focus row once onboarding is
   // finished, so Home and focus detail show the idea, as after area detail (RF-33).
   const chooseFocus = (idea: FocusIdea | null) => {
-    update((current) => ({ ...current, focusPillar: idea?.pillar ?? null, focusAction: idea?.id ?? null }))
+    update((current) => ({ ...current, focusAction: idea?.id ?? null }))
     goNext()
   }
 

@@ -62,3 +62,5 @@ drop function if exists private.ai_attempt_counts(uuid);
 alter table private.ai_log_limits
   drop column if exists ceiling_hourly,
   drop column if exists ceiling_rolling_24h;
+
+delete from supabase_migrations.schema_migrations where version = '20261221100000';

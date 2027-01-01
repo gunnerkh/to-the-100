@@ -127,3 +127,5 @@ alter table public.focus
   drop constraint focus_counts_from_check,
   drop column counts_from;
 comment on column public.focus.progress_days is null;
+
+delete from supabase_migrations.schema_migrations where version = '20261216100000';
