@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { createOnboardingRepository, createWeeklyReviewStateRepository, storeConsentFloors, type HealthNumberInput, type HealthSaveRefusal, type PeriodicAnswer, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
+import { createOnboardingRepository, createRecordedStrengthDaysRepository, createWeeklyReviewStateRepository, storeConsentFloors, type HealthNumberInput, type HealthSaveRefusal, type PeriodicAnswer, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
 import { healthAgreementCheck, openOnboardingRepository } from '../healthConsent'
 import { storeHealthDecision } from '../healthConsentTestHarness'
 import { createAppSync, createRecordRepositories, type AppSync } from './appSync'
@@ -122,6 +122,12 @@ const noScore = { ...score, score: null, measuredCount: 2 }
 const removal = { ...options, changes: [], canRemove: true, deviceId: 'phone-a' }
 const saveScore = (sync: AppSync) => sync.scoreSnapshots.saveScoreSnapshot('2026-12-09', score, { ...options, deviceId: 'phone-a' })
 
+const saveStrengthDays = (hasStrength: boolean) => (_sync: AppSync, db: SqlDatabase) =>
+  createRecordedStrengthDaysRepository(db, { checkHealthAgreement: healthAgreementCheck('GB') }).saveReading(
+    { readOn: '2026-12-10', canRead: true, hasWorkouts: true, days: [{ day: '2026-12-09', hasStrength }] },
+    { firstWeekEnd: '2026-12-13', unlessHealthErasedSince: 0 },
+  )
+
 // What the app works out by itself: nobody waits for it, so it says `refused` and doesn't throw.
 const refusedQuietly: readonly (Save & { says?: unknown })[] = [
   {
@@ -141,6 +147,8 @@ const refusedQuietly: readonly (Save & { says?: unknown })[] = [
   { name: 'healthNumbers.settleImported, a new reading', save: addImported, says: { isChanged: false } },
   { name: 'healthNumbers.settleImported, a newer reading', prepare: addImported, save: readBloodPressure('2026-12-10T08:00:00.000Z', 'reading-3'), says: { isChanged: false } },
   { name: 'healthNumbers.settleImported, gone from the health app', prepare: addImported, save: readBloodPressure(null), says: { isChanged: false } },
+  { name: 'recordedStrengthDays.saveReading', save: saveStrengthDays(true), says: [] },
+  { name: 'recordedStrengthDays.saveReading, a day that changed', prepare: saveStrengthDays(true), save: saveStrengthDays(false), says: [] },
   { name: 'scoreSnapshots.saveScoreSnapshot', save: saveScore },
   { name: 'scoreSnapshots.saveShownScore', save: (sync) => sync.scoreSnapshots.saveShownScore('2026-12-09', score, { ...removal, isStillLoading: false }) },
   { name: 'scoreSnapshots.saveShownScore, no number', prepare: saveScore, save: (sync) => sync.scoreSnapshots.saveShownScore('2026-12-09', noScore, { ...removal, isStillLoading: false }) },
@@ -268,6 +276,7 @@ const needsNoCheck: Readonly<Record<string, readonly string[]>> = {
   'delete, stop or clear': [
     'checkIns.deleteDay', 'weeklyAnswers.deleteWeek', 'periodicAnswers.deleteAnswer', 'focus.deleteFocus', 'focusDays.tombstoneFocusDays', 'tobacco.stopPlan',
     'healthNumbers.deleteReading', 'healthWeights.deleteWeight', 'setupAnswers.deleteUncountedDrinking', 'reviewState.remove',
+    'recordedStrengthDays.deleteExpired',
   ],
   'not a health answer ("Done" in the check-in, the review day)': ['checkIns.setDoneAt', 'reviewDays.change', 'reviewDays.settleReviewDay', 'reviewDays.markUnknownDay', 'reviewDays.removeRefused'],
   'only queues what the phone has already, for a sync that has its own check': ['tobacco.settleOnboardingCopy', 'profile.settleOnboardingCopy'],
@@ -278,6 +287,7 @@ const needsNoCheck: Readonly<Record<string, readonly string[]>> = {
     'healthNumbers.listReadings', 'healthNumbers.listImportedReadings', 'healthNumbers.whatBecameOf', 'healthNumberSettings.getSettings', 'scoreSnapshots.listScoreSnapshots',
     'scoreSnapshots.latestSnapshotDay', 'scoreSnapshots.latestScoreSnapshot', 'scoreSnapshots.earliestSnapshotDay', 'setupAnswers.load', 'setupAnswers.isCopied', 'setupAnswers.hasUncountedDrinking',
     'reviewDays.load', 'reviewDays.isCopyWaiting', 'reviewDays.hasUnknownDay', 'healthWeights.load', 'reviewState.get', 'reviewState.getTypicalDay',
+    'recordedStrengthDays.listDays',
   ],
 }
 
@@ -292,6 +302,8 @@ it("every function of the app's repositories is in one of the lists", async () =
   const repositories = {
     ...createRecordRepositories(db, async () => undefined, { checkHealthAgreement: async () => null }),
     reviewState: createWeeklyReviewStateRepository(db),
+    // Not in the app yet: nothing saves recorded strength days.
+    recordedStrengthDays: createRecordedStrengthDaysRepository(db, { checkHealthAgreement: async () => null }),
   }
   const functions = Object.entries(repositories).flatMap(([name, repository]) =>
     Object.keys(repository).filter((key) => !syncFunctions.includes(key)).map((key) => `${name}.${key}`),

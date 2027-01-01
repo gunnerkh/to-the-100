@@ -734,7 +734,7 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 - **Changed 27 Dec 2026 (Kataoka, Dr. Fatima, [ruling 6.3](../compliance/rulings-2026-12-27-active-minutes.md#63-the-weekly-strength-question-accepted)): everyone is asked every week.** The recorded days are shown as information, never filled in. The "automatic" user, the hidden question, the automatic 0 and the 28 days are gone, also from the config.
 - Reason: the user's own answer is the most deliberate source, and recorded days fill a skipped question. A watch doesn't see push-ups at home, so "nothing recorded" isn't "nothing done".
 - Trade-off: someone who skips the question in weeks without strength can look better than they are. That is already so for everyone without a watch.
-- Open: recorded weeks aren't saved, so on Android the fourth week back drops out from day 3 after the review day (scoring spec 6.4). The pull request that first uses recorded strength days saves complete weeks.
+- Open: recorded weeks aren't saved, so on Android the fourth week back drops out from day 3 after the review day (scoring spec 6.4). The place for them is built (phone table `recorded_strength_days`, migration 29: the day and yes or no, kept 49 days, never sent; [ruling of 2 Jan 2027, 2](../compliance/rulings-2027-01-02-workouts-in-the-score.md)); nothing saves a day yet.
 - Changes (Sulaman, about 1 day): `core-scoring` helper `fitnessFromWeeks(weeks, config)` taking the answer and the recorded or logged days per week; spec tests for each of the three steps; scoring spec 6.4 text.
 
 **4 (H4). Typed weight goes in `periodic_answers` with `answer_type 'weight'`, not in `health_daily`.**
