@@ -4,7 +4,7 @@
 -- Tombstone guard: 19. The exact record of a check-in: 06. A = 1111..., B = 2222... (another person).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(121);
+select plan(123);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -115,6 +115,7 @@ insert into drink_cases values
   (20, 'but never over an own answer with the same number', '[{"device_id": "a", "drinks": 2, "drinks_seen": -1}, {"device_id": "b", "drinks": 1, "drinks_seen": 2, "drinks_from_log": true}]', '2 a'),
   (21, 'a log repeated after A confirmed its number: stays the own answer', '[{"device_id": "b", "drinks": 2, "drinks_seen": -1, "drinks_from_log": true}, {"device_id": "a", "drinks": 2, "drinks_seen": 2}, {"device_id": "b", "drinks": 2, "drinks_seen": -1, "drinks_from_log": true}]', '2 a'),
   (22, 'one phone clears its own 3 and logs 1, sent as one change', '[{"device_id": "a", "drinks": 3, "drinks_seen": -1}, {"device_id": "a", "drinks": 1, "drinks_seen": 3, "drinks_from_log": true}]', '1 a log'),
+  (39, 'B has seen A''s own 3, clears it and logs 1, sent as one change: 3 stays (accepted)', '[{"device_id": "a", "drinks": 3, "drinks_seen": -1}, {"device_id": "b", "drinks": 1, "drinks_seen": 3, "drinks_from_log": true}]', '3 a'),
   (23, 'a day without an answer takes the log', '[{"device_id": "a", "mood": 4}, {"device_id": "b", "drinks": 2, "drinks_seen": -1, "drinks_from_log": true}]', '2 b log'),
   -- Changes of something else
   (24, 'B changes only the mood: number, mark and phone stay', '[{"device_id": "a", "drinks": 2, "drinks_seen": -1, "drinks_from_log": true}, {"device_id": "b", "mood": 4}]', '2 a log'),

@@ -275,7 +275,7 @@ Raw Health samples are not copied into the database; the app stores only daily t
   - The server compares two numbers and never adds them, so a push repeated after a lost answer doesn't count a drink twice.
   - The trigger runs only when a push names the drinks. So a changed mood, sleep times, or a night filled in after a restore leave the number, its mark and its phone alone.
   - `log_good_groups` and `log_limit_groups` (only sent, never stored) carry the groups of one new log. The server adds them to the day's food answers; a group we limit sets "Yes". `good_groups` and `limit_groups` are still the person's whole answer and replace the list. They are fields of their own because one change can hold both an own answer and a log.
-  - Limits, accepted for Version 1 (physician): a second try after a lost answer can bring back a group or the higher number that the person corrected meanwhile on the other phone; an own food answer that arrives after a log replaces the log's groups.
+  - Limits, accepted for Version 1 (physician): a second try after a lost answer can bring back a group or the higher number that the person corrected meanwhile on the other phone; an own food answer that arrives after a log replaces the log's groups; if phone B clears a number it has seen from phone A and then logs fewer drinks before it syncs, A's higher number stays (too high, and the person can correct it).
   - The rollback refuses while there are marks (`tothe100.accept_log_mark_loss`).
 
 ### 5.3.1 Sync decisions (29 Nov 2026, Hirao)
