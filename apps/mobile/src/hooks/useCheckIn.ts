@@ -847,8 +847,9 @@ export const useCheckInState = (
           day: reviewDayBefore,
           configVersion: result.configVersion,
           recalculate: async (pastDay, row) => {
-            // Without a valid agreement Home shows no score, so what this comes to isn't seen.
-            const answerChanges = (await snapshotStore.noteAnswers(day, sources, guard)) ?? {}
+            // Refused (RF-250): nothing to compare with until the agreement is read again.
+            const answerChanges = await snapshotStore.noteAnswers(day, sources, guard)
+            if (answerChanges === null) return null
             const followed = followDeletions(sources, deletions, pastDay, await snapshotStore.isOwnRow(row))
             return scoreAgainForDay(pastDay, { ...followed, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges, day)
           },
