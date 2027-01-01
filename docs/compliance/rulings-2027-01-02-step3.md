@@ -107,15 +107,45 @@ What is sent to the AI company is declared with AI reading.
 
 ## 3. RF-212: the mark "filled in from a log"
 
-**May it stay out of the export? Yes for team builds (counsel, with L9).** The number of drinks itself is in the export. The mark only says how the app got it. Unlike "Sleep times removed", it never leaves the phone, which makes it easier to accept. Row for the data list:
+**Two steps.** RF-212 builds the mark on the phone only (3.1). RF-267 part 3 then also sends it (3.2), before anyone outside the team can have an account.
+
+### 3.1 RF-212: on the phone only
+
+**May it stay out of the export? Yes for team builds (counsel, with L9), until 3.2 is built.** The number of drinks itself is in the export. The mark only says how the app got it. Unlike "Sleep times removed", it never leaves the phone, which makes it easier to accept. Row for the data list:
 
 > | "Filled in from a log" mark for the day's number of drinks (`checkins.drinks_from_log`: yes or empty; no amount, no time). Health data | The phone, when a confirmed log fills in the number | Phone only (encrypted database), on that day's check-in | No. Never sent | Until the person taps an answer for that day, another phone's number replaces it, or the check-in, the health information or the account is deleted, or the person signs out. Not in the export **(counsel: L9)** |
 
 **Is the limit with two phones acceptable? Yes.** The morning card shows only on the phone with the log. The number is one the person confirmed, and it leaves the 7 days within a week.
 
-**One more limit to name and check (Hirao, with RF-267 part 3):** a phone that downloads the number doesn't have the mark, so it treats it as the person's own. As I read the design, a drink logged on that second phone then doesn't raise the day's number, and too few drinks count. Acceptable for team builds. Before accounts outside the team, RF-267 part 3 must solve it or I rule on it again.
+**A second limit, confirmed by Hirao from the code (not run):** a phone that downloads the number doesn't have the mark, so it treats the number as the person's own. A drink logged on that phone then doesn't raise the day's number. Too few drinks count, and Alcohol can get too many points. This is so today too. Acceptable for team builds only; 3.2 solves it.
 
 The rest of the design matches [step 1 ruling 5.10](step1-rulings-2026-12-26.md#510-logged-drinks-after-no-or-rarely-rf-211-26-dec). RF-214: nothing new.
+
+### 3.2 RF-267 part 3: send the mark too
+
+**Ruling: (a), send the mark.** It must be built before anyone outside the team can have an account. Accepting the limit for Version 1 is not enough: the person logged the drink, the app leaves it out without saying so, and the error always makes Alcohol look better. One yes or empty is little data for a correct number (GDPR Art. 5(1)(c) and (d)).
+
+**Conditions**
+1. **The mark travels with its number.** Both are sent, stored, replaced and cleared together. If the mark doesn't arrive, for example from an older app, the number counts as the person's own answer. An old mark never stays next to a new number.
+2. **The person's own answer wins on every phone.** So a tap on the same number must now be sent too. In RF-212 it isn't; without this, a log on the other phone could still change an answer that the person gave.
+3. **Every logged drink counts once.** The second phone adds only its own new log to a downloaded number that has the mark, also when it syncs again or the first phone logs another drink. Deleting a log takes away only that log.
+4. The mark is sent only with a valid health agreement, and only between the server and the person's own phones. Never to buddies or the AI.
+5. The morning card "Alcohol yesterday" may then show on every phone that has the mark.
+
+**Limit that stays:** if both phones log before they sync, the higher number stays, not the sum. Acceptable for Version 1 **(physician, with the other drink rules)**, because I expect it to be rare (not measured) and the person can correct the number that day and, with the mark, the next morning.
+
+**Data list (compliance 3.4).** This row replaces the one in 3.1, in the pull request that sends the mark:
+
+> | "Filled in from a log" mark for the day's number of drinks (`checkins.drinks_from_log`: yes or empty; no amount, no time; RF-212, RF-267). Health data | The phone, when a confirmed log fills in the number | Phone (encrypted database) + EU backend, on that day's check-in | Yes, between the server and the person's own phones only, with a valid health agreement. Never for buddies or AI | Until the person taps an answer for that day, a number without the mark replaces it, or the check-in, the health information or the account is deleted (timing as for the sleep times above). Signing out removes it from this phone. In both parts of the export |
+
+**Export: yes, in both parts,** from the same pull request. Once it is in the account, "it never leaves the phone" is no longer a reason to leave it out, and "More than one phone logged this day" is in the export too. So this mark needs no question to counsel under L9.
+
+**Agreement and other texts**
+- **Health agreement: no change, and nobody is asked again.** It is the same kind of data (the check-in) for the same purpose (the score).
+- **Privacy policy, general part,** next to the check-in answers. English, signed for team builds **(counsel, with the policy)**: "If a drink you logged filled in your number of drinks for a day, we also save that the number came from a log."
+- **Delete screen and store forms: no change.** The mark is part of the check-in and is deleted with it.
+
+**Tests:** 2 drinks logged on phone A, downloaded on B, 1 logged on B: 3 on both phones, also after more syncs. The person taps "2" on A, then logs 1 on B: stays 2. A number from an app without the mark: a log doesn't change it. Health information off: nothing is sent. Each delete, and both parts of the export.
 
 ## 4. The release check: the 17 missing items
 
