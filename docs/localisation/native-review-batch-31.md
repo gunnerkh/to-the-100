@@ -15,7 +15,7 @@
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | **Done 27 Dec:** the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first. Row 2 AZ was changed after the check and approved the same day. Rows 9, 14, 47b, 47c and 49, new on 28 Dec because the English changed, were approved on 28 Dec. Rows 23 and 24, new on 31 Dec because the English changed, were approved on 31 Dec. Row 24, new again on 1 Jan 2027 because the English changed, was approved on 1 Jan 2027. Nothing is open | Dr. Fatima | Sending |
+| 1 | **Done 27 Dec:** the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first. Row 2 AZ was changed after the check and approved the same day. Rows 9, 14, 47b, 47c and 49, new on 28 Dec because the English changed, were approved on 28 Dec. Rows 23 and 24, new on 31 Dec because the English changed, were approved on 31 Dec. Row 24, new again on 1 Jan 2027 because the English changed, was approved on 1 Jan 2027. Row 20, changed on 1 Jan 2027 because the English changed, was approved on 1 Jan 2027, its new sentence about a wrong date included (RF-286). Nothing is open | Dr. Fatima | Sending |
 | 2 | The page is built and merged, so each row is the text in the app | Sulaman, then Kataoka | Sending |
 | 3 | Row 8: the word Health Connect itself shows for "Exercise", on a real phone in each language | Malik or Sulaman | Row 8 |
 | 4 | Founder sends it, **together with** [the page's text file](step2-health-connect-page-strings.md) | Founder | Answers |
@@ -65,6 +65,7 @@ It is the first sentence of `scoreInfo.change.paused`, whose AZ and JA Dr. Fatim
 11. **Row 36, AZ:** is it clear that "iş barədə" means jobs?
 12. **Row 50, both:** is it clear that an older height can still be read after deleting, and is saved only if the person accepts it?
 13. **Row 2, AZ:** is "məlumatlarınız … istifadə olunur" fine in a title, or does it have to be "məlumatlarınızdan … istifadə olunur"? The shorter word lets the title grow with large text.
+14. **Row 20, both, the new sentence about the date** ("With the date, we also save whether it seemed to be wrong."): AZ "Tarixlə yanaşı, bu tarixin səhv görünüb-görünmədiyini də yadda saxlayırıq." / JA 「日付とあわせて、その日付が正しくないと思われたかどうかも保存します。」. Is it clear that the phone's date may have been wrong, and not that the person did something wrong? It must stay "seemed", not "was".
 
 ## 6. Comment sheet
 
