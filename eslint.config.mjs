@@ -60,6 +60,15 @@ const testHarnessImports = {
   message: 'Only tests and test harnesses may import a test harness.',
 }
 
+/** Architecture 3.2: logic never depends on a screen. A type that both need lives beside the logic (areaLink.ts). */
+const componentImports = {
+  group: ['**/components', '**/components/**'],
+  message: 'Logic never imports from components (architecture 3.2). Put the type in a small file beside the logic.',
+}
+
+/** The one exception: the health number screens still hold this type. Move it out the next time they change. */
+const healthNumberComponentImports = { ...componentImports, allowImportNames: ['HealthNumberEntryServices'] }
+
 const noDefaultExport = [
   { selector: 'ExportDefaultDeclaration', message: 'Use named exports only (see docs/architecture/architecture.md).' },
   {
@@ -119,6 +128,23 @@ export default tseslint.config(
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}', '**/*TestHarness.{ts,tsx}'],
     rules: { 'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports, testHarnessImports] }] },
+  },
+  {
+    // This rule replaces the one above for these files, so the list repeats its patterns.
+    files: ['apps/mobile/src/*.{ts,tsx}', 'apps/mobile/src/{hooks,sync,consts,consents}/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*TestHarness.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports, testHarnessImports, componentImports] }],
+    },
+  },
+  {
+    files: ['apps/mobile/src/healthNumberServices.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [deepPackageImports, sentryImports, testHarnessImports, healthNumberComponentImports] },
+      ],
+    },
   },
   {
     files: ['packages/platform-crash-reports/**/*.ts'],

@@ -2,8 +2,8 @@ import { expoSecureKeyStore, readSecureItemNow } from '@tothe100/platform-storag
 import { getLocales } from 'expo-localization'
 import { Linking, Platform, Share } from 'react-native'
 import { copyToClipboard } from './clipboard'
-import type { NeedHelpServices } from './components/NeedHelpScreen/types'
 import { createSavedCountryMemory, withSavedCountryReadTiming } from './needHelp'
+import type { NeedHelpServices } from './needHelpServiceTypes'
 
 // Development builds log the start-up read's duration (never the value); release builds call readSecureItemNow as is.
 const readSavedCountryNow = withSavedCountryReadTiming(readSecureItemNow, {
