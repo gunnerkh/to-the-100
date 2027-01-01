@@ -59,6 +59,6 @@ export const keepChooseDataWhole = (text: string): string => text.replace(/デ�
 // Profile's card of details found in the health app (batch 41, 3.2): a line breaks between these words only, and a button's label
 // not at all. Only there, for the same reason.
 const fromHealthWords =
-  /プロフィール(?:に|：)|保存しますか？|答えなくても|かまいません。|現在の|保存すると、|新しい内容に|置き換わります。|保存しませんでした|保存しない|保存するまで、|活動量は|スコアに|入りません。/g
+  /見つかりました。|プロフィール(?:に|：)|保存しますか？|答えなくても|かまいません。|現在の|保存すると、|新しい内容に|置き換わります。|保存しませんでした|保存しない|保存するまで、|活動量は|スコアに|入りません。/g
 
 export const keepFromHealthWhole = (text: string): string => text.replace(fromHealthWords, joinCharacters)

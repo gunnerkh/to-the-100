@@ -41,6 +41,9 @@ export const FromHealthItem = ({ part, result, onSave, onDontSave }: FromHealthI
   // From the tap on, the part is never lower than it was: what is below would move up under the finger.
   const height = useRef(0)
   const [heldHeight, setHeldHeight] = useState(0)
+  // The same for what stands above the buttons: its note goes after the answer, and the result would move up with it.
+  const detailHeight = useRef(0)
+  const [heldDetailHeight, setHeldDetailHeight] = useState(0)
   const testID = `me.profile.fromHealth.item.${part.field}`
   const label = t(part.labelKey)
   // What "Save" would do is over once the person answered.
@@ -54,6 +57,7 @@ export const FromHealthItem = ({ part, result, onSave, onDontSave }: FromHealthI
     })
   const startAnswer = () => {
     setHeldHeight(height.current)
+    setHeldDetailHeight(detailHeight.current)
     clear()
   }
   const pressSave = () => {
@@ -87,7 +91,15 @@ export const FromHealthItem = ({ part, result, onSave, onDontSave }: FromHealthI
       }}
       testID={`${testID}.part`}
     >
-      <View accessible accessibilityLabel={spoken} testID={testID}>
+      <View
+        style={{ minHeight: heldDetailHeight }}
+        onLayout={({ nativeEvent }) => {
+          detailHeight.current = nativeEvent.layout.height
+        }}
+        accessible
+        accessibilityLabel={spoken}
+        testID={testID}
+      >
         <AppText variant="strong">{label}</AppText>
         <AppText>{part.value}</AppText>
         {note === null ? null : <AppText variant="secondary">{keepFromHealthWhole(note)}</AppText>}
@@ -112,7 +124,7 @@ export const FromHealthItem = ({ part, result, onSave, onDontSave }: FromHealthI
   )
 }
 
-// In place of the two buttons, right under the value. Read aloud, and then the focus is on it.
+// In the middle of where the two buttons were, at every text size. Read aloud, and then the focus is on it.
 const Result = ({ textRef, text, testID }: { textRef: RefObject<ComponentRef<typeof Text> | null>; text: string; testID: string }) => {
   useReadOnShow(text)
   useEffect(() => {
@@ -120,7 +132,7 @@ const Result = ({ textRef, text, testID }: { textRef: RefObject<ComponentRef<typ
     return () => cancelAnimationFrame(frame)
   }, [textRef])
   return (
-    <View style={styles.result}>
+    <View style={styles.result} testID={`${testID}Room`}>
       <AppText ref={textRef} variant="strong" accessibilityLabel={text} testID={testID}>
         {keepFromHealthWhole(text)}
       </AppText>
@@ -135,6 +147,7 @@ const styles = StyleSheet.create({
     gap: spacing.item,
   },
   result: {
+    flexGrow: 1,
     minHeight: minTapTarget,
     justifyContent: 'center',
   },

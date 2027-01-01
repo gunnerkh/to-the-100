@@ -218,6 +218,21 @@ describe('after an answer', () => {
     expect(part()).toHaveStyle({ minHeight: 243 })
   })
 
+  it.each(['.save', '.dontSave'])('%s: the result stands in the middle of where the buttons were, also when the note above it goes', async (button) => {
+    await openProfile({ found: { heightCm: 168 }, profile: { heightCm: 164 } })
+    await ready()
+    const detail = () => screen.getByTestId(itemId('height'))
+    await fireEvent(screen.getByTestId(itemId('height', '.part')), 'layout', layout(560))
+    await fireEvent(detail(), 'layout', layout(300))
+    expect(detail()).not.toHaveStyle({ minHeight: 300 })
+    await press(itemId('height', button))
+    await answered('height')
+    // Without the note it is drawn lower than it was held.
+    await fireEvent(detail(), 'layout', layout(300))
+    expect(detail()).toHaveStyle({ minHeight: 300 })
+    expect(screen.getByTestId(itemId('height', '.resultRoom'))).toHaveStyle({ flexGrow: 1, justifyContent: 'center' })
+  })
+
   it('the focus goes to the result once iPhone has closed the question, or to "Save" when nothing was saved', async () => {
     const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
     await openProfile({ found: { heightCm: 238 } })
@@ -233,6 +248,8 @@ describe('after an answer', () => {
     await press(itemId('height', '.save'))
     await press('valueCheck.window.confirm')
     await answered('height')
+    // The result's own focus comes a frame later.
+    await waitFor(() => expect(focus).toHaveBeenLastCalledWith(itemId('height', '.result')))
     focus.mockClear()
     await act(async () => closed())
     expect(focus.mock.calls).toEqual([[itemId('height', '.result')]])
@@ -370,6 +387,7 @@ describe('reading and large text', () => {
     await ready()
     expect(spokenOf(itemId('height'))).toBe('身長、168 cm。現在のプロフィール：164 cm。保存すると、新しい内容に置き換わります。')
     expect(screen.getByText(joinCharacters('保存しない'), { exact: true })).toBeOnTheScreen()
+    expect(screen.getByText(new RegExp(joinCharacters('見つかりました。')))).toBeOnTheScreen()
     expect(spokenOf(itemId('height', '.dontSave'))).toBe('保存しない：身長、168 cm')
   })
 })
