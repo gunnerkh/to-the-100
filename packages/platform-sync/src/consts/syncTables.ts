@@ -9,8 +9,9 @@ export const syncTables = [
   'checkins',
   'activities',
   'extras',
-  'health_numbers',
+  // Before the numbers: a blood sugar number must not arrive without "Leave blood sugar out of my score" (RF-264).
   'health_number_settings',
+  'health_numbers',
   'weekly_answers',
   'periodic_answers',
   'tobacco',

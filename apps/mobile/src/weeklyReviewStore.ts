@@ -36,7 +36,7 @@ export type WeeklyReviewSnapshot = {
   replacedHealthWeightDays: string[]
   // Days whose weight from the health app was deleted in our app: a saved score that used it loses Body.
   deletedHealthWeightDays: string[]
-  // The deleted weights and waists past scores still have to follow (platform-storage scoreChanges.ts). A change on it is already in the rest.
+  // The deleted weights and waists, and the answers, past scores still have to follow (platform-storage scoreChanges.ts). A change on it is already in the rest.
   scoreChanges: readonly ScoreChange[]
   // Whether the setup weight and close people had been copied to `periodic` before this was read. Left out: not known.
   isSetupCopied?: boolean
@@ -49,6 +49,8 @@ export type WeeklyReviewSnapshot = {
 // transaction: it rejects with `healthErased` and stores nothing (RF-101, RF-165).
 export type HealthEraseGuard = { unlessHealthErasedSince?: number }
 
+// Every save rejects with the reason (`healthSaveRefusalOf`) when the health agreement doesn't count (RF-250). Deletes, and
+// weekly answers that are only cleared, always work.
 export type WeeklyReviewStore = {
   // This phone's health erase count, read while the store was being opened, before anything was loaded (RF-101).
   healthEraseCount?: number
@@ -56,8 +58,12 @@ export type WeeklyReviewStore = {
   readHealthEraseCount?: () => Promise<number>
   load: (today: string) => Promise<WeeklyReviewSnapshot>
   saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, guard?: HealthEraseGuard) => Promise<void>
-  markCompleted: (weekStart: string, guard?: HealthEraseGuard) => Promise<void>
-  savePeriodic: (answer: PeriodicAnswer, guard?: HealthEraseGuard) => Promise<void>
+  // `focus`: next week's. Stored together or not at all.
+  markCompleted: (weekStart: string, options?: HealthEraseGuard & { focus?: FocusInput | null }) => Promise<void>
+  // `state`: the review's state without the draft of this answer. Stored together or not at all.
+  savePeriodic: (answer: PeriodicAnswer, options?: HealthEraseGuard & { state?: ReviewLocalState }) => Promise<void>
+  // For what is dropped or needs no save.
+  requireAgreement: () => Promise<void>
   // An answer saved since the last read has no id yet (''): it is the one of that type, day and value.
   deletePeriodic: (answer: PeriodicAnswerRecord) => Promise<void>
   saveFocus: (focus: FocusInput, guard?: HealthEraseGuard) => Promise<void>
@@ -85,15 +91,16 @@ export type WeeklyReviewStoreDependencies = {
   onSaved?: () => void
   // A product event after a successful write (RF-22): `weekly_review_completed` when the review is marked done.
   onEvent?: (name: ProductEventName) => void
-  onExternalChange?: WeeklyReviewStore['onExternalChange']
-  onHealthErased?: WeeklyReviewStore['onHealthErased']
+  // A pull from another phone: without it a weight deleted there still counts here. `undefined`: none (tests).
+  onExternalChange: WeeklyReviewStore['onExternalChange']
+  onHealthErased: WeeklyReviewStore['onHealthErased']
   // `readHealthEraseCount` on the store's database, read before the store is returned (RF-101).
-  healthEraseCount?: number
-  readHealthEraseCount?: WeeklyReviewStore['readHealthEraseCount']
-  // `readScoreChanges` on the store's database. Left out: none (tests).
-  readScoreChanges?: () => Promise<readonly ScoreChange[]>
-  // Whether the one-time copy of the setup answers is done. Left out: not known (tests).
-  isSetupCopied?: () => Promise<boolean>
+  healthEraseCount: number | undefined
+  readHealthEraseCount: WeeklyReviewStore['readHealthEraseCount']
+  // `readScoreChanges` on the store's database. `undefined`: none (tests).
+  readScoreChanges: (() => Promise<readonly ScoreChange[]>) | undefined
+  // Whether the one-time copy of the setup answers is done. `undefined`: not known (tests).
+  isSetupCopied: (() => Promise<boolean>) | undefined
 }
 
 const stateKey = 'review'
@@ -121,7 +128,7 @@ export const createWeeklyReviewStore = (
     load: async (today) => {
       // Both before the rows: a deletion or the copy that comes in between is then in the rows and not here, never the other
       // way round.
-      const scoreChanges = ((await readScoreChanges?.()) ?? []).filter(({ kind }) => kind === 'weightDeleted' || kind === 'waistDeleted')
+      const scoreChanges = ((await readScoreChanges?.()) ?? []).filter(({ kind }) => kind === 'weightDeleted' || kind === 'waistDeleted' || kind === 'weeklyAnswered')
       const isCopied = await isSetupCopied?.()
       const [weeks, recent, measures, saved, focusRows, stored, typicalDay] = await Promise.all([
         weeklyAnswers.listWeeks(addDays(today, -weeksBack), addDays(today, 7)),
@@ -149,11 +156,13 @@ export const createWeeklyReviewStore = (
       }
     },
     saveWeeklyAnswers: (weekStart, answers, guard) => andNotify(weeklyAnswers.saveAnswers(weekStart, answers, options(guard))),
-    markCompleted: async (weekStart, guard) => {
-      await andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), options(guard)))
+    markCompleted: async (weekStart, { focus: nextFocus, ...guard } = {}) => {
+      await andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), { ...options(guard), focus: nextFocus }))
       onEvent?.('weekly_review_completed')
     },
-    savePeriodic: (answer, guard) => andNotify(periodicAnswers.saveAnswer(answer, options(guard))),
+    requireAgreement: () => periodicAnswers.requireAgreement(),
+    savePeriodic: (answer, { state: next, ...guard } = {}) =>
+      andNotify(periodicAnswers.saveAnswer(answer, { ...options(guard), ...(next ? { reviewState: { key: stateKey, value: JSON.stringify(next) } } : {}) })),
     deletePeriodic: async (answer) => {
       const isSame = ({ answeredOn, value }: PeriodicAnswerRecord) => answeredOn === answer.answeredOn && value === answer.value
       const id = answer.id || (await periodicAnswers.listAnswersOf([answer.answerType])).find(isSame)?.id

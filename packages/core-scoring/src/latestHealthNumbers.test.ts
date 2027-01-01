@@ -1,7 +1,7 @@
 /** Which stored reading scores (scoring spec 6.5 and section 12 cases 20-22; Dr. Fatima's RF-27 ruling, section 3). */
 import { describe, expect, it } from 'vitest'
 import { calculateScore } from './calculateScore'
-import { latestHealthNumbers, latestReadingFor, readingDayFor, type StoredHealthReading } from './latestHealthNumbers'
+import { isLaterReading, latestHealthNumbers, latestReadingFor, readingDayFor, type StoredHealthReading } from './latestHealthNumbers'
 import { baseInput, componentEarned, pillar } from './testing'
 
 const today = '2026-12-06'
@@ -45,6 +45,41 @@ describe('scoring spec section 12: which reading scores (RF-27)', () => {
     const yesAgain = reading({ id: 'c', marker: 'blood_pressure', measuredOn: '2026-12-05' })
     const earned = (readings: StoredHealthReading[]) => componentEarned(scoreReadings(readings), 'healthNumbers', 'bloodPressure')
     expect([earned([yes]), earned([yes, no]), earned([yes, no, yesAgain])]).toEqual([4, null, 4])
+  })
+
+  describe('blood pressure from the health app (rulings of 27 December, section 6)', () => {
+    const imported = (overrides: Partial<StoredHealthReading>) => reading({ id: 'z', marker: 'blood_pressure', measuredOn: '2026-12-05', measuredAt: '2026-12-05T07:00:00Z', savedAt: '2026-12-05T18:00:00Z', ...overrides })
+    const waiting = imported({ inTargetRange: null })
+    const typed = (measuredOn: string, inTargetRange: StoredHealthReading['inTargetRange'] = 'yes') => reading({ id: 'a', marker: 'blood_pressure', measuredOn, inTargetRange })
+    const earned = (readings: StoredHealthReading[]) => componentEarned(scoreReadings(readings), 'healthNumbers', 'bloodPressure')
+
+    it('33: a newer one without an answer changes nothing: the last answer still decides', () => {
+      expect([earned([waiting]), earned([typed('2026-11-01'), waiting]), earned([typed('2026-11-01', 'no'), waiting])]).toEqual([null, 4, null])
+      expect(latestHealthNumbers([typed('2026-11-01', 'no'), waiting], today).bloodPressure?.inTargetRange).toBe('no')
+    })
+
+    it('34: once answered it is the latest reading, whatever the answer', () => {
+      expect((['yes', 'no', 'notSure'] as const).map((inTargetRange) => earned([typed('2026-11-01'), imported({ inTargetRange })]))).toEqual([4, null, null])
+      expect(earned([typed('2026-11-01', 'no'), imported({})])).toBe(4)
+    })
+
+    it('35: one without an answer never makes the 12 months longer', () => {
+      expect([earned([typed('2025-12-06'), waiting]), earned([typed('2025-12-05'), waiting])]).toEqual([4, null])
+    })
+
+    it('36: an answer counts from the day it is given, not from the day of the reading', () => {
+      const answeredToday = imported({ measuredOn: '2026-12-04', measuredAt: '2026-12-04T07:00:00Z', savedAt: '2026-12-06T10:00:00Z', inTargetRange: 'no' })
+      const readings = [typed('2026-11-01'), answeredToday]
+      const yesterday = latestHealthNumbers(readings, '2026-12-05', { savedBy: new Date('2026-12-05T23:59:59.999Z') })
+      expect([yesterday.bloodPressure?.inTargetRange, latestHealthNumbers(readings, today).bloodPressure?.inTargetRange]).toEqual(['yes', 'no'])
+    })
+
+    it('37: on one day the time of the reading decides, not when it was answered', () => {
+      const morning = imported({ inTargetRange: 'yes' })
+      const noon = typed('2026-12-05', 'no')
+      expect(earned([morning, { ...noon, savedAt: '2026-12-05T12:00:00Z' }])).toBeNull()
+      expect(earned([morning, { ...noon, savedAt: '2026-12-05T06:00:00Z' }])).toBe(4)
+    })
   })
 })
 
@@ -287,6 +322,41 @@ describe('latestHealthNumbers', () => {
     expect(latestHealthNumbers(readings, today).bloodPressure?.inTargetRange ?? null).toBe(shown?.inTargetRange ?? null)
   })
 
+  describe('the day of a reading from the health app', () => {
+    // Measured at 01:00 on 7 December: still check-in day 6 December.
+    const at = (day: number, hours: number) => new Date(2026, 11, day, hours).toISOString()
+    const night = reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-12-07', measuredAt: at(7, 1), savedAt: at(7, 14), changedAt: at(8, 9) })
+
+    it('before 04:00 it belongs to the check-in day before, whenever it was answered', () => {
+      expect(readingDayFor(night)).toBe('2026-12-06')
+      expect(readingDayFor({ ...night, measuredAt: at(7, 9) })).toBe('2026-12-07')
+    })
+
+    it('answered in the night after it: the time of the answer moves nothing', () => {
+      expect(readingDayFor({ ...night, measuredAt: at(7, 9), savedAt: at(7, 2), changedAt: at(7, 2) })).toBe('2026-12-07')
+    })
+
+    it('after a flight, when its time falls on another date here: its own date', () => {
+      expect(readingDayFor({ ...night, measuredAt: at(6, 20), savedAt: at(7, 2) })).toBe('2026-12-07')
+    })
+
+    it('a stored day of a date says nothing about it', () => {
+      expect(readingDayFor({ ...night, measuredAt: at(7, 9), dateSetOn: '2026-12-06' })).toBe('2026-12-07')
+    })
+
+    it.each(['2026-12-01T08:10:00', 'soon'])('a time that can not be read ("%s"): its own date, below every other reading of that day', (measuredAt) => {
+      const unreadable = reading({ id: 'b', marker: 'blood_pressure', measuredAt, savedAt: '2026-12-01T20:00:00Z', inTargetRange: 'no' })
+      expect(readingDayFor(unreadable)).toBe('2026-12-01')
+      expect(latestHealthNumbers([unreadable, reading({ id: 'a', marker: 'blood_pressure' })], today).bloodPressure?.inTargetRange).toBe('yes')
+    })
+  })
+
+  it('latestReadingFor skips a reading without an answer, as the score does', () => {
+    const waiting = reading({ id: 'b', marker: 'blood_pressure', measuredOn: '2026-12-05', inTargetRange: null })
+    expect(latestReadingFor('bloodPressure', [reading({ id: 'a', marker: 'blood_pressure' }), waiting], today)?.id).toBe('a')
+    expect(latestReadingFor('bloodPressure', [waiting], today)).toBeNull()
+  })
+
   it('latestReadingFor gives the reading the score uses, also one with "No"', () => {
     const readings = [
       reading({ id: 'a', marker: 'hba1c', measuredOn: '2026-11-01' }),
@@ -301,5 +371,18 @@ describe('latestHealthNumbers', () => {
     const result = scoreReadings([reading({ id: 'a', marker: 'hba1c' }), reading({ id: 'b', marker: 'blood_pressure' })], true)
     expect(componentEarned(result, 'healthNumbers', 'bloodSugar')).toBeNull()
     expect(componentEarned(result, 'healthNumbers', 'bloodPressure')).toBe(4)
+  })
+})
+
+describe('isLaterReading: the order of two readings, with or without an answer', () => {
+  const typed = { id: 'a', measuredOn: '2026-12-20', savedAt: '2026-12-20T18:00:00.000Z' }
+
+  it('the day first, then the time it was measured (or saved), then the id', () => {
+    expect(isLaterReading({ ...typed, measuredOn: '2026-12-21', savedAt: '2026-12-19T00:00:00.000Z' }, typed)).toBe(true)
+    const imported = { ...typed, id: 'b', savedAt: '2026-12-27T09:00:00.000Z' }
+    expect(isLaterReading({ ...imported, measuredAt: '2026-12-20T17:59:00.000Z' }, typed)).toBe(false)
+    expect(isLaterReading({ ...imported, measuredAt: '2026-12-20T18:01:00.000Z' }, typed)).toBe(true)
+    expect(isLaterReading({ ...typed, id: 'b' }, typed)).toBe(true)
+    expect(isLaterReading(typed, { ...typed, id: 'b' })).toBe(false)
   })
 })

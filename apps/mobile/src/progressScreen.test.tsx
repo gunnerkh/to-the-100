@@ -19,10 +19,11 @@ import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { ProgressScreen } from './components'
 import { deletingLineDelayMs, healthConsentPurpose, minTapTarget, pastWeeksWaitMs } from './consts'
 import { emptySnapshot, useOnboarding, WeeklyReviewContext, type WeeklyReviewContextValue } from './hooks'
+import { noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { pastWeeksFor, weekDatesLabel } from './pastWeeks'
 import { createScoreSnapshotStore, type ScoreSnapshotStore } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 import { createWeeklyReviewStore } from './weeklyReviewStore'
 
 // The Progress tab in Morning Garden (docs/design/looks-2026-12-25, dark-1.html 5; notes.md 1 and 2).
@@ -61,7 +62,7 @@ let ids = 0
 beforeEach(async () => {
   mockFontScale = 1
   mockIsConnected = true
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createScoreSnapshotRepository(db)
   importSince = null
   eraseListeners = new Set()
@@ -564,7 +565,7 @@ describe('Progress, score and "Why your score moved"', () => {
 })
 
 describe('pastWeeksFor', () => {
-  const input = { today, history: historyFromSetup('sun'), startDay: '2026-11-02', scores: new Map<string, number>(), focus: [] }
+  const input = { today, history: historyFromSetup('sun'), startDay: '2026-11-02', scores: new Map<string, number>(), focus: [], reviews: [] }
 
   it('leaves out a first week whose review day came on day 1 or 2: it has no review', () => {
     expect(pastWeeksFor({ ...input, startDay: '2026-11-21' }).map(({ lastDay }) => lastDay)).toEqual(['2026-11-29'])
@@ -590,11 +591,11 @@ describe('pastWeeksFor', () => {
     )
     const store = createWeeklyReviewStore(
       { weeklyAnswers: createWeeklyAnswersRepository(db), periodicAnswers: createPeriodicAnswersRepository(db), healthWeights: createHealthWeightRepository(db), focus, state: createWeeklyReviewStateRepository(db) },
-      { now: () => now, newId: () => 'x' },
+      { ...noWeeklyReviewSafeguards, now: () => now, newId: () => 'x' },
     )
 
     const loaded = await store.load(day)
-    expect(pastWeeksFor({ ...dates, focus: loaded.focus }).at(-1)).toMatchObject({ lastDay: oldest.lastDay, pillar: 'sleep' })
+    expect(pastWeeksFor({ ...dates, focus: loaded.focus, reviews: loaded.weeks }).at(-1)).toMatchObject({ lastDay: oldest.lastDay, pillar: 'sleep' })
     return oldest.firstDay
   }
   const week = Array.from({ length: 7 }, (_, index) => addDays('2026-11-29', index))
@@ -613,6 +614,16 @@ describe('pastWeeksFor', () => {
     const weeks = pastWeeksFor({ ...input, focus: [focusRow('2026-11-30', 'food'), focusRow('2026-11-23', 'activity')] })
     expect(weeks[0]).toMatchObject({ lastDay: '2026-11-29', pillar: 'activity' })
     expect(weeks[1]).toMatchObject({ lastDay: '2026-11-22', pillar: null })
+  })
+
+  it('a focus that ended with a saved review is not in the next week, also when that week is short', () => {
+    // Reviews on Sunday 29 November and, after a change, on Saturday 5 December.
+    const history = withReviewDay(historyFromSetup('sun'), { fromDay: '2026-12-05', day: 'sat' })
+    const chosenMidWeek = { ...input, today: '2026-12-06', history, focus: [focusRow('2026-11-27', 'activity')] }
+    const pillars = (weeks: ReturnType<typeof pastWeeksFor>) => weeks.slice(0, 2).map(({ lastDay, pillar }) => [lastDay, pillar])
+    const review = (completedAt: string | null) => ({ weekStart: '2026-11-23', completedAt })
+    expect(pillars(pastWeeksFor({ ...chosenMidWeek, reviews: [review('t')] }))).toEqual([['2026-12-05', null], ['2026-11-29', 'activity']])
+    expect(pillars(pastWeeksFor({ ...chosenMidWeek, reviews: [review(null)] }))).toEqual([['2026-12-05', 'activity'], ['2026-11-29', 'activity']])
   })
 })
 

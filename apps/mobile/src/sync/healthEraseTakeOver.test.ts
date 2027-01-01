@@ -5,6 +5,7 @@ import { createHealthEraseStore, createSyncStateRepository, readHealthEraseCount
 import { createAccountServer, createSwitchableAuth } from '../healthEraseTakeOverTestHarness'
 import { createAppSync, type AppSync, type AppSyncDependencies } from './appSync'
 import { carriedHealthEraseKey } from './carriedHealthErase'
+import { storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { openTestDatabase } from './testDatabase'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -56,11 +57,19 @@ const openApp = async (server: Server, overrides: Partial<AppSyncDependencies> =
 const enter = async (sync: AppSync, days: readonly string[]) => {
   for (const day of days) await sync.checkIns.saveAnswers(day, { mood: 4 }, options())
 }
-const saveScores = async (sync: AppSync, days: readonly string[]) => {
-  for (const day of days) {
-    await sync.scoreSnapshots.saveScoreSnapshot(day, { score: 61, measuredCount: 7, configVersion: '1', pillarFractions: { activity: 0.5 } }, options())
-  }
+// Saved under a "yes" (RF-250), which goes again: these tests have their own answers.
+const underYes = async (save: () => Promise<unknown>) => {
+  await storeSyncedHealthYes(db)
+  await save()
+  await db.run('DELETE FROM consents')
+  await db.run('DELETE FROM user_settings')
 }
+const saveScores = (sync: AppSync, days: readonly string[]) =>
+  underYes(async () => {
+    for (const day of days) {
+      await sync.scoreSnapshots.saveScoreSnapshot(day, { score: 61, measuredCount: 7, configVersion: '1', pillarFractions: { activity: 0.5 } }, options())
+    }
+  })
 const daysOnPhone = async (table = 'checkins') =>
   (await db.getAll<{ day: string }>(`SELECT day FROM ${table} WHERE deleted = 0 ORDER BY day`)).map(({ day }) => day)
 
@@ -83,7 +92,8 @@ describe('signing in on a new phone after an earlier delete (RF-134)', () => {
     await enter(sync, week)
     await saveScores(sync, ['2026-12-01', '2026-12-08'])
     const focusDay = (day: string, source: 'tap' | 'automatic') => ({ weekStart: '2026-12-01', day, action: 'activity.walkAfterDinner', source, markedOn: day })
-    await sync.focusDays.insertFocusDays([focusDay('2026-12-01', 'tap'), focusDay('2026-12-02', 'automatic'), focusDay('2026-12-03', 'automatic')], options())
+    const focusDays = [focusDay('2026-12-01', 'tap'), focusDay('2026-12-02', 'automatic'), focusDay('2026-12-03', 'automatic')]
+    await underYes(() => sync.focusDays.insertFocusDays(focusDays, options()))
     auth.signIn('user-1')
     await sync.syncNow()
     expect(await daysOnPhone('score_snapshots')).toEqual([])

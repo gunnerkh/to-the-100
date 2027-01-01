@@ -50,8 +50,10 @@ const open = async ({ language = 'en', region = 'GB', typed = false }: Options =
     loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }),
     saveReading: async (reading: HealthNumberInput) => void saved.push(reading),
     changeReading: async () => true,
-    deleteReading: async () => undefined,
+    answerImported: async () => true,
+    deleteReading: async () => true,
     rememberUnit: async () => undefined,
+    leaveOutBloodSugar: async () => undefined,
     openDialler: async () => undefined,
   }
   const harness = setUpCheckIn({ consent: true, language, services: { region, now: () => clock } })
@@ -254,6 +256,33 @@ describe('room (21c)', () => {
     expect(within(screen.getByTestId(at('day14'))).getByText('14').props.maxFontSizeMultiplier).toBe(1.5)
     expect(within(screen.getByTestId(at('weekdays'), { includeHiddenElements: true })).getAllByText(/.+/, { includeHiddenElements: true })[0]?.props.maxFontSizeMultiplier).toBe(1.2)
     expect(chosen().props.maxFontSizeMultiplier).toBe(2)
+  })
+
+  it.each([
+    [1.4, undefined],
+    [1.5, 2 * 23 * 1.5],
+    [2, 2 * 23 * 2],
+    [3, 2 * 23 * 2],
+  ])('text at %s: the chosen day in words keeps the room %s', async (fontScale, room) => {
+    mockFontScale = fontScale
+    await openCalendar()
+    expect(StyleSheet.flatten(screen.getByTestId(at('chosenRoom')).props.style)?.minHeight).toBe(room)
+  })
+
+  // 2021 starts on 27 December here, so it has one month.
+  it.each([
+    [1, 12],
+    [1.3, 12],
+    [1.5, 1],
+  ])('text at %s: a year with one month has the room of %s', async (fontScale, places) => {
+    mockFontScale = fontScale
+    await openCalendar()
+    await press(at('month'))
+    await press('healthNumbers.when.year.y2021')
+    expect(screen.getAllByTestId(/^healthNumbers\.when\.month\.m\d+$/)).toHaveLength(1)
+    expect(screen.getAllByTestId('healthNumbers.when.month.place', { includeHiddenElements: true })).toHaveLength(places)
+    // Nothing more to find for a screen reader.
+    expect(within(screen.getByTestId('healthNumbers.when.scroll')).getAllByRole('button')).toHaveLength(2)
   })
 
   it('large text: opens with the chosen day in view, once', async () => {

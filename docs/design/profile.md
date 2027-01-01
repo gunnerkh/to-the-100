@@ -146,7 +146,7 @@ Pictures: [weights.html](step2-2026-12-27/weights.html). No new component and no
 | Profile, row "Weight" | The first in this order that still counts, whatever its source: "72.4 kg". Where it came from is said in the list only |
 | The same row, weights hidden | From the health app: **the date alone**, "27 December", with the year when it isn't this one. Not "Added": the person didn't add it. Typed: "Added {date}", as before |
 | Older than 90 days | The Profile row shows "—" if no other weight counts. The weight stays in the list with its text and "Delete" (ruling 5, condition 7) |
-| Body page | "Weight and height" is measured, as with a typed weight. The page shows no weight and no date today, and this change adds none. If the status line of [area detail 9.8](pillar-detail.md#98-body-body-6) is built later: the same rule as the Profile row, so never "added" for this weight |
+| Body page | "Weight and height" is measured, as with a typed weight. Its status line ([area detail 9.8](pillar-detail.md#98-body-body-6), built 1 Jan 2027, RF-296) shows the same weight as the Profile row with its date: "73.1 kg · 27 December". Never "added" for this weight. Weights hidden: the date alone |
 | Body page, "From your answers" | **Left out when the weight that counts is from the health app:** it isn't an answer, and the app doesn't know which app it came from. So no "From Apple Health" either |
 | The older one goes by itself | When its number is emptied (ruling 5, condition 2) its row disappears, without a message |
 | Focus when any row goes without a window (also a typed one, after a sync) | **The app doesn't move the screen reader's focus:** if it was on that row, the phone itself puts it on something nearby. A jump to the title would interrupt someone who is reading another row (Halimat, 28 Dec 2026) |
@@ -192,7 +192,14 @@ On the screen the text stands under "Delete", but it is heard before it, so the 
 | Anything → Yes, or other products | Smoke-free shows "Start a quit plan". An older, finished quit date is removed. Smoke-free days already answered stay in the history |
 | Yes → I used to | Counts as quit, with the time the person chose |
 | Anything → Never | Counts as never |
-| Same answer saved again | **Nothing changes**, dates included. One exception: if the answer was too old to count (13 months), it counts as answered today. A new number a day or a new home answer is saved, and the dates stay |
+| Same answer saved again | **Nothing changes**, dates included. Two exceptions: an answer given 13 months ago or longer counts as answered today, also when the same time is chosen again, and so does one with a date in the future (the phone's clock was ahead). A new number a day or a new home answer is saved, and the dates stay |
+
+**An answer that is too old to count (Halimat, 1 Jan 2027; RF-285).** "Never" and "I used to" count for 13 months ([scoring spec 5](../scoring/scoring-spec.md)).
+
+- "Add" on Home, on the list and on the Smoke-free page opens this same page, at `/add/tobacco`. Save and Back return to where the person came from.
+- "I used to" and the home answer stay ticked. **"When did you stop?" starts empty** for "Less than 1 year ago", "1 to 5 years ago" and "5 to 15 years ago", also when the page is opened from Profile: the next one may be right by now. Save without a time says "Choose an answer for each question first."
+- "More than 15 years ago", and the answer worked out from an exact quit date, stay filled in.
+- "Yes" doesn't get too old. The Smoke-free page always has "Change answer" under the tobacco line, whatever the answer; it opens this page.
 
 **After a finished quit plan the exact quit date is kept.** "I used to" is ticked, and "When did you stop?" shows the answer that fits the quit date, for example "Less than 1 year ago".
 
@@ -253,7 +260,7 @@ What the person sees in that time:
 - The title with a plan running is the row's name, "Tobacco or nicotine" (`profile.tobacco.row`): the page needs a heading for screen readers, and the texts have none for it. **Halimat: please confirm.**
 - "At least one stays chosen": the last product can be unticked, so someone can swap one for another, but Save then says "Choose an answer for each question first." and saves nothing.
 - Another phone's plan or answer that arrives while the page is open is never replaced: the page shows it. If it arrives in the moment of the tap, nothing is saved and "That wasn't saved. Try again." stands above Save ([architecture 6.3](../architecture/architecture.md#63-quit-plan-storage-finished-plans-and-the-anniversary-end-2-dec-2026-hirao)).
-- The 13-month limit itself is not in the score yet (architecture 6.3), so today nothing asks the question again. The date it will count from is right.
+- **1 Jan 2027 (RF-285):** the 13-month limit is in the score (`tobaccoAge.ts`; the rule is `isTobaccoAnswerCurrent` in `core-scoring`).
 
 ## 8. Test IDs
 

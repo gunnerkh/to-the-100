@@ -1,4 +1,5 @@
 import type { HealthNumberType } from '@tothe100/core-health-numbers'
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { HealthNumberSettingsRepository, HealthNumbersRepository } from '@tothe100/platform-storage'
 import { randomUUID } from 'expo-crypto'
 import { Linking } from 'react-native'
@@ -9,7 +10,7 @@ import { appReadingChanges, openAppSync } from './onboardingServices'
 import type { ProductEventName } from './sync/appSync'
 
 export type HealthNumberEntryDependencies = {
-  readings: Pick<HealthNumbersRepository, 'insertReading' | 'listReadings' | 'updateReading' | 'deleteReading'>
+  readings: Pick<HealthNumbersRepository, 'insertReading' | 'listReadings' | 'updateReading' | 'answerImported' | 'deleteReading'>
   settings: Pick<HealthNumberSettingsRepository, 'getSettings' | 'saveSettings'>
   now: () => Date
   newId: () => string
@@ -58,12 +59,25 @@ export const createHealthNumberEntryServices = ({
     onSaved?.()
     return changed !== null
   },
-  deleteReading: async (id) => {
-    await readings.deleteReading(id, { updatedAt: now().toISOString(), deviceId })
+  // No event either: `reading_saved` counts what people save themselves.
+  answerImported: async (id, answer) => {
+    const answered = await readings.answerImported(id, answer, { updatedAt: now().toISOString(), deviceId })
     onSaved?.()
+    return answered !== null
+  },
+  deleteReading: async (id) => {
+    const isDeleted = await readings.deleteReading(id, { updatedAt: now().toISOString(), deviceId })
+    onSaved?.()
+    return isDeleted
   },
   rememberUnit: async (change) => {
     await settings.saveSettings(change, { updatedAt: now().toISOString(), newId, deviceId })
+    onSaved?.()
+  },
+  leaveOutBloodSugar: async (isLeftOut) => {
+    const at = now()
+    // It counts from today's check-in day (scoring spec 6.5). Already so, on another phone: the store keeps that day.
+    await settings.saveSettings(isLeftOut ? { bloodSugarLeftOut: true, bloodSugarLeftOutOn: checkInDayFor(at) } : { bloodSugarLeftOut: false }, { updatedAt: at.toISOString(), newId, deviceId })
     onSaved?.()
   },
   openDialler: async (phoneNumber) => {
@@ -93,8 +107,10 @@ export const createAppHealthNumberEntryServices = (): HealthNumberEntryServices 
     loadPreferences: async () => (await withSync()).loadPreferences(),
     saveReading: async (reading) => (await withSync()).saveReading(reading),
     changeReading: async (id, reading) => (await withSync()).changeReading(id, reading),
+    answerImported: async (id, answer) => (await withSync()).answerImported(id, answer),
     deleteReading: async (id) => (await withSync()).deleteReading(id),
     rememberUnit: async (change) => (await withSync()).rememberUnit(change),
+    leaveOutBloodSugar: async (isLeftOut) => (await withSync()).leaveOutBloodSugar(isLeftOut),
     openDialler: async (phoneNumber) => {
       await Linking.openURL(`tel:${phoneNumber}`)
     },

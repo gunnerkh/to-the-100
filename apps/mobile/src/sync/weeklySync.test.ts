@@ -43,6 +43,14 @@ describe('weekly review wire records', () => {
     expect(toPeriodicAnswerSyncRecord({ ...weight, value: 400.1 } as never)).toBeNull()
   })
 
+  it('periodic answers: only a weight keeps that its date was wrong, and only a yes (RF-286)', () => {
+    const answer = { ...meta, answerType: 'weight', answeredOn: '2026-11-29', value: 72.4, itemAnswers: null, dateWasWrong: true }
+    expect(toPeriodicAnswerSyncRecord(answer as never)).toMatchObject({ dateWasWrong: true })
+    for (const fields of [{ dateWasWrong: null }, { answerType: 'waist' }, { deleted: true }]) {
+      expect(toPeriodicAnswerSyncRecord({ ...answer, ...fields } as never)).not.toHaveProperty('dateWasWrong')
+    }
+  })
+
   it('focus: countsFrom is kept as a date, and anything else is stored as null (architecture 5.3.6)', () => {
     const focus = { ...meta, weekStart: '2026-12-01', pillar: 'activity', action: 'activity.walkAfterLunch', progressDays: 0, dismissedPillars: [] }
     expect(toFocusSyncRecord({ ...focus, countsFrom: '2026-12-03' } as never)?.countsFrom).toBe('2026-12-03')
@@ -73,6 +81,15 @@ describe('weekly review wire records', () => {
       limitGroups: [],
     })
     expect(toFoodDaySyncRecord({ ...meta, day: '2026-11-30', source: 'guess' } as never)).toBeNull()
+  })
+
+  it('food days: whether several phones logged is passed on; from an older server it stays missing', () => {
+    const wire = { ...meta, day: '2026-11-30', source: 'photo', goodGroups: [], limitGroups: [] }
+    for (const severalPhones of [true, false]) {
+      const record = { ...wire, severalPhones }
+      expect(toFoodDaySyncRecord(record)).toEqual(record)
+    }
+    for (const record of [wire, { ...wire, severalPhones: null }]) expect(toFoodDaySyncRecord(record)).not.toHaveProperty('severalPhones')
   })
 })
 

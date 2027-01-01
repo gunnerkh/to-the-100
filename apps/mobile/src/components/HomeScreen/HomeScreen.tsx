@@ -78,7 +78,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
           onOpen={onOpen}
         />
         {isLarge ? null : review}
-        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} connectStepReturn={connectStepReturn} isErrorSilent={loadError !== null} />
+        <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} isHealthDataMissing={home.isHealthDataMissing} locale={locale} onOpen={onOpen} connectStepReturn={connectStepReturn} isErrorSilent={loadError !== null} />
         {isLarge ? review : null}
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
         {home.showAreas && home.result ? <AreasSection result={home.result} quitPhase={quitPhase} onOpen={onOpen} /> : null}
@@ -88,6 +88,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
       {messageOnHome ? (
         <LogNotSavedMessage
           notice={messageOnHome.notice}
+          refusedAs={messageOnHome.refusedAs}
           onClose={dismissLogNotSaved}
           onHeight={setMessageHeight}
           testID="home.logNotSaved"

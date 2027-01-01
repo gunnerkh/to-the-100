@@ -5,6 +5,7 @@ import {
   healthDailyStatements,
   healthNumbersSavedAtStatements,
   healthNumbersStatements,
+  importedReadingStatements,
   migration10Statements,
   migration11Statements,
   migration13Statements,
@@ -14,6 +15,7 @@ import {
   setupAnswersStatements,
   sleepClearedStatements,
   sleepTimesStatements,
+  weightDateStatements,
 } from './tombstoneContent'
 import { randomUuidSql, uuidGlob } from './uuid'
 
@@ -578,5 +580,26 @@ export const migrations: readonly Migration[] = [
     // has them. Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer
     // database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: alcoholQuestionsStatements(),
+  },
+  {
+    version: 27,
+    name: 'health_numbers_from_health',
+    // 2b (architecture 5.3.7, "the storage rule"): blood pressure from the health app, after the server's 20270118100000. Its
+    // numbers stay in two columns that never sync; a tombstone may keep the time of a reading deleted in our app. Every row and
+    // everything that waits to be sent stays as it is, and nothing is queued. Readings are downloaded once more, completely.
+    // Health data like the rest of the table: the health erase deletes it all, the export has live rows with their numbers.
+    // Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer database and
+    // keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: importedReadingStatements(),
+  },
+  {
+    version: 28,
+    name: 'weight_date_was_wrong',
+    // RF-286 (architecture 5.3.4): a weight from the health app and a typed one keep whether their date was certainly wrong,
+    // after the server's 20270131100000. Yes or no only. Every row and everything that waits to be sent stays as it is, and
+    // nothing is queued. Health data like the rest of both tables: the health erase deletes it, the export has it with the
+    // weight. Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer database
+    // and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: weightDateStatements(),
   },
 ]

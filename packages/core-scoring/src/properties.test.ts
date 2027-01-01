@@ -4,7 +4,7 @@
  * Runs use a fixed seed so CI is deterministic. To explore further locally:
  *   FC_SEED=$RANDOM FC_RUNS=20000 pnpm --filter @tothe100/core-scoring exec vitest run src/properties.test.ts
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { calculateScore, pillarOrder } from './calculateScore'
 import { scoringConfigV1 } from './consts/scoringConfig'
@@ -41,12 +41,17 @@ const pillarInputs = {
   activity: fc.record({
     stepDays: count(7),
     avgDailySteps: maybe(anyNumber(-1000, 40000)),
-    avgDailyPushes: maybe(anyNumber(-1000, 10000)),
     activeMinutesWeek: maybe(anyNumber(-100, 2000)),
     sittingHoursPerDay: maybe(anyNumber(-5, 40)),
     tvHoursPerDay: maybe(anyNumber(-5, 40)),
   }),
-  food: fc.record({ loggedDays: count(7), avgGoodGroups: anyNumber(-2, 10), avgLimitGroups: anyNumber(-2, 8) }),
+  // As `foodFromCheckIns` gives it: averages with a logged day, none without. The last one never comes from there: a count
+  // of 0 isn't measured, whatever the averages say.
+  food: fc.oneof(
+    fc.record({ loggedDays: fc.integer({ min: 1, max: 7 }), avgGoodGroups: anyNumber(-2, 10), avgLimitGroups: anyNumber(-2, 8), carriedDaysLeft: optional(count(14)) }),
+    fc.record({ loggedDays: fc.constant(0), avgGoodGroups: fc.constant(null), avgLimitGroups: fc.constant(null), hasEarlierAnswers: optional(fc.boolean()) }),
+    fc.record({ loggedDays: fc.constant(0), avgGoodGroups: anyNumber(-2, 10), avgLimitGroups: anyNumber(-2, 8) }),
+  ),
   tobacco: fc.record({
     status: fc.constantFrom('never', 'formerSmoker', 'vapeOnly', 'current'),
     yearsSinceQuit: maybe(anyNumber(-5, 80)),
@@ -102,7 +107,7 @@ const scoringInput: fc.Arbitrary<ScoringInput> = fc.record(
     ageYears: fc.option(fc.integer({ min: 18, max: 110 }), { nil: null }),
     sex: fc.constantFrom('female', 'male', 'unspecified'),
     country: fc.constantFrom('AZ', 'JP', 'default', 'GB'),
-    wheelchair: fc.boolean(),
+    wheelchair: fc.constantFrom(true, false, null),
     ...pillarInputs,
   },
   { requiredKeys: ['ageYears', 'sex', 'country', 'wheelchair'] },
@@ -117,7 +122,6 @@ const unmeasuredInputs: { [K in UnmeasurableKey]: fc.Arbitrary<NonNullable<Scori
   activity: fc.record({
     stepDays: count(3),
     avgDailySteps: maybe(within(0, 20000)),
-    avgDailyPushes: maybe(within(0, 5000)),
     activeMinutesWeek: maybe(within(0, 300)),
     sittingHoursPerDay: maybe(within(0, 24)),
     tvHoursPerDay: maybe(within(0, 24)),
@@ -281,7 +285,7 @@ describe('score invariants (property-based)', () => {
           }
           expect(progress.have).toBeGreaterThanOrEqual(0)
           expect(progress.have >= progress.need).toBe(entry.measured)
-          expect(isBuilding(entry)).toBe(progress.have > 0 && progress.have < progress.need)
+          expect(isBuilding(entry)).toBe((progress.have > 0 || progress.hasEarlierAnswers === true) && progress.have < progress.need)
         }
       }),
       params,

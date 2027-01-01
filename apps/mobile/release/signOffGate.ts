@@ -22,6 +22,18 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
     what: '2f: our three alcohol questions and what their answers do (docs/compliance/alcohol-questions-2026-12-27.md 6)',
     waitingFor: ['physician', 'mental-health advisor', 'counsel', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'],
   },
+  {
+    what: 'Leave blood sugar out of my score (advisor item 8)',
+    waitingFor: ['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'],
+  },
+  {
+    what: 'RF-249: Activity is scored only after "No" to the wheelchair question (PRD-002, scoring spec 6.1)',
+    waitingFor: ['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'],
+  },
+  {
+    what: 'SCO-003: in a break from check-ins, Food keeps its last value for up to 14 days (scoring spec 5)',
+    waitingFor: ['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'],
+  },
   // The signatures for 2f don't solve this one, so it stands on its own (Dr. Fatima, 31 Dec 2026).
   {
     what: 'RF-246: alcohol answers from before the latest "No or rarely" can count again when another phone sends them late',

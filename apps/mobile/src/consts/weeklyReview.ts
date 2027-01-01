@@ -122,12 +122,14 @@ export type FocusIdea = {
   targetDays: number
   // How a day counts (Hirao's FocusCheck, focus-detail 10.1). Every idea also has "Done today".
   check: FocusCheck
-  // Filtered out for wheelchair users (step ideas) and for shift or night work (after-lunch ideas), section 8.
-  usesSteps?: boolean
+  // Walking, standing or heavy garden work: only for someone who answered "No" to the wheelchair question (Dr. Fatima,
+  // 31 Dec 2026, PRD-002).
+  onlyWithoutWheelchair?: boolean
+  // Left out for shift or night work (section 8).
   afterLunch?: boolean
 }
 
-type IdeaOptions = Pick<FocusIdea, 'usesSteps' | 'afterLunch'> & { check?: FocusCheck }
+type IdeaOptions = Pick<FocusIdea, 'onlyWithoutWheelchair' | 'afterLunch'> & { check?: FocusCheck }
 
 const tapCheck: FocusCheck = { type: 'tap' }
 
@@ -164,16 +166,16 @@ export const oneOffFocusIdeaIds = [
 // 10.2 (Halimat and Kataoka, WR12; Dr. Fatima's sign-off 5.3-5.4). Order inside an area is the offer order.
 // `healthNumbers.bloodPressure` and `.writeDown` are held until F7 (10.2 rows 13 and 15); their strings stay.
 export const focusLibrary: readonly FocusIdea[] = [
-  idea('activity', 'walkAfterDinner', 5, { usesSteps: true }),
-  idea('activity', 'steps', 5, { usesSteps: true, check: { type: 'automatic', measure: { kind: 'steps', atLeast: focusStepsAtLeast } } }),
-  idea('activity', 'walkAfterLunch', 5, { usesSteps: true, afterLunch: true }),
-  idea('activity', 'moveEveryHour', 5),
+  idea('activity', 'walkAfterDinner', 5, { onlyWithoutWheelchair: true }),
+  idea('activity', 'steps', 5, { onlyWithoutWheelchair: true, check: { type: 'automatic', measure: { kind: 'steps', atLeast: focusStepsAtLeast } } }),
+  idea('activity', 'walkAfterLunch', 5, { onlyWithoutWheelchair: true, afterLunch: true }),
+  idea('activity', 'moveEveryHour', 5, { onlyWithoutWheelchair: true }),
   idea('food', 'vegetablesTwice', 5),
   idea('food', 'fruitSnack', 5),
   idea('food', 'waterNotSugary', 5),
   idea('fitness', 'strengthTwice', 2),
-  idea('fitness', 'chairStands', 5),
-  idea('fitness', 'gardening', 2),
+  idea('fitness', 'chairStands', 5, { onlyWithoutWheelchair: true }),
+  idea('fitness', 'gardening', 2, { onlyWithoutWheelchair: true }),
   idea('sleep', 'sameBedtime', 5),
   idea('sleep', 'screensOff', 5),
   idea('sleep', 'morningLight', 5),
@@ -187,7 +189,7 @@ export const focusLibrary: readonly FocusIdea[] = [
   idea('alcohol', 'waterBetween', 3),
   idea('body', 'halfPlateVegetables', 5),
   idea('body', 'eatSlowly', 5),
-  idea('body', 'walkAfterMeal', 5, { usesSteps: true }),
+  idea('body', 'walkAfterMeal', 5, { onlyWithoutWheelchair: true }),
   idea('mood', 'quietMinutes', 5),
   idea('mood', 'outdoors', 5),
   idea('mood', 'goodThing', 5),

@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 184 cases: 72 P0, 105 P1, 7 P2. 155 run on the take-home APK, whole or in part (recounted 27 Dec: at least one step runs there; the steps for another build are marked). The other 29: 8 only on an in-room build (MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 19 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
+| Case count | 195 cases: 75 P0, 113 P1, 7 P2. 160 run on the take-home APK, whole or in part (recounted 1 Jan 2027: at least one step runs there; the steps for another build are marked). The other 35: MT-GEN-05 on a prepared development build (added 31 Dec), 11 only on an in-room build (MT-AREA-17 to 19, MT-WR-08, MT-WR-09, MT-WR-13, MT-ME-32, MT-FOC-05, MT-ME-21, MT-PRIV-10, MT-PRIV-11), MT-GEN-03 on a real iPhone, MT-NOT-10 Blocked, and 21 (MT-BE) on a backend build, MT-BE-15 to 18 one with RF-210 R3 (added 26 Dec), MT-BE-19 one with RF-226 (added 27 Dec), MT-BE-20 one with 2b D2 and the seed link (added 31 Dec), MT-BE-21 one with RF-250, parts 1 and 3 to 5 (added 1 Jan 2027); MT-GEN-03 needs a build with RF-186, MT-GEN-04 a build with RF-176 (both added 25 Dec). MT-ME-10 to 17, MT-BE-09 and 10 need the build with RF-130 part 2, MT-FOC-05 the one with #518, MT-ME-18 to 20 and MT-ME-30 the one with Connected data (2e; 18 to 20 rewritten for it, 30 added 27 Dec; the help steps in 30 need a real iPhone), MT-QP-07 and 08 the one with RF-250, part 1 (added 1 Jan 2027), MT-HELP-10 the one with RF-135, MT-PRIV-10 and 11 the in-room one with RF-145, MT-WR-10 the one with RF-168, MT-WR-11 the one with look part 4 (added 26 Dec), MT-HOME-08 and MT-AREA-07 to 12 the one with Areas to add (added 26 Dec), MT-AREA-13 the one with 2c (added 27 Dec), MT-AREA-14 the one with 2d part B (added 31 Dec), MT-AREA-15 the one with Food in a break and MT-AREA-16 the one with RF-249 (both added 31 Dec), MT-AREA-17 to 19 the in-room debug one with 2b D2 (added 31 Dec; blood pressure from the health app is switched off, only the seed link shows it), MT-NOT-11 to 14 the one with the reminder settings (1d, 26 Dec), MT-NOT-15 the one with RF-210 R3 (26 Dec), MT-ME-21 the in-room one with RF-169 (added 23 Dec), MT-ONB-19, 21, 22 and MT-ME-22 the one with the language choice (1c, added 26 Dec), MT-ONB-23 a team build with the alcohol questions (2f), MT-ME-23, 24 and MT-WR-12 the one with the Profile and the units (1e-1, added 26 Dec; MT-ONB-08 rewritten for it), MT-ME-26 and 27 the one with tobacco in Profile (1e-2, added 27 Dec), MT-ME-28 and 29 the one with weights, waists and alcohol in Profile (1e-2, added 27 Dec; the steps with two phones need a backend build), MT-ME-32 and MT-WR-13 the in-room debug one with weights from the health app (2i, added 28 Dec), MT-ME-25 the one with Help and contact (1f, added 26 Dec; most steps need an in-room build with test addresses). The cases with a "Run, 24 Dec 2026" line ran in part on the iPhone simulator; none passed completely ([record](manual-run-2026-12-24.md)). 1 is Blocked: MT-NOT-10. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key; for "Your country" and the health agreement, at 17b24db (23 Dec 2026). If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -918,6 +918,111 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 | 8 | The next days: open a reading from before yesterday and tap its date | Today, Yesterday and "Another day", which is marked and shows the saved date. "Another day" opens the calendar on that date, also after a tap on Today. Choose a day last year through the month name, then Done: the page shows that date. Next, an answer, "Save reading": the row in the list shows it too | |
 | 9 | Text at 200%, in Azerbaijani | Nothing is cut off, no word breaks inside, and every button can be reached | |
 
+#### MT-AREA-14 · Leave blood sugar out of my score · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| health-numbers 5.2, 6 and 13 cases 27 to 28; HN8 | From the build with 2d part B. Consent given, a number on Home. Blood pressure 128/82 and HbA1c 39 mmol/mol, both "Yes" and measured in the last 12 months, and no other reading: no cholesterol. Blood sugar counts: it is not left out yet. Step 7 needs a finished review day with a score in Progress: write that score down before step 1. Step 8 needs the backend build and two phones | AZ, JA, 200% on 360 x 800, TalkBack, VoiceOver, Dark | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Health numbers. Tap "Leave blood sugar out of my score" | At once, no question: the row shows only "Blood sugar", "Left out of your score" and "Count it again". Blood pressure still counts. Home follows; the score can go up, down or stay | |
+| 2 | "See all readings" | "Left out of your score" once, under the Blood sugar heading. The reading is unchanged | |
+| 3 | "Add a reading", then blood sugar. Answer "Yes" | The switch at the end is on. Save: blood sugar is still left out | |
+| 4 | Blood sugar entry: type a value, turn the switch off and on | It changes at once, and the typed value stays. The switch isn't on blood pressure, cholesterol, the page where you choose a number, or "Change reading" | |
+| 5 | "Count it again" | Value, date and answer are back, and it counts again | |
+| 6 | Delete the blood pressure reading, then leave blood sugar out | No points and no 0. Under the title: "Saved, not measured right now". The next step suggests blood pressure. Home counts one area less | |
+| 7 | Leave it out. Open Progress, and again the next day: compare the score of that review day | It is the score you wrote down. Progress shows only finished review days; checking any other day needs a look into storage | |
+| 8 | Two phones: tap "Count it again" on A and wait until B shows it too. Then leave it out on A, wait for the sync, open Health numbers on B; then count it again on B | Each phone follows the other | |
+| 9 | Screen reader: each link, then the switch | After leaving out, "Left out of your score" is heard and focus is on "Count it again". After counting again, focus is on "Leave blood sugar out of my score". The switch says its name and on or off | |
+| 10 | 200% in AZ and JA: area page, entry page, all readings | Nothing cut, no word breaks inside, links and switch reachable | |
+
+#### MT-AREA-15 · Food in a break: the last answers count for 14 days · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| Scoring spec 5 (SCO-003, decision 102); pillar-detail 4.3 and 5.3 | A build with Food in a break. Score on, 6 areas with Food. Food answered on 3 days in a row, then not. Clock moves (section 0.6), emulator or spare phone only | AZ, JA, 200%, TalkBack | No (unit tests) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | 5 days after the last food answer, open Home, then Food | Home still has the number and Food its level; nothing about a break. Food page, under the header: "Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week." (`pillar.food.stillCounts`). The date is the last food day plus 14 | |
+| 2 | 7 days after the last food answer (2 days after step 1), tap "Start check-in" under it, answer both food questions, go back | The line and its date stay, without "Start check-in" | |
+| 3 | Fresh data as in step 1. 14 days after the last food answer | Food still counts; the date is today | |
+| 4 | The next day, after 04:00 | Food page: "Building · 0 of 3 days", never "Not added yet" on the page. Under "What counts" both rows say "Asked in your daily check-in" (`pillar.detail.gapCheckIn`), without "Add" and without "Parts you haven't added don't lower this area." Home: "—", and TalkBack reads "Food, not measured yet". Never 0 points | |
+| 5 | Fresh data as in step 1. Delete one of the 3 food days | Food is not measured and the line is gone | |
+| 6 | Step 1 at 200% text, in Azerbaijani | The whole line can be read | |
+
+#### MT-AREA-16 · Activity and the wheelchair question: not answered, Yes, No · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| Scoring spec 6.1 (PRD-002, RF-249, decision 103); pillar-detail 4.5; home-and-pillars 4.1 and A1; weekly-review 14 | A build with RF-249. Score on, health app connected with 4 or more days of steps, Activity and 5 other areas. The wheelchair question skipped in setup | AZ, JA, 200%, TalkBack, VoiceOver, Dark | No (unit tests: `wheelchairActivity.test.tsx`, `wheelchairScore.test.ts`) |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Home | 5 areas, no number ("Building your score…"). The Steps row has today's number alone: no goal, no circle. Your areas: Activity "—"; TalkBack reads "Activity, not measured" | |
+| 2 | Areas to add | Activity is there once: "Answer one question about using a wheelchair." (`pillar.activity.addQuestion`) | |
+| 3 | Tap the Steps row | Activity page: "Not measured", "Do you use a wheelchair?", Yes and No with nothing picked. No steps, no points, no "Add", nothing about settings | |
+| 4 | Back without an answer, open Home again | Nothing asks for it: no message, no reminder | |
+| 5 | Activity page: "Yes" | "The app can't measure Activity yet for people who use a wheelchair. It isn't counted as 0. Any 6 other areas are enough for a score." and "Change answer". Focus is on the page title | |
+| 6 | Home, then Areas to add | No Steps row. Activity isn't in Areas to add. Still "of 11 areas" | |
+| 7 | Focus picker, then the weekly review on the review day | Activity isn't offered. No idea with walking, standing or the garden. No sitting and TV question, also not in the next check-ins | |
+| 8 | Activity page: "Change answer", then "No" | Activity has its level at once, from the saved steps. Home has the number again and "6,240 / 8,000". The next review asks about sitting and TV | |
+| 9 | Progress | Yesterday's and older scores haven't changed in any step | |
+| 10 | An app from before RF-249 with the question skipped and a review day behind it; install this build over it. How your score works, then "Why your score moved" (Progress) | Both: "Not counted in your score right now: Activity. There's one question about it." and "Answer the question", which opens the Activity page. After "Yes" only the first sentence. Never "once there's recent data" | |
+| 11 | Turn health information off, open Activity | "Your score is off", without the question | |
+| 12 | Steps 3 and 5 at 200% in AZ and JA, and with a screen reader | Nothing cut. The answers are read as a group with the question. "Change answer: Do you use a wheelchair?" | |
+
+#### MT-AREA-17 · Blood pressure from the health app: the list, its page and the safety lines · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| health-numbers 6.1, 7.1 and 13 cases 28a to 28b1; rulings of 27 Dec, 6 and 8.1 | **Switched off:** nothing reads blood pressure from the phone yet, and only the seed link shows these readings. In-room debug build bundled with `EXPO_PUBLIC_E2E_SEED=1` with 2b D2. Fresh install, Health never connected, after 08:40 in the morning. Scenarios of `tothe100://debug/seed-home?scenario=…`: `bloodPressureImported` (128/82 typed 24 days ago, "Yes"; from the health app 127/81 from 8 days ago, "Yes", and 131/84 from today, not answered), `bloodPressureFirst` (only 131/84 from today) and `bloodPressureHighToday` (only 190/120 from today) | AZ, JA, Dark | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Before any link: finish setup with consent, open Health numbers, then "See all readings" if it is there | No word about another health app, on the page or in the line under the list | |
+| 2 | Open `bloodPressureImported`. Look at Home, then Health numbers → "See all readings" | No toast, badge, card or notification about the new reading. In the list: 131/84, 127/81, 128/82, newest first, all with the same look. The first two have the date with the time and "From another health app"; no app is named. Under 131/84: "Not answered yet, so it doesn't count in your score." The line under the list ends with "…a newer one replaces it." (`healthNumbers.list.helperHealthApp`) | |
+| 3 | Tap 131/84 | One page: the number, date with time, source, then three plain lines: "If you feel unwell now, call {number}." with your region's number, "The app doesn't check these numbers or warn you about them.", "If you have questions about this reading, talk to your doctor." Then the question with nothing chosen, and Save off with "Choose an answer to save." The number and time can't be changed | |
+| 4 | Back, then tap 127/81 | The same page with "Yes" chosen. The "unwell" line isn't there, because it wasn't measured today; the other two lines are | |
+| 5 | Open `bloodPressureFirst` and take a screenshot of the list and of the reading's page. Do the same with `bloodPressureHighToday` | Apart from the number the screens are the same: the same three lines, no colour, icon, bold, window, sound, call button or extra line at 190/120 | |
+| 6 | Still at 190/120: "Yes", Save | No window about the number. The page closes with "Reading saved." | |
+
+#### MT-AREA-18 · Blood pressure from the health app: answer, change, delete · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| health-numbers 7.1 and 13 cases 28b, 28b2 to 28d; pillar-detail 10 | **Switched off:** nothing reads blood pressure from the phone yet, and only the seed link shows these readings. In-room debug build bundled with `EXPO_PUBLIC_E2E_SEED=1` with 2b D2, after 08:40 in the morning. Start with `bloodPressureAfterTyped` (128/82 typed, "Yes"; 131/84 from today, not answered); the step names every other scenario. Opening a link again brings back a deleted reading: that is the seed, not a fault | AZ, JA | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open Health numbers | 128/82 with its date and "Yes" first: it still counts. Under it 131/84 with date and time, source, "Not answered yet…" and the question as a link. "Add a reading" is last | |
+| 2 | Tap the question, choose "Yes", tap Back | "Discard your changes?". "Keep editing" keeps the answer; "Discard" closes, and the reading is still not answered | |
+| 3 | Tap the question, "No", Save | Back on Health numbers with "Reading saved." Only 131/84 is left there, with "No". Blood pressure no longer counts: "Saved, not measured right now" under the title, no 0, and Home follows | |
+| 4 | Tap the line with "No" | The reading's own page opens, not a sheet, with "No" chosen. Save without a change: the same toast, and nothing changes | |
+| 5 | Change it to "Not sure", then to "Yes" | The same toast each time. "Not sure": doesn't count, with "Ask your doctor what your target is." "Yes": blood pressure counts again | |
+| 6 | In "See all readings" open 131/84, "Delete this reading" | "Delete this reading?" with the text that it isn't deleted from the health app it came from and normally won't come back (`healthNumbers.delete.bodyHealthApp`). "Keep it" is first and changes nothing | |
+| 7 | "Delete this reading" again, then "Delete" | "Reading deleted." The row is gone, and 128/82 with "Yes" counts again | |
+| 8 | Open `bloodPressureFirst`, then Health numbers | "Saved, not measured right now" under the title. The card says "Your reading is saved. It doesn't count in your score right now." Under Blood pressure stands only the reading with its question, no "Not added yet" | |
+| 9 | Open `bloodPressureElsewhere`. Look at Health numbers, the list, and the page of today's reading | "The numbers aren't on this phone. They're kept only on the phone that read them." in all three. In the list the first line is "Blood pressure", never "—/—". No question, no Save and no safety lines; "Delete this reading" is the only button besides Back, and it works | |
+
+#### MT-AREA-19 · Blood pressure from the health app: large text, languages, screen reader · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| health-numbers 6.1, 7.1, 9 and 13 case 28b1; rulings of 27 Dec, 8.1 | **Switched off:** nothing reads blood pressure from the phone yet, and only the seed link shows these readings. In-room debug build bundled with `EXPO_PUBLIC_E2E_SEED=1` with 2b D2, after 08:40 in the morning. A 360 x 800 phone at 200% text for steps 1 to 3. `bloodPressureAfterTyped` | AZ, JA, 200% on 360 x 800, TalkBack, VoiceOver, Dark | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | In each of the three languages open the page of 131/84 and don't scroll | The number and the whole line "If you feel unwell now, call {number}." are on the first screen | |
+| 2 | Scroll the page, then open the delete window | Nothing is cut and no word breaks inside. The three answers, Save, "Delete this reading", "Keep it" and "Delete" can all be reached | |
+| 3 | The list and Health numbers | One column, nothing cut. A tap on the question, on "Add a reading" and on "See all readings" opens the right one. In Japanese no word breaks in the wrong place | |
+| 4 | Screen reader, in the list: 131/84 | One element: "Blood pressure, 131 over 84 millimetres of mercury", date and time, source, "Not answered yet…", button. Never "slash", no missing or double pause | |
+| 5 | Screen reader: open it and go through the page | The title first, then the number in words with date and source, the three lines, the question, the answers with chosen or not, Save (off, with why), Delete. The three lines are read in their turn, not announced by themselves | |
+| 6 | Screen reader: Back. Open it again from Health numbers with the question and go Back | The focus is on the row in the list, then on the question link | |
+| 7 | Screen reader, from Health numbers: open it, "Yes", Save | "Reading saved." is read out. The focus is on the Blood pressure row, because the link is gone | |
+| 8 | Dark: list, page, delete window, Health numbers | Everything can be read, and no line has a colour of its own | |
+
 #### MT-SCORE-01 · "How your score works" · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
@@ -1004,7 +1109,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| WR4; F9 (quit offer) | Persona A, second review | AZ, JA | Candidate |
+| WR4; F9 (quit offer) | Persona A, second review; "No" to the wheelchair question (after "Yes" or without an answer, step 1 isn't asked) | AZ, JA | Candidate |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -1033,7 +1138,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | 1 | On review day, don't open the review; move the clock to Monday 09:00 | Home: no review card and nothing saying it was missed; no second reminder | |
 | 2 | Open the check-in on Monday | After the last card, one extra card with "From your weekly review · week to {date}" (`weeklyReview.catchUp.tag`) and one question, for example "On how many days last week did you have a real conversation with someone you care about?" (`catchUp.conversationDays`); the footer count doesn't include it. At 200%, also in Azerbaijani and on a small phone, and opened again after Done: tap the number and the whole field comes into view by itself (RF-176), with "Done" visible; only "Close" stays at the top (RF-167) | |
 | 3 | Answer it, Done; move to Tuesday | A different weekly question, one a day | |
-| 4 | Look at the focus card | Last week's focus carried over as a copy, progress 0 | |
+| 4 | Look at the focus card | From the day after the skipped review: "Pick one small step for this week." with "Choose a focus". The copy of last week's focus isn't built yet (RF-295) | |
 | 5 | Next review day | The review is ready again; the monthly or quarterly block, if due, is still due | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only the field in step 2.** AZ at 200%, at the first opening and again after Done: the number is visible, and "Close" and "Done" stay.
@@ -1291,6 +1396,36 @@ Coverage: setting the quit date, day 1, the daily Smoke-free or Vape-free card, 
 | 2 | Tap "Keep my plan" | Nothing changes | |
 | 3 | Stop again and choose "Yes, keep my quit date", then confirm | The toast "Your quit date is kept." (`stop.keptToast`); the daily question stops; the Smoke-free area keeps the quit date | |
 | 4 | Start a new plan, stop it and choose "No, not right now" | The toast "Quit plan stopped." (`stop.toast`); the quit date is removed; no daily question | |
+
+#### MT-QP-07 · Health information off: a plan can be stopped, not changed · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-250; rulings of 31 Dec, last section; design README 7.1 | From the build with RF-250, part 1. Persona A with a quit date of 2 days ago (clock moves, section 0.6). Then Me → turn health information off. Home shows no areas then, so open the plan with `adb shell am start -a android.intent.action.VIEW -d tothe100://quit-plan` | AZ, JA, 200% on 360 x 800, TalkBack, Dark | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open the plan with the link, "Change quit date", "Tomorrow", "Save new date" | The page stays. One line in place: "That wasn't saved, because health information is off." (`common.notSaved.healthOff`). "Tomorrow" isn't ticked any more. No "Try again" and no toast | |
+| 2 | Choose "Today", then Back | The line goes with the tap. Back on the plan with the old quit date | |
+| 3 | "Stop the quit plan", "Yes, keep my quit date" | The window stays, with the same one line. The plan still runs | |
+| 4 | "Yes, keep my quit date" again, with TalkBack | The line is read again, once for each tap | |
+| 5 | "Keep my plan", open the window again | The line isn't there | |
+| 6 | "Keep my plan". Then steps 1 to 3 again at 200%, in all three languages. The plan still runs, so nothing has to be set up again | The whole line can be read, no word breaks inside, and every button can be reached | |
+| 7 | "Keep my plan", back to normal text. "Stop the quit plan", "No, not right now" | "Quit plan stopped." (`stop.toast`), and the plan closes. No line about health information | |
+| 8 | Force-stop the app, open it, then turn health information on in Me | No plan runs, no quit date, and no Smoke-free question in the check-in. The date from step 1 is nowhere | |
+
+#### MT-QP-08 · A plan whose year has passed while health information is off · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-250; decision 61; rulings of 31 Dec, last section | From the build with RF-250, part 1. Persona A with a quit date of today, no slips. Turn health information off in Me, then move the clock one year and 3 days on (section 0.6). Open the plan with the link of MT-QP-07 | — | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Open the plan | It is still there, with its quit date and a day number over 365. No message | |
+| 2 | Close it. Turn health information on in Me, then open Smoke-free from Home | The plan has ended by itself: no "Your quit plan" and no message or toast. Me → Profile says "I used to" | |
+| 3 | Fresh install (section 0.7), because the answer is now "I used to" and no new plan can start. Set up the preconditions again from the clock's present day. Open the plan, "Stop the quit plan", "No, not right now" | "Quit plan stopped." It works with health information off | |
+| 4 | Turn health information on and open Smoke-free | No plan and no quit date. Me → Profile says "Yes", not "I used to" | |
 
 ---
 
@@ -1550,11 +1685,11 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Tap the "Health information for your score" row (On) | The dialog "Turn off use of your health information?" (`me.privacy.healthOff.title`) with "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." (`healthOff.bodyWithDelete`), then "Turn off" and "Keep on". The paragraph "AI reading of photos and voice will turn off too." (`healthOff.aiLine`) needs AI reading on, so it is checked on the in-room build | |
+| 1 | Tap the "Health information for your score" row (On) | The dialog "Turn off use of your health information?" (`me.privacy.healthOff.title`) with "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." (`healthOff.bodyWithDeleteNoBuddies`), then "Turn off" and "Keep on". The paragraph "AI reading of photos and voice will turn off too." (`healthOff.aiLine`) needs AI reading on, so it is checked on the in-room build | |
 | 2 | Tap "Keep on" | Nothing changes | |
 | 3 | Open the dialog again and tap "Turn off" | The row says "Off" | |
 | 4 | Go Home | "Your score is off · Turn it on"; no number, review card, focus card or areas. Today's Sleep and Steps rows are hidden; the check-in row stays. No "Snap or say a meal" and no Family tab in this build (RF-192) | |
-| 5 | Open a check-in | The check-in still works; no Alcohol, Food or Smoke-free scoring shown | |
+| 5 | Open a check-in, answer mood and food, tap Done | No alcohol and no smoke-free card. The two answers are saved and the check-in finishes as usual, without a message. Still no score | |
 | 6 | Swipe the app away and reopen | Still off | |
 
 #### MT-ME-03 · Turn health information back on · **P0**
@@ -1568,6 +1703,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 1 | Home → "Your score is off · Turn it on" | "Your health data belongs to you" with the unticked box | |
 | 2 | Tap "Agree and continue" without ticking | "Tick the box to continue." (`healthConsent.tickBoxError`); ruled acceptable here (Dr. Fatima). Home's "Turn it on" opens `/health-consent` → `HealthConsentView`; "Tick the box to connect Health." is `onboarding.consent.tickBoxError`, onboarding screen 3 only (MT-ONB-04) | |
 | 3 | Tick and agree | Home shows the score (or the building state) again, from the answers saved before; AI reading is not turned on (consent ruling 3) | |
+| 4 | With a score on Home, turn it off again. Move the clock one day on (section 0.6), answer mood and food, tap Done. Move it one more day on, turn health information on, and look at Home, the Mood and Food pages and Progress | Today has a score again, and the answers from the day it was off are used. Progress has no score for that day, and the older ones haven't changed | |
 
 #### MT-ME-04 · AI reading in a build without AI · **P0**
 
@@ -2158,7 +2294,7 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Delete my health information | Done | |
-| 2 | Open the Activity area | Activity is **not** scored on steps. It shows the gap with the wheelchair question until it is answered again (other-screens.md, "Wheelchair answer after deleting"): once signed off by Dr. Fatima, "Do you use a wheelchair?" (`pillar.activity.wheelchair.question`) with Yes and No as equal answers, and "We ask again because this answer was deleted with your health information. Activity counts steps or pushes depending on your answer, and isn't counted until you answer." (`pillar.activity.wheelchair.line`). Until the fix: Fail, known MF-10 | |
+| 2 | Open the Activity area | "Not measured" and the question "Do you use a wheelchair?" with Yes and No, nothing picked, and "Activity isn't counted until this question is answered. Your answer tells the app if it can measure Activity for you." (`pillar.activity.wheelchair.line`). No steps and no points. Needs a build with RF-249 (31 Dec 2026); older builds fail (MF-10) | |
 | 3 | Export and check the file | `wheelchair` is null, not false; birth year, sex and height are kept | |
 
 #### MT-PRIV-07 · Delete my account, phone-only · **P0**
@@ -2521,6 +2657,20 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 | 16 | Repeat step 1 and watch closely while the keyboard opens (screen recording) | One movement, not two, and none back and forth | |
 | 17 | Real phones, VoiceOver and TalkBack: open the field of step 1 and the tall text by double tap | The field opens, the focus stays on it, and it is in view | |
 
+#### MT-GEN-05 · What is saved on the phone doesn't open · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-253 (MOB-006); other-screens "When what is saved here doesn't open for another reason" | A **development build without a backend** (empty `.env`) with invented answers, **once on iOS and once on Android**, because the app reads the reason from the phone's own error text. This build writes that text to the log, in lines that start with `[storage]`; a build with accounts shows its start screen before anything writes them. Sulaman or Hirao prepares the phone for each step; never a phone with someone's real answers. **Step 3 deletes all app data** | 100% and 200%, AZ at 200%; VoiceOver and TalkBack for steps 1 and 5 | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | Prepared so that what is saved can't be read. Open the app | "What is saved on this phone can't be opened" and "The app can't read it…". Not the general error view: that would mean the error text on this system is another one. Write the text down from the log (`[storage] onboarding could not load`) | |
+| 2 | Tap "Try again" twice, then "Start again", then "Cancel" | "Try again": the same screen each time. "Start again": a second screen, "Delete what is saved here and start again?". "Cancel": back to the first screen. Nothing is deleted | |
+| 3 | "Start again", wait a second, "Delete and start again" | The app starts on the welcome screen, empty | |
+| 4 | Prepare step 1 again, open the app and tap "Start again". While the second screen shows, put the sound copy back, then tap "Delete and start again" | The app opens with the answers. Nothing is deleted | |
+| 5 | Prepared with a database from a newer app. Open the app | "This version of Hale can't open what is saved here", with Try again and Need help?. No "Start again". The app opens again once the newer version is installed | |
+
 ---
 
 ## 16. Needs a backend build, not in the take-home APK (MT-BE)
@@ -2565,6 +2715,8 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 |---|---|---|---|
 | 1 | Check in on phone 1; open phone 2 | The check-in shows on phone 2 | |
 | 2 | Edit it offline on both, then go online | Last write wins; no duplicate; nothing deleted comes back | |
+| 3 | From the build with RF-263. Phone 1 in airplane mode with the app open: change an answer. Turn airplane mode off and stay in the app, without another tap. After a minute open phone 2 | The change shows on phone 2 | |
+| 4 | From the build with RF-263. Phone 1 online: change an answer and go to the phone's home screen at once. After a minute, with phone 1 left alone, open phone 2 | The change usually shows on phone 2. The phone may stop the sending: then it shows after phone 1's app is opened again. No change is lost | |
 
 #### MT-BE-04 · Sign out: warnings and the wipe · **P0**
 
@@ -2796,6 +2948,43 @@ The **export file line** (RF-183, `deleteHealth.doneExportLeft`: "The app's copy
 | 6 | Phone 2: turn health information on in Me. Open Home on phone 1 and wait 30 seconds | On on both phones, with the score back and no dialog. AI reading and sharing stay off until each is turned on again | |
 | 7 | Steps 1 and 2 again. Before Home is opened on phone 2, turn health information on in Me, then open Home | No dialog: the newer answer counts | |
 
+#### MT-BE-20 · Blood pressure from the health app on two phones · **P1**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| health-numbers 7.1 and 13 cases 28c, 28d, 28g, 28h; rulings of 27 Dec, 6.1; architecture 5.3.7 | **Switched off:** nothing reads blood pressure from the phone yet, and only the seed link shows these readings. A backend build that is also a debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`, with 2b D2, on both phones. Start both phones fresh before each scenario: a link opened on one phone doesn't remove the other phone's readings. Phones A and B on one test account, same time zone, health information on, everything sent. After 08:40 in the morning. Open the seed links only where a step says so | AZ, JA | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | A: open `bloodPressureAfterTyped` and wait for the sync. B: open the list | B has the typed 128/82 with its numbers. Today's reading is there without them: "Blood pressure", "Not answered yet…" and "The numbers aren't on this phone…". B can't answer it | |
+| 2 | A: answer it with "No". Wait for the sync | B shows "No" for it, still without the numbers. Blood pressure doesn't count on either phone | |
+| 3 | A: open that reading and leave the page open. B: delete it. Wait for the sync | A's page closes with "This reading was deleted." The reading is gone on both, and 128/82 counts again. It doesn't come back after closing and opening both apps | |
+| 4 | Both in airplane mode. Open `bloodPressureFirst` on both. A: open the reading, choose "Yes", don't save. B online, wait for the sync, then A online | Both saved the same reading, so one stays. Either A's page stays open with "Yes" chosen, or it closes without any message and "Yes" is saved nowhere. In the end one reading from today on both phones, not answered | |
+| 5 | A: open the reading from today again. B: turn health information off in Me. Wait for the sync | A goes to Home without a message about the reading. The score is off on both | |
+| 6 | Turn health information on again and wait. A: open the reading. B: Me → "Delete my health information". Wait for the sync | A goes to Home without a message about the reading. No reading is left on either phone, also after closing and opening both apps | |
+
+By unit test, not by hand: a newer reading from the other phone that replaces the open one (28f), and Save or Delete tapped just as it goes (28i). The seed has only one time for today. A real import, a refused permission and 28e get their own cases when the import is built.
+
+#### MT-BE-21 · The health agreement stops counting on another phone while a page is open · **P0**
+
+| Source | Preconditions and test data | Variants | Maestro |
+|---|---|---|---|
+| RF-250; rulings of 31 Dec, last section; design README 7.1 | A backend build with RF-250, part 1 (step 5: parts 3 and 4; step 6: part 5, and the fake AI of MT-BE-08). Phones A and B on one test account, persona A with a quit date of 2 days ago, health information on, both online and showing the same. Step 9 needs the local stack and the setup of MT-BE-10 | AZ, JA, TalkBack | No |
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| 1 | A: open the plan, "Change quit date", and leave it open. B: turn health information off in Me. Wait for the sync | A's page stays open, without a message | |
+| 2 | A: "Tomorrow", "Save new date" | The line in place: "That wasn't saved, because health information is off." (`common.notSaved.healthOff`). The old quit date stays | |
+| 3 | A: Back, "Stop the quit plan", "No, not right now". Then turn health information on again on B and wait for the sync | "Quit plan stopped." on A. After the "on" neither phone has a plan | |
+| 4 | Both with health information on. A: Me → Profile → Tobacco or nicotine, change an answer, don't save. B: turn health information off. Wait for the sync | A goes back to Profile without a message, because nothing was saved. The tobacco row is gone. After turning it on again the old answer is there on both | |
+| 5 | Both with health information on. A: open a page and don't save; B: turn health information off; wait for the sync; then on again. Do this for: a new blood pressure up to the question about the target range; Areas to add → a typed weight (or waist, if the weight is there); Home → your focus → "Change focus" with another idea ticked; and on the review day, the weekly review on its second question | A goes to Home without a message each time, because nothing was saved. Nothing half typed stays: after the "on" the new reading and the new weight (or waist) are on neither phone, a weight that was saved before and the old focus are still there, and "Try again" never shows | |
+| 6 | Both with health information on. A: open the check-in and leave it open. B: turn health information off. Wait for the sync. A: tap an alcohol answer, then a mood, then Done. The same for a meal with a beer can't be tried by hand yet: the test server's AI never finds food. The automated tests cover it (`agreementCheckIn.test.tsx`, "a meal log") | The alcohol card stays. Its tap goes back, with one line above Done: "That wasn't saved, because health information is off." The mood is saved and takes the line away, and Done works. "Try again" never shows | |
+| 7 | Both with health information on. A: start a new plan with "Today" and wait for the sync, then open "Change quit date". B: Me → "Your country", choose another country, and close the agreement with ✕. Wait for the sync. A: "Tomorrow", "Save new date" | "That wasn't saved. Answer the health agreement first." (`common.notSaved.agreementNeeded`). Nothing changes | |
+| 8 | Agree on B, wait for the sync. A: "Tomorrow" again, "Save new date" | "Quit date changed." The same date on both. It was never saved by itself before this tap | |
+| 9 | On one phone with the preconditions of MT-BE-10 and a new plan with "Today": do steps 1 and 2 of MT-BE-10. Open the plan with `tothe100://quit-plan`, "Change quit date", "Tomorrow", "Save new date". Then Back, "Stop the quit plan", "Stop the plan" (on the quit date itself the window doesn't ask "Are you smoke-free now?") | The date: "That wasn't saved. Update the app first, then answer the health agreement." (`common.notSaved.updateFirst`). Then "Quit plan stopped." | |
+
+By unit test, not by hand: a "no" that arrives between the tap and the save. A page that closes by itself then shows the reason in a toast for 10 seconds; the moment is too short to hit by hand.
+
 ---
 
 ## 17. Findings from writing these cases
@@ -2813,7 +3002,7 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MF-07 | **Snap asks for consent in a build with no AI.** In the take-home APK, "Take a photo" shows the health consent (if off) and the AI consent with raw `{AI_VENDOR_NAME}` and records a consent (version 0.x) before saying AI isn't ready (`useSnapFlow.ts`: consent is checked before the backend). Me also offers AI reading | `useSnapFlow.ts:300-330`; MT-SNAP-01, 02, MT-ME-01, 04 | Hirao, Sulaman. **Fixed in #276** (`snap.test.tsx:203`, `aiConsentScreens.test.tsx:40`). Checked on the #276 release APK, 11 Dec. Follow-on: the offline buttons (G-13) |
 | MF-08 | **The Save screen's sign-in buttons silently finish onboarding** under "So it's safe if you change or lose your phone." and "Your data is stored in the EU and encrypted." (RF-09). Nothing is saved anywhere but the phone | `SaveStep.tsx`; `onboardingServices.ts:155`; MT-ONB-18 | Sulaman, Halimat. **Ruled (G-03):** fixed in code before the next phone-only handout; for Monday, a line in the test script only. **Fixed by RF-192**, not yet seen on a device |
 | MF-09 | Self-harm SF3: whether the onboarding "why" text is stored and exported when it matched | self-harm plan SF3; MT-SAFE-04 | **Closed. Ruled: SF3, 4 Dec** (the text is kept as typed, `reasonOther`; nothing records the sheet) |
-| MF-10 | **An unanswered wheelchair answer is scored as "No".** `wheelchair === true` turns `null` into `false` in `AreaDetailScreen.tsx:120` (also `:215`, `:231`), `firstScore.ts:73`, `useFirstScore.ts:49` and `useFocusOffer.ts:17`. After "Delete my health information" a wheelchair user is scored on steps. There is no Activity key for the wheelchair question yet. A wheelchair answer skipped at onboarding may hit the same default | MT-PRIV-06 step 2 | Hirao, Gunduz; Halimat for the wording. **Beta blocker** (Dr. Fatima) |
+| MF-10 | **An unanswered wheelchair answer is scored as "No".** `wheelchair === true` turns `null` into `false` in `AreaDetailScreen.tsx:120` (also `:215`, `:231`), `firstScore.ts:73`, `useFirstScore.ts:49` and `useFocusOffer.ts:17`. After "Delete my health information" a wheelchair user is scored on steps. There is no Activity key for the wheelchair question yet. A wheelchair answer skipped at onboarding may hit the same default | MT-PRIV-06 step 2 | Hirao, Gunduz; Halimat for the wording. **Beta blocker** (Dr. Fatima). **Fixed (code) 31 Dec: RF-249**; check with MT-PRIV-06 step 2 and MT-AREA-16 |
 | MF-11 | **The T7 language button on screen 1 is not in `WelcomeStep.tsx`.** It matters most for Azerbaijani users on iPhone (no Azerbaijani system language) | `components/OnboardingSteps/WelcomeStep.tsx`; MT-ONB-19 | Sulaman; second under G-01. **Built** with 1c, 26 Dec (Gunduz); Azerbaijani, large text and screen readers still to check (MT-ONB-19, 21, 22) |
 | MF-12 | **WR6 story vs `en.ts`:** the story asks "How many people could you call in a crisis?"; `en.ts` has "How many people could you count on if you had a problem?" (`weeklyReview.quarterly.closePeople`). MT-WR-09 quotes `en.ts` | stories/weekly-review.md WR6 | Kataoka (story), Halimat. **Ruled:** `en.ts` is right ("How many people could you count on if you had a problem?", Dr. Fatima's F4 wording, RF-12); Kataoka updates WR6 and PRD F1. Still open: scoring spec 6.7 says this question is asked every 6 months, WR6 asks it quarterly; Hirao and Halimat to agree |
 | MF-13 | **"Choose foods instead" opens the check-in at the top, not at the Food card** (snap-confirm 2, lines 40 and 430; daily-check-in line 230). Seen on the #276 release APK: it opens on "Last night" | MT-SNAP-01 step 4, MT-CHK-10 steps 2-4 | Sulaman (Halimat). **Fixed in #277** (`checkInFoodFocus.test.tsx`). Morning limit open: G-15 |
@@ -2830,11 +3019,11 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-ONB | 5 | 17 | 1 | 23 |
 | MT-HOME | 3 | 3 | 2 | 8 |
 | MT-CHK | 3 | 8 | 0 | 11 |
-| MT-AREA | 2 | 11 | 0 | 13 |
+| MT-AREA | 3 | 16 | 0 | 19 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
 | MT-WR | 1 | 11 | 1 | 13 |
 | MT-FOC | 1 | 4 | 0 | 5 |
-| MT-QP | 3 | 3 | 0 | 6 |
+| MT-QP | 4 | 4 | 0 | 8 |
 | MT-HELP | 8 | 2 | 0 | 10 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
@@ -2842,9 +3031,9 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-PRIV | 8 | 2 | 1 | 11 |
 | MT-NOT | 2 | 12 | 1 | 15 |
 | MT-OFF | 1 | 0 | 0 | 1 |
-| MT-GEN | 0 | 4 | 0 | 4 |
-| MT-BE | 12 | 7 | 0 | 19 |
-| **All** | **72** | **105** | **7** | **184** |
+| MT-GEN | 0 | 5 | 0 | 5 |
+| MT-BE | 13 | 8 | 0 | 21 |
+| **All** | **75** | **113** | **7** | **195** |
 
 ### 18.2 Stories and areas to cases
 
@@ -2857,21 +3046,23 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
 | PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI), MT-BE-11 to 14 |
 | PRD F5 Weekly review and focus | MT-WR-01 to 13, MT-FOC-01 to 05, MT-AREA-04 |
-| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30; MT-ME-32, MT-WR-13 (weight) |
-| PRD F7 Health numbers | MT-AREA-13; MT-AREA-06 step 4 (the area page), MT-AREA-08 step 4. The lab photo isn't built |
-| PRD F8 Area detail, How your score works | MT-AREA-01 to 13, MT-SCORE-01, 02 |
-| PRD F9 Quit-smoking mode | MT-QP-01 to 06, MT-AREA-06, MT-CHK-06, MT-WR-05 |
+| PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04, 06; MT-CHK-01 step 2; MT-ME-18 to 20, 30; MT-ME-32, MT-WR-13 (weight); MT-AREA-17 to 19, MT-BE-20 (blood pressure, switched off) |
+| PRD F7 Health numbers | MT-AREA-13, 14; MT-AREA-17 to 19, MT-BE-20 (blood pressure from the health app, switched off); MT-AREA-06 step 4 (the area page), MT-AREA-08 step 4. The lab photo isn't built |
+| PRD F8 Area detail, How your score works | MT-AREA-01 to 19, MT-SCORE-01, 02 |
+| PRD F9 Quit-smoking mode | MT-QP-01 to 08, MT-AREA-06, MT-CHK-06, MT-WR-05 |
 | PRD F10 Buddy | **none**: not built (Family tab is a placeholder, MT-HOME-06) |
 | PRD F11 Extras badges | MT-CHK-01 step 6 (the extras card only); **badges: none**, not built |
 | PRD F12 Progress tab | MT-HOME-06 (placeholder only) |
 | PRD F13 Need help and safety | MT-HELP-01 to 10, MT-SAFE-01 to 04, MT-CHK-08 |
 | PRD F14 Subscriptions | **none**: no paywall in internal builds (decision 42) |
-| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 19 |
+| PRD F15 Privacy and account | MT-ME-01 to 07, MT-ME-10 to 17, 21, MT-PRIV-01 to 11, MT-BE-04 to 07, 09 to 19, 21 |
 | "Your country" (RF-130) | MT-ME-10 to 17, MT-BE-09, 10 |
 | Connecting Apple Health or Health Connect after setup (RF-154, RF-155) | MT-ME-18 to 20 |
 | Connected data in Me (2e) | MT-ME-30, MT-HOME-06 step 1 |
 | AI reading agreement (RF-169) | MT-ME-21 |
 | Two different answers on health information (RF-226) | MT-BE-19 |
+| A save refused because of the health agreement (RF-250) | MT-QP-07, 08, MT-BE-21, MT-ME-02 step 5, MT-ME-03 step 4 |
+| What is saved on the phone doesn't open (RF-253) | MT-GEN-05 |
 | PRD F16 Notifications | MT-NOT-01 to 15 (10 Blocked) |
 | T7 In-app language | MT-ONB-19, 21, 22, MT-ME-08, MT-ME-22 |
 | Profile in Me, units (feature plan 1e) | MT-ONB-08, MT-ME-23, 24, 26, 27, MT-WR-12; weights from the health app (2i): MT-ME-32 |
@@ -2902,7 +3093,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | WR10 Easy at any age and text size | MT-WR-01 step 7 (under 1 minute) and its variants |
 | WR11 Count my focus days | MT-FOC-01 to 05 |
 | WR12 Focus ideas that fit the week | MT-WR-01 step 5 (shown; the rules are unit-tested) |
-| HN1 to HN8 Health numbers | MT-AREA-13 (all readings, change, delete); the lab photo and leaving blood sugar out aren't built |
+| HN1 to HN8 Health numbers | MT-AREA-13 (all readings, change, delete), MT-AREA-14 (leaving blood sugar out), MT-AREA-17 to 19 and MT-BE-20 (from the health app, switched off); the lab photo isn't built |
 | Decision 80 (take-home release APK) | MT-INS-01, MT-HELP-02 to 05, MT-SNAP-01, MT-ONB-18 |
 | Reinstall | MT-INS-03; MT-BE-02 (with an account) |
 | Offline | MT-OFF-01, MT-HELP-08, MT-SNAP-03, variants |
@@ -2919,7 +3110,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | G-06 | SF3: is the onboarding "why" text stored and exported when it matched? | Dr. Fatima | **Closed. Ruled: SF3, 4 Dec** (MT-SAFE-04) |
 | G-07 | Monthly, quarterly and skipped reviews need weeks of clock moves | Hirao, Kataoka | **Ruled:** WR8 skip on the release APK on the emulator with the clock moved one week (MT-WR-07). WR5 weight: once on the in-room debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`, with the `monthlyReviewDue` and `monthlyReviewDueHideWeight` seed scenarios (built in #277), before 18 Jan (MT-WR-08). WR6 before the 15 Feb store submission (MT-WR-09, P1 with its due date) |
 | G-08 | The "Choose a time" picker past 23:30 (MT-ONB-17 step 3): wrap to 00:00 or stop? No spec line | Halimat | **Closed. Ruled (Halimat): stop.** At 23:30 "More" no longer changes the time; from 00:00 "Less" no longer changes it (MT-ONB-17 step 3) |
-| G-09 | What Activity shows after a health delete while the wheelchair answer is unanswered (MT-PRIV-06) | Halimat, Dr. Fatima | **Ruled:** not scored on steps; shows the gap with the wheelchair question until answered (other-screens.md, "Wheelchair answer after deleting"). Halimat drafted `pillar.activity.wheelchair.question` and `pillar.activity.wheelchair.line` (Yes and No as equal answers), pending Dr. Fatima's sign-off. Code differs: MF-10 |
+| G-09 | What Activity shows after a health delete while the wheelchair answer is unanswered (MT-PRIV-06) | Halimat, Dr. Fatima | **Ruled:** not scored on steps; shows the gap with the wheelchair question until answered (other-screens.md, "Wheelchair answer after deleting"). **Built 31 Dec** with RF-249; texts signed by Dr. Fatima ([pillar-detail 4.5](../design/pillar-detail.md#45-activity-and-the-wheelchair-question)) |
 | G-10 | Android per-app language: does the APK declare its locales so Android 13+ lists Hale (MT-ME-08 step 4)? | Sulaman | Open |
 | G-11 | Moving the phone clock on team phones | Hirao | **Ruled:** emulator or a spare test phone only, never a tester's daily phone |
 | G-12 | iPhone: every case here is Android. iOS variants (VoiceOver, Apple Health, Face ID) are added when the iPhone build exists | Malik | Open |

@@ -145,7 +145,7 @@ Acceptance criteria:
 - Every card needs an explicit answer or skip; an untapped chip is never read as "no".
 - Answers update the score the same day.
 - Food is recorded only as yes/no per food group, in the check-in and in AI logs. No portion sizes or amounts for food in v1; they are in "Coming soon" (team decision). Drinks keep their size, because the Alcohol area needs grams.
-- One answered food question counts for its half: good groups or limit foods, never both from one answer (team decision).
+- A food day counts only when both food questions are answered; a single answer is saved but not scored, and an unanswered question is never read as "No". *(Hirao, 31 Dec 2026; replaces "counts for its half". Scoring always worked this way.)*
 - In the morning (04:00-11:59) each day card (Food, Alcohol, Smoke-free) asks about yesterday if yesterday's answer for that card is missing; the rule is applied card by card (team decision; [daily check-in 4.3](../design/daily-check-in.md#43-which-day-each-card-records)).
 - A drink found in a photo or voice log fills that day's Alcohol answer only after the user confirms the log (team decision).
 - 7-day windows are today plus the 6 days before, in local time (team decision).
@@ -184,7 +184,7 @@ Acceptance criteria:
   - what the app works out from them: the daily score, the result for each area and the days that count for the weekly focus;
   - the sleep times the person confirms in the check-in, and the profile details the person accepts;
   - the latest weight with its date (for a short time also the one before it). When a weight is replaced or deleted, its number goes and its date stays;
-  - for blood pressure the time, the person's answer and the source, never the numbers;
+  - for blood pressure the times, the person's answer, the source and technical details, never the numbers;
   - for a weight or blood pressure reading deleted in the app, a mark with its date or time, so that it isn't copied again.
 
 ### F7. Health numbers and lab report import (P0)

@@ -29,6 +29,7 @@ import {
   createUserSettingsRepository,
   createWeeklyAnswersRepository,
   createHealthEraseGuard,
+  expireScoreChanges,
   createHealthEraseStore,
   firstFullPullKey,
   followServerRestore,
@@ -57,6 +58,7 @@ import {
   type HealthNumbersRepository,
   type PeriodicAnswersRepository,
   type ProfileRepository,
+  type CheckHealthAgreement,
   type RecordChangeHook,
   type ScoreSnapshotRepository,
   type HealthWeightRepository,
@@ -85,6 +87,7 @@ import {
   readHealthImportFloor,
   syncTables,
   SyncTransportError,
+  onlyForMemoryStore,
   type AccountDeletionReceiptDeps,
   type AccountDeletionServer,
   type AccountDeletionStartCheck,
@@ -110,9 +113,11 @@ import {
   type SyncTable,
   type UnsyncedChanges,
 } from '@tothe100/platform-sync'
+import { healthAgreementCheck } from '../healthConsent'
 import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
+import { createDrinkDays, type DrinkDays } from './drinkDays'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
-import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, localSyncTables, pullTablesFor } from './syncAdapters'
+import { createOutboxAdapter, createSyncStoreAdapter, cursorKey, fullPullKey, localSyncTables, pullTablesFor, readSkippedIds, skippedKey } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
 
 /**
@@ -121,6 +126,8 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
  * 13.4 "Sync order as built"), so a second phone knows the market and the user's decisions before anything else.
  * `score_snapshots` comes before `health_daily`: a replaced weight is emptied only once the scores that used it are saved.
  * `food_days` comes before `checkins`, so a pull that stops never leaves a drinks answer without the day's meals (RF-157).
+ * `health_number_settings` comes before `health_numbers`, so a blood sugar number never arrives without "Leave blood sugar
+ * out of my score" (RF-264). The sync client keeps these three pairs in order in the push too.
  */
 export const appPullTables: readonly SyncTable[] = [
   'user_settings',
@@ -128,8 +135,8 @@ export const appPullTables: readonly SyncTable[] = [
   'profile',
   'food_days',
   'checkins',
-  'health_numbers',
   'health_number_settings',
+  'health_numbers',
   'weekly_answers',
   'periodic_answers',
   'tobacco',
@@ -290,11 +297,15 @@ export type AppSyncDependencies = {
    * (consentsOnlyOutbox): a withdrawal must reach the server so `ai-extract` stops too.
    */
   hasHealthConsent: () => Promise<boolean>
+  /** The phone's region: decides which agreement text a refused save is about when no country is saved (RF-250). Left out: not known (tests). */
+  region?: string | null
   /** The latest product-improvement consent is a grant; product events are only queued then. */
   allowsProductEvents: () => Promise<boolean>
   /** False when the phone reports no connection ("Delete my account" asks first, E9). Default: online. */
   isOnline?: () => Promise<boolean>
   appVersion: string
+  /** The commit this build was made from. A new one is an app update too: test builds keep their version. None in a local build. */
+  buildCommit?: string
   newId: () => string
   now: () => Date
   scheduler?: Partial<Omit<SyncSchedulerOptions, 'run' | 'canSync' | 'onResult'>>
@@ -532,6 +543,8 @@ export type AppSync = {
   hasFinishedFirstPull: () => Promise<boolean>
   /** Called when `hasFinishedFirstPull` turns true for the synced account. Returns an unsubscribe. */
   onFirstPullFinished: (listener: () => void) => () => void
+  /** Whether this phone can know the last days' drinks (RF-267), for the idea "An alcohol-free day". */
+  drinkDays: DrinkDays
   /**
    * Queues a product event (RF-22) and asks for a pass, only when (Dr. Fatima, RF-22 review): the database belongs to
    * an account (nothing is queued before sign-in; `first_score_seen` on onboarding screen 8 then leaves only a local
@@ -551,16 +564,30 @@ export const readBoundOwner = (db: SqlDatabase): Promise<string | null> => creat
 // platform-storage with the binding, which writes both in one transaction (#198).
 export { readSyncedProvider, syncedProviderKey }
 
+// Not downloaded again after an app update: the position goes with every new decision, as how far this phone had received
+// them (`made_after`, RF-226).
+const keptAfterUpdate: ReadonlySet<SyncTable> = new Set(['consents'])
+
 /**
- * Parked changes get another chance after an app update (architecture 5.3.2, decision 5): the new
- * version may accept what the old one sent wrongly. Once per version. The setup answers and the review days are pulled
- * from the start again: the old version left out answers it didn't know (RF-210).
+ * After an app update (`build`: another version or another commit), once: parked changes get another chance, because the new
+ * version may send right what the old one sent wrongly (architecture 5.3.2, decision 5). And every table this phone has
+ * downloaded is downloaded once more in full: the old version left out what it didn't know, and an older one could keep a
+ * record that was deleted long ago (RF-210, RF-242). The full-pull mark goes first, because without a position the server
+ * can't say that the phone missed deletes.
  */
-export const unparkAfterUpdate = async (state: SyncStateRepository, outbox: Outbox, appVersion: string) => {
-  if ((await state.get(unparkedVersionKey)) === appVersion) return
+export const unparkAfterUpdate = async (db: SqlDatabase, outbox: Outbox, build: string) => {
+  if ((await createSyncStateRepository(db).get(unparkedVersionKey)) === build) return
   await outbox.unparkAll()
-  for (const table of ['setup_answers', 'review_days'] as const) await state.set(cursorKey(table), null)
-  await state.set(unparkedVersionKey, appVersion)
+  await db.transaction(async (transaction) => {
+    const state = createSyncStateRepository(transaction)
+    for (const table of appPullTables) {
+      if (keptAfterUpdate.has(table) || (await state.get(cursorKey(table))) === null) continue
+      await state.set(fullPullKey(table), '[]')
+      await state.set(cursorKey(table), null)
+      await state.set(skippedKey(table), null)
+    }
+    await state.set(unparkedVersionKey, build)
+  })
 }
 
 /**
@@ -659,24 +686,26 @@ const noEdgeFunctions: EdgeFunctionCaller = async () => {
   throw new Error('No edge function caller configured')
 }
 
-const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook) => ({
-  checkIns: createCheckInRepository(db),
-  foodDays: createFoodDayRepository(db),
-  weeklyAnswers: createWeeklyAnswersRepository(db),
-  periodicAnswers: createPeriodicAnswersRepository(db),
-  focus: createFocusRepository(db),
-  focusDays: createFocusDaysRepository(db),
-  tobacco: createTobaccoRepository(db),
+// `health`: the app's agreement check, for every repository that saves health information (RF-250). Exported for the test that
+// lists each function (healthSaves.test.ts).
+export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement; now?: () => Date }) => ({
+  checkIns: createCheckInRepository(db, health),
+  foodDays: createFoodDayRepository(db, health),
+  weeklyAnswers: createWeeklyAnswersRepository(db, health),
+  periodicAnswers: createPeriodicAnswersRepository(db, health),
+  focus: createFocusRepository(db, health),
+  focusDays: createFocusDaysRepository(db, health),
+  tobacco: createTobaccoRepository(db, health),
   // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
   // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
   // when a Me edit is built (pass `deviceId`).
-  profile: createProfileRepository(db, { onRecordChanged }),
-  healthNumbers: createHealthNumbersRepository(db),
-  healthNumberSettings: createHealthNumberSettingsRepository(db),
-  scoreSnapshots: createScoreSnapshotRepository(db),
-  setupAnswers: createSetupAnswersRepository(db),
+  profile: createProfileRepository(db, { onRecordChanged, ...health }),
+  healthNumbers: createHealthNumbersRepository(db, health),
+  healthNumberSettings: createHealthNumberSettingsRepository(db, health),
+  scoreSnapshots: createScoreSnapshotRepository(db, health),
+  setupAnswers: createSetupAnswersRepository(db, health),
   reviewDays: createReviewDaysRepository(db),
-  healthWeights: createHealthWeightRepository(db),
+  healthWeights: createHealthWeightRepository(db, health),
 })
 
 /**
@@ -705,7 +734,7 @@ const createPositionStore = (): SyncStore & { position: () => string | null } =>
 }
 
 export const createAppSync = async (dependencies: AppSyncDependencies): Promise<AppSync> => {
-  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData, endExport, clearPhotoFiles } = dependencies
+  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, buildCommit, newId, now, localData, endExport, clearPhotoFiles } = dependencies
   const isOnline = dependencies.isOnline ?? (async () => true)
   const signOutSyncLimitMs = dependencies.signOutSyncLimitMs ?? 15_000
   const state = createSyncStateRepository(db)
@@ -716,8 +745,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // RF-126: the screens' repositories go through the account gate, the sync client's do not. A pass that waited for the
   // gate while a sign-in waits for the pass would never end, so nothing a pass runs may use `personal`.
   const personalDb = dependencies.personalDb ?? db
-  const own = createRecordRepositories(db, onRecordChanged)
-  const personal = personalDb === db ? own : createRecordRepositories(personalDb, onRecordChanged)
+  const health = { checkHealthAgreement: healthAgreementCheck(dependencies.region ?? null), now }
+  const own = createRecordRepositories(db, onRecordChanged, health)
+  const personal = personalDb === db ? own : createRecordRepositories(personalDb, onRecordChanged, health)
   const outboxRepository = createSyncOutboxRepository(db)
   const outbox = createOutboxAdapter(outboxRepository)
   const deviceId = await state.deviceId(newId)
@@ -736,18 +766,20 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
   }
 
-  await unparkAfterUpdate(state, outbox, appVersion)
+  await unparkAfterUpdate(db, outbox, buildCommit ? `${appVersion}+${buildCommit}` : appVersion)
   // An erase that committed but whose VACUUM didn't run or failed finishes it now (F15 5.2).
   // When it fails again (a full disk) the app opens all the same, and the next start tries again (RF-184).
   await runPendingVacuum(db).catch(() => undefined)
   await expireFirstScoreMark()
+  // Also while the health agreement doesn't count (RF-272). When it fails, the next start tries again.
+  await expireScoreChanges(db, now()).catch(() => undefined)
 
   // What a sync pass writes through (RF-131): after a health erase nothing it read before is written. Each client gets its
   // own, as the two can run at the same time. The erase, the account binding and the screens keep the plain handle.
   const createPassStorage = (options?: Parameters<typeof createHealthEraseGuard>[1]) => {
     const guard = createHealthEraseGuard(db, options)
-    const storageOn = (passDb: SqlDatabase, onWritten: (table: SyncTable) => void) => {
-      const records = createRecordRepositories(passDb, onRecordChanged)
+    const storageOn = (passDb: SqlDatabase, onWritten: (table: SyncTable) => void, transaction?: SqlDatabase) => {
+      const records = createRecordRepositories(passDb, onRecordChanged, health)
       const passState = createSyncStateRepository(passDb)
       const tables = localSyncTables({
         userSettings: createUserSettingsRepository(passDb),
@@ -770,18 +802,28 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         state: passState,
         outbox: createOutboxAdapter(createSyncOutboxRepository(passDb)),
         pullTables: pullTablesFor(tables),
-        store: createSyncStoreAdapter({ tables, state: passState, onWritten }),
+        store: createSyncStoreAdapter({ tables, state: passState, transaction, onWritten }),
       }
     }
     const reload = (table: SyncTable) => listeners.get(table)?.forEach((listener) => listener())
-    const inTransaction: NonNullable<SyncClientOptions['inTransaction']> = async (task) => {
+    const inTransaction: SyncClientOptions['inTransaction'] = async (task) => {
       const written = new Set<SyncTable>()
-      await guard.db.transaction((transaction) => task(storageOn(transaction, (table) => written.add(table))))
+      await guard.db.transaction((transaction) => task(storageOn(transaction, (table) => written.add(table), transaction)))
       // Only what was really saved, and only now that a screen can read it.
       written.forEach(reload)
     }
     return { guard, inTransaction, ...storageOn(guard.db, reload) }
   }
+  const drinkDays = createDrinkDays({
+    db,
+    deviceId,
+    checkInDay: () => checkInDayFor(now()),
+    // The signed-in account first, as in `hasFinishedFirstPull`, but without a network call.
+    account: async () => (backend ? ((await backend.auth.storedUserId()) ?? (await state.get(syncedUserKey))) : null),
+    firstFullPullOf: () => state.get(firstFullPullKey),
+    waitingIds: (table) => outboxRepository.pendingIds(table),
+    skippedIds: (table) => readSkippedIds(state, table),
+  })
   const fullPass = createPassStorage()
   const consentsPass = createPassStorage()
   const sendOnlyPass = createPassStorage({ runsWhileErasePending: true })
@@ -815,7 +857,17 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const mismatchListeners = new Set<() => void>()
   const healthErasedListeners = new Set<() => void>()
-  const rpc = backend ? boundRpc(backend.rpc, backend.auth, state) : null
+  // Everything a pass asks the server. Checked when the request is handed to supabase-js: a stop can come while the session
+  // is read (RF-270). supabase-js reads it once more before it sends; a stop in that moment comes too late, as for a request
+  // already on its way, and the row goes with the login. `scheduler` is created below; a pass only runs after that.
+  const isStopped = () => scheduler.isStopped()
+  const unlessStopped =
+    (call: SessionRpcCaller): SessionRpcCaller =>
+    async (fn, args, accessToken) => {
+      if (isStopped()) throw new SyncTransportError('stopped', undefined)
+      return call(fn, args, accessToken)
+    }
+  const rpc = backend ? boundRpc(unlessStopped(backend.rpc), backend.auth, state) : null
 
   // The phone side of the health erase. Every erase, this phone's own or one followed from another phone, reloads the
   // screens that show health data: the synced tables' listeners, then the rest (onboarding answers, Home).
@@ -889,13 +941,17 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const client = rpc
     ? createSyncClient({
-        transport: createSupabaseTransport(rpc, { healthEpoch: fullPass.guard.healthEpoch, restoreId: fullPass.guard.restoreId }),
+        transport: drinkDays.watch(createSupabaseTransport(rpc, { healthEpoch: fullPass.guard.healthEpoch, restoreId: fullPass.guard.restoreId })),
         outbox: fullPass.outbox,
         store: fullPass.store,
         inTransaction: fullPass.inTransaction,
         pullTables,
         retry: { isRetryable: isRetryableSyncError },
-        beforeRun: fullPass.guard.begin,
+        isStopped,
+        beforeRun: () => {
+          drinkDays.runStarted()
+          return fullPass.guard.begin()
+        },
         hasHealthConsent,
         followServerRestore: followRestore,
       })
@@ -903,12 +959,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const createConsentsClient = (caller: RpcCaller, storage: ReturnType<typeof createPassStorage>, tables: readonly SyncTable[]) =>
     createSyncClient({
-      transport: createSupabaseTransport(caller, { healthEpoch: storage.guard.healthEpoch, restoreId: storage.guard.restoreId }),
+      transport: drinkDays.watch(createSupabaseTransport(caller, { healthEpoch: storage.guard.healthEpoch, restoreId: storage.guard.restoreId })),
       outbox: consentsOnlyOutbox(storage.outbox),
       store: storage.store,
       inTransaction: storage.inTransaction,
       pullTables: tables,
       retry: { isRetryable: isRetryableSyncError },
+      isStopped,
       beforeRun: storage.guard.begin,
       followServerRestore: followRestore,
     })
@@ -925,12 +982,16 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const readConsentPosition = async (): Promise<void> => {
     if (!rpc || (await state.get(cursorKey('consents'))) !== null) return
     const store = createPositionStore()
+    const outbox = createMemoryOutbox()
     const result = await createSyncClient({
       transport: createSupabaseTransport(rpc, { healthEpoch: positionPass.guard.healthEpoch, restoreId: positionPass.guard.restoreId }),
-      outbox: createMemoryOutbox(),
+      outbox,
       store,
+      // Nothing here is in the phone's database.
+      inTransaction: onlyForMemoryStore({ outbox, store }),
       pullTables: ['consents'],
       retry: { isRetryable: isRetryableSyncError },
+      isStopped,
       beforeRun: positionPass.guard.begin,
       followServerRestore: followRestore,
     }).sync()
@@ -994,10 +1055,11 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   // The account server for the bound owner (architecture 5.4.2 section 4): `register_account_deletion` and
   // `cancel_account_deletion` through boundRpc, `delete-account` through boundInvoke, the status without a session.
+  // Not part of a pass, so `stop` doesn't end it.
   const accountServer: AccountDeletionServer | null =
     backend && rpc
       ? createSupabaseAccountServer({
-          rpc,
+          rpc: boundRpc(backend.rpc, backend.auth, state),
           invoke: boundInvoke({ invoke: backend.invoke ?? noEdgeFunctions, anonInvoke: backend.anonInvoke }, backend.auth, state),
         })
       : null
@@ -1202,10 +1264,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     const isReviewDayCopied = reviewDaySettle.status === 'fulfilled' && reviewDaySettle.value === 'copied'
     if (isReviewDayCopied) listeners.get('review_days')?.forEach((listener) => listener())
     if (profileOutcome === 'merged') listeners.get('profile')?.forEach((listener) => listener())
-    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged' || isSetupCopied || isDrinkingDeleted || isReviewDayCopied) scheduler.request('recordSaved')
+    if (tobaccoOutcome === 'queued' || tobaccoOutcome === 'merged' || profileOutcome === 'queued' || profileOutcome === 'merged' || isSetupCopied || isDrinkingDeleted || isReviewDayCopied) scheduler.request('recordSaved')
     // RF-111 (Hirao, #401): a skipped settle needs a pass after the settle window. Nothing else may come for the whole
-    // session, and a real write on a held copy is queued as an insert (architecture 6.3 rule 6) that would land on the
-    // row the pull held back. One pass is asked for while a skipped table still has its held copy.
+    // session, and a change of a held copy waits with it (architecture 6.3 rule 6). One pass is asked for while a skipped table still has its held copy.
     const stillHeld = await Promise.all(
       heldOnboardingCopies
         .filter(({ table }) => heldBack.includes(table) && (table !== 'profile' || pullTables.includes('profile')))
@@ -1220,11 +1281,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   const finishFullPass = async (heldBack: readonly SyncTable[]): Promise<void> => {
+    await drinkDays.runCompleted()
     // RF-113 2: a pull that held rows back has not seen the whole account yet (RF-111).
     const owner = await state.get(syncedUserKey)
     if (owner !== null && (await state.get(firstFullPullKey)) !== owner) {
       if (heldBack.length === 0) {
         await fullPass.state.set(firstFullPullKey, owner)
+        drinkDays.changed()
         firstPullListeners.forEach((listener) => {
           try {
             listener()
@@ -1310,15 +1373,24 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const scheduler = createSyncScheduler({ ...dependencies.scheduler, run, canSync: canSyncOrReadPosition, onResult: recordParked })
   const stopAuth = backend?.auth.onChange(({ userId }) => {
+    // An account to download from: before, everything was on this phone.
+    drinkDays.changed()
     if (userId) scheduler.request('signedIn')
   })
+
+  // On the way to the background (MOB-008): only for something the server doesn't have yet. A waiting health deletion is
+  // not in the outbox. A usage event alone is not worth a pass. Best effort: the phone may stop the pass at any time.
+  const requestBeforeBackground = async (): Promise<void> => {
+    const { waiting } = await outboxRepository.unsyncedCounts()
+    if (waiting > 0 || (await eraseStore.getState()).serverErasePending) scheduler.request('background')
+  }
 
   // Passes started by `syncNow` (outside the scheduler), so the wipe can wait for them too.
   const directPasses = new Set<Promise<unknown>>()
 
   const syncNow = async (): Promise<SyncRunResult | 'notAllowed'> => {
     // Paused for a sign-in (RF-126): answered at once, or the sign-out and the mismatch delete would wait for it.
-    if (scheduler.isPaused()) return 'notAllowed'
+    if (scheduler.isPaused() || isStopped()) return 'notAllowed'
     if (!(await canSync())) return 'notAllowed'
     const result = await run()
     await recordParked(result)
@@ -1432,8 +1504,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const appSync: AppSync = {
     request: (trigger) => {
-      if (trigger === 'foreground') floorsReadFor = null
-      scheduler.request(trigger)
+      if (trigger === 'foreground') {
+        floorsReadFor = null
+        drinkDays.opened()
+      }
+      // The database may be closed by a wipe: nothing to send then.
+      if (trigger === 'background') void requestBeforeBackground().catch(() => undefined)
+      else scheduler.request(trigger)
     },
     onCheckInsChanged: (listener) => onTableChanged('checkins', listener),
     onTableChanged,
@@ -1569,6 +1646,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         firstPullListeners.delete(listener)
       }
     },
+    drinkDays: { read: drinkDays.read, onChanged: drinkDays.onChanged },
     recordEvent,
     onHealthErased: (listener) => {
       healthErasedListeners.add(listener)

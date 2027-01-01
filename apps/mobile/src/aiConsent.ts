@@ -115,6 +115,9 @@ export type AiConsentGateDependencies = {
   onHealthConsentChanged?: () => void
 }
 
+// What the shipped app passes: everything, except the required major. That one always comes from the text shown, and only tests set it.
+export type ShippedAiConsentGateDependencies = Required<Omit<AiConsentGateDependencies, 'currentMajor'>>
+
 const consentsTable = 'consents'
 
 const versionPattern = /^(\d{1,4})\.(\d{1,4})-[a-z]{2}$/

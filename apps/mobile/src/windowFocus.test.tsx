@@ -132,7 +132,7 @@ describe('Me, turning off', () => {
 describe('adding a reading', () => {
   const open = async (saveReading = async () => undefined) => {
     const harness = setUpCheckIn({ consent: true, services: { region: 'AZ' } })
-    const services = { loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }), saveReading, changeReading: async () => true, deleteReading: async () => undefined, rememberUnit: async () => undefined, openDialler: async () => undefined }
+    const services = { loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }), saveReading, changeReading: async () => true, answerImported: async () => true, deleteReading: async () => true, rememberUnit: async () => undefined, leaveOutBloodSugar: async () => undefined, openDialler: async () => undefined }
     await renderView(
       <harness.Providers>
         <HealthNumberEntryScreen number="bloodPressure" services={services} onClose={nothing} onHome={nothing} />

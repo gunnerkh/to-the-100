@@ -50,6 +50,12 @@ export const emptyAnswers: CheckInAnswers = {
 export const isLimitAnswered = ({ limitAnswer, limitGroups }: CheckInAnswers): boolean =>
   limitAnswer === false || (limitAnswer === true && (limitGroups?.length ?? 0) > 0)
 
+/** Both food questions answered: only such a day counts for Food (scoring spec 5). */
+export const isFoodComplete = (answers: CheckInAnswers): boolean => answers.goodGroups !== null && isLimitAnswered(answers)
+
+/** Food was started on this day, but one question is still open. "Yes" without a chosen food is open too. */
+export const isFoodHalfAnswered = (answers: CheckInAnswers): boolean => !isFoodComplete(answers) && (answers.goodGroups !== null || answers.limitAnswer !== null)
+
 // One answered question makes a card answered (footer line and Home's count).
 export const isCardAnswered = (card: CheckInCardId, answers: CheckInAnswers | null): boolean => {
   if (!answers) return false

@@ -16,7 +16,7 @@ const otherSettings = { ...units, checkInReminderOn: true, weeklyReviewReminderO
 
 const goodFile = (): Record<string, unknown> => ({
   format: 'tothe100-export',
-  formatVersion: 1,
+  formatVersion: 2,
   exportedAt: '2026-12-02T09:00:00.000Z',
   appVersion: '1.0.0 (42)',
   phone: {
@@ -124,7 +124,7 @@ describe('exportFileProblems (F15 plan 4; PD4)', () => {
 
   it('rejects wrong format, version and broken JSON', () => {
     expect(check({ ...goodFile(), format: 'other' }).some((problem) => problem.startsWith('format'))).toBe(true)
-    expect(check({ ...goodFile(), formatVersion: 2 }).some((problem) => problem.startsWith('formatVersion'))).toBe(true)
+    expect(check({ ...goodFile(), formatVersion: 1 }).some((problem) => problem.startsWith('formatVersion'))).toBe(true)
     expect(exportFileProblems(name, '{', options)).toEqual(['not valid JSON'])
   })
 
@@ -290,5 +290,25 @@ describe('RF-100: phone.firstScoreSeen', () => {
     const exportFlowSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'mobile', 'src', 'exportFlow.ts'), 'utf8')
     const entryType = /type FirstScoreSeenEntry = \{([^}]*)\}/.exec(exportFlowSource)?.[1] ?? ''
     expect([...entryType.matchAll(/(\w+)\s*:/g)].map((match) => match[1])).toEqual([...exportFirstScoreSeenKeys])
+  })
+})
+
+describe('the notes at the top (RF-224, EX23d)', () => {
+  const withSleepSync = (notes?: unknown) => {
+    const file = goodFile()
+    ;(file.phone as { tables: Record<string, unknown> }).tables.checkins = [{ id: 'c1', day: '2026-12-01', sleep_sync: 2, deleted: 0 }]
+    return notes === undefined ? file : { ...file, notes }
+  }
+
+  it.each([['sleep_sync: whether your account has it.'], ['sleep_sync：アカウントにあるかどうか。']])('passes a file that explains sleep_sync: %s', (note) => {
+    expect(check(withSleepSync([note]))).toEqual([])
+  })
+
+  it.each([[undefined], [[]], [['another note']], ['sleep_sync: not a list'], [[1]]])('needs the note when a check-in has sleep_sync: %j', (notes) => {
+    expect(check(withSleepSync(notes)).some((problem) => problem.startsWith('notes'))).toBe(true)
+  })
+
+  it('has none without the column', () => {
+    expect(check({ ...goodFile(), notes: ['sleep_sync: whether your account has it.'] })).toEqual(['notes is there, but no check-in has sleep_sync'])
   })
 })

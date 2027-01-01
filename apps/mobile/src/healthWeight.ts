@@ -13,13 +13,15 @@ import { createFlooredHealthAdapter } from './healthImportFloor'
 export type HealthWeightService = {
   /**
    * Reads the health app's weights once and brings the saved one in line: a newer one replaces it, and one deleted in the
-   * health app goes (`goneDays`). Does nothing with health information off, or while the Health import
-   * floor doesn't allow reading. A failed reading changes nothing.
+   * health app goes (`goneDays`). Does nothing with health information off. When nothing may be read, or the reading fails, it
+   * only marks wrong dates and clears the older weights that are no longer needed (RF-279, RF-286).
    *
    * `arePastDaysSaved`: true only when the past days' scores were just written; until then an older weight stays, or those
    * days would lose Body.
+   * `mayRead`: false when the health app was never connected on this phone. It is then not asked at all, not even for
+   * permission; the clean-up still runs, because this can be the person's only phone (RF-279).
    */
-  readLatest: (options: { arePastDaysSaved: boolean }) => Promise<HealthWeightSettled>
+  readLatest: (options: { arePastDaysSaved: boolean; mayRead: boolean }) => Promise<HealthWeightSettled>
   /** Profile's Delete: here only, not in the health app. No weight from the health app is copied for that day again. */
   deleteWeight: (day: string) => Promise<boolean>
 }
@@ -37,8 +39,8 @@ export type HealthWeightDependencies = {
   now: () => Date
   newId: () => string
   deviceId?: string
-  /** After a change was saved: ask for a sync pass and read the screens' data again. */
-  onChanged?: () => void
+  /** After a change was saved: ask for a sync pass and read the screens' data again. `undefined`: nothing (tests). */
+  onChanged: (() => void) | undefined
 }
 
 const nothingSettled: HealthWeightSettled = { isChanged: false, goneDays: [] }
@@ -85,13 +87,13 @@ export const createHealthWeightService = ({
   }
 
   return {
-    readLatest: async ({ arePastDaysSaved }) => {
+    readLatest: async ({ arePastDaysSaved, mayRead }) => {
       if (!(await hasHealthConsent())) return nothingSettled
       const unlessHealthErasedSince = await readHealthEraseCount()
       const at = now()
-      // Not allowed yet, or the health app failed: the saved weight stays as it is.
-      const reading = await read(at).catch(() => null)
-      if (reading === null || !(await hasHealthConsent())) return nothingSettled
+      // Null: never connected, not allowed yet, or the health app failed. The newest saved weight then stays as it is.
+      const reading = mayRead ? await read(at).catch(() => null) : null
+      if (!(await hasHealthConsent())) return nothingSettled
       const settled = await repository.settleReading(reading, {
         today: checkInDayFor(at),
         arePastDaysSaved,

@@ -58,29 +58,25 @@ const isAtLeast = (ageYears: number | null, fromAge: number): boolean => ageYear
 export const stepGoalFor = (ageYears: number | null, config: ScoringConfig = currentScoringConfig): number =>
   isAtLeast(ageYears, config.activity.steps.olderFromAge) ? config.activity.steps.fullAtOlder : config.activity.steps.fullAtYounger
 
-/** Steps (or pushes for wheelchair users) as a 0-1 fraction; null without enough days of data. */
+/** Steps say something about activity only for someone who answered that they don't use a wheelchair (scoring spec 6.1). */
+export const countsSteps = (wheelchair: boolean | null): boolean => wheelchair === false
+
+/** Steps as a 0-1 fraction; null without enough days of data, or when steps don't count for this person. */
 const movementFraction = (input: ScoringInput, config: ScoringConfig): number | null => {
   const activity = input.activity
-  if (!activity || activity.stepDays < config.minimumData.stepDays) return null
-
-  const { steps, pushes } = config.activity
-  if (input.wheelchair) return isPresent(activity.avgDailyPushes) ? lerpIn(activity.avgDailyPushes, pushes) : null
-  if (!isPresent(activity.avgDailySteps)) return null
-  return lerpIn(activity.avgDailySteps, { from: steps.zeroAt, to: stepGoalFor(input.ageYears, config) })
+  if (!countsSteps(input.wheelchair)) return null
+  if (!activity || activity.stepDays < config.minimumData.stepDays || !isPresent(activity.avgDailySteps)) return null
+  return lerpIn(activity.avgDailySteps, { from: config.activity.steps.zeroAt, to: stepGoalFor(input.ageYears, config) })
 }
 
 export const scoreFood = (input: ScoringInput, config: ScoringConfig): Components<'food'> => {
   const { scaled } = componentKit('food', config)
-  const food = input.food
-  const measured =
-    !!food &&
-    food.loggedDays >= config.minimumData.foodLoggedDays &&
-    isPresent(food.avgGoodGroups) &&
-    isPresent(food.avgLimitGroups)
+  const { loggedDays = 0, avgGoodGroups, avgLimitGroups } = input.food ?? {}
+  const measured = loggedDays >= config.minimumData.foodLoggedDays && isPresent(avgGoodGroups) && isPresent(avgLimitGroups)
 
   return [
-    scaled('goodGroups', measured ? lerpIn(food.avgGoodGroups, config.food.goodGroups) : null),
-    scaled('limitFoods', measured ? 1 - lerpIn(food.avgLimitGroups, config.food.limitGroups) : null),
+    scaled('goodGroups', measured ? lerpIn(avgGoodGroups, config.food.goodGroups) : null),
+    scaled('limitFoods', measured ? 1 - lerpIn(avgLimitGroups, config.food.limitGroups) : null),
   ]
 }
 

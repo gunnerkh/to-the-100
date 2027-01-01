@@ -3,12 +3,13 @@ import { consentSyncTable, queueConsentsAgain } from './consents'
 import { createFocusDaysRepository, focusDaysSyncTable } from './focusDaysRepository'
 import { createFocusRepository, focusSyncTable } from './focusRepository'
 import { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
-import { createHealthNumberSettingsRepository, healthNumberSettingsSyncTable } from './healthNumberSettingsRepository'
+import { createHealthNumberSettingsRepository, healthNumberSettingsSyncTable, queueWholeSettingsAgain } from './healthNumberSettingsRepository'
 import { createHealthNumbersRepository, healthNumbersSyncTable } from './healthNumbersRepository'
 import { createHealthWeightRepository, healthDailySyncTable } from './healthWeightRepository'
 import { readKnownRestores, serverRestoresKey } from './knownRestores'
+import { markLiveFoodDays, readOtherPhoneSeen } from './otherPhone'
 import { createPeriodicAnswersRepository, periodicAnswersSyncTable } from './periodicAnswersRepository'
-import { createProfileRepository, profileCopyPendingKey, profileSyncTable } from './profileRepository'
+import { createProfileRepository, profileCopyPendingKey, profileSyncTable, queueWholeProfileAgain } from './profileRepository'
 import { createReviewDaysRepository, reviewDaysSyncTable } from './reviewDaysRepository'
 import { createScoreSnapshotRepository, scoreSnapshotsSyncTable } from './scoreSnapshotRepository'
 import { fromMicroseconds, isPhoneStamp, toMicroseconds } from './serverInstant'
@@ -66,6 +67,12 @@ const maxIdsPerRead = 500
 // trigger `keep_weight_deleted`), but with a stamp it could lose to an offline change of another phone that came first.
 const isDeletedWeight = (table: string, record: SyncPayload): boolean => table === healthDailySyncTable && record.weightDeleted === true
 
+// The same for "the person deleted this blood pressure here", the time a tombstone keeps (trigger `keep_health_number_tombstone`).
+const isDeletedReading = (table: string, record: SyncPayload): boolean =>
+  table === healthNumbersSyncTable && record.deleted && typeof record.measuredAt === 'string'
+
+const isFinal = (table: string, record: SyncPayload): boolean => isDeletedWeight(table, record) || isDeletedReading(table, record)
+
 type ResentRow = { table: string; id: string; isDeleted: boolean; originalStamp: string }
 
 const rowsToSendAgain = async (db: SqlDatabase, table: string, since: number): Promise<ResentRow[]> => {
@@ -100,12 +107,15 @@ const queueRows = async (db: SqlDatabase, rows: readonly ResentRow[]) => {
     const records = await readRecords(db, table, ofTable.map(({ id }) => id))
     for (const { id, originalStamp } of ofTable) {
       const record = records.get(id)
-      if (record) await enqueueSyncChange(db, table, record, 'insert', isDeletedWeight(table, record) ? null : originalStamp)
+      if (record) await enqueueSyncChange(db, table, record, 'insert', isFinal(table, record) ? null : originalStamp)
     }
   }
 }
 
 const queueEverythingSince = async (db: SqlDatabase, since: number) => {
+  // Before the updates become inserts: only those need the rest of their row (RF-251, RF-252).
+  await queueWholeSettingsAgain(db)
+  await queueWholeProfileAgain(db)
   // An update of a row the server lost would be dropped, and the row deleted here. An insert of one it has is an update.
   // Sleep times alone can't make a row, so they stay an update.
   await db.run(`UPDATE sync_outbox SET operation = 'insert' WHERE operation = 'update' AND NOT ${isSleepImportSql}`)
@@ -157,6 +167,8 @@ export const followServerRestore = async (db: SqlDatabase, { current, restores }
 
     await queueEverythingSince(transaction, since)
     await moveCursorsBack(transaction, since)
+    // The backup can be from before another phone logged one of these days, and then the server's "no" means nothing (RF-267).
+    if (await readOtherPhoneSeen(transaction)) await markLiveFoodDays(transaction)
     const ids = [...known, ...missed.map(({ id }) => id).filter((id) => id !== current), current]
     await transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [
       serverRestoresKey,

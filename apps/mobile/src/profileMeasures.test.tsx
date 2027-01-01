@@ -64,6 +64,8 @@ type Setup = {
   measures?: Measure[]
   // From the health app, oldest first.
   healthWeights?: [day: string, kg: number][]
+  // After the measures and the weights above.
+  seedDb?: (db: SqlDatabase) => Promise<void>
   drinkDays?: number
   url?: string
   region?: string
@@ -83,7 +85,7 @@ const readWeights = (db: SqlDatabase, weights: readonly [day: string, kg: number
     { today: '2026-12-02', arePastDaysSaved, updatedAt: '2026-12-02T09:00:00.000Z', newId: newTestId },
   )
 
-const start = async ({ profile = {}, onboarding = {}, measures = [], healthWeights = [], drinkDays = 0, url = '/profile', region = 'GB', consent, language }: Setup = {}) => {
+const start = async ({ profile = {}, onboarding = {}, measures = [], healthWeights = [], seedDb, drinkDays = 0, url = '/profile', region = 'GB', consent, language }: Setup = {}) => {
   const units = createMemoryUnits(region)
   const app = await setUpAreasToAdd({
     onboarding: { ...onboarding, profile: { ...known, ...profile } },
@@ -93,6 +95,7 @@ const start = async ({ profile = {}, onboarding = {}, measures = [], healthWeigh
     seed: async (db) => {
       for (const measure of measures) await insert(db, measure)
       for (let count = 1; count <= healthWeights.length; count += 1) await readWeights(db, healthWeights.slice(0, count))
+      await seedDb?.(db)
       for (let back = 0; back < drinkDays; back += 1) await createCheckInRepository(db).saveAnswers(addDays('2026-12-02', -back), { drinks: 2 }, { updatedAt: 't', newId: newTestId })
     },
   })
@@ -199,6 +202,27 @@ describe('the rows', () => {
     expect(screen.queryByTestId('me.profile.weight')).toBeNull()
     await press('onboarding.storageError.tryAgain')
     expect(rowLabel('weight')).toMatch(/not added yet$/)
+  })
+
+  it('weights that can not be read, with the weights over Profile: the title is said once, and again on the way back', async () => {
+    const title = "What is saved on this phone can't be opened right now"
+    const app = await setUpAreasToAdd({ onboarding: { profile: known } })
+    jest.spyOn(app.weekly, 'load').mockRejectedValue(new Error('disk'))
+    const Layout = () => <app.Providers><Stack screenOptions={{ headerShown: false }} /></app.Providers>
+    await renderRouter({ _layout: Layout, 'profile/index': ProfileRoute, 'profile/weights': WeightsRoute }, { initialUrl: '/profile' })
+    await settle()
+    await act(async () => router.push('/profile/weights'))
+    await settle()
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+    announce.mockClear()
+    const shown = screen.getAllByTestId('onboarding.storageError.tryAgain', { includeHiddenElements: true })
+    expect(shown).toHaveLength(2)
+    await fireEvent.press(screen.getByTestId('onboarding.storageError.tryAgain'))
+    await settle()
+    expect(announce.mock.calls).toEqual([[title]])
+    await act(async () => router.back())
+    await settle()
+    expect(announce.mock.calls).toEqual([[title], [title]])
   })
 })
 
@@ -479,7 +503,7 @@ describe('a weight from the health app', () => {
   const saved = (app: Awaited<ReturnType<typeof start>>) => app.db.getAll('SELECT day, weight_kg AS kg FROM health_daily WHERE weight_kg IS NOT NULL ORDER BY day DESC')
   const readAgain = async (app: Awaited<ReturnType<typeof start>>, weights: [string, number][], arePastDaysSaved = false) => {
     app.healthApp.weights = weights.map(([day, kg]) => ({ day, kg }))
-    await act(async () => void (await app.healthWeight.readLatest({ arePastDaysSaved })))
+    await act(async () => void (await app.healthWeight.readLatest({ arePastDaysSaved, mayRead: true })))
     await settle()
   }
 
@@ -508,6 +532,36 @@ describe('a weight from the health app', () => {
     expect(rowLabel('weight')).toBe('Weight, 72.8 kg')
     expect(app.body()?.earned).toBe(before)
     expect(await saved(app)).toEqual([{ day: '2026-11-28', kg: 72.8 }])
+  })
+
+  // Dr. Fatima, 1 Jan 2027 (RF-279): both weights with their dates, each with its own Delete, and without the wrong one the
+  // real one counts at once.
+  it.each([['from the health app', false], ['typed', true]])('a weight with a wrong date, %s, next to the real one: deleting it makes the real one count at once', async (_name, isTyped) => {
+    const app = await start({
+      measures: isTyped ? [['weight', '2026-12-02', 86]] : [],
+      seedDb: async (db) => {
+        const add = (day: string, kg: number, isDateWrong: 0 | 1) =>
+          db.run('INSERT INTO health_daily (id, day, weight_kg, date_was_wrong, updated_at) VALUES (?, ?, ?, ?, ?)', [newTestId(), day, kg, isDateWrong, `${day}T09:00:00.000Z`])
+        if (isTyped) await db.run('UPDATE periodic_answers SET date_was_wrong = 1')
+        else await add('2026-12-02', 86, 1)
+        await add('2026-12-01', 48, 0)
+        await readWeights(db, isTyped ? [['2026-12-01', 48]] : [['2026-12-02', 86], ['2026-12-01', 48]], true)
+      },
+    })
+    expect(rowLabel('weight')).toBe('Weight, 86 kg')
+    expect(app.seen.lowBmi).toBe(true)
+    const before = app.body()?.earned
+    await press('me.profile.weight')
+    expect(rowTexts().map((texts) => texts.slice(0, 3))).toEqual([
+      ['86 kg', 'Wednesday 2 December', 'Delete'],
+      ['48 kg', 'Tuesday 1 December', 'Delete'],
+    ])
+    await deleteRow(0)
+    expect(rowTexts().map(([number]) => number)).toEqual(['48 kg'])
+    expect(app.seen.lowBmi).toBe(true)
+    expect(app.body()?.earned).not.toBe(before)
+    await press('me.weights.back')
+    expect(rowLabel('weight')).toBe('Weight, 48 kg')
   })
 
   it('test 11i: on one day the typed one is first, and Profile shows it; the one from setup too', async () => {
@@ -835,5 +889,85 @@ describe('Alcohol', () => {
     expect(screen.getByTestId('me.alcohol.message')).toBeOnTheScreen()
     expect(app.path()).toBe('/profile/alcohol')
     expect((await app.storedAnswers()).alcohol).toBe('yes')
+  })
+})
+
+describe('the lines for weight and waist on the Body page (RF-296)', () => {
+  const both: Measure[] = [['weight', '2026-11-28', 72.4], ['waist', '2026-11-15', 90]]
+  const openBody = (setup: Setup = {}) => start({ url: '/area/body', ...setup })
+  // Joined text on the screen without the no-break characters, and the whole label a screen reader hears.
+  const plain = (text: string) => text.replace(/[\u00A0\u202F]/g, ' ').replace(/\u2060/g, '')
+  const line = (part: 'bmi' | 'waistToHeight') => plain(String(screen.getByTestId(`area.detail.part.${part}`).props.accessibilityLabel))
+  const waistHelp = 'Waist. Measured around your middle, level with your belly button'
+
+  it('typed: the number and when it was added, on screen and for a screen reader', async () => {
+    await openBody({ measures: both })
+    expect(line('bmi')).toBe('Weight and height. 72.4 kg · added 28 November')
+    expect(line('waistToHeight')).toBe(`${waistHelp}. 90 cm · added 15 November`)
+    expect(screen.getByTestId('area.detail.part.bmi')).toHaveTextContent(/72\.4.kg · added 28 November$/)
+    expect(screen.getByTestId('area.detail.part.waistToHeight')).toHaveTextContent(/90.cm · added 15 November$/)
+  })
+
+  it('in the units in use', async () => {
+    await openBody({ region: 'US', measures: [['weight', '2026-11-28', 72.6], ['waist', '2026-11-15', 91.44]] })
+    expect(line('bmi')).toBe('Weight and height. 160 lb · added 28 November')
+    expect(line('waistToHeight')).toBe(`${waistHelp}. 36 in · added 15 November`)
+  })
+
+  it('a weight from the health app: its date, never "added"', async () => {
+    await openBody({ healthWeights: [['2026-12-01', 73.1]] })
+    expect(line('bmi')).toBe('Weight and height. 73.1 kg · 1 December')
+  })
+
+  it('on one day the typed weight counts, as in Profile', async () => {
+    await openBody({ measures: [['weight', '2026-12-01', 72]], healthWeights: [['2026-12-01', 73.1]] })
+    expect(line('bmi')).toBe('Weight and height. 72 kg · added 1 December')
+  })
+
+  it('the weight from setup', async () => {
+    await openBody({ profile: { weightKg: 75 } })
+    expect(line('bmi')).toBe('Weight and height. 75 kg · From setup')
+  })
+
+  it.each([
+    ['typed', { measures: both }, 'Added 28 November'],
+    ['from the health app', { healthWeights: [['2026-12-01', 73.1]] }, '1 December'],
+    ['from setup', { profile: { weightKg: 75 } }, 'From setup'],
+  ] as [string, Setup, string][])('numbers hidden, %s: no number, also not for a screen reader', async (_name, setup, shown) => {
+    await openBody({ ...setup, profile: { ...setup.profile, hideWeight: true } })
+    expect(line('bmi')).toBe(`Weight and height. ${shown}`)
+    if (setup.measures) expect(line('waistToHeight')).toBe(`${waistHelp}. Added 15 November`)
+    for (const row of ['bmi', 'waistToHeight'] as const) expect(line(row)).not.toMatch(/\d (kg|cm)/)
+  })
+
+  it('a weight older than 90 days has no number, and a waist that counts keeps its line', async () => {
+    await openBody({ measures: [['weight', '2026-08-20', 72.4], ['waist', '2026-11-15', 90]] })
+    expect(line('bmi')).toBe('Weight and height. Last added August 2026. You can add a new one.')
+    expect(line('waistToHeight')).toBe(`${waistHelp}. 90 cm · added 15 November`)
+  })
+
+  it('a low weight has the same line as any other', async () => {
+    await openBody({ measures: [['weight', '2026-11-28', 50]] })
+    expect(line('bmi')).toBe('Weight and height. 50 kg · added 28 November')
+  })
+
+  it.each([
+    ['az', '72,4 kq · əlavə olunub: 28 noyabr', '73,1 kq · 1 dekabr', '75 kq · Başlanğıcda əlavə olunub'],
+    ['ja', '72.4 kg・11月28日に追加', '73.1 kg・12月1日', '75 kg・はじめの設定で入力'],
+  ] as const)('%s: typed, from the health app, from setup', async (language, typedLine, healthLine, setupLine) => {
+    await openBody({ language, measures: [['weight', '2026-11-28', 72.4]] })
+    expect(line('bmi')).toContain(typedLine)
+    await screen.unmount()
+    await openBody({ language, healthWeights: [['2026-12-01', 73.1]] })
+    expect(line('bmi')).toContain(healthLine)
+    await screen.unmount()
+    await openBody({ language, profile: { weightKg: 75 } })
+    expect(line('bmi')).toContain(setupLine)
+  })
+
+  it('at 200% text the line wraps and is never cut off', async () => {
+    mockFontScale = 2
+    await openBody({ measures: both })
+    for (const text of screen.getAllByText(/ · added /)) expect(text.props.numberOfLines).toBeUndefined()
   })
 })

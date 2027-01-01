@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository, type CheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { runMigrations } from './runMigrations'
+import { clearScoreChanges, readScoreChanges } from './scoreChanges'
 import type { SqlDatabase } from './types'
 
 let db: SqlDatabase
@@ -15,6 +17,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
   repository = createCheckInRepository(db)
 })
 
@@ -27,6 +30,43 @@ describe('check-in repository', () => {
     expect(await repository.firstDay()).toBe('2026-08-01')
     await repository.deleteDay('2026-08-01', { updatedAt: '2026-11-30T10:00:00.000Z' })
     expect(await repository.firstDay()).toBe('2026-11-20')
+  })
+
+  it('knows whether food was logged before a day: both questions, live days only', async () => {
+    const before = () => repository.hasFoodBefore(day)
+    await repository.saveAnswers('2026-08-01', { goodGroups: ['fruit'] }, options())
+    await repository.saveAnswers('2026-08-02', { goodGroups: ['fruit'], limitAnswer: true, limitGroups: [] }, options())
+    await repository.saveAnswers(day, { goodGroups: ['fruit'], limitAnswer: false }, options())
+    expect(await before()).toBe(false)
+    await repository.saveAnswers('2026-08-03', { goodGroups: [], limitAnswer: false }, options())
+    expect(await before()).toBe(true)
+    await repository.deleteDay('2026-08-03', { updatedAt: '2026-11-30T10:00:00.000Z' })
+    expect(await before()).toBe(false)
+    await repository.saveAnswers('2026-08-04', { goodGroups: ['fruit'], limitAnswer: true, limitGroups: ['verySalty'] }, options())
+    expect(await before()).toBe(true)
+  })
+
+  it('onlyIfNoRecord: a day with a check-in stays as it is, and nothing is queued or noted for past scores', async () => {
+    const setup = { ...options('2026-11-29T21:00:00.000Z'), onlyIfNoRecord: true }
+    await repository.saveAnswers(day, { mood: 2, sleepStart: '2026-11-28T22:00:00.000Z', sleepEnd: '2026-11-29T06:00:00.000Z' }, options())
+    await db.run('DELETE FROM sync_outbox')
+    await clearScoreChanges(db, await readScoreChanges(db))
+    const before = await db.getAll('SELECT * FROM checkins')
+    await repository.saveAnswers(day, { mood: 4, drinks: 1, sleepStart: null, sleepEnd: null }, setup)
+    expect(await db.getAll('SELECT * FROM checkins')).toEqual(before)
+    expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
+    expect(await readScoreChanges(db)).toEqual([])
+  })
+
+  it('onlyIfNoRecord: a day with no check-in, or only a deleted one, is written and queued', async () => {
+    const setup = () => ({ ...options(), onlyIfNoRecord: true })
+    await repository.saveAnswers(day, { mood: 4 }, setup())
+    expect(await repository.loadDay(day)).toMatchObject({ mood: 4 })
+    await repository.deleteDay(day, { updatedAt: '2026-11-29T21:00:00.000Z' })
+    await db.run('DELETE FROM sync_outbox')
+    await repository.saveAnswers(day, { mood: 5 }, setup())
+    expect(await repository.loadDay(day)).toMatchObject({ mood: 5 })
+    expect(await db.getAll('SELECT table_name, operation FROM sync_outbox')).toEqual([{ table_name: 'checkins', operation: 'insert' }])
   })
 
   it('returns null for a day with nothing saved', async () => {

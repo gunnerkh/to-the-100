@@ -490,7 +490,7 @@ RF-110's five strings are listed [there](other-screens.md#family-tab-dot-rf-110-
 | `family.state.signInForUpdates` | Sign in to see updates. | |
 | `family.state.loadError` | Couldn't load your buddies. | |
 | `family.state.updateError` | Couldn't load updates. | |
-| `family.actionError` | That didn't go through. Check your internet connection, then try again. | Accept, decline, share, unblock, cancel invite, remove expired invite, my name |
+| `common.actionError` (was `family.actionError`) | That didn't go through. Check your internet connection, then try again. | Accept, decline, share, unblock, cancel invite, remove expired invite, my name |
 | `family.cancel` | Cancel | |
 | `family.buddy.score` | Score {score} | |
 | `family.buddy.scoreA11yLabel` | {name}'s score, {score} out of 100 | |

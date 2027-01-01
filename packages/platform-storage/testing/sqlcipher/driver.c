@@ -209,6 +209,13 @@ static void answerError(sqlite3 *db) {
   answer(1, message, strlen(message));
 }
 
+// As expo-sqlite reports a failed query (SQLiteResult.swift, SQLiteError.h). exec and open give the text only.
+static void answerQueryError(sqlite3 *db, int code) {
+  char message[1024];
+  snprintf(message, sizeof message, "Error code %d: %s", code, exsqlite3_errmsg(db));
+  answer(1, message, strlen(message));
+}
+
 static uint32_t takeLength(const unsigned char **at) {
   uint32_t length;
   memcpy(&length, *at, 4);
@@ -268,7 +275,7 @@ static void query(sqlite3 *db, const unsigned char *payload) {
   uint32_t values = takeLength(&at);
   for (uint32_t index = 1; code == SQLITE_OK && index <= values; index++) code = bindValue(statement, (int)index, &at);
   if (code != SQLITE_OK) {
-    answerError(db);
+    answerQueryError(db, code);
     exsqlite3_finalize(statement);
     return;
   }
@@ -283,7 +290,7 @@ static void query(sqlite3 *db, const unsigned char *payload) {
     for (uint32_t column = 0; column < columns; column++) appendColumn(&result, statement, (int)column);
   }
   if (code == SQLITE_DONE) answer(0, result.data, result.length);
-  else answerError(db);
+  else answerQueryError(db, code);
   exsqlite3_finalize(statement);
   free(result.data);
 }

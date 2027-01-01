@@ -1396,3 +1396,48 @@ describe('the automatic Need help sheet', () => {
     expect(screen.queryByTestId('needHelp.screen')).toBeNull()
   })
 })
+
+describe('two taps in the same moment', () => {
+  const isHandler = (value: unknown): value is (event: object) => void => typeof value === 'function'
+  const tapTwice = async (testID: string) => {
+    const onClick: unknown = (await screen.findByTestId(testID)).props.onClick
+    if (!isHandler(onClick)) throw new Error(`${testID} has no handler`)
+    await act(async () => {
+      for (let tap = 0; tap < 2; tap += 1) onClick({ nativeEvent: {}, stopPropagation: () => undefined, persist: () => undefined })
+    })
+  }
+
+  it('"Take a photo" opens the camera once', async () => {
+    const { capture } = await renderSnap()
+    await tapTwice('snap.screen.takePhoto')
+    await screen.findByTestId('snap.confirm')
+    expect(capture.takePhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('"Agree and continue" stores one answer and opens the camera once', async () => {
+    const consent = createMemoryAiConsentGate('needed')
+    const decide = jest.spyOn(consent, 'decide')
+    const { capture } = await renderSnap({ consent })
+    await takePhoto()
+    await tapTwice('snap.aiConsent.agree')
+    await screen.findByTestId('snap.confirm')
+    expect(decide).toHaveBeenCalledTimes(1)
+    expect(capture.takePhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('the words said are read once', async () => {
+    const fake = createFakeAiExtractClient({ delayMs: 0, now: () => new Date(2026, 10, 30, 15, 0) })
+    const extract = jest.spyOn(fake, 'extract')
+    await renderSnap({ client: fake, startWith: 'voice' })
+    await fireEvent.changeText(screen.getByTestId('snap.voice.field'), 'lentil soup')
+    await tapTwice('snap.voice.continue')
+    await screen.findByTestId('snap.confirm')
+    expect(extract).toHaveBeenCalledTimes(1)
+  })
+
+  it('"Choose foods instead" goes back once', async () => {
+    const { handlers } = await renderSnap()
+    await tapTwice('snap.screen.chooseFoods')
+    expect(handlers.onChooseFoods).toHaveBeenCalledTimes(1)
+  })
+})

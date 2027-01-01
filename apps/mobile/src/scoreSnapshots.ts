@@ -1,4 +1,4 @@
-import { calculateScore, currentScoringConfig, isPeriodicAnswerCurrent, measuredPillars, readingDayFor, type MeasuredPillar, type PillarId, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
+import { calculateScore, countsSteps, currentScoringConfig, isPeriodicAnswerCurrent, measuredPillars, readingDayFor, type MeasuredPillar, type PillarId, type ScoreResult, type StoredHealthReading } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import {
   isChangeOnDay,
@@ -20,7 +20,7 @@ import {
 } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays, dateOf } from './checkInAnswers'
-import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
+import { checkInHistoryFor, checkInScoringInputFor, isFoodCarriedOn } from './checkInScore'
 import { daysBetween } from './homeState'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
@@ -139,6 +139,21 @@ export type KeptAreaReason =
   | 'noReadingDeleted'
   /** One was deleted, but another that was saved by then was corrected after that day, which can also explain it. */
   | 'readingCorrected'
+  /**
+   * Its row has no Food, and Food would only be a carried value (SCO-003). The row is from before that rule or from a phone
+   * on an older version, or a late answer made the carried value. The rule adds Food to no day before yesterday.
+   */
+  | 'foodNotCarriedThen'
+  /**
+   * Steps don't count for this person now: they use a wheelchair, or haven't answered (scoring spec 6.1). Its row can have
+   * Activity from before the answer or that rule. Yesterday too: the comparison then says that Activity is not counted now.
+   */
+  | 'stepsNotCounted'
+  /**
+   * The tobacco answer was given after that day. The same answer again only moves its date, which `answerChanged` doesn't see:
+   * without this a day on which the earlier one was too old to count would get Smoke-free back (RF-285).
+   */
+  | 'tobaccoAnsweredLater'
 
 const newestUpTo = (day: string, days: readonly string[]): string =>
   days.reduce((newest, other) => (other <= day && other > newest ? other : newest), '')
@@ -181,20 +196,30 @@ const areasWithoutHealth = (day: string, { health, records, weekly }: Pick<DaySc
   const hasSteps = health?.days.some((entry) => entry.steps !== null) ?? false
   const hasNights = health?.nights.some((night) => night.sessionCount > 0) ?? false
   const isMeasured = (area: PillarId) => result.pillars.some(({ id, measured }) => id === area && measured)
-  const empty: PillarId[] = [...(hasSteps ? [] : ['activity' as const]), ...(hasNights || hasClearedNight(day, records, weekly) ? [] : ['sleep' as const])]
+  // Without a progress count steps don't count for this person (core-scoring `countsSteps`): Health is not what is missing.
+  const canStepsMeasure = result.pillars.some(({ id, progress }) => id === 'activity' && progress !== null)
+  const empty: PillarId[] = [...(hasSteps || !canStepsMeasure ? [] : ['activity' as const]), ...(hasNights || hasClearedNight(day, records, weekly) ? [] : ['sleep' as const])]
   return empty.filter((area) => !isMeasured(area))
 }
 
 // Whether a reading that was saved by the end of `day` got another answer or a later day since: the row's Health numbers may
-// come from what it was before.
+// come from what it was before. One without an answer never gave points, whatever was written to it since.
 const hasReadingCorrectedAfter = (day: string, readings: readonly StoredHealthReading[]): boolean => {
   const end = checkInDayEnd(day).getTime()
   return readings.some(
     (reading) =>
+      reading.inTargetRange !== null &&
       Date.parse(reading.savedAt) <= end &&
       Date.parse(reading.changedAt ?? reading.savedAt) > end &&
       (reading.inTargetRange !== 'yes' || readingDayFor(reading) > day),
   )
+}
+
+/** What `areasPastDayKeeps` needs to leave a row without Food as it is. */
+export type PastRowContext = {
+  row?: Pick<ScoreSnapshotRecord, 'pillarFractions'>
+  /** Today's check-in day: yesterday does follow the rule. Left out: no day does. */
+  today?: string
 }
 
 /**
@@ -203,20 +228,28 @@ const hasReadingCorrectedAfter = (day: string, readings: readonly StoredHealthRe
  *
  * A deletion always wins: when the weight or waist the day used was deleted, Body is worked out again, whatever else changed.
  * The same for Sleep when the times of one of its nights were cleared, and for Health numbers when a reading was deleted.
+ * Not on a day that is only a guess (`maybeDeletedDays`): there an answer that changed later keeps Health numbers.
  */
 export const areasPastDayKeeps = (
   day: string,
   sources: DayScoringSources,
   answerChanges: ScoringAnswerChanges,
   result: ScoreResult,
+  { row, today }: PastRowContext = {},
 ): ReadonlyMap<PillarId, readonly KeptAreaReason[]> => {
   const kept = new Map<PillarId, readonly KeptAreaReason[]>()
   const keep = (area: PillarId, reason: KeptAreaReason) => kept.set(area, [...(kept.get(area) ?? []), reason])
   for (const area of areasKeptOn(day, answerChanges)) keep(area, 'answerChanged')
   for (const area of areasWithoutHealth(day, sources, result)) keep(area, 'healthTypeEmpty')
+  if (!countsSteps(sources.answers.profile.wheelchair)) keep('activity', 'stepsNotCounted')
+  const tobaccoAnsweredOn = sources.tobaccoRow?.answeredOn ?? null
+  if (tobaccoAnsweredOn !== null && tobaccoAnsweredOn > day) keep('smokeFree', 'tobaccoAnsweredLater')
+  const isYesterday = today !== undefined && day === addDays(today, -1)
+  if (row && !isYesterday && row.pillarFractions.food === undefined && isFoodCarriedOn(day, sources.records)) keep('food', 'foodNotCarriedThen')
   const { weekly, readings } = sources
-  const isReadingDeleted = readings?.justDeletedDays?.some((from) => from <= day) ?? false
-  if (isReadingDeleted) kept.delete('healthNumbers')
+  const isSurelyDeleted = readings?.justDeletedDays?.some((from) => from <= day) ?? false
+  const isReadingDeleted = isSurelyDeleted || (readings?.maybeDeletedDays?.includes(day) ?? false)
+  if (isSurelyDeleted) kept.delete('healthNumbers')
   if (!result.pillars.some(({ id, measured }) => id === 'healthNumbers' && measured)) {
     if (!isReadingDeleted) keep('healthNumbers', 'noReadingDeleted')
     else if (hasReadingCorrectedAfter(day, readings?.readings ?? [])) keep('healthNumbers', 'readingCorrected')
@@ -238,9 +271,10 @@ export const scoreAgainForDay = (
   sources: DayScoringSources,
   row: Pick<ScoreSnapshotRecord, 'pillarFractions'>,
   answerChanges: ScoringAnswerChanges,
+  today?: string,
 ): ScoreResult => {
   const result = scoreForDay(day, sources)
-  return withStoredAreas(result, row.pillarFractions, new Set(areasPastDayKeeps(day, sources, answerChanges, result).keys()))
+  return withStoredAreas(result, row.pillarFractions, new Set(areasPastDayKeeps(day, sources, answerChanges, result, { row, today }).keys()))
 }
 
 /** Whether the change comes from a list that couldn't be read: it may stand for any change, on any day. */
@@ -257,12 +291,15 @@ export const followDeletions = <Sources extends Pick<DayScoringSources, 'weekly'
   day: string,
   isOwnRow: boolean,
 ) => {
+  const certain = changes.filter((change) => !change.isFirstDayGuess)
   const daysOf = (kind: ScoreChange['kind']) =>
-    changes.filter((change) => change.kind === kind).flatMap((change) => (!isUnreadable(change) ? [change.day] : isOwnRow ? [day] : []))
+    certain.filter((change) => change.kind === kind).flatMap((change) => (!isUnreadable(change) ? [change.day] : isOwnRow ? [day] : []))
+  // After a first day that is only a guess the deletion is certain.
+  const guesses = changes.filter((change) => change.kind === 'readingDeleted' && change.isFirstDayGuess).map((change) => change.day)
   return {
     ...others,
     weekly: weekly && { ...weekly, justDeleted: { weightDays: daysOf('weightDeleted'), waistDays: daysOf('waistDeleted'), nights: daysOf('sleepCleared') } },
-    readings: readings && { ...readings, justDeletedDays: daysOf('readingDeleted') },
+    readings: readings && { ...readings, justDeletedDays: [...daysOf('readingDeleted'), ...guesses.map((guess) => addDays(guess, 1))], maybeDeletedDays: guesses },
   }
 }
 
@@ -354,7 +391,7 @@ export type ShownScoreContext = {
 
 /** The writer's view of the `score_snapshots` repository. */
 export type ScoreSnapshotStore = {
-  /** Saves a past day's row from a score; nothing for a null score or an unchanged row (see `saveScoreSnapshot`), or after an erase (`guard`, RF-131). */
+  /** Saves a past day's row from a score; nothing for a null score or an unchanged row (see `saveScoreSnapshot`), or after an erase (`guard`, RF-131). `refused`, as for the two below: without a valid health agreement nothing is written (RF-250). */
   save: (day: string, result: ScoreResult, options?: HealthEraseGuard & Pick<SaveScoreSnapshotOptions, 'onlyExisting'>) => Promise<SaveScoreSnapshotOutcome>
   /**
    * Today's score as Home shows it: the row, and whether there is a number, for `latestRow` on the next start. Without a
@@ -400,9 +437,10 @@ export type ScoreSnapshotStore = {
   /**
    * Notes the answers the score is worked out from on `day`, and returns the day each last changed (RF-219). Called with
    * every score, so a change gets the day it was made, and before any past day is written. Before the first full pull it
-   * notes nothing and returns none: this phone's answers may be older than the account's.
+   * notes nothing and returns none: this phone's answers may be older than the account's. Null: the health agreement doesn't
+   * count, so no past day may be scored now (RF-250).
    */
-  noteAnswers: (day: string, sources: ScoringAnswerSources, guard?: HealthEraseGuard) => Promise<ScoringAnswerChanges>
+  noteAnswers: (day: string, sources: ScoringAnswerSources, guard?: HealthEraseGuard) => Promise<ScoringAnswerChanges | null>
   /** Those of `seen` that past days still have to follow. */
   keepStoredChanges: (seen: readonly ScoreChange[]) => Promise<readonly ScoreChange[]>
   /**
@@ -414,6 +452,11 @@ export type ScoreSnapshotStore = {
     records: readonly CheckInRecord[],
     loadRecords: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>,
   ) => Promise<{ changes: readonly ScoreChange[]; cleared: readonly ScoreChange[] }>
+  /**
+   * The past days on the list whose check-in was answered (RF-243). Read before the stored check-ins they are scored from, and
+   * after every answer still being saved.
+   */
+  answeredDays: () => Promise<readonly ScoreChange[]>
   /** Takes the followed changes off the list, once the past days and today are written. */
   clearChanges: (followed: readonly ScoreChange[]) => Promise<void>
   /**
@@ -456,7 +499,7 @@ export type ScoreSnapshotStoreDependencies = {
     clear: (followed: readonly ScoreChange[]) => Promise<void>
   }
   /** platform-storage `noteScoringAnswers` on the phone's database. Left out: no change is seen (tests). */
-  noteScoringAnswers?: (answers: ScoringAnswerValues, options: NoteScoringAnswersOptions) => Promise<ScoringAnswerChanges>
+  noteScoringAnswers?: (answers: ScoringAnswerValues, options: NoteScoringAnswersOptions) => Promise<ScoringAnswerChanges | null>
 }
 
 export const createScoreSnapshotStore = (
@@ -558,6 +601,7 @@ export const createScoreSnapshotStore = (
       const hasTimes = (night: string) => Object.values(timesIn(stored, night)).some((time) => time !== null)
       return { changes, cleared: changes.filter((change) => !hasTimes(change.day)) }
     },
+    answeredDays: async () => ((await scoreChanges?.read()) ?? []).filter(({ kind }) => kind === 'checkInAnswered'),
     clearChanges: async (followed) => scoreChanges?.clear(followed),
     isBehindSetupCopy: async (weekly) => weekly?.isSetupCopied === false && ((await isSetupCopied?.()) ?? false),
     isWeightDeletionWaiting: async () => ((await scoreChanges?.read()) ?? []).some(({ kind }) => kind === 'weightDeleted'),
@@ -581,16 +625,19 @@ export const daysToFollow = async (store: ScoreSnapshotStore, changes: readonly 
  * Writes past days that have a row: each is scored again (`scoreAgainForDay`) and saved, or its row removed when it has no
  * number any more. A day without a row stays empty, and a row from another scoring config stays as it is (scoring spec 10:
  * old snapshots keep their version; the trend recalculates them in memory and stores nothing).
- * `loadRecords` reads the check-ins for the given days. Returns the days that were scored.
+ * `loadRecords` reads the check-ins for the given days. Returns the days that were scored, or null when the health agreement
+ * stopped counting (RF-250): the rest wasn't written, and all of it has to be done again after a "yes".
  */
 export const writePastScoreSnapshots = async (
   store: ScoreSnapshotStore,
   days: readonly string[],
-  { loadRecords, sources, answerChanges, changes = [], guard, isStillCurrent = () => true, configVersion = currentScoringConfig.version }: {
+  { loadRecords, sources, answerChanges, today, changes = [], guard, isStillCurrent = () => true, configVersion = currentScoringConfig.version }: {
     loadRecords: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>
     sources: Omit<DayScoringSources, 'records'>
     /** From `noteAnswers`, with the same sources. */
     answerChanges: ScoringAnswerChanges
+    /** Today's check-in day (`PastRowContext`). */
+    today?: string
     /** The changes to follow (`keepStoredChanges`), already in `sources`. */
     changes?: readonly ScoreChange[]
     /** The erase count read before `sources`: after an erase no day is written from them (RF-131). */
@@ -599,7 +646,7 @@ export const writePastScoreSnapshots = async (
     isStillCurrent?: () => boolean
     configVersion?: string
   },
-): Promise<string[]> => {
+): Promise<string[] | null> => {
   if (days.length === 0) return []
   const first = checkInHistoryFor(days[0]!)[0]!
   const last = days.at(-1)!
@@ -612,8 +659,9 @@ export const writePastScoreSnapshots = async (
     if (!row || row.configVersion !== configVersion) continue
     const followed = followDeletions(sources, changes, day, await store.isOwnRow(row))
     if (!isStillCurrent()) break
-    const result = scoreAgainForDay(day, { ...followed, records }, row, answerChanges)
+    const result = scoreAgainForDay(day, { ...followed, records }, row, answerChanges, today)
     const outcome = result.score === null ? await store.remove(day, changes, guard) : await store.save(day, result, { ...guard, onlyExisting: true })
+    if (outcome === 'refused') return null
     if (outcome !== 'noRow') written.push(day)
   }
   return written

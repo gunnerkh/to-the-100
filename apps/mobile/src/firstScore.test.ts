@@ -21,7 +21,7 @@ describe('toScoringInput', () => {
   it('leaves every unanswered area out, so nothing counts as zero', () => {
     const input = toScoringInput(answers(), context)
 
-    expect(input).toMatchObject({ ageYears: null, sex: 'unspecified', wheelchair: false, country: 'AZ' })
+    expect(input).toMatchObject({ ageYears: null, sex: 'unspecified', wheelchair: null, country: 'AZ' })
     expect(input.tobacco).toBeUndefined()
     expect(input.alcohol).toBeUndefined()
     expect(input.body).toBeUndefined()
@@ -29,7 +29,7 @@ describe('toScoringInput', () => {
   })
 
   it('uses no default age when the birth year is skipped (Kataoka, 29 Nov)', () => {
-    const skipped = answers({ profile: { ...emptyAnswers.profile, birthYear: null, heightCm: 170, weightKg: 70 } })
+    const skipped = answers({ profile: { ...emptyAnswers.profile, birthYear: null, heightCm: 170, weightKg: 70, wheelchair: false } })
     const health: HealthSummary = { activity: { stepDays: 7, avgDailySteps: 8000 } }
 
     expect(toScoringInput(skipped, { ...context, health }).ageYears).toBeNull()

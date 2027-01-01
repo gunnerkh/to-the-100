@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
-import type { TobaccoInput } from '@tothe100/platform-storage'
+import { StorageError, type TobaccoInput } from '@tothe100/platform-storage'
 import type { ReactElement } from 'react'
 import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
-import { AreaDetailScreen, QuitDateScreen, QuitPlanScreen } from './components'
+import { AreaDetailScreen, NotSavedToastHost, QuitDateScreen, QuitPlanScreen } from './components'
+import { notSavedToast } from './notSavedToast'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import type * as WindowTestHarness from './windowTestHarness'
 import { watchWindows } from './windowTestHarness'
@@ -61,6 +62,12 @@ const renderArea = async (setup: CheckInSetup) => {
   await screen.findByTestId(/^area\.detail\.state\.(quitPlan|partial|full)$/)
   return { ...harness, onOpen }
 }
+
+const given = <Value,>(value: Value | null | undefined): Value => {
+  if (value === null || value === undefined) throw new Error('Not there')
+  return value
+}
+const isHandler = (value: unknown): value is (event: object) => void => typeof value === 'function'
 
 const isSelected = (testID: string) => screen.getByTestId(testID).props.accessibilityState?.selected === true
 
@@ -190,6 +197,194 @@ describe('Change your quit date (6.1; test 10)', () => {
   })
 })
 
+// Malik, PR 627.
+it.each(['date', 'stop'])('two taps in the same moment close the page once (%s)', async (which) => {
+  const isDate = which === 'date'
+  const page = isDate ? await renderSetup({ tobacco: planRow('2026-11-19') }, 'change') : await renderPlan({ tobacco: planRow('2026-11-19') })
+  await fireEvent.press(screen.getByTestId(isDate ? 'quit.setup.option.tomorrow' : 'quit.screen.stop'))
+  const onClick: unknown = screen.getByTestId(isDate ? 'quit.setup.confirm' : 'quit.stop.answer.no').props.onClick
+  if (!isHandler(onClick)) throw new Error('The button has no handler')
+  await act(async () => [1, 2].forEach(() => onClick({ nativeEvent: {}, stopPropagation: () => undefined, persist: () => undefined })))
+  const closed = 'onDone' in page ? page.onDone : page.onClosed
+  await waitFor(() => expect(closed).toHaveBeenCalled())
+  await act(async () => undefined)
+  expect(closed).toHaveBeenCalledTimes(1)
+})
+
+it('Back while the new date is saved: it is saved, and nothing else closes', async () => {
+  const { quitPlanStore, onDone } = await renderSetup({ tobacco: planRow('2026-11-19') }, 'change')
+  const store = given(quitPlanStore)
+  const { save: write } = store
+  let finish: () => void = () => undefined
+  const held = new Promise<void>((resolve) => (finish = resolve))
+  const save = jest.spyOn(store, 'save').mockImplementation(async (row) => (await held, write(row)))
+  await fireEvent.press(screen.getByTestId('quit.setup.option.tomorrow'))
+  await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  await screen.unmount()
+  await act(async () => finish())
+  expect(store.row?.quitDate).toBe('2026-12-01')
+  expect(onDone).not.toHaveBeenCalled()
+})
+
+it('a tap on "Save new date" while the page is closing after a save does nothing', async () => {
+  const { onDone } = await renderSetup({ tobacco: planRow('2026-11-19') }, 'change')
+  await fireEvent.press(screen.getByTestId('quit.setup.option.tomorrow'))
+  await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+  await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+  await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+  await act(async () => undefined)
+  expect(onDone).toHaveBeenCalledTimes(1)
+})
+
+it('"Quit plan stopped." and "That wasn\'t saved" never cover each other: the newer one shows', async () => {
+  const onClosed = jest.fn()
+  await renderWith(
+    <>
+      <QuitPlanScreen onBack={jest.fn()} onChangeDate={jest.fn()} onClosed={onClosed} />
+      <NotSavedToastHost />
+    </>,
+    { tobacco: planRow('2026-11-19') },
+  )
+  await screen.findByTestId('quit.screen.hero')
+  await act(async () => notSavedToast.show('healthOff'))
+  expect(screen.getByTestId('notSaved.toast')).toBeOnTheScreen()
+  await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+  await fireEvent.press(screen.getByTestId('quit.stop.answer.no'))
+  expect(await screen.findByTestId('quit.toast')).toHaveTextContent(/Quit plan stopped\./)
+  expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+
+  await act(async () => notSavedToast.show('healthOff'))
+  expect(screen.getByTestId('notSaved.toast')).toBeOnTheScreen()
+  expect(screen.queryByTestId('quit.toast')).toBeNull()
+  await act(async () => notSavedToast.dismiss())
+})
+
+// The agreement stops counting between the tap and the save (RF-250, design README 7.1). These pages stay open.
+describe('a save the health agreement refuses', () => {
+  type Store = NonNullable<ReturnType<typeof setUpCheckIn>['quitPlanStore']>
+  const refuse = (store: Store | null, refusedAs: 'healthOff' | 'agreementNeeded' | 'updateFirst' = 'healthOff') =>
+    jest.spyOn(given(store), 'save').mockRejectedValue(new StorageError('healthConsentRequired', 'RF-250', { refusedAs }))
+  const line = () => screen.queryByTestId('notSaved.line')
+  afterEach(() => {
+    notSavedToast.dismiss()
+    jest.restoreAllMocks()
+  })
+
+  it.each([
+    ['healthOff', /That wasn't saved, because health information is off\.$/],
+    ['agreementNeeded', /That wasn't saved\. Answer the health agreement first\.$/],
+    ['updateFirst', /That wasn't saved\. Update the app first, then answer the health agreement\.$/],
+  ] as const)('a changed date, %s: the saved date is ticked again, one line says why, and nothing offers "Try again"', async (refusedAs, text) => {
+    const { quitPlanStore, onDone } = await renderSetup({ tobacco: planRow('2026-12-01') }, 'change')
+    refuse(quitPlanStore, refusedAs)
+    await fireEvent.press(screen.getByTestId('quit.setup.option.today'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    expect(await screen.findByTestId('notSaved.line')).toHaveTextContent(text)
+    expect([isSelected('quit.setup.option.today'), isSelected('quit.setup.option.tomorrow')]).toEqual([false, true])
+    expect([screen.queryByTestId('quit.setup.error'), screen.queryByTestId('quit.setup.tryAgain'), screen.queryByTestId('quit.toast')]).toEqual([null, null, null])
+    expect(notSavedToast.current()).toBeNull()
+    expect(onDone).not.toHaveBeenCalled()
+    expect(quitPlanStore?.row?.quitDate).toBe('2026-12-01')
+
+    // Until the next tap on an answer.
+    await fireEvent.press(screen.getByTestId('quit.setup.option.anotherDay'))
+    expect(line()).toBeNull()
+  })
+
+  it('another phone had changed the date: that one is ticked, not the one from before the save', async () => {
+    const { quitPlanStore } = await renderSetup({ tobacco: planRow('2026-12-01') }, 'change')
+    if (quitPlanStore?.row) quitPlanStore.row = { ...quitPlanStore.row, quitDate: today }
+    refuse(quitPlanStore)
+    await fireEvent.press(screen.getByTestId('quit.setup.option.anotherDay'))
+    await fireEvent.press(screen.getByTestId('quit.setup.date.d5'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    await screen.findByTestId('notSaved.line')
+    expect(screen.getByTestId('quit.setup.current')).toHaveTextContent(/Monday 30 November/)
+    expect([isSelected('quit.setup.option.today'), isSelected('quit.setup.option.tomorrow')]).toEqual([true, false])
+  })
+
+  it('a first quit date: nothing is ticked any more', async () => {
+    const { quitPlanStore } = await renderSetup({ tobacco: smokerRow })
+    refuse(quitPlanStore)
+    await fireEvent.press(screen.getByTestId('quit.setup.option.today'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    await screen.findByTestId('notSaved.line')
+    expect(isSelected('quit.setup.option.today')).toBe(false)
+  })
+
+  it('another failure, then a refusal: only one line at a time', async () => {
+    const { quitPlanStore } = await renderSetup({ tobacco: smokerRow })
+    const save = jest.spyOn(given(quitPlanStore), 'save').mockRejectedValueOnce(new Error('full'))
+    await fireEvent.press(screen.getByTestId('quit.setup.option.today'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    await screen.findByTestId('quit.setup.error')
+    expect(line()).toBeNull()
+    save.mockRestore()
+    refuse(quitPlanStore)
+    await fireEvent.press(screen.getByTestId('quit.setup.tryAgain'))
+    await screen.findByTestId('notSaved.line')
+    expect(screen.queryByTestId('quit.setup.error')).toBeNull()
+  })
+
+  it('Back while it is saved: the toast says it on the next page', async () => {
+    const { quitPlanStore } = await renderSetup({ tobacco: smokerRow })
+    let refuseNow: () => void = () => undefined
+    const save = jest.spyOn(given(quitPlanStore), 'save').mockImplementation(
+      () => new Promise((_resolve, reject) => (refuseNow = () => reject(new StorageError('healthConsentRequired', 'RF-250', { refusedAs: 'healthOff' })))),
+    )
+    await fireEvent.press(screen.getByTestId('quit.setup.option.today'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    await screen.unmount()
+    await act(async () => refuseNow())
+    expect(notSavedToast.current()).toBe('healthOff')
+  })
+
+  it('"Yes, keep my quit date": the plan goes on, the window stays with one line, and "No, not right now" still works', async () => {
+    const { quitPlanStore, onClosed } = await renderPlan({ tobacco: planRow('2026-11-19') })
+    const save = refuse(quitPlanStore)
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.answer.yes'))
+    expect(await screen.findByTestId('notSaved.line')).toHaveTextContent(/That wasn't saved, because health information is off\.$/)
+    expect([screen.queryByTestId('quit.stop.error'), screen.queryByTestId('quit.toast')]).toEqual([null, null])
+    expect(onClosed).not.toHaveBeenCalled()
+    expect(quitPlanStore?.row).toMatchObject({ status: 'quitting', quitDate: '2026-11-19' })
+
+    save.mockRestore()
+    await fireEvent.press(screen.getByTestId('quit.stop.answer.no'))
+    await waitFor(() => expect(onClosed).toHaveBeenCalledWith('saved'))
+    expect(line()).toBeNull()
+  })
+
+  it('"Yes, keep my quit date", and the window is closed while it is saved: the toast says it', async () => {
+    const { quitPlanStore } = await renderPlan({ tobacco: planRow('2026-11-19') })
+    let refuseNow: () => void = () => undefined
+    const save = jest.spyOn(given(quitPlanStore), 'save').mockImplementation(
+      () => new Promise((_resolve, reject) => (refuseNow = () => reject(new StorageError('healthConsentRequired', 'RF-250', { refusedAs: 'healthOff' })))),
+    )
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.answer.yes'))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    await fireEvent.press(screen.getByTestId('quit.stop.close'))
+    expect(notSavedToast.current()).toBeNull()
+    await act(async () => refuseNow())
+    expect(notSavedToast.current()).toBe('healthOff')
+    expect(line()).toBeNull()
+  })
+
+  it('the window opens again without the line', async () => {
+    const { quitPlanStore } = await renderPlan({ tobacco: planRow('2026-11-19') })
+    refuse(quitPlanStore)
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.answer.yes'))
+    await screen.findByTestId('notSaved.line')
+    await fireEvent.press(screen.getByTestId('quit.stop.keep'))
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    expect(line()).toBeNull()
+  })
+})
+
 describe('Your quit plan (5)', () => {
   it('ahead, vaper: "Starts …", no days block, "Vape-free today?", the support line, no buddy prompt, no smoke-free days', async () => {
     await renderPlan({ onboarding: vaperOnboarding, tobacco: planRow('2026-12-01', vaperRow) })
@@ -295,7 +490,7 @@ describe('Stop the quit plan (6.2; tests 11, 12, 20c)', () => {
   it('opens again after "Keep my plan", without the error of the first time, and with nothing there while closed', async () => {
     const windows = watchWindows()
     const { quitPlanStore } = await renderPlan({ tobacco: planRow(today) })
-    const save = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'save').mockRejectedValue(new Error('full'))
+    const save = jest.spyOn(given(quitPlanStore), 'save').mockRejectedValue(new Error('full'))
     await fireEvent.press(screen.getByTestId('quit.screen.stop'))
     await fireEvent.press(screen.getByTestId('quit.stop.confirm'))
     expect(await screen.findByTestId('quit.stop.error')).toBeOnTheScreen()
@@ -315,7 +510,7 @@ describe('Stop the quit plan (6.2; tests 11, 12, 20c)', () => {
   it('an answer that fails after the sheet was closed says nothing in the next one, which can be answered', async () => {
     const { quitPlanStore, onClosed } = await renderPlan({ tobacco: planRow(today) })
     let fail = () => undefined as void
-    const save = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'save').mockImplementation(
+    const save = jest.spyOn(given(quitPlanStore), 'save').mockImplementation(
       () => new Promise((_resolve, reject) => {
         fail = () => reject(new Error('full'))
       }),
@@ -337,7 +532,7 @@ describe('Stop the quit plan (6.2; tests 11, 12, 20c)', () => {
     const { quitPlanStore } = await renderPlan({ tobacco: planRow(today) })
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
     let fail = () => undefined as void
-    const save = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'save').mockImplementation(
+    const save = jest.spyOn(given(quitPlanStore), 'save').mockImplementation(
       () => new Promise((_resolve, reject) => {
         fail = () => reject(new Error('full'))
       }),
@@ -434,7 +629,7 @@ describe('The anniversary when the app comes back to the foreground (6.3, decisi
     let clock = new Date(2026, 10, 30, 15, 0)
     const { quitPlanStore } = await renderArea({ tobacco: planRow('2025-12-01'), services: { now: () => clock } })
     expect(quitPlanStore?.row).toMatchObject({ status: 'quitting' })
-    const load = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'load')
+    const load = jest.spyOn(given(quitPlanStore), 'load')
 
     // Same check-in day (before 04:00 the next morning): nothing is read.
     clock = new Date(2026, 11, 1, 3, 59)
@@ -455,7 +650,7 @@ describe('The anniversary when the app comes back to the foreground (6.3, decisi
   it('going to the background reads nothing', async () => {
     let clock = new Date(2026, 10, 30, 15, 0)
     const { quitPlanStore } = await renderArea({ tobacco: planRow('2025-12-01'), services: { now: () => clock } })
-    const load = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'load')
+    const load = jest.spyOn(given(quitPlanStore), 'load')
     clock = new Date(2026, 11, 1, 9, 0)
     await act(async () => {
       appStateListener?.('background')

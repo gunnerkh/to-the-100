@@ -61,7 +61,8 @@ export const readWeeklyScore = async (
   }: {
     day: string
     configVersion: string
-    recalculate: (day: string, row: ScoreSnapshotRecord) => Promise<ScoreResult>
+    /** Null: it may not be worked out now. That isn't cached, so the next read tries again. */
+    recalculate: (day: string, row: ScoreSnapshotRecord) => Promise<ScoreResult | null>
     cache?: { key: string; entry: WeeklyRecalculationCache }
   },
 ): Promise<WeeklyScore | null> => {
@@ -71,6 +72,7 @@ export const readWeeklyScore = async (
   const cacheKey = cache ? `${cache.key}|${row.configVersion}|${configVersion}` : null
   if (cache && cache.entry.current?.key === cacheKey) return cache.entry.current.weekly
   const result = await recalculate(day, row)
+  if (result === null) return null
   const weekly = result.score === null ? null : { day, score: result.score, fractions: toScoreSnapshotInput(result).pillarFractions }
   if (cache && cacheKey !== null) cache.entry.current = { key: cacheKey, weekly }
   return weekly
@@ -101,8 +103,17 @@ export const areaChangesFor = (state: WeeklyScoreState, current: ScoreResult): A
   return moves ? { added: moves.added, paused: moves.paused } : { added: [], paused: [] }
 }
 
-/** The line for an area that no longer counts. A health reading can be recent and not count (Dr. Fatima, 27 Dec 2026). */
-export const pausedAreaKey = (id: PillarId) => (id === 'healthNumbers' ? 'scoreInfo.change.pausedHealthNumbers' : 'scoreInfo.change.paused')
+/**
+ * The line for an area that no longer counts. A health reading can be recent and not count (Dr. Fatima, 27 Dec 2026), and
+ * so can steps, without "No" to the wheelchair question (31 Dec 2026).
+ */
+export const pausedAreaKey = (id: PillarId, wheelchair: boolean | null) => {
+  if (id === 'healthNumbers' || (id === 'activity' && wheelchair === true)) return 'scoreInfo.change.pausedHealthNumbers'
+  return isPausedForQuestion(id, wheelchair) ? 'scoreInfo.change.pausedActivityQuestion' : 'scoreInfo.change.paused'
+}
+
+/** Activity waits for the wheelchair question: its line has the link "Answer the question". */
+export const isPausedForQuestion = (id: PillarId, wheelchair: boolean | null): boolean => id === 'activity' && wheelchair === null
 
 /** What Home compares with: the weekly score, and whether an area was added or paused since (row 8, from `scoreMoves`). */
 export const lastWeeklyScoreFor = (state: WeeklyScoreState, current: ScoreResult): LastWeeklyScoreState => {

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { eraseHealthData, readHealthEraseCount } from './healthErase'
@@ -48,6 +49,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('today with a number', () => {

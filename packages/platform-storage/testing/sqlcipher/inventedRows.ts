@@ -97,6 +97,7 @@ const weekly = (days: number): { weeklyAnswers: Row[]; periodicAnswers: Row[]; f
         { answer_type: 'waist', value: 96.5, item_answers: null },
       ][index % 3] as Row),
       answered_on: start,
+      date_was_wrong: index % 3 === 1 ? 1 : 0,
       ...common(index, start),
     })),
     focus: weeks.map(({ index, start }) => ({
@@ -229,7 +230,7 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       },
     ],
     focus_days: focusDays,
-    health_numbers: Array.from({ length: 6 }, (_, index) => ({
+    health_numbers: [...Array.from({ length: 6 }, (_, index): Row => ({
       id: idFor(14, index),
       ...((index % 2 === 0
         ? { number_type: 'blood_pressure', value: 128, value_secondary: 79, unit: 'mmHg' }
@@ -244,6 +245,17 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       deleted: index === 4 ? 1 : 0,
       device_id: deviceId,
     })),
+      ...(version >= 27
+        ? [
+            {
+              id: idFor(14, 6), number_type: 'blood_pressure', unit: 'mmHg', measured_on: dayAt(6), measured_at: onThisPhone(dayAt(6)), source: 'health',
+              imported_value: 131, imported_value_secondary: 84, saved_at: now, updated_at: now, deleted: 0, device_id: deviceId,
+            },
+            // Deleted in the app: only the time is left.
+            { id: idFor(14, 7), measured_at: onThisPhone(dayAt(5)), updated_at: now, deleted: 1, device_id: deviceId },
+          ]
+        : []),
+    ],
     health_number_settings: [
       deletedRow({
         id: idFor(115, 0),
@@ -283,9 +295,9 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       ...(version >= 26 ? [{ id: idFor(17, 2), question: 'alcohol_days', answer: 'notSure', updated_at: now, deleted: 0, device_id: deviceId }] : []),
     ],
     health_daily: [
-      deletedRow({ id: idFor(119, 0), day: dayAt(3), weight_kg: 71.2, weight_deleted: 0 }),
-      { id: idFor(19, 0), day: dayAt(3), weight_kg: 70.4, weight_deleted: 0, updated_at: now, deleted: 0, device_id: deviceId },
-      { id: idFor(19, 1), day: dayAt(2), weight_kg: null, weight_deleted: 1, updated_at: now, deleted: 0, device_id: deviceId },
+      deletedRow({ id: idFor(119, 0), day: dayAt(3), weight_kg: 71.2, weight_deleted: 0, date_was_wrong: 0 }),
+      { id: idFor(19, 0), day: dayAt(3), weight_kg: 70.4, weight_deleted: 0, date_was_wrong: 1, updated_at: now, deleted: 0, device_id: deviceId },
+      { id: idFor(19, 1), day: dayAt(2), weight_kg: null, weight_deleted: 1, date_was_wrong: 0, updated_at: now, deleted: 0, device_id: deviceId },
     ],
     review_days: [
       deletedRow({ id: idFor(118, 0), from_day: dayAt(2), day: 'sat' }),

@@ -4,9 +4,9 @@
 |---|---|
 | Version | 0.1 (27 Dec 2026). **Don't send yet:** see section 1 |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
-| Last updated | 27 December 2026 |
+| Last updated | 1 January 2027 |
 | Strings | **70 rows**: the page "How Hale uses your health data" (69 rows, step 2, 2j), and one line about an area that doesn't count right now (row 66) |
-| Status | The page: drafts, not in the app yet. Row 66: its English, AZ and JA are written for the app. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
+| Status | The page: drafts, not in the app yet; meaning approved by Dr. Fatima, rows 20, 24 and 43 to 45 (new on 1 Jan 2027) included. Row 66: its English, AZ and JA are written for the app. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Replaces | Batch 2 rows 255 to 272 |
 
 **Batches 29 and 30** are on another branch.
@@ -15,7 +15,7 @@
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | **Done 27 Dec:** the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first. Row 2 AZ was changed after the check and approved the same day. Rows 9, 14, 47b, 47c and 49, new on 28 Dec because the English changed, were approved on 28 Dec. Nothing is open | Dr. Fatima | Sending |
+| 1 | **Done.** 27 Dec: the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first. Row 2 AZ was changed after the check and approved the same day. Rows 9, 14, 47b, 47c and 49, new on 28 Dec because the English changed, were approved on 28 Dec. Rows 23 and 24, new on 31 Dec because the English changed, were approved on 31 Dec. Row 24, new again on 1 Jan 2027 because the English changed, was approved on 1 Jan 2027. Row 20, changed on 1 Jan 2027 because the English changed, was approved on 1 Jan 2027, its new sentence about a wrong date included (RF-286). Rows 43 and 44, new on 1 Jan 2027 because the English changed (RF-289), were approved on 1 Jan 2027. The last sentence of rows 20, 43, 44 and 45, new again on 1 Jan 2027 because the English changed (signed for team builds), was approved on 1 Jan 2027: it says what works while health information is on or off. Rows 46 and 47: only the English changed on 1 Jan 2027 ("Your health information" instead of "It"); AZ and JA already said so | Dr. Fatima | Sending |
 | 2 | The page is built and merged, so each row is the text in the app | Sulaman, then Kataoka | Sending |
 | 3 | Row 8: the word Health Connect itself shows for "Exercise", on a real phone in each language | Malik or Sulaman | Row 8 |
 | 4 | Founder sends it, **together with** [the page's text file](step2-health-connect-page-strings.md) | Founder | Answers |
@@ -40,7 +40,7 @@ The brief in [batch 1, section 1](native-review-batch-1.md#1-brief-for-the-revie
 - **Azerbaijani:** 7, 25, 36, 37 and 50
 - **Japanese:** 37, 47b and 50
 
-**Then, in both languages:** 11 to 14b, 20, 30, 32, 34, 35, 40, 41, 47 to 47c, 49, 52 and 52b.
+**Then, in both languages:** 11 to 14b, 20, 30, 32, 34, 35, 40, 41, 43 to 45, 47 to 47c, 49, 52 and 52b.
 
 ## 4. Row 66
 
@@ -65,6 +65,9 @@ It is the first sentence of `scoreInfo.change.paused`, whose AZ and JA Dr. Fatim
 11. **Row 36, AZ:** is it clear that "iş barədə" means jobs?
 12. **Row 50, both:** is it clear that an older height can still be read after deleting, and is saved only if the person accepts it?
 13. **Row 2, AZ:** is "məlumatlarınız … istifadə olunur" fine in a title, or does it have to be "məlumatlarınızdan … istifadə olunur"? The shorter word lets the title grow with large text.
+14. **Row 20, both, the new sentence about the date** ("With the date, we also save whether it seemed to be wrong."): AZ "Tarixlə yanaşı, bu tarixin səhv görünüb-görünmədiyini də yadda saxlayırıq." / JA 「日付とあわせて、その日付が正しくないと思われたかどうかも保存します。」. Is it clear that the phone's date may have been wrong, and not that the person did something wrong? It must stay "seemed", not "was".
+15. **Rows 43 and 44, both:** does "adətən" / 「通常」 (usually) sound like plain information, and not like an excuse? Is it clear that the person can delete the weight or the reading in the app without waiting for our copy to go by itself, but only while health information is on?
+16. **Rows 20 and 43 to 45, both:** is it clear that "sağlamlıq məlumatlarınızdan istifadə" / 「健康情報の利用」 being on or off means the setting named in row 41? Is it clear that deleting one weight or reading needs it on, and deleting all health information (row 45) doesn't?
 
 ## 6. Comment sheet
 

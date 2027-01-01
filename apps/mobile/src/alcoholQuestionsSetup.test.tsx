@@ -150,8 +150,8 @@ it.each(['noOrRarely', null] as const)('a link to a question after %s: "Do you d
   expect(screen.queryByTestId('onboarding.alcohol.usual')).toBeNull()
 })
 
-// A "Yes" to another text, or none at all. As where setup reopens: screen 3 first, and the saved answers stay.
-it.each(['askAgain', 'neverAsked'] as const)('a link to a question without an agreement that counts (%s): the agreement instead, and nothing is lost', async (agreement) => {
+// A "Yes" to another text, or none at all. As where setup reopens: screen 3 first. The saved answers stay only after a "Yes".
+it.each(['askAgain', 'neverAsked'] as const)('a link to a question without an agreement that counts (%s): the agreement instead', async (agreement) => {
   const drinking: DrinkingAnswers = { days: '3', usual: '2', most: null }
   const repository = createMemoryRepository({ currentStep: 'alcoholUsual', answers: serializeAnswers({ ...emptyAnswers, alcohol: 'yes', drinking }), completedAt: null, updatedAt: 't0' })
   if (agreement === 'askAgain') {
@@ -162,7 +162,7 @@ it.each(['askAgain', 'neverAsked'] as const)('a link to a question without an ag
   await screen.findByTestId('onboarding.progress')
   await waitFor(() => expect(view.getPathname()).toBe('/onboarding/consent'))
   expect(screen.queryByTestId('onboarding.alcohol.usual')).toBeNull()
-  expect(parseAnswers(repository.state?.answers)).toMatchObject({ alcohol: 'yes', drinking })
+  expect(parseAnswers(repository.state?.answers)).toMatchObject(agreement === 'askAgain' ? { alcohol: 'yes', drinking } : { alcohol: null, drinking: emptyDrinking })
 })
 
 it('Skip on all three: screen 7, and three times no answer', async () => {

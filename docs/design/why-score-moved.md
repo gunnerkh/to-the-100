@@ -20,7 +20,7 @@
 3. **Kind, never judging.** "higher" and "lower", never "lost", "dropped", "fell", "worse", "missed". No minus or plus signs.
 4. **No colour and no icons**, except the grey trend arrow (the same one as Home, hidden from screen readers). No red, no green, no up and down arrows on the area lines, no bars, no chart.
 5. **One thing at a time.** No primary button. Each area line opens that area's detail.
-6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens. Except when the score is turned off or paused: then the numbers go at once.
+6. **Nothing changes under the user's eyes.** Everything is worked out when the screen opens. Except when the score is turned off or paused: then the numbers go at once. And except after a new answer to the wheelchair question, which this screen links to: then it is worked out again (31 Dec 2026). With fewer than 6 areas the screen doesn't wait for the last review day's score: it shows "Building your score" at once, and "What changed" is added when that score has been read.
 
 ## 2. Layout
 
@@ -30,7 +30,7 @@ Pushed screen without the tab bar, like How your score works ([pillar detail 2.2
 |---|---|---|---|---|
 | 1 | Title (heading) | Why your score moved | `progress.moved.title` (**C**, inventory 271; Kataoka, 12 Q3) | Always |
 | 2 | Summary | Line 1: "Your score now: 66". Line 2: "On your review day, Sunday 13 December: 68". Line 3: the Home trend line with the grey arrow: "2 lower than last week" (no "See why" here) | `progress.moved.now`, `progress.moved.then`, `home.score.trendDown` / `trendUp` / `trendSame` (**E**) | Number state (section 5) |
-| 3 | What changed (heading + items) | Heading "What changed this week". Items as [pillar detail 14.4](pillar-detail.md#144-what-changed-this-week), same keys, same order: scoring update, then added areas, then paused areas, each in Home order. **An answer that became too old since the review day** (Dr. Fatima, 26 Dec 2026, step 1 ruling 5.7, item 3): under the area's line, here and in part 4, "Last added September 2026. You can add a new one." gives the age as the reason | `scoreInfo.whatChanged`, `scoreInfo.change.updated`, `progress.moved.newArea`, `scoreInfo.change.paused` (**E**), `pillar.detail.gapExpired` | At least one item |
+| 3 | What changed (heading + items) | Heading "What changed this week". Items as [pillar detail 14.4](pillar-detail.md#144-what-changed-this-week), same keys, same order: scoring update, then added areas, then paused areas, each in Home order. **An answer that became too old since the review day** (Dr. Fatima, 26 Dec 2026, step 1 ruling 5.7, item 3): under the area's line, here and in part 4, "Last added September 2026. You can add a new one." gives the age as the reason. An answer dated after today (the phone's clock was ahead) is left out, so it doesn't hide the one that is too old (RF-280) | `scoreInfo.whatChanged`, `scoreInfo.change.updated`, `progress.moved.newArea`, `scoreInfo.change.paused` (**E**), `pillar.detail.gapExpired` | At least one item |
 | 4 | Areas that moved (heading + up to 2 lines) | Heading "Areas that moved". Lines "Activity · 2 higher", "Sleep · 1 lower" | `progress.moved.biggestTitle`, `progress.moved.higher`, `progress.moved.lower` (**N**, split of inventory 272) | At least one area line (3.2) |
 | 5 | Points note (secondary) | "Score points out of 100, compared with your review day." | `progress.moved.pointsNote` (**N**) | With part 4 |
 | 6 | Nothing explains it | "No one area moved by a whole point. Small changes added up." | `progress.moved.small` (**N**, HW) | Section 4 |
@@ -129,7 +129,7 @@ Order: Back · title (heading, focus starts here) · summary as **one element** 
 - **Area line label:** "Activity, 2 points higher. Button." / "Sleep, 1 point lower. Button." (`progress.moved.higherA11y`, `progress.moved.lowerA11y`, **N**, ICU plural on `count`). The "·" is never read.
 - **Score off and paused (RF-156):** the line reads with Home's label, then "link": "Your score is off. Turn it on, link" (`home.score.a11y.off`), "Your score is paused. See why, link" (`home.score.a11y.paused`). The "·" is never read.
 - Part 3 items read as written, each "…, button" when it opens an area.
-- Coming back with Back from an area detail returns focus to the line that was opened.
+- Coming back with Back from an area detail returns focus to the line that was opened, or to the title when a new answer to the wheelchair question took that line away.
 
 ## 7. Large text (150% and up, checked at 200%)
 
@@ -204,7 +204,8 @@ Route `/why-score-moved` (`app/why-score-moved.tsx`), deep link `tothe100://why-
 | `progress.moved.noNumber` | When your score shows a number, you'll see here what moved it. | N | — |
 | `progress.moved.newArea` | Now counted in your score: {area}. | C (signed, #424; AZ/JA checked, section 8) | PZ |
 | `scoreInfo.change.paused` | Not counted in your score right now: {area}. This area counts again once there's recent data for it. | C (signed, #424; AZ/JA checked, section 8) | PZ, LEN |
-| `scoreInfo.change.pausedHealthNumbers` | Not counted in your score right now: {area}. | C (Health numbers only; signed by Dr. Fatima, 27 Dec 2026; AZ/JA are the first sentence of the row above) | PZ, LEN |
+| `scoreInfo.change.pausedActivityQuestion` · `scoreInfo.change.answerQuestion` | Not counted in your score right now: Activity. There's one question about it. · Answer the question | N (signed by Dr. Fatima, 31 Dec 2026; one line, which opens the Activity page and reads both; [area detail 14.4](pillar-detail.md#144-what-changed-this-week)) | LEN |
+| `scoreInfo.change.pausedHealthNumbers` | Not counted in your score right now: {area}. | C (Health numbers, and Activity after "Yes" to the wheelchair question; signed by Dr. Fatima, 27 Dec 2026; AZ/JA are the first sentence of the row above) | PZ, LEN |
 
 Reused (**E**): `home.score.trendUp`, `.trendSame`, `.trendDown`, `.updated`, `.baseline`, `.waiting.*`, `.building`, `.off`, `.loadingA11yLabel`, `home.score.a11y.*`, `scoreInfo.whatChanged`, `scoreInfo.change.updated`, `scoreChanges.<version>.<n>`, `scoreInfo.title`, `scoreInfo.footer`, `common.back`, `term.pillar.*`.
 

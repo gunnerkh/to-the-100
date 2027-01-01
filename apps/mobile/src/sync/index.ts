@@ -37,6 +37,7 @@ export type {
   SessionRpcCaller,
   SignOutCheck,
 } from './appSync'
+export type { DrinkDays, DrinkDaysAnswer } from './drinkDays'
 export {
   appLockSettingKey,
   deletedNoticeKey,

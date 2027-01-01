@@ -8,10 +8,13 @@ import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
 import { OtherDaysQuestion } from './components/WeeklyReviewScreen/OtherDaysQuestion'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './components/WeeklyReviewScreen/FocusStep'
-import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
+import { QuitPlanContext, useCheckIn, type QuitPlanContextValue } from './hooks'
 import { createMemoryFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
+import { storeHealthDecision } from './healthConsentTestHarness'
+import { notSavedToast } from './notSavedToast'
 import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
+import { historyFromSetup, withReviewDay } from './reviewDays'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 
 // React Native's Jest setup reports a font scale of 2; most tests here check the default text size.
@@ -110,7 +113,7 @@ describe('weekly review flow', () => {
     const { Providers } = await setUpWeeklyReview(known)
     await render(
       <Providers>
-        <OtherDaysQuestion days={['2026-11-28']} scrollRef={{ current: null }} />
+        <OtherDaysQuestion onAnswer={jest.fn()} days={['2026-11-28']} scrollRef={{ current: null }} />
       </Providers>,
     )
     const rowStyle = () => StyleSheet.flatten(screen.getByTestId('weeklyReview.otherDays.day0').props.style)
@@ -119,6 +122,139 @@ describe('weekly review flow', () => {
     await fireEvent.press(screen.getByTestId('weeklyReview.otherDays.day0'))
     expect(screen.getByTestId('weeklyReview.otherDays.open')).toBeTruthy()
     expect(rowStyle()).toMatchObject(centred)
+  })
+
+  // RF-260.
+  it.each([
+    ['not asked', null],
+    ['answered', 1],
+  ])('"Fill in other days": a half-answered food day says "Add" until both are answered (drinks: %s)', async (_name, drinks) => {
+    const day = '2026-11-28'
+    const harness = await setUpWeeklyReview({ ...known, onboarding: { ...knownOnboarding, alcohol: drinks === null ? 'noOrRarely' : 'yes' }, records: [checkInRecord(day, { goodGroups: ['vegetables'], drinks })] })
+    const Days = () => {
+      const checkIn = useCheckIn()
+      return <OtherDaysQuestion onAnswer={(answered, change) => void checkIn.answer(answered, change)} days={[day]} scrollRef={{ current: null }} />
+    }
+    await render(
+      <harness.Providers>
+        <Days />
+      </harness.Providers>,
+    )
+    const row = () => screen.getByTestId('weeklyReview.otherDays.day0')
+    const isOpenText = drinks === null ? /^Saturday 28 NovemberAdd$/ : /Food · Add.Alcohol · Added$/
+    await waitFor(() => expect(row()).toHaveTextContent(isOpenText))
+    expect(row().props.accessibilityLabel).toMatch(drinks === null ? /, add food and drinks$/ : /Food, Add\. Alcohol, Added$/)
+    await fireEvent.press(row())
+    expect(screen.getByTestId('weeklyReview.otherDays.food.option.vegetables')).toBeSelected()
+    expect(screen.getByTestId('weeklyReview.otherDays.limit.answer.no')).not.toBeSelected()
+    expect(screen.getByTestId('weeklyReview.otherDays.limit.answer.yes')).not.toBeSelected()
+    await fireEvent.press(screen.getByTestId('weeklyReview.otherDays.limit.answer.yes'))
+    await waitFor(() => expect(screen.getByTestId('weeklyReview.otherDays.limit.answer.yes')).toBeSelected())
+    expect(row()).toHaveTextContent(isOpenText)
+    await fireEvent.press(screen.getByTestId('weeklyReview.otherDays.limit.answer.no'))
+    await waitFor(() => expect(row()).toHaveTextContent(/^Saturday 28 November.Added$/))
+    expect(row().props.accessibilityLabel).toMatch(/, added$/)
+    expect(harness.checkInStore.records.find((record) => record.day === day)).toMatchObject({ goodGroups: ['vegetables'], limitAnswer: false, drinks })
+  })
+
+  describe('"Fill in other days" on the page (RF-203)', () => {
+    const food = { goodGroups: ['vegetables'], limitAnswer: false }
+    const saturday = 'Saturday 28 November'
+    const drinkerSetup = (records: NonNullable<WeeklyReviewSetup['records']>, saved?: object): WeeklyReviewSetup => ({
+      ...known,
+      onboarding: { ...knownOnboarding, alcohol: 'yes' },
+      records,
+      seed: async (db) => {
+        await known.seed?.(db)
+        await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', ?, 't')", [JSON.stringify(saved ?? openedBefore)])
+      },
+    })
+    // As the version before saved it: nothing about days filled in.
+    const openedBefore = { plan: { weekStart, screens: ['week', 'otherDays', 'focus'] }, reached: { weekStart, screen: 'otherDays' } }
+    const openAgain = async ({ Providers }: Pick<Awaited<ReturnType<typeof setUpWeeklyReview>>, 'Providers'>, mode: 'review' | 'edit' = 'review') => {
+      const view = await render(
+        <Providers>
+          <WeeklyReviewScreen mode={mode} onClose={jest.fn()} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenScoreReason={jest.fn()} />
+        </Providers>,
+      )
+      await waitFor(() => expect(screen.queryByTestId(/^weeklyReview\.(continue|edit\.done|focus)$/)).not.toBeNull())
+      return view
+    }
+    const rows = () => screen.queryAllByTestId(/^weeklyReview\.otherDays\.day\d$/)
+    const labels = () => rows().map((row) => String(row.props.accessibilityLabel))
+    const press = async (id: string) => fireEvent.press(await screen.findByTestId(`weeklyReview.otherDays.${id}`))
+    const moods = (days: readonly string[]) => days.map((day) => checkInRecord(day, { mood: 3, drinks: 0 }))
+
+    it.each([
+      ['only food', food, /November.Food · AddedAlcohol · Add$/, `${saturday}. Food, Added. Alcohol, Add`],
+      ['only alcohol', { drinks: 1 }, /NovemberFood · Add.Alcohol · Added$/, `${saturday}. Food, Add. Alcohol, Added`],
+      ['nothing', { mood: 3 }, /NovemberAdd$/, `${saturday}, add food and drinks`],
+      ['one food question', { goodGroups: ['vegetables'] }, /NovemberAdd$/, `${saturday}, add food and drinks`],
+    ])('a day with %s answered', async (_name, answers, text, spoken) => {
+      await openAgain(await setUpWeeklyReview(drinkerSetup([checkInRecord('2026-11-28', answers)])))
+      expect(rows()[0]).toHaveTextContent(text)
+      expect(rows()[0]?.props.accessibilityLabel).toBe(spoken)
+    })
+
+    it('"Added" alone once food and alcohol are answered, and the day is still there when the review opens again', async () => {
+      const harness = await setUpWeeklyReview(drinkerSetup([checkInRecord('2026-11-28', food)]))
+      const first = await openAgain(harness)
+      await press('day0')
+      await press('drinks.answer.1')
+      await waitFor(() => expect(rows()[0]).toHaveTextContent(/November.Added$/))
+      await first.unmount()
+      await openAgain(harness)
+      expect(labels()).toHaveLength(6)
+      expect(labels()[0]).toBe(`${saturday}, added`)
+    })
+
+    it('the day that completed the third food day stays, also after "Change answers", and can be corrected', async () => {
+      const complete = (day: string) => checkInRecord(day, { ...food, drinks: 0 })
+      const harness = await setUpWeeklyReview(drinkerSetup([checkInRecord('2026-11-28', { goodGroups: ['fruit'], drinks: 0 }), complete('2026-11-24'), complete('2026-11-25'), ...moods(['2026-11-26'])]))
+      const first = await openAgain(harness)
+      expect(labels()).toEqual([`${saturday}. Food, Add. Alcohol, Added`])
+      await press('day0')
+      await press('limit.answer.no')
+      await waitFor(() => expect(labels()).toEqual([`${saturday}, added`]))
+      await first.unmount()
+      const second = await openAgain(harness)
+      expect(labels()).toEqual([`${saturday}, added`])
+      await second.unmount()
+      await harness.repositories.weeklyAnswers.markCompleted(weekStart, '2026-11-29T15:00:00.000Z', { updatedAt: 't', newId: () => 'week' })
+      await openAgain(harness, 'edit')
+      expect(labels()).toEqual([`${saturday}, added`])
+      await press('day0')
+      await press('limit.answer.yes')
+      await waitFor(() => expect(labels()).toEqual([`${saturday}. Food, Add. Alcohol, Added`]))
+    })
+
+    it('a day completed in the check-in is hidden, and a step without days is left out', async () => {
+      const complete = (day: string) => checkInRecord(day, { ...food, drinks: 0 })
+      const others = ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'].map(complete)
+      const harness = await setUpWeeklyReview(drinkerSetup([...others, complete('2026-11-28')]))
+      await openAgain(harness)
+      expect(screen.queryByTestId('weeklyReview.otherDays')).toBeNull()
+      expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
+    })
+
+    it('a day filled in during the review of another week is not listed', async () => {
+      const complete = (day: string) => checkInRecord(day, { ...food, drinks: 0 })
+      const saved = { ...openedBefore, otherDaysFilled: { weekStart: '2026-11-16', days: ['2026-11-20'] } }
+      await openAgain(await setUpWeeklyReview(drinkerSetup([complete('2026-11-28')], saved)))
+      expect(labels()).toHaveLength(5)
+      expect(labels().join()).not.toMatch(/20 November|28 November/)
+    })
+
+    it('an answer that could not be saved is not remembered as filled in', async () => {
+      const harness = await setUpWeeklyReview(drinkerSetup([checkInRecord('2026-11-28', food)]))
+      await openAgain(harness)
+      await press('day0')
+      harness.checkInStore.failNextWrite = true
+      await press('drinks.answer.1')
+      await waitFor(() => expect(harness.checkInStore.failNextWrite).toBe(false))
+      await act(async () => undefined)
+      expect(JSON.stringify(await harness.db.getAll('SELECT value FROM weekly_review_state'))).not.toContain('otherDaysFilled\\":{')
+    })
   })
 
   it('test 5: Close at once stores nothing and creates no weekly_answers row', async () => {
@@ -241,6 +377,39 @@ describe('weekly review flow', () => {
     expect(seen).toEqual(['weeklyReview.groups', ...(isAsked ? ['weeklyReview.waist'] : [])])
   })
 
+  // RF-250: only the database knows of the "no". The review closes once, and the toast says why.
+  it.each([
+    ['close people', 'weeklyReview.closePeople', ['weeklyReview.closePeople.answer.3to5']],
+    ['groups', 'weeklyReview.groups', ['weeklyReview.groups.answer.no']],
+    ['the last purpose statement', 'weeklyReview.purpose', ['weeklyReview.purpose.answer.4', 'weeklyReview.purpose.answer.3']],
+  ])('%s, and the health agreement stopped counting: nothing is stored, and the review closes with the toast', async (_name, screenId, taps) => {
+    const harness = await renderReview({
+      ...known,
+      completedAt: new Date(2025, 6, 20, 10, 0).toISOString(),
+      seed: async (db) => {
+        await known.seed?.(db)
+        for (const [type, value] of [['who5', 15], ['weight', 75]] as const) {
+          await db.run('INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES (?, ?, ?, ?, ?)', [type, type, '2026-11-15', value, 't'])
+        }
+      },
+    })
+    const periodic = () => harness.repositories.periodicAnswers.listAnswers('2020-01-01')
+    const before = await periodic()
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    while (!screen.queryByTestId(screenId)) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await storeHealthDecision(harness.db, { granted: false, recordedAt: reviewSunday.toISOString() })
+    for (const [index, tap] of taps.entries()) {
+      // The second statement comes by itself, a moment after the first answer.
+      if (index > 0) await screen.findByTestId('weeklyReview.purpose.statement2')
+      await fireEvent.press(await screen.findByTestId(tap))
+    }
+    await waitFor(() => expect(harness.onClose).toHaveBeenCalledTimes(1))
+    expect(harness.onClose).toHaveBeenCalledWith(null)
+    expect(notSavedToast.current()).toBe('healthOff')
+    expect(await periodic()).toEqual(before)
+    notSavedToast.dismiss()
+  })
+
   // Section 6.2: no weight question for someone whose scale sends it to the health app.
   describe('the monthly weight question and a weight from the health app', () => {
     // Setup's 75 kg is from 1 October, so the question is due.
@@ -283,6 +452,49 @@ describe('weekly review flow', () => {
       const [review] = await harness.db.getAll<{ value: string }>("SELECT value FROM weekly_review_state WHERE key = 'review'")
       expect(JSON.parse(review?.value ?? '{}').plan.screens).not.toContain('weight')
     })
+  })
+
+  // Reviews on Sunday 29 November and, after a change, on Saturday 5 December. The focus was chosen on Friday 27 November.
+  it.each([
+    ['saved, and it wrote no focus: the focus has ended', 't', []],
+    ['skipped: the focus still runs and is carried on', null, ['activity.walkAfterLunch']],
+  ])('a short week after a review that was %s', async (_name, completedAt, saved) => {
+    const history = withReviewDay(historyFromSetup('sun'), { fromDay: '2026-12-05', day: 'sat' })
+    const harness = await renderReview({
+      ...known,
+      now: new Date(2026, 11, 5, 15, 0),
+      openReviewDays: async () => ({ load: async () => history, change: async () => undefined }),
+      seed: async (db) => {
+        await known.seed?.(db)
+        await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-27', 'activity', 'activity.walkAfterLunch', 't')")
+        await db.run("INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '2026-11-23', ?, 't')", [completedAt])
+      },
+    })
+    await screen.findByTestId('weeklyReview.continue')
+    expect(screen.queryAllByTestId('weeklyReview.week.focusResult')).toHaveLength(saved.length)
+    await fireEvent.press(screen.getByTestId('weeklyReview.continue'))
+    while (!screen.queryByTestId('weeklyReview.focus')) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.focus.save'))
+    await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+    expect((await harness.repositories.focus.listFocus('2026-12-06', '2026-12-31')).map(({ action }) => action)).toEqual(saved)
+  })
+
+  // Step 1 names only a focus of this week, never the area from setup (Kataoka, 1 Jan 2027).
+  it.each([
+    ['a focus that ended with the last review, in a normal week', '2026-11-23'],
+    ['no focus yet', null],
+  ])('step 1 has no focus card with %s', async (_name, focusStart) => {
+    await renderReview({
+      ...known,
+      now: new Date(2026, 11, 6, 15, 0),
+      seed: async (db) => {
+        await known.seed?.(db)
+        if (focusStart) await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', ?, 'activity', 'activity.walkAfterLunch', 't')", [focusStart])
+        await db.run("INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '2026-11-23', 't', 't')")
+      },
+    })
+    await screen.findByTestId('weeklyReview.continue')
+    expect(screen.queryByTestId('weeklyReview.week.focusResult')).toBeNull()
   })
 
   // Section 8 with an active quit plan (Halimat, #167): a Smoke-free focus finishes its week and is never carried on.
@@ -466,6 +678,57 @@ describe('weekly review flow', () => {
     expect(await screen.findByTestId('weeklyReview.social')).toBeTruthy()
   })
 
+  // Both only help with Activity, which isn't measured for these people (PRD-002; Dr. Fatima, 31 Dec 2026).
+  describe('"Your typical day" and "Sitting and TV" need a "No" to the wheelchair question', () => {
+    const savedAt = (screens: readonly string[], reached: string) => JSON.stringify({ plan: { weekStart, screens }, reached: { weekStart, screen: reached } })
+    const setupWith = (wheelchair: boolean | null, saved: string | null = null): WeeklyReviewSetup => ({
+      onboarding: { ...knownOnboarding, profile: { ...knownProfile, wheelchair } },
+      seed: async (db) => {
+        if (saved) await db.run(`INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', '${saved}', 't')`)
+      },
+    })
+    const fullPlan = ['week', 'typicalDay', 'social', 'strength', 'sitting', 'otherDays', 'focus']
+
+    it.each([
+      [true, 'weeklyReview.social'],
+      [null, 'weeklyReview.social'],
+      [false, 'weeklyReview.typicalDay'],
+    ])('the first review after answer %s goes on with %s', async (wheelchair, next) => {
+      await renderReview(setupWith(wheelchair))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      expect(await screen.findByTestId(next)).toBeTruthy()
+    })
+
+    it('a saved answer stays when the question isn\'t asked', async () => {
+      const setup = setupWith(true)
+      const { db } = await renderReview({ ...setup, seed: known.seed })
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      await screen.findByTestId('weeklyReview.social')
+      expect(await db.getAll("SELECT value FROM weekly_review_state WHERE key = 'typicalDay'")).toEqual([{ value: 'mostlySitting' }])
+    })
+
+    it.each([
+      ['typicalDay', true, 'weeklyReview.social'],
+      ['typicalDay', null, 'weeklyReview.social'],
+      ['typicalDay', false, 'weeklyReview.typicalDay'],
+      ['sitting', true, 'weeklyReview.otherDays.group0'],
+      ['sitting', null, 'weeklyReview.otherDays.group0'],
+      ['sitting', false, 'weeklyReview.sitting.sitting.increase'],
+    ])('a review left at %s opens again after answer %s at %s', async (reached, wheelchair, next) => {
+      const { db } = await renderReview(setupWith(wheelchair, savedAt(fullPlan, reached)))
+      expect(await screen.findByTestId(next)).toBeTruthy()
+      expect(screen.queryByTestId('weeklyReview.week')).toBeNull()
+      if (wheelchair === false) return
+      // The next opening starts there too, and "Change answers" has the same screens.
+      await waitFor(async () => {
+        const [row] = await db.getAll<{ value: string }>("SELECT value FROM weekly_review_state WHERE key = 'review'")
+        const saved = JSON.parse(row!.value)
+        expect(saved.reached.screen).toBe(reached === 'sitting' ? 'otherDays' : 'social')
+        expect(saved.plan.screens).toEqual(['week', 'social', 'strength', 'otherDays', 'focus'])
+      })
+    })
+  })
+
   it('test 27: with score consent off there is no review', async () => {
     const harness = await renderReview({ ...known, consent: false })
     await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith(null))
@@ -491,6 +754,42 @@ describe('weekly review flow', () => {
     await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
     await fireEvent.press(await screen.findByTestId('weeklyReview.edit.done'))
     expect(harness.onClose).toHaveBeenCalledWith('changesSaved')
+  })
+
+  it.each([
+    ['saved', true],
+    ['not saved', false],
+  ])('an answer changed while "Done" waits for the one before: it closes only once that is saved too (%s)', async (_name, isSaved) => {
+    const plan = JSON.stringify({ plan: { weekStart, screens: ['week', 'groups', 'focus'] }, reached: { weekStart, screen: 'focus' } })
+    const harness = await renderReview(
+      {
+        ...known,
+        seed: async (db) => {
+          await known.seed?.(db)
+          await db.run(`INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '${weekStart}', 't', 't')`)
+          await db.run(`INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', '${plan}', 't')`)
+        },
+      },
+      'edit',
+    )
+    const ends: ((isOk: boolean) => void)[] = []
+    const { savePeriodic } = harness.weeklyReviewStore
+    jest.spyOn(harness.weeklyReviewStore, 'savePeriodic').mockImplementation(async (...values) => {
+      if (!(await new Promise<boolean>((resolve) => ends.push(resolve)))) throw new Error('disk')
+      return savePeriodic(...values)
+    })
+    const pause = () => act(async () => new Promise((resolve) => setTimeout(resolve, 600)))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.groups.answer.yes'))
+    // It moves on by itself, which is "Done" on the last page.
+    await pause()
+    await fireEvent.press(screen.getByTestId('weeklyReview.groups.answer.no'))
+    await act(async () => ends[0]?.(true))
+    await pause()
+    expect(ends).toHaveLength(2)
+    expect(harness.onClose).not.toHaveBeenCalled()
+    await act(async () => ends[1]?.(isSaved))
+    await pause()
+    expect(harness.onClose.mock.calls).toEqual(isSaved ? [['changesSaved']] : [])
   })
 })
 
@@ -751,7 +1050,7 @@ describe('score and storage', () => {
       }
     const chosenToday = {
       ...known,
-      onboarding: { ...known.onboarding, focusPillar: 'activity' as const, focusAction: 'activity.walkAfterDinner' },
+      onboarding: { ...known.onboarding, focusAction: 'activity.walkAfterDinner' },
       completedAt: new Date(2026, 10, 29, 10, 0).toISOString(),
     }
 

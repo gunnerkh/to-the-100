@@ -70,8 +70,10 @@ const healthNumberServices = {
   loadPreferences: async () => ({ settings: defaultHealthNumberSettings, lastTypes: {} }),
   saveReading: async () => undefined,
   changeReading: async () => true,
-  deleteReading: async () => undefined,
+  answerImported: async () => true,
+  deleteReading: async () => true,
   rememberUnit: async () => undefined,
+  leaveOutBloodSugar: async () => undefined,
   openDialler: async () => undefined,
 }
 const healthNumberScreen = <HealthNumberEntryScreen number="bloodPressure" services={healthNumberServices} onClose={noop} onHome={noop} />

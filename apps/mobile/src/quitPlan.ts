@@ -59,7 +59,8 @@ export const quitBaselineFor = (row: Pick<TobaccoRowValues, 'products'>): QuitPl
 
 export const quitProductFor = (row: Pick<TobaccoRowValues, 'products'>): QuitProduct => (quitBaselineFor(row) === 'vapeOnly' ? 'vape' : 'smoke')
 
-const rowTobaccoUse: Record<TobaccoRowStatus, TobaccoUse> = { never: 'never', former: 'former', current: 'current', quitting: 'current' }
+/** A running plan is `current`: the status before it. */
+export const rowTobaccoUse: Record<TobaccoRowStatus, TobaccoUse> = { never: 'never', former: 'former', current: 'current', quitting: 'current' }
 
 const quitAgoAnswers: readonly QuitAgoAnswer[] = ['under1', '1to5', '5to15', 'over15']
 

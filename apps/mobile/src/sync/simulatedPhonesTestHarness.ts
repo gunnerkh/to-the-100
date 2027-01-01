@@ -14,7 +14,7 @@ import {
   type AuthService,
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
-import { createOnboardingRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createOnboardingRepository, createUserSettingsRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { SyncTransportError } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
 // The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
@@ -22,9 +22,11 @@ import { fetch as nodeFetch } from 'undici'
 import { createCheckInStore, type CheckInStore } from '../checkInStore'
 import { healthConsentPurpose, healthConsentVersionFor } from '../consts'
 import { openOnboardingRepository } from '../healthConsent'
+import { noCheckInSafeguards } from '../noSafeguardsTestHarness'
 import { defaultRhythm, emptyAnswers, emptyBaseline, emptyDrinking, emptyProfile, type OnboardingAnswers, type ReviewDay } from '../onboardingAnswers'
 import { createOnboardingStore } from '../onboardingStore'
 import { createReviewDaysStore } from '../reviewDaysStore'
+import { createAutomaticPasses } from './automaticPassesTestHelper'
 import { createAppSync, type AppSync, type SessionRpcCaller } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -66,7 +68,7 @@ export const step = async <T,>(name: string, work: PromiseLike<T>, deadlineMs = 
   }
 }
 
-const memoryKeyStore = (): SecureKeyValueStore => {
+export const memoryKeyStore = (): SecureKeyValueStore => {
   const items = new Map<string, string>()
   return {
     getItem: async (key) => items.get(key) ?? null,
@@ -84,7 +86,7 @@ export type PhoneClock = { offsetMs: number }
 
 export type Phone = { name: string; client: SupabaseClient; db: SqlDatabase; sync: AppSync; checkIns: CheckInStore; auth: AuthService; clock: PhoneClock; now: () => Date }
 
-const realFetch = nodeFetch as unknown as typeof fetch
+export const realFetch = nodeFetch as unknown as typeof fetch
 
 // One service-role client for the whole file, so no admin client is left behind per call.
 let adminClient: SupabaseClient | undefined
@@ -125,6 +127,17 @@ export const closeOpenedPhones = async (): Promise<void> => {
 export const closeAdmin = async (): Promise<void> => {
   await admin().removeAllChannels()
   await admin().auth.stopAutoRefresh()
+}
+
+/**
+ * The account's country on the phone, as the server has it. Without it a "yes" doesn't count yet, and no health information is
+ * saved (RF-250); the first download can leave a row this young out.
+ */
+export const haveAccountMarket = async ({ db, auth }: Pick<Phone, 'db' | 'auth'>): Promise<void> => {
+  const { userId } = await auth.current()
+  const { data, error } = await step('read the market', admin().from('user_settings').select('id, consent_market, updated_at').eq('user_id', userId).eq('deleted', false).maybeSingle())
+  if (error) throw new Error(`Could not read the market (${error.code})`)
+  if (data) await createUserSettingsRepository(db).putSyncRecords([{ id: data.id, consentMarket: data.consent_market, updatedAt: data.updated_at, deleted: false, deviceId: null }])
 }
 
 // `beforeFirstSync` runs on the new phone's local data before its first pass (say, onboarding answers saved before the
@@ -178,8 +191,10 @@ export const openPhone = async (
     // Test text, major 0, which counts only where the floor is 0 (local
     // supabase/seed.sql), and only in the market of the server's user_settings row (set in beforeAll; architecture 13.4).
     await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: healthVersion, granted: true, recordedAt: new Date().toISOString() })
+    await haveAccountMarket({ db, auth })
   }
   if (setupBeforeSignIn) await setupBeforeSignIn({ db, now })
+  const automaticPasses = createAutomaticPasses()
   const sync = await step(
     `${name}: start sync`,
     createAppSync({
@@ -192,14 +207,15 @@ export const openPhone = async (
       appVersion: 'test',
       newId: randomUUID,
       now,
+      scheduler: { timers: automaticPasses.timers },
     }),
   )
   if (readsAccountFirst) {
     sync.request('foreground')
     await step(`${name}: the pass after sign-in`, sync.scheduler.settled())
   }
-  sync.stop()
-  const checkIns = createCheckInStore(sync.checkIns, { now, newId: randomUUID, deviceId: sync.deviceId })
+  automaticPasses.switchOff(sync)
+  const checkIns = createCheckInStore(sync.checkIns, { ...noCheckInSafeguards, now, newId: randomUUID, deviceId: sync.deviceId })
   const phone: Phone = { name, client, db, sync, checkIns, auth, clock: phoneClock, now }
   openedPhones.push(phone)
   if (beforeFirstSync) await step(`${name}: before the first pass`, beforeFirstSync(sync, db))

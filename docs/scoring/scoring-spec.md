@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved by the founder (decision 73, 6 Dec 2026). Every value marked **(provisional)** stays provisional until the clinical advisors sign it (section 13) |
 | Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13; 14 Dec 2026: the daily snapshot's day is the check-in day (`checkInDayFor`, 04:00 boundary), written on each recalculation and final once the day ends, not "local midnight" (8; Hirao's RF-23 decision, Q2); 26 Dec 2026: drinks keep counting for 7 days after "No or rarely" (Dr. Fatima's [step 1 ruling 5.3](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer)) in 5, 6.8, 8 and 12; config `v1` `releasedOn` 26 Dec 2026; 27 Dec 2026: a health reading counts only with "Yes" (RF-193) in 6.5, 11, 12 and 13; config `v1` `releasedOn` 27 Dec 2026 |
-| Last updated | 31 December 2026 (8, 8.1 and 10: all steps of RF-223 are built, their marks are gone; corrected readings and the limits made more exact; cleared sleep times count as a deletion. No points or limits changed; Hirao). Before: 28 December 2026 (6.5, 8, new 8.1, and 10: which past scores change and which stay; past days without a score stay empty. Partly not built yet, marked in 8.1. No points or limits changed; RF-223; Hirao). Before: 27 December 2026 (6.5, 11, 12 and 13: a health reading with "No" or "Not sure" is left out of the score, RF-193; provisional, team builds only until a physician signs; the maxima don't change; Hirao). Before: 26 December 2026 (5, 11 and 12: weight and close people from setup count from the day setup finished, for as long as the same review answers; no points or limits changed; Gunduz). Also 26 December 2026 (6.8 and 12: a drink confirmed in Snap or say counts after "No or rarely" too, RF-211; no points or limits changed; Hirao). Before: 26 December 2026 (5, 6.8, 8 and 12: Alcohol after "No or rarely"; a rule change, no points or limits changed; Hirao). Before: 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
+| Last updated | 31 December 2026 (6.5, 8.1, 12 and 13: a blood pressure from the health app without an answer is skipped, so the last answer keeps deciding; provisional, not switched on; no points or limits changed; Gunduz). Also 31 December 2026 (8, 8.1 and 10: all steps of RF-223 are built, their marks are gone; corrected readings and the limits made more exact; cleared sleep times count as a deletion. No points or limits changed; Hirao). Before: 28 December 2026 (6.5, 8, new 8.1, and 10: which past scores change and which stay; past days without a score stay empty. Partly not built yet, marked in 8.1. No points or limits changed; RF-223; Hirao). Before: 27 December 2026 (6.5, 11, 12 and 13: a health reading with "No" or "Not sure" is left out of the score, RF-193; provisional, team builds only until a physician signs; the maxima don't change; Hirao). Before: 26 December 2026 (5, 11 and 12: weight and close people from setup count from the day setup finished, for as long as the same review answers; no points or limits changed; Gunduz). Also 26 December 2026 (6.8 and 12: a drink confirmed in Snap or say counts after "No or rarely" too, RF-211; no points or limits changed; Hirao). Before: 26 December 2026 (5, 6.8, 8 and 12: Alcohol after "No or rarely"; a rule change, no points or limits changed; Hirao). Before: 21 December 2026 (8: the wait for empty Health ends after 3 loads over 2 days; no score values changed; RF-113 12; Gunduz). Before: 19 December 2026 (8 and 10: how the daily snapshot is written since the RF-23 writer, #420: today after each recalculation, up to 7 missed days, rewrites, and the days never written; no score values changed; RF-113; Kataoka). Before: 18 December 2026 (9: focus candidates leave out a pillar with no fitting idea, the no-ideas rule from weekly review 8.2; no score values changed; RF-112, #405 follow-up; Kataoka). Also 18 December 2026 (13, item 12 answered: oral nicotine is Coming soon, decision 76; RF-83; Kataoka). Before: 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
 This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
@@ -75,13 +75,13 @@ Within a pillar, unmeasured components are left out of both earned and available
 |---|---|---|
 | Steps, active minutes | Rolling 7 days | Needs at least 4 days with data in the window |
 | Sitting and TV answers | Latest weekly answer | 21 days |
-| Food check-ins | Rolling 7 days | Needs at least 3 logged days in the window; otherwise the last value carries for up to 14 days |
+| Food check-ins | Rolling 7 days | Needs at least 3 logged days in the window; otherwise the last measured value carries for up to 14 days (below). A food day counts only when both food questions are answered; a single answer is saved but not scored, and an unanswered question is never read as "No". |
 | Drinks | Rolling 7 days | Needs at least 4 days answered. After "No or rarely", always measured once no day in the window has a drink (6.8) |
 | Sleep | Rolling 7 nights | Needs at least 4 nights |
 | Mood taps | Rolling 30 days | Needs at least 8 taps |
 | WHO-5 | Latest answer | 60 days |
 | Strength days, social days | Last 4 weekly answers (or automatic workouts) | Needs at least 2 weeks answered |
-| Tobacco status | Latest answer | 13 months (yearly re-check) |
+| Tobacco status | Latest answer | "Never" and "I used to": 13 months (yearly re-check). "Yes": no limit. See "The age of the tobacco answer" below |
 | Close people, group belonging | Latest answer | 6 months |
 | Purpose | Latest answer | 4 months |
 | Weight | Latest value | 90 days |
@@ -93,6 +93,24 @@ When a value expires, its component becomes unmeasured (it never turns into zero
 
 **Weight and close people from setup** (Dr. Fatima, 26 Dec 2026, [step 1 ruling 5.7](../compliance/step1-rulings-2026-12-26.md), item 3). They are dated answers like those from the weekly review: 90 days and 6 months from the check-in day setup finished. If that day isn't known, from the first check-in day, never from today; with neither, they don't count. A newer answer replaces them, and one from the same day too. Scores already saved for past days don't change. The low-weight protection (9; compliance 6.3) doesn't expire: it uses the last known weight, however old.
 
+**Food in a break** (founder, 31 Dec 2026, [decision 102](../product/decisions-log.md); finding SCO-003). **Provisional until a physician signs** (13, item 14). Only Food: not Mood, Alcohol or Sleep.
+
+- With fewer than 3 logged days in the last 7, Food keeps its last measured value: the average of the logged days in the latest 7-day window that had at least 3.
+- It counts until 14 days after the **newest logged day in that window**, that day included. Newest day 1 December: Food counts on 15 December and is not measured on the 16th.
+- One or two new logged days don't change or extend it. Once 3 logged days fall within 7, Food is measured from those.
+- It is worked out from the saved days every time; no copy is kept. A deleted day never counts. If no 7-day window then has 3 logged days, Food is not measured.
+- After the last day Food is not measured, never 0. Someone who logged food before is at "0 of 3 days" (Building), not "Not added yet".
+- It needs 21 days of check-ins (14 + 7). The app reads 30.
+
+**The age of the tobacco answer** (Dr. Fatima, 1 Jan 2027; RF-285). **For team builds until a physician signs** (13, item 5).
+
+- "Never" and "I used to" count for 13 months from the day they were given. From the same day of the month, 13 months later, Smoke-free is not measured, never 0, until the person answers again. An answer of 2 November 2025 counts up to 1 December 2026.
+- **"Yes" keeps counting.** Without it a score could go up only because the question wasn't answered. So the Smoke-free page always has a plain way to change the answer.
+- **A running quit plan** is not touched. The limit can apply again once the plan has ended.
+- **A range** ("1 to 5 years ago") moves to the next step at 1, 5 or 15 years only with a new answer. **An exact quit date** from a finished plan keeps its steps by itself, while the answer counts.
+- The day of the answer is `answered_on`. If it isn't known, the day setup finished; without that too, the answer keeps counting.
+- Each day is scored with the age the answer had on that day, so past days before the limit keep their Smoke-free score (8.1).
+
 **Days are check-in days.** Every day in this spec is a check-in day: it starts at 04:00 local time and runs to 03:59 the next morning, so an answer at 00:30 counts for the evening before. From 04:00 until 12:00 (the morning window) the check-in may still ask about yesterday. Both times are in the config (`checkIn.dayStartsAt`, `checkIn.morningUntil`), and `core-scoring` exports `checkInDayFor` and `isMorningWindow`. The app and the reminders read the day from these and keep no copy of their own (RF-26): the app imports `checkInDayFor`, `isMorningWindow` and `currentScoringConfig.checkIn`, and `platform-notifications` derives `defaultDayStartsAt` from `checkIn.dayStartsAt`.
 
 ## 6. Component rules
@@ -103,22 +121,31 @@ Every input is clamped to its valid range before scoring, so no component can go
 
 ### 6.1 Activity (15)
 
+**Who is scored on steps** (Dr. Fatima and the founder, 31 Dec 2026, [decision 103](../product/decisions-log.md); PRD-002, RF-249). **Provisional until a physician signs** (13, item 2). It depends on the answer to "Do you use a wheelchair?", which has three values:
+
+| Answer | Activity |
+|---|---|
+| No | Scored as below. After a change to "No" it is back at once, from the steps already saved |
+| Yes | Not measured, never 0. We have no validated target for wheelchair pushes, so pushes are never read or scored |
+| Not answered (skipped in setup, or deleted with the health information) | Not measured until it is answered. Never taken as "No" |
+
+The minimum of 6 areas stays: 10 others can count. So a score can fall, rise or disappear when this answer changes. Past days keep what they have (8.1).
+
 **Steps (8).** 7-day average of daily steps.
 - Under 60 years: `lerp(steps, 4000, 10000) × 8`
 - 60 and over: `lerp(steps, 4000, 8000) × 8`
-- Wheelchair users: pushes instead of steps, `lerp(pushes, 1000, 3000) × 8` **(provisional; needs advisor input)**
 - Source: the platform's aggregated daily step total (HealthKit statistics query or Health Connect aggregate), which removes double counting between phone and watch.
 
 **Active minutes (5).** Moderate-to-vigorous minutes over the last 7 days; vigorous minutes (MET 6 or more) count double.
 - `lerp(minutes, 0, 150) × 5`
 - Sources: Apple exercise minutes, Health Connect exercise sessions, and activities logged by chip or voice (converted with the Compendium of Physical Activities MET values; MET 3 or more counts). Strength sessions count in Fitness and strength, not here.
 
-**Sitting and TV (2).** From the weekly review answers (two half-hour steppers), asked of every user. No device data is used.
+**Sitting and TV (2).** From the weekly review answers (two half-hour steppers), asked of everyone whose Activity can be measured ("No" to the wheelchair question; since 31 Dec 2026). No device data is used.
 - 1 point if sitting outside work is under 6 hours a day, 0.5 if 6-8 hours, 0 above 8.
 - 1 point if TV or streaming is under 3 hours a day, 0.5 if 3-4 hours, 0 above 4.
 - Sitting and TV are scored as two 1-point halves; each half is unmeasured if its answer is missing.
 
-> **Team decision (Kataoka, 29 Nov 2026): sitting and TV time are self-reported by everyone.**
+> **Team decision (Kataoka, 29 Nov 2026): sitting and TV time are self-reported by everyone.** *(Since 31 Dec 2026 they are asked only after "No" to the wheelchair question: they count only inside Activity.)*
 > - Rule for all automatic inputs in v1: we use device data only where a phone or watch measures it reliably and Apple Health or Health Connect shares it on both platforms (steps, workouts, sleep, weight, blood pressure, mindful minutes; VO2 max and State of Mind where present). Anything else is self-reported.
 > - Sitting fails that rule. Phones can't measure it. Apple Watch stand hours only count hours with at least 1 minute of standing, which is not hours of sitting, and Health Connect has no matching data. TV time can't be measured by any device.
 > - So the sitting and TV questions go to every user in the weekly review, not only "phone-only" users. This replaces "watch stand/inactivity data or the weekly sliders" (the app uses steppers, not sliders; see design foundations 3).
@@ -176,8 +203,8 @@ For each of blood pressure (4), blood sugar (3, HbA1c or fasting glucose) and ch
 
 - The component is measured only when the reading that counts (below) is from the last 12 months **and** the user answered "Yes" to "Is this in the target range your doctor gave you?". It then gives **full points**.
 - **"No" or "Not sure": the reading is left out of the score** (RF-193; Dr. Fatima, 26 Dec 2026, founder yes 27 Dec 2026). The component is unmeasured, never 0, so the reading neither adds nor costs points. It stays saved, "Ask your doctor what your target is." and every safety line stay, and the app says the reading isn't counted, never that it is fine. **(provisional: open item 13)** Preview and production builds refuse until the physician signs (architecture 13.1).
-- **One exception:** the latest reading decides. If an earlier "Yes" gave points, a newer "No" or "Not sure" takes them away. The older "Yes" never counts again in its place.
-- **No answer is never treated as good.** A reading without an answer is unmeasured.
+- **One exception:** the latest reading with an answer decides. If an earlier "Yes" gave points, a newer "No" or "Not sure" takes them away. The older "Yes" never counts again in its place.
+- **No answer is never treated as good.** A reading without an answer never counts. Only a blood pressure from the health app can be without one ("Which reading counts" below).
 - **One "Yes" gives the whole area its full points.** Example: cholesterol "Yes", blood pressure "No" and blood sugar "No" give Health numbers 3 of 3 points, because only cholesterol is measured. The area page shows 3 of 3, and in the score the area counts with its full weight of 10, as if all three were "Yes". So a newer "No" can lower the score only when no other "Yes" is left; with another "Yes", the area keeps its full weight.
 - So Health numbers has all of its points or isn't measured. When every counted reading is "No" or "Not sure", it isn't one of the measured areas (at least 6 are needed for a number), and it isn't a focus candidate (section 9).
 - The app never reads the number to decide the range and never shows "high", "low" or "abnormal".
@@ -189,14 +216,15 @@ For each of blood pressure (4), blood sugar (3, HbA1c or fasting glucose) and ch
   - Source: Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md) sections 5 and 9 (HN8). It is the rule for internal builds now and becomes final when the advisors sign off open item 8.
 
 **Which reading counts.** From Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) (6 Dec 2026). Only dates and the person's own target answer decide which reading counts; the value is never read (principle 4). **(provisional: open item 11)**
-- **"One component, one reading."** HbA1c and fasting glucose share blood sugar; LDL and non-HDL share cholesterol. Each component uses the single latest reading "across both markers". "Neither marker outranks the other."
-- **Latest** is the latest `measured_on` (the date on the report or the date entered). On a tie, the latest `saved_at` wins (several readings on one day, or HbA1c and fasting glucose from one report). If both tie (for example, two markers from one report saved together), a fixed order by record ID decides.
-- **"No averaging and no 'best of'."** Same-day blood pressure readings are not averaged. Only the target answer saved with the chosen reading is used, even if an older reading had "Yes".
+- **"One component, one reading."** HbA1c and fasting glucose share blood sugar; LDL and non-HDL share cholesterol. Each component uses the single latest reading with an answer "across both markers". "Neither marker outranks the other."
+- **A blood pressure from the health app without an answer is skipped** (Dr. Fatima, 27 Dec 2026, [rulings, section 6](../compliance/rulings-2026-12-27.md#6-blood-pressure-from-the-health-app-without-an-answer-2b)). The latest reading the person answered for, imported or typed, keeps deciding, a "No" or "Not sure" too, until they answer for a newer one or it is 12 months old. A reading without an answer never makes those 12 months longer. Otherwise measuring more often would cost points. Known weakness: someone can leave a newer reading unanswered and keep the points. **(provisional: open item 13)** Built in `core-scoring`; the app doesn't read blood pressure yet. Test cases 33-37.
+- **Latest** is the latest `measured_on` (the date on the report or the date entered). On a tie, the latest time wins: `measured_at`, the time the health app gives, for a reading from there, and `saved_at` for every other (several readings on one day, or HbA1c and fasting glucose from one report). If the times tie too (for example, two markers from one report saved together), a fixed order by record ID decides.
+- **"No averaging and no 'best of'."** Same-day blood pressure readings are not averaged. Only the target answer saved with the chosen reading is used, even if an older reading had "Yes". A newer reading without an answer is never the chosen one.
 - **Window:** a reading counts from its `measured_on` until 365 days later, judged against the check-in day (section 5). After that the component is unmeasured; older readings are older still, so none of them counts.
 - **Never counted:** deleted readings, a reading with an impossible date (such as 30 February), and a reading dated after the check-in day (possible only at a time-zone edge; it counts from its own day), except the one in the next point. With "Leave blood sugar out of my score" on, blood sugar is unmeasured whatever readings exist.
-- Typed, lab-photo and Health readings, and confirm-band readings saved with "Yes, save it", all count the same way.
-- **Saved between midnight and 04:00** with the new calendar date: for the score only, the reading belongs to the check-in day it was saved in (Dr. Fatima, 27 Dec 2026, [step 1 rulings 5.7](../compliance/step1-rulings-2026-12-26.md#57-hiraos-check-four-answers-26-dec)). The date the person sees stays the calendar date, and the 365 days are counted from it. If two readings then fall on the same day, the one saved later counts, whatever its answer. The phone stores the check-in day in which a reading got its date, so a flight, a later upload or another edit doesn't move it (RF-238, 28 Dec 2026); a reading without that day goes by its times. `readingDayFor` in `core-scoring`.
-- **A past day** counts a reading only if it was measured **and saved** by the end of that check-in day (feature plan 2h, 27 Dec 2026). A reading saved today with last week's date changes no earlier score, and a newer "No" takes points away from the day it is saved, not before. A reading that arrives late from another phone counts from the day it was saved there. Turning "Leave blood sugar out of my score" on or off counts from the day it is changed (8.1, RF-219). What a deleted or corrected reading does to past days is in 8.1.
+- Typed, lab-photo and answered Health readings, and confirm-band readings saved with "Yes, save it", all count the same way.
+- **Saved between midnight and 04:00** with the new calendar date: for the score only, the reading belongs to the check-in day it was saved in (Dr. Fatima, 27 Dec 2026, [step 1 rulings 5.7](../compliance/step1-rulings-2026-12-26.md#57-hiraos-check-four-answers-26-dec)). The date the person sees stays the calendar date, and the 365 days are counted from it. If two readings then fall on the same day, the one saved later counts, whatever its answer. The phone stores the check-in day in which a reading got its date, so a flight, a later upload or another edit doesn't move it (RF-238, 28 Dec 2026); a reading without that day goes by its times. A reading from the health app goes only by the time it was measured, never by when it was imported or answered. `readingDayFor` in `core-scoring`.
+- **A past day** counts a reading only if it was measured **and saved** by the end of that check-in day (feature plan 2h, 27 Dec 2026). A reading saved today with last week's date changes no earlier score, and a newer "No" takes points away from the day it is saved, not before. A reading that arrives late from another phone counts from the day it was saved there. For a reading from the health app, "saved" is the first answer, on whichever phone it was given: it counts from that day, and later edits don't move it. Turning "Leave blood sugar out of my score" on or off counts from the day it is changed (8.1, RF-219). What a deleted or corrected reading does to past days is in 8.1.
 - `core-scoring` builds the input with `latestHealthNumbers(readings, today, { bloodSugarLeftOut, savedBy })`, where `today` is `checkInDayFor(now)` and `savedBy` is the end of a past day. The app uses it for every score since 2h. Test cases 20-22.
 
 ### 6.6 Sleep (8)
@@ -331,8 +359,8 @@ A past score shows what was known on that day. It changes only when something ab
 
 - **Only a day that has a row.** A past day without a row stays empty: the app wasn't opened, or the score had no number. It is never filled in later, also not when a late answer arrives for it.
 - **Yesterday,** on each load, because Health data can arrive late.
-- **A day whose answer is saved later.**
-- **Days that count a changed weekly review or periodic answer** (a review filed late, or one from another phone): from the review day, or the periodic answer's day, to yesterday.
+- **A day whose answer is saved later,** also when the app was closed before the past days were scored (RF-243).
+- **Days that count a changed weekly review or periodic answer** (a review filed late, or one from another phone): from the review day, or the periodic answer's day, to yesterday. This also holds when the app was closed before the past days were scored (RF-243).
 - **Days after a late reading:** a reading that arrives from another phone counts from its own day or the day it was saved, whichever is later, to yesterday. This also holds when the app was closed before the past days were scored.
 - **Days that counted something now deleted** (see "Deletions always win").
 - **Never:** a day more than 7 days back; before the onboarding day; on or before the calendar date of the Health import floor (set by "Delete my health information"; an erase between 00:00 and 03:59 also skips the check-in day that starts that morning); a day whose row is from an older config version (section 10).
@@ -350,8 +378,11 @@ When a past day is scored again, these areas stay as its row has them. All other
 | **A weight from the health app was only replaced by a newer one** (RF-234) | Body |
 | **Health returned nothing of that type** in the whole period the app reads | No steps at all: Activity. No nights at all, and no confirmed sleep times to measure how long the person slept: Sleep |
 | **No reading was deleted** | Health numbers, if the new score would no longer have it |
+| **The tobacco answer was given after that day** (RF-285). The same answer given again moves only its date | Smoke-free, measured or not |
+| **The row has no Food, and Food would only count as a carried value** (section 5, SCO-003), on a day before yesterday | Food stays not measured. Yesterday follows the rule by its own date |
 
 - **A changed answer without a date** counts from the check-in day it is given, also when it corrects a mistake (Dr. Fatima, RF-219). So a changed "No or rarely" or "Yes" for alcohol rewrites no past day. On a phone that scores for the first time (new, reinstalled, or just updated) the day comes from when the answer's row was last written, so for that one day an unrelated edit of the profile, or of a unit for the health numbers, can also keep these areas as they were. An alcohol answer, setup weight or close people with no row yet has no such day (accepted).
+- **The wheelchair answer** (31 Dec 2026): a change takes Activity from no past day and gives it to none. Someone who had skipped the question keeps Activity on the days already scored, yesterday included. From today it isn't measured until they answer. Older app versions noted "No" and not answered as the same, so on the first start after this update a "No" gets the day its profile was last written, as on a new phone (above). That changes no saved score. The cost: every day before the last profile write, for any reason, keeps the Activity it has, up to 7 days back and also on later starts. Late steps, or a late sitting or TV answer, for those days don't count in Activity. A phone still on an older version keeps scoring a skipped answer as "No" until it is updated.
 - **Late data still counts.** Steps that arrive late, or sleep times confirmed late, change Activity or Sleep as usual. Only "nothing at all" keeps the area.
 
 **Deletions always win**
@@ -359,9 +390,9 @@ When a past day is scored again, these areas stay as its row has them. All other
 - Someone who deletes something doesn't want it used. A deletion wins over every reason in the table above, also when both happen together.
 - **A deleted weight or waist:** Body is worked out again without it, on each of the last 7 days that has a row and could count it. This includes a weight deleted in the health app, and one deleted on another phone.
 - **Sleep times the person cleared in the check-in:** Sleep doesn't stay from the row when one of the 7 nights that day counts was cleared, also without any sleep from Health. It is worked out again from the nights that are left, on each of those days that has a row, also when they were cleared on another phone or the whole check-in was deleted. The same holds for keeping today's row.
-- **A deleted reading:** Health numbers is worked out with the readings that are left, from the day the deleted reading was saved to yesterday. The area can go, or an older "Yes" can count in its place. This includes imported readings and readings deleted on another phone.
+- **A deleted reading:** Health numbers is worked out with the readings that are left, from the day the deleted reading was saved to yesterday. The area can go, or an older "Yes" can count in its place. This includes imported readings and readings deleted on another phone. A reading without an answer gave no points, so when it arrives, is replaced or is deleted, no past day follows it (its phone storage isn't built yet).
 - **If the day then has fewer than 6 areas,** its row is removed.
-- To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).
+- To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. Answers that count on a past day are on the same list (RF-243). An entry goes once the day is scored, or at the latest at the first app start more than 7 days after it was added. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).
 
 **Corrected readings**
 
@@ -397,9 +428,17 @@ Past days keep Activity and Sleep, as in the table. If Home has no number today 
 - When something was deleted, any phone may remove the row, also one that has less data than the phone that wrote it (for example no Health, or no drinks logged there). A past day then stays empty. Today's row comes back when the other phone is opened again that day.
 - If a phone removes its own row before it has downloaded a newer score from another phone for that day, the newer score goes too.
 - If Health is off and a weight or reading is deleted on the same day, so that Home has no number, today's row is removed for good. Yesterday's row can stay in the same case, with Activity and Sleep from the row.
-- If the app closes right after a late answer or a late review is saved here, or a weekly or periodic answer arrives from another phone, a past day before yesterday may not be scored again (RF-243).
+- If the app closes right after an answer for **today**, before today's score is saved, and isn't opened again until two or more days later, that day keeps the score it had before the answer.
 - No weekly comparison for a week in which the review day has no row.
+- A late food answer that gives a day before yesterday a carried value for the first time doesn't add Food to that day.
+- If a phone on an app version from before "Food in a break" (5) scores yesterday last, Food goes from that row. From the next day the other phones keep it out.
 - Scores older than 7 days stay, also after a deletion. "Delete my health information" removes them.
+- **The phone's date goes back, or a day repeats after flying east over the date line (RF-281; Dr. Fatima, 1 January 2027).** A day that already has a score is then saved again as today. Answers changed and readings saved since then can count in it, and the row can go if the score has no number. Deleted information never counts in it. This is permanent for each day that repeats. On a review day, the weekly comparison uses that score.
+  - On such a day a wheelchair answer can also take Activity from a day that had it. This is an accepted exception to the rule of 31 December.
+  - A rule that keeps the finished score was designed and not built: it could keep points after a new "No" (against 6.5) and keep whole areas as they were on normal days.
+  - If a past day can change this way without the date going back or a day repeating, it goes back to Dr. Fatima. Before buddies are built, look again at what a buddy sees when a past score changes.
+- **The phone's date was too far ahead for a while:** the score saved then stays stored under that later day. When the app is opened on that day, it is saved again as usual. If it isn't opened that day, the row stays.
+- **No safety rule reads a saved score, now or later.** That is a condition for these limits. The low-weight protection uses height, weight and age; Need help uses the country.
 
 ## 9. Weekly focus
 
@@ -413,6 +452,7 @@ Past days keep Activity and Sleep, as in the table. If Home has no number today 
 |---|---|
 | Fewer than 6 pillars measured | No number; show "Building your score" |
 | Health permission denied | Automatic inputs unmeasured; quick inputs still work. On iOS, denied and "no data" look the same, so show one neutral message: "No step data yet" |
+| "Yes" to the wheelchair question, or not answered | Activity is not measured, whatever steps arrive (6.1) |
 | No step data for 4 or more days in a row | Activity becomes unmeasured; show "No step data. Check your phone or watch settings" |
 | Duplicate sources (phone and watch) | Use platform aggregate totals only |
 | Data entered for a past date | Recalculate that day and rewrite its snapshot, within the last 7 days and the limits in 8.1. A day without a row stays empty. A row from an older config version is not rewritten (next row) |
@@ -429,7 +469,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
 ```json
 {
   "version": "v1",
-  "releasedOn": "2026-12-27",
+  "releasedOn": "2027-01-01",
   "minPillarsForScore": 6,
   "checkIn": { "dayStartsAt": { "hour": 4, "minute": 0 }, "morningUntil": { "hour": 12, "minute": 0 } },
   "levels": { "good": 0.45, "great": 0.80 },
@@ -464,13 +504,14 @@ The full config also holds every rule and table in section 6, under these keys:
 
 | Rule (section) | Config key |
 |---|---|
-| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 27 Dec 2026, the last change to how scores are calculated: health readings, RF-193; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
-| What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3; Alcohol after "No or rarely", 6.8; weight and close people from setup, 5; health readings with "No" or "Not sure", 6.5) | `releaseNotes` |
+| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 1 Jan 2027, the last change to how scores are calculated: the age of the tobacco answer, RF-285; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
+| What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3; Alcohol after "No or rarely", 6.8; weight and close people from setup, 5; health readings with "No" or "Not sure", 6.5; Food in a break, 5; Activity and the wheelchair question, 6.1; the age of the tobacco answer, 5) | `releaseNotes` |
+| "Never" and "I used to" count for 13 months (5; for team builds). Read through `isTobaccoAnswerCurrent` | `freshness.tobaccoMonths` |
+| Food in a break: 14 days from the newest logged day (5; provisional) | `windows.foodCarryDays` |
 | The check-in day starts at 04:00; the morning window ends at 12:00 (5). Read through `checkInDayFor` and `isMorningWindow`. Moving it into the config changed no score | `checkIn.dayStartsAt`, `checkIn.morningUntil` |
 | Minimum data (5): step days, food days, drink days, nights, rested answers, mood taps, social and strength weeks | `minimumData` |
 | Valid input ranges (6) | `inputRanges` |
 | Steps: 4,000 to 10,000, or 8,000 from age 60 (6.1) | `activity.steps` (`zeroAt`, `fullAtYounger`, `fullAtOlder`, `olderFromAge`) |
-| Wheelchair pushes 1,000 to 3,000 (6.1) | `activity.pushes` |
 | Active minutes 0 to 150 (6.1) | `activity.activeMinutes` |
 | Sitting and TV bands (6.1) | `activity.sitting`, `activity.tv` |
 | Good groups 1 to 4, limit groups 0 to 2 (6.2) | `food.goodGroups`, `food.limitGroups` |
@@ -527,12 +568,17 @@ The engine must pass these before release (more to add with the advisors).
 | 30 | Close people "3-5" from setup, 183 days after setup; 184 days after | Close people = 1.5; close people unmeasured |
 | 31 | Setup day not known, first check-in 1 February | Setup weight counts from 1 February |
 | 32 | Blood pressure "Yes", then a newer "No", then a newer "Yes" | 4 of 4; unmeasured (the older "Yes" doesn't count again); 4 of 4 |
+| 33 | A blood pressure from the health app without an answer: alone; after an older "Yes"; after an older "No" | Unmeasured; 4 of 4; unmeasured (the older answer still decides) |
+| 34 | As 33 after an older "Yes", then answered "Yes"; "No"; "Not sure" | 4 of 4; unmeasured; unmeasured |
+| 35 | A "Yes" 365 days ago and a newer reading without an answer; the same with 366 days | 4 of 4; unmeasured |
+| 36 | An older "Yes"; a reading from the health app of 4 December, answered "No" on 6 December | 5 December still counts the "Yes"; blood pressure unmeasured from 6 December |
+| 37 | On one day: from the health app at 07:00 and answered "Yes" at 18:00; typed "No" at 12:00; the same with the typed one at 06:00 | Unmeasured (the typed one is later); 4 of 4 |
 
 Tests 13-18 come from Dr. Fatima's [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md) section 3 (decision 59). Hirao adds them to `core-scoring` with the vaper baseline in `tobaccoInputForQuitPlan`; Malik covers them in the quit-plan test cases. The vape-only value (3) is provisional (open item 5): if the advisors change it, the expected values in tests 13 and 15 change with it.
 
 Test 19 comes from Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md) section 9 (HN8, RF-13). The `core-scoring` tests for it are tagged "19" in `specRules.test.ts` and `calculateScore.test.ts`.
 
-Tests 20-22 come from Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) section 3. They are in `core-scoring` `latestHealthNumbers.test.ts`, with the rest of the 6.5 reading rules. The physician confirms "latest across both markers" (open item 11). Test 32 (RF-193) is in the same file. The results of 5, 20 and 21 changed with RF-193 on 27 Dec 2026.
+Tests 20-22 come from Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) section 3. They are in `core-scoring` `latestHealthNumbers.test.ts`, with the rest of the 6.5 reading rules. The physician confirms "latest across both markers" (open item 11). Test 32 (RF-193) and tests 33-37 (blood pressure from the health app, [rulings of 27 December, section 6](../compliance/rulings-2026-12-27.md#6-blood-pressure-from-the-health-app-without-an-answer-2b)) are in the same file. The results of 5, 20 and 21 changed with RF-193 on 27 Dec 2026.
 
 Tests 23-26 come from Dr. Fatima's [step 1 ruling](../compliance/step1-rulings-2026-12-26.md#53-alcohol-changing-the-answer) section 5.3, and 27 and 28 from 5.10 (in the app's `loggedAlcohol.test.tsx`). 23-26 are in `core-scoring` `checkInInputs.test.ts`; the daily snapshots are covered in the app's `scoreSnapshots.test.ts` and `scoreSnapshotWriter.test.tsx`.
 
@@ -540,18 +586,19 @@ Tests 29-31 come from Dr. Fatima's [step 1 ruling](../compliance/step1-rulings-2
 
 ## 13. Open items for advisor sign-off
 
-Proposed answers, evidence and an accept/change box for each item are in the [advisor brief one-sheet](../compliance/advisor-brief.md#7-one-sheet-the-10-provisional-scoring-values). Item 2 proposes a spec change (no push targets), which waits for advisor sign-off. Item 8's proposal is already the build rule in 6.5 ("Leave blood sugar out of my score", Dr. Fatima's HN8 ruling); the advisors confirm it. If the WHO-5 licence is refused, the recommended fallback is to drop the Mood wellbeing component ([licence requests 6.1](../compliance/licence-requests.md)).
+Proposed answers, evidence and an accept/change box for each item are in the [advisor brief one-sheet](../compliance/advisor-brief.md#7-one-sheet-the-10-provisional-scoring-values). Item 2: no push targets is the build rule since 31 Dec 2026 (6.1). The rest of its proposal, active minutes for these people, isn't built. Item 8's proposal is already the build rule in 6.5 ("Leave blood sugar out of my score", Dr. Fatima's HN8 ruling); the advisors confirm it. If the WHO-5 licence is refused, the recommended fallback is to drop the Mood wellbeing component ([licence requests 6.1](../compliance/licence-requests.md)).
 
 1. VO2 max reference table and percentile bands.
-2. Wheelchair push targets.
+2. Activity and the wheelchair question (6.1, PRD-002; founder and Dr. Fatima, 31 Dec 2026): Activity isn't measured after "Yes" or without an answer, and pushes are never scored. The physician and someone who uses a wheelchair confirm the rule, and say if the question works for people who use one only sometimes. Later: active minutes for these people.
 3. BMI bands, especially for adults over 65.
 4. Alcohol limits and heavy-day thresholds. The founder chose the stricter defaults for every market, Japan included (decision 31); advisors confirm the values, and any change goes back to the founder.
-5. Vaping points (currently 3 of 13).
+5. Vaping points (currently 3 of 13). **Added 1 Jan 2027 (Dr. Fatima, RF-285):** may a "Yes" to smoking or vaping count without a time limit (5)?
 6. Food groups and the salt rule with local food examples (Azerbaijani and Japanese).
 7. Purpose statements and social questions (wording and validation). Dr. Fatima's wording changes, 30 Nov 2026 ([weekly review F4 and F5](../design/weekly-review.md#dr-fatimas-answers-f1-f8-30-nov-2026)), for the advisors to confirm: close people asked as "How many people could you count on if you had a problem?" (no "crisis"; bands and points unchanged; Kataoka applies it in 6.7 and onboarding screen 7); purpose answers "Not really · A little · Mostly · Completely" under "How true is this for you?" (still 1-4). WHO-5 is off for Azerbaijani at launch, so AZ users' wellbeing component stays unmeasured until a usable AZ version is cleared (F1).
 8. "Leave blood sugar out of my score" for everyone, with no reason asked, instead of a diabetes question (6.5; [health numbers ruling section 9, HN8](../compliance/health-numbers-ruling-2026-12-05.md#9-answers-to-kataokas-story-questions-storieshealth-numbersmd-pr-206)). The advisor brief's item 8 now describes exactly this rule (RF-92, 12 Dec 2026). It also asks the physician about one risk, that leaving blood sugar out can raise the result for someone who answered "No" or "Not sure"; under RF-193 (6.5) that can no longer happen, so Dr. Fatima updates the brief. Advisors confirm; until then it is acceptable for internal builds.
 9. Sleep regularity for phone-only users.
 10. Level thresholds (0.45 and 0.80) after testing with real users.
-11. Health numbers, which reading counts (Dr. Fatima, 6 Dec 2026, [RF-27](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses)): the single latest reading per component across both markers (HbA1c or fasting glucose; LDL or non-HDL), by `measured_on`, then `saved_at`; no averaging and no "best of"; valid 365 days from the check-in day. The physician confirms that neither marker should outrank the other. Hirao writes it into 6.5.
+11. Health numbers, which reading counts (Dr. Fatima, 6 Dec 2026, [RF-27](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses)): the single latest reading with an answer per component across both markers (HbA1c or fasting glucose; LDL or non-HDL), by `measured_on`, then the time (`measured_at` for a reading from the health app, `saved_at` for every other); no averaging and no "best of"; valid 365 days from the check-in day. The physician confirms that neither marker should outrank the other. Hirao writes it into 6.5.
 12. **Answered: oral nicotine is Coming soon ([decision 76](../product/decisions-log.md), founder, 10 Dec 2026; RF-83 done 18 Dec, #392).** Oral nicotine (nicotine pouches, snus, chewing tobacco) has no answer and no score in 6.3 (RF-83, added by Dr. Fatima 14 Dec 2026). Someone who uses only pouches answers "No" and gets full Smoke-free points. Version 1 does not ask about it or score it, so there is nothing for the advisors to sign here; area detail says only "Vapes count here too." Dr. Fatima's condition stays: if oral nicotine is ever scored, `pillar.smokeFree.why` becomes "Vapes and nicotine pouches count here too." and goes back to her, with the onboarding "Why we ask" line, before it ships; Seima redoes AZ/JA; any points value is provisional and goes to the advisors like item 5 ([rulings 14 Dec, 2](../compliance/rulings-2026-12-14.md#2-rf-84-pillarsmokefreewhy-a-change-to-my-1-dec-ruling)).
-13. Health readings with "No" or "Not sure" are left out of the score (6.5, RF-193; Dr. Fatima, 26 Dec 2026). The physician signs the rule, with its result: one "Yes" gives the whole area its full points. **Example to show before signing:** cholesterol "Yes", blood pressure "No" and blood sugar "No" give Health numbers 3 of 3 points, and the area counts with its full weight of 10. A newer "No" lowers the score only when no other "Yes" is left. So the area has all of its points or isn't measured, and it can't show that a reading is outside the target. Team builds only until then.
+13. Health readings with "No" or "Not sure" are left out of the score (6.5, RF-193; Dr. Fatima, 26 Dec 2026). The physician signs the rule, with its result: one "Yes" gives the whole area its full points. **Example to show before signing:** cholesterol "Yes", blood pressure "No" and blood sugar "No" give Health numbers 3 of 3 points, and the area counts with its full weight of 10. A newer "No" lowers the score only when no other "Yes" is left. So the area has all of its points or isn't measured, and it can't show that a reading is outside the target. Team builds only until then. The physician also signs that a blood pressure from the health app without an answer is skipped, and that the last answered reading keeps deciding until the person answers for a newer one or it is 12 months old (6.5). **Example to show before signing:** someone answered "Yes" in January. In June a clearly higher reading arrives from the health app and they don't answer for it. Blood pressure keeps its full points from January's "Yes", for up to 12 months after that reading. The app doesn't react to the number: it says that the new reading isn't answered yet and doesn't count, and shows the same safety lines as at every value. Team builds only until the physician signs this too.
+14. Food in a break (5, SCO-003; founder, 31 Dec 2026): the last measured value counts for up to 14 days after its newest logged day. The physician confirms the rule and the 14 days.

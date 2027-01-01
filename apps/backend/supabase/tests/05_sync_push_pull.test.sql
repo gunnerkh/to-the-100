@@ -103,8 +103,8 @@ select is(
 select is((select (page ->> 'has_more')::boolean from pages where n = 1), true, 'first page says more follow');
 select matches(
   (select page ->> 'next_cursor' from pages where n = 1),
-  '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z,a0000000-0000-0000-0000-000000000002$',
-  'cursor is the last row''s UTC server time (microseconds) and id');
+  '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z,a0000000-0000-0000-0000-000000000002,\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$',
+  'cursor is the last row''s UTC server time (microseconds) and id, and up to when deletes are known (RF-261)');
 select is(
   (select jsonb_path_query_array(page -> 'records', '$[*].id') from pages where n = 2),
   '["a0000000-0000-0000-0000-000000000003", "a0000000-0000-0000-0000-000000000004"]'::jsonb,

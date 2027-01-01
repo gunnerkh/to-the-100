@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { exportLocalData } from './exportLocalData'
@@ -54,6 +55,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('the one-time copy', () => {
@@ -355,7 +357,7 @@ describe('migration 26: the three alcohol questions', () => {
     return older
   }
   const upgrade = async (older: SqlDatabase) =>
-    expect(await runMigrations(older, migrations)).toMatchObject({ fromVersion: 25, applied: ['setup_answers_alcohol_questions'] })
+    expect(await runMigrations(older, migrations)).toMatchObject({ fromVersion: 25, applied: ['setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong'] })
 
   it('keeps every row and what waits to be sent, and takes the three questions', async () => {
     const older = await olderDatabase()

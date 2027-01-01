@@ -18,6 +18,7 @@ import { addDays } from './checkInAnswers'
 import { checkInRecord, createMemoryCheckInStore } from './checkInTestHarness'
 import { CheckInProvider, HealthConsentScreen, HomeScreen, OnboardingProvider, PrivacySection, WeeklyReviewProvider } from './components'
 import { healthConsentPurpose } from './consts'
+import { noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers, emptyBaseline, emptyTobacco, serializeAnswers } from './onboardingAnswers'
 import { createOnboardingStore } from './onboardingStore'
 import { createFakeServices } from './onboardingTestHarness'
@@ -111,7 +112,7 @@ const setUpPhone = async (): Promise<Phone> => {
       focus: createFocusRepository(db),
       state: createWeeklyReviewStateRepository(db),
     },
-    { now: () => now, newId },
+    { ...noWeeklyReviewSafeguards, now: () => now, newId },
   )
   const i18n = createI18n({ language: 'en' })
 
@@ -178,7 +179,7 @@ const setUpPhone = async (): Promise<Phone> => {
 const turnHealthOffInMe = async () => {
   await fireEvent.press(screen.getByTestId('me.privacy.healthData'))
   expect(await screen.findByTestId('me.healthOff.body')).toHaveTextContent(
-    "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Apple Health. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
+    "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Apple Health. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
   )
   await fireEvent.press(screen.getByTestId('me.healthOff.confirm'))
   expect(await screen.findByTestId('me.privacy.healthData.off')).toBeTruthy()

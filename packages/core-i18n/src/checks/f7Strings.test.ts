@@ -101,6 +101,16 @@ const signedReadingStrings = {
   'healthNumbers.deletedToast': 'Reading deleted.',
 }
 
+// Blood pressure from the health app (2b; health-numbers 11.1, Dr. Fatima, 27 Dec 2026).
+const signedImportedStrings = {
+  'healthNumbers.list.helperHealthApp': "For each number, only the latest reading you've answered for can count in your score. It counts if it's from the last 12 months and you answered that it's in the target range your doctor gave you. Readings you've answered for are kept here. If you haven't answered for a reading from another health app, a newer one replaces it.",
+  'healthNumbers.list.fromHealthApp': 'From another health app',
+  'healthNumbers.list.notAnswered': "Not answered yet, so it doesn't count in your score.",
+  'healthNumbers.list.numbersElsewhere': "The numbers aren't on this phone. They're kept only on the phone that read them.",
+  'healthNumbers.imported.notChecked': "The app doesn't check these numbers or warn you about them.",
+  'healthNumbers.delete.bodyHealthApp': "This deletes the reading in this app, on all your phones. It isn't deleted from the health app it came from. It normally won't come back to this app. If it does, you can delete it again. Your score may change.",
+}
+
 const signedCalendarStrings = {
   'healthNumbers.when.otherDay': 'Another day',
   'healthNumbers.when.year': 'Year',
@@ -108,6 +118,28 @@ const signedCalendarStrings = {
   'healthNumbers.when.previousMonthA11y': 'Previous month',
   'healthNumbers.when.nextMonthA11y': 'Next month',
   'healthNumbers.when.chooseMonthA11y': '{month}. Choose month and year',
+}
+
+// Rulings of 5 and 12 Dec 2026, section 9.
+const signedSugarStrings = {
+  'healthNumbers.sugar.leaveOut': 'Leave blood sugar out of my score',
+  'healthNumbers.sugar.leaveOutHelper': 'Your score is then worked out without it.',
+  'healthNumbers.sugar.leftOut': 'Left out of your score',
+  'healthNumbers.sugar.addBack': 'Count it again',
+}
+
+// Rulings of 31 Dec 2026 (PRD-002, RF-249; docs/product/decisions-log.md 103).
+const signedActivityStrings = {
+  'pillar.detail.notMeasured': 'Not measured',
+  'pillar.activity.wheelchair.notMeasured': "The app can't measure Activity yet for people who use a wheelchair. It isn't counted as 0. Any 6 other areas are enough for a score.",
+  'pillar.activity.wheelchair.line': "Activity isn't counted until this question is answered. Your answer tells the app if it can measure Activity for you.",
+  'pillar.activity.wheelchair.change': 'Change answer',
+  'pillar.activity.wheelchair.changeA11y': 'Change answer: Do you use a wheelchair?',
+  'pillar.activity.whyGeneral': 'Moving more during the day is linked to a longer, healthier life.',
+  'pillar.activity.addQuestion': 'Answer one question about using a wheelchair.',
+  'home.areas.notMeasuredNowA11yLabel': '{area}, not measured',
+  'scoreInfo.change.pausedActivityQuestion': "Not counted in your score right now: Activity. There's one question about it.",
+  'scoreInfo.change.answerQuestion': 'Answer the question',
 }
 
 const signedNotificationSettings = {
@@ -147,9 +179,36 @@ describe('signed English for all readings, change and delete (2c)', () => {
   })
 })
 
+describe('signed English for blood pressure from the health app (2b)', () => {
+  it.each(Object.entries(signedImportedStrings))('%s', (key, english) => {
+    expect(messages.en.get(key)).toBe(english)
+  })
+
+  // Step E can't switch it on with a language that doesn't say how these readings are kept.
+  it.each(supportedLanguages)('%s: every text is there', (language) => {
+    expect(Object.keys(signedImportedStrings).filter((key) => !messages[language].get(key))).toEqual([])
+  })
+})
+
 describe('signed English for the calendar (2d)', () => {
   it.each(Object.entries(signedCalendarStrings))('%s', (key, english) => {
     expect(messages.en.get(key)).toBe(english)
+  })
+})
+
+describe('signed English for leaving blood sugar out of the score (2d)', () => {
+  it.each(Object.entries(signedSugarStrings))('%s', (key, english) => {
+    expect(messages.en.get(key)).toBe(english)
+  })
+})
+
+describe('signed texts about Activity and the wheelchair question', () => {
+  it.each(Object.entries(signedActivityStrings))('%s', (key, english) => {
+    expect(messages.en.get(key)).toBe(english)
+  })
+
+  it('no text calls a wheelchair "əlil arabası": it labels the person', () => {
+    expect([...messages.az].filter(([, text]) => /əlil araba/i.test(text))).toEqual([])
   })
 })
 

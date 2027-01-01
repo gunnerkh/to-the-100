@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { eraseHealthData } from './healthErase'
@@ -23,6 +24,7 @@ let ids = 0
 const openPhone = async (deviceId: string) => {
   const db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
   const weights = createHealthWeightRepository(db)
   const outbox = createSyncOutboxRepository(db)
   return {
@@ -35,7 +37,8 @@ const openPhone = async (deviceId: string) => {
         { today, arePastDaysSaved, updatedAt: at, newId: () => `${deviceId}-${(ids += 1)}`, deviceId },
       ),
     deleteHere: (of = day) => weights.deleteWeight(of, { updatedAt: at, deviceId }),
-    changes: async () => (await readScoreChanges(db)).map(({ kind, day: from }) => `${kind} ${from}`),
+    // An answer given for a past day has its own entry (answerChanges.test.ts).
+    changes: async () => (await readScoreChanges(db)).filter(({ kind }) => kind !== 'weeklyAnswered').map(({ kind, day: from }) => `${kind} ${from}`),
     followed: async () => clearScoreChanges(db, await readScoreChanges(db)),
     rows: () => db.getAll<{ day: string; kg: number | null; mark: 0 | 1 }>('SELECT day, weight_kg AS kg, weight_deleted AS mark FROM health_daily WHERE deleted = 0 ORDER BY day'),
     waiting: async () => (await outbox.peek(100)).map(({ operation, record }) => ({ operation, id: record.id, deleted: record.deleted, mark: record.weightDeleted })),

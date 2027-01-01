@@ -54,6 +54,21 @@ const sentryImports = {
   message: 'Only packages/platform-crash-reports may use Sentry (architecture 11.2).',
 }
 
+/** Test helpers hold fakes and "none" for the safeguards (noSafeguardsTestHarness.ts): never in the app itself. */
+const testHarnessImports = {
+  group: ['**/*TestHarness', '**/*TestHarness.ts', '**/*TestHarness.tsx'],
+  message: 'Only tests and test harnesses may import a test harness.',
+}
+
+/** Architecture 3.2: logic never depends on a screen. A type that both need lives beside the logic (areaLink.ts). */
+const componentImports = {
+  group: ['**/components', '**/components/**'],
+  message: 'Logic never imports from components (architecture 3.2). Put the type in a small file beside the logic.',
+}
+
+/** The one exception: the health number screens still hold this type. Move it out the next time they change. */
+const healthNumberComponentImports = { ...componentImports, allowImportNames: ['HealthNumberEntryServices'] }
+
 const noDefaultExport = [
   { selector: 'ExportDefaultDeclaration', message: 'Use named exports only (see docs/architecture/architecture.md).' },
   {
@@ -75,9 +90,30 @@ const calendarOfTheRegion = [
   },
   {
     selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
-    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar.',
+    message: 'Use dateFormat() from apps/mobile/src/locale.ts: it names the calendar. For a number, use Intl.NumberFormat.',
   },
 ]
+
+/** RF-297: the same answers and the same day always give the same score. The caller passes the time in. */
+const noClockMessage = 'Scoring never reads the clock: take the day or the time as an argument.'
+const noRandomMessage = 'Scoring is never random.'
+const noClockOrRandomness = [
+  { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: noClockMessage },
+  { selector: "CallExpression[callee.name='Date']", message: noClockMessage },
+  { selector: "MemberExpression[object.name='Date'][property.name='now']", message: noClockMessage },
+  { selector: "MemberExpression[object.name='Math'][property.name='random']", message: noRandomMessage },
+]
+const noClockOrRandomGlobals = [
+  { name: 'performance', message: noClockMessage },
+  { name: 'process', message: noClockMessage },
+  { name: 'Intl', message: `${noClockMessage} Intl also follows the phone's language and region.` },
+  { name: 'globalThis', message: 'Scoring uses no globals: through globalThis the clock and randomness would pass unseen.' },
+  { name: 'crypto', message: noRandomMessage },
+]
+const clockOrRandomImports = {
+  group: ['crypto', 'node:crypto', 'expo-crypto', 'perf_hooks', 'node:perf_hooks'],
+  message: 'Scoring never reads the clock and is never random.',
+}
 
 export default tseslint.config(
   {
@@ -107,6 +143,28 @@ export default tseslint.config(
       'func-style': ['error', 'expression'],
       'no-restricted-syntax': ['error', ...noDefaultExport],
       'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports] }],
+    },
+  },
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*TestHarness.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports, testHarnessImports] }] },
+  },
+  {
+    // This rule replaces the one above for these files, so the list repeats its patterns.
+    files: ['apps/mobile/src/*.{ts,tsx}', 'apps/mobile/src/{hooks,sync,consts,consents}/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*TestHarness.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports, testHarnessImports, componentImports] }],
+    },
+  },
+  {
+    files: ['apps/mobile/src/healthNumberServices.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [deepPackageImports, sentryImports, testHarnessImports, healthNumberComponentImports] },
+      ],
     },
   },
   {
@@ -156,6 +214,16 @@ export default tseslint.config(
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
     ignores: ['apps/mobile/src/locale.ts', '**/*.test.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', ...noDefaultExport, ...calendarOfTheRegion] },
+  },
+  {
+    // These rules replace the general ones for these files, so the lists repeat them.
+    files: ['packages/core-scoring/index.ts', 'packages/core-scoring/src/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...noDefaultExport, ...noClockOrRandomness],
+      'no-restricted-globals': ['error', ...noClockOrRandomGlobals],
+      'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports, clockOrRandomImports] }],
+    },
   },
   {
     // Expo Router requires a default export per route file; tool config files require one too.

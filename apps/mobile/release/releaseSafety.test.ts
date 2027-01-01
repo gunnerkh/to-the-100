@@ -447,10 +447,10 @@ describe('dev clock (reviewDay seed)', () => {
     expect(read(join(srcRoot, 'app', '_layout.tsx'))).toContain('withAppDevClock(createAppOnboardingServices())')
   })
 
-  it('only the seed links move the clock or the onboarding day, or write the seed profile', () => {
+  it('only the seed links move the clock or the onboarding day, or write the seed profile, weights and readings', () => {
     const users = shippedSources
       .filter((path) => !path.endsWith('debugSeedServices.ts'))
-      .filter((path) => /\b(appDevClock|moveAppOnboardingFinish|saveAppSeedHealthWeights|saveAppSeedProfile)\b/.test(read(path)))
+      .filter((path) => /\b(appDevClock|moveAppOnboardingFinish|saveAppSeedHealthWeights|saveAppSeedProfile|saveAppSeedReadings)\b/.test(read(path)))
       .map(shortPath)
     expect(users.sort()).toEqual([join('src', 'app', 'debug', 'seed-home.tsx'), join('src', 'app', 'debug', 'seed-quit-plan.tsx')])
     const movers = shippedSources.filter((path) => /\.setOffsetMs\(/.test(read(path))).map(shortPath)
@@ -917,6 +917,18 @@ describe('waiting for a signature (RF-193)', () => {
 
   it('our three alcohol questions wait for three signatures and both native reviewers', () => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith('2f'))?.waitingFor).toEqual(['physician', 'mental-health advisor', 'counsel', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
+  it('leaving blood sugar out of the score waits for the physician and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what === 'Leave blood sugar out of my score (advisor item 8)')?.waitingFor).toEqual(['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
+  it('the wheelchair rule for Activity waits for the physician and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-249'))?.waitingFor).toEqual(['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
+  })
+
+  it('Food in a break waits for the physician and both native reviewers', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('SCO-003'))?.waitingFor).toEqual(['physician', 'native reviewer for Azerbaijani', 'native reviewer for Japanese'])
   })
 
   it('RF-246 is not solved yet: the signatures for 2f do not take it away, only the fix does', () => {

@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router'
-import type { AreaLink } from './components'
+import type { AreaLink } from './areaLink'
 import { connectStepHref } from './connectStepReturn'
 
 // Where each area detail link goes (pillar-detail 2).
@@ -18,6 +18,10 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return '/health-consent'
     case 'connectHealth':
       return connectStepHref
+    case 'wheelchairQuestion':
+      return '/profile/wheelchair'
+    case 'tobaccoAnswer':
+      return '/profile/tobacco'
     case 'connectedData':
       return '/connected-data'
     case 'area':
@@ -34,6 +38,8 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return '/focus'
     case 'pastReadings':
       return '/health-numbers'
+    case 'pastReading':
+      return { pathname: '/health-numbers/[id]', params: { id: link.id } }
     case 'healthNumberEntry':
       return link.number ? { pathname: '/health-numbers/add', params: { number: link.number } } : '/health-numbers/add'
   }

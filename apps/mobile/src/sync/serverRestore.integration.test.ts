@@ -27,6 +27,7 @@ import {
   expireAccessToken,
   finishSetup,
   healthVersion,
+  haveAccountMarket,
   isConsentRequired,
   leaveUnsentTimes,
   localCount,
@@ -757,11 +758,14 @@ describeIfRehearsal('the restore rehearsal: the server goes back to a backup, an
     {
       name: 'height in the profile',
       table: 'profile',
-      onC: (c) =>
-        createOnboardingRepository(c.db).saveProfile(
-          { id: randomUUID(), birthYear: 1960, sex: null, heightCm: 181, wheelchair: null, region: null, language: null, hideWeight: false },
-          new Date().toISOString(),
-        ),
+      onC: (c) => {
+        const at = new Date().toISOString()
+        const profile = { id: randomUUID(), birthYear: 1960, sex: null, heightCm: 181, wheelchair: null, region: null, language: null, hideWeight: false }
+        return createOnboardingRepository(c.db).saveState(
+          { currentStep: 'save', answers: '{}', completedAt: at, updatedAt: at },
+          { setupProfile: { profile, keepsHealthAnswers: false } },
+        )
+      },
       onA: (a) => a.sync.profile.save({ heightCm: 165 }, writeOptions(a)),
       read: async (phone) => (await phone.sync.profile.load())?.heightCm,
       readServer: (userId) => liveValues('profile', 'height_cm', userId),
@@ -805,9 +809,10 @@ describeIfRehearsal('the restore rehearsal: the server goes back to a backup, an
         const { email, userId } = await newAccount('held')
         const a = await openPhone('A', email)
         const c = await openPhone('C', email, { consent: false })
+        await agree(c, healthConsentPurpose, healthVersion)
+        await haveAccountMarket(c)
         await onC(c)
         yield 'backup'
-        await agree(c, healthConsentPurpose, healthVersion)
         await onA(a)
         // Answers from setup are queued at the end of a pass and go up with the next one.
         await syncOk(a)
@@ -844,6 +849,7 @@ describeIfRehearsal('the restore rehearsal: the server goes back to a backup, an
     const a = await openPhone('A', email)
     const c = await openPhone('C', email, { consent: false })
     await agree(c, healthConsentPurpose, healthVersion)
+    await haveAccountMarket(c)
     await c.sync.tobacco.saveOnboardingCopy({ ...plan, status: 'current', products: ['vape'] }, writeOptions(c))
     // The account has no answer yet, so C's copy may go up with its next pass, which comes only after the restore.
     await syncOk(c)

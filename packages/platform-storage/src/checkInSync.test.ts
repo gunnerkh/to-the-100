@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository, type CheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
@@ -67,6 +68,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
   repository = createCheckInRepository(db)
   outbox = createSyncOutboxRepository(db)
 })
@@ -595,7 +597,7 @@ describe('a cleared night says so', () => {
 
   describe('and is on the list past scores follow (RF-223)', () => {
     const entry = [`sleepCleared ${day}`]
-    const list = async () => (await readScoreChanges(db)).map((change) => `${change.kind} ${change.day}`)
+    const list = async () => (await readScoreChanges(db)).filter(({ kind }) => kind !== 'checkInAnswered').map((change) => `${change.kind} ${change.day}`)
     const pull = (fields: Partial<CheckInSyncRecord>, seconds = 1) => repository.putSyncRecords([remote({ ...fields, updatedAt: later(seconds) })])
 
     it('cleared here, in the transaction of the change', async () => {

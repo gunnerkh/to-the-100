@@ -1,4 +1,3 @@
-import type { HealthNumberRecord } from '@tothe100/platform-storage'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,9 +5,9 @@ import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusNow, focusOn, type FocusTarget } from '../../accessibilityFocus'
 import type { HealthNumberId } from '../../areaDetail'
-import { longTitleMaxFontSizeMultiplier, pillarLabelKeys, spacing } from '../../consts'
-import { useStoreRead, useThemeColors } from '../../hooks'
-import { pastReadingsSections, type PastReadingsSection, type PastReadingsStore } from '../../pastReadings'
+import { isBloodPressureImportOn, longTitleMaxFontSizeMultiplier, pillarLabelKeys, spacing } from '../../consts'
+import { useSavedReadings, useStoreRead, useThemeColors } from '../../hooks'
+import { pastReadingsSections, type PastReading, type PastReadingsSection, type PastReadingsStore } from '../../pastReadings'
 import { AppText, DividedCard, PrimaryButton, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
 import { HealthNumbersGate } from './HealthNumbersGate'
@@ -16,9 +15,12 @@ import { useHomeWithoutConsent } from './hooks'
 import { PastReadingRow } from './PastReadingRow'
 import { PastReadingsSkeleton } from './PastReadingsSkeleton'
 import { ReadingsLoadError } from './ReadingsLoadError'
+import { replacedReadings } from './replacedReadings'
 
 export type PastReadingsScreenProps = {
   openStore: () => Promise<PastReadingsStore>
+  // Blood pressure from the health app is switched on (2b): the line under the list says how those readings are kept.
+  isImportOn?: boolean
   // Null: the chooser.
   onAdd: (number: HealthNumberId | null) => void
   onOpen: (id: string) => void
@@ -43,13 +45,14 @@ export const PastReadingsScreen = (props: PastReadingsScreenProps) => (
   </HealthNumbersGate>
 )
 
-const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastReadingsScreenProps) => {
+const LoadedPastReadings = ({ openStore, isImportOn = isBloodPressureImportOn, onAdd, onOpen, onBack, onHome }: PastReadingsScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const hasConsent = useHomeWithoutConsent(onHome)
   const { status, data, retry } = useStoreRead(openStore, 'pastReadings')
-  const sections = useMemo(() => (data ? pastReadingsSections(data.records) : null), [data])
+  const isSugarLeftOut = useSavedReadings()?.readings.bloodSugarLeftOut ?? false
+  const sections = useMemo(() => (data ? pastReadingsSections(data) : null), [data])
   const titleRef = useRef<FocusTarget>(null)
   // The controls that open another screen, by record ID or `add.<number>`.
   const targets = useRef(new Map<string, FocusTarget>())
@@ -62,6 +65,9 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
   useFocusEffect(
     useCallback(() => {
       isInFront.current = true
+      // Another reading took its place while its page was open: the focus goes to that one.
+      const successor = openedFrom.current ? replacedReadings.take(openedFrom.current.key) : undefined
+      if (successor) openedFrom.current = { key: successor, place: undefined }
       const returnedFrom = openedFrom.current
       const frame = returnedFrom ? focusOpened(returnedFrom) : 0
       // After Back with nothing changed no read comes. Another row opened meanwhile stays remembered.
@@ -131,6 +137,7 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
               <Section
                 key={section.number}
                 {...section}
+                isLeftOut={section.number === 'bloodSugar' && isSugarLeftOut}
                 setTarget={setTarget}
                 onAdd={() => open(`add.${section.number}`, () => onAdd(section.number))}
                 onOpen={(id) => open(id, () => onOpen(id))}
@@ -138,7 +145,7 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
             ))}
             <View style={styles.besideCard}>
               <AppText variant="secondary" testID="healthNumbers.list.label.helper">
-                {t('healthNumbers.list.helper')}
+                {t(isImportOn || data?.imported.length ? 'healthNumbers.list.helperHealthApp' : 'healthNumbers.list.helper')}
               </AppText>
             </View>
           </>
@@ -153,12 +160,14 @@ const LoadedPastReadings = ({ openStore, onAdd, onOpen, onBack, onHome }: PastRe
 }
 
 type SectionProps = PastReadingsSection & {
+  // Blood sugar left out of the score (5.2).
+  isLeftOut: boolean
   setTarget: (key: string, target: FocusTarget) => void
   onAdd: () => void
   onOpen: (id: string) => void
 }
 
-const Section = ({ number, records, setTarget, onAdd, onOpen }: SectionProps) => {
+const Section = ({ number, records, isLeftOut, setTarget, onAdd, onOpen }: SectionProps) => {
   const { t } = useTranslation()
   const [isOlderShown, setOlderShown] = useState(false)
   const firstOlder = useRef<FocusTarget>(null)
@@ -170,7 +179,7 @@ const Section = ({ number, records, setTarget, onAdd, onOpen }: SectionProps) =>
     focusOn(firstOlder)
   }
 
-  const rowFor = (reading: HealthNumberRecord, index: number) => (
+  const rowFor = (reading: PastReading, index: number) => (
     <PastReadingRow
       key={reading.id}
       ref={(view) => {
@@ -185,8 +194,13 @@ const Section = ({ number, records, setTarget, onAdd, onOpen }: SectionProps) =>
 
   return (
     <View testID={`healthNumbers.list.section.${number}`} style={styles.section}>
-      <View style={styles.besideCard}>
+      <View style={[styles.besideCard, styles.heading]}>
         <AppText variant="question">{name}</AppText>
+        {isLeftOut ? (
+          <AppText variant="secondary" testID="healthNumbers.list.sugarLeftOut">
+            {t('healthNumbers.sugar.leftOut')}
+          </AppText>
+        ) : null}
       </View>
       <DividedCard>
         {records.length === 0 ? (
@@ -229,6 +243,9 @@ const styles = StyleSheet.create({
   },
   besideCard: {
     marginHorizontal: 4,
+  },
+  heading: {
+    gap: 2,
   },
   // "Add" beside "Not added yet" when both fit, else under it, at the end side, as on the Health numbers page.
   empty: {

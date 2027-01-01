@@ -1,3 +1,4 @@
+import { countsSteps } from '@tothe100/core-scoring'
 import type { WeeklyAnswers } from '@tothe100/platform-storage'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,7 +14,7 @@ import { asksCigarettesFor } from './reviewSession'
 
 export type CatchUpCardProps = {
   isLarge: boolean
-  // Each answer as it is being saved; false when it could not be.
+  // Each answer as it is being saved; false when it could not be, rejected when the health agreement refused it.
   onSaving: (saving: Promise<boolean>) => void
 }
 
@@ -31,7 +32,7 @@ export const CatchUpCard = ({ isLarge, onSaving }: CatchUpCardProps) => {
   const asksCigarettes = asksCigarettesFor(answers, false)
   const question =
     weekly?.status === 'ready' && skipped && hasConsent
-      ? catchUpQuestionFor({ week: skipped, today, weeks: weekly.data.weeks, state: weekly.data.state, asksStrength: true, asksCigarettes })
+      ? catchUpQuestionFor({ week: skipped, today, weeks: weekly.data.weeks, state: weekly.data.state, asksStrength: true, asksSitting: countsSteps(answers.profile.wheelchair), asksCigarettes })
       : null
   const updateState = weekly?.updateState
 

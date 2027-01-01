@@ -37,7 +37,7 @@ end
 
 # Rolls back to before the target in a transaction that is undone. $1: SQL before it, $2: SQL after it.
 # This database may have sleep times, answers to the alcohol questions (20270117100000), readings with a stored
-# day (20270115100000) and readings from the health app too; their own scripts check those refusals. A setting no rollback here reads does nothing.
+# day (20270115100000) and readings from the health app (20270118100000) too; their own scripts check those refusals.
 roll_back() {
   {
     echo "begin;"

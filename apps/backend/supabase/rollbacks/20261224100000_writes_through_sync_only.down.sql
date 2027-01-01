@@ -89,3 +89,5 @@ revoke all on function private.secure_user_table(text, boolean, boolean) from pu
 revoke sync_writer from postgres;
 revoke authenticated from sync_writer;
 drop role sync_writer;
+
+delete from supabase_migrations.schema_migrations where version = '20261224100000';

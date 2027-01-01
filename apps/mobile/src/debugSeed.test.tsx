@@ -1,10 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react-native'
+import { createHealthNumbersRepository } from '@tothe100/platform-storage'
 import { Text as MockText } from 'react-native'
 import { historyFromSetup } from './reviewDays'
 import SeedHomeRoute from './app/debug/seed-home'
 import { setUpCheckIn } from './checkInTestHarness'
 import { DebugSeedScreen, HomeScreen } from './components'
-import { saveAppSeedHealthWeights } from './debugSeedServices'
+import { saveAppSeedHealthWeights, saveAppSeedReadings } from './debugSeedServices'
 import {
   appSeedFlags,
   isDebugSeedEnabled,
@@ -12,15 +13,18 @@ import {
   seedClockOffsetMs,
   seedHealthWeightsFor,
   seedOnboardingFinishFor,
+  seedReadingsFor,
   seedRecordsFor,
   seedScenarios,
   type SeedScenarioName,
 } from './debugSeed'
 import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
+import { storeSyncedHealthYes } from './healthConsentTestHarness'
 import { useWeeklyReview } from './hooks'
 import { notBuiltTargetTestID } from './notBuiltTarget'
 import { parseAnswers } from './onboardingAnswers'
 import { openAppCheckInStore, openAppQuitPlanStore, openAppSync } from './onboardingServices'
+import { openTestDatabase } from './sync/testDatabase'
 import {
   checkInDaysIn,
   emptyLocalState,
@@ -45,10 +49,10 @@ jest.mock('expo-router', () => ({
 }))
 
 // The real store opens the encrypted database; in these tests it must never be reached at all.
-jest.mock('./onboardingServices', () => ({ openAppCheckInStore: jest.fn(), openAppDatabase: jest.fn(), openAppQuitPlanStore: jest.fn(), openAppSync: jest.fn() }))
+jest.mock('./onboardingServices', () => ({ appReadingChanges: { notify: jest.fn() }, openAppCheckInStore: jest.fn(), openAppDatabase: jest.fn(), openAppQuitPlanStore: jest.fn(), openAppSync: jest.fn() }))
 // Row IDs of the seeded weights: native too.
 let mockIds = 0
-jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${(mockIds += 1)}` }))
+jest.mock('expo-crypto', () => ({ randomUUID: () => `00000000-0000-4000-8000-${String((mockIds += 1)).padStart(12, '0')}` }))
 // The dev clock's key-value file is native; the route test must not open it either.
 jest.mock('expo-sqlite/kv-store', () => ({
   SQLiteStorage: jest.fn(() => {
@@ -133,6 +137,11 @@ describe('seed link guard', () => {
     ['reviewDayAreaAdded', true, ''],
     ['healthWeights', false, '1'],
     ['healthWeights', true, undefined],
+    ['bloodPressureImported', false, '1'],
+    ['bloodPressureImported', true, undefined],
+    ['bloodPressureElsewhere', false, '1'],
+    ['bloodPressureHighToday', false, '1'],
+    ['bloodPressureHighToday', true, undefined],
   ])('%s with __DEV__ %s and EXPO_PUBLIC_E2E_SEED %p only goes Home and writes nothing', async (scenario, isDev, flag) => {
     setBuild(isDev, flag)
     mockScenario = scenario
@@ -155,6 +164,7 @@ describe('seed link guard', () => {
       pastDaysFloor: jest.fn(),
       noteAnswers: jest.fn(),
       keepStoredChanges: jest.fn(),
+      answeredDays: jest.fn(async () => []),
       clearedNights: jest.fn(),
       clearChanges: jest.fn(),
       isBehindSetupCopy: jest.fn(),
@@ -261,7 +271,7 @@ describe('seed scenarios', () => {
     ['without', undefined],
     ['with', null],
   ] as const)('before onboarding is finished (%s the quit plan provider) it writes nothing and says to finish onboarding first', async (_name, tobacco) => {
-    const { Providers, store, repository } = setUpCheckIn({ consent: false, completedAt: null, tobacco })
+    const { Providers, store, repository } = setUpCheckIn({ consent: true, completedAt: null, tobacco })
     const answersBefore = repository.state?.answers
     const onFinished = jest.fn()
     await render(
@@ -501,6 +511,7 @@ describe('monthlyReviewDue scenarios', () => {
     const monthly = monthlyDueFor({
       isFirstReview: false,
       reviewDay,
+      today: reviewDay,
       language: 'en',
       periodic,
       state: emptyLocalState,
@@ -511,6 +522,7 @@ describe('monthlyReviewDue scenarios', () => {
     expect(monthly).toEqual({ who5: false, weight: true })
     const quarterly = quarterlyDueFor({
       reviewDay,
+      today: reviewDay,
       firstReviewDay: firstReviewDayFor(onboardingDay, historyFromSetup('sun')),
       periodic,
       state: emptyLocalState,
@@ -546,6 +558,8 @@ describe('healthWeights scenario', () => {
   const seed = async (saveHealthWeights?: typeof saveAppSeedHealthWeights) => {
     // Sunday 29 November 2026. The seed's own writer, on the tables of the test database.
     const harness = await setUpWeeklyReview({ consent: false })
+    // The seed stores the "yes" through the onboarding store, which is another one here.
+    await storeSyncedHealthYes(harness.db)
     jest.mocked(openAppSync).mockResolvedValue({ healthWeights: harness.repositories.healthWeights, deviceId: 'phone-a' } as unknown as Awaited<ReturnType<typeof openAppSync>>)
     const onFinished = jest.fn()
     await render(
@@ -586,6 +600,83 @@ describe('healthWeights scenario', () => {
   it('no other scenario writes weights from the health app', () => {
     const names = Object.keys(seedScenarios) as SeedScenarioName[]
     expect(names.filter((name) => seedHealthWeightsFor(name, '2026-11-29').length > 0)).toEqual(['healthWeights'])
+  })
+})
+
+// 2b: the pictures of a blood pressure from the health app, which nothing imports yet (health-numbers 6.1 and 7.1).
+describe('blood pressure scenarios', () => {
+  const now = new Date(2026, 11, 27, 12)
+  beforeEach(() => jest.useFakeTimers({ now, doNotFake: ['setImmediate', 'setTimeout', 'nextTick', 'queueMicrotask'] }))
+  afterEach(() => jest.useRealTimers())
+
+  const open = async () => {
+    const db = await openTestDatabase()
+    await storeSyncedHealthYes(db)
+    const readings = createHealthNumbersRepository(db)
+    jest.mocked(openAppSync).mockResolvedValue({ healthNumbers: readings, deviceId: 'phone-a' } as unknown as Awaited<ReturnType<typeof openAppSync>>)
+    const imported = async () => (await readings.listImportedReadings()).map(({ measuredAt, numbers, inTargetRange }) => [new Date(measuredAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }), numbers?.value ?? null, inTargetRange])
+    const typed = async () => (await readings.listReadings()).map(({ measuredOn, value }) => [measuredOn, value])
+    const deletesToSend = async () =>
+      (await db.getAll<{ record: string }>("SELECT record FROM sync_outbox WHERE table_name = 'health_numbers'"))
+        .map(({ record }) => JSON.parse(record) as { deleted: boolean; measuredAt: string | null })
+        .filter(({ deleted }) => deleted)
+        .map(({ measuredAt }) => measuredAt)
+    return { deletesToSend, readings, imported, typed, seed: (name: SeedScenarioName) => saveAppSeedReadings(seedReadingsFor(name, '2026-12-27')) }
+  }
+
+  it('each writes its own, and takes away only what an earlier link wrote', async () => {
+    const { readings, imported, typed, seed } = await open()
+    await readings.insertReading({ numberType: 'blood_pressure', value: 120, valueSecondary: 80, unit: 'mmHg', measuredOn: '2026-10-01', inTargetRange: 'yes', source: 'manual' }, { updatedAt: '2026-10-01T10:00:00.000Z', newId: () => 'own' })
+    await seed('bloodPressureImported')
+    expect(await imported()).toEqual([
+      ['27/12/2026, 08:40', 131, null],
+      ['19/12/2026, 07:55', 127, 'yes'],
+    ])
+    expect(await typed()).toEqual([
+      ['2026-12-03', 128],
+      ['2026-10-01', 120],
+    ])
+    await seed('bloodPressureElsewhere')
+    expect(await imported()).toEqual([
+      ['27/12/2026, 08:40', null, null],
+      ['19/12/2026, 07:55', null, 'yes'],
+    ])
+    await seed('bloodPressureAfterTyped')
+    expect(await imported()).toEqual([['27/12/2026, 08:40', 131, null]])
+    expect(await typed()).toHaveLength(2)
+    await seed('bloodPressureHighToday')
+    expect(await imported()).toEqual([['27/12/2026, 08:40', 190, null]])
+    await seed('bloodPressureFirst')
+    expect(await imported()).toEqual([['27/12/2026, 08:40', 131, null]])
+    expect(await typed()).toEqual([['2026-10-01', 120]])
+  })
+
+  it('the readings of the link before go on the other phone too, and the same time can be written again', async () => {
+    const { deletesToSend, imported, seed } = await open()
+    await seed('bloodPressureImported')
+    expect(await deletesToSend()).toEqual([])
+    await seed('bloodPressureFirst')
+    // Typed, answered and not answered: each without the time that would stop another import.
+    expect(await deletesToSend()).toEqual([null, null, null])
+    expect(await imported()).toEqual([['27/12/2026, 08:40', 131, null]])
+  })
+
+  it.each([
+    ['from today, not answered', 'bloodPressureFirst', 0, ['27/12/2026, 08:40', 131, null]],
+    ['answered, from 8 days ago', 'bloodPressureImported', 1, ['19/12/2026, 07:55', 127, 'yes']],
+  ] as const)('a reading deleted by hand is written again by the next link: %s', async (_name, scenario, position, expected) => {
+    const { readings, imported, seed } = await open()
+    await seed(scenario)
+    const id = (await readings.listImportedReadings())[position]?.id
+    if (id === undefined) throw new Error('No reading')
+    expect(await readings.deleteReading(id, { updatedAt: '2026-12-27T12:00:00.000Z' })).toBe(true)
+    await seed(scenario)
+    expect((await imported())[position]).toEqual(expected)
+  })
+
+  it('no other scenario writes readings', () => {
+    const names = Object.keys(seedScenarios) as SeedScenarioName[]
+    expect(names.filter((name) => seedReadingsFor(name, '2026-12-27').length > 0)).toEqual(['bloodPressureImported', 'bloodPressureAfterTyped', 'bloodPressureElsewhere', 'bloodPressureFirst', 'bloodPressureHighToday'])
   })
 })
 

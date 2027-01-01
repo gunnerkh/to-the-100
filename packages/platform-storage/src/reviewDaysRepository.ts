@@ -1,3 +1,4 @@
+import { dayBefore } from './dayBefore'
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { setupCopyStamp } from './knownRestores'
 import { reviewDayCopiedKey, reviewDayUnknownKey } from './setupAnswersKeys'
@@ -98,7 +99,6 @@ const setupFromDay = async (transaction: SqlDatabase, completedAt: string | null
   return setupDay !== null && setupDay < today ? setupDay : today
 }
 
-const dayBefore = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
 
 const insertEntry = async (transaction: SqlDatabase, { fromDay, day }: StoredReviewDay, { updatedAt, newId, deviceId }: WriteOptions, originalStamp: string | null = null) => {
   const id = newId()
@@ -113,6 +113,21 @@ const saveEntry = async (transaction: SqlDatabase, entry: StoredReviewDay, optio
   const device = options.deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [options.deviceId] }
   await transaction.run(`UPDATE review_days SET day = ?, updated_at = ?${device.sql} WHERE id = ?`, [entry.day, options.updatedAt, ...device.values, live.id])
   await queueRow(transaction, spec, live.id, 'update')
+}
+
+/** `ReviewDaysRepository.change`, in the caller's transaction. */
+export const changeReviewDayIn = async (transaction: SqlDatabase, entry: StoredReviewDay, options: WriteOptions) => {
+  const rows = await transaction.getAll<{ id: string; from_day: string; day: StoredReviewDayChoice }>('SELECT id, from_day, day FROM review_days WHERE deleted = 0 ORDER BY from_day')
+  for (const { id, from_day: fromDay } of rows) if (fromDay > entry.fromDay) await tombstoneRow(transaction, spec, id, options)
+  const first = rows[0]
+  if (!first || first.from_day >= entry.fromDay) {
+    // The weeks before the change keep the day they had: the first row's, unless a wrong clock dated it, or setup's.
+    const setup = await readSetupReviewDay(transaction)
+    const day = first && first.from_day <= checkInDayFor(new Date(options.updatedAt)) ? first.day : setup.day
+    const setupDay = await setupFromDay(transaction, setup.completedAt, options.updatedAt)
+    await insertEntry(transaction, { fromDay: setupDay < entry.fromDay ? setupDay : dayBefore(entry.fromDay), day }, options)
+  }
+  await saveEntry(transaction, entry, options)
 }
 
 /**
@@ -136,20 +151,7 @@ export const createReviewDaysRepository = (db: SqlDatabase): ReviewDaysRepositor
       ({ from_day: fromDay, day }) => ({ fromDay, day }),
     ),
 
-  change: (entry, options) =>
-    db.transaction(async (transaction) => {
-      const rows = await transaction.getAll<{ id: string; from_day: string; day: StoredReviewDayChoice }>('SELECT id, from_day, day FROM review_days WHERE deleted = 0 ORDER BY from_day')
-      for (const { id, from_day: fromDay } of rows) if (fromDay > entry.fromDay) await tombstoneRow(transaction, spec, id, options)
-      const first = rows[0]
-      if (!first || first.from_day >= entry.fromDay) {
-        // The weeks before the change keep the day they had: the first row's, unless a wrong clock dated it, or setup's.
-        const setup = await readSetupReviewDay(transaction)
-        const day = first && first.from_day <= checkInDayFor(new Date(options.updatedAt)) ? first.day : setup.day
-        const setupDay = await setupFromDay(transaction, setup.completedAt, options.updatedAt)
-        await insertEntry(transaction, { fromDay: setupDay < entry.fromDay ? setupDay : dayBefore(entry.fromDay), day }, options)
-      }
-      await saveEntry(transaction, entry, options)
-    }),
+  change: (entry, options) => db.transaction((transaction) => changeReviewDayIn(transaction, entry, options)),
 
   settleReviewDay: async (options) => {
     let outcome: 'none' | 'copied' = 'none'

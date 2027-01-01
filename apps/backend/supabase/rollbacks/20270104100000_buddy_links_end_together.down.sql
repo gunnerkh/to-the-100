@@ -116,3 +116,5 @@ as $$
     when 'user_settings' then 'edit'
   end;
 $$;
+
+delete from supabase_migrations.schema_migrations where version = '20270104100000';

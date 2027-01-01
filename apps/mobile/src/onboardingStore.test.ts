@@ -1,7 +1,7 @@
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { emptyAnswers, type OnboardingAnswers } from './onboardingAnswers'
-import { createOnboardingStore, localProfileId, withSyncedProfile, type SyncedProfile } from './onboardingStore'
-import { createMemoryRepository } from './onboardingTestHarness'
+import { createOnboardingStore, withSyncedProfile, type SyncedProfile } from './onboardingStore'
+import { createMemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 
 const createStore = (repository = createMemoryRepository(), times: string[] = []) => {
   let tick = 0
@@ -27,11 +27,10 @@ describe('createOnboardingStore', () => {
   it('saves the profile in the language of that moment, not the one the app started in', async () => {
     const repository = createMemoryRepository()
     let language = 'en'
-    const saveProfile = jest.spyOn(repository, 'saveProfile')
     const store = createOnboardingStore(repository, { now: () => new Date(), newId: () => 'id', region: 'AZ', language: () => language })
     language = 'az'
-    await store.saveProfile(emptyAnswers)
-    expect(saveProfile.mock.calls[0]?.[0]).toMatchObject({ language: 'az', region: 'AZ' })
+    await store.save({ answers: emptyAnswers, currentStep: 'save', completed: true }, { setupProfile: { keepsHealthAnswers: false } })
+    expect(repository.profile).toMatchObject({ language: 'az', region: 'AZ' })
   })
 
   it('has no decision before the user is asked', async () => {
@@ -155,23 +154,9 @@ describe('the synced profile in the answers (RF-89)', () => {
 
   it('load reads the answers alone with no row (the phone before onboarding saved the profile)', async () => {
     const repository = createMemoryRepository({ currentStep: 'profile', answers: JSON.stringify(typed), completedAt: null, updatedAt: 't' })
+    storeMemoryHealthDecision(repository)
     expect((await storeWith(null, repository).store.load()).answers).toEqual(typed)
     expect(await storeWith(null).store.loadProfile?.()).toBeNull()
-  })
-
-  it('saving the profile keeps a row value for what was left unanswered', async () => {
-    const { store, repository } = storeWith(synced)
-    await store.saveProfile(typed)
-    expect(repository.profile).toEqual({
-      id: localProfileId,
-      birthYear: 1990,
-      sex: 'female',
-      heightCm: 180,
-      wheelchair: false,
-      region: 'AZ',
-      language: 'az',
-      hideWeight: true,
-    })
   })
 
   it('tells its listener about a profile change as an external change', () => {

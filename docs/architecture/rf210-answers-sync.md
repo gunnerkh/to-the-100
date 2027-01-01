@@ -48,7 +48,7 @@ Deleting the account removes everything below from the server and the phone. Eve
   - An account that has a review day keeps it, also one only a newer app knows.
 - **A choice this app doesn't know** (a newer app's; `toSetupAnswerSyncRecord` drops the row):
   - The older app must not send its own older answer over the newer one. A choice the person makes on this phone after that download does win, also before the copy (Hirao's review of part 1). The same goes for the review day.
-  - After an app update it must download `setup_answers` again. Built: `unparkAfterUpdate` clears the download position of both tables once per app version.
+  - After an app update it must download `setup_answers` again. Built: `unparkAfterUpdate` clears the download position of both tables once when the app version or the recorded commit changes.
 - **A refused row** (`invalid`): the phone must handle it, for example a `from_day` too far ahead. It must not stay as the chosen review day while the account never gets it. Built: after the third refusal the row leaves the phone, and `review_days` is downloaded from the start.
 - **After the copy** the screens and the score read the rows. The setup state never holds these four answers again, so an old screen can't bring one back. Agreement off: the answers stay where they are and work as today.
 - **No date for the weight or close people** (no setup date and no check-in): the copy waits.

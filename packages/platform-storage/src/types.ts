@@ -42,12 +42,16 @@ export type StorageErrorCode =
   | 'databaseNewerThanApp'
   | 'migrationFailed'
   | 'invalidStoredKey'
+  // The phone gave too few random bytes for a new key. Nothing is stored; trying again can help.
+  | 'randomSourceFailed'
+  // MOB-006: SQLite's error 11 or 26 when the schema is read: page 1 is damaged, or the key is another one.
+  | 'databaseDamaged'
   // RF-191: a database is on the phone, but its key is gone for good. Never used for a key that can't be read right now.
   | 'keyMissing'
   // RF-191: Android's Keystore doesn't work right now, so secure storage was not touched. Trying again can help.
   | 'secureStoreUnavailable'
   | 'encryptionUnavailable'
-  // Decision 44: an AI-logging grant needs a granted health-data consent first.
+  // Decision 44: an AI-logging grant needs a granted health-data consent first. RF-248, RF-250: so does every health answer.
   | 'healthConsentRequired'
   // Dr. Fatima's ruling (30 Nov 2026): withdrawing the health-data consent must also withdraw AI logging; use
   // withdrawHealthConsent, which records both rows together.
@@ -57,6 +61,15 @@ export type StorageErrorCode =
   | 'healthErased'
   // Another sync pass followed a restore of the server since this one began (architecture 5.3.12).
   | 'restoreFollowed'
+
+/**
+ * Why a save of health information was refused, for the one message the person gets (docs/design/README.md 7.1). A page gets it
+ * with `healthSaveRefusalOf(error)` (healthSave.ts).
+ * - `healthOff`: the answer is "no" (`common.notSaved.healthOff`)
+ * - `agreementNeeded`: it must be asked again, or was never answered (`common.notSaved.agreementNeeded`)
+ * - `updateFirst`: this app's text is too old to ask with (`common.notSaved.updateFirst`)
+ */
+export type HealthSaveRefusal = 'healthOff' | 'agreementNeeded' | 'updateFirst'
 
 // Local profile row (architecture doc, section 5.1). Booleans are stored as 0 or 1.
 export type ProfileRow = {
@@ -255,6 +268,8 @@ export type FoodDaySyncRecord = {
   limitGroups: readonly string[]
   // Null only on a tombstone, which keeps no content (architecture 5.3.5).
   source: FoodDayRecord['source'] | null
+  // Only in what the server sends (RF-267): more than one phone logged this day. Missing = a server from before the column.
+  severalPhones?: boolean
 }
 
 export type FoodDayLog = {
@@ -318,7 +333,12 @@ export type PeriodicAnswer = {
   itemAnswers: readonly number[] | null
 }
 
-export type PeriodicAnswerRecord = PeriodicAnswer & { id: string; updatedAt: string }
+export type PeriodicAnswerRecord = PeriodicAnswer & {
+  id: string
+  updatedAt: string
+  /** Only on a weight whose date was certainly wrong (RF-286). */
+  dateWasWrong?: true
+}
 
 export type FocusInput = {
   // Review day + 1, "YYYY-MM-DD".
@@ -378,6 +398,8 @@ export type PeriodicAnswerSyncRecord = SyncRecordFields & {
   answeredOn: string | null
   value: number | null
   itemAnswers: readonly number[] | null
+  /** A weight whose date was certainly wrong (RF-286). Left out when not: that never takes a yes back. */
+  dateWasWrong?: true
 }
 
 // Null in pillar and action only on a tombstone (architecture 5.3.5).

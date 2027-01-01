@@ -1,11 +1,12 @@
 import type { PillarId, ScoreResult } from '@tothe100/core-scoring'
 import type { FocusInput, FocusRecord } from '@tothe100/platform-storage'
-import { useEffect, useMemo, useState, type MutableRefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, type MutableRefObject, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
-import { useThemeColors } from '../../hooks'
-import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice, type IdeaFilter, type IdeaOffer } from '../../weeklyReview'
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native'
+import { alcoholCaution, areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
+import { useIdeaGone, useThemeColors, type FocusOffer } from '../../hooks'
+import { isSameFocusSlot } from '../../focusDays'
+import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, isOfferedIdea, suggestedAreaFor, type FocusChoice, type IdeaFilter, type IdeaOffer } from '../../weeklyReview'
 import { AnswerButton, AppText, TextLink } from '../OnboardingParts'
 
 export type FocusPickerInput = {
@@ -19,10 +20,13 @@ export type FocusPickerInput = {
   // Who is offered which idea (wheelchair, smoking at home, recent steps, the alcohol caution, a low BMI, the tobacco
   // status, one-offs held back for 4 focus weeks).
   offer: IdeaOffer
+  // An idea can go while the picker is open (`useFocusOffer`).
+  ideaCanGo?: boolean
   // A quit plan is active (scoring spec 9): Smoke-free is neither suggested nor offered.
   hasActiveQuitPlan: boolean
   // `review`: step 5 of the weekly review. `choose`: Home's "Choose a focus", which starts today. `change` and
   // `changeNext`: focus detail's "Change focus" for this week or (S7) next week: no "Keep", nothing ticked saves nothing.
+  // `changeNext` without a focus saved for next week has the title of `review`.
   variant?: FocusPickerVariant
   // A change inside a week that already has a focus: the first day that counts (architecture 5.3.6).
   countsFrom?: string | null
@@ -53,7 +57,14 @@ export type FocusPicker = {
   pickArea: (area: PillarId) => void
   // The row "Save" writes, or null when there is nothing to save (no focus this week and nothing ticked).
   toSave: () => FocusInput | null
+  // The ticked idea went a moment ago (RF-267): a tap on "Save" was meant for it.
+  isMeantForOldIdea: () => boolean
 }
+
+const noChoice: FocusChoice = { kind: 'none' }
+
+const chosenIdeaId = (choice: FocusChoice, current: FocusRecord | null): string | null =>
+  choice.kind === 'idea' ? choice.idea.id : choice.kind === 'keep' ? (current?.action ?? null) : null
 
 // The filter "Ideas for {area}" uses, so the areas offered and the ideas shown always agree (no-ideas rule, 8.2).
 export const ideaFilterFor = ({ offer, typicalDay, current }: Pick<FocusPickerInput, 'offer' | 'typicalDay' | 'current'>): IdeaFilter => ({
@@ -71,9 +82,11 @@ export const useFocusPicker = ({
   typicalDay,
   hasActiveQuitPlan,
   offer,
+  ideaCanGo = false,
   variant,
   countsFrom,
 }: FocusPickerInput): FocusPicker => {
+  const { t } = useTranslation()
   // The score and dismissed areas as they were when the step opened (section 8), but the idea guards follow the
   // offer: if the BMI turns low while the step is open, Body stops being suggested at once (Malik S1, RF-02).
   const [opened] = useState(() => ({ result, dismissed, fallbackPillar, hasActiveQuitPlan }))
@@ -86,7 +99,19 @@ export const useFocusPicker = ({
   // The area picked in "Choose another area", else the suggestion. A picked Body area falls back with a low BMI.
   const [pickedArea, setPickedArea] = useState<PillarId | null>(null)
   const area = pickedArea !== null && !(offer.lowBmi && pickedArea === 'body') ? pickedArea : suggested
-  const [choice, setChoice] = useState<FocusChoice>({ kind: 'none' })
+  const [picked, setChoice] = useState<FocusChoice>({ kind: 'none' })
+  // A tick goes with its idea, and doesn't come back with it.
+  const hasGone =
+    (picked.kind === 'idea' && !isOfferedIdea(picked.idea, offer)) || (picked.kind === 'keep' && !canCarryFocusForward(current, hasActiveQuitPlan, offer))
+  const choice: FocusChoice = hasGone ? noChoice : picked
+  if (hasGone) setChoice(noChoice)
+  const isMeantForOldIdea = useIdeaGone({
+    isShown: chosenIdeaId(choice, current) === alcoholCaution.freeDayIdeaId,
+    isOffered: offer.canOfferAlcoholFreeDay,
+    canGo: ideaCanGo,
+    // Focus stays; the question is open again (Halimat).
+    onGone: () => AccessibilityInfo.announceForAccessibility(t('home.focus.pick')),
+  })
   const areas = useMemo(() => focusAreasFor(result, areaPickerOrder, hasActiveQuitPlan, filter), [result, hasActiveQuitPlan, filter])
   return {
     mode,
@@ -103,7 +128,31 @@ export const useFocusPicker = ({
       setMode('ideas')
     },
     toSave: () => focusToSave(choice, { focusWeekStart, current, suggested, hasActiveQuitPlan, offer, countsFrom, canKeep: !isChange(variant) }),
+    isMeantForOldIdea,
   }
+}
+
+const isSameChoice = (one: FocusChoice, other: FocusChoice): boolean =>
+  one.kind === 'idea' && other.kind === 'idea' ? one.idea.id === other.idea.id : one.kind === other.kind
+
+export type FocusToSave = { focus: FocusInput | null } | 'notYet' | 'no' | 'changed'
+
+/**
+ * What "Save" may write now: the same rule as for showing the idea (Dr. Fatima, RF-267). Without a choice, this week's
+ * focus is only carried on, so the week is saved without an idea that isn't known to be right. Always read: another phone can
+ * be found a moment before the screen hears it. `changed`: something else was ticked meanwhile, the step was closed, or another
+ * phone's review moved the focus to another week, so nothing is saved.
+ */
+export const checkFocusToSave = async (handle: RefObject<FocusPicker | null>, checkIdea: FocusOffer['checkIdea']): Promise<FocusToSave> => {
+  const picker = handle.current
+  const focus = picker?.toSave() ?? null
+  if (!picker || !focus) return { focus }
+  const check = await checkIdea(focus.action)
+  const now = handle.current
+  const focusNow = now?.toSave()
+  if (!now || !focusNow || !isSameChoice(picker.choice, now.choice) || !isSameFocusSlot(focus, focusNow)) return 'changed'
+  if (check === 'yes') return { focus }
+  return picker.choice.kind === 'none' ? { focus: null } : check
 }
 
 export type FocusIdeasProps = { picker: FocusPicker; input: FocusPickerInput }
@@ -122,7 +171,9 @@ export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
 
   return (
     <>
-      <AppText variant="title">{t(titleKeys[variant])}</AppText>
+      <AppText variant="title">
+        {t(titleKeys[variant === 'changeNext' && !input.current ? 'review' : variant])}
+      </AppText>
       {isChange(variant) ? (
         <AppText variant="secondary" testID="weeklyReview.focus.changeHelper">
           {t(helperKeys[variant])}
@@ -130,7 +181,9 @@ export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
       ) : null}
       {picker.area && ideas.length > 0 ? (
         <>
-          <AppText variant="secondary">{t('weeklyReview.focus.ideasFor', { area: t(pillarLabelKeys[picker.area]) })}</AppText>
+          <AppText variant="secondary">
+            {t('weeklyReview.focus.ideasFor', { area: t(pillarLabelKeys[picker.area]) })}
+          </AppText>
           <View style={styles.list} accessibilityRole="radiogroup">
             {ideas.map((idea, index) => (
               <AnswerButton
@@ -163,13 +216,24 @@ export type FocusScreenProps = {
   // The parent's footer ("Save my week") and Back read the picker through this.
   handle: MutableRefObject<FocusPicker | null>
   onModeChange: (mode: FocusPicker['mode']) => void
+  // Another idea was picked, or the tick went: a message about the last "Save" goes.
+  onChoiceChange?: () => void
 }
 
 // Mounted when the focus step opens, so the suggestion uses the score after this review's answers (section 8).
-export const FocusScreen = ({ input, handle, onModeChange }: FocusScreenProps) => {
+export const FocusScreen = ({ input, handle, onModeChange, onChoiceChange }: FocusScreenProps) => {
   const picker = useFocusPicker(input)
-  handle.current = picker
+  useLayoutEffect(() => {
+    handle.current = picker
+  })
+  useLayoutEffect(
+    () => () => {
+      handle.current = null
+    },
+    [handle],
+  )
   useEffect(() => onModeChange(picker.mode), [picker.mode, onModeChange])
+  useEffect(() => onChoiceChange?.(), [picker.choice, onChoiceChange])
   return picker.mode === 'areas' ? <AreaPicker picker={picker} result={input.result} /> : <FocusIdeas picker={picker} input={input} />
 }
 

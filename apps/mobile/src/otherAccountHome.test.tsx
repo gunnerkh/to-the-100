@@ -122,6 +122,7 @@ jest.mock('expo-crypto', () => {
 })
 
 jest.mock('expo-network', () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
   getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true }),
 }))
@@ -315,7 +316,7 @@ const realSnap = { isOn: false }
 // A log whose save has failed after Snap or say was closed.
 const FailedLog = () => {
   const { watchLogSave } = useCheckIn()
-  return <Text testID="probe.failLog" onPress={() => watchLogSave()('home')}>Progress</Text>
+  return <Text testID="probe.failLog" onPress={() => watchLogSave()('home', null)}>Progress</Text>
 }
 // Progress is the failed log above, except in the tests of its past weeks.
 const realProgress = { isOn: false }
@@ -383,6 +384,8 @@ let readScreens: () => string[] = () => []
 let readPathname: () => string = () => ''
 
 const startApp = async (initialUrl = '/') => {
+  // A read the test before left running may have built the gate already, before this test stored its session.
+  forgetAccountGate()
   const view = await renderRouter(routes, { initialUrl })
   readPathname = () => view.getPathname()
   // The root stack, bottom first.

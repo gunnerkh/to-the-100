@@ -33,6 +33,8 @@ const tobaccoUse: Record<TobaccoStatus, TobaccoUse> = { never: 'never', usedTo: 
 export const onboardingTobaccoStatus = (tobacco: TobaccoAnswers): ScoringTobaccoStatus | null =>
   tobacco.status ? tobaccoStatusFor(tobaccoUse[tobacco.status], tobacco.products) : null
 
+export const tobaccoUseOf = ({ status }: TobaccoAnswers): TobaccoUse | null => (status ? tobaccoUse[status] : null)
+
 const tobaccoInput = (tobacco: TobaccoAnswers, config: ScoringConfig): ScoringInput['tobacco'] => {
   if (!tobacco.status) return undefined
   return {
@@ -80,7 +82,7 @@ export const toScoringInput = (
     ageYears: profile.birthYear ? now.getFullYear() - profile.birthYear : null,
     sex: profile.sex ?? 'unspecified',
     country,
-    wheelchair: profile.wheelchair === true,
+    wheelchair: profile.wheelchair,
     activity: health?.activity,
     tobacco: tobaccoInput(answers.tobacco, config),
     fitness: strength === null ? undefined : { strengthDaysPerWeek: strength, weeksAnswered: 1 },

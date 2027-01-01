@@ -35,6 +35,7 @@ export const en = {
     // new
     back: 'Back',
     tryAgain: 'Try again',
+    actionError: "That didn't go through. Check your internet connection, then try again.",
     loading: 'Loading…',
     // new
     close: 'Close',
@@ -46,6 +47,12 @@ export const en = {
     clear: 'Clear',
     // RF-60: a setting that didn't save where "Your choice" doesn't fit (app lock, health-data off)
     saveError: "That wasn't saved. Try again.",
+    // RF-250: a save refused because of the health agreement (Dr. Fatima, 1 Jan 2027). Never "Try again": it can't work here.
+    notSaved: {
+      healthOff: "That wasn't saved, because health information is off.",
+      agreementNeeded: "That wasn't saved. Answer the health agreement first.",
+      updateFirst: "That wasn't saved. Update the app first, then answer the health agreement.",
+    },
     save: 'Save',
     // new: F7 number pad entry (health-numbers 4.3, 4.6); not in the inventory yet (Seima to add)
     next: 'Next',
@@ -504,6 +511,8 @@ export const en = {
       levelA11yLabel: '{area}, {level}',
       notAddedA11yLabel: '{area}, not added yet',
       notMeasuredA11yLabel: '{area}, not measured yet',
+      // Activity for someone who uses a wheelchair, or hasn't answered that question (pillar-detail 4.5).
+      notMeasuredNowA11yLabel: '{area}, not measured',
       savedA11yLabel: '{area}, saved, not measured right now',
       quitPlan: 'Quit plan',
       quitPlanA11yLabel: '{area}. Quit plan',
@@ -870,7 +879,11 @@ export const en = {
       buildingAuto: 'This fills in by itself from your phone or watch.',
       buildingWeekly: 'Your weekly review asks about this every week.',
       gapExpired: 'Last added {monthYear}. You can add a new one.',
+      // Under the tobacco line of Smoke-free (RF-285).
+      changeAnswer: 'Change answer',
+      changeAnswerA11y: 'Change answer: {part}',
       savedNotMeasured: 'Saved, not measured right now',
+      notMeasured: 'Not measured',
       seeFocus: 'See your focus',
       allPoints: "You have all {points} points from the parts measured now.",
       nothingToChange: 'Nothing to change here right now.',
@@ -885,6 +898,7 @@ export const en = {
       addPart: 'Add',
       addPartA11y: 'Add {part}',
       gapWeeklyReview: 'Asked in your weekly review',
+      gapCheckIn: 'Asked in your daily check-in',
       gapDevice: 'Comes from your phone or watch',
       gapHelper: "Parts you haven't added don't lower this area.",
       yourData: 'Your data',
@@ -929,7 +943,6 @@ export const en = {
       data: 'Steps, last 7 days',
       why: "Moving more during the day, including walking, is linked to a longer, healthier life. The gain is biggest for the first few thousand steps, then levels off, so you don't need extreme amounts.",
       steps: { name: 'Steps', status: '{steps} steps a day on average' },
-      pushes: { name: 'Pushes', status: '{pushes} pushes a day on average' },
       activeMinutes: {
         name: 'Active minutes',
         help: 'Brisk walking or more. Harder exercise counts double.',
@@ -937,10 +950,21 @@ export const en = {
       },
       sitting: { name: 'Sitting outside work', status: 'About {hours} hours a day' },
       tv: { name: 'TV and videos', status: 'About {hours} hours a day' },
+      // Steps count only after "No" to `onboarding.profile.wheelchair` (scoring spec 6.1). Signed by Dr. Fatima, 31 Dec 2026.
+      // Never "soon" or a date, and nothing about why someone uses a wheelchair.
+      whyGeneral: 'Moving more during the day is linked to a longer, healthier life.',
+      addQuestion: 'Answer one question about using a wheelchair.',
+      wheelchair: {
+        notMeasured: "The app can't measure Activity yet for people who use a wheelchair. It isn't counted as 0. Any 6 other areas are enough for a score.",
+        line: "Activity isn't counted until this question is answered. Your answer tells the app if it can measure Activity for you.",
+        change: 'Change answer',
+        changeA11y: 'Change answer: Do you use a wheelchair?',
+      },
     },
     food: {
       add: "Answer the food question in today's check-in.",
       buildingLater: 'The food question comes back at {time}.',
+      stillCounts: 'Your last food answers still count, up to and including {date}. Food updates after 3 days of answers within a week.',
       data: 'Food, last 7 days',
       dataRow: '{good, plural, one {# good group} other {# good groups}} · {limit, plural, one {# limit food} other {# limit foods}}',
       why: 'Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions.',
@@ -1022,7 +1046,8 @@ export const en = {
       addHeight: 'Add your height.',
       why: 'Your waist and weight compared with your height are linked to long-term health. The ranges are wider from age 65.',
       pointsHidden: 'Points are hidden because you chose to hide weight numbers.',
-      bmi: { name: 'Weight and height', statusHidden: 'Added {date}' },
+      // Weight and waist (RF-296). `statusWith`: a date alone for a weight from the health app, or "From setup".
+      bmi: { name: 'Weight and height', status: '{value} · added {date}', statusWith: '{value} · {detail}', statusHidden: 'Added {date}' },
       waistToHeight: { name: 'Waist', help: 'Measured around your middle, level with your belly button' },
     },
     purpose: {
@@ -1035,8 +1060,8 @@ export const en = {
       startQuit: 'Start a quit plan',
       quitBody: "When you're ready, a quit plan helps one day at a time.",
       vapeQuit: "A quit plan works for vaping too, when you're ready.",
-      // Dr. Fatima, 1 Dec 2026: points rise in steps at 1, 5 and 15 years
-      risesEachYear: 'Your points go up at 1, 5 and 15 years after quitting. Nothing else to add here.',
+      // Dr. Fatima, 1 Jan 2027 (RF-285): points rise in steps at 1, 5 and 15 years, and the answer counts for 13 months
+      risesEachYear: 'Points go up at 1, 5 and 15 years after quitting. The app asks about this again about once a year.',
       // Dr. Fatima, 1 Dec 2026 (version-scheme-and-lawyer-pack 2): points rise in steps, not every year.
       // Decision 54 change approved by Dr. Fatima (F10): points start the day after the quit date.
       pointsFromQuit: 'Points start the day after your quit date and rise over the years after.',
@@ -1158,8 +1183,12 @@ export const en = {
     change: {
       // EN signed by Dr. Fatima, 19 Dec 2026 (#424; name last so plural names read right). Shown only for an area with no score, never for one at 0 points.
       paused: "Not counted in your score right now: {area}. This area counts again once there's recent data for it.",
-      // Health numbers only, signed by Dr. Fatima, 27 Dec 2026: a recent reading with "No" or "Not sure" doesn't count.
+      // Signed by Dr. Fatima, 27 Dec 2026, for Health numbers: a recent reading with "No" or "Not sure" doesn't count. Also
+      // Activity after "Yes" to the wheelchair question (31 Dec 2026).
       pausedHealthNumbers: 'Not counted in your score right now: {area}.',
+      // Activity while the wheelchair question has no answer, with a link to it. Signed by Dr. Fatima, 31 Dec 2026.
+      pausedActivityQuestion: "Not counted in your score right now: Activity. There's one question about it.",
+      answerQuestion: 'Answer the question',
     },
   },
   // Quit plan (docs/design/quit-plan.md 12.2-12.4, Halimat, 2 Dec 2026). `product` is `vape` (vape is the only
@@ -1364,10 +1393,11 @@ export const en = {
     progress: 'Step {step} of {total}',
     // new: read by the screen reader, so it never says "3 slash 9" (Seima, batch 2)
     progressA11yLabel: 'Step {step} of {total}',
-    // new: the encrypted database could not be opened or written
+    // The encrypted database could not be opened or written, also inside the open app. Dr. Fatima, 31 Dec 2026 (MOB-006):
+    // never "your answers" or "still on this phone", because the app can't know.
     storageError: {
-      title: "Your answers can't be opened right now",
-      body: 'They are still on this phone. Try again, or close the app and open it again.',
+      title: "What is saved on this phone can't be opened right now",
+      body: "Try again, or close the app and open it again. If that doesn't help, check that your phone has free space. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
     },
     saveError: "Your last answer wasn't saved. Try again.",
     welcome: {
@@ -1441,6 +1471,8 @@ export const en = {
     profile: {
       title: 'Check your details',
       note: 'We use these to set fair targets for your age.',
+      // RF-248: instead of `note` without a health agreement (Dr. Fatima, 31 Dec 2026, signed for team builds)
+      noteWithoutAgreement: 'You can skip these. They help us set fair targets if you turn on health information later.',
       // new: field labels and values (wireframe O4)
       birthYear: 'Birth year',
       sex: 'Sex',
@@ -1673,7 +1705,6 @@ export const en = {
     inviteButton: 'Invite a buddy',
     gotInvite: 'Got an invite? Open the link again on this phone.',
     limit: "You can have up to 5 buddies, including invites you're waiting on.",
-    actionError: "That didn't go through. Check your internet connection, then try again.",
     cancel: 'Cancel',
     newTag: 'New',
     state: {
@@ -1979,6 +2010,9 @@ export const en = {
         failed: "Your file couldn't be prepared. Nothing was changed.",
         authReason: "Confirm it's you to export your data.",
         linkWords: 'export your data',
+        // In the exported file itself, not on a screen (RF-224). Signed by Dr. Fatima, 1 Jan 2027. `sleep_sync` stays as it is.
+        sleepSyncNote:
+          "sleep_sync: whether your account has this night's sleep times. 0 = nothing to send, 1 = a change is waiting to be sent, 2 = your account may not have these times yet.",
       },
       // Consent ruling 3 (Halimat's final English, docs/design/other-screens.md "Consent ruling copy").
       healthData: 'Health information for your score',
@@ -1990,9 +2024,9 @@ export const en = {
         // row 586). Replaces `body` once both delete rows ship. {healthApp} = Apple Health / Health Connect, never translated.
         bodyWithDelete:
           "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
-        // F10 (Dr. Fatima, 22 Dec 2026): when the app knows there are no buddies. `bodyWithDelete` above also changes with
-        // F10, but the app shows it today, so it keeps the old text until F10's flag is on (other-screens, health-off 1).
-        // The new text in EN, AZ and JA waits in docs/localisation/native-review-batch-17.md, section 4.
+        // F10 (Dr. Fatima, 22 Dec 2026): when the app knows there are no buddies, so for everyone until Family is on
+        // (`isFamilyOn`, RF-299). `bodyWithDelete` above isn't shown before that, and changes with F10 (other-screens,
+        // health-off 1). The new text in EN, AZ and JA waits in docs/localisation/native-review-batch-17.md, section 4.
         bodyWithDeleteNoBuddies:
           "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
         // Its own paragraph, only while AI reading is on.
@@ -2039,6 +2073,8 @@ export const en = {
         kept: {
           account: "Your account, and your paid plan if you have one. Deleting doesn't cancel it.",
           profile: 'Your birth year, sex, height and typical day',
+          // Until Family is on (`isFamilyOn`, RF-299; Dr. Fatima, 1 Jan 2027). `settings` comes back with F10.
+          settingsNoBuddies: 'Your settings and reminders',
           settings: 'Your settings, reminders and buddies',
           // F10 (Dr. Fatima, 22 Dec 2026): replaces `settings` when something is shared, or the app can't tell.
           settingsAndSharing: 'Your settings, reminders and buddies, and what you chose to share with them',
@@ -2294,9 +2330,23 @@ export const en = {
       confirmTitle: 'Delete what is saved here and start again?',
       confirmBody: "This deletes everything the app has saved on this phone. This can't be undone.",
       // The build where people can sign in. A blank line starts a new paragraph.
-      confirmBodyWithAccounts: "This deletes everything the app has saved on this phone.\n\nIf you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.\n\nIf you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.",
+      confirmBodyWithAccounts: "This deletes everything the app has saved on this phone.\n\nIf you have an account, what is already in it stays on our servers, and you can get it back by signing in. Anything not saved in an account will be lost. This can't be undone.\n\nIf you recently asked to delete your health information, check after you sign in. If it's still there, delete it again.\n\nIf you recently asked to delete your account, the app can't tell you later if that was finished. To be sure, sign in the same way as before and delete your account again, before you add anything new. If it was already deleted, signing in makes a new, empty account, and you can delete that one too.",
       confirm: 'Delete and start again',
       wipeFailed: 'Some of the information saved on this phone is still here. Tap Try again to finish deleting it. If you close the app instead, it tries again the next time you open it.',
+    },
+    // MOB-006: the same screen when what is saved can't be read. Dr. Fatima, 31 Dec 2026. LEGAL until counsel. Never that
+    // nothing was deleted or that it is safe: the app can't know.
+    damaged: {
+      body: "The app can't read it. You can try again, but that is unlikely to help. To use the app here, you need to start again. That deletes what the app has saved on this phone. We'll ask you once more before anything is deleted.",
+    },
+    // MOB-006: the database is newer than the app, or the phone is full. Dr. Fatima, 31 Dec 2026. Nothing is deleted here.
+    needsUpdate: {
+      title: "This version of {app} can't open what is saved here",
+      body: "Look for an update to the app. If there is one, install it and open the app again. If not, try again later. Keep the app installed: deleting it can remove information that isn't saved anywhere else.",
+    },
+    phoneFull: {
+      title: "There isn't enough free space on this phone",
+      body: "{app} needs some free space to open. Remove things you no longer need, such as old videos, then tap Try again. Keep this app installed: deleting it can remove information that isn't saved anywhere else.",
     },
   },
   // Health numbers F7, number pad entry (docs/design/health-numbers.md 4, 5; part 1). Every string is Dr. Fatima's
@@ -2390,8 +2440,24 @@ export const en = {
     list: {
       fromLab: 'From a lab report',
       helper: "The latest reading of each number counts in your score if it's from the last 12 months and you answered that it's in the target range your doctor gave you. All your readings are kept here.",
+      // With blood pressure from the health app (2b): in place of `helper` once it is switched on. Signed 27 Dec 2026.
+      helperHealthApp: "For each number, only the latest reading you've answered for can count in your score. It counts if it's from the last 12 months and you answered that it's in the target range your doctor gave you. Readings you've answered for are kept here. If you haven't answered for a reading from another health app, a newer one replaces it.",
+      fromHealthApp: 'From another health app',
+      notAnswered: "Not answered yet, so it doesn't count in your score.",
+      numbersElsewhere: "The numbers aren't on this phone. They're kept only on the phone that read them.",
       showOlder: 'Show older',
       loadError: "Couldn't load your readings. Try again.",
+    },
+    // The page of a blood pressure from the health app (7.1). Beside every number, the same words.
+    imported: {
+      notChecked: "The app doesn't check these numbers or warn you about them.",
+    },
+    // Leaving blood sugar out of the score (health-numbers 5.2; Dr. Fatima, 5 and 12 Dec 2026).
+    sugar: {
+      leaveOut: 'Leave blood sugar out of my score',
+      leaveOutHelper: 'Your score is then worked out without it.',
+      leftOut: 'Left out of your score',
+      addBack: 'Count it again',
     },
     a11y: {
       bp: '{top} over {bottom}',
@@ -2405,6 +2471,7 @@ export const en = {
     delete: {
       title: 'Delete this reading?',
       body: 'It will be deleted from all your phones. Your score may change.',
+      bodyHealthApp: "This deletes the reading in this app, on all your phones. It isn't deleted from the health app it came from. It normally won't come back to this app. If it does, you can delete it again. Your score may change.",
       keep: 'Keep it',
       confirm: 'Delete',
     },

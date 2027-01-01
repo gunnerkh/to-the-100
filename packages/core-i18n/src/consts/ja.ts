@@ -36,6 +36,7 @@ export const ja: TranslationResource = {
     makeItMyFocus: '今週の目標にする',
     back: '戻る',
     tryAgain: 'もう一度試す',
+    actionError: '完了できませんでした。インターネット接続を確認してから、もう一度お試しください。',
     loading: '読み込み中…',
     close: '閉じる',
     // Seima, 1 Dec 2026 (inventory 607, G106; needs native review): the system dialog word in Japanese
@@ -45,6 +46,12 @@ export const ja: TranslationResource = {
     clear: '消す',
     // RF-60, Seima 17 Dec 2026: NEEDS NATIVE REVIEW (batch 15). Same pattern as the other save errors.
     saveError: '保存できませんでした。もう一度お試しください。',
+    // RF-250, Seima 1 Jan 2027. Meaning approved by Dr. Fatima, 1 Jan 2027. NEEDS NATIVE REVIEW (batch 34).
+    notSaved: {
+      healthOff: '健康情報の利用がオフになっているため、保存できませんでした。',
+      agreementNeeded: '保存できませんでした。先に、健康情報の同意文にお答えください。',
+      updateFirst: '保存できませんでした。先にアプリを更新してから、健康情報の同意文にお答えください。',
+    },
     // NEEDS NATIVE REVIEW (batch 27, step 1).
     save: '保存',
     // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.
@@ -510,6 +517,8 @@ export const ja: TranslationResource = {
       notAddedA11yLabel: '{area}、まだ追加していません',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       notMeasuredA11yLabel: '{area}、まだスコアに入っていません',
+      // NEEDS NATIVE REVIEW (batch 37).
+      notMeasuredNowA11yLabel: '{area}、スコアに入っていません',
       savedA11yLabel: '{area}、保存済みですが、現在スコアには入っていません',
       quitPlan: '禁煙プラン',
       quitPlanA11yLabel: '{area}。禁煙プラン',
@@ -885,8 +894,13 @@ export const ja: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingWeekly: '週のふりかえりで、毎週おたずねします。',
       gapExpired: '最後に追加したのは{monthYear}です。新しく追加できます。',
+      // NEEDS NATIVE REVIEW (batch 37).
+      changeAnswer: '回答を変更',
+      changeAnswerA11y: '回答を変更：{part}',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: '保存済みですが、現在スコアには入っていません',
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, LEN.
+      notMeasured: 'スコアに入っていません',
       seeFocus: '今週の目標を見る',
       // NEEDS NATIVE REVIEW (batch 33).
       allPoints: "現在スコアに入っている要素では、{points}点すべてを取れています。",
@@ -905,6 +919,8 @@ export const ja: TranslationResource = {
       addPart: '追加',
       addPartA11y: '{part}を追加',
       gapWeeklyReview: '週のふりかえりでおたずねします',
+      // NEEDS NATIVE REVIEW (batch 36).
+      gapCheckIn: '今日のチェックでおたずねします',
       gapDevice: 'スマートフォンやスマートウォッチから記録されます',
       gapHelper: '追加していない要素があっても、この項目の点数は下がりません。',
       yourData: 'これまでの記録',
@@ -949,7 +965,6 @@ export const ja: TranslationResource = {
       data: '歩数（直近7日）',
       why: '歩くことも含め、日中によく体を動かすことは、健康で長生きすることと関連しています。差が最も大きいのは最初の数千歩で、その後はゆるやかになるため、極端にたくさん歩く必要はありません。',
       steps: { name: '歩数', status: '1日平均{steps}歩' },
-      pushes: { name: '車いすのこぎ数', status: '1日平均{pushes}回' },
       activeMinutes: {
         name: '活発に動いた時間',
         help: '早歩き以上の運動です。きつめの運動は2倍で数えます。',
@@ -957,11 +972,22 @@ export const ja: TranslationResource = {
       },
       sitting: { name: '仕事以外で座っている時間', status: '1日約{hours}時間' },
       tv: { name: 'テレビ・動画', status: '1日約{hours}時間' },
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, LEN, GL. "Yet" (まだ) stays, never "soon" (Dr. Fatima, 31 Dec 2026).
+      whyGeneral: '日中によく体を動かすことは、健康で長生きすることと関連しています。',
+      addQuestion: '車いすの使用について、1つの質問に答えてください。',
+      wheelchair: {
+        notMeasured: 'このアプリではまだ、車いすを使う方の活動量を測ることができません。0点として計算することはありません。ほかの項目のうち、どれか6\u2060項目があれば、スコアが表示されます。',
+        line: 'この質問への回答があるまで、活動量はスコアに入りません。回答をもとに、アプリで活動量を測れるかどうかがわかります。',
+        change: '回答を変更',
+        changeA11y: '回答を変更：車いすを使っていますか？',
+      },
     },
     food: {
       add: '今日のチェックで、食事の質問に答えてください。',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingLater: '食事の質問は、{time}にまた表示されます。',
+      // NEEDS NATIVE REVIEW (batch 36). Flags HW, LEN.
+      stillCounts: '直近の食事の回答は、{date}\u2060まで（当日を含む）、引き続きスコアに使われます。1\u2060週間のうち3\u2060日分の回答がそろうと、食事の項目が更新されます。',
       data: '食事（直近7日）',
       dataRow: '{good, plural, other {良い食品グループ#つ}}・{limit, plural, other {控えたいもの#つ}}',
       why: '野菜、果物、全粒穀物、豆、ナッツ、魚を多めに、加工食品や塩分の多い食べ物を少なめにすることは、健康で長生きすることと関連しています。数えるのは食品グループで、カロリーや量ではありません。',
@@ -1046,7 +1072,8 @@ export const ja: TranslationResource = {
       addHeight: '身長を追加してください。',
       why: '身長に対する腹囲と体重は、長い目で見た健康と関連しています。65歳からは、範囲が広くなります。',
       pointsHidden: '体重の数値を表示しない設定のため、点数は表示していません。',
-      bmi: { name: '体重と身長', statusHidden: '{date}に追加' },
+      // `status` and `statusWith`: NEEDS NATIVE REVIEW (batch 40).
+      bmi: { name: '体重と身長', status: '{value}・{date}に追加', statusWith: '{value}・{detail}', statusHidden: '{date}に追加' },
       waistToHeight: { name: '腹囲', help: 'おへその高さで、お腹まわりを測ります' },
     },
     purpose: {
@@ -1061,8 +1088,8 @@ export const ja: TranslationResource = {
       // Seima, 2 Dec 2026: was 「禁煙プランは電子たばこにも使えます」, which can be misread as "you can use e-cigarettes in
       // the quit plan" (the switching message ruling 4 forbids). Now "you can use the quit plan to stop e-cigarettes too".
       vapeQuit: '準備ができたら、電子たばこをやめるときにも禁煙プランを使えます。',
-      // Seima's draft, 1 Dec 2026 (inventory 517; needs native review)
-      risesEachYear: 'やめてから1年、5年、15年の節目に、点数が上がります。ここで追加するものは、ほかにありません。',
+      // Meaning checked by Dr. Fatima 1 Jan 2027. NEEDS NATIVE REVIEW (batch 36). Flags HW, LEN.
+      risesEachYear: 'やめてから1年、5年、15年の節目に、点数が上がります。これについては、1年に1回ほど、アプリの中でもう一度おたずねします。',
       // Seima, 1 Dec 2026 (inventory 523; decision 54, F10; needs native review): 「翌日から」 = from the next day
       pointsFromQuit: '点数は禁煙開始日の翌日から入りはじめ、その後、年がたつにつれて上がっていきます。',
       // Seima, 2 Dec 2026 (inventory 523a, 523b redone for the {time} change; HW signed EN; needs native review).
@@ -1181,6 +1208,9 @@ export const ja: TranslationResource = {
       paused: '{area}は、今はスコアに入っていません。この項目の最近のデータがあれば、またスコアに入ります。',
       // The first sentence of the line above (Dr. Fatima, 27 Dec 2026). NEEDS NATIVE REVIEW with it.
       pausedHealthNumbers: '{area}は、今はスコアに入っていません。',
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, GL. The first sentence is the line above.
+      pausedActivityQuestion: '活動量は、今はスコアに入っていません。これについて、質問が1つあります。',
+      answerQuestion: '質問に答える',
     },
   },
   // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). 「禁煙プラン」 (G53) and
@@ -1375,9 +1405,10 @@ export const ja: TranslationResource = {
   onboarding: {
     progress: 'ステップ{step}/{total}',
     progressA11yLabel: '全{total}ステップ中{step}ステップ目',
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 rows 7-8). NEEDS NATIVE REVIEW.
     storageError: {
-      title: '回答を読み込めませんでした',
-      body: '回答はこのスマートフォンに残っています。もう一度試すか、アプリを閉じてから開き直してください。',
+      title: 'このスマートフォンに保存されている内容を、今は開けません',
+      body: 'もう一度試すか、アプリを閉じてから開き直してください。それでも開けない場合は、スマートフォンに空き容量があるか確認してください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
     },
     saveError: '最後の回答を保存できませんでした。もう一度お試しください。',
     welcome: {
@@ -1448,6 +1479,8 @@ export const ja: TranslationResource = {
     profile: {
       title: 'プロフィールの確認',
       note: '年齢に合わせて、公平にスコアを計算するために使います。',
+      // NEEDS NATIVE REVIEW: RF-248, Seima's draft (31 Dec 2026); Dr. Fatima approved the meaning for team builds the same day.
+      noteWithoutAgreement: 'どの項目もスキップできます。今後、健康情報の利用をオンにした場合に、スコアを公平に計算するのに役立ちます。',
       birthYear: '生まれた年',
       sex: '性別',
       sexFemale: '女性',
@@ -1674,7 +1707,6 @@ export const ja: TranslationResource = {
     inviteButton: '仲間を招待する',
     gotInvite: '招待を受け取りましたか？このスマートフォンで、もう一度リンクを開いてください。',
     limit: '仲間は5人までです。返事を待っている招待も、この人数に含まれます。',
-    actionError: '完了できませんでした。インターネット接続を確認してから、もう一度お試しください。',
     cancel: 'キャンセル',
     newTag: '新着',
     state: {
@@ -2008,6 +2040,9 @@ export const ja: TranslationResource = {
         failed: 'ファイルを準備できませんでした。何も変更されていません。',
         authReason: 'データを書き出すには、ご本人であることを確認してください。',
         linkWords: 'データを書き出して',
+        // In the exported file itself (RF-224). By Seima; meaning approved by Dr. Fatima, 1 Jan 2027; needs native review.
+        sleepSyncNote:
+          'sleep_sync：この夜の寝た時間と起きた時間が、アカウントにあるかどうかを示します。0 = 送るものはありません。1 = 送信を待っている変更があります。2 = これらの時間は、まだアカウントにない可能性があります。',
       },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // is onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
@@ -2072,6 +2107,8 @@ export const ja: TranslationResource = {
         kept: {
           account: 'アカウントと、ご利用中の有料プラン。削除しても、有料プランは解約されません。',
           profile: '生まれた年、性別、身長、ふだんの1日',
+          // RF-299. NEEDS NATIVE REVIEW (batch 40).
+          settingsNoBuddies: '設定とお知らせ',
           settings: '設定、お知らせ、仲間',
           // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
           settingsAndSharing: '設定、お知らせ、仲間と、仲間に共有すると選んだ内容',
@@ -2330,7 +2367,8 @@ export const ja: TranslationResource = {
     },
     // RF-126 (Seima, 22 Dec 2026; batch 16 rows 4-5). NEEDS NATIVE REVIEW. Doesn't say whose information it is (a
     // stranger may hold the phone); no 「消えてしまう」 or 「失われる」 (W3). Second sentence of `body` =
-    // `onboarding.storageError.body`.
+    // the first of `onboarding.storageError.body`. Its last two sentences also end `storageError`, `needsUpdate` and
+    // `phoneFull` (there 「このアプリは」): change them together.
     unreadable: {
       title: '今はアプリ「{app}」を開けません',
       body: 'このスマートフォンに保存されている内容を、アプリが読み込めませんでした。もう一度試すか、アプリを閉じてから開き直してください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
@@ -2342,10 +2380,24 @@ export const ja: TranslationResource = {
       startOver: '最初からはじめる',
       confirmTitle: 'ここに保存されている内容を削除して、最初からはじめますか？',
       confirmBody: 'この操作で、アプリがこのスマートフォンに保存したデータがすべて削除されます。この操作は取り消せません。',
-      // The build where people can sign in. A blank line starts a new paragraph.
-      confirmBodyWithAccounts: 'この操作で、アプリがこのスマートフォンに保存したデータがすべて削除されます。\n\nアカウントをお持ちの場合、すでにアカウントにあるものは当社のサーバーに残り、ログインすれば取り戻せます。アカウントに保存されていないものは、すべて失われます。この操作は取り消せません。\n\n最近、健康情報の削除を依頼した場合は、ログインしたあとに、健康情報が残っていないか確認してください。まだ残っている場合は、もう一度削除してください。',
+      // The build where people can sign in. A blank line starts a new paragraph. The last one: MOB-006 (Seima, 31 Dec 2026;
+      // batch 38 row 2).
+      confirmBodyWithAccounts: 'この操作で、アプリがこのスマートフォンに保存したデータがすべて削除されます。\n\nアカウントをお持ちの場合、すでにアカウントにあるものは当社のサーバーに残り、ログインすれば取り戻せます。アカウントに保存されていないものは、すべて失われます。この操作は取り消せません。\n\n最近、健康情報の削除を依頼した場合は、ログインしたあとに、健康情報が残っていないか確認してください。まだ残っている場合は、もう一度削除してください。\n\n最近、アカウントの削除を依頼した場合、削除が完了したかどうかを、アプリがあとからお知らせすることはできません。念のため、新しく何かを追加する前に、以前と同じ方法でログインして、もう一度アカウントを削除してください。すでに削除されていた場合は、ログインすると、新しい空のアカウントが作られます。そのアカウントも削除できます。',
       confirm: '削除して最初からはじめる',
       wipeFailed: 'このスマートフォンに保存された情報の一部が、まだ残っています。削除を完了するには、「もう一度試す」をタップしてください。アプリを閉じた場合は、次に開いたときに、アプリがもう一度削除を試みます。',
+    },
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 row 1). NEEDS NATIVE REVIEW; LEGAL until counsel.
+    damaged: {
+      body: 'この内容を、アプリが読み込めません。もう一度試すこともできますが、解決する可能性は低いです。ここでアプリを使うには、最初からはじめる必要があります。最初からはじめると、アプリがこのスマートフォンに保存したデータは削除されます。削除する前に、もう一度おたずねします。',
+    },
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 rows 3-6). NEEDS NATIVE REVIEW.
+    needsUpdate: {
+      title: 'このバージョンの{app}では、ここに保存されている内容を開けません',
+      body: 'アプリの更新があるか確認してください。更新がある場合は、更新してから、アプリを開き直してください。ない場合は、しばらくしてからもう一度お試しください。アプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
+    },
+    phoneFull: {
+      title: 'このスマートフォンの空き容量が足りません',
+      body: '{app}を開くには、空き容量が少し必要です。古い動画など、不要になったものを削除してから、「もう一度試す」をタップしてください。このアプリは削除せず、そのままにしておいてください。削除すると、ほかのどこにも保存されていない情報も、一緒に削除されることがあります。',
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
@@ -2468,8 +2520,25 @@ export const ja: TranslationResource = {
     list: {
       fromLab: '検査結果の用紙から',
       helper: 'それぞれのいちばん新しい数値は、過去12か月以内のもので、医師から言われた範囲内だとご自身で回答している場合に、スコアに使われます。保存した数値は、すべてここに残ります。',
+      // Blood pressure from the health app (2b). Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+      helperHealthApp: 'それぞれの数値について、スコアに使われることがあるのは、質問に回答した記録のうち、いちばん新しいものだけです。過去12か月以内の記録で、医師から言われた範囲内だと回答している場合に使われます。回答した記録は、ここに残ります。別の健康管理アプリから取り込んだ記録に回答していない場合は、より新しい記録に置き換わります。',
+      fromHealthApp: '別の健康管理アプリから',
+      notAnswered: 'まだ回答がないため、スコアには使われていません。',
+      numbersElsewhere: '数値はこのスマートフォンにはありません。データを読み込んだスマートフォンにだけ保存されています。',
       showOlder: '以前の数値を表示',
       loadError: '数値を読み込めませんでした。もう一度お試しください。',
+    },
+    // The page of a blood pressure from the health app (7.1). Beside every number, the same words.
+    // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+    imported: {
+      notChecked: 'このアプリがこの数値をチェックしたり、数値について警告したりすることはありません。',
+    },
+    // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+    sugar: {
+      leaveOut: '血糖値をスコアに使わない',
+      leaveOutHelper: 'スコアは、血糖値を除いて計算されます。',
+      leftOut: 'スコアに使わない設定です',
+      addBack: 'またスコアに使う',
     },
     a11y: {
       bp: '上が{top}、下が{bottom}',
@@ -2483,6 +2552,8 @@ export const ja: TranslationResource = {
     delete: {
       title: 'この数値を削除しますか？',
       body: 'お使いのすべてのスマートフォンから削除されます。スコアが変わることがあります。',
+      // Meaning approved by Dr. Fatima, 31 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+      bodyHealthApp: 'お使いのすべてのスマートフォンで、このアプリから削除されます。取り込み元の健康管理アプリからは削除されません。通常、削除した数値がこのアプリに戻ることはありません。戻った場合は、もう一度削除できます。スコアが変わることがあります。',
       keep: '残す',
       confirm: '削除する',
     },

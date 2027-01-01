@@ -16,7 +16,7 @@ import { useCheckIn, type CheckInContextValue } from './hooks'
 import { emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { createScoreSnapshotStore } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // RF-219 (Dr. Fatima): a changed answer counts from the check-in day it is given. Yesterday keeps the areas it decides,
 // and is still updated with late steps, sleep and check-in answers in the others.
@@ -29,7 +29,7 @@ const smoking: TobaccoInput = { status: 'current', quitDate: null, products: ['c
 const usedTo: TobaccoInput = { ...smoking, status: 'former', products: [], stoppedAgo: 'over15' }
 const quitting: TobaccoInput = { ...smoking, status: 'quitting', quitDate: '2026-11-22' }
 
-const profile = { ...emptyProfile, birthYear: 1950, sex: 'male' as const, heightCm: 175, weightKg: 74 }
+const profile = { ...emptyProfile, birthYear: 1950, sex: 'male' as const, heightCm: 175, weightKg: 74, wheelchair: false }
 const onboarding: Partial<OnboardingAnswers> = {
   profile,
   tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'] },
@@ -104,7 +104,7 @@ const rowOf = async (day: string): Promise<ScoreSnapshotRecord> => {
 beforeEach(async () => {
   latest = null
   ids = 0
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createScoreSnapshotRepository(db)
 })
 
@@ -116,6 +116,7 @@ const cases: Case[] = [
   ['a quit plan with a new date', { tobacco: quitting }, { tobacco: { ...quitting, quitDate: today } }, ['smokeFree']],
   ['the birth year', {}, { change: { profile: { ...profile, birthYear: 1990 } } }, ['activity']],
   ['wheelchair use', {}, { change: { profile: { ...profile, wheelchair: true } } }, ['activity']],
+  ['a wheelchair answer that is gone', {}, { change: { profile: { ...profile, wheelchair: null } } }, ['activity']],
   ['the height', {}, { change: { profile: { ...profile, heightCm: 150 } } }, ['body']],
   ['the sex', {}, { change: { profile: { ...profile, sex: 'female' } } }, ['alcohol']],
   ['the alcohol answer', {}, { change: { alcohol: null } }, ['alcohol']],
@@ -268,7 +269,7 @@ describe("this phone's first note of the answers", () => {
     await other.view.unmount()
 
     // Another database: only what sync brought.
-    db = await openTestDatabase()
+    db = await openAgreedDatabase()
     repository = createScoreSnapshotRepository(db)
     await repository.saveScoreSnapshot(yesterday, { score, measuredCount, configVersion, pillarFractions }, { updatedAt: 't', newId: () => 'pulled' })
     await storeTobacco(usedTo, new Date(2026, 10, 30, 9, 0))

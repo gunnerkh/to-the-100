@@ -1,4 +1,4 @@
-import { focusProgress, stepGoalFor, type FocusDay, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
+import { countsSteps, focusProgress, stepGoalFor, type FocusDay, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInAnswers, CheckInRecord, FoodDayRecord } from '@tothe100/platform-storage'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
@@ -10,17 +10,21 @@ import { trendStatusFor, type LastWeeklyScore } from '../../homeState'
 import type { OnboardingAnswers } from '../../onboardingAnswers'
 import type { ReviewDayHistory } from '../../reviewDays'
 import {
-  currentFocusFor,
+  latestFocusFor,
   editScreensFor,
   firstReviewDayFor,
   hasSmartScaleFor,
+  isFocusShown,
   isQuietWeek,
   monthlyDueFor,
   monthOf,
+  otherDaysFilledIn,
   otherDaysFor,
   planReview,
   quarterlyDueFor,
+  runningFocusRows,
   wentWellLines,
+  withFilledDays,
   type ReviewLocalState,
   type ReviewWeek,
   type ScreenId,
@@ -82,6 +86,16 @@ const scoreFor = (result: ScoreResult | null, lastWeeklyScore: LastWeeklyScore |
 export const asksCigarettesFor = (answers: OnboardingAnswers, quitMode: boolean): boolean =>
   answers.tobacco.status === 'yes' && answers.tobacco.products.includes('cigarettes') && !quitMode
 
+// Asked only when Activity can be measured. Sitting and TV count only in it. "Your typical day" only words that question and
+// leaves out an Activity idea (Dr. Fatima, 31 Dec 2026, PRD-002). Saved answers stay.
+const activityScreens: readonly ScreenId[] = ['typicalDay', 'sitting']
+
+// Where a review goes on: the screen it was left at, or the next one still in it. Step 1 when neither is known.
+const resumeIndexFor = (reached: ScreenId, saved: readonly ScreenId[], screens: readonly ScreenId[]): number => {
+  const next = saved.slice(Math.max(0, saved.indexOf(reached))).find((screen) => screens.includes(screen))
+  return Math.max(0, screens.indexOf(screens.includes(reached) ? reached : (next ?? 'week')))
+}
+
 // Everything fixed when the review opens: the screens, the resume point and step 1 (section 4: nothing changes under
 // the user's eyes while the review is open).
 export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => {
@@ -91,20 +105,26 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     return record ? [record] : []
   })
   const isDrinker = answers.alcohol === 'yes'
-  const otherDays = otherDaysFor({ week, today, onboardingDay, records, isDrinker })
-  const savedPlan = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens : null
+  const otherDays = withFilledDays(otherDaysFor({ week, today, onboardingDay, records, isDrinker }), otherDaysFilledIn(data.state, week.weekStart))
+  const isActivityPossible = countsSteps(answers.profile.wheelchair)
+  const savedScreens = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens : null
+  // Without days to list, "Fill in other days" would be a step with nothing on it.
+  const isStillAsked = (screen: ScreenId) => (isActivityPossible || !activityScreens.includes(screen)) && (screen !== 'otherDays' || otherDays.length > 0)
+  const savedPlan = savedScreens?.filter(isStillAsked) ?? null
 
   const monthly = monthlyDueFor({
     isFirstReview,
     reviewDay: week.reviewDay,
+    today,
     language,
     periodic: data.periodic,
     state: data.state,
     onboardingWeightDay: answers.profile.weightKg ? onboardingDay : null,
-    hasSmartScale: hasSmartScaleFor(data.healthWeights, week.reviewDay, input.isHealthOn),
+    hasSmartScale: hasSmartScaleFor(data.healthWeights, { reviewDay: week.reviewDay, today, isHealthOn: input.isHealthOn }),
   })
   const quarterly = quarterlyDueFor({
     reviewDay: week.reviewDay,
+    today,
     firstReviewDay: firstReviewDayFor(onboardingDay, input.reviewDays),
     periodic: data.periodic,
     state: data.state,
@@ -113,9 +133,10 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   const planned =
     savedPlan ??
     planReview({
-      typicalDayKnown: data.typicalDay !== null,
+      asksTypicalDay: isActivityPossible && data.typicalDay === null,
       // TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read.
       asksStrength: true,
+      asksSitting: isActivityPossible,
       asksCigarettes: asksCigarettesFor(answers, input.quitMode),
       hasOtherDays: otherDays.length > 0,
       monthly,
@@ -125,7 +146,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
 
   const screens = mode === 'edit' ? editScreensFor(planned) : planned
   const reached = data.state.reached?.weekStart === week.weekStart ? data.state.reached.screen : null
-  const startIndex = mode === 'review' && reached ? Math.max(0, screens.indexOf(reached)) : 0
+  const startIndex = mode === 'review' && reached ? resumeIndexFor(reached, savedScreens ?? [], screens) : 0
 
   const month = monthOf(today)
   const showsTeaser = input.hasPaywall && mode === 'review' && !isFirstReview && !input.isOffline && data.state.teaserShownMonth !== month
@@ -141,10 +162,9 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     quitMode: input.quitMode,
     isDrinker,
   }
-  const currentFocus = currentFocusFor(data.focus, week.reviewDay)
+  const runningFocus = latestFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
+  const currentFocus = runningFocus && isFocusShown(runningFocus, answers.profile.wheelchair) ? runningFocus : null
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
-  const onboardingFocus = !currentFocus && answers.focusPillar ? answers.focusPillar : null
-  const focusPillar = currentFocus ? currentFocus.pillar : onboardingFocus
   // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.
   const focusDone =
     currentFocus && focusIdea
@@ -153,7 +173,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
 
   const openedState: Partial<ReviewLocalState> = {
     plan: { weekStart: week.weekStart, screens: planned },
-    ...(mode === 'review' ? { reached: { weekStart: week.weekStart, screen: reached ?? 'week' } } : {}),
+    ...(mode === 'review' ? { reached: { weekStart: week.weekStart, screen: screens[startIndex] ?? 'week' } } : {}),
     ...(showsQuarterly ? { lastQuarterlyOn: week.reviewDay } : {}),
     ...(showsTeaser ? { teaserShownMonth: month } : {}),
   }
@@ -169,9 +189,9 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
       wentWell: wentWellLines(facts),
       isQuiet: isQuietWeek(facts),
       showsTeaser,
-      focus: focusPillar
+      focus: currentFocus
         ? {
-            pillar: focusPillar as PillarId,
+            pillar: currentFocus.pillar as PillarId,
             actionKey: focusIdea ? focusIdea.labelKey : null,
             done: focusDone,
             target: focusIdea?.targetDays ?? 5,

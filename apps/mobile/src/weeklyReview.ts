@@ -1,7 +1,7 @@
-import { focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
+import { countsSteps, currentScoringConfig, focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInAnswers, CheckInRecord, FocusInput, FocusRecord, HealthWeight, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
-import { addDays, isLimitAnswered } from './checkInAnswers'
+import { addDays, emptyAnswers, isFoodComplete, isFoodHalfAnswered } from './checkInAnswers'
 import {
   alcoholCaution,
   areaPickerOrder,
@@ -81,6 +81,8 @@ export type ReviewLocalState = {
   reached: { weekStart: string; screen: ScreenId } | null
   // Skipped-week questions offered in the check-in (12.1): each once, one a day.
   catchUp: { weekStart: string; offered: CatchUpQuestion[]; today: { day: string; question: CatchUpQuestion } | null } | null
+  // Days filled in on "Fill in other days": they stay listed when the step opens again (RF-203).
+  otherDaysFilled: { weekStart: string; days: string[] } | null
   // H2 row written for this onboarding day.
   onboardingStrengthWritten: boolean
   // RF-33: screen 8's "Make it my focus" was saved as a focus row (or is no longer due).
@@ -99,6 +101,7 @@ export const emptyLocalState: ReviewLocalState = {
   plan: null,
   reached: null,
   catchUp: null,
+  otherDaysFilled: null,
   onboardingStrengthWritten: false,
   onboardingFocusWritten: false,
   areasPutOff: {},
@@ -180,8 +183,9 @@ export const who5Screens: ScreenId[] = ['who5.0', 'who5.1', 'who5.2', 'who5.3', 
 export type QuarterlyItems = { purpose: boolean; closePeople: boolean; groups: boolean; waist: boolean }
 
 export type ReviewPlanInput = {
-  typicalDayKnown: boolean
+  asksTypicalDay: boolean
   asksStrength: boolean
+  asksSitting: boolean
   asksCigarettes: boolean
   hasOtherDays: boolean
   monthly: { who5: boolean; weight: boolean }
@@ -189,7 +193,7 @@ export type ReviewPlanInput = {
 }
 
 // Section 3, "Screen order": only screens that apply; one add-on block per review.
-export const planReview = ({ typicalDayKnown, asksStrength, asksCigarettes, hasOtherDays, monthly, quarterly }: ReviewPlanInput): ScreenId[] => {
+export const planReview = ({ asksTypicalDay, asksStrength, asksSitting, asksCigarettes, hasOtherDays, monthly, quarterly }: ReviewPlanInput): ScreenId[] => {
   const hasMonthly = monthly.who5 || monthly.weight
   const quarterlyScreens: ScreenId[] = hasMonthly
     ? []
@@ -201,10 +205,10 @@ export const planReview = ({ typicalDayKnown, asksStrength, asksCigarettes, hasO
       ]
   return [
     'week',
-    ...(typicalDayKnown ? [] : (['typicalDay'] as const)),
+    ...(asksTypicalDay ? (['typicalDay'] as const) : []),
     'social',
     ...(asksStrength ? (['strength'] as const) : []),
-    'sitting',
+    ...(asksSitting ? (['sitting'] as const) : []),
     ...(asksCigarettes ? (['cigarettes'] as const) : []),
     ...(hasOtherDays ? (['otherDays'] as const) : []),
     ...(monthly.who5 ? who5Screens : []),
@@ -243,6 +247,8 @@ const olderThan = (day: string | null, today: string, days: number): boolean => 
 export type MonthlyDueInput = {
   isFirstReview: boolean
   reviewDay: string
+  // The day the review is opened, on or after the review day. An answer of a later day doesn't count (RF-277, RF-280).
+  today: string
   language: SupportedLanguage
   periodic: readonly PeriodicAnswerRecord[]
   state: ReviewLocalState
@@ -254,25 +260,29 @@ export type MonthlyDueInput = {
 
 /**
  * Section 6.2: a saved weight from the health app in the smart-scale window, so the review doesn't ask for one. A deleted one
- * isn't in `healthWeights`; without a valid health agreement none is used.
+ * isn't in `healthWeights`; without a valid health agreement none is used. One of a day after today doesn't count (RF-277).
  */
-export const hasSmartScaleFor = (healthWeights: readonly HealthWeight[], reviewDay: string, isHealthOn: boolean): boolean =>
-  isHealthOn && healthWeights.some(({ day }) => daysBetween(day, reviewDay) <= weeklyReviewConfig.smartScaleWindowDays)
+export const hasSmartScaleFor = (
+  healthWeights: readonly HealthWeight[],
+  { reviewDay, today, isHealthOn }: { reviewDay: string; today: string; isHealthOn: boolean },
+): boolean => isHealthOn && healthWeights.some(({ day }) => day <= today && daysBetween(day, reviewDay) <= weeklyReviewConfig.smartScaleWindowDays)
 
 // Section 6: WHO-5 once a calendar month (behind the per-language flag), weight when no smart scale and older than 28 days.
-export const monthlyDueFor = ({ isFirstReview, reviewDay, language, periodic, state, onboardingWeightDay, hasSmartScale }: MonthlyDueInput) => {
+export const monthlyDueFor = ({ isFirstReview, reviewDay, today, language, periodic, state, onboardingWeightDay, hasSmartScale }: MonthlyDueInput) => {
   if (isFirstReview) return { who5: false, weight: false }
   const month = monthOf(reviewDay)
-  const who5DoneThisMonth = periodic.some((answer) => answer.answerType === 'who5' && monthOf(answer.answeredOn) === month)
+  const who5DoneThisMonth = periodic.some((answer) => answer.answerType === 'who5' && answer.answeredOn <= today && monthOf(answer.answeredOn) === month)
   const who5 = who5Enabled[language] && !who5DoneThisMonth && state.who5SkippedMonth !== month
-  const typedWeightDay = latestOf(periodic, 'weight')?.answeredOn ?? null
-  const latestWeightDay = [typedWeightDay, onboardingWeightDay].filter((day): day is string => day !== null).sort().at(-1) ?? null
+  const typedWeightDays = periodic.filter(({ answerType }) => answerType === 'weight').map(({ answeredOn }) => answeredOn)
+  const latestWeightDay = [...typedWeightDays, onboardingWeightDay].filter((day): day is string => day !== null && day <= today).sort().at(-1) ?? null
   const weight = !hasSmartScale && olderThan(latestWeightDay, reviewDay, weeklyReviewConfig.weightDueAfterDays)
   return { who5, weight }
 }
 
 export type QuarterlyDueInput = {
   reviewDay: string
+  // As in `MonthlyDueInput`. An answer or a last block of a later day doesn't count (RF-280).
+  today: string
   firstReviewDay: string
   periodic: readonly PeriodicAnswerRecord[]
   state: ReviewLocalState
@@ -281,19 +291,20 @@ export type QuarterlyDueInput = {
 }
 
 // Section 7: every 13 weeks from the first review and from the last quarterly block, items that are due.
-export const quarterlyDueFor = ({ reviewDay, firstReviewDay, periodic, state, onboardingClosePeopleDay }: QuarterlyDueInput): QuarterlyItems => {
+export const quarterlyDueFor = ({ reviewDay, today, firstReviewDay, periodic, state, onboardingClosePeopleDay }: QuarterlyDueInput): QuarterlyItems => {
   const none = { purpose: false, closePeople: false, groups: false, waist: false }
   const everyDays = weeklyReviewConfig.quarterlyEveryWeeks * 7
   if (daysBetween(firstReviewDay, reviewDay) < everyDays) return none
-  if (state.lastQuarterlyOn !== null && daysBetween(state.lastQuarterlyOn, reviewDay) < everyDays) return none
-  const dayOf = (type: PeriodicAnswerRecord['answerType']) => latestOf(periodic, type)?.answeredOn ?? null
-  const closePeopleDay = [dayOf('close_people'), onboardingClosePeopleDay].filter((day): day is string => day !== null).sort().at(-1) ?? null
-  const waistDay = dayOf('waist')
+  if (state.lastQuarterlyOn !== null && state.lastQuarterlyOn <= today && daysBetween(state.lastQuarterlyOn, reviewDay) < everyDays) return none
+  const given = periodic.filter(({ answeredOn }) => answeredOn <= today)
+  const dayOf = (type: PeriodicAnswerRecord['answerType']) => latestOf(given, type)?.answeredOn ?? null
+  const closePeopleDay = [dayOf('close_people'), onboardingClosePeopleDay].filter((day): day is string => day !== null && day <= today).sort().at(-1) ?? null
+  const hasWaist = periodic.some(({ answerType }) => answerType === 'waist')
   return {
     purpose: olderThan(dayOf('purpose'), reviewDay, weeklyReviewConfig.purposeDueAfterWeeks * 7),
     closePeople: olderThan(closePeopleDay, reviewDay, weeklyReviewConfig.closePeopleDueAfterWeeks * 7),
     groups: olderThan(dayOf('groups'), reviewDay, weeklyReviewConfig.groupsDueAfterWeeks * 7),
-    waist: waistDay !== null && olderThan(waistDay, reviewDay, weeklyReviewConfig.waistDueAfterWeeks * 7),
+    waist: hasWaist && olderThan(dayOf('waist'), reviewDay, weeklyReviewConfig.waistDueAfterWeeks * 7),
   }
 }
 
@@ -316,21 +327,37 @@ export type OtherDaysInput = {
   isDrinker: boolean
 }
 
-// Days before today, from the onboarding day, with both food questions unanswered or (drinkers) Alcohol unanswered.
-// Newest first, at most 6. Empty when the week already has 4 or more check-in days.
+// Days before today, from the onboarding day, with a food question or (drinkers) Alcohol unanswered. Newest first, at most 6.
+// With 4 or more check-in days: only days with one of the two food questions answered, and only while the week has too few
+// complete food days for the score (RF-260).
 export const otherDaysFor = ({ week, today, onboardingDay, records, isDrinker }: OtherDaysInput): string[] => {
-  if (checkInDaysIn(week.days, records) >= weeklyReviewConfig.catchUpBelowCheckInDays) return []
+  const answersOn = (day: string): CheckInAnswers => records.find((entry) => entry.day === day) ?? emptyAnswers
+  const onlyHalfAnswered = checkInDaysIn(week.days, records) >= weeklyReviewConfig.catchUpBelowCheckInDays
+  if (onlyHalfAnswered && week.days.filter((day) => isFoodComplete(answersOn(day))).length >= currentScoringConfig.minimumData.foodLoggedDays) return []
   return week.days
     .filter((day) => day >= onboardingDay && day < today)
     .filter((day) => {
-      const record = records.find((entry) => entry.day === day)
-      const foodEmpty = !record || (record.goodGroups === null && !isLimitAnswered(record))
-      const drinksEmpty = isDrinker && (record?.drinks ?? null) === null
-      return foodEmpty || drinksEmpty
+      if (onlyHalfAnswered) return isFoodHalfAnswered(answersOn(day))
+      return !isFoodComplete(answersOn(day)) || (isDrinker && answersOn(day).drinks === null)
     })
     .reverse()
     .slice(0, weeklyReviewConfig.catchUpMaxDays)
 }
+
+export const otherDaysFilledIn = ({ otherDaysFilled }: Pick<ReviewLocalState, 'otherDaysFilled'>, weekStart: string): readonly string[] =>
+  otherDaysFilled?.weekStart === weekStart ? otherDaysFilled.days : []
+
+export const withOtherDayFilled = (state: ReviewLocalState, weekStart: string, day: string): ReviewLocalState => {
+  const days = otherDaysFilledIn(state, weekStart)
+  return days.includes(day) ? state : { ...state, otherDaysFilled: { weekStart, days: [...days, day] } }
+}
+
+/** The days to list: those filled in during this review, then the newest open ones, at most 6, newest first (5.6). */
+export const withFilledDays = (openDays: readonly string[], filledDays: readonly string[]): string[] =>
+  [...filledDays, ...openDays.filter((day) => !filledDays.includes(day))]
+    .slice(0, weeklyReviewConfig.catchUpMaxDays)
+    .sort()
+    .reverse()
 
 // ---- Step 1: what went well (4.1) --------------------------------------------------------------------------
 
@@ -437,18 +464,56 @@ export const quitOfferFor = ({ answer, weekStart, weeks, onboardingPerDay, shown
 
 // ---- Focus (section 8; architecture 5.3.4 H8) --------------------------------------------------------------
 
-// Home's "this week's focus": the latest live row that started on or before today, at most 10 days back.
 // RF-33: the focus chosen on screen 8 becomes a row when the store first opens, unless a focus already runs or the
 // first focus week is over (a second phone restoring old answers, say).
 export const isOnboardingFocusDue = (rows: readonly FocusRecord[], today: string, onboardingDay: string): boolean =>
-  currentFocusFor(rows, today) === null && today >= onboardingDay && today < addDays(onboardingDay, 7)
+  latestFocusFor(rows, today) === null && today >= onboardingDay && today < addDays(onboardingDay, 7)
 
-// Architecture 5.3.4, H8: Home's focus is the latest live row that started on or before today, at most
-// `focusWeekMaxDays` back.
-export const currentFocusFor = (rows: readonly FocusRecord[], today: string): FocusRecord | null =>
+/**
+ * The latest row that started on or before today, at most `focusWeekMaxDays` back (H8), also after its last day: the weekly
+ * review can still carry it on after a skipped one, and Progress names it.
+ */
+export const latestFocusFor = (rows: readonly FocusRecord[], today: string): FocusRecord | null =>
   [...rows]
     .filter((row) => row.weekStart <= today && daysBetween(row.weekStart, today) < focusWeekMaxDays)
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0] ?? null
+
+/** A focus that starts on the review day or the day before runs to the review after that one (RF-294). */
+const focusWeekMinDays = 3
+
+/**
+ * The last day of a focus that counts (architecture 5.3.6), the earliest of three: the day before the next row starts, the
+ * first review day from two days after it started, and day 10 (H8). So a later row never makes an ended focus longer. A change of focus starts on its `countsFrom`.
+ */
+export const lastFocusDayFor = (row: FocusRecord, rows: readonly FocusRecord[], history: ReviewDayHistory): string => {
+  const daysBeforeNext = rows.filter((other) => other.weekStart > row.weekStart).map((other) => addDays(other.weekStart, -1))
+  const reviewDay = nextReviewDay(history, addDays(row.countsFrom ?? row.weekStart, focusWeekMinDays - 1))
+  const maxLastDay = addDays(row.weekStart, focusWeekMaxDays - 1)
+  return [...daysBeforeNext, reviewDay, maxLastDay].reduce((first, day) => (day < first ? day : first))
+}
+
+/** This week's focus on Home, the area pages and focus detail: the latest live row, up to the last day it can count (RF-294). An older one never comes back. */
+export const currentFocusFor = (rows: readonly FocusRecord[], today: string, history: ReviewDayHistory): FocusRecord | null => {
+  const latest = latestFocusFor(rows, today)
+  return latest && today <= lastFocusDayFor(latest, rows, history) ? latest : null
+}
+
+/**
+ * The focus rows without the ones that ended with a saved review (weekly review 8). Such a review writes next week's row,
+ * or none when nothing is carried on; then there is no focus from the day after it (Halimat, RF-267). A focus chosen on
+ * review day before that goes on. After a skipped review `currentFocusFor` decides alone.
+ */
+export const runningFocusRows = ({ focus, weeks }: { focus: readonly FocusRecord[]; weeks: readonly Pick<WeeklyAnswersRecord, 'weekStart' | 'completedAt'>[] }, today: string): FocusRecord[] => {
+  const savedReviewDays = weeks.filter((week) => week.completedAt).map((week) => addDays(week.weekStart, 6))
+  return focus.filter((row) => !savedReviewDays.some((reviewDay) => (row.countsFrom ?? row.weekStart) < reviewDay && reviewDay < today))
+}
+
+/**
+ * Whether a saved focus is shown and counted. One with a walking idea can be from before the wheelchair answer changed, or
+ * from before Activity needed one. Its row stays, for a later "No" before a saved review ends its week (`runningFocusRows`).
+ */
+export const isFocusShown = ({ action }: Pick<FocusRecord, 'action'>, wheelchair: boolean | null): boolean =>
+  countsSteps(wheelchair) || focusIdeaById(action)?.onlyWithoutWheelchair !== true
 
 // Areas dismissed in the last 4 focus rows are not suggested.
 export const dismissedPillarsFor = (rows: readonly FocusRecord[], beforeWeekStart: string): PillarId[] => [
@@ -505,7 +570,8 @@ export const suggestedAreaFor = (
 // Who an idea may be offered to, beyond the area (weekly review 8, focus-detail 10.3-10.4, Dr. Fatima 5.4). Every
 // caller passes all of them, so no screen can forget a guard.
 export type IdeaOffer = {
-  wheelchair: boolean
+  // null: not answered. Only "No" gets the walking, standing and garden ideas (`onlyWithoutWheelchair`).
+  wheelchair: boolean | null
   // F8: `smokeFree.smokeFreeHome` only when someone smokes at home.
   smokeAtHome: boolean | null
   // 10.3: the step idea only with a Health step total on one of the last 7 check-in days.
@@ -549,7 +615,7 @@ export const heldBackOneOffsFor = (rows: readonly FocusRecord[], days: readonly 
 
 /** Whether an idea may be offered (picker, "Keep", area detail next step) to this person. */
 export const isOfferedIdea = (entry: FocusIdea, offer: IdeaOffer): boolean => {
-  if (offer.wheelchair && entry.usesSteps) return false
+  if (!countsSteps(offer.wheelchair) && entry.onlyWithoutWheelchair) return false
   if (entry.id === 'smokeFree.smokeFreeHome' && offer.smokeAtHome !== true) return false
   if (entry.check.type === 'automatic' && entry.check.measure.kind === 'steps' && !offer.hasRecentSteps) return false
   if (entry.pillar === 'alcohol' && !offer.drinksAlcohol) return false
@@ -668,18 +734,19 @@ export type CatchUpInput = {
   weeks: readonly WeeklyAnswersRecord[]
   state: ReviewLocalState
   asksStrength: boolean
+  asksSitting: boolean
   asksCigarettes: boolean
 }
 
 // One question a day, each offered once (12.1). Returns today's question, or null.
-export const catchUpQuestionFor = ({ week, today, weeks, state, asksStrength, asksCigarettes }: CatchUpInput): CatchUpQuestion | null => {
+export const catchUpQuestionFor = ({ week, today, weeks, state, asksStrength, asksSitting, asksCigarettes }: CatchUpInput): CatchUpQuestion | null => {
   const saved = state.catchUp?.weekStart === week.weekStart ? state.catchUp : null
-  if (saved?.today?.day === today) return saved.today.question
+  if (saved?.today?.day === today) return saved.today.question === 'sitting' && !asksSitting ? null : saved.today.question
   const record = weeks.find((entry) => entry.weekStart === week.weekStart)
   const unanswered: CatchUpQuestion[] = [
     ...(record?.socialDays == null ? (['social'] as const) : []),
     ...(asksStrength && record?.strengthDays == null ? (['strength'] as const) : []),
-    ...(record?.sittingHours == null && record?.tvHours == null ? (['sitting'] as const) : []),
+    ...(asksSitting && record?.sittingHours == null && record?.tvHours == null ? (['sitting'] as const) : []),
     ...(asksCigarettes && record?.cigarettes == null ? (['cigarettes'] as const) : []),
   ]
   return unanswered.find((question) => !(saved?.offered ?? []).includes(question)) ?? null

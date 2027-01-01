@@ -10,3 +10,5 @@ drop function public.register_account_deletion(bytea);
 drop table private.account_deletion_refusals;
 delete from private.user_data_tables where table_schema = 'private' and table_name = 'account_deletion_requests';
 drop table private.account_deletion_requests;
+
+delete from supabase_migrations.schema_migrations where version = '20261212100000';

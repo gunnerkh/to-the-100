@@ -1,6 +1,6 @@
 # Setup page Profile without the health agreement: the new line (RF-248, second part)
 
-31 December 2026. For the page in [onboarding, screen 4](../design/onboarding.md#screen-4-confirm-your-profile). English: Dr. Fatima, signed for team builds. Azerbaijani and Japanese: Seima; the meaning check is noted below. Not in the app yet.
+31 December 2026. For the page in [onboarding, screen 4](../design/onboarding.md#screen-4-confirm-your-profile). English: Dr. Fatima, signed for team builds. Azerbaijani and Japanese: Seima; the meaning check is noted below. In the app as `onboarding.profile.noteWithoutAgreement`.
 
 | | Text |
 |---|---|

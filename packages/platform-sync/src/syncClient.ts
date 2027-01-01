@@ -2,7 +2,7 @@ import { maxRejections, maxUnanswered } from './consts/rejectionLimits'
 import { defaultPullTables } from './consts/syncTables'
 import { mergePulledRecords, mergePushedRecords } from './mergeRecord'
 import { defaultRetryOptions, withRetry } from './retry'
-import { isRetryableSyncError, SyncTransportError } from './supabaseTransport'
+import { isRetryableSyncError, noSuchFunctionCode, SyncTransportError } from './supabaseTransport'
 import { SyncError } from './SyncError'
 import type {
   OutboxEntry,
@@ -16,6 +16,7 @@ import type {
   SyncClientOptions,
   SyncCursor,
   SyncLocal,
+  SyncRecord,
   SyncRunResult,
   SyncTable,
 } from './types'
@@ -37,9 +38,53 @@ type RunTotals = {
   dropped: OutboxKey[]
   discarded: OutboxKey[]
   heldBack: SyncTable[]
+  skipped: Partial<Record<SyncTable, number>>
+}
+
+const noTotals = (): RunTotals => ({
+  pushed: 0,
+  written: 0,
+  rejected: [],
+  parked: [],
+  rekeyed: [],
+  reconciled: [],
+  dropped: [],
+  discarded: [],
+  heldBack: [],
+  skipped: {},
+})
+
+const addSkipped = (totals: RunTotals, table: SyncTable, count: number) => {
+  if (count > 0) totals.skipped[table] = (totals.skipped[table] ?? 0) + count
+}
+
+/** Adds what one push answer did, once it is saved. */
+const addPushed = (totals: RunTotals, table: SyncTable, answer: RunTotals) => {
+  totals.pushed += answer.pushed
+  totals.written += answer.written
+  totals.rejected.push(...answer.rejected)
+  totals.parked.push(...answer.parked)
+  totals.rekeyed.push(...answer.rekeyed)
+  totals.dropped.push(...answer.dropped)
+  totals.discarded.push(...answer.discarded)
+  addSkipped(totals, table, answer.skipped[table] ?? 0)
+}
+
+/** The server's record that takes the place of this phone's `fromId` can never be stored here (RF-230). */
+class UnstorableRekeyError extends Error {
+  readonly fromId: string
+
+  constructor(fromId: string) {
+    super('The record that replaces a pushed one cannot be stored on this phone.')
+    this.name = 'UnstorableRekeyError'
+    this.fromId = fromId
+  }
 }
 
 type Failure = { phase: 'push' | 'pull'; table: SyncTable; error: unknown }
+
+/** Runs one phase over the tables, without the ones this run skips. */
+type EachTable = (tables: readonly SyncTable[], syncTable: (table: SyncTable) => Promise<Failure | undefined>) => Promise<Failure | undefined>
 
 // Key order and absent-versus-undefined do not count: the outbox keeps a record as JSON, the store rebuilds it.
 const canonical = (value: unknown): unknown => {
@@ -71,15 +116,45 @@ const checkSize = (name: string, value: number, max: number): number => {
 // the first settings row would be refused and counted toward parking.
 const firstTables: readonly SyncTable[] = ['user_settings', 'consents']
 
+// Tables that send only the fields the person changed (RF-251, RF-252). A record of theirs names no others, so the server's record
+// fills them in when a change moves onto it. Not `checkins`: it leaves its sleep times out when this phone has nothing new to
+// say about the night. Filled in, they would count as changed here and later replace a night confirmed on another phone.
+const changedFieldsTables: readonly SyncTable[] = ['health_number_settings', 'profile']
+
+// A table and the one it follows, both ways, and that it waits for when the server refuses that one (RF-264): another phone
+// must not see an older weight gone without the past days' scores (RF-245), a drinks answer without the day's meals
+// (RF-157), or a blood sugar number without "Leave blood sugar out of my score".
+const waitsFor: Partial<Record<SyncTable, SyncTable>> = {
+  health_daily: 'score_snapshots',
+  checkins: 'food_days',
+  health_numbers: 'health_number_settings',
+}
+
+/** The given tables once each: `firstTables`, then the others in their own order, each after the one it waits for. */
+const inSyncOrder = (tables: readonly SyncTable[]): SyncTable[] => {
+  const given = new Set(tables)
+  const withEarlier = tables.flatMap((table) => {
+    const earlier = waitsFor[table]
+    return earlier !== undefined && given.has(earlier) ? [earlier, table] : [table]
+  })
+  return [...new Set([...firstTables.filter((table) => given.has(table)), ...withEarlier])]
+}
+
+/**
+ * The server refused this one table: it doesn't know it yet, can't read what this phone asks, or calls every cursor of it
+ * expired (RF-261). The other tables can go on. Not PGRST202: without the function no table can. Not the first tables:
+ * health data must not go before the person's own "no" (architecture 13.4).
+ */
+const isTableRefused = (table: SyncTable, error: unknown): boolean => {
+  if (firstTables.includes(table)) return false
+  if (error instanceof SyncError) return error.code === 'unexpectedCursorExpiry'
+  return error instanceof SyncTransportError && error.kind === 'request' && error.code !== noSuchFunctionCode
+}
+
 const groupByTable = (entries: readonly OutboxEntry[]): Map<SyncTable, OutboxEntry[]> => {
-  const groups = new Map<SyncTable, OutboxEntry[]>()
-  for (const table of firstTables) {
-    if (entries.some((entry) => entry.table === table)) groups.set(table, [])
-  }
+  const groups = new Map<SyncTable, OutboxEntry[]>(inSyncOrder(entries.map(({ table }) => table)).map((table) => [table, []]))
   for (const entry of entries) {
-    const group = groups.get(entry.table) ?? []
-    group.push(entry)
-    groups.set(entry.table, group)
+    groups.get(entry.table)?.push(entry)
   }
   return groups
 }
@@ -98,17 +173,14 @@ const chunk = <T>(items: readonly T[], size: number): T[][] => {
  * table from its cursor and merge with `mergePulledRecords`. Network calls go through the given
  * transport and are retried with back-off. A run stops at the first call that still fails after
  * its retries (usually: offline); everything done before it is kept, and the next run carries on.
+ * A table the server refuses is skipped, both ways, and so is the one that waits for it; the others go on, and the run
+ * counts as failed (RF-264).
  */
 export const createSyncClient = (options: SyncClientOptions): SyncClient => {
-  const { transport, outbox, store } = options
-  const inTransaction = options.inTransaction ?? ((task: (local: SyncLocal) => Promise<void>) => task({ outbox, store }))
+  const { transport, outbox, store, inTransaction } = options
   // Consents first here too: a second phone must learn of a withdrawal (or a new grant) before the server refuses
   // its health tables with consentRequired, which stops the pass.
-  const requestedPullTables = options.pullTables ?? defaultPullTables
-  const pullTables = [
-    ...firstTables.filter((table) => requestedPullTables.includes(table)),
-    ...requestedPullTables.filter((table) => !firstTables.includes(table)),
-  ]
+  const pullTables = inSyncOrder(options.pullTables ?? defaultPullTables)
   const pushBatchSize = checkSize('pushBatchSize', options.pushBatchSize ?? 200, maxPushBatch)
   const pullPageSize = checkSize('pullPageSize', options.pullPageSize ?? 500, maxPullPage)
   const givenRetry: RetryOptions = { ...defaultRetryOptions, ...options.retry }
@@ -121,12 +193,17 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
    */
   let parkedSinceResult: PushRejection[] = []
 
-  /** A request, tried again with back-off. The consent is asked before every try: a "no" can come while one waits (RF-131). */
+  /**
+   * A request, tried again with back-off. The consent and the stop are asked before every try: either can come while one
+   * waits (RF-131, RF-270).
+   */
   const send = <T>(table: SyncTable, request: () => Promise<T>): Promise<T> =>
     withRetry(async () => {
       if (options.hasHealthConsent && !firstTables.includes(table) && !(await options.hasHealthConsent())) {
         throw new SyncTransportError('consentRequired', undefined)
       }
+      // Last: a stop can come while the consent is read.
+      if (options.isStopped?.()) throw new SyncTransportError('stopped', undefined)
       return request()
     }, retry)
 
@@ -194,6 +271,11 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         ? ((await movingCopy()) ?? record)
         : undefined
     const moved = moving === undefined ? undefined : { ...moving, id: record.id }
+    // Left out, the day would be gone from this phone: its own record is removed below. So all of it is undone (pushTable).
+    const putInPlace = async (replacement: SyncRecord) => {
+      const skipped = await store.putRecords(table, [replacement])
+      if (skipped && skipped.length > 0) throw new UnstorableRekeyError(fromId)
+    }
     // The server's record already on the phone (the skip below, or an edit moved onto it) is named, so the store puts
     // the removed row's local-only columns onto it where its own are empty, instead of dropping them (RF-114). A
     // tombstone target holds them in a carry, which the moved record takes when it revives the tombstone.
@@ -210,12 +292,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     await store.removeRecords(table, [fromId], targetIsLocal ? { mergeInto: record.id } : undefined)
     // The pushed insert goes last: until then a stop sends it again, and the server answers with the winner again. A later
     // pull would not bring the day back over the tombstone.
-    if (winnerReplacesDelete) await store.putRecords(table, [record])
+    if (winnerReplacesDelete) await putInPlace(record)
     await outbox.discard([{ table, id: fromId }])
     if (moved) {
-      await store.putRecords(table, [moved])
+      await putInPlace(changedFieldsTables.includes(table) ? { ...record, ...moved } : moved)
     } else if (!pending.has(record.id)) {
-      await store.putRecords(table, [record])
+      await putInPlace(record)
     }
   }
 
@@ -236,11 +318,20 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     }
   }
 
+  /** Counts what the store left out because this phone can never store it (RF-230). It is never a delete, so no waiting change is lost. */
+  const storeWrites = async (store: SyncLocal['store'], table: SyncTable, writes: readonly SyncRecord[], totals: RunTotals) => {
+    if (writes.length === 0) return
+    const skipped = (await store.putRecords(table, writes)) ?? []
+    totals.written += writes.length - skipped.length
+    addSkipped(totals, table, skipped.length)
+  }
+
   const applyPushResult = async (
     local: SyncLocal,
     table: SyncTable,
     batch: readonly OutboxEntry[],
     result: PushResult,
+    unstorableRekeys: ReadonlySet<string>,
     totals: RunTotals,
   ) => {
     const { outbox, store } = local
@@ -259,7 +350,15 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
 
     const rekeyed = result.rekeyed.filter(({ fromId }) => byId.has(fromId) && !answered.has(fromId))
     for (const { fromId } of rekeyed) answered.add(fromId)
-    await handleRekeyed(local, table, byId, rekeyed, totals)
+    await handleRekeyed(local, table, byId, rekeyed.filter(({ fromId }) => !unstorableRekeys.has(fromId)), totals)
+    // The account has the version that was sent, and this phone keeps its own record. Parked at once: sent again on every
+    // pass, it would replace what another phone saves for that day meanwhile. An app update tries it again. An edit made
+    // during the push is not in the account: it stays waiting, and the next pass sends it.
+    const unchanged = await outbox.recordRejection([...unstorableRekeys].flatMap((id) => byId.get(id) ?? []))
+    const unstorable = unchanged.map(({ id }): PushRejection => ({ table, id, reason: 'unstorable' }))
+    await outbox.park(unstorable)
+    totals.parked.push(...unstorable)
+    addSkipped(totals, table, unstorableRekeys.size)
 
     const dropped = result.dropped.filter((id) => byId.has(id)).map((id) => ({ table, id }))
     for (const { id } of dropped) answered.add(id)
@@ -278,39 +377,53 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     await handleRejections(local, table, byId, rejected, totals)
 
     const { writes, discardPendingIds } = mergePushedRecords(accepted, await outbox.pendingIds(table))
-    if (writes.length > 0) await store.putRecords(table, writes)
+    await storeWrites(store, table, writes, totals)
     const discarded = discardPendingIds.map((id) => ({ table, id }))
     await outbox.discard(discarded)
-    totals.written += writes.length
     totals.discarded.push(...discarded)
   }
 
-  const pushAll = async (totals: RunTotals): Promise<Failure | undefined> => {
+  /**
+   * Saves one push answer, all or nothing. When a record that replaces one of this phone's can't be stored, it is done again
+   * with that one set aside; each round sets one more aside, so it ends.
+   */
+  const savePushAnswer = async (table: SyncTable, batch: readonly OutboxEntry[], result: PushResult, totals: RunTotals) => {
+    const unstorableRekeys = new Set<string>()
+    for (;;) {
+      const answer = noTotals()
+      try {
+        await inTransaction((local) => applyPushResult(local, table, batch, result, unstorableRekeys, answer))
+        return addPushed(totals, table, answer)
+      } catch (error) {
+        if (!(error instanceof UnstorableRekeyError) || unstorableRekeys.has(error.fromId)) throw error
+        unstorableRekeys.add(error.fromId)
+      }
+    }
+  }
+
+  /** One table's waiting changes, in batches, until a call fails. */
+  const pushTable = async (table: SyncTable, entries: readonly OutboxEntry[], totals: RunTotals): Promise<Failure | undefined> => {
+    for (const batch of chunk(entries, pushBatchSize)) {
+      const changes = batch.map(({ operation, record, originalStamp }) => ({ operation, record, ...(originalStamp ? { originalStamp } : {}) }))
+      let result: PushResult
+      try {
+        result = await send(table, () => transport.push(table, changes))
+      } catch (error) {
+        // A failed or refused call says nothing about a single change, so none is counted (decision 5).
+        return { phase: 'push', table, error }
+      }
+      await savePushAnswer(table, batch, result, totals)
+    }
+    return undefined
+  }
+
+  const pushAll = async (totals: RunTotals, eachTable: EachTable): Promise<Failure | undefined> => {
     const waiting = await outbox.size()
     if (waiting === 0) return undefined
     // A snapshot: changes made during the run are pushed by the next run.
     const snapshot = await outbox.peek(waiting)
-    for (const [table, entries] of groupByTable(snapshot)) {
-      for (const batch of chunk(entries, pushBatchSize)) {
-        const changes = batch.map(({ operation, record, originalStamp }) => ({ operation, record, ...(originalStamp ? { originalStamp } : {}) }))
-        let result: PushResult
-        try {
-          result = await send(table, () => transport.push(table, changes))
-        } catch (error) {
-          // A network failure says nothing about the change, so it is not counted (decision 5).
-          return { phase: 'push', table, error }
-        }
-        const parkedBefore = totals.parked.length
-        try {
-          await inTransaction((local) => applyPushResult(local, table, batch, result, totals))
-        } catch (error) {
-          // Undone with the transaction.
-          totals.parked.length = parkedBefore
-          throw error
-        }
-      }
-    }
-    return undefined
+    const groups = groupByTable(snapshot)
+    return eachTable([...groups.keys()], (table) => pushTable(table, groups.get(table) ?? [], totals))
   }
 
   const mergePage = async ({ outbox, store }: SyncLocal, table: SyncTable, records: PullPage['records'], totals: RunTotals) => {
@@ -318,10 +431,9 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // time. By `updatedAt` alone, a decision this phone dated in the future would never be corrected (RF-225).
     const local = table === 'consents' ? new Map() : await store.getRecords(table, records.map((record) => record.id))
     const { writes, discardPendingIds } = mergePulledRecords(local, records, await outbox.pendingIds(table))
-    if (writes.length > 0) await store.putRecords(table, writes)
+    await storeWrites(store, table, writes, totals)
     const discarded = discardPendingIds.map((id) => ({ table, id }))
     await outbox.discard(discarded)
-    totals.written += writes.length
     totals.discarded.push(...discarded)
   }
 
@@ -346,7 +458,9 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const pullTable = async (table: SyncTable, totals: RunTotals): Promise<Failure | undefined> => {
     let cursor: SyncCursor | null = await store.getCursor(table)
     const fullPull = await store.getFullPull(table)
-    let seenIds: Set<string> | undefined = fullPull ? new Set(fullPull.seenIds) : undefined
+    // Without a position every row comes again, so ids noted before the app stopped say nothing: one can be deleted since.
+    let seenIds: Set<string> | undefined = fullPull ? new Set(cursor === null ? [] : fullPull.seenIds) : undefined
+    let hasStartedOver = false
     for (;;) {
       const from = cursor
       let page: PullPage
@@ -357,10 +471,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       }
 
       if (page.cursorExpired) {
-        if (from === null) {
-          const error = new SyncError('unexpectedCursorExpiry', `Pull of ${table} from the beginning said the cursor expired.`)
+        // Starting over a second time would go on without end, and nothing else would sync (RF-261).
+        if (from === null || hasStartedOver) {
+          const error = new SyncError('unexpectedCursorExpiry', `Pull of ${table} said the cursor expired, although it had started from the beginning.`)
           return { phase: 'pull', table, error }
         }
+        hasStartedOver = true
         seenIds = new Set()
         await store.setFullPull(table, { seenIds: [] })
         await store.setCursor(table, null)
@@ -398,14 +514,26 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
 
   const run = async (): Promise<SyncRunResult> => {
     await options.beforeRun?.()
-    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: parkedSinceResult, rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
-    // Push before pull: a pulled page then never overwrites a change that is still waiting.
-    const failure =
-      (await pushAll(totals)) ??
-      (await pullTables.reduce<Promise<Failure | undefined>>(
-        async (previous, table) => (await previous) ?? pullTable(table, totals),
-        Promise.resolve(undefined),
-      ))
+    const totals: RunTotals = { ...noTotals(), parked: parkedSinceResult }
+    const refused = new Map<SyncTable, Failure>()
+    const isSkipped = (table: SyncTable): boolean => {
+      const earlier = waitsFor[table]
+      return refused.has(table) || (earlier !== undefined && refused.has(earlier))
+    }
+    // Until a failure that is not about one table.
+    const eachTable: EachTable = async (tables, syncTable) => {
+      for (const table of tables) {
+        if (isSkipped(table)) continue
+        const failure = await syncTable(table)
+        if (failure && !isTableRefused(table, failure.error)) return failure
+        if (failure) refused.set(table, failure)
+      }
+      return undefined
+    }
+    // Push before pull: a pulled page then never overwrites a change that is still waiting. A failure that stopped the run is
+    // reported before a refused table: waiting can help there.
+    const stopped = (await pushAll(totals, eachTable)) ?? (await eachTable(pullTables, (table) => pullTable(table, totals)))
+    const failure = stopped ?? [...refused.values()][0]
     return failure ? { ...totals, status: 'failed', ...failure } : { ...totals, status: 'complete' }
   }
 

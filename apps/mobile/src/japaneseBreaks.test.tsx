@@ -109,10 +109,9 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
           parts={[{ id: 'regularity', max: 3, earned: null }]}
           input={null}
           format={formattersFor(i18n.t, 'ja-JP')}
-          wheelchair={false}
           smokeAtHome={null}
           measuredDate={() => ''}
-          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false, isUnread: false }}
           savedReadings={noSavedReadings}
           today="2026-12-02"
           expiredLine={(day) => day}
@@ -120,6 +119,7 @@ describe('Japanese words that stay in one piece (looks-2026-12-25, notes.md 24 a
           onOpen={jest.fn()}
           onOpenReadings={jest.fn()}
           onOpenHealth={jest.fn()}
+          onTryAgain={jest.fn()}
         />,
       ),
     )

@@ -1,47 +1,56 @@
-import { checkInDayFor, focusWeekMaxDays, isMorningWindow } from '@tothe100/core-scoring'
+import { checkInDayFor, isMorningWindow } from '@tothe100/core-scoring'
 import type { FocusClock, FocusDayMeasures, FocusWeek } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, type FocusIdea } from './consts'
 import type { AlcoholAnswer } from './onboardingAnswers'
-import { nextReviewDay, type ReviewDayHistory } from './reviewDays'
-import { currentFocusFor } from './weeklyReview'
+import type { ReviewDayHistory } from './reviewDays'
+import type { DrinkDaysAnswer } from './sync'
+import { currentFocusFor, isFocusShown, lastFocusDayFor, reviewWeekFor, runningFocusRows } from './weeklyReview'
 
 /** The focus rule's clock from the screen's last refresh time (5.3.6): the buttons never change under a finger. */
 export const focusClockFor = (refreshedAt: Date): FocusClock => ({ today: checkInDayFor(refreshedAt), inMorningWindow: isMorningWindow(refreshedAt) })
 
-/**
- * The focus week of a live focus row (architecture 5.3.6): from its start to the day before the next row starts, else
- * to the next review day; at most 10 days (H8). `countsFrom` is set by a change of focus ("Make it my focus").
- */
-export const focusWeekFor = (row: FocusRecord, rows: readonly FocusRecord[], history: ReviewDayHistory, idea: FocusIdea): FocusWeek => {
-  const nextStart = rows
-    .map((other) => other.weekStart)
-    .filter((start) => start > row.weekStart)
-    .sort()[0]
-  const lastDay = nextStart ? addDays(nextStart, -1) : nextReviewDay(history, row.weekStart)
-  const maxLastDay = addDays(row.weekStart, focusWeekMaxDays - 1)
-  return { weekStart: row.weekStart, lastDay: lastDay < maxLastDay ? lastDay : maxLastDay, action: row.action, countsFrom: row.countsFrom ?? null, targetDays: idea.targetDays }
-}
+/** The focus week of a live focus row (`lastFocusDayFor`). `countsFrom` is set by a change of focus ("Make it my focus"). */
+export const focusWeekFor = (row: FocusRecord, rows: readonly FocusRecord[], history: ReviewDayHistory, idea: FocusIdea): FocusWeek => ({
+  weekStart: row.weekStart,
+  lastDay: lastFocusDayFor(row, rows, history),
+  action: row.action,
+  countsFrom: row.countsFrom ?? null,
+  targetDays: idea.targetDays,
+})
 
 /** What focus detail and Home show for "this week's focus" today (H8 and focus-detail S7, S8). */
 export type FocusToday =
-  // S8: no live row on or before today, or a row whose idea is no longer in the library (10.4 item 3).
+  // S8: no live row on or before today, one after its last day, or a row whose idea is no longer in the library (10.4 item 3) or not shown to this
+  // person (`isFocusShown`).
   | { kind: 'none' }
   // S7: next week's row starts tomorrow (review day after "Save my week", or a change for tomorrow).
   | { kind: 'startsTomorrow'; row: FocusRecord; idea: FocusIdea; current: { row: FocusRecord; idea: FocusIdea } | null }
-  | { kind: 'active'; row: FocusRecord; idea: FocusIdea }
+  // `isWeekSaved`: this week is finished (`isPickForNextWeek`) and no focus for next week shows. No Done or Undo by hand, and
+  // "Change focus" is for next week.
+  | { kind: 'active'; row: FocusRecord; idea: FocusIdea; isWeekSaved: boolean }
 
-export const focusTodayFor = (rows: readonly FocusRecord[], today: string): FocusToday => {
+type FocusAndReviews = Parameters<typeof runningFocusRows>[0]
+
+/**
+ * Whether this week is finished: next week's focus is saved (shown to this person or not), or the review was saved today
+ * without one. A focus picked now is then for next week (Kataoka, 1 Jan 2027).
+ */
+export const isPickForNextWeek = ({ focus, weeks }: FocusAndReviews, today: string): boolean =>
+  focus.some((row) => row.weekStart === addDays(today, 1)) || weeks.some((week) => week.completedAt && week.weekStart === reviewWeekFor(today).weekStart)
+
+export const focusTodayFor = (data: FocusAndReviews, today: string, wheelchair: boolean | null, history: ReviewDayHistory): FocusToday => {
+  const rows = runningFocusRows(data, today)
   const withIdea = (row: FocusRecord | null | undefined) => {
-    const idea = row ? focusIdeaById(row.action) : undefined
+    const idea = row && isFocusShown(row, wheelchair) ? focusIdeaById(row.action) : undefined
     return row && idea ? { row, idea } : null
   }
-  const current = withIdea(currentFocusFor(rows, today))
+  const current = withIdea(currentFocusFor(rows, today, history))
   const tomorrow = withIdea(rows.find((row) => row.weekStart === addDays(today, 1)))
   if (tomorrow) return { kind: 'startsTomorrow', ...tomorrow, current }
-  return current ? { kind: 'active', ...current } : { kind: 'none' }
+  return current ? { kind: 'active', ...current, isWeekSaved: isPickForNextWeek(data, today) } : { kind: 'none' }
 }
 
 /** Step totals per check-in day for the automatic rule: Health's total for date D counts for check-in day D (5.3.6). */
@@ -118,20 +127,51 @@ export const canOfferAlcoholFreeDayFor = (drinksAlcohol: boolean, drinkDayFor: D
 }
 
 /**
+ * "An alcohol-free day" on one screen while it is open (RF-267; Halimat, 31 Dec 2026). With one phone it follows the days,
+ * as before. With another phone on the account, or before the account was downloaded to the end, it shows only if the days
+ * were known when the screen opened, so it never appears on an open screen. It stays while a new sync is under way, and
+ * goes for good when the days rule it out.
+ */
+export type FreeDayOpening = {
+  // This phone alone couldn't tell, at least once since the screen opened.
+  isGated: boolean
+  // null: not worked out yet.
+  isShown: boolean | null
+  // Known at every moment since the screen opened. The safety note of a focus already chosen shows without it.
+  isCertain: boolean | null
+}
+
+export const newFreeDayOpening: FreeDayOpening = { isGated: false, isShown: null, isCertain: null }
+
+export const nextFreeDayOpening = (opening: FreeDayOpening, isAllowedByDays: boolean, drinkDays: DrinkDaysAnswer): FreeDayOpening => {
+  const isGated = opening.isGated || drinkDays !== 'onePhone'
+  if (!isGated) return { isGated, isShown: isAllowedByDays, isCertain: isAllowedByDays }
+  const isKnown = isAllowedByDays && drinkDays !== 'notYet'
+  return { isGated, isShown: isAllowedByDays && (opening.isShown ?? isKnown), isCertain: isKnown && opening.isCertain !== false }
+}
+
+/**
  * Where a focus chosen outside the weekly review is saved (focus-detail 7, area detail 13, architecture 5.3.6). With a
  * focus already running this week its row is replaced and counting starts today (`countsFrom`); the old action's days
- * stay stored but no longer count. `forTomorrow` (S7) replaces next week's row, which has nothing counted yet.
+ * stay stored but no longer count. Once the running focus is over, a new one starts its own week today (RF-294). `forTomorrow` (S7) replaces next week's row, which has nothing counted yet.
  */
 export const focusSlotFor = (
   rows: readonly FocusRecord[],
   today: string,
+  history: ReviewDayHistory,
   forTomorrow = false,
 ): { weekStart: string; countsFrom: string | null; current: FocusRecord | null } => {
   if (forTomorrow) {
     const tomorrow = addDays(today, 1)
     return { weekStart: tomorrow, countsFrom: null, current: rows.find((row) => row.weekStart === tomorrow) ?? null }
   }
-  const current = currentFocusFor(rows, today)
+  const current = currentFocusFor(rows, today, history)
   if (!current) return { weekStart: today, countsFrom: null, current: null }
   return { weekStart: current.weekStart, countsFrom: current.weekStart < today ? today : null, current }
 }
+
+/** Whether a focus saved now would still go where it would have gone before (the same week, counting from the same day). */
+export const isSameFocusSlot = (
+  one: { weekStart: string; countsFrom?: string | null },
+  other: { weekStart: string; countsFrom?: string | null },
+): boolean => one.weekStart === other.weekStart && (one.countsFrom ?? null) === (other.countsFrom ?? null)

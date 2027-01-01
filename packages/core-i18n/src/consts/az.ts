@@ -36,6 +36,7 @@ export const az: TranslationResource = {
     makeItMyFocus: 'Həftənin hədəfi olsun',
     back: 'Geri',
     tryAgain: 'Yenidən cəhd edin',
+    actionError: 'Bu alınmadı. İnternet bağlantınızı yoxlayın, sonra yenidən cəhd edin.',
     loading: 'Yüklənir…',
     close: 'Bağlayın',
     // Seima, 1 Dec 2026 (inventory 607, G106; needs native review): not "OK" (G75), not "Bəli" (a yes, not an acknowledgement)
@@ -45,6 +46,12 @@ export const az: TranslationResource = {
     clear: 'Silin',
     // RF-60, Seima 17 Dec 2026: NEEDS NATIVE REVIEW (batch 15). `aiConsent.saveError` without "Seçiminiz".
     saveError: 'Yadda saxlanılmadı. Yenidən cəhd edin.',
+    // RF-250, Seima 1 Jan 2027. Meaning approved by Dr. Fatima, 1 Jan 2027. NEEDS NATIVE REVIEW (batch 34).
+    notSaved: {
+      healthOff: 'Yadda saxlanılmadı, çünki sağlamlıq məlumatlarınızdan istifadə söndürülüb.',
+      agreementNeeded: 'Yadda saxlanılmadı. Əvvəlcə sağlamlıq məlumatları üzrə razılıq mətninə cavab verin.',
+      updateFirst: 'Yadda saxlanılmadı. Əvvəlcə tətbiqi yeniləyin, sonra sağlamlıq məlumatları üzrə razılıq mətninə cavab verin.',
+    },
     // NEEDS NATIVE REVIEW (batch 27, step 1).
     save: 'Yadda saxlayın',
     // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.
@@ -511,6 +518,8 @@ export const az: TranslationResource = {
       notAddedA11yLabel: '{area}: hələ əlavə olunmayıb',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       notMeasuredA11yLabel: '{area}: hələ ölçülmür',
+      // NEEDS NATIVE REVIEW (batch 37).
+      notMeasuredNowA11yLabel: '{area}: ölçülmür',
       savedA11yLabel: '{area}: yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
       quitPlan: 'Tərk etmə planı',
       quitPlanA11yLabel: '{area}. Tərk etmə planı',
@@ -831,7 +840,8 @@ export const az: TranslationResource = {
     title: 'Şəxsi məlumatlar',
     rowEmptyA11y: '{label}, hələ əlavə olunmayıb',
     wheelchair: {
-      row: 'Əlil arabası',
+      // NEEDS NATIVE REVIEW (batch 37).
+      row: 'Təkərli kreslo',
     },
     // Weights and waists (step 1, 1e-2). Seima, 26 Dec 2026, step1-strings.md rows 52 to 68 and 90. NEEDS NATIVE REVIEW (batch 27).
     hideWeightHelper: 'Çəkiniz və bel ölçünüz yenə də balınızda nəzərə alınır. Sadəcə rəqəmlər göstərilmir.',
@@ -883,8 +893,13 @@ export const az: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingWeekly: 'Həftəlik icmalda bu, hər həftə soruşulur.',
       gapExpired: 'Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edə bilərsiniz.',
+      // NEEDS NATIVE REVIEW (batch 37).
+      changeAnswer: 'Cavabı dəyişin',
+      changeAnswerA11y: 'Cavabı dəyişin: {part}',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: 'Yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
+      // NEEDS NATIVE REVIEW (batch 37). Flag HW.
+      notMeasured: 'Ölçülmür',
       seeFocus: 'Həftənin hədəfinə baxın',
       // NEEDS NATIVE REVIEW (batch 33).
       allPoints: "Hazırda ölçülən hissələr üzrə {points} xalın hamısını toplamısınız.",
@@ -904,6 +919,8 @@ export const az: TranslationResource = {
       addPart: 'Əlavə edin',
       addPartA11y: 'Əlavə edin: {part}',
       gapWeeklyReview: 'Həftəlik icmalda soruşulur',
+      // NEEDS NATIVE REVIEW (batch 36).
+      gapCheckIn: 'Gündəlik qeyddə soruşulur',
       gapDevice: 'Telefonunuzdan və ya ağıllı saatınızdan gəlir',
       gapHelper: 'Əlavə etmədiyiniz hissələr bu sahənin xalını aşağı salmır.',
       yourData: 'Məlumatlarınız',
@@ -948,7 +965,6 @@ export const az: TranslationResource = {
       data: 'Addımlar, son 7 gün',
       why: 'Gün ərzində daha çox hərəkət etmək, o cümlədən gəzmək, uzun və sağlam həyatla əlaqəlidir. Ən böyük fərq ilk bir neçə min addımdadır, sonra artım yavaşlayır, ona görə həddindən artıq çox addım lazım deyil.',
       steps: { name: 'Addımlar', status: 'Gündə orta hesabla {steps}\u00A0addım' },
-      pushes: { name: 'Təkərli kreslo itələmələri', status: 'Gündə orta hesabla {pushes}\u00A0itələmə' },
       activeMinutes: {
         name: 'Aktiv dəqiqələr',
         help: 'Cəld yerişdən başlayaraq. Daha ağır məşq iki qat sayılır.',
@@ -956,11 +972,22 @@ export const az: TranslationResource = {
       },
       sitting: { name: 'İşdən kənar oturma vaxtı', status: 'Gündə təxminən {hours}\u00A0saat' },
       tv: { name: 'Televizor və videolar', status: 'Gündə təxminən {hours}\u00A0saat' },
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, LEN, GL. "Yet" (hələ) stays, never "soon" (Dr. Fatima, 31 Dec 2026).
+      whyGeneral: 'Gün ərzində daha çox hərəkət etmək uzun və sağlam həyatla əlaqəlidir.',
+      addQuestion: 'Təkərli kreslodan istifadə barədə bir suala cavab verin.',
+      wheelchair: {
+        notMeasured: 'Tətbiq təkərli kreslodan istifadə edənlər üçün Hərəkət sahəsini hələ ölçə bilmir. Bu sahə 0 kimi hesablanmır. Bal üçün istənilən başqa 6 sahə kifayətdir.',
+        line: 'Bu suala cavab verilənə qədər Hərəkət sahəsi nəzərə alınmır. Tətbiq bu sahəni sizin üçün ölçə bilib-bilməyəcəyini cavabınızdan öyrənir.',
+        change: 'Cavabı dəyişin',
+        changeA11y: 'Cavabı dəyişin: Təkərli kreslodan istifadə edirsiniz?',
+      },
     },
     food: {
       add: 'Bugünkü gündəlik qeyddə yemək sualına cavab verin.',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingLater: 'Yemək sualı saat {time} olanda yenidən görünəcək.',
+      // NEEDS NATIVE REVIEW (batch 36). Flags HW, LEN.
+      stillCounts: 'Yeməklə bağlı son cavablarınız hələ də nəzərə alınır: {date} tarixinədək, o gün də daxil olmaqla. Bir həftə ərzində 3\u00A0gün cavab verəndən sonra “Yemək” sahəsi yenilənəcək.',
       data: 'Yemək, son 7 gün',
       dataRow: '{good, plural, other {# faydalı qrup}} · {limit, plural, other {# azaltmağa dəyər qida}}',
       why: 'Daha çox tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və balıq, daha az emal olunmuş və çox duzlu yeməklər uzun və sağlam həyatla əlaqəlidir. Biz kalori və ya porsiyanı yox, qida qruplarını sayırıq.',
@@ -1045,7 +1072,8 @@ export const az: TranslationResource = {
       addHeight: 'Boyunuzu əlavə edin.',
       why: 'Boyunuza nisbətdə bel ölçünüz və çəkiniz uzunmüddətli sağlamlıqla əlaqəlidir. 65 yaşdan sonra aralıqlar daha genişdir.',
       pointsHidden: 'Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün xallar göstərilmir.',
-      bmi: { name: 'Çəki və boy', statusHidden: 'Əlavə olunub: {date}' },
+      // `status` and `statusWith`: NEEDS NATIVE REVIEW (batch 40).
+      bmi: { name: 'Çəki və boy', status: '{value} · əlavə olunub: {date}', statusWith: '{value} · {detail}', statusHidden: 'Əlavə olunub: {date}' },
       waistToHeight: { name: 'Bel ölçüsü', help: 'Göbək səviyyəsində, belin ətrafından ölçülür' },
     },
     purpose: {
@@ -1058,8 +1086,8 @@ export const az: TranslationResource = {
       startQuit: 'Tərk etmə planına başlayın',
       quitBody: 'Hazır olanda tərk etmə planı sizə gündən-günə kömək edəcək.',
       vapeQuit: 'Hazır olanda tərk etmə planı elektron siqaret üçün də işləyir.',
-      // Seima's draft, 1 Dec 2026 (inventory 517; needs native review)
-      risesEachYear: 'Tərk etdikdən 1, 5 və 15 il keçəndə xallarınız artır. Burada başqa heç nə əlavə etməyiniz lazım deyil.',
+      // Meaning checked by Dr. Fatima 1 Jan 2027. NEEDS NATIVE REVIEW (batch 36). Flags HW, LEN.
+      risesEachYear: 'Tərk etdikdən 1, 5 və 15 il keçəndə xallar artır. Tətbiq təxminən ildə bir dəfə bu barədə yenidən soruşur.',
       // Seima, 1 Dec 2026 (inventory 523; decision 54, F10; needs native review): "ertəsi günü" = the next day
       pointsFromQuit: 'Xallar tərk etmə tarixinizin ertəsi günü başlayır və sonrakı illərdə artır.',
       // Seima, 2 Dec 2026 (inventory 523a, 523b redone for the {time} change; HW signed EN; needs native review).
@@ -1178,6 +1206,9 @@ export const az: TranslationResource = {
       paused: '{area} sahəsi hazırda balınıza hesablanmır. Bu sahə üzrə təzə məlumat olanda yenidən hesablanacaq.',
       // The first sentence of the line above (Dr. Fatima, 27 Dec 2026). NEEDS NATIVE REVIEW with it.
       pausedHealthNumbers: '{area} sahəsi hazırda balınıza hesablanmır.',
+      // NEEDS NATIVE REVIEW (batch 37). Flags HW, GL. The first sentence is the line above.
+      pausedActivityQuestion: 'Hərəkət sahəsi hazırda balınıza hesablanmır. Bununla bağlı bir sual var.',
+      answerQuestion: 'Suala cavab verin',
     },
   },
   // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). "Tərk etmə planı" (G53) for
@@ -1371,9 +1402,10 @@ export const az: TranslationResource = {
   onboarding: {
     progress: 'Addım {step}/{total}',
     progressA11yLabel: 'Addım {step}, cəmi {total}',
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 rows 7-8). NEEDS NATIVE REVIEW.
     storageError: {
-      title: 'Cavablarınızı indi açmaq mümkün olmadı',
-      body: 'Cavablarınız hələ də bu telefondadır. Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın.',
+      title: 'Bu telefonda saxlanılanları hazırda açmaq mümkün deyil',
+      body: 'Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın. Kömək etməsə, telefonda boş yer olub-olmadığını yoxlayın. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
     },
     saveError: 'Son cavabınız yadda saxlanılmadı. Yenidən cəhd edin.',
     welcome: {
@@ -1444,6 +1476,9 @@ export const az: TranslationResource = {
     profile: {
       title: 'Məlumatlarınızı yoxlayın',
       note: 'Bu məlumatlarla balınızı yaşınıza uyğun və ədalətli hesablayırıq.',
+      // NEEDS NATIVE REVIEW: RF-248, Seima's draft (31 Dec 2026); Dr. Fatima approved the meaning for team builds the same day.
+      noteWithoutAgreement:
+        'Bu sualları keçə bilərsiniz. Sağlamlıq məlumatlarından istifadəni sonradan açsanız, cavablarınız balınızı ədalətli hesablamağımıza kömək edəcək.',
       birthYear: 'Doğum ili',
       sex: 'Cins',
       sexFemale: 'Qadın',
@@ -1454,7 +1489,8 @@ export const az: TranslationResource = {
       heightValue: '{value}\u00A0sm',
       weight: 'Çəki',
       weightValue: '{value}\u00A0kq',
-      wheelchair: 'Əlil arabasından istifadə edirsiniz?',
+      // NEEDS NATIVE REVIEW (batch 37). "Təkərli kreslo" everywhere: "əlil arabası" labels the person (glossary).
+      wheelchair: 'Təkərli kreslodan istifadə edirsiniz?',
       hideWeight: 'Çəki rəqəmlərini gizlətmək',
     },
     tobacco: {
@@ -1670,7 +1706,6 @@ export const az: TranslationResource = {
     inviteButton: 'Sağlamlıq yoldaşı dəvət edin',
     gotInvite: 'Dəvət almısınız? Linki bu telefonda yenidən açın.',
     limit: 'Ən çoxu 5 sağlamlıq yoldaşınız ola bilər. Cavabını gözlədiyiniz dəvətlər də bu saya daxildir.',
-    actionError: 'Bu alınmadı. İnternet bağlantınızı yoxlayın, sonra yenidən cəhd edin.',
     cancel: 'Ləğv edin',
     newTag: 'Yeni',
     state: {
@@ -2003,6 +2038,9 @@ export const az: TranslationResource = {
         failed: 'Faylınızı hazırlamaq mümkün olmadı. Heç nə dəyişmədi.',
         authReason: 'Məlumatlarınızı ixrac etmək üçün kimliyinizi təsdiqləyin.',
         linkWords: 'məlumatlarınızı ixrac edin',
+        // In the exported file itself (RF-224). By Seima; meaning approved by Dr. Fatima, 1 Jan 2027; needs native review.
+        sleepSyncNote:
+          'sleep_sync: bu gecənin yuxu vaxtlarının hesabınızda olub-olmadığını göstərir. 0 = göndəriləcək heç nə yoxdur, 1 = göndərilməyi gözləyən dəyişiklik var, 2 = bu vaxtlar hələ hesabınızda olmaya bilər.',
       },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // follows onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
@@ -2060,7 +2098,8 @@ export const az: TranslationResource = {
           numbers: 'Əlavə etdiyiniz sağlamlıq göstəriciləri, analiz cavabları, bel ölçüsü və çəki',
           fromHealthApp: '{healthApp} tətbiqindən köçürülmüş addım, yuxu və digər məlumatlar',
           tobacco: 'Tütünlə bağlı cavablarınız və tərk etmə planınız',
-          wheelchair: 'Əlil arabasından istifadə barədə cavabınız',
+          // NEEDS NATIVE REVIEW (batch 37). Flag LEGAL.
+          wheelchair: 'Təkərli kreslodan istifadə barədə cavabınız',
           focusAndWhy: 'Ən çox yaxşılaşdırmaq istədiyiniz şey və sağlam qalmaq istəməyinizin səbəbi',
           history: 'Balınızın və həftəlik hədəflərinizin tarixçəsi',
         },
@@ -2068,6 +2107,8 @@ export const az: TranslationResource = {
         kept: {
           account: 'Hesabınız və varsa, ödənişli tarifiniz. Silmək tarifinizi ləğv etmir.',
           profile: 'Doğum iliniz, cinsiniz, boyunuz və adi gününüz',
+          // RF-299. NEEDS NATIVE REVIEW (batch 40).
+          settingsNoBuddies: 'Ayarlarınız və xatırlatmalarınız',
           settings: 'Ayarlarınız, xatırlatmalarınız və sağlamlıq yoldaşlarınız',
           // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW.
           settingsAndSharing: 'Ayarlarınız, xatırlatmalarınız, sağlamlıq yoldaşlarınız və onlarla nəyi paylaşmağı seçdiyiniz',
@@ -2324,7 +2365,9 @@ export const az: TranslationResource = {
         'Bu, {app} tətbiqinin bu telefonda saxladığı hər şeyi silir. Əvvəlki hesabda olanlar orada, serverlərimizdə qalır. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
     },
     // RF-126 (Seima, 22 Dec 2026; batch 16 rows 4-5). NEEDS NATIVE REVIEW. No "məlumatlarınız" (a stranger may hold the
-    // phone) and no "itə bilər" (lost, W3). Second sentence of `body` = `onboarding.storageError.body`.
+    // phone) and no "itə bilər" (lost, W3). Second sentence of `body` = the first of
+    // `onboarding.storageError.body`. Its last sentence also ends `storageError`, `needsUpdate` and `phoneFull` (there
+    // "Bu tətbiqi"): change them together.
     unreadable: {
       title: '{app} tətbiqi hazırda açılmır',
       body: 'Tətbiq bu telefonda saxlanılanları oxuya bilmədi. Yenidən cəhd edin və ya tətbiqi bağlayıb yenidən açın. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
@@ -2336,10 +2379,24 @@ export const az: TranslationResource = {
       startOver: 'Əvvəldən başlayın',
       confirmTitle: 'Burada saxlanılanları silib əvvəldən başlamaq istəyirsiniz?',
       confirmBody: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir. Bunu geri qaytarmaq mümkün deyil.',
-      // The build where people can sign in. A blank line starts a new paragraph.
-      confirmBodyWithAccounts: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir.\n\nHesabınız varsa, artıq orada olanlar serverlərimizdə qalır və hesabınıza daxil olub onları geri ala bilərsiniz. Hesabda saxlanılmayan hər şey itəcək. Bunu geri qaytarmaq mümkün deyil.\n\nSon vaxtlar sağlamlıq məlumatlarınızın silinməsini istəmisinizsə, hesabınıza daxil olandan sonra yoxlayın. Bu məlumatlar hələ də oradadırsa, onları yenidən silin.',
+      // The build where people can sign in. A blank line starts a new paragraph. The last one: MOB-006 (Seima, 31 Dec 2026;
+      // batch 38 row 2).
+      confirmBodyWithAccounts: 'Bu, tətbiqin bu telefonda saxladığı hər şeyi silir.\n\nHesabınız varsa, artıq orada olanlar serverlərimizdə qalır və hesabınıza daxil olub onları geri ala bilərsiniz. Hesabda saxlanılmayan hər şey itəcək. Bunu geri qaytarmaq mümkün deyil.\n\nSon vaxtlar sağlamlıq məlumatlarınızın silinməsini istəmisinizsə, hesabınıza daxil olandan sonra yoxlayın. Bu məlumatlar hələ də oradadırsa, onları yenidən silin.\n\nSon vaxtlar hesabınızın silinməsini istəmisinizsə, tətbiq bunun başa çatıb-çatmadığını sizə sonradan deyə bilməyəcək. Əmin olmaq üçün yeni bir şey əlavə etməzdən əvvəl əvvəlki üsulla daxil olun və hesabınızı yenidən silin. Hesab artıq silinibsə, daxil olanda yeni, boş hesab yaranacaq. Onu da silə bilərsiniz.',
       confirm: 'Silin və əvvəldən başlayın',
       wipeFailed: 'Bu telefonda saxlanılan məlumatların bir hissəsi hələ də buradadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, növbəti dəfə açanda məlumatları silməyə yenidən cəhd ediləcək.',
+    },
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 row 1). NEEDS NATIVE REVIEW; LEGAL until counsel.
+    damaged: {
+      body: 'Tətbiq onları oxuya bilmir. Yenidən cəhd edə bilərsiniz, amma bunun kömək edəcəyi az ehtimaldır. Tətbiqdən burada istifadə etmək üçün əvvəldən başlamalısınız. Bu halda tətbiqin bu telefonda saxladıqları silinəcək. Hər hansı bir şey silinməzdən əvvəl sizdən bir daha soruşacağıq.',
+    },
+    // MOB-006 (Seima, 31 Dec 2026; batch 38 rows 3-6). NEEDS NATIVE REVIEW.
+    needsUpdate: {
+      title: '{app} tətbiqinin bu versiyası burada saxlanılanları aça bilmir',
+      body: 'Tətbiq üçün yeniləmə olub-olmadığını yoxlayın. Varsa, onu quraşdırın və tətbiqi yenidən açın. Yoxdursa, daha sonra yenidən cəhd edin. Tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
+    },
+    phoneFull: {
+      title: 'Bu telefonda kifayət qədər boş yer yoxdur',
+      body: '{app} tətbiqinin açılması üçün bir qədər boş yer lazımdır. Artıq lazım olmayan şeyləri, məsələn, köhnə videoları silin, sonra “Yenidən cəhd edin” düyməsinə toxunun. Bu tətbiqi telefondan silməyin: onunla birlikdə başqa heç yerdə saxlanılmayan məlumatlar da silinə bilər.',
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
@@ -2461,8 +2518,25 @@ export const az: TranslationResource = {
     list: {
       fromLab: 'Analiz cavabından',
       helper: 'Hər göstərici üzrə ən yeni nəticəniz son 12 ayda ölçülübsə və onun həkiminizin dediyi aralıqda olduğunu özünüz bildirmisinizsə, balınızda nəzərə alınır. Bütün nəticələriniz burada saxlanılır.',
+      // Blood pressure from the health app (2b). Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+      helperHealthApp: 'Hər göstərici üzrə yalnız sualına cavab verdiyiniz ən yeni nəticə balınızda nəzərə alına bilər. O, son 12 ayda ölçülübsə və həkiminizin dediyi aralıqda olduğunu bildirmisinizsə, nəzərə alınır. Cavab verdiyiniz nəticələr burada saxlanılır. Başqa bir sağlamlıq tətbiqindən gələn nəticə üzrə suala cavab verməmisinizsə, daha yeni nəticə onu əvəz edir.',
+      fromHealthApp: 'Başqa bir sağlamlıq tətbiqindən',
+      notAnswered: 'Bu sual hələ cavablanmayıb, ona görə nəticə balınızda nəzərə alınmır.',
+      numbersElsewhere: 'Rəqəmlər bu telefonda yoxdur. Onlar yalnız məlumatı oxuyan telefonda saxlanılır.',
       showOlder: 'Köhnələri göstərin',
       loadError: 'Nəticələrinizi yükləmək mümkün olmadı. Yenidən cəhd edin.',
+    },
+    // The page of a blood pressure from the health app (7.1). Beside every number, the same words.
+    // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+    imported: {
+      notChecked: 'Tətbiq bu rəqəmləri yoxlamır və onlarla bağlı sizə xəbərdarlıq etmir.',
+    },
+    // Meaning approved by Dr. Fatima, 27 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+    sugar: {
+      leaveOut: 'Qan şəkəri balımda nəzərə alınmasın',
+      leaveOutHelper: 'Onda balınız qan şəkəri olmadan hesablanır.',
+      leftOut: 'Seçiminizə görə balınızda nəzərə alınmır',
+      addBack: 'Yenidən nəzərə alınsın',
     },
     a11y: {
       bp: 'üst {top}, alt {bottom}',
@@ -2476,6 +2550,8 @@ export const az: TranslationResource = {
     delete: {
       title: 'Bu nəticə silinsin?',
       body: 'Bu nəticə bütün telefonlarınızdan silinəcək. Balınız dəyişə bilər.',
+      // Meaning approved by Dr. Fatima, 31 Dec 2026. NEEDS NATIVE REVIEW (batch 30).
+      bodyHealthApp: 'Bu nəticə bütün telefonlarınızda bu tətbiqdən silinəcək. Gəldiyi sağlamlıq tətbiqindən isə silinmir. Adətən o, bu tətbiqə bir daha qayıtmır. Qayıtsa, onu yenidən silə bilərsiniz. Balınız dəyişə bilər.',
       keep: 'Saxlayın',
       confirm: 'Silin',
     },

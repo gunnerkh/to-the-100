@@ -1,4 +1,5 @@
 import { closePeopleAnswerFor } from '@tothe100/core-scoring'
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Text } from 'react-native'
@@ -11,22 +12,28 @@ import type { EntryProps } from './types'
 
 // The questions with answer buttons: the tap saves and closes. After a failed save the answer stays ticked, and a tap on
 // it tries again. While one is being saved the others do nothing, so the ticked answer is the saved one.
-export const useAnswerTap = (onSaved: () => void) => {
+export const useAnswerTap = (onSaved: () => void, onRefused: EntryProps['onRefused']) => {
   const { t } = useTranslation()
   const { run, isSaving, message, show, clear } = useEntrySave()
   // `onDone`: when this answer doesn't close the screen.
   const save = (answer: () => Promise<boolean>, onDone: () => void = onSaved) =>
     run(async () => {
       clear()
-      if (await answer()) onDone()
-      else show(t('common.saveError'))
+      try {
+        if (await answer()) onDone()
+        else show(t('common.saveError'))
+      } catch (error) {
+        const refusedAs = healthSaveRefusalOf(error)
+        if (refusedAs) onRefused(refusedAs)
+        else show(t('common.saveError'))
+      }
     })
   return { save, isSaving, message }
 }
 
-export const ClosePeopleEntry = ({ onSaved, onBack }: EntryProps) => {
+export const ClosePeopleEntry = ({ onSaved, onRefused, onBack }: EntryProps) => {
   const areas = useAreasToAdd()
-  const { save, isSaving, message } = useAnswerTap(onSaved)
+  const { save, isSaving, message } = useAnswerTap(onSaved, onRefused)
   const [value, setValue] = useState<number | null>(null)
   const choose = (chosen: number) => {
     if (isSaving()) return
@@ -41,9 +48,9 @@ export const ClosePeopleEntry = ({ onSaved, onBack }: EntryProps) => {
   )
 }
 
-export const GroupsEntry = ({ onSaved, onBack }: EntryProps) => {
+export const GroupsEntry = ({ onSaved, onRefused, onBack }: EntryProps) => {
   const areas = useAreasToAdd()
-  const { save, isSaving, message } = useAnswerTap(onSaved)
+  const { save, isSaving, message } = useAnswerTap(onSaved, onRefused)
   const [value, setValue] = useState<number | null>(null)
   const choose = (chosen: number) => {
     if (isSaving()) return
@@ -59,9 +66,9 @@ export const GroupsEntry = ({ onSaved, onBack }: EntryProps) => {
 }
 
 // Two statements, one per screen. Nothing is saved before the second answer.
-export const PurposeEntry = ({ onSaved, onBack }: EntryProps) => {
+export const PurposeEntry = ({ onSaved, onRefused, onBack }: EntryProps) => {
   const areas = useAreasToAdd()
-  const { save, isSaving, message } = useAnswerTap(onSaved)
+  const { save, isSaving, message } = useAnswerTap(onSaved, onRefused)
   const [first, setFirst] = useState<number | null>(null)
   const [second, setSecond] = useState<number | null>(null)
   const [index, setIndex] = useState<0 | 1>(0)

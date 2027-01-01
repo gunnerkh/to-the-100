@@ -43,38 +43,37 @@ const hasScreen8Answer = ({ checkIn }: OnboardingAnswers): boolean => checkIn.mo
 export const onboardingCheckInDay = ({ completedAt, now }: Pick<OnboardingCheckInInput, 'completedAt' | 'now'>): string =>
   checkInDayFor(completedAt ? new Date(completedAt) : now)
 
+const isDayOne = (input: Pick<OnboardingCheckInInput, 'completedAt' | 'now'>): boolean => onboardingCheckInDay(input) === checkInDayFor(input.now)
+
 // What to do with screen 8's copy, given the record already stored for its day (null: none).
 // - Day 1, no record yet: write the answers, then clear the copy.
 // - Day 1, a record already there: the check-in owns that day (it was written before, maybe then cleared with Clear,
 //   or came from another phone), so nothing is written and the copy is cleared. This is what stops a Clear coming
 //   undone on a reload when clearing the copy failed after the write.
-// - A later day: never back-dated. The copy is cleared only if that day's record already holds its answers (a write
-//   whose clear failed), so a stale copy stops scoring through the onboarding fallback (Hirao's review).
+// - A later day: they describe the day setup finished, so nothing is written, and the copy is cleared whatever that day's
+//   check-in holds (Dr. Fatima, docs/compliance/rulings-2026-12-31-setup-profile.md).
 export type OnboardingCheckInStep = { write: AnswersPatch | null; clearCopy: boolean }
 
 export const onboardingCheckInStep = (
   input: OnboardingCheckInInput,
   existing: CheckInAnswers | null,
 ): OnboardingCheckInStep => {
-  const nothing = { write: null, clearCopy: false }
-  if (!canCalculateScore(input.healthConsent) || !hasScreen8Answer(input.answers)) return nothing
-  const isDayOne = onboardingCheckInDay(input) === checkInDayFor(input.now)
-  if (existing) {
-    const holdsAnswers = Object.keys(onboardingCheckInPatch(input, existing)).length === 0
-    return { write: null, clearCopy: isDayOne || holdsAnswers }
-  }
-  if (!isDayOne) return nothing
+  if (!canCalculateScore(input.healthConsent) || !hasScreen8Answer(input.answers)) return { write: null, clearCopy: false }
+  if (!isDayOne(input) || existing) return { write: null, clearCopy: true }
   const patch = onboardingCheckInPatch(input, null)
   return { write: Object.keys(patch).length > 0 ? patch : null, clearCopy: true }
 }
 
 // Writes screen 8's answers as day 1's check-in. Resolves true when the onboarding copy should be cleared now. `guard`:
-// the erase count read with these answers; rejects with `healthErased` when they were erased since (RF-134).
+// the erase count read with these answers; rejects with `healthErased` when they were erased since (RF-134), and without a valid
+// health agreement at the write (RF-250): the copy then waits, for as long as it is that day.
 export const writeOnboardingCheckIn = async (store: CheckInStore, input: OnboardingCheckInInput, guard?: HealthEraseGuard): Promise<boolean> => {
   if (!canCalculateScore(input.healthConsent) || !hasScreen8Answer(input.answers)) return false
   const day = onboardingCheckInDay(input)
-  const [existing] = await store.loadDays([day])
+  // A later day needs no read, so a failed one can't keep the copy.
+  const [existing] = isDayOne(input) ? await store.loadDays([day]) : []
   const { write, clearCopy } = onboardingCheckInStep(input, existing ?? null)
-  if (write) await store.saveAnswers(day, write, guard)
+  // Asked again in the write: another phone's check-in can arrive after the read above.
+  if (write) await store.saveAnswers(day, write, { ...guard, onlyIfNoRecord: true, needsHealthConsent: true })
   return clearCopy
 }

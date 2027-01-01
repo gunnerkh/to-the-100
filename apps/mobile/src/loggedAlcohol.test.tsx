@@ -513,14 +513,14 @@ describe('a drink logged after "No or rarely"', () => {
     expect(app.current().checkIn.planNow().cards.map(({ card }) => card)).toContain('drinks')
   })
 
-  it('health information off: nothing is filled in', async () => {
+  it('health information off: the log is refused and nothing is filled in (RF-250)', async () => {
     const app = await open(null, { ...rarely, consent: false })
-    await log(app, today)
+    await expect(log(app, today)).rejects.toMatchObject({ code: 'healthConsentRequired' })
     expect(drinksOn(app, today)).toBeNull()
   })
 
   it('"Fill in other days" has the card on that day only', async () => {
-    const app = await open(<OtherDaysQuestion days={[yesterday, addDays(today, -2)]} scrollRef={{ current: null }} />, rarely)
+    const app = await open(<OtherDaysQuestion onAnswer={jest.fn()} days={[yesterday, addDays(today, -2)]} scrollRef={{ current: null }} />, rarely)
     await log(app, yesterday)
     await fireEvent.press(await screen.findByTestId('weeklyReview.otherDays.day0'))
     expect(await screen.findByTestId('weeklyReview.otherDays.drinks.answer.1')).toBeSelected()

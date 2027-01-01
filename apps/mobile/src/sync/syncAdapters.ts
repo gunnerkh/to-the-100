@@ -1,5 +1,6 @@
 import {
   consentsHaveMorePagesKey,
+  putStorableRecords,
   isConsentMarketSetting,
   type CheckInRepository,
   type CheckInSyncRecord,
@@ -16,6 +17,7 @@ import {
   type ReviewDaysRepository,
   type ScoreSnapshotRepository,
   type SetupAnswersRepository,
+  type SqlDatabase,
   type SyncOutboxEntry,
   type SyncOutboxRepository,
   type SyncStateRepository,
@@ -180,6 +182,8 @@ export const toFoodDaySyncRecord = (record: SyncRecord): FoodDaySyncRecord | nul
     goodGroups: listOrNull(fields.goodGroups) ?? [],
     limitGroups: listOrNull(fields.limitGroups) ?? [],
     source,
+    // RF-267. A server without the column sends nothing, which isn't "no".
+    ...(typeof fields.severalPhones === 'boolean' ? { severalPhones: fields.severalPhones } : {}),
   }
 }
 
@@ -197,9 +201,12 @@ export type LocalSyncTable = {
 
 export type LocalSyncTables = Partial<Record<SyncTable, LocalSyncTable>>
 
-/** Joins a repository with its wire conversion. `fromWire` returns null for a record the table cannot hold. */
+/**
+ * Joins a repository with its wire conversion. `fromWire` returns null for a record the table cannot hold. A repository may
+ * read a waiting record with only the fields that change (health_number_settings and profile, RF-251 and RF-252).
+ */
 export const localSyncTable = <TRecord extends SyncRecord>(
-  repository: TableSyncRepository<TRecord>,
+  repository: Omit<TableSyncRepository<TRecord>, 'getSyncRecords'> & Pick<LocalSyncTable, 'getSyncRecords'>,
   fromWire: (record: SyncRecord) => TRecord | null,
 ): LocalSyncTable => ({
   getSyncRecords: (ids) => repository.getSyncRecords(ids),
@@ -337,24 +344,62 @@ export const pullTablesFor = (tables: LocalSyncTables): readonly SyncTable[] =>
 export type SyncStoreAdapterOptions = {
   tables: LocalSyncTables
   state: SyncStateRepository
+  /** The open transaction `tables` and `state` write in. Without it no record is left out: one that fails is an error. */
+  transaction?: SqlDatabase
   /** Called after pulled or pushed records of a table were written, so screens can reload. */
   onWritten?: (table: SyncTable) => void
 }
 
 export const cursorKey = (table: SyncTable) => `cursor.${table}`
-const fullPullKey = (table: SyncTable) => `fullPull.${table}`
+export const fullPullKey = (table: SyncTable) => `fullPull.${table}`
+/** The ids of the records from the server this phone can never store, nothing else of them (RF-230). */
+export const skippedKey = (table: SyncTable) => `skipped.${table}`
+
+// Only the tables with a row per day, week or reading can go on without one (RF-230). Not `health_daily`: a weight left out
+// could leave the low-weight protection off without anyone noticing. Never widen the server's weight range before the
+// app's: `toHealthDailySyncRecord` drops a weight outside the app's range before it gets here, and nothing stops (RF-291).
+// Not the consents, the settings and the answers of which the account has one: the phone would go on by an older answer, or
+// send it over the account's. There a record that can't be stored stops the pass, as before.
+const tablesThatSkip: ReadonlySet<SyncTable> = new Set<SyncTable>([
+  'checkins',
+  'food_days',
+  'health_numbers',
+  'score_snapshots',
+  'weekly_answers',
+  'focus',
+  'focus_days',
+])
+
+export const readSkippedIds = async (state: Pick<SyncStateRepository, 'get'>, table: SyncTable): Promise<string[]> =>
+  JSON.parse((await state.get(skippedKey(table))) ?? '[]') as string[]
+
+// A record stored since is no longer left out.
+const noteSkipped = async (state: SyncStateRepository, table: SyncTable, records: readonly SyncRecord[], skipped: readonly string[]) => {
+  const before = await readSkippedIds(state, table)
+  if (before.length === 0 && skipped.length === 0) return
+  const answered = new Set(records.map(({ id }) => id))
+  const left = [...before.filter((id) => !answered.has(id)), ...skipped]
+  await state.set(skippedKey(table), left.length === 0 ? null : JSON.stringify(left))
+}
 
 /**
  * The local copies for platform-sync. Tables without a local copy read as empty and ignore writes, so they must
  * not be in the pull list (pullTablesFor).
  */
-export const createSyncStoreAdapter = ({ tables, state, onWritten }: SyncStoreAdapterOptions): SyncStore => ({
+export const createSyncStoreAdapter = ({ tables, state, transaction, onWritten }: SyncStoreAdapterOptions): SyncStore => ({
   getRecords: async (table, ids) => new Map((await tables[table]?.getSyncRecords(ids)) ?? []),
   putRecords: async (table, records) => {
     const local = tables[table]
     if (!local || records.length === 0) return
-    await local.putWireRecords(records)
-    onWritten?.(table)
+    if (!transaction || !tablesThatSkip.has(table)) {
+      await local.putWireRecords(records)
+      onWritten?.(table)
+      return
+    }
+    const skipped = await putStorableRecords(transaction, records, local.putWireRecords)
+    await noteSkipped(state, table, records, skipped)
+    if (skipped.length < records.length) onWritten?.(table)
+    return skipped
   },
   markDeleted: async (table, ids) => {
     const local = tables[table]
@@ -369,7 +414,11 @@ export const createSyncStoreAdapter = ({ tables, state, onWritten }: SyncStoreAd
     await tables[table]?.markSent?.(entries)
   },
   getCursor: (table) => state.get(cursorKey(table)),
-  setCursor: (table, cursor) => state.set(cursorKey(table), cursor),
+  setCursor: async (table, cursor) => {
+    // From the beginning: every record comes again.
+    if (cursor === null) await state.set(skippedKey(table), null)
+    await state.set(cursorKey(table), cursor)
+  },
   // Only a consent decision says how far this phone had downloaded (RF-226).
   setHasMorePages: async (table, hasMore) => {
     if (table === 'consents') await state.set(consentsHaveMorePagesKey, hasMore ? '1' : null)

@@ -29,7 +29,7 @@ import {
   writePastScoreSnapshots,
   type DayScoringSources,
 } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
 
 // RF-23 PR C (docs/architecture/rf-23-score-snapshots-plan.md section 3, Hirao's Q3): the day's score the writer
@@ -42,7 +42,7 @@ const liveNow = new Date(2026, 11, 16, 15, 0)
 const answers: OnboardingAnswers = {
   ...emptyAnswers,
   alcohol: 'yes',
-  profile: { ...emptyProfile, birthYear: 1966, sex: 'female', heightCm: 165, weightKg: 68 },
+  profile: { ...emptyProfile, birthYear: 1966, sex: 'female', heightCm: 165, weightKg: 68, wheelchair: false },
   tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], smokeAtHome: false },
 }
 
@@ -300,7 +300,7 @@ describe('daysAfterWeeklyChanges (RF-113 1)', () => {
 
 describe('the store holds past days until the first full pull (RF-113 2)', () => {
   it('cannot write past days before it, whatever the floor; the floor applies after it', async () => {
-    const repository = createScoreSnapshotRepository(await openTestDatabase())
+    const repository = createScoreSnapshotRepository(await openAgreedDatabase())
     let pulled = false
     const floorAt = new Date(2026, 11, 14, 9, 0).toISOString()
     const store = createScoreSnapshotStore(repository, {
@@ -391,6 +391,7 @@ describe('the areas a past day keeps (RF-219, RF-234)', () => {
       ['the end of the day is 03:59', { ...no, changedAt: at(16, 3) }, {}],
       ['the other was a "No" before', { ...no, changedAt: at(14) }, {}],
       ['the other was saved after the day', { ...no, savedAt: at(16) }, {}],
+      ['the other came from the health app and has no answer', { ...no, inTargetRange: null }, {}],
     ])('one was deleted: %s', (_name, reading, expected) => {
       expect(keptWith(reading, ['2026-12-12'])).toEqual(expected)
     })
@@ -399,6 +400,19 @@ describe('the areas a past day keeps (RF-219, RF-234)', () => {
       const changes = { bloodSugarLeftOut: today }
       expect(keptWith({}, [], changes)).toEqual({ healthNumbers: ['answerChanged'] })
       expect(keptWith({}, ['2026-12-12'], changes)).toEqual({})
+    })
+
+    // RF-283: the day before the save, on which the reading may never have counted.
+    it('on a day that is only a guess the changed answer keeps the area; without one it is worked out again', () => {
+      const kept = (change: ScoreChange, changes = {}) =>
+        keptFor(day, followDeletions({ ...sources, weekly: null, readings: { readings: [], bloodSugarLeftOut: true } }, [change], day, true), changes)
+      const guess: ScoreChange = { kind: 'readingDeleted', day, token: 'a', isFirstDayGuess: true }
+      const changes = { bloodSugarLeftOut: today }
+      expect(kept(guess, changes)).toEqual({ healthNumbers: ['answerChanged'] })
+      expect(kept(guess)).toEqual({})
+      // The day after a guess is certain.
+      expect(kept({ ...guess, day: '2026-12-14' }, changes)).toEqual({})
+      expect(kept({ ...guess, day: today })).toEqual({ healthNumbers: ['noReadingDeleted'] })
     })
   })
 })
@@ -427,7 +441,7 @@ describe('the changes past days still follow (RF-223)', () => {
   })
 
   it("marks the days with a row from the change to yesterday, at most 7 back; of an unreadable list only this phone's", async () => {
-    const repository = createScoreSnapshotRepository(await openTestDatabase())
+    const repository = createScoreSnapshotRepository(await openAgreedDatabase())
     const store = createScoreSnapshotStore(repository, { now: () => liveNow, newId: () => 'id', deviceId: 'phone-a' })
     const row = { score: 70, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { mood: 0.5 } }
     await repository.putSyncRecords(
@@ -453,7 +467,7 @@ describe('writing past days to the phone table', () => {
   let ids = 0
   const at = '2026-12-16T14:00:00.000Z'
   const setUp = async () => {
-    db = await openTestDatabase()
+    db = await openAgreedDatabase()
     const repository = createScoreSnapshotRepository(db)
     const onSaved = jest.fn()
     const store = createScoreSnapshotStore(repository, { now: () => new Date(at), newId: () => `s-${(ids += 1)}`, deviceId: 'phone-a', onSaved })
@@ -557,7 +571,7 @@ describe('latestRow: the last stored score Home shows at once (build spec 3.4, R
     repository.saveScoreSnapshot(day, { score, measuredCount: 8, configVersion: currentScoringConfig.version, pillarFractions: {} }, { updatedAt: 't', newId: () => `s-${day}` })
 
   it('is the latest live row on or before the day, and null with none stored', async () => {
-    const repository = createScoreSnapshotRepository(await openTestDatabase())
+    const repository = createScoreSnapshotRepository(await openAgreedDatabase())
     const store = createScoreSnapshotStore(repository, { now: () => new Date(), newId: () => 'id' })
     expect(await store.latestRow('2026-12-10')).toBeNull()
 
@@ -574,7 +588,7 @@ describe('latestRow: the last stored score Home shows at once (build spec 3.4, R
   })
 
   it('skips a deleted row (deleted = 1) and gives the next older live row, or none (Hirao, #480 review)', async () => {
-    const db = await openTestDatabase()
+    const db = await openAgreedDatabase()
     const repository = createScoreSnapshotRepository(db)
     const store = createScoreSnapshotStore(repository, { now: () => new Date(), newId: () => 'id' })
     await save(repository, '2026-12-07', 70)

@@ -1,5 +1,5 @@
 import { strengthDaysForOnboardingAnswer, checkInDayFor } from '@tothe100/core-scoring'
-import { isHealthErasedError } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, isHealthErasedError } from '@tothe100/platform-storage'
 import type { FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { focusIdeaById, type TypicalDay } from '../consts'
@@ -13,7 +13,7 @@ import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
 import type { Notice } from './useReadOnShow'
 import { useReviewDays } from './useReviewDays'
-import { useStoredAnswers } from './useStoredAnswers'
+import { falseUnlessRefused, useStoredAnswers } from './useStoredAnswers'
 import { logStorageFailure } from '../storageFailureLog'
 
 export type WeeklyReviewStatus = 'loading' | 'error' | 'ready'
@@ -25,11 +25,13 @@ export type WeeklyReviewContextValue = {
   saveError: boolean
   // The last failed save: a new one each time an answer isn't saved.
   saveErrorNotice: Notice | null
-  // One answer at once (rule 2: every answer saves the moment it is given). Resolves false when it could not be saved.
+  // One answer at once (rule 2: every answer saves the moment it is given). Resolves false when it could not be saved,
+  // and rejects like `savePeriodic`; a change that only clears is never refused.
   // `typedAtEraseCount`: for a typed number, the health erase count from when its field opened. It is dropped after an
-  // erase since then, which is no failed save (RF-168); a tap is a new answer and is saved (RF-165).
+  // erase since then, which is no failed save, so it resolves true (RF-168); a tap is a new answer and is saved (RF-165).
   answerWeek: (weekStart: string, answers: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => Promise<boolean>
   // Resolves true once stored; false when it could not be saved, or was typed before a health erase and is dropped.
+  // Rejects only when the health agreement refused it: `healthSaveRefusalOf` says why (RF-250).
   savePeriodic: (answer: PeriodicAnswer, typedAtEraseCount?: number) => Promise<boolean>
   // Deletes one weight or waist here and in the account, and reads the answers again. False: it is still there.
   deletePeriodic: (answer: PeriodicAnswerRecord) => Promise<boolean>
@@ -38,8 +40,8 @@ export type WeeklyReviewContextValue = {
   takeAnsweredFrom?: () => readonly string[]
   // Reads the stored answers again, after a change made outside this hook. False: they could not be read.
   reload: () => Promise<boolean>
-  // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one.
-  answerItem: (answer: ItemAnswer) => void
+  // One WHO-5 or purpose statement: the draft, and the full answer once every statement has one. Rejects like `savePeriodic`.
+  answerItem: (answer: ItemAnswer) => Promise<boolean>
   saveFocus: (focus: FocusInput) => Promise<void>
   // The health erase count of the answers in `data`. The review keeps the one it opened with, for `saveWeek`.
   eraseCountNow: () => number | undefined
@@ -50,7 +52,8 @@ export type WeeklyReviewContextValue = {
   // After a health erase `update` runs again on the state read after it. `isAppMade`: not something the person did just
   // now, so it is dropped instead (RF-165).
   updateState: (update: (state: ReviewLocalState) => ReviewLocalState, options?: { isAppMade?: boolean }) => void
-  setTypicalDay: (typicalDay: TypicalDay) => void
+  // Resolves true once stored. Rejects like `savePeriodic`.
+  setTypicalDay: (typicalDay: TypicalDay) => Promise<boolean>
   retry: () => void
 }
 
@@ -158,12 +161,16 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         // the store's (an erase between the two, during `openAppSync()` say, would leave the store's count current);
         // the store's is used only when onboarding does not read one (tests).
         const guard: HealthEraseGuard = { unlessHealthErasedSince: answersHealthEraseCount ?? store.healthEraseCount }
-        const write = async (save: () => Promise<void>) => {
-          if (!mayWrite()) return
+        // False when nothing was stored: after an erase, or without a valid health agreement (RF-250). The review loads all the
+        // same, and "written" isn't marked, so the first load after a "yes" writes it.
+        const write = async (save: () => Promise<void>): Promise<boolean> => {
+          if (!mayWrite()) return false
           try {
             await save()
+            return true
           } catch (error) {
-            if (!isHealthErasedError(error)) throw error
+            if (!isHealthErasedError(error) && healthSaveRefusalOf(error) === null) throw error
+            return false
           }
         }
         const today = checkInDayFor(services.now())
@@ -186,21 +193,23 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         const onboardingDay = completedAt ? onboardingCheckInDay({ completedAt, now: services.now() }) : null
         if (mayWrite() && hasConsent && onboardingDay && !snapshot.state.onboardingStrengthWritten && onboardingStrength && onboardingStrength !== 'notSure') {
           const weekStart = onboardingStrengthWeekStart(onboardingDay, reviewDayHistory.current)
-          if (!snapshot.weeks.some((week) => week.weekStart === weekStart && week.strengthDays !== null)) {
-            await write(() => store.saveWeeklyAnswers(weekStart, { strengthDays: strengthDaysForOnboardingAnswer(onboardingStrength) }, guard))
-          }
-          await write(() => store.saveState({ ...snapshot.state, onboardingStrengthWritten: true }, guard))
+          const isAnswered = snapshot.weeks.some((week) => week.weekStart === weekStart && week.strengthDays !== null)
+          const isKept =
+            isAnswered ||
+            (await write(() => store.saveWeeklyAnswers(weekStart, { strengthDays: strengthDaysForOnboardingAnswer(onboardingStrength) }, guard)))
+          if (isKept) await write(() => store.saveState({ ...snapshot.state, onboardingStrengthWritten: true }, guard))
           if (!isActive) return
           snapshot = await read()
         }
         // RF-33: "Make it my focus" on screen 8 becomes a real focus row, once, the same way area detail saves one.
         const onboardingIdea = onboardingFocusAction ? focusIdeaById(onboardingFocusAction) : undefined
         if (mayWrite() && onboardingDay && onboardingIdea && !snapshot.state.onboardingFocusWritten) {
+          let isKept = true
           if (isOnboardingFocusDue(snapshot.focus, today, onboardingDay)) {
-            const { weekStart, countsFrom } = focusSlotFor(snapshot.focus, today)
-            await write(() => store.saveFocus({ weekStart, pillar: onboardingIdea.pillar, action: onboardingIdea.id, progressDays: 0, dismissedPillars: [], countsFrom }, guard))
+            const { weekStart, countsFrom } = focusSlotFor(snapshot.focus, today, reviewDayHistory.current)
+            isKept = await write(() => store.saveFocus({ weekStart, pillar: onboardingIdea.pillar, action: onboardingIdea.id, progressDays: 0, dismissedPillars: [], countsFrom }, guard))
           }
-          await write(() => store.saveState({ ...snapshot.state, onboardingFocusWritten: true }, guard))
+          if (isKept) await write(() => store.saveState({ ...snapshot.state, onboardingFocusWritten: true }, guard))
           if (!isActive) return
           snapshot = await read()
         }
@@ -236,11 +245,33 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     return days
   }, [])
 
+  // Dropped after a health erase: nothing asked for the agreement then, and the page would say "Try again".
+  const withReasonWhenDropped = useCallback(
+    async (save: Promise<boolean>): Promise<boolean> => {
+      const isSaved = await save
+      if (!isSaved) await storeRef.current?.requireAgreement()
+      return isSaved
+    },
+    [storeRef],
+  )
+
+  // An answer that counts on past days is on the stored list of changes too. Read again with the answers, it goes from the list
+  // once the past days are scored (RF-243).
+  const thenReadChanges = useCallback(
+    async (save: Promise<boolean>, countsFrom: string): Promise<boolean> => {
+      const isSaved = await save
+      if (isSaved && countsFrom < checkInDayFor(services.now())) void reload()
+      return isSaved
+    },
+    [reload, services],
+  )
+
   const answerWeek = useCallback(
     (weekStart: string, change: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
       const now = nowIso()
+      const isClearing = Object.values(change).every((value) => value === null)
       if (weekChangeFor(dataRef.current.weeks, weekStart, change)) answeredFrom.current = [...answeredFrom.current, weekCountsFrom(weekStart)]
-      return commit({
+      const commitWeek = commit({
         apply: (current) => {
           const saved = weekChangeFor(current.weeks, weekStart, change)
           return saved ? { ...current, weeks: mergeWeek(current.weeks, weekStart, saved, now) } : current
@@ -250,25 +281,25 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
           if (saved) await store.saveWeeklyAnswers(weekStart, saved, guard)
         },
         dropAfterErase: dropSince(typedAtEraseCount),
-      }).then(
-        () => true,
-        () => false,
-      )
+      })
+      const save = thenReadChanges(commitWeek, weekCountsFrom(weekStart))
+      return (isClearing ? save : withReasonWhenDropped(save)).then(() => true, falseUnlessRefused)
     },
-    [commit, dataRef, nowIso],
+    [commit, dataRef, nowIso, thenReadChanges, withReasonWhenDropped],
   )
 
   const savePeriodic = useCallback(
     (answer: PeriodicAnswer, typedAtEraseCount?: number) => {
       const now = nowIso()
       answeredFrom.current = [...answeredFrom.current, answer.answeredOn]
-      return commit({
+      const save = commit({
         apply: (current) => ({ ...current, periodic: mergePeriodic(current.periodic, answer, now) }),
         save: (store, _before, guard) => store.savePeriodic(answer, guard),
         dropAfterErase: dropSince(typedAtEraseCount),
-      }).catch(() => false)
+      })
+      return withReasonWhenDropped(thenReadChanges(save, answer.answeredOn)).catch(falseUnlessRefused)
     },
-    [commit, nowIso],
+    [commit, nowIso, thenReadChanges, withReasonWhenDropped],
   )
 
   const deletePeriodic = useCallback(
@@ -290,19 +321,20 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     (answer: ItemAnswer) => {
       const now = nowIso()
       answeredFrom.current = [...answeredFrom.current, answer.today]
-      void commit({
+      const save = commit({
         apply: (current) => {
           const { state, completed } = withItemAnswer(current.state, answer)
           return { ...current, state, periodic: completed ? mergePeriodic(current.periodic, completed, now) : current.periodic }
         },
         save: async (store, before, guard) => {
           const { state, completed } = withItemAnswer(before.state, answer)
-          await store.saveState(state, guard)
-          if (completed) await store.savePeriodic(completed, guard)
+          if (completed) await store.savePeriodic(completed, { ...guard, state })
+          else await store.saveState(state, guard)
         },
-      }).catch(() => undefined)
+      })
+      return thenReadChanges(save, answer.today).catch(falseUnlessRefused)
     },
-    [commit, nowIso],
+    [commit, nowIso, thenReadChanges],
   )
 
   const saveFocus = useCallback(
@@ -322,7 +354,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   const saveWeek = useCallback(
     (weekStart: string, focus: FocusInput | null, openedAtEraseCount: number | undefined) => {
       const now = nowIso()
-      return commit({
+      const save = commit({
         apply: (current) => {
           const completedAt = current.weeks.find((week) => week.weekStart === weekStart)?.completedAt ?? now
           return {
@@ -331,14 +363,12 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
             weeks: mergeWeek(current.weeks, weekStart, { completedAt }, now),
           }
         },
-        save: async (store, _before, guard) => {
-          if (focus) await store.saveFocus(focus, guard)
-          await store.markCompleted(weekStart, guard)
-        },
+        save: (store, _before, guard) => store.markCompleted(weekStart, { ...guard, focus }),
         dropAfterErase: openedAtEraseCount === undefined ? true : { since: openedAtEraseCount },
       })
+      return withReasonWhenDropped(save)
     },
-    [commit, nowIso],
+    [commit, nowIso, withReasonWhenDropped],
   )
 
   const updateState = useCallback(
@@ -358,14 +388,13 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     [commit, dataRef],
   )
 
-  // Profile data, which a health erase keeps: saved without the check.
+  // Profile data, which a health erase keeps: saved also after one.
   const setTypicalDay = useCallback(
-    (typicalDay: TypicalDay) => {
-      void commit({
+    (typicalDay: TypicalDay) =>
+      commit({
         apply: (current) => ({ ...current, typicalDay }),
         save: (store) => store.setTypicalDay(typicalDay),
-      }).catch(() => undefined)
-    },
+      }).catch(falseUnlessRefused),
     [commit],
   )
 

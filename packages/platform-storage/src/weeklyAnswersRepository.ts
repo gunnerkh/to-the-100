@@ -1,6 +1,12 @@
 import { healthErasedError, isHealthErasedSince } from './healthErase'
+import { saveFocusIn } from './focusRepository'
+import { checkLatestHealthAnswer, requireHealthAgreement, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
+import { weekCountsFrom } from './weekCountsFrom'
+import { noteAnswersFromServer } from './answersFromServer'
+import { addAnswerChange } from './scoreChanges'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type {
+  FocusInput,
   RecordChangeHook,
   SqlDatabase,
   SqlValue,
@@ -37,11 +43,12 @@ export type WeeklyAnswersRepository = SyncedTable<WeeklyAnswersSyncRecord> & {
   listWeeks: (fromWeekStart: string, toWeekStart: string) => Promise<WeeklyAnswersRecord[]>
   // Writes only the answers in `answers`; the others keep their stored value. Creates the row at the first answer.
   // Queues the row for sync in the same transaction. This and `markCompleted` throw `healthErased`, nothing written,
-  // after an erase since `unlessHealthErasedSince` (WriteOptions).
+  // after an erase since `unlessHealthErasedSince` (WriteOptions), and `healthConsentRequired` without a valid health
+  // agreement (RF-250). Only clearing answers always works; it creates no row.
   saveAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, options: WriteOptions) => Promise<void>
   // "Save my week": sets completed_at once (creating an empty row if needed, H6). A later call keeps the first time
-  // and queues nothing.
-  markCompleted: (weekStart: string, completedAt: string, options: WriteOptions) => Promise<void>
+  // and queues nothing. `focus`: next week's, saved in the same transaction, so both are stored or neither.
+  markCompleted: (weekStart: string, completedAt: string, options: WriteOptions & { focus?: FocusInput | null }) => Promise<void>
   // Deletes the week's row (a tombstone, so other phones learn about it) and queues the delete.
   deleteWeek: (weekStart: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
 }
@@ -99,6 +106,14 @@ const spec: SyncedTableSpec<WeeklyAnswersRow, WeeklyAnswersSyncRecord> = {
   naturalKey: { column: 'week_start', value: (record) => record.weekStart },
 }
 
+// Without "Save my week" (`completed_at`): it changes no score.
+const liveAnswers = async (db: SqlDatabase) => {
+  const rows = await db.getAll<{ id: string; week_start: string; answers: string }>(
+    `SELECT id, week_start, json_array(${Object.values(columns).join(', ')}) AS answers FROM weekly_answers WHERE deleted = 0`,
+  )
+  return rows.map((row) => ({ id: row.id, countsFrom: weekCountsFrom(row.week_start), answers: row.answers }))
+}
+
 const liveId = async (db: SqlDatabase, weekStart: string) =>
   (await db.getFirst<{ id: string }>('SELECT id FROM weekly_answers WHERE week_start = ? AND deleted = 0', [weekStart]))?.id ?? null
 
@@ -122,7 +137,10 @@ const stampAssignments = ({ updatedAt, deviceId }: WriteOptions): { sql: string[
 
 // Typed reads and writes for `weekly_answers`. Everything stays in the encrypted database on the phone; each change
 // is queued in sync_outbox and leaves the phone only through sync (health-data consent required).
-export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): WeeklyAnswersRepository => {
+export const createWeeklyAnswersRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): WeeklyAnswersRepository => {
   const listWeeks = async (fromWeekStart: string, toWeekStart: string) =>
     (
       await db.getAll<WeeklyAnswersRow>(
@@ -132,7 +150,7 @@ export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged
     ).map(toRecord)
 
   return {
-    ...createSyncedTable(db, spec),
+    ...createSyncedTable(db, spec, (transaction, apply) => noteAnswersFromServer(transaction, liveAnswers, apply)),
     loadWeek: async (weekStart) => (await listWeeks(weekStart, weekStart))[0] ?? null,
     listWeeks,
 
@@ -140,18 +158,22 @@ export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged
       db.transaction(async (transaction) => {
         if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
         const keys = answerKeys.filter((key) => answers[key] !== undefined)
+        const isClearing = keys.every((key) => answers[key] === null)
+        if (!isClearing) await requireHealthAgreement(transaction, checkHealthAgreement)
+        else if ((await liveId(transaction, weekStart)) === null) return
         const { id, created } = await ensureRow(transaction, weekStart, options)
         const stamp = stampAssignments(options)
         await transaction.run(
           `UPDATE weekly_answers SET ${[...keys.map((key) => `${columns[key]} = ?`), ...stamp.sql].join(', ')} WHERE id = ?`,
           [...keys.map((key) => answers[key] ?? null), ...stamp.values, id],
         )
+        if (keys.length > 0) await addAnswerChange(transaction, { kind: 'weeklyAnswered', day: weekCountsFrom(weekStart) }, options.updatedAt)
         await queueRow(transaction, spec, id, created ? 'insert' : 'update', onRecordChanged)
       }),
 
-    markCompleted: (weekStart, completedAt, options) =>
-      db.transaction(async (transaction) => {
-        if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
+    markCompleted: (weekStart, completedAt, { focus, unlessHealthErasedSince, ...options }) =>
+      saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, async (transaction) => {
+        if (focus) await saveFocusIn(transaction, focus, options, onRecordChanged)
         const { id, created } = await ensureRow(transaction, weekStart, options)
         const row = await transaction.getFirst<{ completed_at: string | null }>('SELECT completed_at FROM weekly_answers WHERE id = ?', [id])
         if (row?.completed_at && !created) return

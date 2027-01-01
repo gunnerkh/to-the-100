@@ -38,6 +38,7 @@ import { emptyAnswers, parseAnswers, serializeAnswers, type OnboardingAnswers } 
 import { createOnboardingStore } from './onboardingStore'
 import { createFakeHealthAdapter, createFakeServices, safeAreaMetrics } from './onboardingTestHarness'
 import { createChangeSignal } from './changeSignal'
+import { noCheckInSafeguards, noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { createSavedReadingsStore } from './savedReadings'
 import { createQuitPlanStore } from './quitPlanStore'
 import { createScoreSnapshotStore, type ScoreSnapshotStoreDependencies } from './scoreSnapshots'
@@ -52,6 +53,7 @@ export const noAreaAnswers: AreaAnswers = {
   hasWeight: false,
   hasWaist: false,
   alcohol: null,
+  wheelchair: false,
   isStrengthAnswered: false,
   isReviewDay: false,
   hasSavedReading: false,
@@ -108,7 +110,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
       focus: createFocusRepository(db),
       state: createWeeklyReviewStateRepository(db),
     },
-    { ...shared, onExternalChange: healthWeightChanges.subscribe, readScoreChanges: () => readScoreChanges(db), isSetupCopied, healthEraseCount: await readEraseCount(), readHealthEraseCount: readEraseCount },
+    { ...noWeeklyReviewSafeguards, ...shared, onExternalChange: healthWeightChanges.subscribe, readScoreChanges: () => readScoreChanges(db), isSetupCopied, healthEraseCount: await readEraseCount(), readHealthEraseCount: readEraseCount },
   )
   // The app's own service on a health app with these weights. Read only when a test asks for it.
   const healthApp: { weights: HealthWeight[] } = { weights: [] }
@@ -164,7 +166,7 @@ export const setUpAreasToAdd = async ({ onboarding = {}, consent = true, now = a
           <WeeklyReviewProvider openStore={async () => weekly}>
             <QuitPlanProvider openStore={async () => createQuitPlanStore(tobacco, checkIns, { ...shared, onExternalChange: tobaccoChanges.subscribe })}>
               <SavedReadingsProvider openStore={async () => createSavedReadingsStore({ readings, settings: readingSettings }, { readScoreChanges: () => readScoreChanges(db), onExternalChange: readingChanges.subscribe, readHealthEraseCount: readReadingsEraseCount })}>
-                <CheckInProvider openStore={async () => createCheckInStore(checkIns, { now: () => now, newId: newTestId, scoreSnapshots, onExternalChange: checkInChanges.subscribe })}>
+                <CheckInProvider openStore={async () => createCheckInStore(checkIns, { ...noCheckInSafeguards, now: () => now, newId: newTestId, scoreSnapshots, onExternalChange: checkInChanges.subscribe })}>
                   {children}
                 </CheckInProvider>
               </SavedReadingsProvider>

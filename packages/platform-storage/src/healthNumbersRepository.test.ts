@@ -1,5 +1,6 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { exportLocalData } from './exportLocalData'
@@ -40,7 +41,8 @@ const glucose: HealthNumberInput = {
   source: 'lab_photo',
 }
 
-const outbox = () => createSyncOutboxRepository(db).peek(100)
+// Without the health agreement, which goes again too after a restore of the server.
+const outbox = async () => (await createSyncOutboxRepository(db).peek(100)).filter(({ table }) => table !== 'consents')
 // As if the queued changes reached the server: a later change is then queued as an update, not folded into the insert.
 const pushed = () => db.run('DELETE FROM sync_outbox')
 
@@ -48,6 +50,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('createHealthNumbersRepository', () => {
@@ -123,6 +126,16 @@ describe('createHealthNumbersRepository', () => {
     expect(await outbox()).toHaveLength(before)
   })
 
+  it('a delete says whether there was something to delete', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(bloodPressure, options())
+    expect(await readings.deleteReading('hn-1', { updatedAt: later })).toBe(true)
+    const before = await outbox()
+    expect(await readings.deleteReading('hn-1', { updatedAt: later })).toBe(false)
+    expect(await readings.deleteReading('nope', { updatedAt: later })).toBe(false)
+    expect(await outbox()).toEqual(before)
+  })
+
   it('a delete is a tombstone that keeps no content, queued as an update', async () => {
     const readings = createHealthNumbersRepository(db)
     await readings.insertReading(bloodPressure, options())
@@ -143,6 +156,7 @@ describe('createHealthNumbersRepository', () => {
       inTargetRange: null,
       source: null,
       savedAt: null,
+      measuredAt: null,
     })
     expect((await outbox()).at(-1)).toMatchObject({ operation: 'update', record: { deleted: true, value: null } })
   })
@@ -156,6 +170,7 @@ describe('createHealthNumbersRepository', () => {
       deviceId: 'phone-b',
       ...glucose,
       savedAt: at,
+      measuredAt: null,
     }
     await readings.putSyncRecords([pulled])
     expect(await readings.listReadings()).toMatchObject([{ id: 'server-1', value: 97, unit: 'mg/dL' }])
@@ -203,7 +218,7 @@ describe('the check-in day a reading got its date (RF-238)', () => {
 
   it('an older reading has none: an edit adds none and names none to the server, a new date sets it', async () => {
     const readings = createHealthNumbersRepository(db)
-    const old: HealthNumberRowSyncRecord = { id: 'old', updatedAt: at, deleted: false, deviceId: null, ...bloodPressure, savedAt: at }
+    const old: HealthNumberRowSyncRecord = { id: 'old', updatedAt: at, deleted: false, deviceId: null, ...bloodPressure, savedAt: at, measuredAt: null }
     await readings.putSyncRecords([old])
     expect(await readings.updateReading('old', { ...bloodPressure, value: 131 }, { updatedAt: local(7, 1) })).toMatchObject({ dateSetOn: null })
     expect(await queued()).not.toHaveProperty('dateSetOn')
@@ -213,7 +228,7 @@ describe('the check-in day a reading got its date (RF-238)', () => {
 
   it("the server's row brings its day, or takes it away", async () => {
     const readings = createHealthNumbersRepository(db)
-    const row: HealthNumberRowSyncRecord = { id: 'hn-1', updatedAt: at, deleted: false, deviceId: null, ...newDate, savedAt: at, dateSetOn: '2026-12-06' }
+    const row: HealthNumberRowSyncRecord = { id: 'hn-1', updatedAt: at, deleted: false, deviceId: null, ...newDate, savedAt: at, measuredAt: null, dateSetOn: '2026-12-06' }
     await readings.putSyncRecords([row])
     expect(await dayOf()).toBe('2026-12-06')
     await readings.putSyncRecords([{ ...row, measuredOn: '2026-12-01', dateSetOn: null }])
@@ -223,8 +238,8 @@ describe('the check-in day a reading got its date (RF-238)', () => {
   it('goes along when the reading is sent again after the server was restored (5.3.12)', async () => {
     const readings = createHealthNumbersRepository(db)
     await readings.putSyncRecords([
-      { id: 'lost', updatedAt: '2026-12-07T13:00:00.000001+00:00', deleted: false, deviceId: null, ...newDate, savedAt: at, dateSetOn: '2026-12-06' },
-      { id: 'lost-old', updatedAt: '2026-12-07T13:00:01.000001+00:00', deleted: false, deviceId: null, ...bloodPressure, savedAt: at },
+      { id: 'lost', updatedAt: '2026-12-07T13:00:00.000001+00:00', deleted: false, deviceId: null, ...newDate, savedAt: at, measuredAt: null, dateSetOn: '2026-12-06' },
+      { id: 'lost-old', updatedAt: '2026-12-07T13:00:01.000001+00:00', deleted: false, deviceId: null, ...bloodPressure, savedAt: at, measuredAt: null },
     ])
     expect(await followServerRestore(db, { current: 'r1', restores: [{ id: 'r1', since: '2026-12-06T00:00:00.000000+00:00' }] })).toBe(true)
     const records = (await outbox()).map(({ record }) => record)
@@ -274,8 +289,6 @@ describe('createHealthNumberSettingsRepository', () => {
           bloodSugarLeftOut: true,
           bloodSugarLeftOutOn: '2026-12-05',
           glucoseUnit: 'mg/dL',
-          hba1cUnit: null,
-          cholesterolUnit: null,
         },
       ],
     ])
@@ -300,6 +313,59 @@ describe('createHealthNumberSettingsRepository', () => {
     const before = await outbox()
     await settings.saveSettings({ hba1cUnit: 'percent' }, options(later))
     expect(await outbox()).toEqual(before)
+  })
+
+  it('left out already: the first day stays, and nothing is written or queued', async () => {
+    const settings = createHealthNumberSettingsRepository(db)
+    await settings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-04' }, options())
+    const before = await outbox()
+    expect(await settings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-05' }, options(later))).toMatchObject({ bloodSugarLeftOutOn: '2026-12-04' })
+    expect(await settings.getSettings()).toMatchObject({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-04' })
+    expect(await outbox()).toEqual(before)
+  })
+
+  // RF-251: an old value of another field would undo a newer choice made on another phone.
+  describe('only the changed fields are sent', () => {
+    const syncFields = { id: 'hn-1', updatedAt: later, deleted: false, deviceId: 'device-1' }
+    const leaveOut = { bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-05' } as const
+    const waiting = async () => (await outbox()).map(({ operation, record }) => ({ operation, record }))
+
+    it('the flag goes with its date, also when it is cleared', async () => {
+      const settings = createHealthNumberSettingsRepository(db)
+      await settings.saveSettings(leaveOut, options())
+      await pushed()
+      await settings.saveSettings({ bloodSugarLeftOut: false }, options(later))
+      expect(await waiting()).toEqual([{ operation: 'update', record: { ...syncFields, bloodSugarLeftOut: false, bloodSugarLeftOutOn: null } }])
+    })
+
+    it('what still waits goes along, and the first row stays an insert', async () => {
+      const settings = createHealthNumberSettingsRepository(db)
+      await settings.saveSettings({ glucoseUnit: 'mg/dL' }, options())
+      await settings.saveSettings(leaveOut, options(later))
+      expect(await waiting()).toEqual([{ operation: 'insert', record: { ...syncFields, ...leaveOut, glucoseUnit: 'mg/dL' } }])
+    })
+
+    it('sync reads the same fields while a change waits, and the whole row after it', async () => {
+      const settings = createHealthNumberSettingsRepository(db)
+      await settings.saveSettings({ glucoseUnit: 'mg/dL' }, options(later))
+      expect((await settings.getSyncRecords(['hn-1'])).get('hn-1')).toEqual((await outbox())[0]?.record)
+      await pushed()
+      expect((await settings.getSyncRecords(['hn-1'])).get('hn-1')).toEqual({ ...syncFields, ...defaultHealthNumberSettings, glucoseUnit: 'mg/dL' })
+    })
+
+    it('after a restore of the server the whole row goes, also when a change waited', async () => {
+      const settings = createHealthNumberSettingsRepository(db)
+      const restore = (id: string) => followServerRestore(db, { current: id, restores: [{ id, since: '2026-12-01T00:00:00.000000+00:00' }] })
+      await settings.saveSettings(leaveOut, options())
+      await pushed()
+      await settings.saveSettings({ glucoseUnit: 'mg/dL' }, options(later))
+      const whole = { ...syncFields, ...defaultHealthNumberSettings, ...leaveOut, glucoseUnit: 'mg/dL' }
+      expect(await restore('r1')).toBe(true)
+      expect(await waiting()).toEqual([{ operation: 'insert', record: whole }])
+      await pushed()
+      expect(await restore('r2')).toBe(true)
+      expect(await waiting()).toEqual([{ operation: 'insert', record: whole }])
+    })
   })
 
   it('a pulled row from another phone replaces the local one that has nothing unpushed', async () => {

@@ -27,7 +27,7 @@ import { createHealthConsentChanges } from './healthConsentChanges'
 import { createHealthPhone, type HealthPhone } from './healthPhoneTestHarness'
 import { AppLockContext, WeeklyReviewContext, type AppLockContextValue, type WeeklyReviewContextValue } from './hooks'
 import { expectEndFlushLink } from './linkTestHarness'
-import { parseAnswers, type HealthConnection } from './onboardingAnswers'
+import { emptyProfile, parseAnswers, type HealthConnection } from './onboardingAnswers'
 
 // RF-154 (permissions 7.1): connecting Apple Health or Health Connect after setup. The real routes, gate and store run
 // here; the phone's prompt stays open until a test answers it.
@@ -110,7 +110,8 @@ const openApp = async ({ at = '/me', platform = 'android', saved = null, consent
   const changes = createHealthConsentChanges()
   const openUrl = jest.fn(async () => undefined)
   const app = setUpCheckIn({
-    onboarding: { healthConnection: saved },
+    // Activity and its links are there after "No" to the wheelchair question.
+    onboarding: { healthConnection: saved, profile: { ...emptyProfile, wheelchair: false } },
     consent,
     language,
     services: { healthAdapter: phone.adapter, openUrl },
@@ -555,10 +556,9 @@ describe('the links on Home and Activity', () => {
           parts={[{ id: 'steps', max: 8, earned: null }]}
           input={null}
           format={formattersFor(((key: string) => key) as TFunction, 'en-GB')}
-          wheelchair={false}
           smokeAtHome={null}
           measuredDate={() => ''}
-          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null }}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false, isUnread: false }}
           savedReadings={noSavedReadings}
           today="2026-12-02"
           expiredLine={(day) => day}
@@ -566,6 +566,7 @@ describe('the links on Home and Activity', () => {
           onOpen={onOpen}
           onOpenReadings={onOpen}
           onOpenHealth={onOpenHealth}
+          onTryAgain={jest.fn()}
         />
       </app.Providers>,
     )

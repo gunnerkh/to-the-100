@@ -11,7 +11,7 @@ import {
   currentScoringConfig,
 } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
-import { entryFor, type AreaAnswers, type EntryQuestion } from './areasToAdd'
+import { entryFor, isActivityWithoutSteps, type AreaAnswers, type EntryQuestion } from './areasToAdd'
 import { isCardAnswered, type CheckInCardId, type CheckInPlan } from './checkInAnswers'
 import type { FocusIdea, TypicalDay } from './consts'
 import type { QuitPhase, QuitProduct } from './quitPlan'
@@ -20,7 +20,8 @@ import { firstIdeaForArea, type IdeaOffer } from './weeklyReview'
 // Area detail (docs/design/pillar-detail.md): which state, next step, parts and points an area shows.
 // Display rules only: levels, points and progress all come from the stored ScoreResult (build note 20.2).
 
-export type AreaState = 'loading' | 'error' | 'scoreOff' | 'quitPlan' | 'notAdded' | 'building' | 'partial' | 'full'
+// `notMeasured`: Activity while steps don't count for this person (4.4).
+export type AreaState = 'loading' | 'error' | 'scoreOff' | 'quitPlan' | 'notMeasured' | 'notAdded' | 'building' | 'partial' | 'full'
 
 export type ScoreSource = { status: 'loading' } | { status: 'error' } | { status: 'noConsent' } | { status: 'ready'; pillar: PillarResult }
 
@@ -30,6 +31,7 @@ export const areaStateFor = (source: ScoreSource, shown: readonly ComponentResul
   if (source.status === 'loading' || source.status === 'error') return source.status
   const { pillar } = source
   if (pillar.level === 'quitPlan') return 'quitPlan'
+  if (isActivityWithoutSteps(pillar)) return 'notMeasured'
   if (!pillar.measured) return isBuilding(pillar) ? 'building' : 'notAdded'
   return shown.some((part) => part.earned === null) ? 'partial' : 'full'
 }
@@ -102,6 +104,8 @@ export type NextStep =
   // Something is saved, but the area isn't measured right now: this line alone, no button and no helper (5.2).
   | { kind: 'saved'; lineKey: TranslationKey }
   | { kind: 'focus'; actionKey: TranslationKey; daysDone: number; target: number }
+  // Chosen for next week already; it starts tomorrow (RF-262).
+  | { kind: 'nextFocus'; actionKey: TranslationKey }
   | { kind: 'allPoints'; points: number }
   | { kind: 'idea'; idea: FocusIdea }
   | { kind: 'info'; lineKey: TranslationKey; params?: Record<string, string | number>; action: AreaAction | null }
@@ -127,6 +131,8 @@ export const areaCardFor = (pillar: PillarId, plan: CheckInPlan, answersFor: (da
 
 export type CurrentFocus = { pillar: PillarId; action: string; actionKey: TranslationKey | null; daysDone: number; target: number }
 
+export type NextFocus = { pillar: PillarId; actionKey: TranslationKey }
+
 export type NextStepContext = {
   pillar: PillarResult
   state: AreaState
@@ -136,6 +142,8 @@ export type NextStepContext = {
   answers: AreaAnswers
   // The area's question of the current review week (strength days, days with a real conversation) has an answer.
   isWeekAnswered: boolean
+  // A blood pressure from the health app without an answer, from the last 12 months: nothing to add (pillar-detail 10).
+  hasUnansweredReading: boolean
   // `savedLineFor`: something is saved, but it doesn't measure the area right now.
   savedLineKey: TranslationKey | null
   // Apple Health or Health Connect sent sleep in the last 30 days.
@@ -143,7 +151,7 @@ export type NextStepContext = {
   smokeAtHome: boolean | null
   // The low-weight protection (`hasLowWeight`), as in `IdeaOffer`.
   lowBmi: boolean
-  wheelchair: boolean
+  wheelchair: boolean | null
   typicalDay: TypicalDay | null
   // focus-detail 10.3: a Health step total in the last 7 check-in days (the steps idea needs one).
   hasRecentSteps: boolean
@@ -153,6 +161,10 @@ export type NextStepContext = {
   // Weekly review 8.1: one-off ideas counted in this focus week or the 4 before it are not offered again yet.
   heldBackIdeas: readonly string[]
   focus: CurrentFocus | null
+  // Next week's focus, when it starts tomorrow and is shown to this person.
+  nextFocus: NextFocus | null
+  /** What is saved for the area couldn't be read: a part it asks for may have an answer. */
+  isUnread: boolean
   // An active quit plan (quit-plan 4): its phase from the quit date and today's check-in day, never from the points.
   quitPlan?: AreaQuitPlan | null
 }
@@ -242,9 +254,10 @@ export const currentReadingFor = (id: HealthNumberId, input: ScoringInput | null
 
 // Health numbers (section 10): the first missing number, in order. Not one with a saved reading that doesn't count, nor
 // blood sugar left out of the score: there is nothing to add.
-const healthNumbersStepFor = ({ input, shown }: NextStepContext): NextStep | null => {
+const healthNumbersStepFor = ({ input, shown, hasUnansweredReading }: NextStepContext): NextStep | null => {
   const isLeftOut = (id: HealthNumberId) => id === 'bloodSugar' && input?.healthNumbers?.bloodSugarLeftOut === true
-  const missing = healthNumberOrder.find((id) => shown.find((part) => part.id === id)?.earned === null && currentReadingFor(id, input) === null && !isLeftOut(id))
+  const isSaved = (id: HealthNumberId) => currentReadingFor(id, input) !== null || (id === 'bloodPressure' && hasUnansweredReading)
+  const missing = healthNumberOrder.find((id) => shown.find((part) => part.id === id)?.earned === null && !isSaved(id) && !isLeftOut(id))
   if (!missing) return null
   if (missing === 'bloodPressure') return { kind: 'add', lineKey: 'pillar.healthNumbers.addFirst', action: 'addReading', number: missing }
   return { kind: 'add', lineKey: 'pillar.healthNumbers.addFromTest', params: { number: missing }, action: 'addReading', number: missing }
@@ -253,10 +266,14 @@ const healthNumbersStepFor = ({ input, shown }: NextStepContext): NextStep | nul
 // Null: no card.
 const measuredStepFor = (context: NextStepContext): NextStep | null => {
   const { pillar } = context
+  // Before this week's focus, as on Home.
+  if (context.nextFocus?.pillar === pillar.id) return { kind: 'nextFocus', actionKey: context.nextFocus.actionKey }
   if (context.focus && context.focus.pillar === pillar.id && context.focus.actionKey) {
     const { actionKey, daysDone, target } = context.focus
     return { kind: 'focus', actionKey, daysDone, target }
   }
+  // The page shows its error: the points, and so what to do next, may be different (RF-216).
+  if (hasUnreadPart(pillar.id, context.shown, context)) return null
   if (pillar.id === 'healthNumbers') {
     const missing = healthNumbersStepFor(context)
     if (missing) return missing
@@ -275,7 +292,8 @@ const measuredStepFor = (context: NextStepContext): NextStep | null => {
 
 export const nextStepFor = (context: NextStepContext): NextStep | null => {
   const { pillar, state } = context
-  if (state === 'loading' || state === 'error') return null
+  // The Activity page has its own card for `notMeasured`.
+  if (state === 'loading' || state === 'error' || state === 'notMeasured') return null
   if (state === 'scoreOff') return { kind: 'scoreOff' }
   if (pillar.id === 'smokeFree') {
     const smoker = smokeFreeStepFor(context)
@@ -315,7 +333,8 @@ export const quitPointsLineFor = (state: AreaState, plan: AreaQuitPlan | null): 
 export type Message = { key: TranslationKey; params?: Record<string, string | number> }
 
 // `expiredOn`: "Last added {monthYear}. You can add a new one."
-export type PartGap = { line: Message | { expiredOn: string }; action: AreaAction | null; question?: EntryQuestion }
+// 'unread': the answer may be saved but couldn't be read, so the row has no line and no link, and the page shows its error.
+export type PartGap = { line: Message | { expiredOn: string } | 'unread'; action: AreaAction | null; question?: EntryQuestion }
 
 export type Formatters = {
   integer: (value: number) => string
@@ -327,8 +346,7 @@ export type Formatters = {
 
 const keyOf = (pillar: PillarId, part: string, leaf: string): TranslationKey => `pillar.${pillar}.${part}.${leaf}` as TranslationKey
 
-export const partNameKey = (pillar: PillarId, part: string, wheelchair: boolean): TranslationKey =>
-  pillar === 'activity' && part === 'steps' && wheelchair ? 'pillar.activity.pushes.name' : keyOf(pillar, part, 'name')
+export const partNameKey = (pillar: PillarId, part: string): TranslationKey => keyOf(pillar, part, 'name')
 
 // Parts with a help line (section 9). Sitting and strength reuse the weekly review helpers.
 const helpKeys: Partial<Record<string, TranslationKey>> = {
@@ -351,8 +369,8 @@ export const partHelpKey = (pillar: PillarId, part: string): TranslationKey | nu
 const present = (value: number | null | undefined): value is number => typeof value === 'number' && Number.isFinite(value)
 
 // The status line of a measured part, from the same input the score used. Null where the screen has no value to
-// quote yet (dates of weight, waist, VO2 max, WHO-5 and purpose answers are not stored with the input).
-export const partStatusFor = (pillar: PillarId, part: string, input: ScoringInput | null, format: Formatters, wheelchair: boolean): Message | null => {
+// quote yet, or has its own (`useMeasureLines` for weight and waist; dates of VO2 max, WHO-5 and purpose answers are not stored with the input).
+export const partStatusFor = (pillar: PillarId, part: string, input: ScoringInput | null, format: Formatters): Message | null => {
   if (!input) return null
   const activity = input.activity
   const food = input.food
@@ -360,7 +378,6 @@ export const partStatusFor = (pillar: PillarId, part: string, input: ScoringInpu
   const family = input.familyFriends
   switch (`${pillar}.${part}`) {
     case 'activity.steps':
-      if (wheelchair) return present(activity?.avgDailyPushes) ? { key: 'pillar.activity.pushes.status', params: { pushes: format.integer(activity.avgDailyPushes) } } : null
       return present(activity?.avgDailySteps) ? { key: 'pillar.activity.steps.status', params: { steps: format.integer(activity.avgDailySteps) } } : null
     case 'activity.activeMinutes':
       return present(activity?.activeMinutesWeek) ? { key: 'pillar.activity.activeMinutes.status', params: { minutes: Math.round(activity.activeMinutesWeek) } } : null
@@ -369,9 +386,9 @@ export const partStatusFor = (pillar: PillarId, part: string, input: ScoringInpu
     case 'activity.tv':
       return present(activity?.tvHoursPerDay) ? { key: 'pillar.activity.tv.status', params: { hours: format.decimal(activity.tvHoursPerDay) } } : null
     case 'food.goodGroups':
-      return food ? { key: 'pillar.food.goodGroups.status', params: { avg: format.decimal(food.avgGoodGroups), days: food.loggedDays } } : null
+      return present(food?.avgGoodGroups) ? { key: 'pillar.food.goodGroups.status', params: { avg: format.decimal(food.avgGoodGroups), days: food.loggedDays } } : null
     case 'food.limitFoods':
-      return food ? { key: 'pillar.food.limitFoods.status', params: { avg: format.decimal(food.avgLimitGroups), days: food.loggedDays } } : null
+      return present(food?.avgLimitGroups) ? { key: 'pillar.food.limitFoods.status', params: { avg: format.decimal(food.avgLimitGroups), days: food.loggedDays } } : null
     case 'fitness.strength':
       return present(input.fitness?.strengthDaysPerWeek) ? { key: 'pillar.fitness.strength.status', params: { avg: format.decimal(input.fitness.strengthDaysPerWeek) } } : null
     case 'sleep.duration':
@@ -418,9 +435,13 @@ const tobaccoStatusLine = (tobacco: ScoringInput['tobacco']): Message | null => 
   }
 }
 
-export type PartGapContext = Pick<NextStepContext, 'card' | 'answers' | 'isWeekAnswered' | 'savedLineKey'>
+export type PartGapContext = Pick<NextStepContext, 'card' | 'answers' | 'isWeekAnswered' | 'savedLineKey' | 'isUnread'> & {
+  /** The page's state is Building: the area has answers, so a part the check-in fills isn't "Not added yet". */
+  isAreaBuilding: boolean
+}
 
 const notAddedLine: Message = { key: 'pillar.detail.notAddedYet' }
+const checkInGap: PartGap = { line: { key: 'pillar.detail.gapCheckIn' }, action: null }
 const weeklyGap: PartGap = { line: { key: 'pillar.detail.gapWeeklyReview' }, action: null }
 
 const askPart = (question: EntryQuestion, expiredOn?: string): PartGap => ({
@@ -430,8 +451,21 @@ const askPart = (question: EntryQuestion, expiredOn?: string): PartGap => ({
 })
 
 // The gap line for a part with no value (6.2, section 9), with a link only when it leads to that part's question. Never
-// "missing", never 0.
-export const partGapFor = (pillar: PillarId, part: string, { card, answers, isWeekAnswered, savedLineKey }: PartGapContext): PartGap => {
+// "missing", never 0, and never "Not added yet" for an answer that couldn't be read (RF-216).
+export const partGapFor = (pillar: PillarId, part: string, context: PartGapContext): PartGap => {
+  const gap = readPartGapFor(pillar, part, context)
+  return context.isUnread && gap.question ? { line: 'unread', action: null } : gap
+}
+
+/**
+ * Whether a part that asks for an answer couldn't be read, so the page shows its error under the parts. In Body also one
+ * with points: a newer weight or waist may be saved.
+ */
+export const hasUnreadPart = (pillar: PillarId, parts: readonly ComponentResult[], context: Omit<PartGapContext, 'isAreaBuilding'>): boolean =>
+  context.isUnread &&
+  parts.some((part) => (part.earned === null ? partGapFor(pillar, part.id, { ...context, isAreaBuilding: false }).line === 'unread' : pillar === 'body'))
+
+const readPartGapFor = (pillar: PillarId, part: string, { card, answers, isWeekAnswered, savedLineKey, isAreaBuilding }: PartGapContext): PartGap => {
   const { expiredOn, hasHeight, hasWeight, hasWaist, alcohol } = answers
   const checkIn = card === 'open' ? 'checkIn' : null
   switch (`${pillar}.${part}`) {
@@ -456,11 +490,11 @@ export const partGapFor = (pillar: PillarId, part: string, { card, answers, isWe
     case 'alcohol.pattern':
       if (alcohol === null) return askPart('alcohol')
       if (savedLineKey) return { line: { key: 'pillar.detail.savedNotMeasured' }, action: null }
-      return { line: notAddedLine, action: checkIn }
+      return isAreaBuilding ? checkInGap : { line: notAddedLine, action: checkIn }
     case 'food.goodGroups':
     case 'food.limitFoods':
     case 'mood.trend':
-      return { line: notAddedLine, action: checkIn }
+      return isAreaBuilding ? checkInGap : { line: notAddedLine, action: checkIn }
     case 'familyFriends.closePeople':
       return askPart('closePeople', expiredOn.close_people)
     case 'familyFriends.groups':
@@ -472,7 +506,7 @@ export const partGapFor = (pillar: PillarId, part: string, { card, answers, isWe
     case 'body.waistToHeight':
       return hasWaist && !hasHeight ? askPart('height') : askPart('waist', expiredOn.waist)
     case 'smokeFree.tobaccoStatus':
-      return askPart('tobacco')
+      return askPart('tobacco', expiredOn.tobacco)
     default:
       // Build note 20.5: no practice picker in v1, so no link.
       return { line: notAddedLine, action: null }

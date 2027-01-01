@@ -1,5 +1,6 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { syncedUserIdKey } from './accountBinding'
@@ -38,6 +39,7 @@ const pulled = (id: string, over: Partial<HealthNumberRowSyncRecord> = {}): Heal
   deleted: false,
   deviceId: 'device-2',
   savedAt: '2026-12-20T12:00:00.000000+00:00',
+  measuredAt: null,
   dateSetOn: savedDay,
   ...over,
 })
@@ -60,7 +62,7 @@ let db: SqlDatabase
 let ids = 0
 const readings = () => createHealthNumbersRepository(db)
 const options = (updatedAt = saved) => ({ updatedAt, newId: () => `hn-${(ids += 1)}`, deviceId: 'device-1' })
-const changes = async () => (await readScoreChanges(db)).map(({ kind, day }) => `${kind} ${day}`)
+const changes = async () => (await readScoreChanges(db)).map(({ kind, day, isFirstDayGuess }) => `${kind} ${day}${isFirstDayGuess ? ', a guess' : ''}`)
 const followed = async () => clearScoreChanges(db, await readScoreChanges(db))
 /** A reading saved here on 20 December that the past scores have followed. */
 const savedHere = async (over: Partial<HealthNumberInput> = {}) => {
@@ -74,6 +76,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
   await createSyncStateRepository(db).set(syncedUserIdKey, account)
 })
 
@@ -91,11 +94,12 @@ describe('a deleted reading', () => {
     expect(await changes()).toEqual(['readingDeleted 2026-12-20'])
   })
 
-  it('counts from the save, also after a correction', async () => {
+  // Its new date was set later, so nothing says in which time zone it was saved: the day before is scored again too.
+  it('with a corrected date: from the day before the save', async () => {
     const id = await savedHere()
     await readings().updateReading(id, { ...reading, measuredOn: '2026-12-22' }, { updatedAt: '2026-12-24T12:00:00.000Z' })
     await readings().deleteReading(id, { updatedAt: now })
-    expect(await changes()).toEqual([`readingDeleted ${savedDay}`])
+    expect(await changes()).toEqual(['readingDeleted 2026-12-19, a guess'])
   })
 
   it('deleted on another phone: once, also when the tombstone comes again', async () => {

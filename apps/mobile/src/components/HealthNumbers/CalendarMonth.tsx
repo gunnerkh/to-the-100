@@ -2,7 +2,7 @@ import { memo, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { addMonths, calendarWeeks, daysInWeek, isMonthIn, type MonthRange } from '../../calendar'
-import { largeTextFontScale, maxFontSizeMultiplier, minTapTarget, primaryButtonHeight, spacing, typography } from '../../consts'
+import { largeTextFontScale, lineHeights, maxFontSizeMultiplier, minTapTarget, primaryButtonHeight, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { AppText, PrimaryButton } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
@@ -60,7 +60,8 @@ DayButton.displayName = 'DayButton'
 export const CalendarMonth = ({ title, month, chosenDay, range, firstWeekday, text, isJustOpened, onBack, onChooseDay, onShowMonth, onOpenMonths, onDone, monthRef }: CalendarMonthProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
-  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
+  const { fontScale } = useWindowDimensions()
+  const isLarge = fontScale >= largeTextFontScale
   const { scrollRef, onWindowLayout, onWeeksLayout, onWeekLayout } = useScrollToWeek(isJustOpened)
   const monthText = text.monthAndYear(month)
 
@@ -126,9 +127,12 @@ export const CalendarMonth = ({ title, month, chosenDay, range, firstWeekday, te
         ))}
       </View>
       <View style={styles.below}>
-        <AppText variant="strong" testID="healthNumbers.when.calendar.chosen">
-          {text.dayInFull(chosenDay)}
-        </AppText>
+        {/* From 150% a long date takes two lines and a short one doesn't: with less room, the days moved after a tap. */}
+        <View style={isLarge && { minHeight: 2 * lineHeights.body * Math.min(fontScale, maxFontSizeMultiplier) }} testID="healthNumbers.when.calendar.chosenRoom">
+          <AppText variant="strong" testID="healthNumbers.when.calendar.chosen">
+            {text.dayInFull(chosenDay)}
+          </AppText>
+        </View>
         <PrimaryButton label={t('common.done')} onPress={onDone} testID="healthNumbers.when.calendar.done" />
       </View>
     </WhenScroll>

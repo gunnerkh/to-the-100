@@ -22,6 +22,7 @@ grant select, insert on pushes to authenticated;
 -- Columns kept on a tombstone that are neither sync nor natural key columns, each with its reason.
 create temporary table kept_columns (table_name text, column_name text, reason text) on commit drop;
 insert into kept_columns values
+  ('health_numbers', 'measured_at', 'the "deleted here" mark: only when a reading from the health app was measured (5.3.7)'),
   ('profile', 'birth_year', 'never tombstoned by the app (5.3.5)'),
   ('profile', 'sex', 'never tombstoned by the app (5.3.5)'),
   ('profile', 'height_cm', 'never tombstoned by the app (5.3.5)'),
@@ -168,8 +169,8 @@ insert into pushes values ('food_tombstone', public.sync_push('food_days', $$[{"
 select is(
   (select (result -> 'accepted' -> 0) - '{updated_at}'::text[] from pushes where name = 'food_tombstone'),
   '{"id": "d1900000-0000-0000-0000-000000000001", "day": "2026-11-28", "good_groups": [], "limit_groups": [],
-    "source": null, "deleted": true, "device_id": "phone-a"}'::jsonb,
-  'an inserted tombstone keeps only id, day, deleted and device_id (groups empty, source null)');
+    "source": null, "several_phones": false, "deleted": true, "device_id": "phone-a"}'::jsonb,
+  'an inserted tombstone keeps only id, day, deleted and device_id (groups empty, source null, no mark)');
 
 -- A tombstone the new phone sends: null where the server allows it now.
 insert into pushes values ('food_tombstone_null', public.sync_push('food_days', $$[{"op": "insert", "record": {

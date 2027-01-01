@@ -21,6 +21,7 @@ import { addDays } from './checkInAnswers'
 import { createCheckInStore } from './checkInStore'
 import { CheckInProvider, HomeScreen, OnboardingProvider, QuitPlanProvider, WeeklyReviewProvider } from './components'
 import { useCheckIn, useOnboarding, useOptionalWeeklyReview, useReviewDays, useReviewToday, type OnboardingServices } from './hooks'
+import { noCheckInSafeguards, noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyAnswers, emptyBaseline, emptyTobacco, parseAnswers, serializeAnswers } from './onboardingAnswers'
 import { createFakeServices } from './onboardingTestHarness'
 import { createOnboardingStore } from './onboardingStore'
@@ -56,7 +57,6 @@ const seedDatabase = async (db: SqlDatabase) => {
       alcohol: 'noOrRarely',
       reasons: ['family'],
       mainFocus: 'eating',
-      focusPillar: 'body',
       focusAction: 'body.halfPlateVegetables',
       tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], perDay: 10, smokeAtHome: false },
       profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
@@ -155,10 +155,10 @@ const mount = async (db: SqlDatabase, bus: ReturnType<typeof createEraseBus>) =>
           }
           services={services}
         >
-          <WeeklyReviewProvider openStore={async () => createWeeklyReviewStore(weeklyRepositories, { now: () => now, newId, onExternalChange: bus.onTableChanged })}>
+          <WeeklyReviewProvider openStore={async () => createWeeklyReviewStore(weeklyRepositories, { ...noWeeklyReviewSafeguards, now: () => now, newId, onExternalChange: bus.onTableChanged })}>
             <QuitPlanProvider openStore={async () => createQuitPlanStore(createTobaccoRepository(db), checkIns, { now: () => now, newId, onExternalChange: bus.onTableChanged })}>
               <CheckInProvider
-                openStore={async () => createCheckInStore(checkIns, { now: () => now, newId, onExternalChange: bus.onTableChanged, onHealthErased: bus.onHealthErased })}
+                openStore={async () => createCheckInStore(checkIns, { ...noCheckInSafeguards, now: () => now, newId, onExternalChange: bus.onTableChanged, onHealthErased: bus.onHealthErased })}
               >
                 {children}
               </CheckInProvider>
@@ -250,7 +250,7 @@ describe('after "Delete my health information" (MF-20, MF-21)', () => {
     expect(screen.getByTestId('home.focus.choose')).toBeTruthy()
     expect(await createTobaccoRepository(db).load()).toBeNull()
     const answers = await storedAnswers(db)
-    expect(answers).toMatchObject({ mainFocus: null, focusPillar: null, focusAction: null, reasons: [], alcohol: null })
+    expect(answers).toMatchObject({ mainFocus: null, focusAction: null, reasons: [], alcohol: null })
     expect(answers.tobacco.status).toBeNull()
     expect(answers.baseline).toEqual(emptyBaseline)
     expect(answers.profile).toMatchObject({ birthYear: 1965, sex: 'male', heightCm: 175, weightKg: null, wheelchair: null, hideWeight: false })

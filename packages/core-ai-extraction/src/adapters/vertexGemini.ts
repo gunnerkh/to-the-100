@@ -3,7 +3,7 @@ import { parseServiceAccountKey, serviceAccountTokenSource, staticTokenSource, t
 import { VendorError, type VendorAdapter, type VendorReply } from './types.ts'
 
 /**
- * Google Gemini on Vertex AI, pinned to a regional EU (or Tokyo) endpoint. Chosen as the first
+ * Google Gemini on Vertex AI, pinned to a regional EU endpoint. Chosen as the first
  * real adapter from the shortlist (architecture 7, Hirao's tech-lead review: "Gemini Flash on
  * Vertex EU") because it takes photos and text in one call and enforces a response schema (we send
  * no audio: input.ts). It is not the vendor decision: that follows the accuracy and cost spike.
@@ -15,7 +15,7 @@ import { VendorError, type VendorAdapter, type VendorReply } from './types.ts'
 
 export const vertexAdapterId = 'google-vertex-eu'
 
-/** Regional endpoints only; "global" and US regions are refused so data stays in the EU or Japan. */
+/** EU member states only (RF-298): "global" and every region outside the EU are refused, so data stays in the EU. */
 export const allowedVertexRegions = [
   'europe-west1',
   'europe-west3',
@@ -25,7 +25,6 @@ export const allowedVertexRegions = [
   'europe-north1',
   'europe-southwest1',
   'europe-central2',
-  'asia-northeast1',
 ] as const
 
 export const defaultVertexRegion = 'europe-west3'
@@ -107,7 +106,7 @@ const asCount = (value: unknown): number => (typeof value === 'number' && Number
 
 export const createVertexGeminiAdapter = (config: VertexConfig): VendorAdapter => {
   if (!(allowedVertexRegions as readonly string[]).includes(config.region)) {
-    throw new Error(`Vertex region "${config.region}" is not an allowed EU or Japan region`)
+    throw new Error(`Vertex region "${config.region}" is not an allowed EU region`)
   }
   if (!/^[a-z][a-z0-9-]{4,29}$/.test(config.projectId)) throw new Error('GOOGLE_VERTEX_PROJECT_ID is not a valid project id')
   const fetchImpl = config.fetchImpl ?? fetch

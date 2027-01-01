@@ -1,7 +1,7 @@
 # "Delete my health information" with health information OFF, then turning it back on (F15; decisions 51 and 55;
 # docs/design/other-screens.md "Health-off and deleting health information"; F15 test plan DH15-DH19, TO1-TO3).
 # Expected:
-#   - Turning health off shows the F15 dialog text (`bodyWithDelete`: "…You can delete it, or turn this back on, in
+#   - Turning health off shows the F15 dialog text (`bodyWithDeleteNoBuddies`: "…You can delete it, or turn this back on, in
 #     Me."). Turning off alone keeps the data (decision 51; covered by area-health-off.yaml and health-off-promise.yaml).
 #   - Step 1 has NO restart line (health is off, nothing will be copied).
 #   - Done shows "Your score stays off. You can turn it back on in Me."; Home stays score off.
@@ -10,7 +10,7 @@
 #     health off and on again (decision 51), nothing comes back.
 # The dialog text: health-off-promise.yaml still asserts today's interim `body`; the copy PR that switches to
 # `bodyWithDelete` updates that flow too (the gate in other-screens: both delete rows ship with `bodyWithDelete`).
-# Setup: fresh install, then the `sixAreas` seed. The delete is wired (#119) and the dialog shows `bodyWithDelete`
+# Setup: fresh install, then the `sixAreas` seed. The delete is wired (#119) and the dialog shows `bodyWithDeleteNoBuddies`
 # (#131, gate G1). Not pending (T-RS4); first device run: docs/qa/device-run-2026-12-gate.md.
 # Steps: docs/qa/f15-test-plan.md section 8 (IDs: apps/e2e/src/privacyTestIds.ts).
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
@@ -54,7 +54,7 @@ env:
     timeout: 3000
 - assertVisible:
     id: me.healthOff.body
-    text: 'Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from .*\. People you share with won.t see your score\. What you.ve already saved stays on this phone but isn.t used\. You can delete it, or turn this back on, in Me\.'
+    text: 'Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from .*\. What you.ve already saved stays on this phone but isn.t used\. You can delete it, or turn this back on, in Me\.'
 - takeScreenshot: privacy-delete-health-off-01-dialog-${LANGUAGE}
 - tapOn:
     id: me.healthOff.confirm

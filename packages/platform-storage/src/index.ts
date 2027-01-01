@@ -1,5 +1,5 @@
 export { migrations } from './consts/migrations'
-export { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey, isDatabaseKeyMissing } from './databaseKey'
+export { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from './databaseKey'
 export { checkInSyncTable, createCheckInRepository } from './checkInRepository'
 export type { CheckInRepository, SaveCheckInOptions } from './checkInRepository'
 export { createSyncOutboxRepository } from './syncOutboxRepository'
@@ -19,6 +19,7 @@ export {
 export type { AccountBindingResult, SyncedSignInMethod } from './accountBinding'
 export type { SyncStateRepository } from './syncStateRepository'
 export { firstFullPullKey } from './firstFullPull'
+export { hasRowFromOtherPhone, markOtherPhoneSeen, otherPhoneSeenKey, readOtherPhoneSeen } from './otherPhone'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
 export { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
 export type { FoodDayRepository, SaveFoodDayOptions } from './foodDayRepository'
@@ -38,9 +39,9 @@ export { healthAnswersDifferSeenKey, readHealthAnswersDiffer, storeHealthAnswers
 export { consentFloorKeyPrefix, readHealthConsentFacts, storeConsentFloors } from './healthConsentFacts'
 export type { ConsentFloors, HealthConsentFacts } from './healthConsentFacts'
 export type { OnboardingRepository } from './onboardingRepository'
-export { databaseFolderUri, defaultDatabaseName, deleteEncryptedDatabase, openEncryptedDatabase } from './openEncryptedDatabase'
+export { databaseFolderUri, defaultDatabaseName, deleteEncryptedDatabase, isDatabaseUnopenable, openEncryptedDatabase } from './openEncryptedDatabase'
 export { expoSecureKeyStore, readSecureItemNow } from './secureStore'
-export type { DeleteEncryptedDatabaseOptions, OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
+export type { DeleteEncryptedDatabaseOptions, IsDatabaseUnopenableOptions, OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
 export {
   createHealthEraseStore,
   eraseHealthData,
@@ -58,6 +59,7 @@ export { scoreChangesKey } from './consts/scoreChangesKey'
 export {
   addScoreChange,
   clearScoreChanges,
+  expireScoreChanges,
   isChangeOnDay,
   isDeletionOnDay,
   keepStoredScoreChanges,
@@ -79,6 +81,8 @@ export type { EraseHealthDataOptions, HealthEraseState, HealthEraseStore, LocalT
 export { exportedLocalTables, exportLocalData } from './exportLocalData'
 export type { ExportedRow, LocalDataExport } from './exportLocalData'
 export { runMigrations } from './runMigrations'
+export { checkLatestHealthAnswer, healthSaveRefusalOf } from './healthSave'
+export type { CheckHealthAgreement, HealthRepositoryOptions } from './healthSave'
 export { StorageError } from './StorageError'
 export { describeStorageFailure } from './describeStorageFailure'
 export { createWeeklyAnswersRepository, toWeeklyAnswersSyncRecord, weeklyAnswersSyncTable } from './weeklyAnswersRepository'
@@ -99,15 +103,20 @@ export {
 } from './userSettingsRepository'
 export type { ConsentMarketSetting, UserSettingsRepository, UserSettingsSyncRecord } from './userSettingsRepository'
 export { createProfileRepository, profileCopyEditedKey, profileCopyPendingKey, profileSyncTable, toProfileRowSyncRecord } from './profileRepository'
-export type { ProfileFields, ProfileRecord, ProfileRepository, ProfileRowSyncRecord, SettleOnboardingCopyOutcome } from './profileRepository'
+export type { ProfileFields, ProfileRecord, ProfileRepository, ProfileRowSyncRecord, ProfileSentRecord, SettleOnboardingCopyOutcome } from './profileRepository'
 export { createTobaccoRepository, toTobaccoRowSyncRecord, tobaccoCopyPendingKey, tobaccoSyncTable } from './tobaccoRepository'
 export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, TobaccoRowSyncRecord } from './tobaccoRepository'
 export {
   createHealthNumbersRepository,
   healthNumbersSyncTable,
+  isLaterBloodPressure,
+  sameImportedReadingMs,
   toHealthNumberRowSyncRecord,
 } from './healthNumbersRepository'
+export { putStorableRecords } from './unstorableRecords'
 export type {
+  HealthAppReading,
+  HealthAppReadings,
   HealthNumberInput,
   HealthNumberRecord,
   HealthNumberRowSource,
@@ -115,6 +124,8 @@ export type {
   HealthNumberRowType,
   HealthNumberRowUnit,
   HealthNumbersRepository,
+  ImportedReadingRecord,
+  SettleImportedOptions,
   TargetRangeRowAnswer,
 } from './healthNumbersRepository'
 export {
@@ -141,6 +152,7 @@ export {
 export type {
   PillarFractions,
   RemoveScoreSnapshotOptions,
+  RefusedScoreOutcome,
   RemoveScoreSnapshotOutcome,
   SaveScoreSnapshotOptions,
   SaveScoreSnapshotOutcome,
@@ -201,6 +213,7 @@ export type {
   SqlDatabase,
   SqlParams,
   SqlValue,
+  HealthSaveRefusal,
   StorageErrorCode,
   SyncOperation,
   SyncOutboxEntry,

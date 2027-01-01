@@ -1,3 +1,4 @@
+import { isFamilyOn } from './consts'
 import type { ConfirmIdentity } from './deleteHealthFlow'
 
 /**
@@ -55,9 +56,11 @@ export const showsStoreLink = (context: DeleteAccountContext, phoneStore: StoreI
 
 export type DeletedItem = 'account' | 'health' | 'profile' | 'buddies'
 
-/** "What's deleted", in order. `family` waits for Family (A8); buddies and the account exist only when signed in. */
-export const deletedItemsFor = ({ isSignedIn }: DeleteAccountContext): readonly DeletedItem[] =>
-  isSignedIn ? ['account', 'health', 'profile', 'buddies'] : ['health', 'profile']
+/** "What's deleted", in order. `family` waits for Family (A8). The account exists only when signed in, buddies also only with Family on (RF-299). */
+export const deletedItemsFor = ({ isSignedIn }: Pick<DeleteAccountContext, 'isSignedIn'>, hasFamily = isFamilyOn): readonly DeletedItem[] => {
+  if (!isSignedIn) return ['health', 'profile']
+  return hasFamily ? ['account', 'health', 'profile', 'buddies'] : ['account', 'health', 'profile']
+}
 
 /**
  * The steps of "Delete my account" (other-screens 3: step 1, then the confirm dialog).

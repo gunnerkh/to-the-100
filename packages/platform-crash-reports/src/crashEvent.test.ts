@@ -92,6 +92,7 @@ describe('storage codes', () => {
   // A new code goes in only after a review: it must not name a health topic (architecture 11.2, test 1).
   it('the reviewed list', () => {
     expect(reportedStorageCodes).toEqual([
+      'databaseDamaged',
       'databaseNewerThanApp',
       'encryptionUnavailable',
       'invalidMigrations',
@@ -99,6 +100,7 @@ describe('storage codes', () => {
       'keyMissing',
       'migrationFailed',
       'openFailed',
+      'randomSourceFailed',
       'secureStoreUnavailable',
     ])
   })
@@ -119,5 +121,12 @@ describe('onlyListedFields', () => {
     expect(onlyListedFields(whole)).toEqual(whole)
     for (const field of ['event_id', 'timestamp', 'release', 'contexts', 'exception']) expect(onlyListedFields({ ...whole, [field]: undefined })).toBeNull()
     expect(onlyListedFields(undefined)).toBeNull()
+  })
+  // The last check before sending: whatever made the event, an error type that isn't on the list never leaves the phone.
+  it.each([mark, 'StorageError', 'toString', '', undefined])('an unlisted error type (%j): no report at all', (type) => {
+    const whole = build(new Error('x'))
+    const withType = (name: unknown) => ({ ...whole, exception: { values: [{ ...whole?.exception.values[0], type: name }] } })
+    expect(onlyListedFields(withType('TypeError'))?.exception.values[0].type).toBe('TypeError')
+    expect(onlyListedFields(withType(type))).toBeNull()
   })
 })

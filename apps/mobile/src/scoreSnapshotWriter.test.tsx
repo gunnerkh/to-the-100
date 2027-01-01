@@ -23,7 +23,7 @@ import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type Onboardin
 import { CheckInProvider } from './components'
 import { createFakeHealthAdapter, createFakeServices, OnboardingTestProviders } from './onboardingTestHarness'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // RF-23 PR C: the check-in saves the daily score after each recalculation and scores past days again (scoring spec 8.1).
 // The rows are data only; nothing on screen reads them yet.
@@ -34,7 +34,7 @@ const yesterday = addDays(today, -1)
 const pastDays = [-7, -6, -5, -4, -3, -2, -1].map((back) => addDays(today, back))
 
 const onboarding: Partial<OnboardingAnswers> = {
-  profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
+  profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74, wheelchair: false },
   tobacco: { ...emptyTobacco, status: 'never' },
   baseline: { ...emptyBaseline, closePeople: '3-5', strengthDays: '2+' },
 }
@@ -196,7 +196,7 @@ beforeEach(async () => {
   eraseListeners = new Set()
   pulled = true
   setWeekly = null
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createScoreSnapshotRepository(db)
 })
 

@@ -55,19 +55,24 @@ export type ScoringInput = {
   ageYears: number | null
   sex: Sex
   country: string
-  wheelchair: boolean
+  /** "Do you use a wheelchair?": null when not answered. Only "No" scores steps (scoring spec 6.1, `countsSteps`). */
+  wheelchair: boolean | null
   activity?: {
     stepDays: number
     avgDailySteps?: number | null
-    avgDailyPushes?: number | null
     activeMinutesWeek?: number | null
     sittingHoursPerDay?: number | null
     tvHoursPerDay?: number | null
   }
   food?: {
     loggedDays: number
-    avgGoodGroups: number
-    avgLimitGroups: number
+    /** Null without a logged day. */
+    avgGoodGroups: number | null
+    avgLimitGroups: number | null
+    /** Set while the last measured value counts in a break (scoring spec 5): the days after today it still does, 0 on the last. */
+    carriedDaysLeft?: number
+    /** Food was logged before, but no logged day counts now. */
+    hasEarlierAnswers?: boolean
   }
   tobacco?: {
     status: TobaccoStatus
@@ -150,6 +155,8 @@ export type PillarProgress = {
   have: number
   need: number
   unit: ProgressUnit
+  /** Food only: `have` is 0 now, but it was logged before, so it is Building and never Not added. */
+  hasEarlierAnswers?: boolean
 }
 
 export type PillarResult = {

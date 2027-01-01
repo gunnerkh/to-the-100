@@ -10,7 +10,7 @@ import {
   type ScoreSnapshotRecord,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
-import { newTestId, setUpAreasToAdd } from './areasToAddTestHarness'
+import { newTestId, setUpAreasToAdd, type AreasToAddSetup } from './areasToAddTestHarness'
 import { addDays } from './checkInAnswers'
 import { useCheckIn, useOnboarding, type CheckInContextValue } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyTobacco, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
@@ -29,7 +29,7 @@ export const options = { updatedAt: at(today).toISOString(), newId: newTestId }
 // Smoke-free, Family and friends, Body and Alcohol from the setup answers; Food and Mood from the check-ins: 6 areas, the
 // fewest for a score. Health adds Activity and Sleep.
 export const six: Partial<OnboardingAnswers> = {
-  profile: { ...emptyAnswers.profile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
+  profile: { ...emptyAnswers.profile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74, wheelchair: false },
   tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
   baseline: { ...emptyBaseline, closePeople: '3-5' },
   alcohol: 'yes',
@@ -74,14 +74,14 @@ const healthApp = () => ({
       : [],
 })
 
-type Start = { day?: string; stores?: Partial<ScoreSnapshotStoreDependencies>; prepare?: (app: App) => void; screens?: React.ReactNode }
+type Start = { day?: string; stores?: Partial<ScoreSnapshotStoreDependencies>; prepare?: (app: App) => void; screens?: React.ReactNode; services?: AreasToAddSetup['services'] }
 
 // One start of the app on the phone's database. The start before it is closed.
-export const start = async ({ day = today, stores = {}, prepare = () => undefined, screens = null }: Start = {}) => {
+export const start = async ({ day = today, stores = {}, prepare = () => undefined, screens = null, services = {} }: Start = {}) => {
   await close()
   latest = null
   offered = []
-  const app = await setUpAreasToAdd({ restartOn: db, now: at(day), storesScores: stores, services: { healthAdapter: healthApp() } })
+  const app = await setUpAreasToAdd({ restartOn: db, now: at(day), storesScores: stores, services: { healthAdapter: healthApp(), ...services } })
   prepare(app)
   const view = await render(<app.Providers><Probe />{screens}</app.Providers>)
   open = async () => void (await view.unmount())
@@ -126,6 +126,11 @@ export const typedWeight = (day: string) => (database: SqlDatabase) =>
   createPeriodicAnswersRepository(database).saveAnswer({ answerType: 'weight', answeredOn: day, value: 74, itemAnswers: null }, options)
 export const purposeOn = (day: string, items: readonly [number, number] = [4, 4]) => (database: SqlDatabase) =>
   createPeriodicAnswersRepository(database).saveAnswer({ answerType: 'purpose', answeredOn: day, value: (items[0] + items[1]) / 2, itemAnswers: [...items] }, options)
+// As a download stores it: no answer given on this phone.
+export const purposePulled = (day: string, items: readonly [number, number] = [4, 4]) =>
+  createPeriodicAnswersRepository(db).putSyncRecords([
+    { id: newTestId(), updatedAt: options.updatedAt, deleted: false, deviceId: 'phone-b', answerType: 'purpose', answeredOn: day, value: (items[0] + items[1]) / 2, itemAnswers: [...items] },
+  ])
 // Storage puts it on the list in the same transaction.
 export const deleteWeight = async (day: string) => {
   const weight = (await createPeriodicAnswersRepository(db).listAnswersOf(['weight'])).find(({ answeredOn }) => answeredOn === day)!

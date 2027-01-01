@@ -1,7 +1,8 @@
 import type { HealthPermissionStatus } from '@tothe100/platform-health'
-import { StorageError } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, StorageError } from '@tothe100/platform-storage'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
+import { withoutSetupHealthAnswers } from '../onboardingFlow'
 import type { LoadedOnboarding, OnboardingStore } from '../onboardingStore'
 import { createFakeHealthAdapter, createFakeServices } from '../onboardingTestHarness'
 import { useOnboardingState } from './useOnboarding'
@@ -23,7 +24,7 @@ const createErasableStore = (answers: OnboardingAnswers) => {
   }
   const refuse = (guard?: { unlessHealthErasedSince?: number; needsHealthConsent?: boolean }) => {
     if (guard?.unlessHealthErasedSince !== stored.healthEraseCount) throw healthErased()
-    if (guard?.needsHealthConsent && stored.healthConsent !== 'granted') throw new StorageError('healthConsentRequired', 'off')
+    if (guard?.needsHealthConsent && stored.healthConsent !== 'granted') throw new StorageError('healthConsentRequired', 'off', { refusedAs: stored.healthConsent === 'declined' ? 'healthOff' : 'agreementNeeded' })
   }
   let onChange: () => void = () => undefined
   const store: OnboardingStore = {
@@ -38,7 +39,8 @@ const createErasableStore = (answers: OnboardingAnswers) => {
       Object.assign(stored, snapshot)
     }),
     recordHealthDecision: async () => undefined,
-    saveProfile: async (_, guard) => refuse(guard),
+    clearRefusedAnswers: async () => false,
+    keepsHealthAnswers: async () => stored.healthConsent === 'granted',
   }
   return {
     store,
@@ -221,6 +223,68 @@ describe('health answers of setup after the agreement stopped (RF-248)', () => {
     expect(result.current).toMatchObject({ answers: emptyAnswers, healthConsent: 'declined', saveError: false })
   })
 
+  describe('after setup (Areas to add, Profile)', () => {
+    const stop = async () => {
+      const phone = await openHook(old)
+      phone.stored.healthConsent = 'declined'
+      return phone
+    }
+
+    const outcomeOf = (save: Promise<boolean>) => save.catch((error: unknown) => healthSaveRefusalOf(error) ?? 'no reason')
+
+    it('saveAnswer rejects with the reason, and the page sees the agreement', async () => {
+      const { stored, result } = await stop()
+      let outcome: unknown
+      await act(async () => void (outcome = await outcomeOf(result.current.saveAnswer(setAlcohol('noOrRarely')))))
+      expect(outcome).toBe('healthOff')
+      expect(stored.answers).toEqual(old)
+      expect(result.current).toMatchObject({ answers: old, healthConsent: 'declined', saveError: false })
+    })
+
+    it('two answers at once: both get the reason', async () => {
+      const { stored, result } = await stop()
+      let outcomes: unknown
+      await act(async () => {
+        outcomes = await Promise.all([setAlcohol('noOrRarely'), setAlcohol('yes')].map((change) => outcomeOf(result.current.saveAnswer(change))))
+      })
+      expect(outcomes).toEqual(['healthOff', 'healthOff'])
+      expect(stored.answers).toEqual(old)
+    })
+
+    it('another failure is false, with the notice', async () => {
+      const { store, result } = await openHook(old)
+      store.save = async () => Promise.reject(new Error('disk'))
+      let outcome: unknown
+      await act(async () => void (outcome = await outcomeOf(result.current.saveAnswer(setAlcohol('noOrRarely')))))
+      expect(outcome).toBe(false)
+      expect(result.current.saveError).toBe(true)
+    })
+
+    it('an answer that is only taken away is saved', async () => {
+      const { stored, result } = await stop()
+      let outcome: unknown
+      await act(async () => void (outcome = await outcomeOf(result.current.saveAnswer((current) => ({ ...current, alcohol: null }), { isClearing: true }))))
+      expect(outcome).toBe(true)
+      expect(stored.answers).toEqual({ ...old, alcohol: null })
+    })
+
+    it('wheelchair use is refused the same way; the height, and no answer about the wheelchair, are saved', async () => {
+      const { stored, result } = await stop()
+      const outcomes: unknown[] = []
+      for (const change of [{ wheelchair: true }, { heightCm: 170 }, { wheelchair: null }]) await act(async () => void outcomes.push(await outcomeOf(result.current.editProfile(change))))
+      expect(outcomes).toEqual(['healthOff', true, true])
+      expect(stored.answers).toEqual({ ...old, profile: { ...old.profile, heightCm: 170, wheelchair: null } })
+    })
+
+    it('the synced profile took the wheelchair answer, and the agreement stops before this phone keeps its copy: saved', async () => {
+      const phone = await openHook(old)
+      phone.store.editProfile = async () => void (phone.stored.healthConsent = 'declined')
+      let outcome: unknown
+      await act(async () => void (outcome = await outcomeOf(phone.result.current.editProfile({ wheelchair: true }))))
+      expect(outcome).toBe(true)
+    })
+  })
+
   // The store's next read waits until `release`.
   const holdLoad = (store: OnboardingStore) => {
     const { load } = store
@@ -299,9 +363,9 @@ describe('health answers of setup after the agreement stopped (RF-248)', () => {
   it.each<{ name: string; act: (onboarding: Onboarding) => unknown; stores: Partial<LoadedOnboarding> }>([
     { name: 'goToStep', act: (onboarding) => onboarding.goToStep('baseline'), stores: { answers: old, currentStep: 'baseline' } },
     { name: 'update', act: (onboarding) => onboarding.update((current) => ({ ...current, mainFocus: 'sleep' })), stores: { answers: { ...old, mainFocus: 'sleep' } } },
-    { name: 'saveAnswer', act: (onboarding) => onboarding.saveAnswer((current) => ({ ...current, mainFocus: 'sleep' })), stores: { answers: { ...old, mainFocus: 'sleep' } } },
-    { name: 'complete', act: (onboarding) => onboarding.complete(), stores: { answers: old, completed: true } },
-  ])('not saved because of the disk, then the agreement stops: $name saves its own change without the answer', async ({ act: change, stores }) => {
+    { name: 'editProfile', act: (onboarding) => onboarding.editProfile({ sex: 'female' }), stores: { answers: { ...old, profile: { ...old.profile, sex: 'female' } } } },
+    { name: 'complete', act: (onboarding) => onboarding.complete(), stores: { answers: withoutSetupHealthAnswers(old, null), completed: true } },
+  ])('not saved because of the disk, then a "no": $name saves its own change without the answer', async ({ act: change, stores }) => {
     const { stored, store, result } = await openWithFailedAnswer()
     stored.healthConsent = 'declined'
     await act(async () => void (await change(result.current)))

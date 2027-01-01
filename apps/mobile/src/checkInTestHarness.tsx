@@ -1,5 +1,5 @@
 // Test helper only: nothing in the app imports this file.
-import type { CheckInAnswers, CheckInRecord, TobaccoInput, TobaccoRecord } from '@tothe100/platform-storage'
+import { StorageError, type CheckInAnswers, type CheckInRecord, type HealthSaveRefusal, type TobaccoInput, type TobaccoRecord } from '@tothe100/platform-storage'
 import type { ReactNode } from 'react'
 import { emptyAnswers as emptyCheckIn } from './checkInAnswers'
 import type { CheckInStore } from './checkInStore'
@@ -11,11 +11,12 @@ import type { OnboardingStoreDependencies, SyncedProfile } from './onboardingSto
 import type { QuitPlanStore } from './quitPlanStore'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, type MemoryRepository, storeMemoryHealthDecision } from './onboardingTestHarness'
 
-export type MemoryCheckInStore = CheckInStore & { records: CheckInRecord[]; failNextWrite: boolean }
+export type MemoryCheckInStore = CheckInStore & { records: CheckInRecord[]; failNextWrite: boolean; refusesAs: HealthSaveRefusal | null }
 
 const answerKeys = Object.keys(emptyCheckIn) as (keyof CheckInAnswers)[]
 
-// Same contract as the SQLite repository (platform-storage checkInRepository), in memory.
+// Same contract as the SQLite repository (platform-storage checkInRepository), in memory. It knows no health agreement: set
+// `refusesAs` for one that doesn't count.
 export const createMemoryCheckInStore = (initial: CheckInRecord[] = []): MemoryCheckInStore => {
   let ids = 0
   const upsert = (day: string, change: Partial<CheckInRecord>) => {
@@ -33,9 +34,13 @@ export const createMemoryCheckInStore = (initial: CheckInRecord[] = []): MemoryC
   const store: MemoryCheckInStore = {
     records: initial,
     failNextWrite: false,
+    refusesAs: null,
     loadDays: async (dateKeys) => store.records.filter((record) => dateKeys.includes(record.day)),
-    saveAnswers: async (day, answers) => {
+    saveAnswers: async (day, answers, guard) => {
       failIfAsked()
+      const isRefusable = guard?.needsHealthConsent || (answers.drinks ?? null) !== null || (answers.smokeFree ?? null) !== null
+      if (store.refusesAs && isRefusable) throw new StorageError('healthConsentRequired', 'RF-250', { refusedAs: store.refusesAs })
+      if (guard?.onlyIfNoRecord && store.records.some((record) => record.day === day)) return
       const next = upsert(day, answers)
       if (answerKeys.every((key) => next[key] === null)) upsert(day, { doneAt: null })
     },
@@ -77,10 +82,17 @@ export const createMemoryQuitPlanStore = (checkIns: MemoryCheckInStore, initial:
       const next = store.row && change(store.row)
       if (next) await store.save(next)
     },
+    stopPlan: async () => {
+      if (store.row?.status !== 'quitting') return false
+      await store.save({ ...store.row, status: 'current', quitDate: null })
+      return true
+    },
+    requireAgreement: async () => undefined,
     saveOnboardingCopy: async (row) => {
-      if (store.row) return
+      if (store.row) return false
       store.saves.push(row)
       store.row = { ...row, id: 'tobacco-1', updatedAt: 't' }
+      return true
     },
     loadCheckIns: async (firstDay, lastDay) => checkIns.records.filter((record) => record.day >= firstDay && record.day <= lastDay),
   }

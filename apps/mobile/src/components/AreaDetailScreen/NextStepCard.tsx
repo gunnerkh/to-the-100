@@ -4,14 +4,16 @@ import { useRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
 import type { AreaAction, CheckInHelper, HealthNumberId, NextStep } from '../../areaDetail'
+import type { AreaLink } from '../../areaLink'
 import type { EntryQuestion } from '../../areasToAdd'
 import { clockTimeLabel, dayStartTimeLabel } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
 import { radius, spacing } from '../../consts'
 import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
-import { useOnboarding, useThemeColors } from '../../hooks'
+import { useOnboarding, useThemeColors, type ActionError } from '../../hooks'
+import { ActionErrorMessage } from '../ActionErrorMessage'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
-import type { AreaLink, OpenAreaLink, OpenHealthScreen } from './types'
+import type { OpenAreaLink, OpenHealthScreen } from './types'
 
 const actionLabelKeys: Record<AreaAction, TranslationKey> = {
   checkIn: 'home.startCheckIn',
@@ -69,10 +71,11 @@ export type NextStepCardProps = {
   onMakeFocus: (idea: FocusIdea) => void
   // "Make it my focus": focus comes back here from the sheet it can open.
   makeFocusRef?: Ref<ViewInstance>
+  errorMessage?: ActionError['message']
 }
 
 // Slot D (section 5): the first card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth, onMakeFocus, makeFocusRef }: NextStepCardProps) => {
+export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth, onMakeFocus, makeFocusRef, errorMessage = null }: NextStepCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { healthLink, services } = useOnboarding()
@@ -179,6 +182,15 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth,
             <TextLink isFlush label={t('pillar.detail.seeFocus')} onPress={() => onOpen({ to: 'focusDetail' })} testID="area.detail.nextStep.seeFocus" />
           </View>
         )
+      // No link: "See your focus" is for this week's.
+      case 'nextFocus':
+        return (
+          <View testID="area.detail.nextStep.nextFocus" style={styles.lines}>
+            <AppText variant="secondary">{t('weeklyReview.focus.title')}</AppText>
+            <AppText>{t(step.actionKey)}</AppText>
+            <AppText variant="secondary">{t('home.focus.startsTomorrow')}</AppText>
+          </View>
+        )
       // Nothing to add beside it, even with a part missing: that part has its own link under "What counts" (5, rule 2).
       case 'allPoints':
         return (
@@ -200,6 +212,7 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth,
                 testID="area.detail.nextStep.makeFocus"
               />
             </View>
+            <ActionErrorMessage message={errorMessage} testID="area.detail.nextStep.error" />
           </>
         )
       }
@@ -217,7 +230,9 @@ export const NextStepCard = ({ step, pillar, area, locale, onOpen, onOpenHealth,
 
   return (
     <View testID="area.detail.nextStep" style={[styles.card, { backgroundColor: themeColors.card }]}>
-      <AppText variant="question">{t(titleKeyFor(step.kind))}</AppText>
+      <AppText variant="question">
+        {t(titleKeyFor(step.kind))}
+      </AppText>
       {body}
     </View>
   )

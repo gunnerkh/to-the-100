@@ -18,6 +18,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 | `scripts/save-restored-stamps.sql`, `scripts/check-restore.sql` | Used only when a backup is restored (see "Restoring a backup") |
 | `scripts/rehearse-restore.sh` | Rehearses "Restoring a backup" on the local stack, in two databases of its own, without phones. Run by hand |
 | `scripts/test-server-restore.sh` | The same with two phones that come back, in two runs at the same time: with the whole old database, and with none of its tables with answers. Each run starts, empties and removes a stack of its own (`pnpm --filter @tothe100/backend test:restore`; CI job `restore-rehearsal`). `scripts/test-server-restore-refusals.sh` proves it refuses any other stack |
+| `scripts/test-pgtap-run.sh` | What `scripts/test.sh` counts as a failed pgTAP file (RF-297): any psql error, a lost connection included. Needs no Docker; `scripts/test.sh` runs it first |
 | `scripts/test.sh` | Database tests, run by the package `test` script (see below) |
 | `scripts/test-functions.sh` | Deno check, lint and tests of the edge functions, run by the package `test` script |
 
@@ -141,6 +142,15 @@ and the [compliance doc](../../docs/compliance/compliance.md).
     earlier one; 10 seconds is above the 8-second API statement timeout. `held_back` is true
     when such younger rows exist, so the pull is not the whole table yet (RF-111); the app
     settles an onboarding copy only after a pull with `has_more` and `held_back` both false.
+    The cursor is `<updated_at>,<id>,<deletes known up to>` in UTC (RF-261, migration
+    `20270120100000_cursor_deletes_known.sql`, test 55). It is expired only when both times are over
+    29 days old; a cursor of two parts, from before that migration, is still accepted.
+    **Deploy this migration before an app build with the phone part of RF-261**: that build
+    downloads every table once more after its update, and the older `sync_pull` can't finish a
+    long one.
+  - **Limits (RF-278, migration `20270130100000_date_and_row_limits.sql`, test 65):** a day outside 1 January 1969 to
+    400 days ahead, and a new row above 50,000 for one person in one table (`private.max_rows_per_table()`; not for
+    `consents`), are `rejected` as `invalid`. Why and what still works: architecture 5.3, "Limits on the server".
   - `sync_table_mode(table)`: the list of synced tables and how each accepts pushes. A guard
     test checks it against every public table (except `buddies`) and its grants.
   - Both RPCs refuse every table except `consents`, `user_settings` and `events`
@@ -189,6 +199,8 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 | `mood_tags` | string array | up to 10 ids from "What's affecting it?" (`work`, `sleep`, `family`, `health`, `money`, `other`) | not opened |
 | `rested` | integer | 1-5, the morning rested faces | not answered |
 | `drinks` | integer | 0-50 standard drinks (10 g). "3 or more" sends the stepper's real count | not answered, or not a drinker |
+| `drinks_seen` | integer | only on push, together with `drinks`: the number this phone was showing before the change (RF-267). `-1` = none; `-2` = a row sent again after a restore. No app sends it yet (PR 3) | always, in every answer; not in the export |
+| `drinks_by` | string | `device_id` of the phone that gave `drinks`. **Set by the server**; ignored on push | no number, or from an unknown phone; not in the export |
 | `smoke_free` | boolean | `true` smoke-free, `false` "I slipped" | not answered, or not in quit mode |
 | `good_groups` | string array | `vegetables`, `fruit`, `wholeGrains`, `beansLentilsSoy`, `nutsSeeds`, `fishSeafood`, `healthyOils`; `[]` = "None of these" | not answered |
 | `limit_answer` | boolean | "Any of these today?" `true` Yes, `false` No | not answered |
@@ -208,6 +220,9 @@ Rules:
 - **Push whole records** (every field, `null` included), so clearing an answer reaches the server. The exception is
   the two sleep times: send them only when this phone changed them, both `null` when cleared. Left out, the server keeps
   what it has, so an older app or an unrelated answer never removes them (RF-210 part S).
+- **Drinks from two phones** (RF-267, pgTAP 54): a number above 0 from another phone is lowered or cleared only when
+  `drinks_seen` is that number, or `-2`. Otherwise the higher number stays, and the answer to the push has it. Leaving
+  `drinks_seen` out means "not seen". A phone can always change its own number.
 - **Never send `user_id`**; pulled records never contain it. `updated_at` is the server's clock.
 - Group ids are those in `tools/ai-eval/src/taxonomy.ts` (scoring spec 6.2). Arrays have no
   duplicates and no `null` elements.
@@ -259,9 +274,16 @@ log, and the Alcohol answer itself syncs in `checkins.drinks` once the user conf
 them would need a sum across phones that a last-write-wins record cannot give. A pulled record
 keeps the local values; a pulled record that replaces a local one for the same day takes them
 over. The phone also marks a day on which another phone logged (`logged_on_other_phone`, RF-157); that
-mark never leaves it either. Known limit: two phones that both log meals on the same day before syncing keep the groups
-of the last phone to push (whole-record last write wins); the check-in answer, which scoring
-prefers, is unaffected.
+mark never leaves it either.
+
+**Two phones, one day** (RF-267; migration `20270119100000_several_phones.sql`, test `54_several_phones.test.sql`):
+
+- `several_phones` (boolean, never null): more than one phone logged this day. The server sets it when an update of a live
+  day names another `device_id` than the stored row, and never takes it back while the day lives. What a phone sends in it is
+  ignored. It is in every answer, every download and the export. A deleted day loses it.
+- `good_groups` and `limit_groups` of two versions of a live day are joined, each group once. A new day after a delete starts
+  empty. The check-in's food answers, which scoring prefers, are not joined.
+- Live days from before the migration start as `true`, without a new `updated_at`.
 
 ## Weekly review over sync
 
@@ -324,6 +346,14 @@ live before phone migration 24. Test `48_health_weight_deleted.test.sql`.
 phone that deleted a weight while offline still holds its mark, and after the rollback the weight can return. From then on,
 write a new migration instead.
 
+**A weight with a wrong date** (RF-286; migration `20270131100000_weight_date_was_wrong.sql`, test
+`66_weight_date_was_wrong.test.sql`): `health_daily.date_was_wrong` and `periodic_answers.date_was_wrong` (typed weights only)
+are true when the weight was certainly saved before its own day; otherwise null. The phone sends it. The server sets it too, on
+a weight with a number that arrives more than 14 hours before its day begins in UTC. A trigger keeps it true for that row,
+whatever a phone sends or leaves out, and empties it on a deleted row, a weight deleted in the app and any other answer. In the
+export, not for buddies. The server goes live before the phone part. The rollback doesn't refuse, but run it only before anyone
+outside the team uses the app: the low-weight protection needs the mark (see the file).
+
 ## The day a reading got its date
 
 `health_numbers.date_set_on` (date, nullable; `20270115100000_health_numbers_date_set_on.sql`, RF-238, architecture 5.3.7)
@@ -340,6 +370,30 @@ and parser: `HealthNumberSyncRecord` and `toHealthNumberSyncRecord` in `platform
 and a tombstone keeps none. The migration changes `private.tombstone_content_columns` where it stands instead of writing the
 list out again, so it can't drop another migration's column. Test `50_health_numbers_date_set_on.test.sql`; the exact wire
 record is in 35. The rollback refuses while a reading has a day, unless the loss is accepted. Deploy it before the phone part.
+
+## Health number settings: only what changed
+
+`health_number_settings` is one live row per person: "Leave blood sugar out of my score" with its date, and three units. A
+phone sends only the fields the person changed (RF-251, architecture 5.3.7), so the last write wins per field: `sync_push`
+writes the columns a record names and keeps the others. `20270117200000_health_number_settings_flag_default.sql` gives
+`blood_sugar_left_out` the default false, because a first row with only a unit doesn't name it. The flag and its date always
+go together; one without the other is refused as `invalid`. After a restore the phone sends the whole row. Test
+`52_health_number_settings_flag_default.test.sql`; the rest of the table is in 35. Deploy it before the phone part. The
+rollback drops the default and changes no row.
+
+## Blood pressure from the health app over sync
+
+Migration `20270118100000_health_numbers_from_health.sql` (2b, RF-39; architecture 5.3.7). A reading from the health app is
+a `health_numbers` row with `source = 'health'` and `measured_at`, the moment it was measured. **Its numbers stay on the
+phone that read them:** the table refuses a `value` or `value_secondary` on such a row. The answer about the target range
+may come later. Only blood pressure; typed readings keep their checks. `date_set_on` stays empty: the day comes from
+`measured_at`.
+
+A deleted row may keep `measured_at` and nothing else: the "deleted here" mark, so no phone imports that reading again. A
+reading that was already deleted as "replaced" still takes the mark from a later delete, never the other way round. It
+goes with the 30-day purge, "Delete my health information" and the account deletion, and it is never in the export. The
+rollback refuses while there is such a reading or a mark (`scripts/test-health-readings-rollback.sh`). The server goes live
+before the phone part. Test `53_health_numbers_from_health.test.sql`.
 
 ## Tobacco and the quit plan over sync
 
@@ -566,6 +620,7 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   answer. One JSON file, `content-disposition: attachment; filename="tothe100-server-export-YYYY-MM-DD.json"`,
   `cache-control: no-store`. Erased health rows are not in it: the erase hard-deletes them (pgTAP 15). 401 without a
   session (or for a deleted account), 503 when the database fails. Logs: outcome, table count and size only.
+  Tested with two accounts on the local stack: `pnpm --filter @tothe100/mobile test:export-integration` (also in CI).
 - **Account deletion retry (RF-19, T-RS10):** migrations `20261225100000_account_deletion_retry_schedule.sql` and
   `20261227100000_account_deletion_retry_secret.sql`, pgTAP 28. pg_cron job `retry-account-deletions` (minute 7 of
   every hour) runs `private.call_account_deletion_retry()`, which POSTs `{"retryPending": true}` to this project's own
@@ -694,6 +749,10 @@ export PGOPTIONS='-c statement_timeout=0'
 6. **Apply the migrations the old database had, and no newer ones.** Newer ones wait until the server is open again.
    This lists them, on each side: `select version from supabase_migrations.schema_migrations order by 1;`
    A migration can add a cron job, and that job is on. So stop the cron jobs once more.
+   A backup from before `20270130100000` can hold a day outside the limits (RF-278). Run that migration with
+   `psql -1`, so that it changes nothing when it stops, and record its version, as the commands in step 9 do. If it stops,
+   mark the row as deleted (`deleted = true`) and run it again. No hard delete: phones wouldn't hear of it. Don't correct the
+   day either: we don't guess it.
 7. **Load the old database** into the closed schema `restore_old`. Nothing is written to a file. Accounts, decisions and the
    like are loaded whole; of the tables with answers only the rows changed since 24 hours before the backup. **So this schema
    holds health answers** until step 9 drops it. If it stops halfway, run `drop table` on the tables it made (not
@@ -909,7 +968,7 @@ counts only.
 ### Vendor
 
 `AI_VENDOR` picks it: `google-vertex-eu` (Gemini on Vertex AI, regional EU endpoint, default
-`europe-west3`; only EU regions and `asia-northeast1` are accepted) or `fake` (local only, needs
+`europe-west3`; only regions in the EU are accepted) or `fake` (local only, needs
 `AI_ALLOW_FAKE_VENDOR=1`). Unset means `ai-extract` answers 503 without reserving anything. A real
 vendor is refused until its four compliance items are `verified` in
 `packages/core-ai-extraction/src/adapters/registry.ts` (all `toVerify` today). Keys come only
@@ -970,7 +1029,15 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    `20270115100000` refuses while a reading has a stored day, runs when none has or the loss is accepted, keeps the
    readings, takes `date_set_on` out of the tombstone content list and removes the migration row. It doesn't check a second
    download. `scripts/test-alcohol-rollback.sh` checks that `20270117100000` refuses while there are answers to the three
-   alcohol questions.
+   alcohol questions. `scripts/test-health-readings-rollback.sh` checks that `20270118100000` refuses while there is a
+   reading from the health app or a "deleted here" mark, and keeps the typed readings.
+   `scripts/test-several-phones-rollback.sh` pushes before and after the rollback of `20270119100000`, and checks what
+   that migration does with stored rows.
+   `scripts/test-cursor-rollback.sh` pulls with a phone's saved cursor before and after the rollback of `20270120100000`.
+   `scripts/test-limits-rollback.sh` pushes a far day and a row above the limit before and after the rollback of
+   `20270130100000`, and checks that `sync_push` is the same once the migration has run again.
+   `scripts/test-wrong-date-rollback.sh` pushes before and after the rollback of `20270131100000`, and once more after that
+   migration ran again.
 
 ## Adding a migration or a test
 
@@ -1123,7 +1190,11 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f supabase/rollbacks/<version>_<name
 
 Each script also removes its row from `supabase_migrations.schema_migrations`. `20270108200000` refuses while
 there are confirmed sleep times, and `20270113100000` while there are deleted weights (see the files; once any phone has
-phone migration 24, don't run `20270113100000` at all, also when its check passes). Scripts that drop
+phone migration 24, don't run `20270113100000` at all, also when its check passes). `20270119100000` doesn't refuse, but
+run it only before accounts open, or with "An alcohol-free day" switched off (see the file). `20270131100000` doesn't refuse
+either: only before anyone outside the team uses the app. After `20270120100000`
+`sync_pull` still takes the longer cursors phones have saved, but an older version than that refuses them: don't roll back
+`20270109100000` or anything before it once phones have synced. Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
 pushed again by the phones, but consent history cannot, so dump `consents` first on any
 environment with real users.
@@ -1136,8 +1207,9 @@ environment with real users.
   sync integration test (the Sync point below), for check-ins only.
 - **Rollbacks not tested on a copy of staging data** (PR checklist L), because there is no
   staging yet.
-- **Edge function** `revenuecat-webhook` is not written (F10 needs no `invite` function). `delete-account` and `export-data` have run
-  only against fakes (Deno tests), not against RevenueCat, Apple or a hosted Auth.
+- **Edge function** `revenuecat-webhook` is not written (F10 needs no `invite` function). `delete-account` and `export-data` run
+  against fakes (Deno tests) and the local stack (`scripts/test-receipt-roundtrip.sh`; `apps/mobile`,
+  `pnpm test:export-integration`), not against RevenueCat, Apple or a hosted Auth.
 - **`ai-extract` and `quota` have not run against a real vendor.** They run in the local edge
   runtime (`supabase start` or `supabase functions serve`) with the fake vendor; the app's
   end-to-end test (`apps/mobile`, `pnpm test:ai-integration`) passes all its cases, but Jest

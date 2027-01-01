@@ -1,7 +1,7 @@
 import { automaticFocusDays, focusDayView, focusDaysToUndo, markFocusDay, type FocusClock, type FocusDay, type FocusDayView, type FocusWeek } from '@tothe100/core-scoring'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import type { FocusRecord } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, type FocusRecord } from '@tothe100/platform-storage'
 import { focusClockFor, focusTodayFor, focusWeekFor, stepMeasuresFor, type FocusToday } from '../focusDays'
 import type { FocusDaysStore } from '../focusDaysStore'
 import { canCalculateScore } from '../onboardingFlow'
@@ -19,7 +19,8 @@ export type FocusSavedToast = { action: string; next: boolean }
 
 export type FocusDaysContextValue = {
   status: FocusDaysStatus
-  // The time of the last refresh: every button and window comes from it, so nothing changes under a finger (5.3).
+  // The time of the last refresh: every button and window comes from it, so nothing changes under a finger (5.3)
+  // except when a new check-in day starts.
   clock: FocusClock
   focus: FocusToday
   // The focus week that counts today: this week's focus, also on review day after "Save my week" (S7, Q-H5).
@@ -33,10 +34,11 @@ export type FocusDaysContextValue = {
   recentLoaded: boolean
   view: FocusDayView | null
   // Both reject when the write fails; the screen keeps the button and says so (S13). `mark` resolves false, with nothing
-  // stored, when a health erase came after the focus on screen was read: that focus is gone (RF-165).
+  // stored, when a health erase came after the focus on screen was read: that focus is gone (RF-165). `mark` also rejects
+  // when the health agreement doesn't count (`healthSaveRefusalOf`), before both results; `undo` is never refused (RF-250).
   mark: (day: string) => Promise<boolean>
   undo: (day: string) => Promise<void>
-  // Works the state out again with the time now (the screen appearing, the app returning to the foreground).
+  // Works the state out again with the time now (the screen appearing, the app returning to the foreground, a new check-in day).
   refresh: () => void
   retry: () => void
   toast: FocusSavedToast | null
@@ -80,9 +82,10 @@ const countingRowOf = (focus: FocusToday) => (focus.kind === 'active' ? focus : 
 // Counted focus days (architecture 5.3.6, focus-detail 15): reads the counting week's rows, adds the automatic days
 // from Health's step totals, and marks or undoes a day through Hirao's rule. Must sit inside CheckInProvider.
 export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): FocusDaysContextValue => {
-  const { status: onboardingStatus, completed, healthConsent, services } = useOnboarding()
+  const { status: onboardingStatus, completed, healthConsent, answers, services } = useOnboarding()
+  const { wheelchair } = answers.profile
   const weekly = useOptionalWeeklyReview()
-  const { health, healthEraseCount } = useCheckIn()
+  const { checkInDay, health, healthEraseCount } = useCheckIn()
   const hasConsent = canCalculateScore(healthConsent)
   const [refreshedAt, setRefreshedAt] = useState(() => services.now())
   const [status, setStatus] = useState<FocusDaysStatus>('loading')
@@ -91,7 +94,10 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   // tapped in, so a second quick tap sees the first tap's row.
   const daysRef = useRef<readonly FocusDay[]>([])
   const [attempt, setAttempt] = useState(0)
+  const [retries, setRetries] = useState(0)
   const [toast, setToast] = useState<FocusSavedToast | null>(null)
+  // The counted days of the latest focus rows; see `recentDays` below.
+  const [history, setHistory] = useState<readonly FocusDay[]>([])
   const storeRef = useRef<FocusDaysStore | null>(null)
   const writes = useRef<Promise<unknown>>(Promise.resolve())
 
@@ -102,9 +108,13 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
 
   const clock = useMemo(() => focusClockFor(refreshedAt), [refreshedAt])
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
-  const focus = useMemo(() => (rows ? focusTodayFor(rows, clock.today) : ({ kind: 'none' } as const)), [rows, clock.today])
-  const counting = countingRowOf(focus)
+  const weeks = weekly?.status === 'ready' ? weekly.data.weeks : null
   const { history: reviewDays } = useReviewDays()
+  const focus = useMemo(
+    () => (rows && weeks ? focusTodayFor({ focus: rows, weeks }, clock.today, wheelchair, reviewDays) : ({ kind: 'none' } as const)),
+    [rows, weeks, clock.today, wheelchair, reviewDays],
+  )
+  const counting = countingRowOf(focus)
   const week = useMemo(
     () => (counting && rows ? focusWeekFor(counting.row, rows, reviewDays, counting.idea) : null),
     [counting, rows, reviewDays],
@@ -122,6 +132,11 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     return () => subscription.remove()
   }, [refresh])
 
+  // A page left open over 04:00: the focus moves on with the check-in day, so its days and buttons do too (RF-292).
+  useEffect(() => {
+    if (clock.today !== checkInDay) refresh()
+  }, [clock.today, checkInDay, refresh])
+
   useEffect(() => {
     if (!isReadyToLoad) return undefined
     if (!week) {
@@ -130,26 +145,24 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
       return undefined
     }
     let isActive = true
-    let unsubscribe: (() => void) | undefined
     const load = async () => {
       try {
         const store = await openStore()
         let loaded = await store.listFocusDays(week.weekStart)
         // Health on, an automatic idea: days whose step total reached the number count by themselves (K6). Never
-        // removes a day; a failed insert leaves the tap path working, so it is only logged.
+        // removes a day; a failed insert leaves the tap path working, so it is only logged. Without a valid health agreement they wait (RF-250).
         const automatic = check ? automaticFocusDays(week, check, stepMeasuresFor(health), loaded, clock) : []
         if (automatic.length > 0) {
           try {
             loaded = [...loaded, ...(await store.insertFocusDays(automatic, { unlessHealthErasedSince: healthEraseCount }))]
           } catch (error) {
-            logStorageFailure('focusDays', error)
+            if (healthSaveRefusalOf(error) === null) logStorageFailure('focusDays', error)
           }
         }
         if (!isActive) return
         storeRef.current = store
         storeDays(loaded)
         setStatus('ready')
-        unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
       } catch (error) {
         logStorageFailure('focusDays', error)
         if (isActive) setStatus('error')
@@ -158,10 +171,27 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     void load()
     return () => {
       isActive = false
-      unsubscribe?.()
     }
     // `week` and `check` are covered by `weekKey` and the counting idea.
   }, [isReadyToLoad, openStore, weekKey, check, health, healthEraseCount, clock, attempt, storeDays])
+
+  // Rows from another phone: read again, also when no focus counts now, for the history below.
+  useEffect(() => {
+    if (!isReadyToLoad) return undefined
+    let isActive = true
+    let unsubscribe: (() => void) | undefined
+    openStore().then(
+      (store) => {
+        if (isActive) unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
+      },
+      // The load above logs it. "Try again" comes here too.
+      () => undefined,
+    )
+    return () => {
+      isActive = false
+      unsubscribe?.()
+    }
+  }, [isReadyToLoad, openStore, retries])
 
   // One write at a time, in tap order: a second tap waits for the first and reads `daysRef`, so the rule sees the
   // stored rows.
@@ -178,9 +208,14 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         if (!store || !week) throw new Error('Focus days are not loaded')
         const row = markFocusDay(week, daysRef.current, day, clock)
         // Already counted, by a quick second tap for example.
-        if (!row) return true
+        if (!row) {
+          await store.requireAgreement()
+          return true
+        }
         const stored = await store.insertFocusDays([row], { unlessHealthErasedSince: healthEraseCount })
         storeDays([...daysRef.current, ...stored])
+        // Also here: once the review ends this focus, its days come only from the history.
+        setHistory((known) => [...known.filter((day) => !stored.some(({ id }) => id === day.id)), ...stored])
         return stored.length > 0
       }),
     [enqueue, storeDays, week, clock, healthEraseCount],
@@ -195,6 +230,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         if (ids.length === 0) return
         await store.tombstoneFocusDays(ids)
         storeDays(daysRef.current.filter((row) => !ids.includes(row.id)))
+        setHistory((known) => known.filter((row) => !ids.includes(row.id)))
       }),
     [enqueue, storeDays, week, clock],
   )
@@ -202,7 +238,6 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   // Weekly review 8.1: the counted days of the latest focus rows, for the one-off hold-back. A failed read is logged and
   // leaves it empty, so marking days still works.
   const recentKey = rows ? recentWeekStartsOf(rows).join(',') : ''
-  const [history, setHistory] = useState<readonly FocusDay[]>([])
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
   useEffect(() => {
     if (!isReadyToLoad) {
@@ -248,6 +283,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   const retry = () => {
     if (hasNoFocusRows) retryWeekly?.()
     setAttempt((value) => value + 1)
+    setRetries((value) => value + 1)
   }
 
   return {

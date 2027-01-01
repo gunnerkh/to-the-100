@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { tombstoneContent } from './consts/tombstoneContent'
@@ -33,6 +34,7 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('migration 13: focus_days', () => {
@@ -74,7 +76,7 @@ describe('migration 13: focus_days', () => {
          ('fo-live', '2026-12-01', 'sleep', 'bedBy23', 2, '["food"]', 't1', 0, 'd')`,
     )
     const outboxBefore = await createSyncOutboxRepository(old).peek(100)
-    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 12, applied: ['create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on', 'setup_answers_alcohol_questions'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 12, applied: ['create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on', 'setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong'] })
     expect(await old.getFirst('SELECT * FROM focus')).toMatchObject({ id: 'fo-live', action: 'bedBy23', progress_days: 2, counts_from: null })
     expect(await createSyncOutboxRepository(old).peek(100)).toEqual(outboxBefore)
   })
@@ -278,4 +280,18 @@ describe('focus days in the erase and the export', () => {
       expect.objectContaining({ id: 'fd-2', week_start: week, day: '2026-12-03', action, source: 'automatic', marked_on: '2026-12-03', deleted: 0 }),
     ])
   })
+})
+
+it('without the health agreement a day is refused with the reason, also after an erase; Undo still works (RF-250)', async () => {
+  const repository = createFocusDaysRepository(db)
+  const row = { weekStart: '2026-12-07', day: '2026-12-08', action: 'sleep.sameBedtime', source: 'tap', markedOn: '2026-12-08' } as const
+  const options = { updatedAt: '2026-12-08T10:00:00.000Z', newId: () => 'day-1' }
+  await repository.insertFocusDays([row], options)
+  await storeHealthYes(db, { granted: false, recordedAt: '2026-12-08T11:00:00.000Z' })
+  const refused = { code: 'healthConsentRequired', refusedAs: 'healthOff' }
+  await expect(repository.insertFocusDays([{ ...row, day: '2026-12-09', markedOn: '2026-12-09' }], { ...options, newId: () => 'day-2' })).rejects.toMatchObject(refused)
+  await expect(repository.insertFocusDays([row], { ...options, unlessHealthErasedSince: -1 })).rejects.toMatchObject(refused)
+  await expect(repository.requireAgreement()).rejects.toMatchObject(refused)
+  await repository.tombstoneFocusDays(['day-1'], options)
+  expect(await repository.listFocusDays('2026-12-07')).toEqual([])
 })

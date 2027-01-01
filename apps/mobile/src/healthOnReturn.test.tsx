@@ -9,7 +9,7 @@ import { AppLockContext, useCheckIn, useOnboarding } from './hooks'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { createScoreSnapshotStore } from './scoreSnapshots'
-import { openTestDatabase } from './sync/testDatabase'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 
 // RF-190: the app reopened on the same day kept the steps it read the first time, so a walk since then did not count.
 
@@ -264,7 +264,7 @@ describe('Health on a return to the app (RF-190)', () => {
 
   // RF-223: a past day scored again while Health is connected but empty keeps Activity as its row has it.
   const setUpWriter = async () => {
-    const db = await openTestDatabase()
+    const db = await openAgreedDatabase()
     const repository = createScoreSnapshotRepository(db)
     let ids = 0
     // The app was opened yesterday, so it has a row.
@@ -277,7 +277,7 @@ describe('Health on a return to the app (RF-190)', () => {
       steps: 6000,
       checkIn: {
         onboarding: {
-          profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
+          profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74, wheelchair: false },
           tobacco: { ...emptyTobacco, status: 'never' },
           baseline: { ...emptyBaseline, closePeople: '3-5', strengthDays: '2+' },
         },
