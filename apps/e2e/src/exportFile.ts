@@ -121,6 +121,18 @@ const firstScoreSeenProblems = (phone: Record<string, unknown>): string[] => {
   return problems
 }
 
+/** RF-224 (EX23d): `notes` explains `sleep_sync` when a check-in in the file has it, and is absent otherwise. */
+const notesProblems = (file: Record<string, unknown>): string[] => {
+  const tables = isRecord(file.phone) && isRecord(file.phone.tables) ? file.phone.tables : {}
+  const checkIns = Array.isArray(tables.checkins) ? tables.checkins : []
+  const hasSleepSync = checkIns.some((row) => isRecord(row) && 'sleep_sync' in row)
+  if (!hasSleepSync) return 'notes' in file ? ['notes is there, but no check-in has sleep_sync'] : []
+  const { notes } = file
+  // Japanese has its own colon.
+  const isExplained = Array.isArray(notes) && notes.every((note) => typeof note === 'string') && notes.some((note) => /^sleep_sync[:：]/.test(note))
+  return isExplained ? [] : ['notes does not explain sleep_sync']
+}
+
 export const exportFileProblems = (fileName: string, content: string, options: ExportCheckOptions): string[] => {
   const problems: string[] = []
   if (!exportFileNamePattern.test(fileName)) problems.push(`file name "${fileName}" is not tothe100-export-YYYY-MM-DD.json`)
@@ -133,7 +145,7 @@ export const exportFileProblems = (fileName: string, content: string, options: E
   if (!isRecord(file)) return [...problems, 'the top level is not an object']
 
   if (file.format !== 'tothe100-export') problems.push(`format is ${JSON.stringify(file.format)}, not "tothe100-export"`)
-  if (file.formatVersion !== 1) problems.push(`formatVersion is ${JSON.stringify(file.formatVersion)}, not 1`)
+  if (file.formatVersion !== 2) problems.push(`formatVersion is ${JSON.stringify(file.formatVersion)}, not 2`)
   if (typeof file.exportedAt !== 'string' || !isoDateTime.test(file.exportedAt)) problems.push('exportedAt is not an ISO date and time')
   if (typeof file.appVersion !== 'string' || file.appVersion.length === 0) problems.push('appVersion is missing')
   const fileDay = /(\d{4}-\d{2}-\d{2})\.json$/.exec(fileName)?.[1]
@@ -141,6 +153,8 @@ export const exportFileProblems = (fileName: string, content: string, options: E
     const apart = Math.abs(Date.parse(`${fileDay}T12:00:00Z`) - Date.parse(file.exportedAt)) / 3_600_000
     if (apart > 36) problems.push(`the file name's date ${fileDay} is more than a day from exportedAt ${file.exportedAt}`)
   }
+
+  problems.push(...notesProblems(file))
 
   // phone: every user-data table, nothing internal; settings from secure storage.
   const phone = file.phone

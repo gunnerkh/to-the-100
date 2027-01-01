@@ -89,7 +89,7 @@ Pull a copy while the sheet is open, then run the checker (section 5). It checks
 
 | ID | Rule | Level |
 |---|---|---|
-| EX18 | Name `tothe100-export-YYYY-MM-DD.json`, its date within a day of `exportedAt`; `format` "tothe100-export", `formatVersion` 1, `exportedAt` ISO, `appVersion` set | S (checker), H |
+| EX18 | Name `tothe100-export-YYYY-MM-DD.json`, its date within a day of `exportedAt`; `format` "tothe100-export", `formatVersion` 2, `exportedAt` ISO, `appVersion` set | S (checker), H |
 | EX19 | `phone.tables` has **every** user-data table on the phone (class health, setting or consent in platform-storage's `localTableClasses`, read from its source, so a new table is expected at once), empty ones included; **never** `sync_outbox` or `sync_state`; no unclassified table | S, U (#147) |
 | EX20 | `server`: null with `serverIncluded: false` (and `serverNotIncludedReason` `noAccount` on the phone-only beta); signed in and online: the `export-data` document (`format` "tothe100-server-export"), unmerged | S; H on the local stack for signed in |
 | EX21 | No database key, password, token (no JWT-looking value), outbox, raw Health sample id, heart rate, photo, image or recording, under any key | S |
@@ -97,6 +97,7 @@ Pull a copy while the sheet is open, then run the checker (section 5). It checks
 | EX23 | `phone.settings` is exactly `appLock` (true or false), `needHelpCountry` (two capital letters, `ZZ`, or null), `checkInTime` (`HH:MM` or null), `language` (`en`, `az`, `ja` or null), `weightUnit` (`kg`, `lb` or null), `lengthUnit` (`cm`, `ftIn` or null), `checkInReminderOn`, `weeklyReviewReminderOn` and `notificationDetails` (true or false) and `weeklyReviewTime` (`HH:MM`, 08:00 to 21:29, never null), no other key (EF4; checked by `export:check`) | S, H |
 | EX23b | No deleted row in either section, after deleting a check-in and a food day first (EF10) | checker; [tombstone plan](tombstone-two-phone-test-plan.md) TS8 |
 | EX23c | `phone.firstScoreSeen` (RF-100): absent unless the first-score mark exists; when present, exactly `checkInDay` (`YYYY-MM-DD`) and a non-empty `description`, no other key (checked by `export:check`). On a device: finish onboarding to screen 8 without signing in, export, the entry is there with today's check-in day; sign in with both consents, sync, export again, the entry is gone | S, H |
+| EX23d | `notes` (RF-224): when a check-in in the file has `sleep_sync`, it is a list with a text that starts with `sleep_sync`, in the app's language; otherwise it is absent (checked by `export:check`; the language by `exportSettings.test.ts`) | S, U |
 | EX24 | By eye: the seeded data is there (D1: 4 sleep confirmations, 3 food days, the consents with their versions), nothing about another person | H |
 | EX25 | By eye: a quit plan, once built, is in the file with status and date only (no "auto-finished" or "relapsed" field; quit-plan test plan Q61-13) | H |
 

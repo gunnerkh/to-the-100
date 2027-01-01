@@ -282,7 +282,7 @@ Step 1's findings are fixed in the code: RF-198, RF-201, RF-205, RF-207 to RF-21
 | **After the first lawyer files are sent** | RF-189 (Kataoka, Dr. Fatima): a short addition for the lawyers |
 | **With accounts and the server, before outsiders** | RF-159, RF-194, RF-195, RF-217, RF-220 (can replace a running quit plan at sign-in), RF-224, RF-230 (can stop sync completely), RF-232 |
 | **On real phones** | RF-185, RF-166, RF-163 |
-| **No fixed place** | RF-59 (waits for the native reviewer), RF-96 (package updates), RF-213. RF-229: before any screen can delete one day's check-in |
+| **No fixed place** | RF-59 (waits for the native reviewer), RF-96 (package updates). RF-229: before any screen can delete one day's check-in |
 
 ## 5. What only you can decide
 

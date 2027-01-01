@@ -359,8 +359,8 @@ A past score shows what was known on that day. It changes only when something ab
 
 - **Only a day that has a row.** A past day without a row stays empty: the app wasn't opened, or the score had no number. It is never filled in later, also not when a late answer arrives for it.
 - **Yesterday,** on each load, because Health data can arrive late.
-- **A day whose answer is saved later.**
-- **Days that count a changed weekly review or periodic answer** (a review filed late, or one from another phone): from the review day, or the periodic answer's day, to yesterday.
+- **A day whose answer is saved later,** also when the app was closed before the past days were scored (RF-243).
+- **Days that count a changed weekly review or periodic answer** (a review filed late, or one from another phone): from the review day, or the periodic answer's day, to yesterday. This also holds when the app was closed before the past days were scored (RF-243).
 - **Days after a late reading:** a reading that arrives from another phone counts from its own day or the day it was saved, whichever is later, to yesterday. This also holds when the app was closed before the past days were scored.
 - **Days that counted something now deleted** (see "Deletions always win").
 - **Never:** a day more than 7 days back; before the onboarding day; on or before the calendar date of the Health import floor (set by "Delete my health information"; an erase between 00:00 and 03:59 also skips the check-in day that starts that morning); a day whose row is from an older config version (section 10).
@@ -392,7 +392,7 @@ When a past day is scored again, these areas stay as its row has them. All other
 - **Sleep times the person cleared in the check-in:** Sleep doesn't stay from the row when one of the 7 nights that day counts was cleared, also without any sleep from Health. It is worked out again from the nights that are left, on each of those days that has a row, also when they were cleared on another phone or the whole check-in was deleted. The same holds for keeping today's row.
 - **A deleted reading:** Health numbers is worked out with the readings that are left, from the day the deleted reading was saved to yesterday. The area can go, or an older "Yes" can count in its place. This includes imported readings and readings deleted on another phone. A reading without an answer gave no points, so when it arrives, is replaced or is deleted, no past day follows it (its phone storage isn't built yet).
 - **If the day then has fewer than 6 areas,** its row is removed.
-- To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. An entry ends after 7 days. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).
+- To do this after a restart, the phone keeps a short list of the days to score again: dates and the kind of change, no values. Answers that count on a past day are on the same list (RF-243). An entry goes once the day is scored, or at the latest at the first app start more than 7 days after it was added. It never leaves the phone ([compliance 3.4](../compliance/compliance.md#34-data-inventory-and-retention)).
 
 **Corrected readings**
 
@@ -428,7 +428,7 @@ Past days keep Activity and Sleep, as in the table. If Home has no number today 
 - When something was deleted, any phone may remove the row, also one that has less data than the phone that wrote it (for example no Health, or no drinks logged there). A past day then stays empty. Today's row comes back when the other phone is opened again that day.
 - If a phone removes its own row before it has downloaded a newer score from another phone for that day, the newer score goes too.
 - If Health is off and a weight or reading is deleted on the same day, so that Home has no number, today's row is removed for good. Yesterday's row can stay in the same case, with Activity and Sleep from the row.
-- If the app closes right after a late answer or a late review is saved here, or a weekly or periodic answer arrives from another phone, a past day before yesterday may not be scored again (RF-243).
+- If the app closes right after an answer for **today**, before today's score is saved, and isn't opened again until two or more days later, that day keeps the score it had before the answer.
 - No weekly comparison for a week in which the review day has no row.
 - A late food answer that gives a day before yesterday a carried value for the first time doesn't add Food to that day.
 - If a phone on an app version from before "Food in a break" (5) scores yesterday last, Food goes from that row. From the next day the other phones keep it out.

@@ -126,6 +126,11 @@ export const typedWeight = (day: string) => (database: SqlDatabase) =>
   createPeriodicAnswersRepository(database).saveAnswer({ answerType: 'weight', answeredOn: day, value: 74, itemAnswers: null }, options)
 export const purposeOn = (day: string, items: readonly [number, number] = [4, 4]) => (database: SqlDatabase) =>
   createPeriodicAnswersRepository(database).saveAnswer({ answerType: 'purpose', answeredOn: day, value: (items[0] + items[1]) / 2, itemAnswers: [...items] }, options)
+// As a download stores it: no answer given on this phone.
+export const purposePulled = (day: string, items: readonly [number, number] = [4, 4]) =>
+  createPeriodicAnswersRepository(db).putSyncRecords([
+    { id: newTestId(), updatedAt: options.updatedAt, deleted: false, deviceId: 'phone-b', answerType: 'purpose', answeredOn: day, value: (items[0] + items[1]) / 2, itemAnswers: [...items] },
+  ])
 // Storage puts it on the list in the same transaction.
 export const deleteWeight = async (day: string) => {
   const weight = (await createPeriodicAnswersRepository(db).listAnswersOf(['weight'])).find(({ answeredOn }) => answeredOn === day)!
