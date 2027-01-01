@@ -278,9 +278,15 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         apply: (current) => ({ ...current, periodic: mergePeriodic(current.periodic, answer, now) }),
         save: (store, _before, guard) => store.savePeriodic(answer, guard),
         dropAfterErase: dropSince(typedAtEraseCount),
-      }).catch(falseUnlessRefused)
+      })
+        .then(async (isSaved) => {
+          // Dropped after a health erase: nothing asked for the agreement then, and the page would say "Try again".
+          if (!isSaved) await storeRef.current?.requireAgreement()
+          return isSaved
+        })
+        .catch(falseUnlessRefused)
     },
-    [commit, nowIso],
+    [commit, nowIso, storeRef],
   )
 
   const deletePeriodic = useCallback(

@@ -225,7 +225,7 @@ const needsNoCheck: Readonly<Record<string, readonly string[]>> = {
   'sync, which has its own check': ['checkIns.markSent', 'checkIns.hasSleepTimesToSend', 'setupAnswers.setUnknownAnswer'],
   'only reads': [
     'checkIns.loadDay', 'checkIns.listDays', 'checkIns.firstDay', 'checkIns.hasFoodBefore', 'foodDays.loadDay', 'foodDays.listDays', 'weeklyAnswers.loadWeek', 'weeklyAnswers.listWeeks',
-    'periodicAnswers.listAnswers', 'periodicAnswers.listAnswersOf', 'focus.listFocus', 'focusDays.listFocusDays', 'tobacco.load', 'tobacco.requireAgreement', 'profile.load',
+    'periodicAnswers.listAnswers', 'periodicAnswers.listAnswersOf', 'periodicAnswers.requireAgreement', 'focus.listFocus', 'focusDays.listFocusDays', 'tobacco.load', 'tobacco.requireAgreement', 'profile.load',
     'healthNumbers.listReadings', 'healthNumbers.listImportedReadings', 'healthNumbers.whatBecameOf', 'healthNumberSettings.getSettings', 'scoreSnapshots.listScoreSnapshots',
     'scoreSnapshots.latestSnapshotDay', 'scoreSnapshots.latestScoreSnapshot', 'scoreSnapshots.earliestSnapshotDay', 'setupAnswers.load', 'setupAnswers.isCopied', 'setupAnswers.hasUncountedDrinking',
     'reviewDays.load', 'reviewDays.isCopyWaiting', 'reviewDays.hasUnknownDay', 'healthWeights.load', 'reviewState.get', 'reviewState.getTypicalDay',

@@ -253,7 +253,15 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
     },
     [onRefused],
   )
-  const savePeriodic = useCallback((answer: PeriodicAnswer, typedAtEraseCount?: number) => storePeriodic(answer, typedAtEraseCount).catch(closeIfRefused), [closeIfRefused, storePeriodic])
+  // The last save, which ends after all the earlier ones. Done waits for it before it says "saved".
+  const lastSave = useRef<Promise<boolean>>(Promise.resolve(true))
+  const savePeriodic = useCallback(
+    (answer: PeriodicAnswer, typedAtEraseCount?: number) => {
+      lastSave.current = storePeriodic(answer, typedAtEraseCount).catch(closeIfRefused)
+      return lastSave.current
+    },
+    [closeIfRefused, storePeriodic],
+  )
 
   // Saved once when the review opens: the plan (so "Change answers" shows the same screens), the resume point
   // and "started" for Home's "Finish your weekly review" (K1). After a health erase the review opens again and plans anew.
@@ -274,17 +282,20 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
     (patch: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
       letGo()
       lastAnswer.current = patch
-      void weekly.answerWeek(week.weekStart, patch, typedAtEraseCount)
+      lastSave.current = weekly.answerWeek(week.weekStart, patch, typedAtEraseCount)
     },
     [letGo, weekly, week.weekStart],
   )
 
+  const isFinishing = useRef(false)
   const finish = useCallback(async () => {
-    if (mode === 'edit') {
-      onClose('changesSaved')
-      return
-    }
-    onClose('weekSaved')
+    if (isFinishing.current) return
+    isFinishing.current = true
+    const isSaved = await lastSave.current
+    isFinishing.current = false
+    if (isSaved) onClose(mode === 'edit' ? 'changesSaved' : 'weekSaved')
+    // Otherwise the screen stays, with the message of the failed save. Refused, or dropped after a health erase, the review
+    // closes by itself.
   }, [mode, onClose])
 
   const goTo = useCallback(
@@ -408,7 +419,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
 
   // WHO-5 and purpose: a draft on the phone until every statement is answered; stored only when complete (6.1, 7).
   const answerItem = (kind: 'who5' | 'purpose', itemIndex: number, value: number) => {
-    weekly.answerItem({ kind, weekStart: week.weekStart, index: itemIndex, value, today }).catch(closeIfRefused)
+    lastSave.current = weekly.answerItem({ kind, weekStart: week.weekStart, index: itemIndex, value, today }).then(() => true, closeIfRefused)
     answered()
   }
 

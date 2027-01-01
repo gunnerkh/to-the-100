@@ -1,4 +1,4 @@
-import { checkLatestHealthAnswer, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
+import { checkLatestHealthAnswer, requireHealthAgreement, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
 import { addScoreChangeOfRow, type ScoreChangeKind } from './scoreChanges'
 import { setupDayIn } from './setupDay'
 import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
@@ -32,6 +32,8 @@ export type PeriodicAnswersRepository = SyncedTable<PeriodicAnswerSyncRecord> & 
   // that day's row instead of adding a second one. Queues the row for sync in the same transaction.
   // Throws `healthErased`, nothing written, after an erase since `unlessHealthErasedSince` (WriteOptions).
   saveAnswer: (answer: PeriodicAnswer, options: WriteOptions) => Promise<void>
+  /** For an answer that was dropped before it came to `saveAnswer`: rejects with the reason when the health agreement doesn't count. */
+  requireAgreement: () => Promise<void>
   // Deletes one answer (a tombstone, so other phones learn about it) and queues the delete. A weight takes the one still
   // held from setup with it only when that is the same weight: the list shows another one on its own row (RF-210).
   deleteAnswer: (id: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
@@ -178,6 +180,8 @@ export const createPeriodicAnswersRepository = (
         [...answerTypes],
       )
     ).map(toRecord),
+
+  requireAgreement: () => requireHealthAgreement(db, checkHealthAgreement),
 
   saveAnswer: (answer, { updatedAt, newId, deviceId, unlessHealthErasedSince }) =>
     saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, async (transaction) => {

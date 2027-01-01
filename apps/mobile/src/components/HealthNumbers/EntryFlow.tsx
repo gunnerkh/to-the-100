@@ -89,8 +89,8 @@ type EntryFlowProps = {
     reading: HealthNumberRecord
     // Rejects on a failed write.
     onDelete: () => Promise<void>
-    // It was deleted before the change could be saved.
-    onGone: () => void
+    // Closes the page for a reading that is gone, with what really happened. False: it is still saved. Rejects on a failed read.
+    leaveIfGone: () => Promise<boolean>
   }
 }
 
@@ -262,11 +262,14 @@ export const EntryFlow = ({ number, preferences, services, isOpen, onClose, onRe
     }
     try {
       if (!editing) await services.saveReading(input)
-      // Nothing changed: nothing is written, so what another phone changed meanwhile stays.
-      else if (hasInput && !(await services.changeReading(editing.reading.id, input))) {
-        dropFocusTargets()
-        editing.onGone()
-        return
+      // Nothing changed: nothing is written, so what another phone changed meanwhile stays. But "Reading saved." is only true
+      // while it is there.
+      else if (!hasInput || !(await services.changeReading(editing.reading.id, input))) {
+        if (await editing.leaveIfGone()) {
+          dropFocusTargets()
+          return
+        }
+        if (hasInput) throw new Error('The change was not saved')
       }
     } catch (error) {
       const refusedAs = healthSaveRefusalOf(error)

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { eraseHealthData, type HealthNumberInput } from '@tothe100/platform-storage'
+import { eraseHealthData, readHealthEraseCount, type HealthNumberInput } from '@tothe100/platform-storage'
 import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { Text } from 'react-native'
@@ -43,7 +43,7 @@ const mockSettings = (): App['readingSettings'] => ({
   ...mockApp.readingSettings,
   saveSettings: async (...values) => (await mockBeforeWrite(), mockApp.readingSettings.saveSettings(...values)),
 })
-const mockOpenStore = async () => createPastReadingsStore(mockApp.readings, { ...noPastReadingsSafeguards, onExternalChange: mockApp.readingChanges.subscribe })
+const mockOpenStore = async () => createPastReadingsStore(mockApp.readings, { ...noPastReadingsSafeguards, onExternalChange: mockApp.readingChanges.subscribe, readHealthEraseCount: () => readHealthEraseCount(mockApp.db) })
 jest.mock('./onboardingServices', () => ({
   openAppPastReadingsStore: () => mockOpenStore(),
   appReadingChanges: { notify: () => mockApp.readingChanges.notify() },
@@ -408,7 +408,7 @@ it('the page closes by itself during the save, then the save is refused: Home on
 })
 
 describe('all health information deleted on another phone, with its "no", while the page is open', () => {
-  it.each(Object.keys(pages).filter((name) => !['a weight', 'a weight after "Is this right?"', 'a waist'].includes(name)))('%s: nothing comes back, and nothing says "saved" or "Try again"', async (name) => {
+  it.each(Object.keys(pages))('%s: nothing comes back, and nothing says "saved" or "Try again"', async (name) => {
     const { url, fill, before, save } = pages[name] ?? { url: '', save: async () => undefined }
     const app = await open(url, { fill })
     await before?.()
@@ -421,4 +421,26 @@ describe('all health information deleted on another phone, with its "no", while 
     expect(await app.periodic()).toEqual([])
   })
 
+  it.each([
+    ['saved without a change', false, false],
+    ['changed, with the agreement still counting', true, true],
+  ])('a typed reading %s: Home, and nothing says "saved" or "deleted"', async (_name, isChanged, agrees) => {
+    const app = await open('/health-numbers/$0', { fill: () => idOf(addPressure) })
+    if (isChanged) await typePressure()
+    else await press('healthNumbers.add.next')
+    await eraseHealthData(app.db, { at: 't2', serverErasePending: false })
+    if (!agrees) await app.sayNo()
+    await press('healthNumbers.add.save')
+    expect(app.path()).toBe('/')
+    expect(screen.queryByTestId('home.toast.healthNumbers')).toBeNull()
+    expect(await app.readings.listReadings()).toEqual([])
+  })
+})
+
+it('a typed reading deleted on another phone a moment ago, saved without a change: "This reading was deleted."', async () => {
+  const app = await open('/health-numbers/$0', { fill: () => idOf(addPressure) })
+  await press('healthNumbers.add.next')
+  await app.db.run('UPDATE health_numbers SET deleted = 1, number_type = NULL, value = NULL, value_secondary = NULL, unit = NULL, measured_on = NULL, in_target_range = NULL, source = NULL, saved_at = NULL, date_set_on = NULL')
+  await press('healthNumbers.add.save')
+  expect(screen.getByTestId('home.toast.healthNumbers')).toHaveTextContent(/This reading was deleted\./)
 })

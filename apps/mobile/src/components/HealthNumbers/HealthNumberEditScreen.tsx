@@ -45,12 +45,13 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
   const preferences = useEntryPreferences(services, hasConsent)
   const { status, data, retry } = useStoreRead(openStore, 'pastReadings', { keepsWhenUnsure: true })
   // As it was when the page opened: a change on another phone doesn't replace what is being typed; the last save wins.
-  const [reading, setReading] = useState<HealthNumberRecord | null>(null)
+  const [opened, setOpened] = useState<{ reading: HealthNumberRecord; healthEraseCount: number | undefined } | null>(null)
+  const reading = opened?.reading ?? null
   const [isDeleting, setDeleting] = useState(false)
   // One from the health app has its own page (7.1). Always as last read: its answer can come from another phone.
   const [imported, setImported] = useState<OpenImported | null>(null)
   const found = data?.records.find((record) => record.id === id)
-  if (found && !reading) setReading(found)
+  if (found && !opened) setOpened({ reading: found, healthEraseCount: data?.healthEraseCount })
   const foundImported = data?.imported.find((record) => record.id === id)
   if (foundImported && foundImported !== imported?.reading) setImported({ reading: foundImported, healthEraseCount: data?.healthEraseCount })
   // Deleted on another phone, or with all health information.
@@ -72,6 +73,15 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
     const frame = requestAnimationFrame(closeAsGone)
     return () => cancelAnimationFrame(frame)
   }, [closeAsGone, hasConsent, imported, isDeleting, isGone])
+
+  // Asked at "Save": the page may not have heard of it yet.
+  const leaveIfGone = async (): Promise<boolean> => {
+    const { records, healthEraseCount } = await (await openStore()).load()
+    if (records.some((record) => record.id === id)) return false
+    if (healthEraseCount === opened?.healthEraseCount) closeAsGone()
+    else goHome()
+    return true
+  }
 
   const deleteReading = async () => {
     setDeleting(true)
@@ -110,7 +120,7 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
         isOpen={hasConsent && !isGone}
         onClose={close}
         onRefused={closeRefused}
-        editing={{ reading, onDelete: deleteReading, onGone: closeAsGone }}
+        editing={{ reading, onDelete: deleteReading, leaveIfGone }}
       />
     )
   }

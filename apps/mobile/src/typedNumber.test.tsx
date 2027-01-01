@@ -506,6 +506,48 @@ describe('a typed weight or waist the health agreement refuses', () => {
   }
   afterEach(() => notSavedToast.dismiss())
 
+  const editWeight = async () => {
+    const harness = await renderReview({ screens: ['week', 'weight', 'focus'], week: { social_days: 3, completed_at: '2026-11-29T05:00:00.000Z' } }, 'edit')
+    await fireEvent.changeText(await screen.findByTestId('weeklyReview.weight.field'), '90')
+    return harness
+  }
+
+  it('"Change answers", Done on the last question: never "Changes saved."', async () => {
+    const harness = await editWeight()
+    await sayNo(harness)
+    await press('weeklyReview.edit.done')
+    await settle()
+    expect(harness.onClose.mock.calls).toEqual([[null]])
+    expect(notSavedToast.current()).toBe('healthOff')
+  })
+
+  it('"Change answers", and the save fails for another reason: the screen stays, and Done works the next time', async () => {
+    const harness = await editWeight()
+    const write = jest.spyOn(harness.db, 'transaction').mockRejectedValueOnce(new Error('disk'))
+    await press('weeklyReview.edit.done')
+    await settle()
+    expect(harness.onClose).not.toHaveBeenCalled()
+    write.mockRestore()
+    await press('weeklyReview.edit.done')
+    await settle()
+    expect(harness.onClose.mock.calls).toEqual([['changesSaved']])
+    expect(await loadMeasures(harness)).toEqual([{ answerType: 'weight', value: 90 }])
+  })
+
+  it.each([
+    ['its "no" is here too: the toast says it', true, 'healthOff'],
+    ['the agreement still counts: closed without a claim', false, null],
+  ])('all health information deleted elsewhere while typing, %s', async (_name, saysNo, toast) => {
+    const harness = await editWeight()
+    await eraseHealthData(harness.db, { at: 't2', serverErasePending: false })
+    if (saysNo) await sayNo(harness)
+    await press('weeklyReview.edit.done')
+    await settle()
+    expect(harness.onClose.mock.calls).toEqual([[null]])
+    expect(notSavedToast.current()).toBe(toast)
+    expect(await loadMeasures(harness)).toEqual([])
+  })
+
   it.each((['weight', 'waist'] as const).flatMap((kind) => leaveReview.map(({ name, leave }) => ({ kind, name, leave }))))(
     '$kind, $name: nothing is stored, the review closes once, and one toast says why',
     async ({ kind, leave }) => {
