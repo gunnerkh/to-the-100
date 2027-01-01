@@ -96,6 +96,27 @@ it('a log with alcohol rejects with the reason and stores nothing, its food neit
   expect(await foodDays.loadDay(today)).toMatchObject({ goodGroups: ['vegetables'], alcoholGrams: 0 })
 })
 
+it('a 0% drink without the agreement: the meal is saved, and the alcohol question is left alone without a word', async () => {
+  const { app, db, checkInStore, foodDays, outcomeOf, refuse } = await setUp()
+  await storeHealthDecision(db, { granted: false, recordedAt: now.toISOString() })
+  refuse()
+  const zero: SnapItem = { ...beer, id: 'zero', name: '0% beer', drink: { kind: 'beer', count: 1, volumeMl: 0, strengthPercent: null } }
+  expect(await outcomeOf(() => app.mealLogs!.confirm(today, [food, zero], 'photo', 'en'))).toBe(true)
+  expect(await foodDays.loadDay(today)).toMatchObject({ goodGroups: ['vegetables'], alcoholGrams: 0 })
+  await waitFor(() => expect(checkInStore.records).toMatchObject([{ goodGroups: ['vegetables'], drinks: null }]))
+  expect(app.checkIn.saveErrorNotice).toBeNull()
+})
+
+it('a meal without alcohol on a day that has a logged beer already is saved, and the beer stays', async () => {
+  const { app, db, foodDays, outcomeOf, refuse } = await setUp()
+  await outcomeOf(() => app.mealLogs!.confirm(today, [beer], 'photo', 'en'))
+  const grams = (await foodDays.loadDay(today))?.alcoholGrams
+  await storeHealthDecision(db, { granted: false, recordedAt: now.toISOString() })
+  refuse()
+  expect(await outcomeOf(() => app.mealLogs!.confirm(today, [food], 'photo', 'en'))).toBe(true)
+  expect(await foodDays.loadDay(today)).toMatchObject({ goodGroups: ['vegetables'], alcoholGrams: grams })
+})
+
 it('with the agreement a meal with a beer fills in both answers', async () => {
   const { app, checkInStore, outcomeOf } = await setUp()
   await outcomeOf(() => app.mealLogs!.confirm(today, [food, beer], 'photo', 'en'))
