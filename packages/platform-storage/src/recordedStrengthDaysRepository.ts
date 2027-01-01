@@ -68,6 +68,9 @@ const toStrengthDay = ({ day, has_strength: hasStrength }: StrengthDayRow): Stre
  * The strength days of the 7 days that end on `weekEnd`, oldest first. Null is "not answered": a day isn't known, or the week has no
  * strength day. `today` comes only from `reading`, every other day only from `saved` (`listDays`). The person's own answer
  * wins over this (core-scoring `strengthDaysForWeek`).
+ *
+ * `today` is the calendar day now, or the day of `reading` if that is earlier. Never the past day that is being scored: that day's
+ * saved row would then be ignored, and after a failed reading the whole week would be missing.
  */
 export const strengthDaysOfWeek = (
   weekEnd: string,
