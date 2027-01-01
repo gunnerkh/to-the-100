@@ -35,6 +35,8 @@ import {
   keepStoredScoreChanges,
   storeHealthAnswersDifferSeen,
   storeLastAppOpenDay,
+  type HealthRepositoryOptions,
+  type NoteScoringAnswersOptions,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import {
@@ -50,7 +52,7 @@ import { getNetworkStateAsync } from 'expo-network'
 import { Linking } from 'react-native'
 import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
-import { createScoreSnapshotStore } from './scoreSnapshots'
+import { createScoreSnapshotStore, type ScoreSnapshotStoreDependencies } from './scoreSnapshots'
 import { isAiReadingAvailable } from './supabaseAiExtractClient'
 import {
   checkDeletionReceiptOnStart,
@@ -76,7 +78,7 @@ import { createSavedReadingsStore, type SavedReadingsStore } from './savedReadin
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
 import { appNotifier, requestReminderPermission } from './notificationServices'
-import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
+import { createOnboardingStore, type OnboardingStore, type OnboardingStoreDependencies } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { clearPhotoFiles } from './photoFiles'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
@@ -106,6 +108,7 @@ import {
   welcomeNoticeKey,
   wipePendingKey,
   type AppSync,
+  type AppSyncDependencies,
   type PendingWipeSteps,
   type SessionEdgeFunctionCaller,
   type SessionRpcCaller,
@@ -113,6 +116,17 @@ import {
   type WipeMode,
 } from './sync'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
+
+// Everything the app gives its sync, past scores and setup. These are optional in their own types, because many tests need
+// only a few. The app must give them all, so it says `satisfies` with these types: one left out fails the type check. A new
+// optional one does too, until the app gives it or it is named here as a real option.
+type AppSyncGiven = Required<Omit<AppSyncDependencies, 'scheduler' | 'signOutSyncLimitMs' | 'deletionStatusTimeoutMs' | 'deletionReceipts' | 'localData'>> & {
+  localData: Required<NonNullable<AppSyncDependencies['localData']>>
+  // `undefined` only in a build without a backend.
+  deletionReceipts: AppSyncDependencies['deletionReceipts']
+}
+type ScoreSnapshotsGiven = Required<ScoreSnapshotStoreDependencies>
+type OnboardingGiven = Required<Omit<OnboardingStoreDependencies, 'healthConsentText'>>
 
 const deviceRegion = (): string | null => getLocales()[0]?.regionCode ?? null
 
@@ -612,7 +626,7 @@ export const openAppSync = (): Promise<AppSync> => {
         onFinish: appWipeState.finish,
         onFail: appWipeState.fail,
       },
-    })
+    } satisfies AppSyncGiven)
     // A refused pass of an account that is known already is not news.
     sync.onAccountMismatch(() => {
       if (appAccountGate().state() !== 'otherAccount') void appAccountGate().recheck()
@@ -764,13 +778,13 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       requestFirstPull: () => sync.request('foreground'),
       isScoreNumberGone: () => isScoreNumberGone(db),
       isSetupCopied: () => isSetupCopied(db),
-      noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, { ...options, checkHealthAgreement: healthAgreementCheck(deviceRegion()) }),
+      noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, { ...options, checkHealthAgreement: healthAgreementCheck(deviceRegion()) } satisfies NoteScoringAnswersOptions & Required<Pick<NoteScoringAnswersOptions, 'checkHealthAgreement'>>),
       scoreChanges: {
         read: () => readScoreChanges(db),
         keepStored: (seen) => keepStoredScoreChanges(db, seen),
         clear: (followed) => clearScoreChanges(db, followed),
       },
-    }),
+    } satisfies ScoreSnapshotsGiven),
   })
 }
 
@@ -835,7 +849,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       periodicAnswers: sync.periodicAnswers,
       healthWeights: sync.healthWeights,
       focus: sync.focus,
-      state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged, checkHealthAgreement: healthAgreementCheck(deviceRegion()) }),
+      state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged, checkHealthAgreement: healthAgreementCheck(deviceRegion()) } satisfies Required<HealthRepositoryOptions>),
     },
     {
       now: () => new Date(),
@@ -972,7 +986,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     hasUnknownReviewDay: () => sync.reviewDays.hasUnknownDay(),
     onSetupFinished: () => sync.request('recordSaved'),
     readHealthEraseCount: () => readHealthEraseCount(db),
-  })
+  } satisfies OnboardingGiven)
   return {
     ...store,
     save: async (...saved) => {

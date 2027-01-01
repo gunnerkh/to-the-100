@@ -5,7 +5,10 @@ import type { SqlDatabase } from './types'
 /** `sync_state` key: the day and number this phone last copied from its health app. Never synced, never exported. */
 export const healthWeightSavedHereKey = 'healthWeight.savedHere'
 
-/** The same for a copy whose day hasn't come yet (the clock was ahead, or a long flight to an earlier time zone), once a newer weight is copied (RF-277). */
+/**
+ * The same for the other weight that stays next to the latest copy: one whose day hasn't come yet (the clock was ahead, or a long
+ * flight to an earlier time zone; RF-277), or the real one next to a weight with a wrong date (RF-286).
+ */
 export const healthWeightSavedAheadKey = 'healthWeight.savedAhead'
 
 /**

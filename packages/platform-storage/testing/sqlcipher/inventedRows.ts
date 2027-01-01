@@ -97,6 +97,7 @@ const weekly = (days: number): { weeklyAnswers: Row[]; periodicAnswers: Row[]; f
         { answer_type: 'waist', value: 96.5, item_answers: null },
       ][index % 3] as Row),
       answered_on: start,
+      date_was_wrong: index % 3 === 1 ? 1 : 0,
       ...common(index, start),
     })),
     focus: weeks.map(({ index, start }) => ({
@@ -294,9 +295,9 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       ...(version >= 26 ? [{ id: idFor(17, 2), question: 'alcohol_days', answer: 'notSure', updated_at: now, deleted: 0, device_id: deviceId }] : []),
     ],
     health_daily: [
-      deletedRow({ id: idFor(119, 0), day: dayAt(3), weight_kg: 71.2, weight_deleted: 0 }),
-      { id: idFor(19, 0), day: dayAt(3), weight_kg: 70.4, weight_deleted: 0, updated_at: now, deleted: 0, device_id: deviceId },
-      { id: idFor(19, 1), day: dayAt(2), weight_kg: null, weight_deleted: 1, updated_at: now, deleted: 0, device_id: deviceId },
+      deletedRow({ id: idFor(119, 0), day: dayAt(3), weight_kg: 71.2, weight_deleted: 0, date_was_wrong: 0 }),
+      { id: idFor(19, 0), day: dayAt(3), weight_kg: 70.4, weight_deleted: 0, date_was_wrong: 1, updated_at: now, deleted: 0, device_id: deviceId },
+      { id: idFor(19, 1), day: dayAt(2), weight_kg: null, weight_deleted: 1, date_was_wrong: 0, updated_at: now, deleted: 0, device_id: deviceId },
     ],
     review_days: [
       deletedRow({ id: idFor(118, 0), from_day: dayAt(2), day: 'sat' }),

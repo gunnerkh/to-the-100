@@ -4,7 +4,7 @@ import { createCheckInRepository } from './checkInRepository'
 import { toConsentSyncRecord } from './consents'
 import { migrations } from './consts/migrations'
 import { toFocusSyncRecord } from './focusRepository'
-import { createPeriodicAnswersRepository } from './periodicAnswersRepository'
+import { toPeriodicAnswerSyncRecord } from './periodicAnswersRepository'
 import { runMigrations } from './runMigrations'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
 import type { SqlDatabase } from './types'
@@ -80,7 +80,10 @@ describe('migration 7 backfill', () => {
 
     const records = new Map((await createSyncOutboxRepository(db).peek(100)).map((entry) => [entry.id, entry.record]))
     expect(records.get('w-old')).toEqual((await createWeeklyAnswersRepository(db).getSyncRecords(['w-old'])).get('w-old'))
-    expect(records.get('p-old')).toEqual((await createPeriodicAnswersRepository(db).getSyncRecords(['p-old'])).get('p-old'))
+    // date_was_wrong came with migration 28: the row as stored then, in the repository's wire shape.
+    const periodicRow = await db.getFirst<Parameters<typeof toPeriodicAnswerSyncRecord>[0]>("SELECT *, 0 AS date_was_wrong FROM periodic_answers WHERE id = 'p-old'")
+    if (!periodicRow) throw new Error('p-old is missing')
+    expect(records.get('p-old')).toEqual(toPeriodicAnswerSyncRecord(periodicRow))
     // The focus repository reads focus.counts_from (migration 13), which does not exist at version 7: the backfilled
     // record is compared with the repository's wire shape for the row as stored then.
     const focusRow = await db.getFirst<Parameters<typeof toFocusSyncRecord>[0]>("SELECT *, NULL AS counts_from FROM focus WHERE id = 'f-old'")

@@ -540,11 +540,11 @@ describe('a weight from the health app', () => {
     const app = await start({
       measures: isTyped ? [['weight', '2026-12-02', 86]] : [],
       seedDb: async (db) => {
-        const add = (day: string, kg: number, at: string) =>
-          db.run('INSERT INTO health_daily (id, day, weight_kg, updated_at) VALUES (?, ?, ?, ?)', [newTestId(), day, kg, at])
-        if (isTyped) await db.run("UPDATE periodic_answers SET updated_at = '2026-11-20T09:00:00.000Z'")
-        else await add('2026-12-02', 86, '2026-11-20T09:00:00.000Z')
-        await add('2026-12-01', 48, '2026-12-01T09:00:00.000Z')
+        const add = (day: string, kg: number, isDateWrong: 0 | 1) =>
+          db.run('INSERT INTO health_daily (id, day, weight_kg, date_was_wrong, updated_at) VALUES (?, ?, ?, ?, ?)', [newTestId(), day, kg, isDateWrong, `${day}T09:00:00.000Z`])
+        if (isTyped) await db.run('UPDATE periodic_answers SET date_was_wrong = 1')
+        else await add('2026-12-02', 86, 1)
+        await add('2026-12-01', 48, 0)
         await readWeights(db, isTyped ? [['2026-12-01', 48]] : [['2026-12-02', 86], ['2026-12-01', 48]], true)
       },
     })
