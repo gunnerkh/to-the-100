@@ -79,7 +79,7 @@ beforeEach(() => {
 const Probe = () => {
   const checkIn = useCheckIn()
   liveWeekly = checkIn.lastWeeklyScore.status === 'pending' ? 'pending' : (checkIn.lastWeeklyScore.weekly?.score ?? null)
-  answerToday = (drinks) => checkIn.answer(today, { drinks })
+  answerToday = (drinks) => void checkIn.answer(today, { drinks })
   liveDay = checkIn.checkInDay
   return null
 }
@@ -268,7 +268,7 @@ describe('weekly review step 1 trend (RF-23)', () => {
     // The same score as now: read it from a first opening, then open again with a row that equals it.
     await renderReview({ row: { score: 0 } })
     const score = shownScore()
-    screen.unmount()
+    await screen.unmount()
     await renderReview({ row: { score } })
 
     expect(shownScore()).toBe(score)

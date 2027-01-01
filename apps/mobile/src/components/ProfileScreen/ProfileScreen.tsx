@@ -140,7 +140,7 @@ const ProfileCards = ({ onBack, onOpen, found }: ProfileScreenProps & { found: F
                 <ToggleRow
                   label={t('onboarding.profile.hideWeight')}
                   value={hideWeight}
-                  onChange={saveHide}
+                  onChange={(isHidden) => void saveHide(isHidden)}
                   accessibilityHint={t('profile.hideWeightHelper')}
                   testID="me.profile.hideWeight"
                 />

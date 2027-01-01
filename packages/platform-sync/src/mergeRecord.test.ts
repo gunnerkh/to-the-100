@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import { mergePulledRecords, mergePushedRecords, mergeRecord } from './mergeRecord'
@@ -83,12 +83,12 @@ describe('mergeRecord', () => {
       expect(mergeRecord(undefined, remote, false)).toEqual({ decision: 'takeRemote', record: remote })
     })
 
-    it('never undeletes a record, whatever the times and pending state (property)', () => {
+    it('never undeletes a record, whatever the times and pending state (property)', async () => {
       const instant = fc
         .integer({ min: Date.parse('2020-01-01T00:00:00Z'), max: Date.parse('2030-01-01T00:00:00Z') })
         .map((ms) => new Date(ms).toISOString())
       const copy = fc.record({ updatedAt: instant, deleted: fc.boolean(), drinks: fc.integer({ min: 0, max: 3 }) })
-      fc.assert(
+      await fc.assert(
         fc.property(fc.option(copy, { nil: undefined }), copy, fc.boolean(), (localFields, remoteFields, pending) => {
           const local = localFields ? checkin(localFields) : undefined
           const { record } = mergeRecord(local, checkin(remoteFields), pending)
@@ -196,11 +196,11 @@ describe('mergePulledRecords', () => {
     expect(local.get('c1')?.drinks).toBe(1)
   })
 
-  it('never undeletes a record across any sequence of pulled pages (property)', () => {
+  it('never undeletes a record across any sequence of pulled pages (property)', async () => {
     const minute = fc.integer({ min: 0, max: 59 }).map((m) => `2026-11-28T10:${String(m).padStart(2, '0')}:00Z`)
     const copy = fc.record({ id: fc.constantFrom('c1', 'c2'), updatedAt: minute, deleted: fc.boolean() })
     const pages = fc.array(fc.array(copy, { maxLength: 4 }), { maxLength: 5 })
-    fc.assert(
+    await fc.assert(
       fc.property(pages, fc.subarray(['c1', 'c2']), (pulledPages, pending) => {
         const local = new Map<string, SyncRecord<CheckinFields>>()
         const pendingIds = new Set(pending)

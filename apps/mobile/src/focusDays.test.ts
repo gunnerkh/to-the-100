@@ -225,7 +225,7 @@ describe('focus week and clock', () => {
     ['Saturday, the day before the review', '2026-12-05', null, '2026-12-13'],
     ['Sunday, the review day', '2026-12-06', null, '2026-12-13'],
     ['Monday, changed on Friday', '2026-11-30', '2026-12-04', '2026-12-06'],
-    ['Monday, changed on the review day: no longer than 10 days', '2026-11-30', '2026-12-06', '2026-12-09'],
+    ['Monday, changed on the review day: it ends with its week (RF-295)', '2026-11-30', '2026-12-06', '2026-12-06'],
   ])('started on %s: the last day (RF-294)', (_name, weekStart, countsFrom, lastDay) => {
     const idea = focusIdeaById('activity.walkAfterLunch')!
     const focus = row(weekStart, idea.id, { countsFrom })
