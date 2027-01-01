@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto'
 import { getLocales } from 'expo-localization'
-import { createAiConsentGate, type AiConsentGate, type AiConsentGateDependencies } from './aiConsent'
+import { createAiConsentGate, type AiConsentGate, type ShippedAiConsentGateDependencies } from './aiConsent'
 import { openOnboardingRepository } from './healthConsent'
 import { appHealthConsentChanges, openAppSync, openPersonalDatabase } from './onboardingServices'
 
@@ -17,6 +17,6 @@ export const appAiConsentGate = (): AiConsentGate => {
     region: getLocales()[0]?.regionCode ?? null,
     onHealthConsentChanged: appHealthConsentChanges.notify,
     // One left out fails the type check, as in onboardingServices.ts.
-  } satisfies Required<Omit<AiConsentGateDependencies, 'currentMajor'>>)
+  } satisfies ShippedAiConsentGateDependencies)
   return gate
 }
