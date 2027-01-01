@@ -12,7 +12,7 @@ import {
   type RpcCaller,
 } from '@tothe100/platform-sync'
 import { createHash } from 'node:crypto'
-import { createFlooredHealthAdapter } from './healthImportFloor'
+import { createFlooredHealthAdapter as createAgreedHealthAdapter } from './healthImportFloor'
 import {
   createAppDeleteAccountContext,
   createAppDeleteAccountOnServer,
@@ -360,6 +360,10 @@ const rangeOf = (days: number, end: Date): LocalDayRange => {
   })
   return { start: new Date(end.getFullYear(), end.getMonth(), end.getDate() - (days - 1)), end, dateKeys }
 }
+
+// The health agreement stands; without it: healthImportFloor.test.ts.
+const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: Parameters<typeof createAgreedHealthAdapter>[1]) =>
+  createAgreedHealthAdapter(adapter, readFloor, async () => true)
 
 describe('Health import floor (decision 53)', () => {
   // Local times, so the test holds in any time zone: deleted at 12:00 on 15 Nov, read on 20 Nov.

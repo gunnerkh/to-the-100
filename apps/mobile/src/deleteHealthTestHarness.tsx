@@ -187,8 +187,8 @@ const asOpened = <Store,>(store: Store) => store
 
 // The root layout's providers, each store opened the way onboardingServices.ts opens it.
 // Health Connect: connected, 9,000 steps a day, read only from the Health import floor on (decision 53), as in the app.
-const servicesFor = ({ sync, healthAdapter }: Phone) =>
-  createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(healthAdapter, () => sync.healthImportFloor()) })
+const servicesFor = ({ db, sync, healthAdapter }: Phone) =>
+  createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(healthAdapter, () => sync.healthImportFloor(), () => openOnboardingRepository(db).hasHealthConsent()) })
 
 const reviewDaysStoreOf = (sync: AppSync) =>
   createReviewDaysStore(sync.reviewDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, reviewDaysSyncTables) })
