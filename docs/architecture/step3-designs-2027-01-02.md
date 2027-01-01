@@ -144,7 +144,7 @@ Answers from before the update count as the person's own. That affects team phon
 - **The server doesn't add.** A push that is repeated after a lost answer would count twice. It keeps one of two numbers, which is safe to repeat.
 - **Small error:** each phone rounds its own grams, so small drinks on two phones can be off by up to about one drink.
 
-**What the server needs.** One migration, live before the phone part: column `checkins.drinks_from_log` (yes or empty), a new version of the trigger `keep_higher_drinks` and of `fill_night`, the tombstone list, the export, the rollback and pgTAP. The rollback refuses to drop marks without an explicit yes, as the one for the sleep times does. `sync_push` and `sync_pull` don't change. Number, mark and `drinks_by` are always kept or replaced together:
+**What the server needs.** One migration, live before the phone part: column `checkins.drinks_from_log` (yes or empty), a new version of the trigger `keep_higher_drinks`, the tombstone list, the export, the rollback and pgTAP. The rollback refuses to drop marks without an explicit yes, as the one for the sleep times does. `sync_push` and `sync_pull` don't change. Number, mark and `drinks_by` are always kept or replaced together:
 
 Checked from top to bottom; the first row that fits decides.
 
@@ -156,17 +156,18 @@ Checked from top to bottom; the first row that fits decides.
 | 4. Same number, without the mark (a tap) | The number, without the mark |
 | 5. Same number with the mark, stored without it | The person's own answer. Only the phone that gave the number can set the mark again |
 | 6. Another number that this phone didn't change (`drinks_seen` is that number), and this phone didn't give the stored one | The stored one, with or without a mark. So an edited mood on B can't bring back a 2 that the person corrected to 1 on A |
-| 7. A lower number with the mark, stored without it | The person's own answer |
+| 7. A lower number with the mark, stored without it, from another phone than the one that gave the stored number | The person's own answer |
 | 8. Another number, and the phone had seen the stored one, or gave it itself | The new one, with its own mark or none |
 | 9. Another number, not seen | The higher one, with its own mark or none |
 
 - **Row 6 and "a phone never argues with itself" (part 2):** A corrects 3 to 1, the answer to that push gets lost, and A goes back to 3. A still sends "showing 3". The stored 1 is from A itself, so row 8 takes the 3.
 - **Small limit of row 6:** B taps the number it was already showing, while A has changed it. The server can't tell this from an edited mood, so A's number stays. B shows it after the sync, and the next tap there wins.
 - **Row 9** gives the same result whichever phone syncs first.
-- **`fill_night`** (a restored night is filled in) changes the row without `drinks_seen` and would look like an older app. The migration replaces it, so that it sets `-2`. The copy from the old database runs with the triggers off and needs no change.
-- **The new app sends `drinks_seen` with every check-in,** also when only the mood changed. Only the push with nothing but sleep times goes without it (row 2).
+- **`fill_night`** (a restored night is filled in) needs no change: it names no number of drinks. The copy from the old database runs with the triggers off and needs no change.
+- **Corrected while building (2 Jan, Gunduz): the new app sends `drinks_seen` only when it sends the number of drinks,** always together with the number and the mark. Since RF-312 part 1 a changed mood goes alone, and the trigger leaves the drinks as they are when no number is named. Sleep times alone also go without it (row 2).
+- **The food groups of a log** go as `log_good_groups` and `log_limit_groups` (RF-312): only those of the new log. The server adds them to that day's food answers and doesn't store them apart.
 
-**What the phone needs.** A migration for `drinks_seen`, the number shown before the first change that isn't sent yet; it is kept until the server has accepted the row. If the person changes the row while it is being sent, it becomes the number that was sent, because that is what the person saw. After a restore, `serverRestore.ts` sends `-2`. Send and receive the mark. A tap on the same number puts the row in the queue. The morning card then shows on every phone that has the mark.
+**What the phone needs.** `drinks_seen`, the number shown before the first change that isn't sent yet; it is kept until the server has accepted that change. It waits in the outbox with the change, as the food groups of the log do, so `checkins` gets no column for it. A migration adds two columns to the outbox: `server_stamp`, when the server last saved the row before the change, and `changes_after`, the changes that follow once a restored row has been sent again. If the person changes the row while it is being sent, it becomes the number that was sent, because that is what the person saw. After a restore, a row that is sent again goes with `-2`; the waiting change follows with its own `drinks_seen`. Send and receive the mark. A tap on the same number puts the row in the queue. The morning card then shows on every phone that has the mark.
 
 **Download once more.** An older app version drops the marks it downloads and would never get them again. So the phone migration clears the download position of the check-ins, as migration 21 does. What waits to be sent stays. Marks that RF-212 made on a phone before this can get lost, because the account doesn't have them: team phones only.
 
@@ -194,7 +195,7 @@ Checked from top to bottom; the first row that fits decides.
 - Random order of logs, taps and syncs on two phones: both end with the same number and mark.
 - Health information off: nothing is sent. Each delete, and both parts of the export.
 
-**Limits that stay.** Both phones log before they sync: the higher number, not the sum. That includes this case: both show 2, each adds a drink, both send 3, and it stays 3 instead of 4 (physician). Drinks logged on B before the alcohol question was answered on A aren't filled in (RF-214). The person taps the number that B already shows, after A has changed it and before B has downloaded that: A's number stays until the next tap on B, and it can be the lower one, so Alcohol can get too many points (Dr. Fatima, ruling 3.2, condition 2; physician). On A the person taps the number that came from B's log, or changes it and back, before B has downloaded that: B still has the mark, so a later log on B can raise the number. Until part 3 is built, a download doesn't change that either, because the mark isn't sent.
+**Limits that stay.** Both phones log before they sync: the higher number, not the sum. That includes this case: both show 2, each adds a drink, both send 3, and it stays 3 instead of 4 (physician). Drinks logged on B before the alcohol question was answered on A aren't filled in (RF-214). The person taps the number that B already shows, after A has changed it and before B has downloaded that: A's number stays until the next tap on B, and it can be the lower one, so Alcohol can get too many points (Dr. Fatima, ruling 3.2, condition 2; physician). On B the person clears A's number and logs a drink before B has synced: A's higher number stays (ruling 3.2, limit 4; physician). On A the person taps the number that came from B's log, or changes it and back, before B has downloaded that: B still has the mark, so a later log on B can raise the number. Until part 3 is built, a download doesn't change that either, because the mark isn't sent.
 
 **Dr. Fatima: answered** (ruling 3.2, condition 2; physician, with the limit above). The person taps "None" or a lower number on A, and logs a drink on B before B has downloaded that answer: the higher number stays, with its mark. The card comes back the next morning, and the next answer the person taps wins again.
 
