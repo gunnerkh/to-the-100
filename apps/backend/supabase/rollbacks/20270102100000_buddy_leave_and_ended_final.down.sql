@@ -5,3 +5,5 @@
 drop function if exists public.leave_buddy_link(uuid);
 drop trigger if exists keep_buddy_ended on public.buddies;
 drop function if exists private.keep_buddy_ended();
+
+delete from supabase_migrations.schema_migrations where version = '20270102100000';

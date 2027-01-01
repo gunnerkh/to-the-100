@@ -122,4 +122,11 @@ describe('onlyListedFields', () => {
     for (const field of ['event_id', 'timestamp', 'release', 'contexts', 'exception']) expect(onlyListedFields({ ...whole, [field]: undefined })).toBeNull()
     expect(onlyListedFields(undefined)).toBeNull()
   })
+  // The last check before sending: whatever made the event, an error type that isn't on the list never leaves the phone.
+  it.each([mark, 'StorageError', 'toString', '', undefined])('an unlisted error type (%j): no report at all', (type) => {
+    const whole = build(new Error('x'))
+    const withType = (name: unknown) => ({ ...whole, exception: { values: [{ ...whole?.exception.values[0], type: name }] } })
+    expect(onlyListedFields(withType('TypeError'))?.exception.values[0].type).toBe('TypeError')
+    expect(onlyListedFields(withType(type))).toBeNull()
+  })
 })

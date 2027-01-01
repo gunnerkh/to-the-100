@@ -80,7 +80,7 @@ beforeEach(async () => {
   await queue('checkins', 'c1', 101)
   await queue('food_days', 'f1', 102)
   await queue('consents', 'k1', 103)
-  await db.run(`INSERT INTO sync_state (key, value) VALUES ('cursor.checkins', 'x'), ('fullPull.focus', '[]'), ('cursor.consents', 'y'), ('deviceId', 'd1')`)
+  await db.run(`INSERT INTO sync_state (key, value) VALUES ('cursor.checkins', 'x'), ('fullPull.focus', '[]'), ('skipped.checkins', '["c1"]'), ('cursor.consents', 'y'), ('deviceId', 'd1')`)
 })
 
 describe('localTableClasses', () => {
@@ -101,6 +101,7 @@ describe('eraseHealthData', () => {
     expect(await db.getAll<{ table_name: string }>('SELECT table_name FROM sync_outbox')).toEqual([{ table_name: 'consents' }])
     expect(await state('cursor.checkins')).toBeNull()
     expect(await state('fullPull.focus')).toBeNull()
+    expect(await state('skipped.checkins')).toBeNull()
     expect(await state('cursor.consents')).toBe('y')
     expect(await state('deviceId')).toBe('d1')
   })
