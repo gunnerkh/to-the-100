@@ -202,6 +202,8 @@ The rest of the design matches [step 1 ruling 5.10](step1-rulings-2026-12-26.md#
   - **The weeks stay out because of the score, not the agreement.** The weekly review is paused during the "no", so nobody is asked about them, and only the good weeks would count (reason 1 above). Steps, sleep and active minutes don't have this problem and stay as they are.
   - The week in which the person says "yes" again counts as a whole, because its review asks about it. The person's own answer counts for every week. No new strength day is saved for a week that stays out. Days saved before stay until day 49, unused as long as their week stays out. Every delete still removes them, and a saved day is still corrected while it can be read, once health information is on again (conditions 3, 5, 6 and 8 of the [workouts ruling, section 2](rulings-2027-01-02-workouts-in-the-score.md#2-strength-days)).
   - **Named limit, accepted for Version 1 (counsel, with the questions above):** a second phone that was offline and hasn't heard of the "no" and the new "yes" sees no gap. Until it syncs, it can save strength days and count a week that should stay out, as it also still reads steps and sleep. From the sync on, the rule applies there too, and the days it saved stay unused like the others. Scores it already saved for past days may keep those points; Hirao is checking whether they are worked out again, and both are acceptable.
+  - **The review day itself:** what counts is the answer in force at the end of that check-in day (04:00). A "no" on the review day takes the week out; a "yes" on that day keeps it in, because its review can still ask. With both on one day, the later answer counts.
+  - **Named limit, accepted for Version 1 (physician; counsel, with the questions above): a pause without a "no".** When the agreement must be asked again, after a change of country or of its text, the phone keeps no start of that pause. So weeks reviewed in it can count from recordings, although nobody was asked about them. The result can be too high, for the reason in 1 above. It ends by itself, because only the last 4 weeks count, and the person's own answer still wins for every week that has one. I expect such pauses to be rare and mostly short (not measured). A "no" given in the pause counts from that day on. **Look at this again before a new major text of the agreement goes to people outside the team,** because it pauses everyone at once.
   - **Test** (review day Sunday): "no" on Monday 1 February, "yes" on Wednesday 24 February. Recorded strength in the weeks that end on 7, 14 and 21 February doesn't count. The weeks that end on 31 January and 28 February can count.
 - **Setup day not known:** the first check-in day, as in scoring spec 5. On a new phone: the setup day the app knows for the account, otherwise that phone's own. That can only make it start later.
 - **The setup answer** stays as it is: one answered week. Recordings never add to it or replace it.
@@ -241,3 +243,25 @@ English signed for team builds. AZ and JA: meaning checked for team builds, not 
 - Why now: the score counts only these three oils (scoring spec 6.2), and this salad is usually dressed with sunflower or olive oil, sometimes with none. The app must not give points for a guess. The labelling guide has the same gap for Azerbaijan ("Salad visibly dressed with oil"): an oil that can't be recognised doesn't count. Gunduz, please correct it.
 - Logs that people have saved and confirmed don't change.
 - If the physician says that sunflower oil counts (spec 13, item 6), the spec, the texts in all three languages, the guide and this dish are looked at again together.
+
+## 7. Profile card: the four "answered" marks (decision 105)
+
+**The new row in compliance 3.4 is right.** It matches decisions 4 to 6 in [profile.md, section 10](../design/profile.md#10-details-found-in-the-health-app-2a), and the code I read: the mark holds only the word "answered", and has the class `health`, which "Delete my health information" removes. Two small additions in the same pull request:
+- In the row: "Built, not switched on", as in the blood pressure rows.
+- In the row "Sync internals": add `profile.fromHealth.*` to its list of `health` marks.
+
+**May the marks stay out of the export? Yes for team builds (counsel, with L9).** They say only that the person answered the card, not what was found or chosen. A saved value is in the export from the profile. If counsel says no, the export gets one line for each mark.
+
+## 8. Weekly review: asking a person who drinks about days without a drinks answer (P3, later)
+
+**Yes, the proposal is all right for an alcohol question.** Alcohol needs 4 answered days (scoring spec 5), so the question has a use, and answering stays optional. It also makes the result fairer: if only logged drinks fill in the answer, the days with "None" are missing.
+
+**Conditions**
+1. Only for someone who answered "Yes" to alcohol in setup or Profile, and only with a valid health agreement. "No or rarely" stays as it is (RF-211).
+2. The limit is the scoring setting (`minimumData.alcoholDaysAnswered`, 4 today), not a second number.
+3. **On a day listed only for this reason, only Alcohol is asked.** Food is asked only when that day is a half-answered food day.
+4. Existing texts only. The step never says why it shows, how many answers are missing, or that Alcohol isn't measured. Nothing is chosen beforehand, and an empty day is never saved as "None".
+5. A number that a log filled in counts as an answer here, so that day isn't listed. The morning card is the place to correct it.
+6. No notification, and no comment on the number.
+
+Remembering up to 6 days back is less exact than answering the same day. That is so today too, with fewer than 4 check-in days. **(physician, with the other drink rules)**
