@@ -4,7 +4,7 @@
  * Runs use a fixed seed so CI is deterministic. To explore further locally:
  *   FC_SEED=$RANDOM FC_RUNS=20000 pnpm --filter @tothe100/core-scoring exec vitest run src/properties.test.ts
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { calculateScore, pillarOrder } from './calculateScore'
 import { scoringConfigV1 } from './consts/scoringConfig'
