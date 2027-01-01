@@ -80,7 +80,7 @@ const setUp = () => {
     isBehindSetupCopy: async () => false,
   }
   // What the hook's refs hold, changed by a test while a pass waits.
-  const now = { saved: null as ReturnType<PastScoreWriterDependencies['savedNow']>, pulls: 0, writes: Promise.resolve(), isMounted: true }
+  const now = { saved: null as ReturnType<PastScoreWriterDependencies['savedNow']>, pulls: 0, writes: Promise.resolve(), isMounted: true, weightReads: Promise.resolve(), weightReadLoad: 1 }
   const askForYesterday = jest.fn()
   const onWeeklyRead = jest.fn(() => void log.push('weekly score'))
   const writer = createPastScoreWriter({
@@ -88,8 +88,8 @@ const setUp = () => {
     endedPulls: () => now.pulls,
     localWrites: () => now.writes,
     isMounted: () => now.isMounted,
-    weightReads: async () => undefined,
-    weightReadLoad: () => 1,
+    weightReads: () => now.weightReads,
+    weightReadLoad: () => now.weightReadLoad,
     askForYesterday,
     onWeeklyRead,
   })
@@ -256,4 +256,37 @@ it('past days are scored after the answers being saved by then, and `settled` wa
   await settle()
   expect(log.slice(0, 3)).toEqual(['answer saved', `save ${yesterday}`, 'today'])
   expect(log).toContain('settled')
+})
+
+it('the review day has a score from older rules: worked out once, and again in the pass that follows a deletion', async () => {
+  const { store, pass, onWeeklyRead } = setUp()
+  store.rowFor = async (day) => ({ ...rowOn(day), configVersion: 'older' })
+  const loadDays = jest.fn(async (_days: readonly string[]) => records)
+  const timesWorkedOut = () => loadDays.mock.calls.filter(([days]) => days.at(-1) === threeDaysAgo).length
+  pass({ store: { loadDays } })
+  await settle()
+  pass({ store: { loadDays } })
+  await settle()
+  expect(timesWorkedOut()).toBe(1)
+  store.keepStoredChanges.mockResolvedValue([weightDeleted])
+  pass({ store: { loadDays } })
+  await settle()
+  expect(onWeeklyRead).toHaveBeenCalledTimes(3)
+  expect(timesWorkedOut()).toBe(2)
+})
+
+it('the first weight reading starts and ends late: older weights are cleared only after it', async () => {
+  const { now, pass, onWeeklyRead, readWeight } = setUp()
+  now.weightReadLoad = 0
+  const firstReading = gate()
+  pass()
+  now.weightReadLoad = 1
+  now.weightReads = firstReading.opened
+  await settle()
+  expect(onWeeklyRead).toHaveBeenCalledTimes(1)
+  expect(readWeight).not.toHaveBeenCalled()
+  firstReading.open()
+  await settle()
+  expect(readWeight).toHaveBeenCalledTimes(1)
+  expect(readWeight).toHaveBeenCalledWith(true)
 })
