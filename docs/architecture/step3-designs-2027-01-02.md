@@ -2,6 +2,8 @@
 
 Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the specs and the code on main (903a259f); no test was run. Times are plan days, as in the [feature plan](../process/feature-plan-2026-12-26.md), without reviews and Malik's testing.
 
+**Checked by Dr. Fatima on 2 January 2027:** [ruling](../compliance/rulings-2027-01-02-step3.md). Her changes are in this text; the signed texts, the data list and the store forms are in the ruling.
+
 | Part | Recommended | Builds | Time |
 |---|---|---|---|
 | [1. 3c](#1-3c-saving-activities-and-time-with-people) | One row per confirmed item, in the account, and a way to delete it. Only strength may count in the score | Gunduz, Sulaman | 1.5 + 3.5 |
@@ -25,23 +27,24 @@ Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the
 
 | | `activities` | `people_time` (new) |
 |---|---|---|
-| Saved | Day, kind, minutes if given, source (`tap` or `voice`) | Day, kind, source |
-| Never saved | The item's name, the sentence, a time of day, MET | The item's name, the sentence, who it was, how long |
+| Saved | Day, kind, minutes if given | Day, kind |
+| Never saved | The item's name, the sentence, a time of day, MET, tap or voice | The item's name, the sentence, who it was, how long, tap or voice |
 | Phone | New table, class `health` | New table, class `health` |
 | Account | Yes | Yes, only the person's own rows |
 | Export | Phone part and account part | The same |
 | Never for | Buddies, AI, events, notifications | The same |
 
-- **The name must go.** The reader returns a text for each item, which can be "dinner with Anna". Only the kind may leave the confirm screen.
+- **The name must go.** The reader returns a text for each item, which can be "dinner with Anna". For people the reader returns only the kind: the prompt says so, and the app drops any text that still comes back. For activities only the kind and the minutes leave the confirm screen.
+- **Tap or voice isn't saved,** because nothing uses it. The server's `activities` table requires a source today, so the migration makes it optional and the phone never sends one.
 - **One save.** Food, drinks, activities and people of one log are stored in one transaction. Otherwise a second try could save the meal twice.
 - **Agreement.** Both need a valid health agreement inside the save (RF-250). Without one, the two sections aren't offered, so a meal is never refused because of a walk.
 - **Two phones.** Each row has its own id, so both phones' rows stay. Nothing is joined.
-- **Deleting one.** A confirmed log can't be removed today. These rows need it: a list of the last 4 weeks with "Delete", on the Activity page and on the Family and friends page. "Delete my health information", "Delete my account" and every wipe remove all rows.
-- **Score.** Activity minutes give no points, because recorded workouts already do and the same walk could count twice. Time with people gives no points and never fills in the weekly question; the review may show "You logged this on 3 days". **Only strength counts:** a day with at least 10 logged minutes is a strength day, if the person didn't answer that week (architecture 5.3.4, H3). A day that is also recorded counts once. This starts together with recorded workouts (2a), not before.
+- **Deleting one.** A confirmed log can't be removed today. These rows need it: a list with "Delete" on the Activity page and on the Family and friends page. It opens with the last 4 weeks, and "Show earlier" goes back to the first row, so **every saved row can be seen and deleted**. "Delete my health information", "Delete my account" and every wipe remove all rows.
+- **Score.** Activity minutes give no points, because recorded workouts already do and the same walk could count twice. Time with people gives no points and never fills in the weekly question; the review may show "You logged this on 3 days", from 1 day on, never "only" or "0 days". No message or idea reacts to little time with people. **Only strength counts:** a day with at least 10 logged minutes is a strength day, if the person didn't answer that week (architecture 5.3.4, H3). Logged minutes of one day are added together. **Logged and recorded minutes are never added to each other,** because they can be the same exercise: the day counts if one of the two alone reaches 10, and it counts once. Without minutes it is never a strength day. This starts together with recorded workouts (2a), not before.
 
 **Trade-off.** Someone who logs a walk sees no change in the score. In return nothing counts twice and no physician has to sign a new points rule. Two tables are more work than one, but a mixed table would need empty columns and weaker checks.
 
-**Files.** Server: a new migration with rollback and pgTAP test. It adds `people_time`; lets a live activity have no MET and no minutes; and adds the new table to the conflict rule, the emptied columns, the health delete and the restore (`private.restored_tables`). Phone: `migrations.ts`, `tombstoneContent.ts`, two repositories, `healthErase.ts`, `appSync.ts`, `snapItems.ts`, `useMealLogs.ts`, `ConfirmView.tsx`, `AddItemView.tsx`, the two area pages.
+**Files.** Server: a new migration with rollback and pgTAP test. It adds `people_time`; lets a live activity have no MET, no minutes and no source; and adds the new table to the conflict rule, the emptied columns, the health delete and the restore (`private.restored_tables`). Phone: `migrations.ts`, `tombstoneContent.ts`, two repositories, `healthErase.ts`, `appSync.ts`, `snapItems.ts`, `useMealLogs.ts`, `ConfirmView.tsx`, `AddItemView.tsx`, the two area pages.
 
 | Order | Pull request | Who | Time |
 |---|---|---|---|
@@ -50,13 +53,13 @@ Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the
 | 3 | Confirm screen, adding by hand, the two lists with "Delete", the line in the review. Removes `snap.leftOut` | Sulaman, after Halimat's pictures | 1.5 |
 | 4 | Logged strength counts, with the switch-on of 2a | Sulaman | 0.5 |
 
-**Tests.** The item's name is nowhere in the phone's database, the queue or the export. A failed save stores nothing, and a second try stores each item once. Two phones log the same walk: two rows, one strength day at most. Each of the deletes, also from the other phone. A "no" between the tap and the save. A kind this app doesn't know is skipped and kept in the account. Deleting a strength log takes the day away, also for past days (spec 8.1). Minutes missing: saved, never a strength day.
+**Tests.** The item's name is nowhere in the phone's database, the queue or the export. A failed save stores nothing, and a second try stores each item once. Two phones log the same walk: two rows, one strength day at most. Each of the deletes, also from the other phone. A "no" between the tap and the save. A kind this app doesn't know is skipped and kept in the account. Deleting a strength log takes the day away, also for past days (spec 8.1). Minutes missing: saved, never a strength day. 6 logged and 6 recorded minutes: no strength day; 6 and 6 logged: one. A row from a year ago can be found and deleted. No row, queue entry or export says tap or voice. A text that the reader returns for a person is dropped.
 
-**Dr. Fatima**
-1. **AI agreement.** "What it reads" names foods, drinks, activities and lab numbers, **not time with people**, although the reader already looks for it. My proposal: add "time with people" to the text before version 1.0, together with 4e. So far there are only test texts and no real AI company, so nobody outside the team is asked twice. Until the text is signed, the real reader must not ask for people.
-2. Does the health agreement cover time with people, and is "family, friends or a call" acceptable without naming anyone?
-3. The rows for the data list (compliance 3.4), the privacy policy and the store forms.
-4. Is 10 minutes right for a **logged** strength day too? (physician, with 2a)
+**Dr. Fatima: answered** ([ruling 1](../compliance/rulings-2027-01-02-step3.md#1-3c-activities-and-time-with-people))
+1. The AI agreement names time with people before version 1.0. Until that text is signed and in the app, the real reader doesn't ask for people. It goes in with 4e.
+2. The health agreement needs the purpose "to show me what I log" before version 1.0 (counsel). "Family", "friends" or "a call" is all right.
+3. The data list, the privacy policy and "Meals, activities, time with people and extras you logged" on the delete screen change in the pull request that saves the rows.
+4. 10 minutes is right for a logged strength day too (physician, with 2a).
 
 **Founder.** Is it all right that activities and time with people are saved and shown, but give no points, apart from strength? I recommend yes.
 
@@ -75,6 +78,10 @@ Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the
 - **How the app knows that setup was done:** after the first full download the account has a live `profile` row. Finishing setup always creates it. No new server column.
 - **No such row:** setup goes on as today, with the account's answers filled in.
 - **"Continue without agreeing":** nothing can be downloaded, so setup goes on as today. This "no" also counts for the person's other phones, as today.
+- **No health data before the delete time is known.** The app asks for access to the health app before the download. But it reads, uses and saves nothing from it until it knows when the account last deleted its health information; otherwise deleted days could come back. Main already has this check for its reads (`healthImportFloor.ts`, F15 plan E19 and E20). Every read in this way must go through it.
+- **Leaving is never a "no".** Going back, closing the app or losing the connection stores no answer, and the agreement page opens again at the next start.
+- **The agreement text** is the one for the country in the account, not for the new phone's region. Nothing is ticked beforehand.
+- **Need help** works on every page of this way, also offline.
 - **Slow or offline:** the download page has "Try again" and "Answer the questions instead". After a restart the app opens this page again. It never goes to an empty Home.
 - **The setup day** becomes the account's first check-in day, or today if there is none. With today's date instead, the app would treat the person as new: no morning questions on the first day, and the first review days later.
 - **Not in the account, so not back:** reasons in the person's own words, cigarettes a day from setup, language, reminders, app lock, the country for Need help, units, and the grams of logged drinks. The phone's own permission for notifications has to be given again too.
@@ -88,9 +95,9 @@ Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the
 | 1 | The answer from sync, with tests against the local server. No server change | Gunduz | 0.5 |
 | 2 | The step, the page and finishing setup | Sulaman, after Halimat's picture and Seima's texts | 2 |
 
-**Tests.** A full account: four screens, then Home with the same score as before, apart from Health data the new phone can't read. An account that never finished setup. An account that deleted its health information: wheelchair use is asked again on the Activity page, never in setup. Offline at each step, and a restart on the download page. A "no". No held copy of an empty profile or tobacco answer is sent. The review day stays. Two phones: nothing changes on the first one.
+**Tests.** Health information deleted yesterday, a new phone and 30 days in the health app: nothing from before the delete is read into the app, also when the phone is offline at first. The app is closed on the agreement page: no answer is stored, and the page opens again. A full account: four screens, then Home with the same score as before, apart from Health data the new phone can't read. An account that never finished setup. An account that deleted its health information: wheelchair use is asked again on the Activity page, never in setup. Offline at each step, and a restart on the download page. A "no". No held copy of an empty profile or tobacco answer is sent. The review day stays. Two phones: nothing changes on the first one.
 
-**Dr. Fatima.** May the same agreement text be used for someone who already said yes on another phone? And must the page say that "Continue without agreeing" turns health information off on the other phones too?
+**Dr. Fatima: answered** ([ruling 2](../compliance/rulings-2027-01-02-step3.md#2-3d-coming-back-on-a-new-phone)). The same agreement text may be used. The page must say what "Continue without agreeing" does on the other phones; two signed texts are in the ruling (counsel, with the agreement).
 
 **Founder.** None. Kataoka corrects the promise in the onboarding spec (T6).
 
@@ -117,7 +124,14 @@ Answers from before the update count as the person's own. That affects team phon
 
 **Tests.** Wine in the evening: the card shows at 08:00 with the number, and not at 12:00. Corrected to 0: stays 0 after another log that day. The same number tapped: the card is gone at the next opening, and a later log changes nothing. A drink under 5 g, then the person's own "None", then wine: "None" stays. Another phone's number clears the mark. "Clear", then a log: filled in again. Two phones create the same day offline: the mark is kept. Each delete.
 
-**Dr. Fatima.** May the mark stay out of the export, as the one for removed sleep times? Is the limit with two phones acceptable?
+**Dr. Fatima: answered** ([ruling 3](../compliance/rulings-2027-01-02-step3.md#3-rf-212-the-mark-filled-in-from-a-log)). The mark may stay out of the export (counsel, L9), and the morning card only on the phone with the log is acceptable.
+
+**Can a drink logged on the second phone raise the day's number? No.** Read from the code, not run:
+- Phone A logs 2 drinks, and phone B downloads the 2. B has neither the mark nor A's grams, so it treats the 2 as the person's own answer. Another drink logged on B changes nothing. **This is so today too;** RF-212 doesn't make it worse.
+- If both log before they sync, the account keeps the higher number, not the sum.
+- **RF-267 part 3 as planned doesn't solve it.** It only decides which of two numbers stays.
+- **What goes wrong:** the day can have too few drinks, so Alcohol can get too many points. The person can correct the number on the card that day.
+- **Recommended before accounts:** send the mark too (yes or empty, no amount), in RF-267 part 3. Then B adds its own logged drinks to a number that came from a log. About 0.5 day more for Gunduz, and two phones that both log offline still give the higher number. It changes "phone only", so Dr. Fatima rules on it first. The other way is to accept the limit for Version 1.
 
 ## 4. RF-214: drinks logged before the alcohol answer
 
@@ -145,26 +159,4 @@ Answers from before the update count as the person's own. That affects team phon
 
 ## 5. Health rules missing in the release check
 
-`apps/mobile/release/signOffGate.ts` lists eight items. These are missing. The list only; the change is a pull request of its own. Self-harm lists, translations, agreement texts and the support address have their own checks and aren't repeated here.
-
-| # | Missing | Who must sign |
-|---|---|---|
-| 1 | RF-211 and RF-214: logged drinks fill in the answer after "No or rarely"; a day's total under 5 g counts as "None" | Physician |
-| 2 | RF-212 and RF-214, not built | The fix |
-| 3 | RF-267 part 3, not built: a lower number of drinks from another phone | The fix, before accounts |
-| 4 | RF-146, RF-147: when "An alcohol-free day" is offered, and the safety note with its wording and its 6 to 7 days; which other ideas show when we don't know how much someone drinks | Physician |
-| 5 | Alcohol limits and heavy days (scoring spec 13, item 4) and the sizes of a standard drink | Physician; the founder if a value changes |
-| 6 | Low-weight protection: limits 18.5 and 22, the last known weight, a deleted low weight, no extra line at a very low weight, and weights with a wrong date (RF-277, RF-279, RF-286) | Physician |
-| 7 | BMI bands, also from age 65 (item 3) | Physician |
-| 8 | The "Is this right?" limits for height, weight and waist | Physician |
-| 9 | Limits and safety lines for typed blood pressure, blood sugar and cholesterol | Physician |
-| 10 | Which reading counts (item 11), and that a reading from the health app without an answer is skipped (item 13) | Physician |
-| 11 | RF-285: how long the tobacco answer counts, "Yes" without a limit, and the points for vaping (item 5) | Physician |
-| 12 | Food groups and salt (item 6), sleep regularity without a watch (item 9) and every other value marked provisional | Physician |
-| 13 | Questions about close people, conversations and purpose (item 7) | Mental-health advisor |
-| 14 | Meal photos while weight numbers are hidden | Mental-health advisor |
-| 15 | The Need help? page, its crisis lines and its test cases | Mental-health advisor |
-| 16 | RF-250: check-ins made after a "no" are used and sent after a later "yes" | Counsel |
-| 17 | How we make sure that users are adults | Counsel, with Kataoka |
-
-**Added by the pull request that switches them on:** blood pressure from the health app without a warning at a very high number (physician, counsel); past days that keep points from workouts, and saved strength days (physician); logged strength days of 3c (physician).
+Dr. Fatima checked my list of 17 items and added to it: [ruling 4](../compliance/rulings-2027-01-02-step3.md#4-the-release-check-the-17-missing-items). The list now lives only in `apps/mobile/release/signOffGate.ts`, each entry with who must sign. What the pull requests of 3c, 3d and the switch-ons must add is named in the comment there. WHO-5 gets a check of its own, `who5Gate.ts`.
