@@ -2128,6 +2128,30 @@ describe('Try again after a wipe that failed', () => {
     expect(restarted).toHaveBeenCalledTimes(1)
   })
 
+  // The open screens close before the app starts again, so Home is in front for a moment with the closed database.
+  it.each(['signOut', 'keepSession', 'deleteAccount'] as const)('%s: until the app has reset, Home reads nothing from the closed database (RF-311)', async (mode) => {
+    await openAsOwner()
+    const home = app.services.createAppOnboardingServices()
+    expect(home.lastAppOpenDay?.isStopped?.()).toBe(false)
+    await (await app.services.openAppSync()).wipe(mode)
+    await expect(home.healthAnswersDiffer?.read()).resolves.toEqual([])
+    expect(home.lastAppOpenDay?.isStopped?.()).toBe(true)
+
+    app.services.resetAppServices()
+    await app.services.appAccountGate().refresh()
+    expect(home.lastAppOpenDay?.isStopped?.()).toBe(false)
+    await expect(home.healthAnswersDiffer?.read()).resolves.toEqual([])
+    await expect(home.lastAppOpenDay?.read()).resolves.toBeNull()
+  })
+
+  it('without a wipe, a read for Home that fails still fails (RF-311)', async () => {
+    await openAsOwner()
+    const home = app.services.createAppOnboardingServices()
+    await (await app.services.openAppDatabase()).close()
+    await expect(home.healthAnswersDiffer?.read()).rejects.toThrow('closed resource')
+    await expect(home.lastAppOpenDay?.read()).rejects.toThrow('closed resource')
+  })
+
   describe('a notice of an earlier wipe is still in the keychain (RF-143)', () => {
     const deletedKey = 'tothe100.deleted-notice.v1'
     const welcomeKey = 'tothe100.welcome-notice.v1'

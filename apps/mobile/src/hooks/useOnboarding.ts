@@ -113,6 +113,8 @@ export type OnboardingServices = {
 }
 
 export type LastAppOpenDayStore = {
+  // While a wipe runs and until the app has reset: the database is closed or about to be (RF-311).
+  isStopped?: () => boolean
   read: () => Promise<string | null>
   record: (checkInDay: string) => Promise<void>
 }
