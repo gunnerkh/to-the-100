@@ -144,8 +144,8 @@ describe('tobaccoInputForQuitPlan properties', () => {
     checkInDays: [],
   })
 
-  it('is current up to the quit date and a former smoker from the next day', () => {
-    fc.assert(
+  it('is current up to the quit date and a former smoker from the next day', async () => {
+    await fc.assert(
       fc.property(quitDay, fc.integer({ min: -400, max: 400 }), (quit, offset) => {
         expect(tobaccoInputForQuitPlan(at(quit, offset)).status).toBe(offset <= 0 ? 'current' : 'formerSmoker')
       }),
@@ -153,8 +153,8 @@ describe('tobaccoInputForQuitPlan properties', () => {
     )
   })
 
-  it('never lowers the points as days pass without slips', () => {
-    fc.assert(
+  it('never lowers the points as days pass without slips', async () => {
+    await fc.assert(
       fc.property(quitDay, fc.integer({ min: -10, max: 7000 }), (quit, offset) => {
         expect(smokeFreePoints(at(quit, offset + 1))).toBeGreaterThanOrEqual(smokeFreePoints(at(quit, offset)) ?? 0)
       }),
@@ -402,8 +402,8 @@ describe('quitPlanEndingFor (decision 61 and ruling section 7: the plan ends qui
     expect(() => quitPlanEndingFor({ quitDate: '2026-02-30', checkInDay: '2026-12-03', checkInDays: [] })).toThrow(/quitDate/)
   })
 
-  it('agrees with the score: the plan ends on the first day yearsSinceQuit reaches quitModeYears', () => {
-    fc.assert(
+  it('agrees with the score: the plan ends on the first day yearsSinceQuit reaches quitModeYears', async () => {
+    await fc.assert(
       fc.property(
         fc.date({ min: new Date('2000-01-01T00:00:00Z'), max: new Date('2060-12-31T00:00:00Z'), noInvalidDate: true }),
         fc.integer({ min: 300, max: 400 }),
@@ -431,8 +431,8 @@ describe('vape-only quit plan properties', () => {
     baseline: 'vapeOnly',
   })
 
-  it('never scores a vaper below the vape-only points and never as current, whatever the slips', () => {
-    fc.assert(
+  it('never scores a vaper below the vape-only points and never as current, whatever the slips', async () => {
+    await fc.assert(
       fc.property(quitDay, fc.integer({ min: -400, max: 7000 }), answers, (quit, offset, slips) => {
         const input = vaperAt(quit, offset, slips.map(checkIn))
         expect(tobaccoInputForQuitPlan(input).status).not.toBe('current')
@@ -442,8 +442,8 @@ describe('vape-only quit plan properties', () => {
     )
   })
 
-  it('never lowers the points as days pass without slips', () => {
-    fc.assert(
+  it('never lowers the points as days pass without slips', async () => {
+    await fc.assert(
       fc.property(quitDay, fc.integer({ min: -10, max: 7000 }), (quit, offset) => {
         expect(smokeFreePoints(vaperAt(quit, offset + 1, []))).toBeGreaterThanOrEqual(smokeFreePoints(vaperAt(quit, offset, [])) ?? 0)
       }),
@@ -451,8 +451,8 @@ describe('vape-only quit plan properties', () => {
     )
   })
 
-  it('shows level quitPlan exactly while the vaper still counts as vape-only', () => {
-    fc.assert(
+  it('shows level quitPlan exactly while the vaper still counts as vape-only', async () => {
+    await fc.assert(
       fc.property(quitDay, fc.integer({ min: -400, max: 800 }), answers, (quit, offset, slips) => {
         const input = vaperAt(quit, offset, slips.map(checkIn))
         const isVapeOnly = tobaccoInputForQuitPlan(input).status === 'vapeOnly'

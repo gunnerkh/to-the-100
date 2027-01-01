@@ -1,7 +1,8 @@
-import { currentReviewWeekFor, hasAnyAnswer, runningFocusRows } from '../weeklyReview'
+import { currentReviewWeekFor, hasAnyAnswer } from '../weeklyReview'
 import { canCalculateScore } from '../onboardingFlow'
 import { useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
+import { useFocusRows } from './useFocusRows'
 import { focusViewFor, type FocusView } from './useHomeView'
 import { useOnboarding } from './useOnboarding'
 import { useReviewDays } from './useReviewDays'
@@ -20,11 +21,12 @@ export const useFinishedCheckIn = (): FinishedCheckIn => {
   const { history } = useReviewDays()
   const weekly = useOptionalWeeklyReview()
   const focusDays = useOptionalFocusDays()
+  const focusRows = useFocusRows(checkInDay)
   const { days } = currentReviewWeekFor(checkInDay, history)
   // Home hides the focus without the health-data consent (H1), so this screen does too.
   const hasFocus = canCalculateScore(healthConsent) && weekly?.status === 'ready'
   return {
     checkInDays: days.filter((day) => hasAnyAnswer(answersFor(day))).length,
-    focus: hasFocus ? focusViewFor(runningFocusRows(weekly.data, checkInDay), checkInDay, answers.profile.wheelchair, history, focusDays?.view?.done ?? 0) : { kind: 'none' },
+    focus: hasFocus ? focusViewFor(focusRows, checkInDay, answers.profile.wheelchair, history, focusDays?.view?.done ?? 0) : { kind: 'none' },
   }
 }

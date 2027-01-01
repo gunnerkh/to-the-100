@@ -470,8 +470,8 @@ export const isOnboardingFocusDue = (rows: readonly FocusRecord[], today: string
   latestFocusFor(rows, today) === null && today >= onboardingDay && today < addDays(onboardingDay, 7)
 
 /**
- * The latest row that started on or before today, at most `focusWeekMaxDays` back (H8), also after its last day: the weekly
- * review can still carry it on after a skipped one, and Progress names it.
+ * The latest row that started on or before today, at most `focusWeekMaxDays` back (H8), also after its last day, so the
+ * setup focus isn't saved a second time. Every screen gets its rows from `focusRowsOn` (carriedFocus.ts).
  */
 export const latestFocusFor = (rows: readonly FocusRecord[], today: string): FocusRecord | null =>
   [...rows]
@@ -483,11 +483,12 @@ const focusWeekMinDays = 3
 
 /**
  * The last day of a focus that counts (architecture 5.3.6), the earliest of three: the day before the next row starts, the
- * first review day from two days after it started, and day 10 (H8). So a later row never makes an ended focus longer. A change of focus starts on its `countsFrom`.
+ * first review day from two days after it started, and day 10 (H8). So a later row never makes an ended focus longer. A changed focus ends with
+ * its week (RF-295).
  */
 export const lastFocusDayFor = (row: FocusRecord, rows: readonly FocusRecord[], history: ReviewDayHistory): string => {
   const daysBeforeNext = rows.filter((other) => other.weekStart > row.weekStart).map((other) => addDays(other.weekStart, -1))
-  const reviewDay = nextReviewDay(history, addDays(row.countsFrom ?? row.weekStart, focusWeekMinDays - 1))
+  const reviewDay = nextReviewDay(history, addDays(row.weekStart, focusWeekMinDays - 1))
   const maxLastDay = addDays(row.weekStart, focusWeekMaxDays - 1)
   return [...daysBeforeNext, reviewDay, maxLastDay].reduce((first, day) => (day < first ? day : first))
 }
@@ -501,7 +502,7 @@ export const currentFocusFor = (rows: readonly FocusRecord[], today: string, his
 /**
  * The focus rows without the ones that ended with a saved review (weekly review 8). Such a review writes next week's row,
  * or none when nothing is carried on; then there is no focus from the day after it (Halimat, RF-267). A focus chosen on
- * review day before that goes on. After a skipped review `currentFocusFor` decides alone.
+ * review day before that goes on. After a skipped review `focusRowsOn` decides.
  */
 export const runningFocusRows = ({ focus, weeks }: { focus: readonly FocusRecord[]; weeks: readonly Pick<WeeklyAnswersRecord, 'weekStart' | 'completedAt'>[] }, today: string): FocusRecord[] => {
   const savedReviewDays = weeks.filter((week) => week.completedAt).map((week) => addDays(week.weekStart, 6))
@@ -596,19 +597,19 @@ export type IdeaFilter = IdeaOffer & { typicalDay: TypicalDay | null; excludeAct
 // with an active quit plan never reach the Smoke-free ideas (scoring spec 9).
 const usesOrUsedNicotine = (status: TobaccoStatus | null): boolean => status === 'vapeOnly' || status === 'formerSmoker'
 
-const isOneOffIdea = (action: string): boolean => (oneOffFocusIdeaIds as readonly string[]).includes(action)
+export const isOneOffIdea = (action: string): boolean => (oneOffFocusIdeaIds as readonly string[]).includes(action)
 
 /**
  * Weekly review 8.1: once a one-off idea has a counted day in a focus week, it isn't offered (ideas, "Keep", area
  * detail) for the rest of that week and the next 4 focus weeks. Choosing for `targetWeekStart`, that is the target
- * week's own row and the 4 focus rows before it (the `dismissed_pillars` window), from the counted days of each.
+ * week's own row and the 4 focus weeks before it (the `dismissed_pillars` window), from the counted days of each. A focus
+ * that started again after a skipped review (RF-295) has no row, so its week is known from its counted days.
  */
 export const heldBackOneOffsFor = (rows: readonly FocusRecord[], days: readonly Pick<FocusDay, 'weekStart' | 'action'>[], targetWeekStart: string): string[] => {
-  const before = [...rows]
-    .filter((row) => row.weekStart < targetWeekStart)
-    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
+  const before = [...new Set([...rows, ...days].map(({ weekStart }) => weekStart))]
+    .filter((weekStart) => weekStart < targetWeekStart)
+    .sort((a, b) => b.localeCompare(a))
     .slice(0, 4)
-    .map((row) => row.weekStart)
   const window = new Set([targetWeekStart, ...before])
   return [...new Set(days.filter((day) => window.has(day.weekStart) && isOneOffIdea(day.action)).map((day) => day.action))]
 }
