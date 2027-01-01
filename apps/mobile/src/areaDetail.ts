@@ -39,7 +39,7 @@ export const areaStateFor = (source: ScoreSource, shown: readonly ComponentResul
 // Nothing in the app can fill these parts yet, so no page may say where they come from. Take a name off the list in the
 // change that brings its source.
 const partsWithoutSource: readonly string[] = [
-  // Active minutes from the phone or watch (PR 598).
+  // Active minutes from recorded workouts: the rules are there (scoring spec 6.1), the reading comes with the next step of 2a.
   'activity.activeMinutes',
   // VO2 max from Apple Health or Health Connect.
   'fitness.cardio',

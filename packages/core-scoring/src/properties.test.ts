@@ -304,6 +304,23 @@ describe('score invariants (property-based)', () => {
     )
   })
 
+  it('6.1: Activity and the score with active minutes are never below the same day without them', () => {
+    fc.assert(
+      fc.property(scoringInput, pillarInputs.activity, anyNumber(-100, 400), (input, activity, activeMinutesWeek) => {
+        const activityOf = (minutes: number | null) => {
+          const result = calculateScore({ ...input, activity: { ...activity, activeMinutesWeek: minutes } })
+          return { score: result.score, pillar: result.pillars.find(({ id }) => id === 'activity') }
+        }
+        const withMinutes = activityOf(activeMinutesWeek)
+        const without = activityOf(null)
+        expect(withMinutes.pillar?.measured).toBe(without.pillar?.measured)
+        expect(withMinutes.pillar?.fraction ?? 0).toBeGreaterThanOrEqual(without.pillar?.fraction ?? 0)
+        expect(withMinutes.score ?? 0).toBeGreaterThanOrEqual(without.score ?? 0)
+      }),
+      { numRuns: 3000 },
+    )
+  })
+
   it('is deterministic: the same input always gives the same result', () => {
     fc.assert(
       fc.property(scoringInput, (input) => {

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **26 Dec 2026** (Halimat, step 1): every page asks only for what can be answered from it (RF-198); no "Start check-in" when the check-in has no question for the area (RF-208); the check-in opens at the top (5.1). New lines signed by Dr. Fatima, 26 Dec, except the one for Alcohol after a change to "No or rarely" ([texts.md](step1-2026-12-26/texts.md)). **19 Dec 2026** (Halimat, #424 review): What changed this week lists items since the last weekly review day, scoring update first, then added, then paused areas in Home order (14.4); its two lines use Dr. Fatima's signed English; `?section=whatChanged` moves screen reader focus to the heading (16.2); per-area test IDs (19). Why my score moved has its own spec, [why-score-moved.md](why-score-moved.md). **12 Dec 2026** (Halimat, RF-74): Alcohol safety line slot D2 (section 3); the focus helper on the next step card is the plain count, as built (5.3 rule 1, 14a). **12 Dec 2026** (Dr. Fatima): open item F7 resolved, `pillar.healthNumbers.askDoctor` and `gapExpired` signed ([F7 ruling 11.4](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)). **1.2**, 2 Dec 2026, round 22 (Halimat): Smoke-free quit-mode rows split into smoker and vaper rows (Day 1 lines for both, no "smoke-free days" for a vaper, section 11); the pre-approved 3-of-7 sentence placed with its test ID (section 14.3); the plan ends at the first anniversary (decision 61). **1.1**, 1 Dec 2026 (Halimat): founder decisions 54 (quit day 1) and 55 ("Turn it on"), and answers to Sulaman's three F8 questions (S1-S3, below). 1.0 for build, 30 Nov 2026. Scope approved by the founder on 30 Nov 2026. Replaces the short "How your score works" and "Pillar detail" sections in [Home, pillars and Progress](home-and-pillars.md) |
+| Status | **27 Dec 2026** (Halimat): active minutes from recorded workouts can add to Activity and never count against anyone; how the page shows them is in 9.1 ([ruling](../compliance/rulings-2026-12-27-active-minutes.md), section 2). For team builds only until a physician signs. **26 Dec 2026** (Halimat, step 1): every page asks only for what can be answered from it (RF-198); no "Start check-in" when the check-in has no question for the area (RF-208); the check-in opens at the top (5.1). New lines signed by Dr. Fatima, 26 Dec, except the one for Alcohol after a change to "No or rarely" ([texts.md](step1-2026-12-26/texts.md)). **19 Dec 2026** (Halimat, #424 review): What changed this week lists items since the last weekly review day, scoring update first, then added, then paused areas in Home order (14.4); its two lines use Dr. Fatima's signed English; `?section=whatChanged` moves screen reader focus to the heading (16.2); per-area test IDs (19). Why my score moved has its own spec, [why-score-moved.md](why-score-moved.md). **12 Dec 2026** (Halimat, RF-74): Alcohol safety line slot D2 (section 3); the focus helper on the next step card is the plain count, as built (5.3 rule 1, 14a). **12 Dec 2026** (Dr. Fatima): open item F7 resolved, `pillar.healthNumbers.askDoctor` and `gapExpired` signed ([F7 ruling 11.4](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)). **1.2**, 2 Dec 2026, round 22 (Halimat): Smoke-free quit-mode rows split into smoker and vaper rows (Day 1 lines for both, no "smoke-free days" for a vaper, section 11); the pre-approved 3-of-7 sentence placed with its test ID (section 14.3); the plan ends at the first anniversary (decision 61). **1.1**, 1 Dec 2026 (Halimat): founder decisions 54 (quit day 1) and 55 ("Turn it on"), and answers to Sulaman's three F8 questions (S1-S3, below). 1.0 for build, 30 Nov 2026. Scope approved by the founder on 30 Nov 2026. Replaces the short "How your score works" and "Pillar detail" sections in [Home, pillars and Progress](home-and-pillars.md) |
 | Goal | Show one area plainly: where you are, what counts, what's missing (without blame), and one small next step. Explain the score honestly: what it is, what it isn't, and how strong the research behind each area is |
 | Entry points | Home: Your areas rows, Health numbers row, Today's Sleep and Steps rows, score card ("How it works"). Me: "How your score works". [Why my score moved](why-score-moved.md) (area lines). Deep links (section 2.3) |
 | Related | [PRD F8, F2, F5, F7, F9, F13](../product/prd.md), [scoring spec 3-10](../scoring/scoring-spec.md), [score display rules](score-display-rules.md), [Home build spec 6](home-and-pillars.md#6-your-areas-the-pillar-row-slot-f), [weekly review 8 (focus picker) and K6 (focus days)](weekly-review.md), [Need help 2](need-help.md#2-how-to-reach-it), [compliance 2.2, 2.3, 6.3, 6.4](../compliance/compliance.md), [glossary](../process/glossary.md) (G03, G04, G24-G27, G42, G46, G53, G59-G63), [string inventory 252-268](../localisation/string-inventory.md), [e2e test IDs](../qa/e2e.md#3-test-id-convention) |
@@ -124,6 +124,8 @@ One scrolling column. Slots, top to bottom:
 **Activity while steps don't count for this person** (31 Dec 2026) is its own state, after S1 and before S3: "Not measured" (4.5).
 
 **Parts that can't be added for this user are left out of E and G**, never shown as missing: parts nothing in the app can fill yet (Activity "Active minutes", Fitness "Cardio fitness" and "Functional test", Sleep "Regular times", Mood "Your practice"; the list is `partsWithoutSource` in `apps/mobile/src/areaDetail.ts`, and a part comes back with its source), Mood "Wellbeing questions" where WHO-5 is off for the language (`weeklyReview.who5Enabled`), Health numbers "Blood sugar" when the user has chosen not to be scored on it (scoring 6.5; shown as one neutral line, section 10). The functional test stays listed in How your score works. So a Fitness user with strength days is **Full** for now.
+
+**Activity, "Active minutes" (27 Dec 2026)** is never a part that "can be added": it doesn't decide between Partial and Full, and it never has a gap line. Its row in E follows 9.1.
 
 Partial is not worse than Full. Both show the level, the next step and points; the only difference is the gap lines.
 
@@ -325,7 +327,7 @@ Area exceptions:
 After everything else. The area points are bold body text, the other lines secondary size (at least 15 pt). Heading "Points" (`pillar.detail.pointsTitle`).
 
 1. **Area points:** "{points} of {max} points" (`pillar.detail.points`, inventory 264, G03), where `max` is the area's **available** points (the parts measured). Example: "11 of 15 points".
-2. **Counted-parts line**, only when available < weight (S5, or Fitness without the coming-soon part): "Counted from the parts measured now. Parts not measured don't lower this area." (`pillar.detail.pointsCounted`).
+2. **Counted-parts line**, only when available < weight (S5, or Fitness without the coming-soon part), and never only because active minutes are left out (9.1): "Counted from the parts measured now. Parts not measured don't lower this area." (`pillar.detail.pointsCounted`).
 3. **One line per measured part:** "{part}: {points} of {max}" (`pillar.detail.partPoints`), in section 9 order. Parts without a value are not listed here (they are in E).
 4. **The area's share of the score:** "{area} is worth up to {weight} of the 100 points in your score." (`pillar.detail.weight`). Always shown, also in S1, S3 and S4.
 5. **Sources of the data:** "From {sources}" (`pillar.detail.source`), the sources joined with `Intl.ListFormat` in the app language ("From Apple Health and your check-ins"). Source names in section 18.
@@ -349,12 +351,31 @@ Every row: key prefix `pillar.<pillarId>.<componentId>`; `.name`, `.help`, `.sta
 | Part | Name | Help | Status | Gap |
 |---|---|---|---|---|
 | `steps` (8) | Steps | — | "{steps} steps a day on average" | Device gap (6.2) |
-| `activeMinutes` (5), hidden until it has a source (4.1) | Active minutes | "Brisk walking or more. Harder exercise counts double." | "{minutes, plural, one {# active minute} other {# active minutes}} in the last 7 days" | Device gap |
+| `activeMinutes` (5), hidden until it has a source (4.1) | Active minutes | "From your recorded workouts. Running and interval training count double." (**changed**, signed 27 Dec 2026) | "{minutes, plural, one {# active minute} other {# active minutes}} in the last 7 days", only from 1 minute | **None, ever** (below) |
 | `sitting` (1) | Sitting outside work | "Include time at home, in the car and on transport." (`weeklyReview.q.sittingHelper`, exists) | "About {hours} hours a day" | Weekly review gap |
 | `tv` (1) | TV and videos | — | "About {hours} hours a day" | Weekly review gap |
 
 - These parts show only after "No" to the wheelchair question (4.5). Wheelchair pushes are never scored or shown (31 Dec 2026; scoring spec 6.1).
 - Sitting and TV only score when steps are measured (weekly review 10); in S3 they show their status if answered, with no points.
+
+**Active minutes (27 Dec 2026).** They count only when they make the Activity result higher; otherwise the score leaves them out ([ruling, section 2](../compliance/rulings-2026-12-27-active-minutes.md#2-when-active-minutes-count)). Drawing: [active-minutes.html](step2-2026-12-27/active-minutes.html), 3 and 4.
+
+| | They raise the result | They don't, 1 minute or more | 0 minutes, no access, or fewer than 7 full days read |
+|---|---|---|---|
+| Row in What counts | Name, help, "160 active minutes in the last 7 days" | **The same row**, with its own number | Name and help only |
+| Line in Points | "Active minutes: 5 of 5" | None | None |
+| Area points (steps, sitting and TV measured) | "11 of 15 points" | "6 of 10 points" | "6 of 10 points" |
+
+- **The row looks the same whether the minutes add points or not.** Nothing on it says that they don't: no "0 of 5", no "—", no "Not added yet", no "Add", no "Check settings", no grey text. Only Points differs, by leaving out a line. Someone without step data still gets "Check settings" from the steps row and the next step card.
+- **Never "0 active minutes".** Below 1 minute after rounding, the row has no number.
+- **The explanation** stands inside the same card, under the name, help and number, as three short secondary lines, 4 pt apart, each its own text (never joined in code):
+  1. "Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few recorded workouts, or none, doesn't count against you." (`pillar.activity.activeMinutes.canAdd`)
+  2. "Today's workouts count from tomorrow." (`pillar.activity.activeMinutes.fromTomorrow`)
+  3. "Workouts longer than 8 hours aren't counted." (`pillar.activity.activeMinutes.tooLong`)
+- The three lines are the same for everyone and always there, except when the score is off or paused (S1). They never react to a workout, and there is no message about a single one.
+- **Points when they are left out:** `max` is what the other parts give (10 with steps, sitting and TV), as everywhere (section 8). The counted-parts line shows only when steps, sitting or TV has no value. With all points in the other parts, minutes can't raise the result, so the card says "You have all 10 points in this area.", also after many workouts. The score is the same as with 15 of 15.
+- **When a workout gets older than 7 days,** the points can go down again. Nothing on this page says so when it happens. [Why my score moved](why-score-moved.md) says only "Activity · 1 lower", as for any other reason.
+- **Screen reader:** the row is one element ("Active minutes. From your recorded workouts. Running and interval training count double. 160 active minutes in the last 7 days."). The three lines follow, one element each.
 
 ### 9.2 Food (`food`, 15)
 
@@ -377,6 +398,7 @@ Section 11.
 | `cardio` (5), hidden until it has a source (4.1) | Cardio fitness | "Measured by some watches (VO2 max)" | "From your watch, measured {date}" | "Needs a watch that measures it. Not having one doesn't lower your score." (`pillar.fitness.cardio.gap`), no link |
 | `strength` (3) | Strength days | `weeklyReview.q.strengthHelper` (exists) | "{avg} days a week on average, last 4 weeks" | Weekly review gap, plus "Add" when this week isn't answered yet |
 
+- **Recorded strength (27 Dec 2026):** a week without an answer counts with its recorded days ([weekly review 5.3](weekly-review.md#53-strength-days)). "Strength days, last 4 weeks" shows the value that counted for each week. When one of them is from recorded workouts, "From …" names Apple Health or Health Connect too.
 - `functional` (2) is coming soon: not shown here; listed in How your score works with "Coming soon".
 - **Never shown (F3, Dr. Fatima, 1 Dec 2026):** a VO2 max value or percentile, or a cardio-fitness grade imported from Apple Health or Health Connect ("Low", "Below average", "Above average" and the like). Only the date measured. These read as a fitness grade against other people.
 
@@ -826,6 +848,10 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | `pillar.detail.error` | Couldn't load this area. Try again. | N | — |
 | `pillar.changeFocus.title` / `.body` / `.confirm` / `.keep` | Change this week's focus? / Your new focus starts today. Days already counted for {currentAction} stay counted. / Change focus / Keep current focus | N | PZ, GL G41 |
 | `pillar.why.title` / `.sourcesTitle` / `.needsInternet` | Why {area} matters / Sources / Needs internet | N | PZ |
+| `pillar.activity.activeMinutes.help` | From your recorded workouts. Running and interval training count double. | C, signed 27 Dec | HW |
+| `pillar.activity.activeMinutes.canAdd` | Recorded workouts from the last 7 days can add to your Activity score. After that, they stop adding to it. Having few recorded workouts, or none, doesn't count against you. | N, signed 27 Dec | HW, LEN |
+| `pillar.activity.activeMinutes.fromTomorrow` | Today's workouts count from tomorrow. | N, signed 27 Dec | HW |
+| `pillar.activity.activeMinutes.tooLong` | Workouts longer than 8 hours aren't counted. | N, signed 27 Dec | HW |
 | `pillar.activity.whatCountsLines` | — | **Retired** (inventory 262; replaced by the part keys in 9.1-9.10) | — |
 
 ### 18.2 Reused keys (no new translation)
@@ -858,7 +884,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). **Two new first segments
 | Need help (Mood) | | `area.detail.needHelp` |
 | Next step | `area.detail.nextStep` | `area.detail.nextStep.makeFocus`, `.nextStep.addNow`, `.nextStep.startCheckIn`, `.nextStep.checkSettings`, `.nextStep.connectHealth`, `.nextStep.addReading`, `.nextStep.seeFocus`, `.nextStep.turnOn`, `.nextStep.startQuit`, `.nextStep.openQuit`, `.nextStep.allPoints`, `.nextStep.isFocus`, `.nextStep.nextFocus` |
 | Wheelchair question (4.5) | `area.detail.wheelchair` | `area.detail.wheelchair.change`; `area.detail.wheelchair.answers`, `.answer.yes`, `.answer.no`, `.error`. How your score works: `scoreInfo.screen.change.answerQuestion` |
-| What counts | `area.detail.whatCounts` | Part rows `area.detail.part.<componentId>` (for example `area.detail.part.steps`); add links `area.detail.addPart.<componentId>`; `area.detail.gapHelper` |
+| What counts | `area.detail.whatCounts` | Part rows `area.detail.part.<componentId>` (for example `area.detail.part.steps`); add links `area.detail.addPart.<componentId>`; `area.detail.gapHelper`; `area.detail.activeMinutesNote` (the three lines, 9.1) |
 | Your data | `area.detail.data` | Rows `area.detail.data.row0` … `.row6` (newest first) |
 | Points | `area.detail.points` | `area.detail.points.part.<componentId>`, `area.detail.weight`, `area.detail.source`, `area.detail.latest`, `area.detail.whyMatters`, `area.detail.howScoreWorks`, `area.detail.pointsHidden`, `area.detail.pointsFromQuit` (new, 1 Dec 2026: the Smoke-free S2 points line, either text, section 11) |
 | Health numbers rows | | `area.detail.reading.bloodPressure` (`bloodSugar`, `cholesterol`); `area.detail.reading.<number>.target` (the target line button); `area.detail.readingAdd.<number>`; `area.detail.readings.seeAll` (2c, with at least one saved reading) |
@@ -913,7 +939,12 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 8a. Food and Alcohol building, at 08:00 (RF-208): yesterday not answered, "Start check-in"; yesterday answered, no button and "The food question comes back at 12:00." / "The drinks question comes back at 12:00.". Leave the page open until 12:00: "Start check-in".
 8b. Everything skipped in setup (RF-198): Smoke-free, Alcohol, Body, Purpose, Fitness, and Family and friends each show "Add now", and it opens a screen that asks exactly what the line says. Weight added but no height: "Add your height.", `/add/height`, then the area is measured. Fitness answered this week, before the review day: only "Your answer counts from your review day…", no button. From the review day on, with one answer: "1 of 2 weeks so far…", no button, "Your weekly review asks about this every week."
 8c. Alcohol "No or rarely", drinks in a check-in 2 days ago, 3 answered days: only `pillar.alcohol.updatesItself`, no "of 4 days" anywhere on the page. Change to "Yes": the usual line and button. Blood pressure saved with "No", nothing else: only the saved line on the card. In both, "Saved, not measured right now" under the name, never "Not added yet".
-9. Activity measured, sitting and TV never answered: state Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; Points "x of 8 points" (steps only, until active minutes have a source) with the counted-parts line; weight line says 15.
+9. Activity measured, sitting and TV never answered: state Partial; gap lines "Asked in your weekly review"; "Parts you haven't added don't lower this area."; Points "x of 8 points" (steps only) with the counted-parts line; weight line says 15.
+   9a to 9d are for the change that brings recorded workouts; until then the row is hidden (4.1). In test 9, Points is then "x of 13 points" when active minutes raise the result, and stays "x of 8 points" when they are left out.
+9a. Steps, sitting and TV measured, 30 active minutes that don't raise the result: "30 active minutes in the last 7 days" in the row; Points "x of 10 points" with no active minutes line, no counted-parts line and no gap helper; state Full. No "0 of 5", "Add" or "Check settings" on the page.
+9b. The same with 160 minutes that raise it: the same row with 160; "x of 15 points" and "Active minutes: 5 of 5".
+9c. No workouts, no access to workouts, or 6 full days read: name and help only, no number, never "0 active minutes"; state and points as 9a.
+9d. The three lines of 9.1 are on the page in 9a, 9b and 9c, word for word the same. With the score off they aren't there.
 10. Fitness, strength days measured: only the Strength days row, no cardio fitness and no functional test (4.1); state Full.
 11. Part points: seed an area whose parts round awkwardly (3.4 + 3.4 + 3.4 = 10.2): area "10 of …", parts 4 + 3 + 3 (largest remainder), never 3 + 3 + 3.
 12. Area with all points: "You have all {n} points from the parts measured now.", no primary button.

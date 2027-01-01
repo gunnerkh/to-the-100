@@ -341,7 +341,7 @@ const thirtyDaysOfHealth = (): HealthAdapter => ({
   readDataSources: jest.fn(async () => ({ steps: [{ id: 'phone', name: 'iPhone', isBuiltInDevice: true }], sleep: [] })),
   // Every morning at 08:00: a walk, a weight and a blood pressure reading.
   readWorkouts: jest.fn(async (range: LocalDayRange) =>
-    range.dateKeys.map((date) => ({ date, start: at(date, 8), end: at(date, 9), minutes: 60, kind: 'walking' as const, strengthMinutes: 0, sourceIds: ['watch'] })),
+    range.dateKeys.map((date) => ({ date, start: at(date, 8), end: at(date, 9), minutes: 60, active: null, kind: 'walking' as const, strengthMinutes: 0, strengthActive: [], strengthBounds: [], sourceIds: ['watch'] })),
   ),
   canReadWeights: jest.fn(async () => null),
   readWeights: jest.fn(async (range: LocalDayRange) => range.dateKeys.map((date) => ({ date, measuredAt: at(date, 8), kilograms: 70, sourceId: 'scale' }))),
@@ -386,7 +386,7 @@ describe('Health import floor (decision 53)', () => {
     const adapter = createFlooredHealthAdapter(thirtyDaysOfHealth(), sync.healthImportFloor)
 
     const after = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20']
-    expect((await adapter.readWorkouts(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
+    expect((await adapter.readWorkouts(rangeOf(30, readAt), { maxMinutes: 480 })).map(({ date }) => date)).toEqual(after)
     expect((await adapter.readWeights(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
     expect((await adapter.readBloodPressure(rangeOf(30, readAt))).map(({ date }) => date)).toEqual(after)
     expect(await adapter.readProfileDetails()).toEqual({ birthYear: 1968, sex: 'female', heightCm: 165, wheelchair: null })
@@ -402,11 +402,24 @@ describe('Health import floor (decision 53)', () => {
 
     const adapter = createFlooredHealthAdapter(health, sync.healthImportFloor)
 
-    await adapter.readWorkouts(range)
+    await adapter.readWorkouts(range, { maxMinutes: 480 })
     await adapter.readBloodPressure(range)
 
-    expect(health.readWorkouts).toHaveBeenCalledWith(range, deletedAt)
+    expect(health.readWorkouts).toHaveBeenCalledWith(range, { maxMinutes: 480, since: deletedAt })
     expect(health.readBloodPressure).toHaveBeenCalledWith(range, deletedAt)
+  })
+
+  it.each([
+    ['after the deletion: from then', new Date(2026, 10, 18), new Date(2026, 10, 18), ['2026-11-18', '2026-11-19', '2026-11-20']],
+    ['before the deletion: from the deletion', new Date(2026, 10, 10), deletedAt, ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20']],
+  ])('after a delete, workouts asked for from a day %s', async (_name, askedSince, since, days) => {
+    const sync = await open({ now: () => deletedAt })
+    await createAppDeleteHealthData(async () => sync)()
+    const health = thirtyDaysOfHealth()
+    const range = rangeOf(30, readAt)
+    const workouts = await createFlooredHealthAdapter(health, sync.healthImportFloor).readWorkouts(range, { maxMinutes: 480, since: askedSince })
+    expect(health.readWorkouts).toHaveBeenCalledWith(range, { maxMinutes: 480, since })
+    expect(workouts.map(({ date }) => date)).toEqual(days)
   })
 
   // The adapter starts sleep a day before the range, so a later start of the range alone would not keep deleted nights out.
@@ -491,7 +504,7 @@ describe('Health import floor (decision 53)', () => {
     const health = thirtyDaysOfHealth()
     const adapter = createFlooredHealthAdapter(health, sync.healthImportFloor)
 
-    expect(await adapter.readWorkouts(rangeOf(30, readAt))).toHaveLength(30)
+    expect(await adapter.readWorkouts(rangeOf(30, readAt), { maxMinutes: 480 })).toHaveLength(30)
     expect(await adapter.readWeights(rangeOf(30, readAt))).toHaveLength(30)
     expect(await adapter.readBloodPressure(rangeOf(30, readAt))).toHaveLength(30)
     expect(await adapter.readProfileDetails(['wheelchair'])).toMatchObject({ wheelchair: true })
@@ -502,7 +515,7 @@ describe('Health import floor (decision 53)', () => {
     const health = thirtyDaysOfHealth()
     const adapter = createFlooredHealthAdapter(health, async () => Promise.reject(new Error('db')))
 
-    expect(await adapter.readWorkouts(rangeOf(30, readAt))).toEqual([])
+    expect(await adapter.readWorkouts(rangeOf(30, readAt), { maxMinutes: 480 })).toEqual([])
     expect(await adapter.readWeights(rangeOf(30, readAt))).toEqual([])
     expect(await adapter.readBloodPressure(rangeOf(30, readAt))).toEqual([])
     expect(await adapter.readProfileDetails()).toEqual({ birthYear: null, sex: null, heightCm: null, wheelchair: null })
