@@ -186,7 +186,9 @@ it('"Change focus": an older focus comes from another phone, and the ticked idea
   await fireEvent.press(await screen.findByTestId('weeklyReview.focus.save'))
   await waitFor(() => expect(onClose).toHaveBeenCalledWith(true))
   const saved = await harness.repositories.focus.listFocus(today, today)
-  expect(saved.map(({ action }) => action)).toEqual([expect.not.stringMatching(walk)])
+  expect(saved).toHaveLength(1)
+  const [area = '', name = ''] = (saved[0]?.action ?? '').split('.')
+  expect(idea).toHaveTextContent((en.focusIdea as Record<string, Record<string, string>>)[area]?.[name] ?? 'no such idea')
 })
 
 describe('the next weekly review, on Sunday 6 December', () => {

@@ -14,7 +14,7 @@ export type Carry = {
   // synced focus) it keeps what was known, so an open picker doesn't lose its tick.
   offer: CarryOffer | null
   // A focus could start again today, but what decides it is still being read. Home and focus detail wait, so nothing
-  // flashes up, and nothing is saved.
+  // flashes up, and no new save can start.
   isPending: boolean
 }
 
