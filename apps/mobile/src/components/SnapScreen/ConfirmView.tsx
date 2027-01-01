@@ -91,6 +91,12 @@ export const ConfirmView = ({
   const [refused, setRefused] = useState<RefusedSave | null>(null)
   const [nothingToSave, setNothingToSave] = useState<Notice | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  // From the tap itself: a second tap in the same moment comes before the next render.
+  const isSavingNow = useRef(false)
+  const showSaving = (next: boolean) => {
+    isSavingNow.current = next
+    setIsSaving(next)
+  }
   const [lastRemovedId, setLastRemovedId] = useState<string | null>(null)
   const undoRef = useRef<ViewInstance | null>(null)
   const emptyRef = useRef<ViewInstance | null>(null)
@@ -112,7 +118,7 @@ export const ConfirmView = ({
 
   const close = () => {
     // The log is being saved: "Discard" would be untrue.
-    if (isSaving) return onDiscard()
+    if (isSavingNow.current) return onDiscard()
     // Close without edits discards straight away; after an edit, one small dialog (snap-confirm 7.3).
     if (hasEdits) return setShowsDiscard(true)
     onDiscard()
@@ -124,19 +130,19 @@ export const ConfirmView = ({
       focusOn(emptyRef)
       return
     }
-    if (isSaving) return
-    setIsSaving(true)
+    if (isSavingNow.current) return
+    showSaving(true)
     try {
       if (await onLooksRight(items)) return
       setSaveError(null)
       setRefused(null)
       setNothingToSave(newNotice())
-      setIsSaving(false)
+      showSaving(false)
     } catch (error) {
       const refusedAs = healthSaveRefusalOf(error)
       setRefused(refusedAs && { refusedAs, notice: newNotice() })
       setSaveError(refusedAs ? null : newNotice())
-      setIsSaving(false)
+      showSaving(false)
     }
   }
 
