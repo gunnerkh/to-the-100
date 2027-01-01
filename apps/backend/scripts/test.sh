@@ -123,6 +123,8 @@ end
 
 {
   echo "begin;"
+  # 20270201100000 refuses while a number of drinks is marked as from a log; this transaction is rolled back.
+  echo "set local tothe100.accept_log_mark_loss = 'yes';"
   # This database may have sleep times, deleted weights, readings (typed or from the health app) and alcohol answers;
   # nothing here is kept (the scripts above check the refusals).
   echo "set local tothe100.accept_sleep_time_loss = 'yes';"

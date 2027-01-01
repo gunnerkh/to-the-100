@@ -50,6 +50,8 @@ low_limit_sql="create or replace function private.max_rows_per_table() returns i
 
 {
   echo "begin;"
+  # 20270201100000 refuses while a number of drinks is marked as from a log; this transaction is rolled back.
+  echo "set local tothe100.accept_log_mark_loss = 'yes';"
   echo "$setup_sql"
   echo "$low_limit_sql"
   echo "select pg_temp.expect('the first row before it', pg_temp.push(1, '2026-12-01'), 'stored');

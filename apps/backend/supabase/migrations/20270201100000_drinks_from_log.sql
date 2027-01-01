@@ -9,7 +9,8 @@
 --    c. The same number without the mark is a tap: the mark goes. The same number with the mark over an own answer: the own
 --       answer stays. Only the phone that gave the number can set the mark again.
 --    d. From the phone that gave the stored number: what arrives. One phone never argues with itself.
---    e. The number that the phone was showing already: it changed something else, so the stored one stays.
+--    e. The number that the phone was showing already: the stored one stays. But without the mark it is a tap, an own answer, and
+--       replaces a lower number from a log. An empty number never does.
 --    f. The phone was showing the stored number: what arrives. But a lower number with the mark never replaces an own answer.
 --    g. Otherwise the higher number stays, with its own mark or none, whichever arrives first. Also a log over "None".
 --    The server never adds two numbers, so a push that is repeated after a lost answer never counts a drink twice.
@@ -112,7 +113,8 @@ begin
   v_stays := case
     when v_seen is null then old.drinks > coalesce(new.drinks, 0) and not v_is_same_phone
     when v_seen = -2 or v_is_same_phone then false
-    when v_seen = coalesce(new.drinks, -1) then true
+    when v_seen = coalesce(new.drinks, -1)
+      then not (v_mark is null and coalesce(old.drinks_from_log, false) and coalesce(new.drinks, -1) > old.drinks)
     when v_seen = coalesce(old.drinks, -1) then v_mark and old.drinks_from_log is null and old.drinks > new.drinks
     else coalesce(old.drinks, -1) > coalesce(new.drinks, -1)
   end;

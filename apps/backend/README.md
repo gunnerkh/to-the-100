@@ -219,14 +219,18 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 Rules:
 - **Unanswered is never "no".** Send `null` for a card that was blank or not shown; never `false`,
   `0` or `[]` for it. `[]`, `false` and `0` are real answers.
-- **Push whole records** (every field, `null` included), so clearing an answer reaches the server. The exception is
-  the two sleep times: send them only when this phone changed them, both `null` when cleared. Left out, the server keeps
-  what it has, so an older app or an unrelated answer never removes them (RF-210 part S).
+- **Push only what the person changed**, with `id` and `day` (RF-312; the app does this from the phone part on, older apps send the
+  whole record). Left out, the server keeps what it has; an unchanged answer sent along replaces a newer one from another phone.
+  A cleared answer goes as `null`. What goes together: `limit_answer` with `limit_groups`, `mood` with `mood_tags`, the three
+  drinks fields (below), and the two sleep times, both `null` when cleared (RF-210 part S).
+- **A change that comes only from a log never names `good_groups`, `limit_answer` or `limit_groups`.** It sends the new groups in
+  `log_good_groups` and `log_limit_groups`. A list that is named first replaces the stored one, and then the log's groups are added.
 - **Drinks from two phones** (RF-267, RF-312, pgTAP 54 and 68): a number above 0 from another phone is lowered or cleared only
   when `drinks_seen` is that number, or `-2`. Otherwise the higher number stays, with its mark or none, and the answer to the
   push has it. Leaving `drinks_seen` out means "not seen". A phone can always change its own number.
 - **Always push `drinks`, `drinks_seen` and `drinks_from_log` together**, the mark also when it is `null`: a field left out keeps
-  its stored value, so the old mark would stay next to the new number. A tap on the number that a log gave is a change too.
+  its stored value, so the old mark would stay next to the new number. A tap on the number that a log gave is a change too: with the
+  mark `null` it also replaces a lower number that another phone's log gave meanwhile. An empty number that showed none replaces nothing.
 - **A number from a log never replaces an own answer that is equal or higher.** A lower own answer, also "None", gives way only if
   the phone with that answer, or the one with the log, had not seen the other's number. The server never adds two numbers.
 - **Never send `user_id`**; pulled records never contain it. `updated_at` is the server's clock.
