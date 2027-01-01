@@ -28,10 +28,8 @@ import { logStorageFailure } from '../storageFailureLog'
 import {
   daysAfterWeeklyChanges,
   daysToFollow,
-  followDeletions,
   pastDaysFrom,
   pastDaysToRewrite,
-  scoreAgainForDay,
   weeklyAnswerSaves,
   writePastScoreSnapshots,
   type DayScoringSources,
@@ -41,13 +39,12 @@ import {
 import {
   isSameWeeklyScore,
   lastReviewDayBefore,
-  readWeeklyScore,
   type EarliestScoreDayState,
   type WeeklyRecalculationCache,
-  type WeeklyScore,
   type WeeklyScoreState,
 } from '../scoreTrend'
 import type { HealthEraseGuard } from '../weeklyReviewStore'
+import { readWeekly, type WeeklyRead } from '../weeklyScoreRead'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
 export { historyDayCount } from '../checkInScore'
@@ -160,9 +157,6 @@ export const CheckInContext = createContext<CheckInContextValue | null>(null)
 // Weekly answers that changed without being given on this phone, and the past days they count on.
 // `tick`: when it was seen (`answerTick`). `endedPulls`: how many first full downloads had ended by then.
 type ArrivedChange = { days: readonly string[]; tick: number; endedPulls: number }
-
-// What the score writer read after its pass: the weekly score and Home's baseline inputs (RF-113 14).
-type WeeklyRead = { key: string; weekly: WeeklyScore | null; earliestDay: string | null; eraseFloorDay: string | null; firstPullPending: boolean }
 
 export const useCheckIn = (): CheckInContextValue => {
   const value = useContext(CheckInContext)
@@ -838,59 +832,29 @@ export const useCheckInState = (
     }
     // Read once the weekly answers have loaded (or failed to): the past days wait for them, and a read before they
     // are written could show an old comparison.
-    const readWeekly = async () => {
+    const showWeekly = async () => {
       if (weeklyStatus === 'loading' || reviewDayBefore === null) return
       const key = `${loadCount}|${reviewDayBefore}`
-      let next: WeeklyScore | null = null
-      try {
-        next = await readWeeklyScore(snapshotStore, {
-          day: reviewDayBefore,
-          configVersion: result.configVersion,
-          recalculate: async (pastDay, row) => {
-            // Without a valid agreement Home shows no score, so what this comes to isn't seen.
-            const answerChanges = (await snapshotStore.noteAnswers(day, sources, guard)) ?? {}
-            const followed = followDeletions(sources, deletions, pastDay, await snapshotStore.isOwnRow(row))
-            return scoreAgainForDay(pastDay, { ...followed, records: await store.loadDays(checkInHistoryFor(pastDay)) }, row, answerChanges, day)
-          },
-          // Past-day answers, weekly changes and pulls bump `answerTick`: the review day is scored again after them.
-          cache: { key: `${key}|${answerTick.current}|${followedChanges.current}`, entry: weeklyRecalculation },
-        })
-      } catch (error) {
-        // Without the row there is nothing to compare with: the waiting line, never a guessed trend.
-        logStorageFailure('checkIn', error)
-      }
-      // A signed-in phone before its first full pull: the onboarding day is phone-only (today on a reinstall) and the
-      // account's rows are not here yet, so the baseline start waits; offline it keeps waiting (RF-113 14). If the flag
-      // can't be read, no wait.
-      let firstPullPending = false
-      try {
-        firstPullPending = !(await snapshotStore.hasFinishedFirstPull())
-      } catch (error) {
-        logStorageFailure('checkIn', error)
-      }
-      let earliestDay: string | null = null
-      try {
-        earliestDay = await snapshotStore.earliestDay()
-      } catch (error) {
-        // Home falls back to the onboarding day (or the day after the floor).
-        logStorageFailure('checkIn', error)
-      }
-      let eraseFloorDay: string | null = null
-      try {
-        eraseFloorDay = await snapshotStore.eraseFloorDay()
-      } catch (error) {
-        // As if no erase happened: the onboarding day, or an earlier row.
-        logStorageFailure('checkIn', error)
-      }
+      const next = await readWeekly(snapshotStore, store, {
+        key,
+        reviewDay: reviewDayBefore,
+        day,
+        configVersion: result.configVersion,
+        sources,
+        deletions,
+        guard,
+        // Past-day answers, weekly changes and pulls bump `answerTick`: the review day is scored again after them.
+        cache: { key: `${key}|${answerTick.current}|${followedChanges.current}`, entry: weeklyRecalculation },
+      })
       if (!isMounted.current) return
       setWeeklyRead((current) =>
         current?.key === key &&
-        current.earliestDay === earliestDay &&
-        current.eraseFloorDay === eraseFloorDay &&
-        current.firstPullPending === firstPullPending &&
-        isSameWeeklyScore(current.weekly, next)
+        current.earliestDay === next.earliestDay &&
+        current.eraseFloorDay === next.eraseFloorDay &&
+        current.firstPullPending === next.firstPullPending &&
+        isSameWeeklyScore(current.weekly, next.weekly)
           ? current
-          : { key, weekly: next, earliestDay, eraseFloorDay, firstPullPending },
+          : next,
       )
     }
     snapshotQueue.current = snapshotQueue.current
@@ -927,7 +891,7 @@ export const useCheckInState = (
         if (outcome !== null && arePastDaysWritten) await snapshotStore.clearChanges(changes)
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
-      .then(readWeekly)
+      .then(showWeekly)
       // Outside the queue: a slow health app never holds back a score.
       .then(() => void clearOlderWeights())
   }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, pullsInWeekly, takeAnsweredFrom, isQuitPlanFailed, areReadingsCurrent, healthEraseCount, answersHealthEraseCount, readingsEraseCount, yesterdayTick, readWeight])
