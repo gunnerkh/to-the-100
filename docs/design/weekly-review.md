@@ -610,6 +610,26 @@ Applies at iOS AX1 and up and Android font scale 1.5 and up.
 - Footer: one button, label wraps to 2 lines, never shrinks.
 - **Keyboard open (RF-167):** the screen ends above the keyboard and the buttons stay fixed there, at every text size. The content scrolls, and the field being typed in comes into view by itself ([design README 5](README.md#5-accessibility), RF-176).
 
+### 15.1 The strength question with recorded workouts: every state
+
+Halimat, 1 Jan 2027. **Design only, not built; the founder decides on the pictures first:** [activity-strength.html](wireframes/activity-strength.html), frames 4, 5 and 7. The rules and the signed line are in 5.3 as pull request 598 changes it, which goes first: everyone is asked every week, and the line never fills in the answer.
+
+| State | The line | The stepper |
+|---|---|---|
+| 1 or more days with at least 10 recorded minutes of strength | "Your recorded workouts show strength exercise on 2 days this week. Include any days you didn't record." | "—" |
+| No permission, nothing recorded, under 10 minutes, or the week can't be read completely | No line, and nothing in its place | "—" |
+| The same workout from two sources | Counted once, so the day counts once | "—" |
+| Workouts from before this week | Not in the number | "—" |
+| Already answered this week | The line still shows | The person's own answer, also 0 |
+| Wheelchair "Yes", or not answered | As in the other rows. This question is for Fitness and strength, not for Activity | As in the other rows |
+
+- **Look:** body text in the normal text colour, 16 pt under the helper and 16 pt above the stepper. No icon, box or button. The same in dark mode, with the theme's dark colours.
+- **No jumps:** the number is read when the review opens. If it isn't there when this question opens, the line doesn't appear later on that visit, so the buttons never move under a finger.
+- **VoiceOver and TalkBack:** question, helper, line, stepper. The line is its own element and isn't announced by itself. The stepper then says "Days with strength exercise, not set", so nobody thinks that the 2 days are filled in.
+- **200% text on a 360 pt phone:** the line wraps and scrolls with the question. "Continue" stays in the footer.
+
+**Tests (Malik):** each row of the table; 2 recorded days and a tap on plus gives 1, not 3; the answer 0 with 2 recorded days stays 0; skipped with nothing recorded is "not answered"; English, Azerbaijani and Japanese at 200% on 360 x 800.
+
 ## 16. Azerbaijani and Japanese length risks
 
 Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks between any two characters (neither platform breaks by phrase today). Numbers stay with their counters through hand-placed word joiners (U+2060); other bad splits get a joiner only after Seima's 200% review and a native reviewer's confirmation. Android 13+ phrase breaking (`wordBreak="auto-phrase"`) comes with a later React Native upgrade (Sulaman). See [architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao). AZ and JA are glossary terms where marked, otherwise drafts for Seima.
