@@ -6,6 +6,7 @@ import { AppState } from 'react-native'
 import { answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersChange, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight, type CheckInScoringContext } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
+import { unlessLate, type RecordedWorkouts, type WorkoutsRead } from '../healthWorkouts'
 import { emptyCheckIn } from '../onboardingAnswers'
 import { asksDrinksFor, type LoggedAlcohol } from '../focusDays'
 import { writeOnboardingCheckIn } from '../onboardingCheckIn'
@@ -233,6 +234,7 @@ export const useCheckInState = (
     setStored,
   } = useStoredAnswers<CheckInStore, CheckInRecord[]>({ initial: noRecords, read: readDays })
   const [health, setHealth] = useState<HealthCoverageReport | null>(null)
+  const [workoutsRead, setWorkoutsRead] = useState<WorkoutsRead | null>(null)
   const [loggedAlcoholOn, setLoggedAlcoholOn] = useState<LoggedAlcoholLookup>(() => noLogsRead)
   const setLoggedAlcohol = useCallback((lookup: LoggedAlcoholLookup) => setLoggedAlcoholOn(() => lookup), [])
   const [healthEraseCount, setHealthEraseCount] = useState<number | undefined>(undefined)
@@ -312,6 +314,8 @@ export const useCheckInState = (
   // The agreement the last load started with: setup's mood and drinks move or go once there is a "yes" (onboardingCheckIn.ts).
   const loadedAgreement = useRef({ hasScoreConsent, mayReadHealth })
 
+  // What the load below tells the past days' writer, which is made after it.
+  const scoreYesterdayAgain = useRef<() => void>(() => undefined)
   const loadsStarted = useRef(0)
   useEffect(() => {
     loadsStarted.current += 1
@@ -416,6 +420,8 @@ export const useCheckInState = (
         const firstDay = setupDayFor(onboarding.completedAt, null) === null ? ((await store.firstDay?.()) ?? null) : null
         if (!isActive) return
         let report: HealthCoverageReport | null = null
+        // Apart from steps and sleep, and at the same time: a failed or slow reading of workouts never costs those.
+        const readingWorkouts = mayReadHealth && services.readWorkouts ? services.readWorkouts(now).catch(() => null) : null
         if (mayReadHealth) {
           try {
             report = await readHealthCoverageReport(services.healthAdapter, { timeZone: services.timeZone, now })
@@ -424,6 +430,7 @@ export const useCheckInState = (
             report = null
           }
         }
+        const workouts = readingWorkouts && (await unlessLate(readingWorkouts))
         // The Health read is a wait too: an answer given or pulled during it means reading the days again (not Health).
         if (isOutdated()) await readHistory()
         if (!isActive) return
@@ -438,8 +445,16 @@ export const useCheckInState = (
         setStored({ answers: loaded, eraseCount: store.healthEraseCount })
         setDateKeys(keys)
         setHealth(report)
+        setWorkoutsRead(workouts === 'late' ? null : workouts)
         setHealthEraseCount(store.healthEraseCount)
         setStatus('ready')
+        if (workouts !== 'late') return
+        const lateWorkouts = await readingWorkouts
+        if (!isActive || !lateWorkouts) return
+        // Yesterday was scored without them.
+        scoreYesterdayAgain.current()
+        // A return to the app may have read newer ones meanwhile.
+        setWorkoutsRead((current) => current ?? lateWorkouts)
       } catch (error) {
         // Logged in development builds only, without key material; release builds show the error state alone.
         logStorageFailure('checkIn', error)
@@ -511,6 +526,8 @@ export const useCheckInState = (
     }),
   )
 
+  scoreYesterdayAgain.current = pastScoreWriter.scoreYesterdayAgain
+
   // After the load's own effect, so a load that starts in the same render is counted first.
   useHealthOnReturn({
     services,
@@ -521,6 +538,7 @@ export const useCheckInState = (
     healthCheckCount,
     today,
     onRead: setHealth,
+    onWorkoutsRead: setWorkoutsRead,
     readWeight: () => void readWeight(false),
   })
 
@@ -637,6 +655,14 @@ export const useCheckInState = (
   // Weekly review answers join the score once the review store is open (weekly review section 10).
   const weeklyData = weekly?.status === 'ready' ? weekly.data : null
 
+  const reviewDays = useReviewDays()
+  const usesWorkouts = services.readWorkouts !== undefined
+  const knownReviewDays = reviewDays.status === 'ready' ? reviewDays.history : null
+  const workouts = useMemo(
+    (): RecordedWorkouts | undefined => (usesWorkouts ? { read: workoutsRead, reviewDays: knownReviewDays } : undefined),
+    [usesWorkouts, workoutsRead, knownReviewDays],
+  )
+
   // Recalculated after every saved tap and on every load, so today's answers count today (scoring spec 8).
   // `day` is the check-in day the score is for; `isNewDayLoading` while a new day's records are still being read.
   // `scoreUnder` scores the same records under another config, every input derived under it too (row 6, Hirao #472).
@@ -648,14 +674,16 @@ export const useCheckInState = (
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
     // Reading the ref is safe: the load sets loadedDay with setLoadedAt and the records, in the same render batch.
     const isNewDayLoading = loadedDay.current !== today && loadedAt !== null
+    const now = isNewDayLoading ? loadedAt : services.now()
     const context: CheckInScoringContext = {
-      now: isNewDayLoading ? loadedAt : services.now(),
+      now,
       country: services.region ?? '',
       dateKeys,
       setupDay,
       health,
+      workouts,
       hasFoodBefore,
-      weekly: weeklyData ? weeklyScoringSources(weeklyData, scoreDay, answers.profile.heightCm) : undefined,
+      weekly: weeklyData ? weeklyScoringSources(weeklyData, scoreDay, answers.profile.heightCm, workouts && { workouts, now }) : undefined,
       quitPlan,
       tobaccoRow,
       readings,
@@ -663,7 +691,7 @@ export const useCheckInState = (
     const input = checkInScoringInputFor(answers, records, context)
     const scoreUnder: ScoreUnder = (config) => calculateScore(checkInScoringInputFor(answers, records, context, config), config).score
     return { state: { status: 'ready', result: calculateScore(input), input, day: scoreDay }, day: scoreDay, records, isNewDayLoading, scoreUnder }
-  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, hasFoodBefore, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
+  }, [answers, dateKeys, hasScoreConsent, pauseReason, health, workouts, hasFoodBefore, isQuitPlanUnread, quitPlan, tobaccoRow, readings, areReadingsLoading, records, services, setupDay, status, weeklyData, today, loadedAt])
   const score = scored.state
 
   // The score writer (pastScoreWriter.ts holds what a pass does, and in which order). Here is when: after each recalculation.
@@ -671,18 +699,17 @@ export const useCheckInState = (
   // saved readings, also for a write that already waits in the queue when they are read again.
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
-  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled })
-  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled }
+  const snapshotSources = useRef({ answers, country: '', health, workouts, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled })
+  snapshotSources.current = { answers, country: services.region ?? '', health, workouts, weeklyData, quitPlan, tobaccoRow, readings, setupDay, isWeeklySettled }
   const scoringSources = useCallback((): Omit<DayScoringSources, 'records'> => {
-    const { answers: answersNow, country, health: healthNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow } = snapshotSources.current
-    return { answers: answersNow, country, health: healthNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow }
+    const { answers: answersNow, country, health: healthNow, workouts: workoutsNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow } = snapshotSources.current
+    return { answers: answersNow, country, health: healthNow, workouts: workoutsNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow, readings: readingsNow, setupDay: setupDayNow }
   }, [])
   // The weekly score, read after each writer pass (so a review day just scored again is in it). Keyed by the load and the
   // review day: after a new load (an erase reload included), a new day or a changed review day it is pending again, so
   // an old comparison never shows.
   const weeklyStatus = weekly?.status ?? null
   const takeAnsweredFrom = weekly?.takeAnsweredFrom
-  const reviewDays = useReviewDays()
   // Null while the review days aren't known: comparing with another day's score would be wrong.
   const reviewDayBefore = reviewDays.status === 'ready' ? lastReviewDayBefore(scored.day, reviewDays.history) : null
   const weeklyKey = `${loadCount}|${reviewDayBefore}`

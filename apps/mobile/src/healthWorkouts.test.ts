@@ -1,0 +1,105 @@
+import type { HealthPlatform, Workout } from '@tothe100/platform-health'
+import type { HealthImportFloor } from '@tothe100/platform-sync'
+import { addDays } from './checkInAnswers'
+import { activeMinutesAt, createWorkoutsReader, recordedStrengthAt, unlessLate, workoutsWaitMs } from './healthWorkouts'
+import { createFakeHealthAdapter } from './onboardingTestHarness'
+import { recordedWorkout, workoutsReadOn } from './workoutsTestHarness'
+
+const now = new Date(2026, 11, 16, 15)
+const today = '2026-12-16'
+const run = recordedWorkout('2026-12-15', 'running', 30)
+
+const setUp = (platform: HealthPlatform, { isAllowed, workouts = [], floor = { canReadHealth: true, healthImportSince: null } }: { isAllowed?: boolean; workouts?: Workout[]; floor?: HealthImportFloor } = {}) => {
+  const phone = { agrees: true }
+  const readWorkouts = jest.fn(async () => workouts)
+  const adapter = { ...createFakeHealthAdapter(platform), canReadWorkouts: async () => (platform === 'ios' ? null : (isAllowed ?? true)), readWorkouts }
+  const read = createWorkoutsReader({ adapter, gate: (inner) => inner, readFloor: async () => floor, hasHealthConsent: async () => phone.agrees })
+  return { phone, adapter, readWorkouts, read: () => read(now) }
+}
+
+describe('reading the workouts: what is known, and what is not (ruling of 2 January 2027, section 1)', () => {
+  it.each(['ios', 'android'] as const)('%s, at least one workout: known', async (platform) => {
+    const { read, readWorkouts } = setUp(platform, { workouts: [run] })
+    expect(await read()).toEqual({ workouts: [run], firstFullDay: '2026-11-17', lastDay: today })
+    expect(readWorkouts).toHaveBeenCalledWith(expect.anything(), { maxMinutes: 480, since: null })
+  })
+
+  it('no workout at all: known on Android with the permission, not on an iPhone', async () => {
+    expect(await setUp('android').read()).toMatchObject({ workouts: [] })
+    expect(await setUp('ios').read()).toBeNull()
+  })
+
+  it('Android without the permission: not known, and the health app is neither read nor is the person asked', async () => {
+    const { read, readWorkouts, adapter } = setUp('android', { isAllowed: false, workouts: [run] })
+    expect(await read()).toBeNull()
+    expect(readWorkouts).not.toHaveBeenCalled()
+    expect(adapter.requestPermissions).not.toHaveBeenCalled()
+  })
+
+  it('a failed reading, one without the agreement, or one before the delete date is known rejects: never "none"', async () => {
+    const failed = setUp('android')
+    failed.readWorkouts.mockRejectedValueOnce(new Error('read failed'))
+    await expect(failed.read()).rejects.toThrow('read failed')
+    const noAgreement = setUp('android')
+    noAgreement.phone.agrees = false
+    await expect(noAgreement.read()).rejects.toThrow('Health is held back')
+    expect(noAgreement.readWorkouts).not.toHaveBeenCalled()
+    await expect(setUp('android', { floor: { canReadHealth: false, reason: 'offline' } }).read()).rejects.toThrow('Health is held back')
+  })
+
+  it('after "Delete my health information" only the days after it are full, so a week has to pass first', async () => {
+    const at = (day: string) => setUp('android', { workouts: [run], floor: { canReadHealth: true, healthImportSince: new Date(`${day}T12:00:00`).toISOString() } }).read()
+    const seven = await at('2026-12-08')
+    expect(seven).toMatchObject({ firstFullDay: '2026-12-09' })
+    expect(activeMinutesAt({ read: seven, reviewDays: null }, now)).toBe(60)
+    expect(activeMinutesAt({ read: await at('2026-12-09'), reviewDays: null }, now)).toBeNull()
+  })
+})
+
+describe('calendar days', () => {
+  const of = (...workouts: Workout[]) => ({ read: workoutsReadOn(today, workouts), reviewDays: null })
+
+  it('at 02:00 the day before is over for workouts, as for steps', () => {
+    const at2 = new Date(2026, 11, 16, 2)
+    // 15 December is still the check-in day, and its workout counts; the one of 16 December waits.
+    expect(activeMinutesAt(of(run, recordedWorkout(today, 'walking', 10)), at2)).toBe(60)
+    // The review week of 9 to 15 December, all of it, and nothing of 8 December.
+    const strength = [8, 9, 15, 16].map((day) => recordedWorkout(`2026-12-${String(day).padStart(2, '0')}`, 'strength', 30))
+    expect(recordedStrengthAt(of(...strength), at2)('2026-12-15')).toBe(2)
+    expect(recordedStrengthAt(of(...strength), at2)('2026-12-08')).toBe(1)
+  })
+
+  it('on the review day, today counts as far as it has gone', () => {
+    expect(recordedStrengthAt(of(recordedWorkout(today, 'strength', 30)), now)(today)).toBe(1)
+  })
+
+  it('midnight passes before the next reading: the day of the reading is still the one that waits', () => {
+    const afterMidnight = new Date(2026, 11, 17, 0, 10)
+    expect(activeMinutesAt(of(run, recordedWorkout(today, 'walking', 10)), afterMidnight)).toBe(60)
+  })
+
+  it('a week that was not read to its first day is not known, and neither is any without a reading', () => {
+    const strength = recordedWorkout('2026-11-20', 'strength', 30)
+    expect(recordedStrengthAt(of(strength), now)('2026-11-23')).toBe(1)
+    expect(recordedStrengthAt(of(strength), now)('2026-11-22')).toBeNull()
+    expect(recordedStrengthAt({ read: null, reviewDays: null }, now)(addDays(today, -3))).toBeNull()
+    expect(activeMinutesAt({ read: null, reviewDays: null }, now)).toBeNull()
+  })
+})
+
+it('a slow reading is late, not lost', async () => {
+  jest.useFakeTimers()
+  try {
+    let finish = (_value: string) => undefined as void
+    const slow = new Promise<string>((resolve) => void (finish = resolve))
+    const result = unlessLate(slow)
+    jest.advanceTimersByTime(workoutsWaitMs)
+    expect(await result).toBe('late')
+    finish('workouts')
+    expect(await slow).toBe('workouts')
+    expect(await unlessLate(Promise.resolve('workouts'))).toBe('workouts')
+    expect(jest.getTimerCount()).toBe(0)
+  } finally {
+    jest.useRealTimers()
+  }
+})

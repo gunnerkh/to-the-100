@@ -18,6 +18,7 @@ import {
   type SqlDatabase,
   type SqlParams,
 } from '@tothe100/platform-storage'
+import { toLocalDateKey, type Workout } from '@tothe100/platform-health'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { act, render } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
@@ -50,6 +51,7 @@ import {
 } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
 import { createWeeklyReviewStore, type WeeklyReviewStoreDependencies } from './weeklyReviewStore'
+import { workoutsReadOn } from './workoutsTestHarness'
 
 // Several phones of one account for the score history tests (scoring spec 8.1): the app's own stores, screens and sync on a
 // real database each, one server between them, and a story that goes on over days. The app can be closed at any database
@@ -166,8 +168,8 @@ export type Server = ReturnType<typeof createServer>
 
 // --- A phone ----------------------------------------------------------------------------------------------------------------
 
-/** Its health app. Weights are only read when the phone is connected to it. */
-type HealthApp = { weights: HealthWeight[]; steps: number | null; sleeps: boolean }
+/** Its health app. Weights are only read when the phone is connected to it. `workouts`: left out, they are switched off. */
+type HealthApp = { weights: HealthWeight[]; steps: number | null; sleeps: boolean; workouts?: readonly Workout[] }
 
 export type Phone = { name: string; db: SqlDatabase; healthApp: HealthApp; server: Server }
 
@@ -330,7 +332,14 @@ export const openApp = async (phone: Phone, { closeBefore = () => false, screens
     readScoreChanges: () => readScoreChanges(db),
     isSetupCopied,
   }
-  const services = createFakeServices({ now, healthAdapter, readLatestWeight: healthWeight.readLatest, deleteHealthWeight: healthWeight.deleteWeight })
+  const { workouts } = phone.healthApp
+  const services = createFakeServices({
+    now,
+    healthAdapter,
+    readWorkouts: workouts && (async (at) => workoutsReadOn(toLocalDateKey(at), workouts)),
+    readLatestWeight: healthWeight.readLatest,
+    deleteHealthWeight: healthWeight.deleteWeight,
+  })
   const latest: { checkIn?: ReturnType<typeof useCheckIn>; weekly?: ReturnType<typeof useWeeklyReview>; account?: ReturnType<typeof useOnboarding> } = {}
   const Probe = () => {
     latest.checkIn = useCheckIn()

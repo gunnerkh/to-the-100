@@ -380,6 +380,20 @@ describe('createHealthConnectAdapter workouts and weight', () => {
   })
 
   it.each([
+    ['allowed', [{ accessType: 'read', recordType: 'ExerciseSession' }], true],
+    ['only steps, or only writing', [readSteps, { accessType: 'write', recordType: 'ExerciseSession' }], false],
+  ])('says whether workouts may be read, without asking: %s', async (_, granted, expected) => {
+    healthConnect.getGrantedPermissions.mockResolvedValue(granted)
+    expect(await createHealthConnectAdapter().canReadWorkouts()).toBe(expected)
+    expect(healthConnect.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('workouts with pages left unread are a failed read, not a short list', async () => {
+    healthConnect.readRecords.mockResolvedValue({ records: [], pageToken: 'next' })
+    await expect(createHealthConnectAdapter().readWorkouts(range, { maxMinutes })).rejects.toThrow('more records than were read')
+  })
+
+  it.each([
     ['allowed', [{ accessType: 'read', recordType: 'Weight' }], true],
     ['only steps, or only writing', [readSteps, { accessType: 'write', recordType: 'Weight' }], false],
   ])('says whether weights may be read, without asking: %s', async (_, granted, expected) => {

@@ -10,6 +10,8 @@ import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { createScoreSnapshotStore } from './scoreSnapshots'
 import { openAgreedDatabase } from './healthConsentTestHarness'
+import type { ReadWorkouts } from './healthWorkouts'
+import { recordedWorkout, workoutsReadOn } from './workoutsTestHarness'
 
 // RF-190: the app reopened on the same day kept the steps it read the first time, so a walk since then did not count.
 
@@ -41,12 +43,14 @@ const Probe = () => {
   const checkIn = useCheckIn()
   const { recordHealthConsent } = useOnboarding()
   const steps = String(checkIn.health?.days.at(-1)?.steps ?? 'none')
+  const activity = checkIn.score.status === 'ready' ? checkIn.score.result.pillars.find(({ id }) => id === 'activity')?.fraction : null
   stepsShown.push(steps)
   statuses.push(checkIn.status, `score ${checkIn.score.status}`)
   return (
     <>
       <Text testID="probe.status">{checkIn.status}</Text>
       <Text testID="probe.steps">{steps}</Text>
+      <Text testID="probe.activity">{String(activity)}</Text>
       <Text testID="probe.mood">{String(checkIn.answersFor(checkIn.checkInDay)?.mood ?? 'none')}</Text>
       <Pressable testID="probe.answer" onPress={() => checkIn.answer(checkIn.checkInDay, { mood: 5 })} />
       <Pressable testID="probe.answerYesterday" onPress={() => checkIn.answer('2026-11-29', { mood: 1, drinks: 9 })} />
@@ -58,9 +62,9 @@ const Probe = () => {
 
 const unlocked: AppLockSnapshot = { ...initialAppLockSnapshot, setting: 'on', isLocked: false }
 
-type SetUp = { consent?: boolean; connected?: boolean; checkIn?: CheckInSetup; prepareStore?: (store: MemoryCheckInStore) => void; steps?: number | null }
+type SetUp = { readWorkouts?: ReadWorkouts; consent?: boolean; connected?: boolean; checkIn?: CheckInSetup; prepareStore?: (store: MemoryCheckInStore) => void; steps?: number | null }
 
-const setUp = async ({ consent = true, connected = true, checkIn = {}, prepareStore, steps = 2000 }: SetUp = {}) => {
+const setUp = async ({ consent = true, connected = true, checkIn = {}, prepareStore, steps = 2000, readWorkouts }: SetUp = {}) => {
   const clock = { now: new Date(2026, 10, 30, 9, 0) }
   const phone: { steps: number | null } = { steps }
   const healthAdapter = createFakeHealthAdapter('ios', { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] })
@@ -72,7 +76,7 @@ const setUp = async ({ consent = true, connected = true, checkIn = {}, prepareSt
     ...checkIn,
     consent,
     onboarding: { ...checkIn.onboarding, healthConnection: connected ? 'connected' : null },
-    services: { now: () => clock.now, healthAdapter },
+    services: { now: () => clock.now, healthAdapter, readWorkouts },
   })
   prepareStore?.(store)
   // The lock changes in its own state, as in the app: a rerender of the providers would open the store again.
@@ -128,6 +132,29 @@ describe('Health on a return to the app (RF-190)', () => {
     await comeBack()
     await waitFor(() => expect(screen.getByTestId('probe.steps')).toHaveTextContent('9900'))
     expect(readSteps).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads the workouts again too; steps do not wait for them, and a failed reading keeps the ones from before', async () => {
+    const readWorkouts = jest.fn<ReturnType<ReadWorkouts>, [Date]>(async () => workoutsReadOn('2026-11-30', []))
+    const { phone } = await setUp({ readWorkouts, checkIn: { onboarding: { profile: { ...emptyProfile, birthYear: 1965, sex: 'male', wheelchair: false } } } })
+    const activity = () => screen.getByTestId('probe.activity').props.children as string
+    const without = Number(activity())
+
+    readWorkouts.mockImplementationOnce(async () => workoutsReadOn('2026-11-30', [recordedWorkout('2026-11-29', 'running', 75)]))
+    await comeBack()
+    await settle()
+    const withRun = Number(activity())
+    expect(withRun).toBeGreaterThan(without)
+
+    readWorkouts.mockRejectedValueOnce(new Error('read failed'))
+    await comeBack()
+    await settle()
+    expect(Number(activity())).toBe(withRun)
+
+    readWorkouts.mockReturnValueOnce(new Promise(() => undefined))
+    phone.steps = 9500
+    await comeBack()
+    await waitFor(() => expect(screen.getByTestId('probe.steps')).toHaveTextContent('9500'))
   })
 
   it('does not read after a Face ID prompt or Control Center (inactive only)', async () => {

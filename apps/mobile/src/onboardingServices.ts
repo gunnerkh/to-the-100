@@ -64,12 +64,13 @@ import { databaseExists, keepDatabaseOutOfBackups } from './databaseFile'
 import { clearExportFolder, endExport } from './exportServices'
 import { canStartOver, startFaultOf } from './failedStart'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
-import { productEventsConsentPurpose } from './consts'
+import { areRecordedWorkoutsOn, productEventsConsentPurpose } from './consts'
 import { healthAgreementCheck, openOnboardingRepository } from './healthConsent'
 import { createChangeSignal } from './changeSignal'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { createHealthWeightService, type HealthWeightService } from './healthWeight'
+import { createWorkoutsReader } from './healthWorkouts'
 import type { EmailSignIn, OnboardingServices } from './hooks'
 import { appLanguage, i18n } from './i18n'
 import { appUnits } from './units'
@@ -329,6 +330,14 @@ export const createAppOnboardingServices = (): OnboardingServices => {
   )
   return {
     healthAdapter,
+    readWorkouts: areRecordedWorkoutsOn
+      ? createWorkoutsReader({
+          adapter: createHealthAdapter(),
+          gate: (adapter) => gateHealthAdapter(adapter, (work) => appAccountGate().run(work)),
+          readFloor: healthImportFloor,
+          hasHealthConsent: hasHealthConsentForRead,
+        })
+      : undefined,
     readLatestWeight: async (options) => (await openAppHealthWeightService()).readLatest(options),
     deleteHealthWeight: async (day) => (await openAppHealthWeightService()).deleteWeight(day),
     healthReader: (isWanted) =>

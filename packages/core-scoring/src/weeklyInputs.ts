@@ -16,7 +16,7 @@ export type WeeklyAnswerWeek = {
   /** The user's own answer for the week. */
   strengthDays: number | null
   /**
-   * Distinct local days in the week with recorded strength (`strengthDaysFromWorkouts`) or a logged strength session. Null
+   * Distinct local days in the week with recorded strength (`strengthDaysInWeek`) or a logged strength session. Null
    * when they aren't known.
    */
   strengthLoggedDays?: number | null
