@@ -15,6 +15,7 @@ import {
   setupAnswersStatements,
   sleepClearedStatements,
   sleepTimesStatements,
+  weightDateStatements,
 } from './tombstoneContent'
 import { randomUuidSql, uuidGlob } from './uuid'
 
@@ -590,5 +591,15 @@ export const migrations: readonly Migration[] = [
     // Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer database and
     // keeps it (`databaseNewerThanApp`), as for every migration.
     statements: importedReadingStatements(),
+  },
+  {
+    version: 28,
+    name: 'weight_date_was_wrong',
+    // RF-286 (architecture 5.3.4): a weight from the health app and a typed one keep whether their date was certainly wrong,
+    // after the server's 20270131100000. Yes or no only. Every row and everything that waits to be sent stays as it is, and
+    // nothing is queued. Health data like the rest of both tables: the health erase deletes it, the export has it with the
+    // weight. Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer database
+    // and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: weightDateStatements(),
   },
 ]

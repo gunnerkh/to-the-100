@@ -244,50 +244,41 @@ describe('a download in pages (RF-261)', () => {
   })
 })
 
-// RF-279: a weight saved while the phone's clock was ahead gets the right time before the first pass.
-describe('a start with the clock right again', () => {
-  const savedAhead = '2027-01-05T09:00:00.000Z'
-  const saveAhead = async (db: SqlDatabase) => {
-    await storeSyncedHealthYes(db)
-    await createHealthWeightRepository(db).settleReading(
-      { weights: [{ day: '2027-01-05', kg: 80 }], fromDay: '2026-12-07', toDay: '2027-01-05', isAllowed: true },
-      { today: '2027-01-05', arePastDaysSaved: true, updatedAt: savedAhead, newId },
+// RF-286: the phone says that a weight's date was wrong, and keeps it whatever the server answers (Hirao).
+describe('a weight saved while the clock was ahead, and the clock right again', () => {
+  const settle = (db: SqlDatabase, day: string, at: string, kg: number | null) =>
+    createHealthWeightRepository(db).settleReading(
+      kg === null ? null : { weights: [{ day, kg }], fromDay: '2026-12-07', toDay: day, isAllowed: true },
+      { today: day, arePastDaysSaved: true, updatedAt: at, newId },
     )
-  }
-  const stampOf = async (db: SqlDatabase) => (await db.getFirst<{ at: string }>('SELECT updated_at AS at FROM health_daily'))?.at
 
-  it('the row and its waiting record get the time now, also without an account; a second start changes nothing', async () => {
+  it.each([
+    ['the same row', false, null],
+    ['another row', true, null],
+    ['another row, for one with an original stamp', true, '1970-01-01T00:00:00+00:00'],
+  ])('a server that answers without the yes, with %s: the phone keeps its own and sends it once', async (_name, isRekeyed, originalStamp) => {
     const db = await openTestDatabase()
-    await saveAhead(db)
-    await openPhone(createServer([]).rpc, { db, backend: null })
-    const waiting = () => db.getAll<{ record: string; sequence: number }>('SELECT record, sequence FROM sync_outbox')
-    const first = await waiting()
-    expect(await stampOf(db)).toBe(now().toISOString())
-    expect(first.map(({ record }) => JSON.parse(record).updatedAt)).toEqual([now().toISOString()])
-    clock += dayMs
-    await openPhone(createServer([]).rpc, { db, backend: null })
-    expect(await waiting()).toEqual(first)
-    expect(await stampOf(db)).toBe(new Date(start).toISOString())
-  })
-
-  it.each([['a new row', null], ['a row with an original stamp', '1970-01-01T00:00:00+00:00']])('%s that the server puts on another row is sent once', async (_name, originalStamp) => {
-    const db = await openTestDatabase()
-    await saveAhead(db)
+    await storeSyncedHealthYes(db)
+    await settle(db, '2027-01-05', '2027-01-05T09:00:00.000Z', 80)
+    await settle(db, '2026-12-30', now().toISOString(), null)
     await db.run('UPDATE sync_outbox SET original_stamp = ?', [originalStamp])
     const server = createServer([])
-    const sent: string[] = []
+    const sent: unknown[] = []
     const rpc: RpcCaller = async (fn, args) => {
       if (fn !== 'sync_push' || args.p_table !== 'health_daily') return server.rpc(fn, args)
-      const [{ record }] = args.p_records as [{ record: Row }]
-      sent.push(record.updated_at)
-      const own = { ...record, id: idOf(1), updated_at: '2026-12-30T10:00:01.000000+00:00' }
-      return { data: { accepted: [], rekeyed: [{ from_id: record.id, record: own }] }, error: null }
+      const [{ record }] = args.p_records as [{ record: Row & { date_was_wrong?: boolean } }]
+      const { date_was_wrong: isDateWrong, ...rest } = record
+      sent.push(isDateWrong)
+      const own = { ...rest, id: isRekeyed ? idOf(1) : record.id, updated_at: '2027-01-10T10:00:01.000000+00:00' }
+      return { data: isRekeyed ? { accepted: [], rekeyed: [{ from_id: record.id, record: own }] } : { accepted: [own], rekeyed: [] }, error: null }
     }
     const { sync } = await openPhone(rpc, { db })
     await sync.syncNow()
     await sync.syncNow()
-    expect(sent).toHaveLength(1)
-    expect(await db.getAll('SELECT id, weight_kg AS kg FROM health_daily WHERE deleted = 0')).toEqual([{ id: idOf(1), kg: 80 }])
+    expect(sent).toEqual([true])
+    const rows = await db.getAll<{ id: string }>('SELECT id, weight_kg AS kg, date_was_wrong AS mark, updated_at AS at FROM health_daily WHERE deleted = 0')
+    expect(rows).toEqual([{ id: isRekeyed ? idOf(1) : expect.any(String), kg: 80, mark: 1, at: '2027-01-10T10:00:01.000000+00:00' }])
     expect(await db.getAll("SELECT 1 FROM sync_outbox WHERE table_name = 'health_daily'")).toEqual([])
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'carry.%'")).toEqual([])
   })
 })

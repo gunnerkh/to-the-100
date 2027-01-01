@@ -25,9 +25,9 @@ const reading = (list: readonly [string, number][], over: Partial<HealthWeightRe
   isAllowed: true,
   ...over,
 })
-// Saved on the day itself: a weight saved before its own day is in wrongDateWeights.test.ts (RF-279).
+// At noon in UTC, when tomorrow has begun somewhere. What a wrong date does: wrongDateWeights.test.ts and dateWasWrong.test.ts.
 const settleWhole = (read: HealthWeightReading, over: Partial<SettleHealthWeightOptions> = {}, repository = weights) =>
-  repository.settleReading(read, { today, arePastDaysSaved: true, updatedAt: `${over.today ?? today}T09:00:00.000Z`, newId: () => `new-${(ids += 1)}`, deviceId: 'phone-a', ...over })
+  repository.settleReading(read, { today, arePastDaysSaved: true, updatedAt: `${over.today ?? today}T12:00:00.000Z`, newId: () => `new-${(ids += 1)}`, deviceId: 'phone-a', ...over })
 const onDay = (day: string, list: readonly [string, number][], over: Partial<HealthWeightReading> = {}) => settleWhole(reading(list, { toDay: day, ...over }), { today: day })
 const settle = async (...args: Parameters<typeof settleWhole>) => (await settleWhole(...args)).isChanged
 const kept = async () => (await weights.load()).weights
@@ -119,25 +119,28 @@ describe('saving the latest weight', () => {
 // clears an older one (Dr. Fatima).
 describe('a weight of a day that has not come yet', () => {
   const ahead = '2027-01-05'
+  const wrong = { day: ahead, kg: 80, dateWasWrong: true }
   // The clock was ahead: this phone copied a weight for a day that is still to come.
   const copyAhead = () => settle(reading([[ahead, 80]], { toDay: ahead }), { today: ahead })
 
   it('the clock is right again: a newer real weight is copied, and later ones too', async () => {
     await copyAhead()
     expect(await settle(reading([['2026-12-26', 50]]))).toBe(true)
-    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-26', kg: 50 }])
+    expect(await kept()).toEqual([wrong, { day: '2026-12-26', kg: 50 }])
     await settle(reading([['2026-12-26', 50], ['2026-12-27', 49.5]]))
-    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-27', kg: 49.5 }])
+    expect(await kept()).toEqual([wrong, { day: '2026-12-27', kg: 49.5 }])
     expect(await settle(reading([['2026-12-26', 50], ['2026-12-27', 49.4]]))).toBe(true)
-    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-27', kg: 49.4 }])
+    expect(await kept()).toEqual([wrong, { day: '2026-12-27', kg: 49.4 }])
   })
 
   it('an older right weight is not cleared, with or without a reading that has it', async () => {
     await settle(reading([['2026-12-20', 50]]))
     await fromOtherPhone(ahead, 80)
+    // Only its mark is new.
+    expect(await settle(reading([['2026-12-20', 50]]))).toBe(true)
     expect(await settle(reading([['2026-12-20', 50]]))).toBe(false)
     expect(await settle(reading([], { isAllowed: null }))).toBe(false)
-    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-20', kg: 50 }])
+    expect(await kept()).toEqual([wrong, { day: '2026-12-20', kg: 50 }])
   })
 
   it('an older right weight that was cleared while the clock was ahead comes back', async () => {
@@ -145,7 +148,7 @@ describe('a weight of a day that has not come yet', () => {
     await copyAhead()
     expect(await kept()).toEqual([{ day: ahead, kg: 80 }])
     await settle(reading([['2026-12-20', 50]]))
-    expect(await kept()).toEqual([{ day: ahead, kg: 80 }, { day: '2026-12-20', kg: 50 }])
+    expect(await kept()).toEqual([wrong, { day: '2026-12-20', kg: 50 }])
   })
 
   it('another phone is a day ahead over the date line: its weight waits, and counts the next day', async () => {
@@ -172,15 +175,19 @@ describe('a weight of a day that has not come yet', () => {
 
     it('and the health app has another number for it: that one is taken over', async () => {
       await onDay(ahead, [['2026-12-26', 50], [ahead, 51]])
-      expect(await kept()).toEqual([{ day: ahead, kg: 51 }])
+      expect(await kept()).toEqual([{ ...wrong, kg: 51 }, { day: '2026-12-26', kg: 50 }])
+      // Both are still here, so both numbers are remembered, and a delete of the real one is noticed too.
+      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: ahead, kg: 51 }), JSON.stringify({ day: '2026-12-26', kg: 50 })])
+      expect((await onDay(ahead, [[ahead, 51]])).goneDays).toEqual(['2026-12-26'])
+      expect(await kept()).toEqual([{ ...wrong, kg: 51 }])
       expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: ahead, kg: 51 }), null])
     })
 
-    it('and the health app still has it: it counts as any weight, and goes once it is deleted there', async () => {
+    it('and the health app still has it: it counts, next to the real one, and goes once it is deleted there', async () => {
       await onDay(ahead, [['2026-12-26', 50], [ahead, 80]])
-      expect(await kept()).toEqual([{ day: ahead, kg: 80 }])
-      // One number is remembered again: the second place is only for a day that is still to come.
-      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: ahead, kg: 80 }), null])
+      expect(await kept()).toEqual([wrong, { day: '2026-12-26', kg: 50 }])
+      // Both are still here, so both numbers are remembered.
+      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: '2026-12-26', kg: 50 }), JSON.stringify({ day: ahead, kg: 80 })])
       expect((await onDay('2027-01-06', [['2026-12-26', 50]])).goneDays).toEqual([ahead])
       expect(await kept()).toEqual([{ day: '2026-12-26', kg: 50 }])
     })
@@ -221,8 +228,21 @@ describe('a weight of a day that has not come yet', () => {
       await goBackTwice()
       await onDay(second, [...inHealthApp, [first, 80]])
       await onDay(first, [...inHealthApp, [first, 80]])
-      expect(await kept()).toEqual([{ day: first, kg: 80 }])
-      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: first, kg: 80 }), null])
+      expect(await kept()).toEqual([{ day: first, kg: 80, dateWasWrong: true }, { day: second, kg: 50 }])
+      expect([await mark(), await aheadMark()]).toEqual([JSON.stringify({ day: first, kg: 80 }), JSON.stringify({ day: second, kg: 50 })])
+      expect((await onDay(first, [[third, 49], [first, 80]])).goneDays).toEqual([second])
+      expect((await kept())[0]).toEqual({ day: first, kg: 80, dateWasWrong: true })
+      expect((await kept()).filter(({ day }) => day === second)).toEqual([])
+    })
+
+    it('two wrong dates come one after the other: the real one is the one that stays remembered', async () => {
+      const [real, last] = ['2027-01-02', '2027-01-07']
+      const all: [string, number][] = [[real, 50], [first, 80], [last, 82]]
+      await onDay(last, [[last, 82]])
+      await onDay(first, all.slice(1, 2))
+      for (const day of [real, first, last, '2027-01-08']) await onDay(day, all.filter(([other]) => other <= day))
+      expect(await kept()).toEqual([{ day: last, kg: 82, dateWasWrong: true }, { day: real, kg: 50 }])
+      expect((await onDay('2027-01-08', all.slice(1))).goneDays).toEqual([real])
     })
 
     it('the person deleted 80 kg in our app before: it stays deleted, also on its day', async () => {
@@ -243,7 +263,7 @@ describe('a weight of a day that has not come yet', () => {
       await onDay(second, [[second, 50]])
       await fromOtherPhone(first, kg, false, 'new-1')
       await onDay(third, inHealthApp)
-      expect(await kept()).toEqual([{ day: first, kg }, { day: second, kg: 50 }, { day: third, kg: 49 }])
+      expect(await kept()).toEqual([{ day: first, kg, dateWasWrong: true }, { day: second, kg: 50 }, { day: third, kg: 49 }])
       expect(await aheadMark()).toBe(JSON.stringify({ day: second, kg: 50 }))
     })
   })
