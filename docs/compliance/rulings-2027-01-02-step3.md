@@ -197,6 +197,11 @@ The rest of the design matches [step 1 ruling 5.10](step1-rulings-2026-12-26.md#
 
 **Conditions**
 - **A first "yes" to the health agreement after setup:** count from that day instead of the setup day. A new "yes" to a changed text doesn't start it again.
+- **Health information turned off for a time, then a new "yes" (Sulaman):** the count doesn't start again, but **a week whose review day fell between the "no" and the new "yes" doesn't count from recordings.**
+  - **Reading those days is allowed,** as for steps and sleep today: nothing is read during the "no", and after the new "yes" the app reads back over its usual days, with only "Delete my health information" as a limit. This differs from the check-ins of RF-250, which the app itself saves during the "no". **(counsel, with the same questions: EU Q29, Japan Q24, Azerbaijan Q17(c); the agreement should say that earlier days are used too)**
+  - **The weeks stay out because of the score, not the agreement.** The weekly review is paused during the "no", so nobody is asked about them, and only the good weeks would count (reason 1 above). Steps, sleep and active minutes don't have this problem and stay as they are.
+  - The week in which the person says "yes" again counts as a whole, because its review asks about it. The person's own answer counts for every week. No saved strength day for a week that stays out.
+  - **Test** (review day Sunday): "no" on Monday 1 February, "yes" on Wednesday 24 February. Recorded strength in the weeks that end on 7, 14 and 21 February doesn't count. The weeks that end on 31 January and 28 February can count.
 - **Setup day not known:** the first check-in day, as in scoring spec 5. On a new phone: the setup day the app knows for the account, otherwise that phone's own. That can only make it start later.
 - **The setup answer** stays as it is: one answered week. Recordings never add to it or replace it.
 - **Someone who connects a watch later** may count the recorded weeks since their first review day at once, because they were asked about those weeks.
