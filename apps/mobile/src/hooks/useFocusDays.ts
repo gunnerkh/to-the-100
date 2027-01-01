@@ -28,6 +28,9 @@ export type FocusDaysContextValue = {
   // The focus week that counts today: this week's focus, also on review day after "Save my week" (S7, Q-H5).
   week: FocusWeek | null
   days: readonly FocusDay[]
+  // `days` are of this `week`, or couldn't be read. False for a moment when the week changes. The weekly review waits for it:
+  // it takes the count once, when it opens.
+  areDaysRead: boolean
   // Counted days of the latest focus rows (`recentFocusRowsLoaded`), with this week's live rows: which one-off ideas are
   // held back for 4 focus weeks (weekly review 8.1, `heldBackOneOffsFor`). Empty until loaded or when the read fails.
   recentDays: readonly FocusDay[]
@@ -95,6 +98,8 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   // The rows as the last write left them (RF-52): a queued write reads this, not the `days` of the render it was
   // tapped in, so a second quick tap sees the first tap's row.
   const daysRef = useRef<readonly FocusDay[]>([])
+  // The week `days` were read for. Undefined: nothing was read yet.
+  const [readWeekKey, setReadWeekKey] = useState<string | null | undefined>(undefined)
   const [attempt, setAttempt] = useState(0)
   const [retries, setRetries] = useState(0)
   const [toast, setToast] = useState<FocusSavedToast | null>(null)
@@ -158,6 +163,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     if (!week && carry.isPending) return undefined
     if (!week) {
       storeDays([])
+      setReadWeekKey(null)
       setStatus(weekly?.status === 'ready' ? 'ready' : 'loading')
       return undefined
     }
@@ -179,10 +185,13 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         if (!isActive) return
         storeRef.current = store
         storeDays(loaded)
+        setReadWeekKey(weekKey)
         setStatus('ready')
       } catch (error) {
         logStorageFailure('focusDays', error)
-        if (isActive) setStatus('error')
+        if (!isActive) return
+        setReadWeekKey(weekKey)
+        setStatus('error')
       }
     }
     void load()
@@ -309,6 +318,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     focus,
     week,
     days,
+    areDaysRead: readWeekKey === weekKey,
     recentDays,
     recentLoaded,
     carry,

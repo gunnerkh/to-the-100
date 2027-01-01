@@ -50,7 +50,11 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   const focusRows = useFocusRows(today)
   const slot = focusSlotFor(focusRows, today, reviewDays, isForNextWeek)
   const offer = useFocusOffer(slot.weekStart)
-  const isReady = weekly.status === 'ready' && result !== null && recentLoaded && !focusDays?.carry.isPending && !offer.isLoadingAlcoholLogs
+  // Only before the picker opens. After that a synced focus is read behind it: the tick stays, and "Save" waits.
+  const isCarryPending = focusDays?.carry.isPending === true
+  const [hasOpened, setHasOpened] = useState(false)
+  const isReady = weekly.status === 'ready' && result !== null && recentLoaded && (hasOpened || !isCarryPending) && !offer.isLoadingAlcoholLogs
+  if (isReady && !hasOpened) setHasOpened(true)
 
   useEffect(() => {
     // Until the answers are read, the agreement looks like "not given".
@@ -133,7 +137,7 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
       onClose={() => {
         if (!isWriting.current) close(false)
       }}
-      footer={mode === 'areas' ? null : { label: t('weeklyReview.focus.saveFocus'), onPress: () => void save(), testID: 'weeklyReview.focus.save' }}
+      footer={mode === 'areas' || isCarryPending ? null : { label: t('weeklyReview.focus.saveFocus'), onPress: () => void save(), testID: 'weeklyReview.focus.save' }}
       saveError={weekly.saveError}
       saveErrorNotice={weekly.saveErrorNotice}
       actionError={actionError.message}

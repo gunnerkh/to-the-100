@@ -1,5 +1,5 @@
 import type { FocusDay } from '@tothe100/core-scoring'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { carryCandidateOn, type CarryOffer } from '../carriedFocus'
 import { canCalculateScore } from '../onboardingFlow'
 import { useCheckIn } from './useCheckIn'
@@ -10,9 +10,11 @@ import { useReviewDays } from './useReviewDays'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 
 export type Carry = {
-  // Null: nothing starts again. Without a valid health agreement, or while `isPending`.
+  // Null: nothing starts again. Without a valid health agreement, or before the first read is done. During a later read (a
+  // synced focus) it keeps what was known, so an open picker doesn't lose its tick.
   offer: CarryOffer | null
-  // A focus could start again today, but what decides it is still being read. Home and focus detail wait, so nothing flashes up.
+  // A focus could start again today, but what decides it is still being read. Home and focus detail wait, so nothing
+  // flashes up, and nothing is saved.
   isPending: boolean
 }
 
@@ -34,9 +36,12 @@ export const useCarry = (today: string, { isLoaded, days }: RecentDaysRead): Car
   // A plan that can't be read may be active.
   const hasActiveQuitPlan = quitPlan !== null && (!quitPlan.isRead || quitPlan.activeQuitDate !== null)
   const isKnown = isLoaded && checkInStatus !== 'loading' && (quitPlan === null || quitPlan.isRead || quitPlan.status !== 'loading')
+  const [wasKnown, setWasKnown] = useState(false)
+  const isOffered = isHealthOn && (isKnown || wasKnown)
+  if (isOffered !== wasKnown) setWasKnown(isOffered)
   const offer = useMemo(
-    () => (isHealthOn && isKnown ? { wheelchair, smokeAtHome, drinksAlcohol, lowBmi, tobaccoStatus, hasActiveQuitPlan, days } : null),
-    [isHealthOn, isKnown, wheelchair, smokeAtHome, drinksAlcohol, lowBmi, tobaccoStatus, hasActiveQuitPlan, days],
+    () => (isOffered ? { wheelchair, smokeAtHome, drinksAlcohol, lowBmi, tobaccoStatus, hasActiveQuitPlan, days } : null),
+    [isOffered, wheelchair, smokeAtHome, drinksAlcohol, lowBmi, tobaccoStatus, hasActiveQuitPlan, days],
   )
   const isPending = isHealthOn && !isKnown && weekly?.status === 'ready' && carryCandidateOn(weekly.data, today, history) !== null
   return { offer, isPending }

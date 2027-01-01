@@ -125,7 +125,8 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   const hasOpened = useRef(false)
   // Step 1 is fixed when the review opens, so its focus result waits for the counted days (MF-19). A failed read
   // does not block the review: the card then shows the action only, as with 0 days.
-  const isFocusDaysLoading = useOptionalFocusDays()?.status === 'loading' && !hasOpened.current
+  const focusDays = useOptionalFocusDays()
+  const isFocusDaysLoading = (focusDays?.status === 'loading' || (focusDays?.status === 'ready' && !focusDays.areDaysRead)) && !hasOpened.current
   const isWeeklyScorePending = props.mode === 'review' && checkIn.score.status === 'ready' && checkIn.lastWeeklyScore.status === 'pending'
   const isWeeklyWaitOver = useDelayedFlag(isWeeklyScorePending && !hasOpened.current, weeklyReviewConfig.weeklyScoreWaitMs)
   const isWeeklyScoreLoading = isWeeklyScorePending && !hasOpened.current && !isWeeklyWaitOver
