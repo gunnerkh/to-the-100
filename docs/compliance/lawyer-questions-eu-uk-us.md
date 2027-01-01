@@ -8,7 +8,7 @@
 | Attachments | A: intended-purpose memo. B: draft privacy text for Health Connect. C: paywall layout and wording. D: consent texts, deletion texts and deletion by email |
 
 **Changed on 1 January 2027**
-- **Mistakes corrected:** we don't save daily steps, on the phone or on our server (section 1). Only a "Yes" about the doctor's target range counts in the score; measuring alone doesn't (question 35). A deletion on our servers can take more than one try (L6, L12). L13 now names every setup answer that is saved to the account; the old list was too short.
+- **Mistakes corrected:** we don't save daily steps, on the phone or on our server (section 1). Only a "Yes" about the doctor's target range counts in the score; measuring alone doesn't (question 35). A deletion on our servers can take more than one try (L6, L12). L13 now names every setup answer about the person's body, health and habits that is saved to the account; the old list was too short.
 - **Added facts:** our three alcohol questions, "Leave blood sugar out of my score", dates we keep with a reading (section 1, L13), and single items that can be deleted (L1, L9). Part of the change to the export is now built (L16). L9 has a new question: on the phone, the empty record of a deleted item has no time limit. Sharing isn't in the first version.
 - **New questions are at the end of the attachments:** A7 to A10, B1 to B8 and D1 to D6. Attachments A, B and D have changed. Please use the new ones.
 - **The test will not start on 1 February 2027.** We will send you a new date. The order in which we need the answers is the same (section 6).

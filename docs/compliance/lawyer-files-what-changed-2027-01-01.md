@@ -15,7 +15,7 @@ For a lawyer who already has our files from December 2026. **This is not legal a
 **What was wrong**
 - **Diabetes (A).** We wrote that people with diabetes aren't scored on blood sugar. In fact, the app never asks about diabetes. Anyone can leave blood sugar out of the score, without a reason.
 - **Steps (B, D and the lists).** We wrote that daily steps are saved, and that they could be shared. They are neither saved nor shared. The app reads steps and sleep from the phone's health app when it is used.
-- **Setup answers saved to the account (L13).** Our list was too short. It now names them all, including smoking or vaping, wheelchair use, birth year, sex, height, strength exercise and the first mood and drinks answers.
+- **Setup answers saved to the account (L13).** Our list was too short. It now names every answer about the person's body, health and habits, including smoking or vaping, wheelchair use, birth year, sex, height, strength exercise and the first mood and drinks answers.
 - **Deletion from our servers (D, L6, L12).** It can take more than one try, and other phones delete their copy only after our servers have. Three app texts promise more than that. We propose new words.
 - **Smaller points (A and the lists).** Measuring alone gives no points: only a "Yes" about the doctor's target range does. From photos and text, the app keeps only food and drinks. The app has no sentence saying that nobody monitors messages.
 
