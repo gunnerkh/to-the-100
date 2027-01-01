@@ -93,6 +93,32 @@ describe('social days (H1)', () => {
   })
 })
 
+// After the review day moved from Monday to Saturday, 5 weeks can end within 28 days.
+describe('the last 4 answered weeks, with a fifth one in the 28 days (scoring spec 5 and 6.7)', () => {
+  const ages = [5, 12, 19, 26]
+
+  it.each([
+    ['only strength answered', { strengthDays: 2 }],
+    ['only strength recorded', { strengthLoggedDays: 1 }],
+    ['only sitting answered', { sittingHours: 6 }],
+    ['saved without an answer', {}],
+  ])('the newest week has %s: the 4 social answers still count', (_what, answers) => {
+    const weeks = [week(0, answers), ...ages.map((age) => week(age, { socialDays: age === 26 ? 1 : 5, callShare: 0 }))]
+    expect(familyFriendsFromWeeks(weeks)).toEqual({ socialDaysAvg: 4, weeksAnswered: 4 })
+  })
+
+  it('the newest week has only the social answer: the 4 strength answers still count', () => {
+    const weeks = [week(0, { socialDays: 5 }), ...ages.map((age) => week(age, { strengthDays: age === 26 ? 6 : 2 }))]
+    expect(fitnessFromWeeks(weeks)).toEqual({ strengthDaysPerWeek: 3, weeksAnswered: 4 })
+  })
+
+  it('all 5 answered: the oldest is left out', () => {
+    const weeks = [0, ...ages].map((age) => week(age, { socialDays: age === 26 ? 0 : 4, callShare: 0, strengthDays: age === 26 ? 0 : 2 }))
+    expect(familyFriendsFromWeeks(weeks)).toEqual({ socialDaysAvg: 4, weeksAnswered: 4 })
+    expect(fitnessFromWeeks(weeks)).toEqual({ strengthDaysPerWeek: 2, weeksAnswered: 4 })
+  })
+})
+
 describe('periodic answers (scoring spec 5)', () => {
   it('maps close-people bands to stored values and back', () => {
     expect((['0', '1-2', '3-5', '6+'] as const).map(closePeopleValueFor)).toEqual([0, 1, 3, 6])

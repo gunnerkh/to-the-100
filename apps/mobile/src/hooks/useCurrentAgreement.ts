@@ -16,7 +16,8 @@ export const useCurrentAgreement = (source: HealthAgreementSource | undefined, w
     source.read().then(
       (agreement) => {
         if (!isActive || JSON.stringify(agreement) === JSON.stringify(workoutsRead.agreement)) return
-        setWorkoutsRead({ ...workoutsRead, agreement })
+        // A newer reading can be waiting for its render: it stays, and gets its own answer.
+        setWorkoutsRead((current) => (current === workoutsRead ? { ...workoutsRead, agreement } : current))
       },
       // The ones from the reading stay.
       () => undefined,

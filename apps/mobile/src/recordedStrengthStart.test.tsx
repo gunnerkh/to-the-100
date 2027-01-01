@@ -9,8 +9,7 @@ import { historyFromSetup } from './reviewDays'
 import { db, latest, options, setUp, setUpScoreHistoryTests, start, withHealth } from './scoreHistoryOnePhoneTestHarness'
 import { recordedWorkout, workoutsReadOn } from './workoutsTestHarness'
 
-// Strength recorded before setup doesn't count (Dr. Fatima's ruling of 2 January 2027, section 5; scoring spec 6.4). The
-// review day is Sunday; setup is finished on Wednesday 6 January 2027 unless a test says otherwise.
+// Recorded strength counts from the week of the first weekly review day (scoring spec 6.4). The review day is Sunday; setup is finished on Wednesday 6 January 2027 unless a test says otherwise.
 
 setUpScoreHistoryTests()
 

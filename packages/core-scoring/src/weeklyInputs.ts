@@ -47,10 +47,14 @@ const isCurrent = (ageDays: number, validDays: number) => ageDays >= 0 && ageDay
 const newestFirst = <Entry extends { ageDays: number }>(entries: readonly Entry[]): Entry[] =>
   [...entries].sort((a, b) => a.ageDays - b.ageDays)
 
-/** The review weeks inside the averaging window (the last 4 weeks), newest first. */
-const recentWeeks = (weeks: readonly WeeklyAnswerWeek[], config: ScoringConfig): WeeklyAnswerWeek[] =>
+/**
+ * What `pick` finds in the last 4 weeks that have it, newest first, none older than 28 days. Weeks without it take no place:
+ * after a change of the review day, 5 weeks can end within 28 days.
+ */
+const recentAnswers = (weeks: readonly WeeklyAnswerWeek[], pick: (week: WeeklyAnswerWeek) => number | null, config: ScoringConfig): number[] =>
   newestFirst(weeks)
     .filter((week) => week.ageDays >= 0 && week.ageDays < config.freshness.weeklyAverageWeeks * 7)
+    .flatMap((week) => pick(week) ?? [])
     .slice(0, config.freshness.weeklyAverageWeeks)
 
 const latestWithin = (
@@ -87,15 +91,12 @@ export const strengthDaysForWeek = (week: WeeklyAnswerWeek): number | null => {
   return null
 }
 
-/** Strength days: average over the non-null weeks among the last 4. Undefined when none counts. */
+/** Strength days: average over the last 4 weeks that have them. Undefined when none counts. */
 export const fitnessFromWeeks = (
   weeks: readonly WeeklyAnswerWeek[],
   config: ScoringConfig = currentScoringConfig,
 ): { strengthDaysPerWeek: number; weeksAnswered: number } | undefined => {
-  const answered = recentWeeks(weeks, config).flatMap((week) => {
-    const days = strengthDaysForWeek(week)
-    return days === null ? [] : [days]
-  })
+  const answered = recentAnswers(weeks, strengthDaysForWeek, config)
   return answered.length === 0 ? undefined : { strengthDaysPerWeek: average(answered), weeksAnswered: answered.length }
 }
 
@@ -106,14 +107,12 @@ export const effectiveSocialDays = (socialDays: number, callShare: number | null
   return socialDays * (1 - config.familyFriends.callWeight * share)
 }
 
-/** Social days: effective days averaged over the answered weeks among the last 4. Weeks with no answer don't count. */
+/** Social days: effective days averaged over the last 4 answered weeks. Weeks with no answer don't count. */
 export const familyFriendsFromWeeks = (
   weeks: readonly WeeklyAnswerWeek[],
   config: ScoringConfig = currentScoringConfig,
 ): { socialDaysAvg: number; weeksAnswered: number } | undefined => {
-  const answered = recentWeeks(weeks, config).flatMap((week) =>
-    week.socialDays === null ? [] : [effectiveSocialDays(week.socialDays, week.callShare, config)],
-  )
+  const answered = recentAnswers(weeks, ({ socialDays, callShare }) => (socialDays === null ? null : effectiveSocialDays(socialDays, callShare, config)), config)
   return answered.length === 0 ? undefined : { socialDaysAvg: average(answered), weeksAnswered: answered.length }
 }
 
