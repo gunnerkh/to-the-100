@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | By | The clinical and compliance advisor |
-| For | [Four short designs for step 3](../architecture/step3-designs-2027-01-02.md), sections 1, 2, 3 and 5 |
+| For | [Four short designs for step 3](../architecture/step3-designs-2027-01-02.md), sections 1, 2, 3 and 5. Section 5 here is about step 1, workouts in the score |
 | Status | For team builds. **(physician)**, **(mental-health advisor)** and **(counsel)** mark what must be confirmed before anyone outside the team. Not legal or medical advice |
 | Basis | Read from the designs, the specs, the texts and the code named in them. Nothing was run |
 
@@ -179,3 +179,34 @@ The rest of the design matches [step 1 ruling 5.10](step1-rulings-2026-12-26.md#
 **Not a signature, but a check:** WHO-5 is off in all three languages today and must stay off until WHO has given written permission. I found nothing in the release folder that refuses a build with WHO-5 on. Hirao, please add it.
 
 **The list at the end of section 5** ("added by the pull request that switches them on") is right. Add the moved half of 10, and for the strength days of 3c the week with one logged day (1.5).
+
+## 5. Recorded strength from before setup (step 1, decision 104)
+
+**Question (Sulaman):** may recorded strength exercise from the weeks before the person set up the app count? As built it does, up to 4 weeks back.
+
+**Ruling: no.** A week counts from recordings only if the person could also be asked about it. So **the first week that may count is the one that ends on the person's first weekly review day** (`firstReviewDayFor`, from day 3 after setup). The days of that week before setup may count too, because the review asks about the whole week and the person's own answer wins.
+
+**Why**
+1. **The first score could mislead.** A week without recorded strength is left out, never 0. After setup, the person can correct that with an answer. For the weeks before setup nobody asks, so only the good weeks would count. Example: one strength day in each of 2 weeks and none in the other 2 gives 1 day a week (1.5 points); the true average is half a day (0.75).
+2. **Fairness.** Without a watch, Fitness and strength starts at the first review at the earliest: the setup answer is one week, the first review the second. With this rule it is the same for everybody.
+3. **The health agreement isn't the obstacle.** It covers what the app reads after the "yes", also data about earlier days, for the same purpose (the score). Steps and sleep from the days before setup count already, and the Health Connect page says "at most the last 31 days". The Apple Health part of the policy needs the same sentence. **(counsel, with the agreement)**
+
+**Conditions**
+- **A first "yes" to the health agreement after setup:** count from that day instead of the setup day. A new "yes" to a changed text doesn't start it again.
+- **Setup day not known:** the first check-in day, as in scoring spec 5. On a new phone: the setup day the app knows for the account, otherwise that phone's own. That can only make it start later.
+- **The setup answer** stays as it is: one answered week. Recordings never add to it or replace it.
+- **Someone who connects a watch later** may count the recorded weeks since their first review day at once, because they were asked about those weeks.
+- **Saved strength days** (the next pull request): no row for a day before the first week that may count. We don't need it (GDPR Art. 5(1)(c)).
+- **Active minutes don't change.** They need 7 full days, can only raise the result, and use the same days as steps.
+
+**Tests** (review day Sunday, setup on Wednesday 6 January): strength recorded in each of the 4 weeks before, setup answer "1": Fitness and strength isn't measured on 6 January. On Sunday 10 January with strength recorded that week and no answer: measured, from 2 weeks. The same with the answer 0: that week is 0. Setup answer "Not sure": not measured on 10 January. Setup on a Saturday: the week that ends the next day doesn't count from recordings.
+
+### 5.1 The scoring spec in Sulaman's branch
+
+**6.1, 6.4 and 8.1 match my [ruling of 2 January](rulings-2027-01-02-workouts-in-the-score.md), and so do the cases in 12.** I read them; I ran nothing. Please add:
+
+| Where | What |
+|---|---|
+| 6.4, and "Strength days" in the table of 5 | The start from this section |
+| 12 | The past days of 8.1 have no case yet: each row of the table in my ruling, the three limits, late steps that raise a past result, and two phones with different strength days. Also the tests above |
+| 13, item 15 | Two points the physician must confirm are missing: a past day may keep points from workouts that no longer come back, and a saved strength day may count until its week leaves the 4 weeks. Also the start from this section |
