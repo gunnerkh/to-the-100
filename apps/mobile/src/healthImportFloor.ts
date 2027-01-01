@@ -4,6 +4,9 @@ import type { HealthImportFloor } from '@tothe100/platform-sync'
 const noSources: HealthDataSources = { steps: [], sleep: [] }
 const noProfileDetails: HealthProfileDetails = { birthYear: null, sex: null, heightCm: null, wheelchair: null }
 
+/** Every read of the phone's health app. A new one in `HealthAdapter` doesn't compile here until it goes through the floor too. */
+type HealthReads = Pick<HealthAdapter, Extract<keyof HealthAdapter, `read${string}`>>
+
 // By calendar day, so a day of 23 or 25 hours is one day too.
 const startOfNextLocalDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
 
@@ -22,21 +25,34 @@ const startOfNextLocalDay = (date: Date) => new Date(date.getFullYear(), date.ge
  *   floor's day, sleep apps from the floor itself (RF-235).
  * - `canReadHealth: false` (signed in, the server's erase time not known yet, or the floor could not be read):
  *   nothing is read, so Home shows "no data yet" and nothing deleted can come back. It fails closed.
+ * - No valid health agreement, or it can't be read: the same. It is asked for last, once the floor is known and right before
+ *   the read, so one withdrawn while the floor was looked up stops the read itself (RF-241).
  *
  * Permission checks and the settings link are unchanged: only data reads go through the floor.
  *
  * With `isWanted` (Connected data and the weight, which must not take what was held back for "no data") a read rejects instead of
  * answering "no data", and it doesn't start when it isn't wanted any more once the floor is known.
  */
-export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: () => Promise<HealthImportFloor>, isWanted?: () => boolean): HealthAdapter => {
+export const createFlooredHealthAdapter = (
+  adapter: HealthAdapter,
+  readFloor: () => Promise<HealthImportFloor>,
+  hasHealthConsent: () => Promise<boolean>,
+  isWanted?: () => boolean,
+): HealthAdapter => {
+  const readAgreedFloor = async (): Promise<HealthImportFloor> => {
+    const current = await readFloor()
+    if (!current.canReadHealth || (await hasHealthConsent())) return current
+    return { canReadHealth: false, reason: 'offline' }
+  }
+
   const floor = async (): Promise<HealthImportFloor> => {
     if (isWanted) {
-      const current = await readFloor()
+      const current = await readAgreedFloor()
       if (!current.canReadHealth || !isWanted()) throw new Error('Health is held back')
       return current
     }
     try {
-      return await readFloor()
+      return await readAgreedFloor()
     } catch {
       return { canReadHealth: false, reason: 'offline' }
     }
@@ -45,8 +61,7 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
   const sinceOf = (current: HealthImportFloor): Date | null =>
     current.canReadHealth && current.healthImportSince !== null ? new Date(current.healthImportSince) : null
 
-  return {
-    ...adapter,
+  const reads: HealthReads = {
     readDailySteps: async (range) => {
       const current = await floor()
       const noSteps = range.dateKeys.map((date) => ({ date, steps: null }))
@@ -116,4 +131,5 @@ export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: ()
       return sinceOf(current) ? { ...read, wheelchair: null } : read
     },
   }
+  return { ...adapter, ...reads }
 }

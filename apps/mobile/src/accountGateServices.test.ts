@@ -1978,6 +1978,19 @@ describe('Try again after a wipe that failed', () => {
     expect(dataCalls()).toEqual([])
   })
 
+  it('the app reads Health only with the health agreement, which the phone keeps itself (RF-241)', async () => {
+    await openAsOwner()
+    const { storeHealthDecision } = jest.requireActual('./healthConsentTestHarness')
+    const { healthAdapter, healthReader } = app.services.createAppOnboardingServices()
+    await healthAdapter.readDailySteps(range)
+    await healthReader(() => true).readDailySteps(range)
+    expect(mockReadSteps).toHaveBeenCalledTimes(2)
+    await storeHealthDecision(await app.services.openAppDatabase(), { market: 'eu', granted: false, recordedAt: '2026-12-02T10:00:00.000Z' })
+    expect(await healthAdapter.readDailySteps(range)).toEqual([{ date: dayKey, steps: null }])
+    await expect(healthReader(() => true).readDailySteps(range)).rejects.toThrow('Health is held back')
+    expect(mockReadSteps).toHaveBeenCalledTimes(2)
+  })
+
   it('a wipe whose marker can’t be written: no pass runs any more, and Try again finishes it (RF-145)', async () => {
     await openAsOwner()
     const restarted = watchRestarts()

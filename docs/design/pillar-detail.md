@@ -185,6 +185,34 @@ Built 31 Dec 2026 (PRD-002, RF-249, [decision 103](../product/decisions-log.md);
 - **Words that never show here:** anything that says or hints that someone can't be active or should move more, "because of", "0 steps", "0 of 4 days", "missing", "soon" or a date. "Yet" stays.
 - "Change answer" is read as "Change answer: Do you use a wheelchair?" (`pillar.activity.wheelchair.changeA11y`).
 
+### 4.6 Activity with recorded workouts: every state
+
+Halimat, 1 Jan 2027. **Approved by the founder, 1 Jan 2027 ([decision 104](../product/decisions-log.md)); not built yet:** [activity-strength.html](wireframes/activity-strength.html), frames 1, 2, 3 and 6. The rules and the signed texts are in Dr. Fatima's ruling of 27 Dec 2026 on active minutes, in scoring spec 6.1 and in 9.1 (all three come with pull request 598, which goes first). For team builds only until a physician signs.
+
+The row "Active minutes" stands second in What counts, between Steps and Sitting. It always has its name, its help line and the three signed lines of 9.1. Only the number and the line in Points change:
+
+| State | Number in the row | Line in Points |
+|---|---|---|
+| No permission yet, or refused | None | None |
+| Permission, but no workouts | None | None |
+| Workouts that raise the Activity result | "160 active minutes in the last 7 days" | "Active minutes: 5 of 5" |
+| Workouts that don't raise it | "30 active minutes in the last 7 days" | None |
+| The same workout from two sources (for example watch and phone) | Counted once. Nothing says so | As above |
+| Workouts older than 7 days | Not in the number. None left: no number. Nothing says that points went | As above |
+| Workouts can't be read, or fewer than 7 full days can | None | None |
+| Steps aren't measured yet (S3, S4) | As above, if there is one | None: Activity isn't measured |
+| Wheelchair "Yes", or not answered | No row at all: the page of 4.5 | No Points |
+| Score off or paused | Name and help only, without the three lines | No part lines |
+
+- **No permission, no workouts and can't be read look the same on purpose.** An iPhone never says which it is, and few or none is never a gap. So the row has no "0", "—", "Not added yet", "Add", "Check settings" or error text. Permission is asked as in [permissions 7.2](permissions.md#72-people-who-are-already-connected-one-question).
+- If the steps can't be read either, the steps row and the next step card say so, as today.
+- **While the page is open,** a new reading may change the number. It isn't announced, and focus stays.
+- **VoiceOver and TalkBack** read the row as one element, then each of the three lines as its own: "Active minutes. From your recorded workouts. Running and interval training count double. 160 active minutes in the last 7 days." Without a number, it ends after "count double." Nothing is added, such as "nothing recorded". In Points: "Active minutes: 5 of 5".
+- **200% text on a 360 pt phone:** everything in the row stands in one column and wraps; nothing is cut or folded away. The longest text is the first line in Azerbaijani (frame 6). "Your next step" stays above it, so its button doesn't move.
+- **Dark mode:** the theme's dark colours, no new ones. The number has the same colour as the other rows' lines, whether it adds points or not.
+
+**Tests (Malik):** each row of the table, in light and dark; no "0 active minutes", "0 of 5" or "Check settings" in the row in any state; a workout that is in two sources doubles nothing; with wheelchair "Yes" and a recorded workout, no active minutes anywhere on the page; English, Azerbaijani and Japanese at 200% on 360 x 800.
+
 ## 5. Your next step
 
 The card always has the title "Your next step" (`pillar.detail.nextStepTitle`, G42), one action line, and at most one button. Which variant shows:
