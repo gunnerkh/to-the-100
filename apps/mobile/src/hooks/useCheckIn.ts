@@ -325,7 +325,9 @@ export const useCheckInState = (
     const before = loadedAgreement.current
     loadedAgreement.current = { hasScoreConsent, mayReadHealth }
     const isOnlyNewAgreement = before.hasScoreConsent !== hasScoreConsent && before.mayReadHealth === mayReadHealth
-    const isQuietReload = (isNewDay && statusRef.current !== 'error') || (isOnlyNewAgreement && statusRef.current === 'ready')
+    // Also with a connected health app, whose data is then no longer read. After a new "yes" it is: a score without it mustn't show.
+    const isAgreementStopped = before.hasScoreConsent && !hasScoreConsent
+    const isQuietReload = (isNewDay && statusRef.current !== 'error') || ((isOnlyNewAgreement || isAgreementStopped) && statusRef.current === 'ready')
     if (!isQuietReload) {
       setStatus('loading')
       // Read again below: an erase may have removed the rows.

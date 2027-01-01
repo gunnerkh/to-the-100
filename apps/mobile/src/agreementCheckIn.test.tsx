@@ -210,6 +210,45 @@ describe('the check-in', () => {
     expect(app.onFinished).toHaveBeenCalledTimes(1)
   })
 
+  it.each(['saveAnswers', 'setDoneAt'] as const)('an answer that fails while Done waits for `%s` keeps the page open, with "Try again."', async (name) => {
+    const app = await openCheckIn()
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    const { saveAnswers, setDoneAt } = app.checkInStore
+    if (name === 'saveAnswers') jest.spyOn(app.checkInStore, name).mockImplementationOnce(async (...values) => held.then(() => saveAnswers(...values)))
+    else jest.spyOn(app.checkInStore, name).mockImplementationOnce(async (...values) => held.then(() => setDoneAt(...values)))
+    await pressTogether('checkIn.mood.answer.4', 'checkIn.footer.done')
+    jest.spyOn(app.checkInStore, 'saveAnswers').mockRejectedValueOnce(new Error('disk full'))
+    await press('checkIn.food.option.noneOfThese')
+    await act(async () => write())
+    await settle()
+    expect(screen.getByTestId('checkIn.footer.saveError')).toBeOnTheScreen()
+    expect(app.onFinished).not.toHaveBeenCalled()
+    expect(app.onClose).not.toHaveBeenCalled()
+    await press('checkIn.food.option.noneOfThese', 'checkIn.footer.done')
+    expect(app.onFinished).toHaveBeenCalledTimes(1)
+    expect(app.onClose).not.toHaveBeenCalled()
+  })
+
+  it('a weekly number that has already failed when the day is marked as done keeps the page open; the next Done opens the finished page', async () => {
+    const app = await openCheckIn()
+    await screen.findByTestId('checkIn.catchUp.days')
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    const { setDoneAt } = app.checkInStore
+    jest.spyOn(app.checkInStore, 'setDoneAt').mockImplementationOnce(async (...values) => held.then(() => setDoneAt(...values)))
+    await press('checkIn.mood.answer.4', 'checkIn.footer.done')
+    jest.spyOn(app.weeklyReviewStore, 'saveWeeklyAnswers').mockRejectedValueOnce(new Error('disk full'))
+    await press('checkIn.catchUp.days.increase')
+    await act(async () => write())
+    await settle()
+    expect(app.onFinished).not.toHaveBeenCalled()
+    expect(app.onClose).not.toHaveBeenCalled()
+    await press('checkIn.catchUp.days.increase', 'checkIn.footer.done')
+    expect(app.onFinished).toHaveBeenCalledTimes(1)
+    expect(app.onClose).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['Done', 'checkIn.footer.done'],
     ['Close', 'checkIn.sheet.close'],
@@ -240,8 +279,11 @@ describe('the check-in', () => {
     expect([notSavedToast.current(), notSavedToast.count() - app.count]).toEqual(['healthOff', 1])
   })
 
-  it('the app itself hears of the "no" while the check-in is open: the alcohol card stays, a tap is refused, mood is saved', async () => {
-    const app = await openCheckIn()
+  it.each([
+    ['no health app', undefined],
+    ['a connected health app', 'connected' as const],
+  ])('the app itself hears of the "no" while the check-in is open, with %s: the alcohol card stays, a tap is refused, mood is saved', async (_name, healthConnection) => {
+    const app = await openCheckIn(healthConnection ? { onboarding: { ...onboarding, healthConnection } } : {})
     await app.refuse()
     await act(async () => void (await app.hooks.turnOff?.()))
     await settle()
@@ -408,17 +450,17 @@ describe('a meal log', () => {
 })
 
 describe('"Fill in other days" in the weekly review', () => {
-  const openReview = async () => {
+  const openReview = async (screens = ['week', 'otherDays', 'focus']) => {
     const onClose = jest.fn()
     const weekStart = '2026-11-23'
     const app = await openPage(<WeeklyReviewScreen mode="edit" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenScoreReason={jest.fn()} />, {
       now: new Date(2026, 10, 29, 15, 0),
       seed: async (db) => {
         await createWeeklyAnswersRepository(db).markCompleted(weekStart, '2026-11-29T14:00:00.000Z', { updatedAt: 't', newId: () => 'week' })
-        await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', ?, 't')", [JSON.stringify({ plan: { weekStart, screens: ['week', 'otherDays', 'focus'] } })])
+        await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', ?, 't')", [JSON.stringify({ plan: { weekStart, screens } })])
       },
     })
-    await press('weeklyReview.otherDays.day0')
+    if (screens[1] === 'otherDays') await press('weeklyReview.otherDays.day0')
     return { ...app, onClose }
   }
 
@@ -455,6 +497,24 @@ describe('"Fill in other days" in the weekly review', () => {
     await press('weeklyReview.edit.done')
     expect(app.onClose.mock.calls).toEqual([['changesSaved']])
     expect(app.record('2026-11-28')).toMatchObject({ goodGroups: [] })
+  })
+
+  it('one fails and a later one is saved while Done waits for an older answer: the review stays with its line', async () => {
+    const app = await openReview(['week', 'groups', 'otherDays', 'focus'])
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    const { savePeriodic } = app.weeklyReviewStore
+    jest.spyOn(app.weeklyReviewStore, 'savePeriodic').mockImplementation(async (...values) => held.then(() => savePeriodic(...values)))
+    await press('weeklyReview.groups.answer.no')
+    await press('weeklyReview.otherDays.day0')
+    await press('weeklyReview.edit.done')
+    app.checkInStore.failNextWrite = true
+    await press('weeklyReview.otherDays.food.option.noneOfThese')
+    await press('weeklyReview.otherDays.drinks.answer.1')
+    await act(async () => write())
+    await settle()
+    expect(app.onClose).not.toHaveBeenCalled()
+    expect(screen.getByTestId('weeklyReview.saveError')).toBeOnTheScreen()
   })
 
   it('an answer that failed earlier: Done never says "Changes saved."', async () => {

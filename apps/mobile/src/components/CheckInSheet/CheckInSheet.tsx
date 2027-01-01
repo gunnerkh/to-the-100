@@ -94,6 +94,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   const isClosing = useRef(false)
   // True: the weekly question's.
   const runningSaves = useRef(new Map<Promise<AnswerResult>, boolean>())
+  const failedSaves = useRef({ card: 0, catchUp: 0 })
   const [catchUpError, setCatchUpError] = useState<Notice | null>(null)
   // A card's answer failed just before Done, and a later one worked and took `checkIn.saveError` away. Until the next answer.
   const [unsavedNotice, setUnsavedNotice] = useState<Notice | null>(null)
@@ -113,6 +114,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     runningSaves.current.set(result, isCatchUp)
     void result.then((outcome) => {
       runningSaves.current.delete(result)
+      if (outcome === false) failedSaves.current[isCatchUp ? 'catchUp' : 'card'] += 1
       if (typeof outcome === 'string') untold.current = outcome
       // Saved by leaving the page: the next page says it. At Done `finishOnce` does.
       if (isClosing.current || isClosed()) tellUntold()
@@ -220,24 +222,38 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     }
   }
 
+  // Every save still running can keep the sheet open, also one that starts during the wait. One that failed earlier can't: its
+  // line is on screen already.
+  const areRunningSaved = async (before: typeof failedSaves.current) => {
+    while (runningSaves.current.size > 0) await Promise.all(runningSaves.current.keys())
+    const isCatchUpFailed = failedSaves.current.catchUp > before.catchUp
+    const isCardFailed = failedSaves.current.card > before.card
+    // Also when the second of two numbers was saved after the first one failed.
+    if (isCatchUpFailed) setCatchUpError((current) => current ?? newNotice())
+    if (isCardFailed) setUnsavedNotice(newNotice())
+    return !isCatchUpFailed && !isCardFailed
+  }
+
+  // Kept when an answer fails after the day was marked as done: the next "Done" still opens the finished page.
+  const isFirstDone = useRef(false)
   const finishOnce = async () => {
     // Refused earlier, with its line still here: nothing was changed after it.
     const isSaidHere = isLineShown && runningSaves.current.size === 0
-    // Every save still running can keep the sheet open. One that failed earlier can't: its line is on screen already.
     setUnsavedNotice(null)
-    const failed = await Promise.all([...runningSaves.current].map(async ([result, isCatchUp]) => (await result) === false && { isCatchUp }))
-    // Also when the second of two numbers was saved after the first one failed.
-    if (failed.some((one) => one && one.isCatchUp)) setCatchUpError((current) => current ?? newNotice())
-    if (failed.some((one) => one && !one.isCatchUp)) setUnsavedNotice(newNotice())
-    if (failed.some(Boolean)) return
+    // From here on, also one that fails while the day is being marked as done.
+    const failedBefore = { ...failedSaves.current }
+    if (!(await areRunningSaved(failedBefore))) return
     try {
       const finished = await checkIn.finish(plan)
       if (finished) {
+        if (finished === 'firstDone') isFirstDone.current = true
+        // Changed while the day was marked as done.
+        if (!(await areRunningSaved(failedBefore))) return
         // A refused one can't: it would be refused each time. The next page says it, without "Changes saved.".
         const isRefused = untold.current !== null
         tellUntold()
         leave(() => {
-          if (finished === 'firstDone') {
+          if (isFirstDone.current) {
             onFinished()
             return
           }

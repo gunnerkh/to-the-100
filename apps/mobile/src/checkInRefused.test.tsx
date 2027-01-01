@@ -17,10 +17,19 @@ const beer = drinkOf('beer')
 
 const setUp = async () => {
   const harness = await setUpWeeklyReview({ now, onboarding: { alcohol: 'yes' } })
-  const app = {} as { checkIn: CheckInContextValue; mealLogs: MealLogContextValue | null }
+  const mounted: { checkIn?: CheckInContextValue; mealLogs?: MealLogContextValue | null } = {}
+  const app = {
+    get checkIn() {
+      if (!mounted.checkIn) throw new Error('The check-in is not mounted yet')
+      return mounted.checkIn
+    },
+    get mealLogs() {
+      return mounted.mealLogs ?? null
+    },
+  }
   const Probe = () => {
-    app.checkIn = useCheckIn()
-    app.mealLogs = useMealLogs()
+    mounted.checkIn = useCheckIn()
+    mounted.mealLogs = useMealLogs()
     return null
   }
   await render(
@@ -93,6 +102,17 @@ it('the agreement stops right after a meal with a beer was logged: the food answ
   await waitFor(() => expect(checkInStore.records).toMatchObject([{ day: today, goodGroups: ['vegetables'], drinks: null }]))
   expect(app.checkIn.answersFor(today)).toMatchObject({ drinks: null })
   expect(app.checkIn.saveErrorNotice).toBeNull()
+})
+
+it('a meal with a beer is logged and its food answer fails: the notice stays, and the meal counts as saved', async () => {
+  const { app, checkInStore, foodDays, outcomeOf } = await setUp()
+  checkInStore.failNextWrite = true
+  expect(await outcomeOf(() => app.mealLogs!.confirm(today, [food, beer], 'photo', 'en'))).toBe(true)
+  await waitFor(() => expect(app.checkIn.saveErrorNotice).not.toBeNull())
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 40)))
+  expect(app.checkIn.saveErrorNotice).not.toBeNull()
+  expect(await foodDays.loadDay(today)).toMatchObject({ goodGroups: ['vegetables'] })
+  expect(checkInStore.records).toEqual([])
 })
 
 it('a log with alcohol rejects with the reason and stores nothing, its food neither; one without alcohol is saved', async () => {
