@@ -8,8 +8,10 @@ import AddRoute from './app/add/index'
 import AreaRoute from './app/area/[pillar]/index'
 import ProfileEntryRoute from './app/profile/[field]'
 import { newTestId, setUpAreasToAdd } from './areasToAddTestHarness'
-import { HomeScreen } from './components'
+import { HomeScreen, NotSavedToastHost } from './components'
+import { storeHealthDecision } from './healthConsentTestHarness'
 import { useCheckIn, useOpenAreaLink } from './hooks'
+import { notSavedToast } from './notSavedToast'
 import { openTestDatabase } from './sync/testDatabase'
 
 // RF-285: a tobacco answer that is too old to count, from "Add" to the answer and back, with the app's own routes, stores and
@@ -18,6 +20,10 @@ import { openTestDatabase } from './sync/testDatabase'
 // RF-120: sql.js compiles its WebAssembly on the first open.
 beforeAll(async () => {
   await (await openTestDatabase()).close()
+})
+
+afterEach(async () => {
+  await act(async () => notSavedToast.dismiss())
 })
 
 // renderRouter turns fake timers on.
@@ -54,6 +60,7 @@ const start = async (row: TobaccoInput, initialUrl: string) => {
     <app.Providers>
       <Probe />
       <Stack screenOptions={{ headerShown: false }} />
+      <NotSavedToastHost />
     </app.Providers>
   )
   const router = await renderRouter(
@@ -122,6 +129,17 @@ describe('"Add" opens the saved answer, and Save and Back return to where the pe
     expect(app.path()).toBe('/add/tobacco')
     await pressAll('save')
     expect(app.path()).toBe('/')
+  })
+
+  // RF-250: as on the other pages of "Add".
+  it('the health agreement refuses the save: the page closes to Home, the toast says why, and nothing is stored', async () => {
+    const app = await start(never, '/add')
+    await press('area.add.row.tobacco.button')
+    await storeHealthDecision(app.db, { granted: false, recordedAt: '2026-12-02T14:59:00.000Z' })
+    await pressAll('save')
+    expect(app.path()).toBe('/')
+    expect(screen.getByTestId('notSaved.toast')).toHaveTextContent(/That wasn't saved, because health information is off\.$/)
+    expect(await app.stored()).toMatchObject({ status: 'never', answeredOn: old })
   })
 
   it.each([

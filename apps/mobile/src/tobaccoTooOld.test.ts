@@ -3,7 +3,8 @@ import { checkInRecord } from './checkInTestHarness'
 import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
 import { emptyAnswers, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { scoringQuitPlanFor, type TobaccoRowValues } from './quitPlan'
-import { scoreAgainForDay, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
+import { noSavedReadings } from './savedReadings'
+import { followDeletions, scoreAgainForDay, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { expiredBetween } from './setupAnswers'
 
 // RF-285: "Never" and "I used to" stop counting 13 months after the day they were given (scoring spec 5). Answered on
@@ -104,6 +105,18 @@ describe('a past day scored again (scoring spec 8.1)', () => {
   it('another answer from another phone changes none either', () => {
     const { pillarFractions } = toScoreSnapshotInput(scoreForDay(lastDay, sourcesFor(row({ status: 'former', stoppedAgo: '1to5' }))))
     expect(again(lastDay, answeredAgain, pillarFractions as { smokeFree?: number })).toBe(9)
+  })
+
+  // RF-283: the day before a reading was saved, on which it may never have counted.
+  it('a reading deleted too, its first day only a guess: Health numbers goes from that day on, and Smoke-free stays', () => {
+    const areasOn = (day: string, tobaccoRow: TobaccoRowValues) => {
+      const sources = followDeletions(sourcesFor(tobaccoRow, { readings: noSavedReadings }), [{ kind: 'readingDeleted', day: '2026-12-03', token: 'a', isFirstDayGuess: true }], day, true)
+      const { pillars } = scoreAgainForDay(day, { ...sources, records: [] }, { pillarFractions: { smokeFree: 1, healthNumbers: 1 } }, {}, '2026-12-05')
+      return pillars.filter(({ measured }) => measured).map(({ id }) => id).filter((id) => id === 'smokeFree' || id === 'healthNumbers')
+    }
+    expect(areasOn(firstDayWithout, answeredAgain).sort()).toEqual(['healthNumbers', 'smokeFree'])
+    expect(areasOn('2026-12-03', answeredAgain)).toEqual(['smokeFree'])
+    expect(areasOn('2026-12-04', answeredAgain)).toEqual(['smokeFree'])
   })
 
   it('a day from the answer on follows it', () => {
