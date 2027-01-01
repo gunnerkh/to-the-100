@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { HealthNumberId } from '../../areaDetail'
 import { spacing } from '../../consts'
 import { healthNumberIds } from '../../healthNumberEntry'
-import { useThemeColors } from '../../hooks'
+import { useLeaveInFront, useLeaveRefused, useThemeColors } from '../../hooks'
 import { AppText, SecondaryButton } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
 import { EntryFlow } from './EntryFlow'
@@ -33,14 +33,18 @@ export const HealthNumberEntryScreen = (props: HealthNumberEntryScreenProps) => 
 )
 
 const LoadedEntryScreen = ({ number: linkedNumber, services, onClose, onHome }: HealthNumberEntryScreenProps) => {
-  const hasConsent = useHomeWithoutConsent(onHome)
+  const { leave: leaveInFront } = useLeaveInFront()
+  const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
+  const close = useCallback(() => leave(onClose), [leave, onClose])
+  const goHome = useCallback(() => leave(onHome), [leave, onHome])
+  const hasConsent = useHomeWithoutConsent(goHome)
   const [number, setNumber] = useState<HealthNumberId | null>(linkedNumber)
   const preferences = useEntryPreferences(services, hasConsent)
 
   if (!hasConsent && (number === null || preferences === null)) return null
-  if (number === null) return <Chooser onChoose={setNumber} onBack={onClose} />
+  if (number === null) return <Chooser onChoose={setNumber} onBack={close} />
   if (preferences === null) return <HealthNumbersLoading testID="healthNumbers.add" />
-  return <EntryFlow key={number} number={number} preferences={preferences} services={services} isOpen={hasConsent} onClose={onClose} />
+  return <EntryFlow key={number} number={number} preferences={preferences} services={services} isOpen={hasConsent} onClose={close} onRefused={(refusedAs) => leaveRefused(refusedAs, onHome)} />
 }
 
 // 4.1: one button per number, fixed order, no primary. "Scan a lab report" comes with the lab photo (F7 part 3).

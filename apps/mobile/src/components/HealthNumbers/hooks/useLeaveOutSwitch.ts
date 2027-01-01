@@ -1,3 +1,4 @@
+import type { HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useRef, useState } from 'react'
 import { useBloodSugarChoice, type Notice, type SaveBloodSugarChoice } from '../../../hooks'
 
@@ -11,8 +12,8 @@ export type LeaveOutChoice = {
  * The state of the switch "Leave blood sugar out of my score" (health-numbers 5.2). For the whole entry, not for its first
  * step: a save can fail while the second step shows. `unreadIsLeftOut` is used until the saved readings are read.
  */
-export const useLeaveOutSwitch = (save: SaveBloodSugarChoice, unreadIsLeftOut: boolean): LeaveOutChoice => {
-  const { isLeftOut, saveError, choose } = useBloodSugarChoice(save, unreadIsLeftOut)
+export const useLeaveOutSwitch = (save: SaveBloodSugarChoice, onRefused: (refusedAs: HealthSaveRefusal) => void, unreadIsLeftOut: boolean): LeaveOutChoice => {
+  const { isLeftOut, saveError, choose } = useBloodSugarChoice(save, onRefused, unreadIsLeftOut)
   // Shown while it is saved: a switch that waits jumps back under the finger.
   const [pending, setPending] = useState<boolean | null>(null)
   const changes = useRef(0)

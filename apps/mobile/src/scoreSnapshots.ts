@@ -223,6 +223,7 @@ export type PastRowContext = {
  *
  * A deletion always wins: when the weight or waist the day used was deleted, Body is worked out again, whatever else changed.
  * The same for Sleep when the times of one of its nights were cleared, and for Health numbers when a reading was deleted.
+ * Not on a day that is only a guess (`maybeDeletedDays`): there an answer that changed later keeps Health numbers.
  */
 export const areasPastDayKeeps = (
   day: string,
@@ -239,8 +240,9 @@ export const areasPastDayKeeps = (
   const isYesterday = today !== undefined && day === addDays(today, -1)
   if (row && !isYesterday && row.pillarFractions.food === undefined && isFoodCarriedOn(day, sources.records)) keep('food', 'foodNotCarriedThen')
   const { weekly, readings } = sources
-  const isReadingDeleted = readings?.justDeletedDays?.some((from) => from <= day) ?? false
-  if (isReadingDeleted) kept.delete('healthNumbers')
+  const isSurelyDeleted = readings?.justDeletedDays?.some((from) => from <= day) ?? false
+  const isReadingDeleted = isSurelyDeleted || (readings?.maybeDeletedDays?.includes(day) ?? false)
+  if (isSurelyDeleted) kept.delete('healthNumbers')
   if (!result.pillars.some(({ id, measured }) => id === 'healthNumbers' && measured)) {
     if (!isReadingDeleted) keep('healthNumbers', 'noReadingDeleted')
     else if (hasReadingCorrectedAfter(day, readings?.readings ?? [])) keep('healthNumbers', 'readingCorrected')
@@ -282,12 +284,15 @@ export const followDeletions = <Sources extends Pick<DayScoringSources, 'weekly'
   day: string,
   isOwnRow: boolean,
 ) => {
+  const certain = changes.filter((change) => !change.isFirstDayGuess)
   const daysOf = (kind: ScoreChange['kind']) =>
-    changes.filter((change) => change.kind === kind).flatMap((change) => (!isUnreadable(change) ? [change.day] : isOwnRow ? [day] : []))
+    certain.filter((change) => change.kind === kind).flatMap((change) => (!isUnreadable(change) ? [change.day] : isOwnRow ? [day] : []))
+  // After a first day that is only a guess the deletion is certain.
+  const guesses = changes.filter((change) => change.kind === 'readingDeleted' && change.isFirstDayGuess).map((change) => change.day)
   return {
     ...others,
     weekly: weekly && { ...weekly, justDeleted: { weightDays: daysOf('weightDeleted'), waistDays: daysOf('waistDeleted'), nights: daysOf('sleepCleared') } },
-    readings: readings && { ...readings, justDeletedDays: daysOf('readingDeleted') },
+    readings: readings && { ...readings, justDeletedDays: [...daysOf('readingDeleted'), ...guesses.map((guess) => addDays(guess, 1))], maybeDeletedDays: guesses },
   }
 }
 

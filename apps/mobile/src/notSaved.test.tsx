@@ -102,6 +102,16 @@ it.each(['while it shows', 'between the two'])('another account: the screens are
   expect(read).not.toHaveBeenCalled()
 })
 
+it.each(['while it shows', 'between the two'])('"Reading saved." goes with the old account too (%s)', async (when) => {
+  const say = () => act(async () => healthNumbersToast.show('healthNumbers.entry.saved'))
+  await renderHost()
+  if (when === 'while it shows') await say()
+  await screen.unmount()
+  if (when === 'between the two') await say()
+  await renderHost()
+  expect(screen.queryByTestId('home.toast.healthNumbers')).toBeNull()
+})
+
 it('stands above a button at the bottom, as "Reading saved." does', async () => {
   await renderHost()
   await act(async () => healthNumbersToast.setBottom(120))

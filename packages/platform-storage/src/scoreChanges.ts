@@ -1,5 +1,6 @@
 import { checkInDayFor, currentScoringConfig } from '@tothe100/core-scoring'
 import { scoreChangesKey } from './consts/scoreChangesKey'
+import { dayBefore } from './dayBefore'
 import type { SqlDatabase } from './types'
 
 // What the stored past scores still have to follow (RF-223, RF-236, RF-237): a deleted or late reading, a deleted weight or
@@ -18,10 +19,29 @@ export type ScoreChange = {
   day: string
   /** New each time the entry is added, so a pass never clears a change that came while it ran. */
   token: string
+  /**
+   * `day` may be one too early (`firstDayOfDeletedReading`). It is scored again, but there the deletion proves nothing: an answer
+   * that changed later keeps its area, and another phone's row stays. From the day after it counts like any other.
+   */
+  isFirstDayGuess?: true
 }
+
+type NewScoreChange = Omit<ScoreChange, 'token'>
 
 /** As stored. `addedOn`: the check-in day it was added, as past scores go by, for its end (`expireScoreChanges`). Null: not known yet. */
 type StoredChange = ScoreChange & { addedOn: string | null }
+
+/**
+ * The first day a deleted reading may have been in the score. That is the day it was saved, in the time zone of then, which only
+ * `date_set_on` tells. Without it, or with a later one (the date was changed), a flight east can have moved the day this phone
+ * works out now one day on. So it starts on the day before, as a guess (RF-283).
+ */
+export const firstDayOfDeletedReading = ({ savedAt, dateSetOn }: { savedAt: string; dateSetOn: string | null }): Omit<NewScoreChange, 'kind'> => {
+  const savedDay = checkInDayFor(new Date(savedAt))
+  if (dateSetOn !== null && dateSetOn <= savedDay) return { day: dateSetOn }
+  // One nobody can read stays as it is: `addScoreChangeOfRow` leaves it out.
+  return isDay(savedDay) ? { day: dayBefore(savedDay), isFirstDayGuess: true } : { day: savedDay }
+}
 
 /**
  * The day of the entries for a list that can't be read: earlier than any score. Callers keep to their own bounds and don't
@@ -50,7 +70,8 @@ const toStoredChange = (entry: unknown): StoredChange | null => {
   if (typeof entry !== 'object' || entry === null || !('kind' in entry) || !('day' in entry) || !('token' in entry)) return null
   const { kind, day, token } = entry
   const addedOn = 'addedOn' in entry && isDay(entry.addedOn) ? entry.addedOn : null
-  return isKind(kind) && isDay(day) && typeof token === 'string' && token !== '' ? { kind, day, token, addedOn } : null
+  const guess = 'isFirstDayGuess' in entry && entry.isFirstDayGuess === true ? { isFirstDayGuess: true as const } : {}
+  return isKind(kind) && isDay(day) && typeof token === 'string' && token !== '' ? { kind, day, token, addedOn, ...guess } : null
 }
 
 const parsed = (value: string): readonly StoredChange[] => {
@@ -92,24 +113,27 @@ const readStored = async (db: SqlDatabase): Promise<readonly StoredChange[]> => 
  * Read this first and the readings and weights after it: a change that is in the list is then also in the rows.
  */
 export const readScoreChanges = async (db: SqlDatabase): Promise<readonly ScoreChange[]> =>
-  (await readStored(db)).map(({ kind, day, token }) => ({ kind, day, token }))
+  (await readStored(db)).map(({ addedOn: _addedOn, ...change }) => change)
 
 /**
  * Adds a change, in the caller's transaction: the one that deletes or stores the row. One entry per kind and day; adding it
- * again gives it a new token. Throws for a day that isn't a date, so the change itself is not made either.
+ * again gives it a new token. A guess stays one only while every change of that kind and day is a guess. Throws for a day that
+ * isn't a date, so the change itself is not made either.
  */
-export const addScoreChange = async (transaction: SqlDatabase, { kind, day }: Pick<ScoreChange, 'kind' | 'day'>): Promise<void> => {
+export const addScoreChange = async (transaction: SqlDatabase, { kind, day, isFirstDayGuess }: NewScoreChange): Promise<void> => {
   if (!isDay(day)) throw new RangeError('score changes: the day is not a date')
-  const others = (await readStored(transaction)).filter((change) => change.kind !== kind || change.day !== day)
-  await write(transaction, [...others, { kind, day, ...(await newMark(transaction)) }])
+  const stored = await readStored(transaction)
+  const isSameDay = (change: ScoreChange) => change.kind === kind && change.day === day
+  const isGuess = isFirstDayGuess === true && stored.filter(isSameDay).every((change) => change.isFirstDayGuess)
+  await write(transaction, [...stored.filter((change) => !isSameDay(change)), { kind, day, ...(await newMark(transaction)), ...(isGuess ? { isFirstDayGuess: true } : {}) }])
 }
 
 /**
  * `addScoreChange` for the day of a stored row, which nobody checked: a day that isn't a date is left out. It counted in no
  * score, and it must stop neither the sync nor a delete.
  */
-export const addScoreChangeOfRow = async (transaction: SqlDatabase, { kind, day }: { kind: ScoreChangeKind; day: string | null }): Promise<void> => {
-  if (isDay(day)) await addScoreChange(transaction, { kind, day })
+export const addScoreChangeOfRow = async (transaction: SqlDatabase, { day, ...change }: Omit<NewScoreChange, 'day'> & { day: string | null }): Promise<void> => {
+  if (isDay(day)) await addScoreChange(transaction, { ...change, day })
 }
 
 /** Those of `seen` that are still stored: not cleared, and not added again since. For a pass that works from an older read. */
@@ -156,6 +180,6 @@ export const expireScoreChanges = (db: SqlDatabase, now: Date): Promise<void> =>
 export const isChangeOnDay = ({ kind, day: from }: ScoreChange, day: string): boolean =>
   from <= day && (kind !== 'sleepCleared' || from === unreadableChangesDay || daysFromTo(from, day) < currentScoringConfig.windows.sleepNights)
 
-/** Whether something was deleted that the score of `day` may have used. */
+/** Whether something was deleted that the score of `day` may have used. A day that is only a guess proves nothing. */
 export const isDeletionOnDay = (changes: readonly ScoreChange[], day: string): boolean =>
-  changes.some((change) => change.kind !== 'readingArrived' && change.token !== unreadableToken && isChangeOnDay(change, day))
+  changes.some((change) => change.kind !== 'readingArrived' && change.token !== unreadableToken && isChangeOnDay(change, day) && !(change.isFirstDayGuess && change.day === day))

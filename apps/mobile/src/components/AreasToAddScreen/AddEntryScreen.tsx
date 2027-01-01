@@ -1,3 +1,4 @@
+import type { HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useState } from 'react'
 import { useCheckIn, useFocusOffer, useLeaveInFront, useLeaveRefused, useOnboarding, useQuitPlan, useWeeklyReview } from '../../hooks'
 import type { DrinkingQuestion } from '../../onboardingAnswers'
@@ -62,7 +63,7 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }
     return true
   }
 
-  const entryProps = { onSaved: close, onBack: close }
+  const entryProps = { onSaved: close, onBack: close, onRefused: (refusedAs: HealthSaveRefusal) => leaveRefused(refusedAs, onHome) }
   switch (question) {
     case 'height':
     case 'waist':
@@ -80,12 +81,12 @@ const LoadedEntry = ({ question, onClose, onHome, place, onOpenAlcoholQuestion }
     case 'alcohol':
       return hasConsent ? <AlcoholEntry place={place} onOpenQuestion={openAlcoholQuestion} {...entryProps} /> : null
     case 'tobacco':
-      return hasConsent ? <TobaccoEntry onRefused={(refusedAs) => leaveRefused(refusedAs, onHome)} {...entryProps} /> : null
+      return hasConsent ? <TobaccoEntry {...entryProps} /> : null
   }
 }
 
 // The weight says nothing about Body without the height, so a missing height comes first. Each is saved by itself.
-const WeightEntry = ({ isShown, onSaved, onBack }: EntryProps & { isShown: boolean }) => {
+const WeightEntry = ({ isShown, onSaved, onRefused, onBack }: EntryProps & { isShown: boolean }) => {
   const { heightCm } = useOnboarding().answers.profile
   const [asksHeight] = useState(heightCm === null)
   const [kind, setKind] = useState<'height' | 'weight'>(asksHeight ? 'height' : 'weight')
@@ -97,6 +98,7 @@ const WeightEntry = ({ isShown, onSaved, onBack }: EntryProps & { isShown: boole
       kind={kind}
       isShown={isShown}
       onSaved={kind === 'height' ? toWeight : onSaved}
+      onRefused={onRefused}
       onBack={asksHeight && kind === 'weight' ? toHeight : onBack}
     />
   )

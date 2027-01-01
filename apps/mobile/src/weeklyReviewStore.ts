@@ -60,6 +60,8 @@ export type WeeklyReviewStore = {
   saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, guard?: AppSaveGuard) => Promise<void>
   markCompleted: (weekStart: string, guard?: HealthEraseGuard) => Promise<void>
   savePeriodic: (answer: PeriodicAnswer, guard?: HealthEraseGuard) => Promise<void>
+  // Rejects with the reason (`healthSaveRefusalOf`) when the health agreement doesn't count.
+  requireAgreement: () => Promise<void>
   // An answer saved since the last read has no id yet (''): it is the one of that type, day and value.
   deletePeriodic: (answer: PeriodicAnswerRecord) => Promise<void>
   saveFocus: (focus: FocusInput, guard?: AppSaveGuard) => Promise<void>
@@ -156,6 +158,7 @@ export const createWeeklyReviewStore = (
       await andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), options(guard)))
       onEvent?.('weekly_review_completed')
     },
+    requireAgreement: () => periodicAnswers.requireAgreement(),
     savePeriodic: (answer, guard) => andNotify(periodicAnswers.saveAnswer(answer, options(guard))),
     deletePeriodic: async (answer) => {
       const isSame = ({ answeredOn, value }: PeriodicAnswerRecord) => answeredOn === answer.answeredOn && value === answer.value

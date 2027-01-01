@@ -1,10 +1,10 @@
-import type { HealthNumberRecord, ImportedReadingRecord } from '@tothe100/platform-storage'
+import type { HealthNumberRecord, HealthSaveRefusal, ImportedReadingRecord } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
 import { numberForType } from '../../healthNumberEntry'
-import { useLeaveInFront, useStoreRead, useThemeColors } from '../../hooks'
+import { useLeaveInFront, useLeaveRefused, useStoreRead, useThemeColors } from '../../hooks'
 import type { PastReadingsStore } from '../../pastReadings'
 import { TopBar } from '../TopBar'
 import { EntryFlow } from './EntryFlow'
@@ -38,17 +38,20 @@ export const HealthNumberEditScreen = (props: HealthNumberEditScreenProps) => (
 const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNumberEditScreenProps) => {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  const hasConsent = useHomeWithoutConsent(onHome)
+  const { leave: leaveInFront } = useLeaveInFront()
+  const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
+  const goHome = useCallback(() => leave(onHome), [leave, onHome])
+  const hasConsent = useHomeWithoutConsent(goHome)
   const preferences = useEntryPreferences(services, hasConsent)
   const { status, data, retry } = useStoreRead(openStore, 'pastReadings', { keepsWhenUnsure: true })
-  const { leave } = useLeaveInFront()
   // As it was when the page opened: a change on another phone doesn't replace what is being typed; the last save wins.
-  const [reading, setReading] = useState<HealthNumberRecord | null>(null)
+  const [opened, setOpened] = useState<{ reading: HealthNumberRecord; healthEraseCount: number | undefined } | null>(null)
+  const reading = opened?.reading ?? null
   const [isDeleting, setDeleting] = useState(false)
   // One from the health app has its own page (7.1). Always as last read: its answer can come from another phone.
   const [imported, setImported] = useState<OpenImported | null>(null)
   const found = data?.records.find((record) => record.id === id)
-  if (found && !reading) setReading(found)
+  if (found && !opened) setOpened({ reading: found, healthEraseCount: data?.healthEraseCount })
   const foundImported = data?.imported.find((record) => record.id === id)
   if (foundImported && foundImported !== imported?.reading) setImported({ reading: foundImported, healthEraseCount: data?.healthEraseCount })
   // Deleted on another phone, or with all health information.
@@ -71,6 +74,15 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
     return () => cancelAnimationFrame(frame)
   }, [closeAsGone, hasConsent, imported, isDeleting, isGone])
 
+  // Asked at "Save": the page may not have heard of it yet.
+  const leaveIfGone = async (): Promise<boolean> => {
+    const { records, healthEraseCount } = await (await openStore()).load()
+    if (records.some((record) => record.id === id)) return false
+    if (healthEraseCount === opened?.healthEraseCount) closeAsGone()
+    else goHome()
+    return true
+  }
+
   const deleteReading = async () => {
     setDeleting(true)
     try {
@@ -82,6 +94,7 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
     }
   }
 
+  const closeRefused = (refusedAs: HealthSaveRefusal) => leaveRefused(refusedAs, onHome)
   if (imported) {
     return (
       <ImportedReadingPage
@@ -92,6 +105,7 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
         openStore={openStore}
         services={services}
         leave={leave}
+        onRefused={closeRefused}
         onClose={onClose}
         onHome={onHome}
       />
@@ -105,7 +119,8 @@ const LoadedEditScreen = ({ id, openStore, services, onClose, onHome }: HealthNu
         services={services}
         isOpen={hasConsent && !isGone}
         onClose={close}
-        editing={{ reading, onDelete: deleteReading, onGone: closeAsGone }}
+        onRefused={closeRefused}
+        editing={{ reading, onDelete: deleteReading, leaveIfGone }}
       />
     )
   }

@@ -1,9 +1,9 @@
 import { copiedReadingMaxGapMs, type BloodPressureReading, type HealthAdapter, type LocalDayRange } from '@tothe100/platform-health'
 import { createHealthNumbersRepository, eraseHealthData, readHealthEraseCount, sameImportedReadingMs, type HealthNumbersRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
+import { openAgreedDatabase } from './healthConsentTestHarness'
 import { createHealthBloodPressureService } from './healthBloodPressure'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
-import { openTestDatabase } from './sync/testDatabase'
 
 // Blood pressure from the health app, from the read to the saved reading (architecture 5.3.7, "the storage rule").
 
@@ -50,7 +50,7 @@ const setUp = (platform: 'ios' | 'android' = 'ios') => {
 }
 
 beforeEach(async () => {
-  db = await openTestDatabase()
+  db = await openAgreedDatabase()
   repository = createHealthNumbersRepository(db)
 })
 

@@ -401,6 +401,19 @@ describe('the areas a past day keeps (RF-219, RF-234)', () => {
       expect(keptWith({}, [], changes)).toEqual({ healthNumbers: ['answerChanged'] })
       expect(keptWith({}, ['2026-12-12'], changes)).toEqual({})
     })
+
+    // RF-283: the day before the save, on which the reading may never have counted.
+    it('on a day that is only a guess the changed answer keeps the area; without one it is worked out again', () => {
+      const kept = (change: ScoreChange, changes = {}) =>
+        keptFor(day, followDeletions({ ...sources, weekly: null, readings: { readings: [], bloodSugarLeftOut: true } }, [change], day, true), changes)
+      const guess: ScoreChange = { kind: 'readingDeleted', day, token: 'a', isFirstDayGuess: true }
+      const changes = { bloodSugarLeftOut: today }
+      expect(kept(guess, changes)).toEqual({ healthNumbers: ['answerChanged'] })
+      expect(kept(guess)).toEqual({})
+      // The day after a guess is certain.
+      expect(kept({ ...guess, day: '2026-12-14' }, changes)).toEqual({})
+      expect(kept({ ...guess, day: today })).toEqual({ healthNumbers: ['noReadingDeleted'] })
+    })
   })
 })
 

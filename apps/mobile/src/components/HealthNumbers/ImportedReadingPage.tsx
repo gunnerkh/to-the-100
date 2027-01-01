@@ -1,4 +1,4 @@
-import type { ImportedReadingRecord, TargetRangeRowAnswer } from '@tothe100/platform-storage'
+import { healthSaveRefusalOf, type HealthSaveRefusal, type ImportedReadingRecord, type TargetRangeRowAnswer } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
@@ -31,6 +31,8 @@ export type ImportedReadingPageProps = {
   openStore: () => Promise<PastReadingsStore>
   services: HealthNumberEntryServices
   leave: LeaveInFront['leave']
+  // The health agreement refused the answer: the page closes, and the toast says why (RF-250).
+  onRefused: (refusedAs: HealthSaveRefusal) => void
   onClose: () => void
   onHome: () => void
 }
@@ -45,7 +47,7 @@ const answerTestIds: Record<TargetRangeRowAnswer, string> = {
 
 // A blood pressure from the health app (docs/design/health-numbers.md 7.1). One page: only the answer can be changed. It says
 // the same thing at every number, and nothing here looks at the number (rulings-2026-12-27.md 8.1).
-export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasConsent, openStore, services, leave, onClose, onHome }: ImportedReadingPageProps) => {
+export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasConsent, openStore, services, leave, onRefused, onClose, onHome }: ImportedReadingPageProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -135,7 +137,12 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
         if (await leaveIfGone({ isKnownGone: true })) return
         throw new Error('The answer was not saved')
       }
-    } catch {
+    } catch (error) {
+      const refusedAs = healthSaveRefusalOf(error)
+      if (refusedAs) {
+        onRefused(refusedAs)
+        return
+      }
       isBusy.current = false
       setSaveError(true)
       AccessibilityInfo.announceForAccessibility(t('healthNumbers.saveError'))
@@ -213,6 +220,8 @@ export const ImportedReadingPage = ({ reading, isGone, healthEraseCount, hasCons
         options={(['yes', 'no', 'not_sure'] as const).map((value) => ({ value, label: t(answerKeys[value]), testID: answerTestIds[value] }))}
         selected={answer}
         onSelect={(value) => {
+          // Another answer now would look saved, and only the first one is.
+          if (isBusy.current) return
           setChosen(value)
           setSaveError(false)
         }}

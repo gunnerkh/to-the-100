@@ -4,6 +4,7 @@ import { AccessibilityInfo, StyleSheet, useWindowDimensions, View, type ViewInst
 import { focusOn } from '../../accessibilityFocus'
 import { largeTextFontScale, spacing } from '../../consts'
 import { useBloodSugarChoice, type SaveBloodSugarChoice } from '../../hooks'
+import { notSavedToast } from '../../notSavedToast'
 import { AppText, StatusMessage, TextLink } from '../OnboardingParts'
 
 // A second tap this soon after the change was meant for the link that is gone.
@@ -18,7 +19,7 @@ export type BloodSugarRowProps = {
 /** Blood sugar on the Health numbers page, with "Leave blood sugar out of my score" and the way back (health-numbers 5.2). */
 export const BloodSugarRow = ({ onLeaveOut, children }: BloodSugarRowProps) => {
   const { t } = useTranslation()
-  const { isLeftOut, savedChoice, saveError, choose } = useBloodSugarChoice(onLeaveOut)
+  const { isLeftOut, savedChoice, saveError, choose } = useBloodSugarChoice(onLeaveOut, notSavedToast.show)
   const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   const linkRef = useRef<ViewInstance>(null)
   const name = t('pillar.healthNumbers.bloodSugar.name')
