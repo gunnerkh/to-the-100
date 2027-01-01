@@ -262,6 +262,34 @@ describe('weekly review flow', () => {
         await waitFor(() => expect(harness.checkInStore.records.find(({ day }) => day === '2026-11-28')).toMatchObject({ drinks: 2 }))
       })
 
+      it('keeps its food questions once its food was completed here', async () => {
+        const harness = await setUpWeeklyReview(
+          drinkerSetup([...threeAnswered.slice(0, 2), checkInRecord('2026-11-26', { mood: 3 }), checkInRecord('2026-11-28', { goodGroups: ['vegetables'], drinks: 0 })], {
+            ...openedBefore,
+            otherDaysFilled: { weekStart, days: ['2026-11-28'], onlyAlcohol: ['2026-11-28'] },
+          }),
+        )
+        const first = await openAgain(harness)
+        await press('day0')
+        await press('limit.answer.no')
+        await waitFor(() => expect(labels()[0]).toBe(`${saturday}, added`))
+        await first.unmount()
+        await openAgain(harness)
+        await press('day0')
+        expect(screen.getByTestId('weeklyReview.otherDays.limit.answer.no')).toBeSelected()
+      })
+
+      it('never opens empty: the answer became "No or rarely" on another phone while the step was open', async () => {
+        const { Providers } = await setUpWeeklyReview({ ...known, onboarding: { ...knownOnboarding, alcohol: 'noOrRarely' }, records: [checkInRecord('2026-11-28', { mood: 3 })] })
+        await render(
+          <Providers>
+            <OtherDaysQuestion onAnswer={jest.fn()} days={[{ day: '2026-11-28', asksFood: false }]} scrollRef={{ current: null }} />
+          </Providers>,
+        )
+        await press('day0')
+        expect(screen.getByTestId('weeklyReview.otherDays.drinks.answer.none')).toBeOnTheScreen()
+      })
+
       it('a day whose food was filled in first keeps its food questions', async () => {
         const harness = await setUpWeeklyReview(drinkerSetup([...threeAnswered.slice(0, 2), checkInRecord('2026-11-25', { mood: 3 })]))
         const first = await openAgain(harness)

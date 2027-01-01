@@ -54,7 +54,9 @@ export const OtherDaysQuestion = ({ days, onAnswer, scrollRef }: OtherDaysQuesti
       {days.map((otherDay, index) => {
         const { day, asksFood } = otherDay
         const answers = checkIn.answersFor(day) ?? emptyAnswers
-        const asksDrinks = checkIn.asksDrinksOn(day)
+        // A day listed only for Alcohol keeps that question while the step is open, also if the answer to alcohol changes meanwhile
+        // on another phone: the row never opens empty, and nothing moves.
+        const asksDrinks = !asksFood || checkIn.asksDrinksOn(day)
         const isFoodAdded = isFoodComplete(answers)
         const isAlcoholAdded = isCardAnswered('drinks', answers)
         const label = formatDay(locale, day)

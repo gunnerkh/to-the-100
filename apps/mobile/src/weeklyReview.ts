@@ -361,9 +361,12 @@ export const otherDaysFilledIn = ({ otherDaysFilled }: Pick<ReviewLocalState, 'o
 
 export const withOtherDayFilled = (state: ReviewLocalState, weekStart: string, { day, asksFood }: OtherDay): ReviewLocalState => {
   const filled = state.otherDaysFilled?.weekStart === weekStart ? state.otherDaysFilled : { weekStart, days: [] }
-  if (filled.days.includes(day)) return state
-  const onlyAlcohol = [...(filled.onlyAlcohol ?? []), ...(asksFood ? [] : [day])]
-  return { ...state, otherDaysFilled: { weekStart, days: [...filled.days, day], ...(onlyAlcohol.length > 0 ? { onlyAlcohol } : {}) } }
+  const before = filled.onlyAlcohol ?? []
+  const isKnown = filled.days.includes(day)
+  // A day that asked only Alcohol before and asks food now keeps its food questions from here on.
+  if (isKnown && !(asksFood && before.includes(day))) return state
+  const onlyAlcohol = asksFood ? before.filter((other) => other !== day) : [...before, day]
+  return { ...state, otherDaysFilled: { weekStart, days: isKnown ? filled.days : [...filled.days, day], ...(onlyAlcohol.length > 0 ? { onlyAlcohol } : {}) } }
 }
 
 /**
