@@ -25,7 +25,7 @@ import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { alcoholCaution, focusIdeaById, focusTargetDays, isPillarId, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor, focusTodayFor, isPickForNextWeek, isSameFocusSlot } from '../../focusDays'
-import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useMeasureLines, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
+import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useMeasureLines, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useReviewDays, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isFocusShown, isOfferedIdea, runningFocusRows } from '../../weeklyReview'
 import { localeFor } from '../../locale'
@@ -145,7 +145,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
   const focusRows = weekly?.status === 'ready' ? runningFocusRows(weekly.data, today) : []
   const { wheelchair } = answers.profile
-  const currentRow = currentFocusFor(focusRows, today)
+  const { history: reviewDays } = useReviewDays()
+  const currentRow = currentFocusFor(focusRows, today, reviewDays)
   const focusRow = currentRow && isFocusShown(currentRow, wheelchair) ? currentRow : null
   const focusIdea = focusRow ? focusIdeaById(focusRow.action) : undefined
   const focus: CurrentFocus | null = focusRow
@@ -158,12 +159,12 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         target: focusIdea?.targetDays ?? focusTargetDays,
       }
     : null
-  const focusToday = weekly?.status === 'ready' ? focusTodayFor(weekly.data, today, wheelchair) : null
+  const focusToday = weekly?.status === 'ready' ? focusTodayFor(weekly.data, today, wheelchair, reviewDays) : null
   const nextPillar = focusToday?.kind === 'startsTomorrow' ? focusToday.row.pillar : undefined
   const nextFocus: NextFocus | null = focusToday?.kind === 'startsTomorrow' && isPillarId(nextPillar) ? { pillar: nextPillar, actionKey: focusToday.idea.labelKey } : null
   // Where "Make it my focus" saves, and the focus it replaces. A hidden one is replaced without asking.
   const isForNextWeek = weekly?.status === 'ready' && isPickForNextWeek(weekly.data, today)
-  const slot = focusSlotFor(focusRows, today, isForNextWeek)
+  const slot = focusSlotFor(focusRows, today, reviewDays, isForNextWeek)
   const replacedRow = slot.current && isFocusShown(slot.current, wheelchair) ? slot.current : null
   // An idea this app version doesn't know is named by its area.
   const replacedAreaKey = replacedRow && isPillarId(replacedRow.pillar) ? pillarLabelKeys[replacedRow.pillar] : null

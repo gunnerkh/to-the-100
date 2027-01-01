@@ -20,6 +20,7 @@ import { useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
 import { useMealLogs } from './useMealLogs'
 import { useOnboarding } from './useOnboarding'
+import { useReviewDays } from './useReviewDays'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 
 export type FocusOffer = IdeaOffer & {
@@ -61,6 +62,7 @@ export const useFocusOffer = (forWeekStart?: string, { isOpen = true }: FocusOff
   const mealLogs = useMealLogs()
   const weekly = useOptionalWeeklyReview()
   const focusDays = useOptionalFocusDays()
+  const { history: reviewDays } = useReviewDays()
   const { wheelchair } = answers.profile
   const smokeAtHome = answers.tobacco.smokeAtHome
   const hasRecentSteps = hasRecentStepsFor(health, checkInDay)
@@ -108,7 +110,7 @@ export const useFocusOffer = (forWeekStart?: string, { isOpen = true }: FocusOff
   const recentDays = focusDays?.recentDays
   const targetWeekStart =
     forWeekStart ??
-    (weekly?.status === 'ready' ? focusSlotFor(runningFocusRows(weekly.data, checkInDay), checkInDay, isPickForNextWeek(weekly.data, checkInDay)).weekStart : checkInDay)
+    (weekly?.status === 'ready' ? focusSlotFor(runningFocusRows(weekly.data, checkInDay), checkInDay, reviewDays, isPickForNextWeek(weekly.data, checkInDay)).weekStart : checkInDay)
   const heldBackIdeas = useMemo(
     () => (rows && recentDays ? heldBackOneOffsFor(rows, recentDays, targetWeekStart) : []),
     [rows, recentDays, targetWeekStart],

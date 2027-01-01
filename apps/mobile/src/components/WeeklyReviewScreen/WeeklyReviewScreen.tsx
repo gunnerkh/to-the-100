@@ -46,7 +46,7 @@ import {
 } from '../../hooks'
 import {
   blockOf,
-  currentFocusFor,
+  latestFocusFor,
   dismissedPillarsFor,
   monthOf,
   quitOfferFor,
@@ -499,7 +499,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   const pickerInput: FocusPickerInput | null = result
     ? {
         result,
-        current: currentFocusFor(runningFocusRows(weekly.data, week.reviewDay), week.reviewDay),
+        current: latestFocusFor(runningFocusRows(weekly.data, week.reviewDay), week.reviewDay),
         focusWeekStart: week.focusWeekStart,
         dismissed: dismissedPillarsFor(weekly.data.focus, week.focusWeekStart),
         fallbackPillar: fallbackFocusPillar(answers),

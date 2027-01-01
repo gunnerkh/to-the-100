@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { largeTextFontScale, spacing } from '../../consts'
 import { focusSlotFor, isPickForNextWeek } from '../../focusDays'
-import { useActionError, useCheckIn, useFocusOffer, useLeaveInFront, useLeaveRefused, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useRecentFocusDaysLoaded, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
+import { useActionError, useCheckIn, useFocusOffer, useLeaveInFront, useLeaveRefused, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useRecentFocusDaysLoaded, useReviewDays, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
 import { dismissedPillarsFor, runningFocusRows } from '../../weeklyReview'
 import { AppText } from '../OnboardingParts'
 import { checkFocusToSave, FocusScreen, type FocusPicker } from './FocusStep'
@@ -29,6 +29,7 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   const weekly = useWeeklyReview()
   const checkIn = useCheckIn()
   const reviewToday = useReviewToday()
+  const { history: reviewDays } = useReviewDays()
   const { status: onboardingStatus, answers, services } = useOnboarding()
   const hasActiveQuitPlan = (useOptionalQuitPlan()?.activeQuitDate ?? null) !== null
   const focusDays = useOptionalFocusDays()
@@ -46,7 +47,7 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   const isForNextWeek = isPickForNextWeek(weekly.data, today)
   // "Choose a focus" for next week has the review's title, "Next week's focus".
   const variant = pickerMode === 'choose' ? (isForNextWeek ? 'review' : 'choose') : isForNextWeek ? 'changeNext' : 'change'
-  const slot = focusSlotFor(runningFocusRows(weekly.data, today), today, isForNextWeek)
+  const slot = focusSlotFor(runningFocusRows(weekly.data, today), today, reviewDays, isForNextWeek)
   const offer = useFocusOffer(slot.weekStart)
   const isReady = weekly.status === 'ready' && result !== null && recentLoaded && !offer.isLoadingAlcoholLogs
 

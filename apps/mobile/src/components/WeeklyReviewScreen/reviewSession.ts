@@ -10,7 +10,7 @@ import { trendStatusFor, type LastWeeklyScore } from '../../homeState'
 import type { OnboardingAnswers } from '../../onboardingAnswers'
 import type { ReviewDayHistory } from '../../reviewDays'
 import {
-  currentFocusFor,
+  latestFocusFor,
   editScreensFor,
   firstReviewDayFor,
   hasSmartScaleFor,
@@ -162,7 +162,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     quitMode: input.quitMode,
     isDrinker,
   }
-  const runningFocus = currentFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
+  const runningFocus = latestFocusFor(runningFocusRows(data, week.reviewDay), week.reviewDay)
   const currentFocus = runningFocus && isFocusShown(runningFocus, answers.profile.wheelchair) ? runningFocus : null
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
   // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.

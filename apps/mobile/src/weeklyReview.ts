@@ -464,23 +464,44 @@ export const quitOfferFor = ({ answer, weekStart, weeks, onboardingPerDay, shown
 
 // ---- Focus (section 8; architecture 5.3.4 H8) --------------------------------------------------------------
 
-// Home's "this week's focus": the latest live row that started on or before today, at most 10 days back.
 // RF-33: the focus chosen on screen 8 becomes a row when the store first opens, unless a focus already runs or the
 // first focus week is over (a second phone restoring old answers, say).
 export const isOnboardingFocusDue = (rows: readonly FocusRecord[], today: string, onboardingDay: string): boolean =>
-  currentFocusFor(rows, today) === null && today >= onboardingDay && today < addDays(onboardingDay, 7)
+  latestFocusFor(rows, today) === null && today >= onboardingDay && today < addDays(onboardingDay, 7)
 
-// Architecture 5.3.4, H8: Home's focus is the latest live row that started on or before today, at most
-// `focusWeekMaxDays` back.
-export const currentFocusFor = (rows: readonly FocusRecord[], today: string): FocusRecord | null =>
+/**
+ * The latest row that started on or before today, at most `focusWeekMaxDays` back (H8), also after its last day: the weekly
+ * review can still carry it on after a skipped one, and Progress names it.
+ */
+export const latestFocusFor = (rows: readonly FocusRecord[], today: string): FocusRecord | null =>
   [...rows]
     .filter((row) => row.weekStart <= today && daysBetween(row.weekStart, today) < focusWeekMaxDays)
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0] ?? null
 
+/** A focus that starts on the review day or the day before runs to the review after that one (RF-294). */
+const focusWeekMinDays = 3
+
+/**
+ * The last day of a focus that counts (architecture 5.3.6), the earliest of three: the day before the next row starts, the
+ * first review day from two days after it started, and day 10 (H8). So a later row never makes an ended focus longer. A change of focus starts on its `countsFrom`.
+ */
+export const lastFocusDayFor = (row: FocusRecord, rows: readonly FocusRecord[], history: ReviewDayHistory): string => {
+  const daysBeforeNext = rows.filter((other) => other.weekStart > row.weekStart).map((other) => addDays(other.weekStart, -1))
+  const reviewDay = nextReviewDay(history, addDays(row.countsFrom ?? row.weekStart, focusWeekMinDays - 1))
+  const maxLastDay = addDays(row.weekStart, focusWeekMaxDays - 1)
+  return [...daysBeforeNext, reviewDay, maxLastDay].reduce((first, day) => (day < first ? day : first))
+}
+
+/** This week's focus on Home, the area pages and focus detail: the latest live row, up to the last day it can count (RF-294). An older one never comes back. */
+export const currentFocusFor = (rows: readonly FocusRecord[], today: string, history: ReviewDayHistory): FocusRecord | null => {
+  const latest = latestFocusFor(rows, today)
+  return latest && today <= lastFocusDayFor(latest, rows, history) ? latest : null
+}
+
 /**
  * The focus rows without the ones that ended with a saved review (weekly review 8). Such a review writes next week's row,
  * or none when nothing is carried on; then there is no focus from the day after it (Halimat, RF-267). A focus chosen on
- * review day before that goes on. After a skipped review `currentFocusFor` decides alone (H8).
+ * review day before that goes on. After a skipped review `currentFocusFor` decides alone.
  */
 export const runningFocusRows = ({ focus, weeks }: { focus: readonly FocusRecord[]; weeks: readonly Pick<WeeklyAnswersRecord, 'weekStart' | 'completedAt'>[] }, today: string): FocusRecord[] => {
   const savedReviewDays = weeks.filter((week) => week.completedAt).map((week) => addDays(week.weekStart, 6))

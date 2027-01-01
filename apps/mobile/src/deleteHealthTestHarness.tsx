@@ -22,6 +22,7 @@ import HomeRoute from './app/(tabs)/index'
 import AreaRoute from './app/area/[pillar]/index'
 import CheckInSheetRoute from './app/check-in'
 import FocusRoute from './app/focus'
+import FocusPickerRoute from './app/focus-picker'
 import OnboardingLayout from './app/onboarding/_layout'
 import AlcoholRoute from './app/onboarding/alcohol'
 import AlcoholDaysRoute from './app/onboarding/alcohol-days'
@@ -84,7 +85,11 @@ import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewS
 //
 // Each test file still mocks `expo-secure-store` and `useWindowDimensions` itself (jest.mock is hoisted per file).
 
-export const now = new Date(2026, 11, 12, 10, 0, 0)
+// Saturday 12 December 2026, until a test moves the clock. Restart the app after that, as on a phone opened on another day.
+export let now = new Date(2026, 11, 12, 10, 0, 0)
+export const setNow = (date: Date) => {
+  now = date
+}
 const safeAreaMetrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }
 let ids = 0
 export const newId = () => `00000000-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`
@@ -348,6 +353,7 @@ export const startApp = (phone: Phone, initialUrl: string, options: AppOptions =
       'check-in': CheckInSheetRoute,
       'weekly-review': WeeklyReviewRoute,
       focus: FocusRoute,
+      'focus-picker': FocusPickerRoute,
       'delete-health': deleteHealthRouteFor(phone.sync),
       'onboarding/_layout': OnboardingLayout,
       'onboarding/index': OnboardingIndexRoute,

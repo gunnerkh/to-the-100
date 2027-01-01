@@ -109,12 +109,12 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   const clock = useMemo(() => focusClockFor(refreshedAt), [refreshedAt])
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
   const weeks = weekly?.status === 'ready' ? weekly.data.weeks : null
+  const { history: reviewDays } = useReviewDays()
   const focus = useMemo(
-    () => (rows && weeks ? focusTodayFor({ focus: rows, weeks }, clock.today, wheelchair) : ({ kind: 'none' } as const)),
-    [rows, weeks, clock.today, wheelchair],
+    () => (rows && weeks ? focusTodayFor({ focus: rows, weeks }, clock.today, wheelchair, reviewDays) : ({ kind: 'none' } as const)),
+    [rows, weeks, clock.today, wheelchair, reviewDays],
   )
   const counting = countingRowOf(focus)
-  const { history: reviewDays } = useReviewDays()
   const week = useMemo(
     () => (counting && rows ? focusWeekFor(counting.row, rows, reviewDays, counting.idea) : null),
     [counting, rows, reviewDays],
