@@ -299,7 +299,13 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   const finish = useCallback(async () => {
     if (isFinishing.current) return
     isFinishing.current = true
-    const isSaved = await lastSave.current
+    let saving: Promise<boolean>
+    let isSaved: boolean
+    // An answer can be changed while Done waits: then that save counts.
+    do {
+      saving = lastSave.current
+      isSaved = await saving
+    } while (saving !== lastSave.current)
     isFinishing.current = false
     if (isSaved) onClose(mode === 'edit' ? 'changesSaved' : 'weekSaved')
     // Otherwise the screen stays, with the message of the failed save. Refused, or dropped after a health erase, the review
