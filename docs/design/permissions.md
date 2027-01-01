@@ -325,18 +325,21 @@ The connected, refused and unsupported texts use the title of the step. No red, 
 
 ### 7.2 People who are already connected: one question
 
-Halimat, 1 Jan 2027. **Design only; the founder chooses when it shows.** Picture: [activity-strength.html](wireframes/activity-strength.html), frame 8. It comes with step 2a.
+Halimat, 1 Jan 2027. **Approved by the founder, 1 Jan 2027 ([decision 104](../product/decisions-log.md)); not built yet.** Picture: [activity-strength.html](wireframes/activity-strength.html), frame 8. It comes with step 2a.
 
 Someone who connected earlier allowed steps and sleep. The new items are asked for **together, once**: workouts, weight and height, and on iPhone also birth year, sex and wheelchair use. Only the items that build really reads.
 
-- **The page is the step of 7.1** with the texts signed for 2a: `me.connectHealth.title` "Bring in your health data", the body for each phone, and `me.connectHealth.next`. The main button is "Continue" (`common.continue`), because the person is connected already. Under it "Not now". No new words.
-- **When (recommended):** once, the first time the person opens the Activity page after the update. Never at app start, in the check-in or in the weekly review (rule 1). Only while health information is on and this phone is connected. Not with the wheelchair answer "Yes" or no answer: Activity doesn't use workouts then, so these people find it on Connected data.
+- **The page is the step of 7.1** with the texts signed for 2a: `me.connectHealth.title` "Bring in your health data" and the body for each phone. The main button is "Continue" (`common.continue`), because the person is connected already. Under it "Not now".
+- **The last line is new, on this page only** (`me.connectHealth.nextNewItems`, in place of `me.connectHealth.next`; English by Dr. Fatima, 1 Jan 2027; Seima translates it): "Some of this is new. Your phone asks only about the new items, and you choose which ones to allow. If you choose "Not now", nothing changes." The page of 7.1 keeps its own line.
+- **Open check for Sulaman, before this is built:** the line is true only if the phone's window asks for the new items alone, on iPhone and in Health Connect. Every item the page names must be in that build. If either isn't so, the text goes back to Dr. Fatima.
+- **Only when the health agreement is granted.** If the agreement has to be asked again, that comes first, and this page never replaces it.
+- **When:** once, the first time the person opens the Activity page after the update. Never at app start, in the check-in or in the weekly review (rule 1). Only while health information is on and this phone is connected. Not with the wheelchair answer "Yes" or no answer: Activity doesn't use workouts then, so these people find it on Connected data.
 - **"Continue"** opens the phone's own window, with the new items only. Steps or sleep refused earlier aren't asked for again. Afterwards the page closes, whatever the answer was, and the Activity page is there. No result page: an iPhone doesn't tell us, and the data shows where it belongs.
 - **"Not now", ✕ and Back** close the page and change nothing. It doesn't come back by itself.
 - **Later, on Connected data:** on iPhone, an outline button "Bring in your health data" opens this page, until the phone's window has been shown once. On Android the button "Open Health Connect" is there already.
 - **Birth year, sex, height and wheelchair use** are saved only after the person says yes to each. That is a later question in step 2a and isn't drawn here.
 - **Screen reader and large text:** as 7.1, part 8. After closing, focus goes to the title of the Activity page, or to the button on Connected data.
-- **Tests (Malik):** shows once; "Not now" and then a restart: doesn't show; a new person who connects for the first time gets all items in 7.1 and never this page; refused: Activity looks like "no permission" in [area detail 4.6](pillar-detail.md#46-activity-with-recorded-workouts-every-state).
+- **Tests (Malik):** shows once; "Not now" and then a restart: doesn't show; agreement off, paused or to be asked again: doesn't show, and the agreement comes first; the phone's window lists only the new items; a new person who connects for the first time gets all items in 7.1 and never this page; refused: Activity looks like "no permission" in [area detail 4.6](pillar-detail.md#46-activity-with-recorded-workouts-every-state).
 
 ## 8. Purpose strings (system prompt text)
 

@@ -612,7 +612,7 @@ Applies at iOS AX1 and up and Android font scale 1.5 and up.
 
 ### 15.1 The strength question with recorded workouts: every state
 
-Halimat, 1 Jan 2027. **Design only, not built; the founder decides on the pictures first:** [activity-strength.html](wireframes/activity-strength.html), frames 4, 5 and 7. The rules and the signed line are in 5.3 as pull request 598 changes it, which goes first: everyone is asked every week, and the line never fills in the answer.
+Halimat, 1 Jan 2027. **Approved by the founder, 1 Jan 2027 ([decision 104](../product/decisions-log.md)); not built yet:** [activity-strength.html](wireframes/activity-strength.html), frames 4, 5 and 7. The rules and the signed line are in 5.3 as pull request 598 changes it, which goes first: everyone is asked every week, and the line never fills in the answer.
 
 | State | The line | The stepper |
 |---|---|---|

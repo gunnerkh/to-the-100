@@ -185,7 +185,7 @@ Built 31 Dec 2026 (PRD-002, RF-249, [decision 103](../product/decisions-log.md);
 
 ### 4.6 Activity with recorded workouts: every state
 
-Halimat, 1 Jan 2027. **Design only, not built; the founder decides on the pictures first:** [activity-strength.html](wireframes/activity-strength.html), frames 1, 2, 3 and 6. The rules and the signed texts are in Dr. Fatima's ruling of 27 Dec 2026 on active minutes, in scoring spec 6.1 and in 9.1 (all three come with pull request 598, which goes first). For team builds only until a physician signs.
+Halimat, 1 Jan 2027. **Approved by the founder, 1 Jan 2027 ([decision 104](../product/decisions-log.md)); not built yet:** [activity-strength.html](wireframes/activity-strength.html), frames 1, 2, 3 and 6. The rules and the signed texts are in Dr. Fatima's ruling of 27 Dec 2026 on active minutes, in scoring spec 6.1 and in 9.1 (all three come with pull request 598, which goes first). For team builds only until a physician signs.
 
 The row "Active minutes" stands second in What counts, between Steps and Sitting. It always has its name, its help line and the three signed lines of 9.1. Only the number and the line in Points change:
 
