@@ -225,6 +225,28 @@ describe('the check-in', () => {
     expect(screen.getByTestId('checkIn.footer.saveError')).toBeOnTheScreen()
     expect(app.onFinished).not.toHaveBeenCalled()
     expect(app.onClose).not.toHaveBeenCalled()
+    await press('checkIn.food.option.noneOfThese', 'checkIn.footer.done')
+    expect(app.onFinished).toHaveBeenCalledTimes(1)
+    expect(app.onClose).not.toHaveBeenCalled()
+  })
+
+  it('a weekly number that has already failed when the day is marked as done keeps the page open; the next Done opens the finished page', async () => {
+    const app = await openCheckIn()
+    await screen.findByTestId('checkIn.catchUp.days')
+    let write: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (write = resolve))
+    const { setDoneAt } = app.checkInStore
+    jest.spyOn(app.checkInStore, 'setDoneAt').mockImplementationOnce(async (...values) => held.then(() => setDoneAt(...values)))
+    await press('checkIn.mood.answer.4', 'checkIn.footer.done')
+    jest.spyOn(app.weeklyReviewStore, 'saveWeeklyAnswers').mockRejectedValueOnce(new Error('disk full'))
+    await press('checkIn.catchUp.days.increase')
+    await act(async () => write())
+    await settle()
+    expect(app.onFinished).not.toHaveBeenCalled()
+    expect(app.onClose).not.toHaveBeenCalled()
+    await press('checkIn.catchUp.days.increase', 'checkIn.footer.done')
+    expect(app.onFinished).toHaveBeenCalledTimes(1)
+    expect(app.onClose).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -257,8 +279,11 @@ describe('the check-in', () => {
     expect([notSavedToast.current(), notSavedToast.count() - app.count]).toEqual(['healthOff', 1])
   })
 
-  it('the app itself hears of the "no" while the check-in is open: the alcohol card stays, a tap is refused, mood is saved', async () => {
-    const app = await openCheckIn()
+  it.each([
+    ['no health app', undefined],
+    ['a connected health app', 'connected' as const],
+  ])('the app itself hears of the "no" while the check-in is open, with %s: the alcohol card stays, a tap is refused, mood is saved', async (_name, healthConnection) => {
+    const app = await openCheckIn(healthConnection ? { onboarding: { ...onboarding, healthConnection } } : {})
     await app.refuse()
     await act(async () => void (await app.hooks.turnOff?.()))
     await settle()
