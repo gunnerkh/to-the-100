@@ -46,7 +46,7 @@ describe('6.1 Activity: steps', () => {
   it('leaves Activity unmeasured without a step average, even with active minutes', () => {
     const result = score({ activity: { stepDays: 7, avgDailySteps: null, activeMinutesWeek: 150 } })
     expect(componentEarned(result, 'activity', 'steps')).toBeNull()
-    expect(componentEarned(result, 'activity', 'activeMinutes')).toBe(5)
+    expect(componentEarned(result, 'activity', 'activeMinutes')).toBeNull()
     expect(pillar(result, 'activity').measured).toBe(false)
     expect(pillar(result, 'activity').fraction).toBeNull()
   })
@@ -63,6 +63,14 @@ describe('6.1 Activity: the wheelchair answer', () => {
     for (const ageYears of [52, 70]) {
       expect(activityFor(wheelchair, ageYears)).toMatchObject({ measured: false, fraction: null })
     }
+  })
+
+  it.each([
+    ['yes', true],
+    ['not answered', null],
+  ])('%s: recorded active minutes do not count either', (_name, wheelchair) => {
+    const result = score({ wheelchair, activity })
+    expect(componentEarned(result, 'activity', 'activeMinutes')).toBeNull()
   })
 
   it('no: the same days of steps count', () => {
@@ -91,13 +99,39 @@ describe('6.1 Activity: active minutes, sitting and TV', () => {
   const activity = (extra: NonNullable<ScoringInput['activity']>) =>
     score({ activity: { ...extra, stepDays: 7, avgDailySteps: 10000 } })
 
+  // Next to steps without points, so every active minute raises the result.
   it.each([
-    [0, 0],
+    [1, 0.03],
     [75, 2.5],
     [150, 5],
     [300, 5],
   ])('%i active minutes give %d points', (activeMinutesWeek, expected) => {
-    expect(componentEarned(activity({ stepDays: 7, activeMinutesWeek }), 'activity', 'activeMinutes')).toBe(expected)
+    const result = score({ activity: { stepDays: 7, avgDailySteps: 4000, activeMinutesWeek } })
+    expect(componentEarned(result, 'activity', 'activeMinutes')).toBe(expected)
+  })
+
+  it('active minutes count only if they raise the result; the same or lower, and they are left out', () => {
+    const at = (avgDailySteps: number, activeMinutesWeek: number) =>
+      componentEarned(score({ activity: { stepDays: 7, avgDailySteps, activeMinutesWeek } }), 'activity', 'activeMinutes')
+    // 7,000 steps are half of the points, as 75 minutes are.
+    expect(at(7000, 74)).toBeNull()
+    expect(at(7000, 75)).toBeNull()
+    expect(at(7000, 76)).toBe(2.53)
+    expect(at(10000, 150)).toBeNull()
+    expect(at(4000, 0)).toBeNull()
+  })
+
+  it('compares with sitting and TV too, not only with steps', () => {
+    const extra = { stepDays: 7, avgDailySteps: 7000, activeMinutesWeek: 80 }
+    // 80 minutes are 53%. Steps alone are 50%; with both halves full, 60%.
+    expect(componentEarned(score({ activity: extra }), 'activity', 'activeMinutes')).toBe(2.67)
+    expect(componentEarned(score({ activity: { ...extra, sittingHoursPerDay: 1, tvHoursPerDay: 1 } }), 'activity', 'activeMinutes')).toBeNull()
+  })
+
+  it('a first recorded walk of 20 minutes never takes anything from a full Activity', () => {
+    const result = activity({ stepDays: 7, activeMinutesWeek: 20, sittingHoursPerDay: 1, tvHoursPerDay: 1 })
+    expect(pillar(result, 'activity').earned).toBe(10)
+    expect(pillar(result, 'activity').available).toBe(10)
   })
 
   it.each([

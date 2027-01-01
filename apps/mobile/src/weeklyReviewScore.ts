@@ -14,7 +14,6 @@ export const toWeeklyAnswerWeek = (record: WeeklyAnswersRecord, today: string): 
   // TODO(Sulaman): logged strength sessions and Health strength workouts (H3 steps 2 and 3) once platform-health
   // reads workouts and activity logs exist.
   strengthLoggedDays: null,
-  strengthAutomatic: false,
   sittingHours: record.sittingHours,
   tvHours: record.tvHours,
 })

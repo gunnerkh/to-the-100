@@ -42,6 +42,25 @@ export type HealthNumberInput = {
 
 export type ClosePeopleAnswer = '0' | '1-2' | '3-5' | '6+'
 
+/** The kinds of recorded workout. The health readers map every type of Apple Health and Health Connect to one. */
+export type WorkoutKind =
+  | 'strength'
+  | 'walking'
+  | 'running'
+  | 'hiking'
+  | 'cycling'
+  | 'swimming'
+  | 'rowing'
+  | 'elliptical'
+  | 'stairs'
+  | 'interval'
+  | 'dance'
+  | 'sport'
+  | 'wheelchair'
+  // Yoga, Pilates, stretching, tai chi, breathing, warming up and cooling down.
+  | 'gentle'
+  | 'other'
+
 export type TobaccoStatus = 'never' | 'formerSmoker' | 'vapeOnly' | 'current'
 
 /**
@@ -89,7 +108,7 @@ export type ScoringInput = {
     vo2maxPercentile?: number | null
     vo2maxSource?: 'measured' | 'estimate'
     strengthDaysPerWeek?: number | null
-    /** Weeks with a strength answer (or automatic workouts) in the last 4. Strength needs `minimumData.strengthWeeksAnswered`. */
+    /** Weeks with a strength answer or a recorded strength day in the last 4. Strength needs `minimumData.strengthWeeksAnswered`. */
     weeksAnswered: number
   }
   healthNumbers?: {

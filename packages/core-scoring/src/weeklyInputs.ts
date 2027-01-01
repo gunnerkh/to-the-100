@@ -15,10 +15,11 @@ export type WeeklyAnswerWeek = {
   callShare: number | null
   /** The user's own answer for the week. */
   strengthDays: number | null
-  /** Distinct local days in the week with a strength-type Health workout or a logged strength session. */
+  /**
+   * Distinct local days in the week with recorded strength (`strengthDaysFromWorkouts`) or a logged strength session. Null
+   * when they aren't known.
+   */
   strengthLoggedDays?: number | null
-  /** A strength-type Health workout in the `fitness.automaticWindowDays` before the week's end (H3). */
-  strengthAutomatic?: boolean
   sittingHours: number | null
   tvHours: number | null
 }
@@ -75,21 +76,15 @@ export const sittingTvFromWeeklyAnswers = (
 /** The onboarding strength answer as days a week ("2+" counts as 2). It is stored as one answered week (H2). */
 export const strengthDaysForOnboardingAnswer = (answer: '0' | '1' | '2+'): number => ({ '0': 0, '1': 1, '2+': 2 })[answer]
 
-/** True when a strength-type Health workout was recorded in the automatic window, so the weekly question is hidden. */
-export const isAutomaticStrengthUser = (
-  daysSinceLastStrengthWorkout: number | null,
-  config: ScoringConfig = currentScoringConfig,
-): boolean => daysSinceLastStrengthWorkout !== null && daysSinceLastStrengthWorkout <= config.fitness.automaticWindowDays
-
 /**
- * Strength days for one review week (architecture 5.3.4, H3): the answer wins; otherwise the days with a
- * workout or logged session; otherwise 0 for an automatic user; otherwise null (not answered).
+ * Strength days for one review week (architecture 5.3.4, H3): the answer wins, also 0; otherwise the days with a
+ * workout or logged session; otherwise null (not answered). Never 0 without an answer: a watch doesn't see everything.
  */
 export const strengthDaysForWeek = (week: WeeklyAnswerWeek): number | null => {
   if (week.strengthDays !== null) return week.strengthDays
   const logged = week.strengthLoggedDays ?? 0
   if (logged > 0) return logged
-  return week.strengthAutomatic ? 0 : null
+  return null
 }
 
 /** Strength days: average over the non-null weeks among the last 4. Undefined when none counts. */

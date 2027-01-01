@@ -1,5 +1,5 @@
 import { currentScoringConfig, type ScoringConfig } from './consts/scoringConfig'
-import { roundTo2 } from './math'
+import { roundTo2, toHundredths } from './math'
 import {
   scoreActivity,
   scoreAlcohol,
@@ -89,10 +89,6 @@ export const buildPillarResult = (
     progress,
   }
 }
-
-/** A 2-decimal fraction as a whole number of hundredths, so sums are exact integers. */
-/** A fraction as whole hundredths, the precision the score is added up in. */
-export const toHundredths = (fraction: number): number => Math.round(fraction * 100)
 
 /**
  * Combines pillar results into the overall score:

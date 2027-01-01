@@ -135,7 +135,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     savedPlan ??
     planReview({
       asksTypicalDay: isActivityPossible && data.typicalDay === null,
-      // TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read.
+      // Everyone, also with recorded strength: a watch doesn't see everything (architecture 5.3.4, H3).
       asksStrength: true,
       asksSitting: isActivityPossible,
       asksCigarettes: asksCigarettesFor(answers, input.quitMode),

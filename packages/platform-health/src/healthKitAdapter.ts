@@ -39,6 +39,7 @@ import type {
   SleepSegment,
   SleepSegmentKind,
   WorkoutKind,
+  WorkoutReadOptions,
 } from './types'
 import { startedFrom, toWorkouts } from './workouts'
 
@@ -154,7 +155,7 @@ const activeOf = (sample: Pick<WorkoutSample, 'events' | 'startDate' | 'endDate'
 }
 
 // Only the times, the kind and the source are used: never the route, energy, distance or metadata.
-const readWorkouts = async (range: LocalDayRange, since?: Date | null) => {
+const readWorkouts = async (range: LocalDayRange, { maxMinutes, since }: WorkoutReadOptions) => {
   const samples = await queryWorkoutSamples({
     limit: allSamples,
     ascending: true,
@@ -168,7 +169,7 @@ const readWorkouts = async (range: LocalDayRange, since?: Date | null) => {
     kind: toHealthKitWorkoutKind(sample.workoutActivityType),
     sourceId: sample.sourceRevision.source.bundleIdentifier,
   }))
-  return toWorkouts(startedFrom(recordings, since), range)
+  return toWorkouts(startedFrom(recordings, since), range, maxMinutes)
 }
 
 const readWeights = async (range: LocalDayRange) => {
