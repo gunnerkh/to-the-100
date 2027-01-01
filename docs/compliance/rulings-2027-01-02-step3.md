@@ -132,13 +132,17 @@ The rest of the design matches [step 1 ruling 5.10](step1-rulings-2026-12-26.md#
 4. The mark is sent only with a valid health agreement, and only between the server and the person's own phones. Never to buddies or the AI.
 5. The morning card "Alcohol yesterday" may then show on every phone that has the mark.
 
-**Limit that stays:** if both phones log before they sync, the higher number stays, not the sum. Acceptable for Version 1 **(physician, with the other drink rules)**, because I expect it to be rare (not measured) and the person can correct the number that day and, with the mark, the next morning.
+**Limit that stays:** if both phones log before they sync, the higher number stays, not the sum. Acceptable for Version 1 **(physician, with the other drink rules)**, because I expect it to be rare (not measured) and the person can correct the number that day and, with the mark, the next morning. **The same limit, one more case for the physician:** both phones show 2, each adds a drink before they sync, and both send 3. It stays 3 instead of 4, so Alcohol can get too many points.
 
 **Data list (compliance 3.4).** This row replaces the one in 3.1, in the pull request that sends the mark:
 
 > | "Filled in from a log" mark for the day's number of drinks (`checkins.drinks_from_log`: yes or empty; no amount, no time; RF-212, RF-267). Health data | The phone, when a confirmed log fills in the number | Phone (encrypted database) + EU backend, on that day's check-in | Yes, between the server and the person's own phones only, with a valid health agreement. Never for buddies or AI | Until the person taps an answer for that day, a number without the mark replaces it, or the check-in, the health information or the account is deleted (timing as for the sleep times above). Signing out removes it from this phone. In both parts of the export |
 
 **Export: yes, in both parts,** from the same pull request. Once it is in the account, "it never leaves the phone" is no longer a reason to leave it out, and "More than one phone logged this day" is in the export too. So this mark needs no question to counsel under L9.
+
+**The number shown before a change (`drinks_seen`): it may stay out of the phone's export,** for team builds **(counsel: L9)**. The phone needs it only to compare. The number that counts is in the phone's part of the export, and the one in the account is in the server's part. "As on the server" is not the reason: the server never stores it, the phone does. It is health data, so every delete removes it. Row for the data list, in the same pull request:
+
+> | The number of drinks the phone was showing before a change that isn't sent yet (`checkins.drinks_seen`: a number, or "none"; no time; RF-267). Only so that the account can tell a correction from an old number. Health data | The phone, when the person or a log changes that day's check-in, also when only the mood changes | Phone (encrypted database), on that day's check-in. The server compares it and doesn't store it | Yes, once, with that check-in, only with a valid health agreement. Never for buddies or AI | On the phone until the server has accepted the change. While health information is off or there is no connection, that can take long; it stays unused until then. Earlier when the check-in, the health information or the account is deleted, or the person signs out. Not in the export **(counsel: L9)** |
 
 **Agreement and other texts**
 - **Health agreement: no change, and nobody is asked again.** It is the same kind of data (the check-in) for the same purpose (the score).
