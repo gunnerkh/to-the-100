@@ -8,11 +8,12 @@ import {
   type WorkoutInput,
 } from '@tothe100/core-scoring'
 import { coverageDayCount, createLocalDayRange, toLocalDateKey, type HealthAdapter, type Workout } from '@tothe100/platform-health'
+import type { HealthDecision } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays } from './checkInAnswers'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { daysBetween } from './homeState'
-import type { ReviewDayHistory } from './reviewDays'
+import { nextReviewDay, type ReviewDayHistory } from './reviewDays'
 import { firstReviewDayFor } from './weeklyReview'
 
 // Recorded workouts for the score (scoring spec 6.1, 6.4 and 8.1). They stay in memory: never saved or sent.
@@ -24,8 +25,37 @@ export type WorkoutsRead = {
   firstFullDay: string
   /** The calendar day it was read on, which was still going. */
   lastDay: string
-  /** The check-in day of the first "yes" to the health agreement (`firstStrengthWeekEnd`). Null: not known. */
-  agreedOn: string | null
+  /** Null: no "yes" is known. */
+  agreement: HealthAgreementDays | null
+}
+
+/** When health information was on, in check-in days. */
+export type HealthAgreementDays = {
+  /** The day of the first "yes" to the health agreement. */
+  firstYes: string
+  /** From each later "no" to the next "yes". `until` null: it is off now. */
+  pauses: readonly { from: string; until: string | null }[]
+}
+
+/** The agreement days as stored now. `onChange` is told of every answer, also one from another phone. */
+export type HealthAgreementSource = {
+  read: () => Promise<HealthAgreementDays | null>
+  onChange: (listener: () => void) => () => void
+}
+
+/** The answers to the health agreement, oldest first (`readHealthDecisions`), as days. */
+export const agreementDaysOf = (decisions: readonly HealthDecision[]): HealthAgreementDays | null => {
+  const first = decisions.findIndex(({ isOn }) => isOn)
+  if (first === -1) return null
+  const dayOf = ({ decidedAt }: HealthDecision) => checkInDayFor(new Date(decidedAt))
+  const pauses: { from: string; until: string | null }[] = []
+  for (const decision of decisions.slice(first + 1)) {
+    const last = pauses.at(-1)
+    const isOff = last !== undefined && last.until === null
+    if (!decision.isOn && !isOff) pauses.push({ from: dayOf(decision), until: null })
+    if (decision.isOn && isOff) last.until = dayOf(decision)
+  }
+  return { firstYes: dayOf(decisions[first]!), pauses }
 }
 
 /** What a score uses of recorded workouts. Where it is left out, they are switched off (`areRecordedWorkoutsOn`). */
@@ -34,18 +64,44 @@ export type RecordedWorkouts = {
   read: WorkoutsRead | null
   /** For the review weeks without any answer. Null: not known. */
   reviewDays: ReviewDayHistory | null
-  /** The last day of the first week whose strength days may come from recordings (`firstStrengthWeekEnd`). Null: none may. */
-  firstWeekEnd: string | null
+  /** Whether strength days may come from recordings in the review week that ends on `weekEnd` (`strengthWeeksFrom`). Null: none may. */
+  countsStrengthIn: ((weekEnd: string) => boolean) | null
+}
+
+export type StrengthWeeksInput = { setupDay: string | null; agreement: HealthAgreementDays | null; reviewDays: ReviewDayHistory | null }
+
+/**
+ * A week counts from recordings only when the person could be asked about it too (scoring spec 6.4; Dr. Fatima's ruling of
+ * 2 January 2027). Otherwise only the good weeks would count. The person's own answer counts for every week.
+ * - The first week ends on the first weekly review day after setup, or after the first "yes" to the health agreement when that
+ *   came later. On another phone that can only be later, never earlier.
+ * - A week whose review day fell between a "no" and the next "yes" stays out: the weekly review was paused. The day of the "no"
+ *   is in the pause, the day of the "yes" isn't.
+ *
+ * Null: setup, the agreement or the review day isn't known, so no week counts.
+ */
+export const strengthWeeksFrom = ({ setupDay, agreement, reviewDays }: StrengthWeeksInput): ((weekEnd: string) => boolean) | null => {
+  if (setupDay === null || agreement === null || reviewDays === null) return null
+  const { firstYes, pauses } = agreement
+  const firstWeekEnd = firstReviewDayFor(firstYes > setupDay ? firstYes : setupDay, reviewDays)
+  return (weekEnd) => weekEnd >= firstWeekEnd && !pauses.some(({ from, until }) => weekEnd >= from && (until === null || weekEnd < until))
 }
 
 /**
- * Strength from before setup doesn't count (scoring spec 6.4; Dr. Fatima's ruling of 2 January 2027): a week counts from
- * recordings only when the person could be asked about it too. So the first one ends on the first weekly review day after setup,
- * or after the first "yes" to the health agreement when that came later. On another phone that can only be later, never earlier.
+ * The same rule for one day: whether a review week with this day in it may count. For the days saved on the phone (`mayCount` of
+ * `saveReading`). After a change of the review day, a day can be in two weeks; one that may count is enough. Null as above.
  */
-export const firstStrengthWeekEnd = ({ setupDay, agreedOn, reviewDays }: { setupDay: string | null; agreedOn: string | null; reviewDays: ReviewDayHistory | null }): string | null => {
-  if (setupDay === null || agreedOn === null || reviewDays === null) return null
-  return firstReviewDayFor(agreedOn > setupDay ? agreedOn : setupDay, reviewDays)
+export const strengthDaysFrom = (input: StrengthWeeksInput): ((day: string) => boolean) | null => {
+  const { reviewDays } = input
+  const countsStrengthIn = strengthWeeksFrom(input)
+  if (countsStrengthIn === null || reviewDays === null) return null
+  return (day) => {
+    const lastEnd = addDays(day, 6)
+    for (let end = nextReviewDay(reviewDays, day); end <= lastEnd; end = nextReviewDay(reviewDays, addDays(end, 1))) {
+      if (countsStrengthIn(end)) return true
+    }
+    return false
+  }
 }
 
 /** Null as in `RecordedWorkouts.read`. Rejects when the reading failed. */
@@ -58,11 +114,11 @@ export type WorkoutsReaderDependencies = {
   gate: (adapter: HealthAdapter) => HealthAdapter
   readFloor: () => Promise<HealthImportFloor>
   hasHealthConsent: () => Promise<boolean>
-  /** ISO 8601, or null (platform-storage). */
-  readFirstHealthYes: () => Promise<string | null>
+  /** Oldest first (platform-storage). */
+  readHealthDecisions: () => Promise<readonly HealthDecision[]>
 }
 
-export const createWorkoutsReader = ({ adapter: phoneAdapter, gate, readFloor, hasHealthConsent, readFirstHealthYes }: WorkoutsReaderDependencies): ReadWorkouts => {
+export const createWorkoutsReader = ({ adapter: phoneAdapter, gate, readFloor, hasHealthConsent, readHealthDecisions }: WorkoutsReaderDependencies): ReadWorkouts => {
   // `isWanted`: what is held back rejects. An empty list would say that there were no workouts.
   const adapter = gate(createFlooredHealthAdapter(phoneAdapter, readFloor, hasHealthConsent, () => true))
   return async (now) => {
@@ -77,12 +133,11 @@ export const createWorkoutsReader = ({ adapter: phoneAdapter, gate, readFloor, h
     const firstDay = range.dateKeys[0]!
     // Only a part of the floor's own day is read.
     const dayAfterFloor = floor.healthImportSince === null ? firstDay : addDays(toLocalDateKey(new Date(floor.healthImportSince)), 1)
-    const firstYes = await readFirstHealthYes()
     return {
       workouts,
       firstFullDay: dayAfterFloor > firstDay ? dayAfterFloor : firstDay,
       lastDay: range.dateKeys.at(-1)!,
-      agreedOn: firstYes === null ? null : checkInDayFor(new Date(firstYes)),
+      agreement: agreementDaysOf(await readHealthDecisions()),
     }
   }
 }

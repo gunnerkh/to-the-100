@@ -67,10 +67,9 @@ const weekEndsWithoutRow = (weeks: readonly WeeklyAnswersRecord[], today: string
 
 // A skipped week counts for strength alone, and only with a recorded strength day (core-scoring `strengthDaysForWeek`).
 const weeksWithStrength = (weeks: readonly WeeklyAnswersRecord[], today: string, { workouts, now }: WorkoutsAt): WeeklyAnswerWeek[] => {
-  const { firstWeekEnd } = workouts
   const recordedIn = recordedStrengthAt(workouts, now)
   // Also for a week with answers: a recording never fills in a "Not sure" from setup.
-  const strengthIn = (end: string) => (firstWeekEnd !== null && end >= firstWeekEnd ? recordedIn(end) : null)
+  const strengthIn = (end: string) => (workouts.countsStrengthIn?.(end) ? recordedIn(end) : null)
   const skipped = weekEndsWithoutRow(weeks, today, workouts).flatMap((end) => {
     const strengthLoggedDays = strengthIn(end)
     if (!strengthLoggedDays) return []

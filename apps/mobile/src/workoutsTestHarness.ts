@@ -13,4 +13,4 @@ export const recordedWorkout = (date: string, kind: WorkoutKind, minutes: number
 }
 
 /** A reading of 30 calendar days, the last one `lastDay`. The health agreement is older than all of them. */
-export const workoutsReadOn = (lastDay: string, workouts: readonly Workout[]): WorkoutsRead => ({ workouts, firstFullDay: addDays(lastDay, -29), lastDay, agreedOn: addDays(lastDay, -60) })
+export const workoutsReadOn = (lastDay: string, workouts: readonly Workout[]): WorkoutsRead => ({ workouts, firstFullDay: addDays(lastDay, -29), lastDay, agreement: { firstYes: addDays(lastDay, -60), pauses: [] } })

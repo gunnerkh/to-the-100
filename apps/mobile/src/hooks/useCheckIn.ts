@@ -6,7 +6,7 @@ import { AppState } from 'react-native'
 import { answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersChange, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight, type CheckInScoringContext } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
-import { firstStrengthWeekEnd, unlessLate, type RecordedWorkouts, type WorkoutsRead } from '../healthWorkouts'
+import { strengthWeeksFrom, unlessLate, type RecordedWorkouts, type WorkoutsRead } from '../healthWorkouts'
 import { emptyCheckIn } from '../onboardingAnswers'
 import { asksDrinksFor, type LoggedAlcohol } from '../focusDays'
 import { writeOnboardingCheckIn } from '../onboardingCheckIn'
@@ -16,6 +16,7 @@ import { isScoringUpdated, type ScoreUnder } from '../scoringUpdate'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useLogNotSaved, type LogNotSavedState } from './useLogNotSaved'
 import { useExternalReload } from './useExternalReload'
+import { useCurrentAgreement } from './useCurrentAgreement'
 import { useHealthOnReturn } from './useHealthOnReturn'
 import { useOnboarding } from './useOnboarding'
 import type { Notice } from './useReadOnShow'
@@ -663,11 +664,12 @@ export const useCheckInState = (
 
   const reviewDays = useReviewDays()
   const usesWorkouts = services.readWorkouts !== undefined
+  useCurrentAgreement(services.healthAgreementDays, workoutsRead, setWorkoutsRead)
   const knownReviewDays = reviewDays.status === 'ready' ? reviewDays.history : null
   const workouts = useMemo(
     (): RecordedWorkouts | undefined =>
       usesWorkouts
-        ? { read: workoutsRead, reviewDays: knownReviewDays, firstWeekEnd: firstStrengthWeekEnd({ setupDay, agreedOn: workoutsRead?.agreedOn ?? null, reviewDays: knownReviewDays }) }
+        ? { read: workoutsRead, reviewDays: knownReviewDays, countsStrengthIn: strengthWeeksFrom({ setupDay, agreement: workoutsRead?.agreement ?? null, reviewDays: knownReviewDays }) }
         : undefined,
     [usesWorkouts, workoutsRead, knownReviewDays, setupDay],
   )

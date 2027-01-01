@@ -8,7 +8,7 @@ import { consentMarketFor, type ConsentMarket } from '../consts'
 import type { HealthLink } from '../healthAccess'
 import type { PauseReason } from '../healthConsent'
 import type { HealthWeightService } from '../healthWeight'
-import type { ReadWorkouts } from '../healthWorkouts'
+import type { HealthAgreementSource, ReadWorkouts } from '../healthWorkouts'
 import type { LanguageSetting } from '../languageChoice'
 import type { NeedHelpServices } from '../needHelpServiceTypes'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
@@ -49,6 +49,8 @@ export type OnboardingServices = {
   readLatestWeight?: HealthWeightService['readLatest']
   // The workouts for the score (healthWorkouts.ts). Left out: they are switched off, and none are read.
   readWorkouts?: ReadWorkouts
+  // Which weeks the recorded strength days may count for, after an answer from another phone (useCurrentAgreement).
+  healthAgreementDays?: HealthAgreementSource
   // Profile's Delete on a weight from the health app. `undefined`: it can't be deleted (tests).
   deleteHealthWeight: HealthWeightService['deleteWeight'] | undefined
   // The same reads for Connected data: they reject where `healthAdapter` answers "no data" for what is held back, and

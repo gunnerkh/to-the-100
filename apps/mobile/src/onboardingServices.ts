@@ -26,7 +26,7 @@ import {
   isDatabaseUnopenable,
   noteScoringAnswers,
   openEncryptedDatabase,
-  readFirstHealthYes,
+  readHealthDecisions,
   readHealthAnswersDiffer,
   readHealthEraseCount,
   readLastAppOpenDay,
@@ -71,7 +71,7 @@ import { createChangeSignal } from './changeSignal'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { createHealthWeightService, type HealthWeightService } from './healthWeight'
-import { createWorkoutsReader } from './healthWorkouts'
+import { agreementDaysOf, createWorkoutsReader, type HealthAgreementSource } from './healthWorkouts'
 import type { EmailSignIn, OnboardingServices } from './hooks'
 import { appLanguage, i18n } from './i18n'
 import { appUnits } from './units'
@@ -337,9 +337,10 @@ export const createAppOnboardingServices = (): OnboardingServices => {
           gate: (adapter) => gateHealthAdapter(adapter, (work) => appAccountGate().run(work)),
           readFloor: healthImportFloor,
           hasHealthConsent: hasHealthConsentForRead,
-          readFirstHealthYes: async () => readFirstHealthYes(await openAppDatabase()),
+          readHealthDecisions: readAppHealthDecisions,
         })
       : undefined,
+    healthAgreementDays: areRecordedWorkoutsOn ? appHealthAgreementDays : undefined,
     readLatestWeight: async (options) => (await openAppHealthWeightService()).readLatest(options),
     deleteHealthWeight: async (day) => (await openAppHealthWeightService()).deleteWeight(day),
     healthReader: (isWanted) =>
@@ -944,6 +945,8 @@ export const openAppQuitPlanStore = async (): Promise<QuitPlanStore> => {
 // it; the onboarding provider listens, so Home, the check-in and meal logs follow the change at once (bug A4).
 export const appHealthConsentChanges = createHealthConsentChanges()
 
+const readAppHealthDecisions = async () => readHealthDecisions(await openAppDatabase())
+
 // A local grant or withdrawal, a decision, market or floor from the server (RF-127), or a health erase (its onboarding answers are
 // cleared: main focus, reasons, baseline). Without sync only the local consent change is heard.
 const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
@@ -961,6 +964,11 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
     unsubscribeLocal()
     unsubscribeSync.forEach((unsubscribe) => unsubscribe())
   }
+}
+
+const appHealthAgreementDays: HealthAgreementSource = {
+  read: async () => agreementDaysOf(await readAppHealthDecisions()),
+  onChange: onAppHealthConsentChanged,
 }
 
 // The weekly review day (RF-210, RF-201), in the same encrypted database: `ReviewDaysProvider`'s store. A change is queued
