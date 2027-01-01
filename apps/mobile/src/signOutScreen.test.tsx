@@ -45,7 +45,7 @@ const renderScreen = async (variant: SignOutScreenProps['variant'], sync: SignOu
 
 const pressAndWait = async (testID: string) => {
   await act(async () => {
-    fireEvent.press(screen.getByTestId(testID))
+    void fireEvent.press(screen.getByTestId(testID))
   })
 }
 

@@ -249,7 +249,7 @@ describe('check-in lists', () => {
     await app.eraseHere()
     await act(async () => {
       const answer = hooks.checkIn?.answer
-      answer?.(today, { mood: 5 })
+      void answer?.(today, { mood: 5 })
     })
     await press('checkIn.mood.option.money')
     await press('checkIn.mood.option.health')
@@ -275,7 +275,7 @@ describe('check-in lists', () => {
     const app = await openAt({ url: '/check-in', seed: seedToday })
     await app.eraseHere()
     await act(async () => {
-      hooks.checkIn?.answer(today, { mood: 5 })
+      void hooks.checkIn?.answer(today, { mood: 5 })
       const plan = hooks.checkIn?.planNow()
       if (plan) await hooks.checkIn?.finish(plan)
     })

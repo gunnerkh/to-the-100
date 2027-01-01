@@ -321,7 +321,7 @@ describe('the score writer in the check-in', () => {
     floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 30, 9, 0).toISOString() }
     await eraseHealthData(db, { at: floor.healthImportSince!, serverErasePending: false })
     expect(await db.getAll('SELECT id FROM score_snapshots WHERE deleted = 0')).toEqual([])
-    await act(async () => eraseListeners.forEach((listener) => listener()))
+    await act(async () => void (await Promise.all([...eraseListeners].map((listener) => listener()))))
     await until(async () => (await rowsFrom(today)).length === 1)
     for (let tick = 0; tick < 10; tick += 1) await settle()
     expect((await rowsFrom(pastDays[0]!)).map((row) => row.day)).toEqual([today])
@@ -354,7 +354,7 @@ describe('the score writer in the check-in', () => {
     expect(await outboxSize()).toBe(0)
 
     floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 30, 9, 0).toISOString() }
-    await act(async () => eraseListeners.forEach((listener) => listener()))
+    await act(async () => void (await Promise.all([...eraseListeners].map((listener) => listener()))))
     await until(async () => (await rowsFrom(today)).length === 1)
     for (let tick = 0; tick < 5; tick += 1) await settle()
     expect((await rowsFrom(pastDays[0]!)).map((row) => row.day)).toEqual([today])

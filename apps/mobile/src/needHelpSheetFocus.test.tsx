@@ -72,12 +72,12 @@ describe('the automatic Need help sheet and screen-reader focus', () => {
     const frames: FrameRequestCallback[] = []
     const frame = jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback))
     await act(async () => {
-      view.rerender(<Sheet isOpen={false} />)
+      void view.rerender(<Sheet isOpen={false} />)
     })
     expect(screen.queryByTestId('needHelp.auto.line')).toBeNull()
     expect(focus).not.toHaveBeenCalledWith('answer.field')
     frame.mockRestore()
-    act(() => frames.forEach((callback) => callback(0)))
+    await act(() => frames.forEach((callback) => callback(0)))
     await waitFor(() => expect(focus).toHaveBeenCalledWith('answer.field'))
   })
 
