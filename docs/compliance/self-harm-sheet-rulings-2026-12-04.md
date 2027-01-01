@@ -44,7 +44,7 @@ Suggested code shape (Sulaman's call): `onRead={(text) => { if (!checkText(text)
 
 ## 3. What the vendor may keep: nothing
 
-The rule in compliance 5 stands and matters more here: **zero retention, no training, EU (or Japan) region, signed DPA**. The consent sentence "Neither we nor {AI_VENDOR_NAME} keep it" is used only if this holds. Concretely, before any real-user build:
+The rule in compliance 5 stands and matters more here: **zero retention, no training, EU (or Japan) region, signed DPA**. The consent sentence "Neither we nor {AI_VENDOR_NAME} keep it" is used only if this holds. Concretely, before any real-user build: **Note, 1 January 2027 (Dr. Fatima):** EU region only (decision 46; the code refuses every other region, RF-298).
 
 | Item | Requirement | Owner |
 |---|---|---|

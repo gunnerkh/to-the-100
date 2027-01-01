@@ -23,7 +23,7 @@ Rules this package enforces:
 - Inputs are data: the prompt says so, and text is fenced so it cannot close the instructions.
 - The model never converts units or computes alcohol; drink strength is only taken when printed
   or said, and only for chuhai or "other alcohol".
-- A real vendor is refused until its compliance items (EU or Japan processing, zero retention,
+- A real vendor is refused until its compliance items (EU processing, zero retention,
   no training on inputs, signed DPA) are `verified` in `src/adapters/registry.ts`.
 - Keys are read from environment variables only and never appear in errors.
 
