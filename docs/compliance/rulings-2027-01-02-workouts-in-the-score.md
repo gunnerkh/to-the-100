@@ -88,7 +88,7 @@ English signed for team builds. Azerbaijani and Japanese follow, then my meaning
 |---|---|---|
 | `keptStrengthDays` (new, after row 19) | **Strength days:** for each day, we save whether your workouts show strength exercise: yes or no. We keep this on this phone for 7 weeks. We delete it when you next open the app after that. | Workouts, and the build saves the days |
 | `keptStrengthDaysAccount` (new) | This list of days doesn't go to your account. | The same, and Account |
-| `deleteWorkout` (new, before row 43) | **Delete a workout:** if you delete a workout in Health Connect, we can't read it anymore. Scores and strength days that we've already worked out can stay. To remove them, delete your health information. | Workouts. Without saved strength days in the build: "Scores that we've already worked out can stay." |
+| `deleteWorkout` (new, before row 43) | **Delete a workout:** if you delete a workout in Health Connect, we can't read it anymore. Scores and strength days that we've already worked out can stay. To remove them, delete your health information in {app}. | Workouts. Without saved strength days in the build: "Scores that we've already worked out can stay." |
 
 - Row 17, "We don't save your workouts from Health Connect either.", stays true.
 - The Apple Health section of the policy needs the same three lines, with "Apple Health". That section isn't written yet.
