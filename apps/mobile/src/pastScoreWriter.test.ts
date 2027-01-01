@@ -33,13 +33,13 @@ const sources: Omit<DayScoringSources, 'records'> = {
 const weightDeleted: ScoreChange = { kind: 'weightDeleted', day: today, token: 't' }
 
 const rowOn = (day: string): ScoreSnapshotRecord => ({
-  id: day, day, score: 41, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { mood: 0.1 }, updatedAt: 't', deleted: false, deviceId: 'a',
-}) as unknown as ScoreSnapshotRecord
+  id: day, day, score: 41, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { mood: 0.1 }, updatedAt: 't',
+})
 
 type Watched = 'save' | 'saveShown' | 'clearChanges' | 'keepStoredChanges' | 'isWeightDeletionWaiting' | 'noteAnswers'
 type FakeStore = Omit<ScoreSnapshotStore, Watched> & jest.Mocked<Pick<ScoreSnapshotStore, Watched>>
-const watch = <Name extends Watched>(call: ScoreSnapshotStore[Name]) =>
-  jest.fn<ReturnType<ScoreSnapshotStore[Name]>, Parameters<ScoreSnapshotStore[Name]>>(call as never)
+const watch = <Name extends Watched>(call: (...args: Parameters<ScoreSnapshotStore[Name]>) => ReturnType<ScoreSnapshotStore[Name]>) =>
+  jest.fn<ReturnType<ScoreSnapshotStore[Name]>, Parameters<ScoreSnapshotStore[Name]>>(call)
 
 const gate = () => {
   let open = () => undefined as void

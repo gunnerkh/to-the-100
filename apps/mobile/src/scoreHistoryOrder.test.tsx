@@ -25,18 +25,29 @@ const twoDaysAgo = addDays(today, -2)
 const answer = (day: string, mood: number) => act(async () => void (await latest!.answer(day, { mood })))
 
 // Holds the next call of a store function until released.
-const holdNext = (app: App, name: 'noteAnswers' | 'saveShown' | 'save') => {
-  const store = scoresOf(app)
-  const { held, release } = hold(store[name] as (...args: unknown[]) => Promise<unknown>)
-  const spy = jest.spyOn(store, name).mockImplementationOnce(held as never)
-  return { release, spy }
+const holdNext = {
+  noteAnswers: (app: App) => {
+    const store = scoresOf(app)
+    const { held, release } = hold(store.noteAnswers)
+    return { release, spy: jest.spyOn(store, 'noteAnswers').mockImplementationOnce(held) }
+  },
+  saveShown: (app: App) => {
+    const store = scoresOf(app)
+    const { held, release } = hold(store.saveShown)
+    return { release, spy: jest.spyOn(store, 'saveShown').mockImplementationOnce(held) }
+  },
+  save: (app: App) => {
+    const store = scoresOf(app)
+    const { held, release } = hold(store.save)
+    return { release, spy: jest.spyOn(store, 'save').mockImplementationOnce(held) }
+  },
 }
 
 it('a past day answered again while it is written is written again, also when the next pass fails', async () => {
   await setUp()
   await rowFromPhoneB(twoDaysAgo)
   const app = await start()
-  const { release, spy } = holdNext(app, 'save')
+  const { release, spy } = holdNext.save(app)
   await answer(twoDaysAgo, 1)
   await settle()
   expect(spy).toHaveBeenCalledTimes(1)
@@ -67,7 +78,7 @@ it('the first full download ends while a pass waits: that pass writes no past da
     },
   }
   const app = await start({ stores })
-  const pass = holdNext(app, 'saveShown')
+  const pass = holdNext.saveShown(app)
   await answer(today, 4)
   await settle()
   expect(pass.spy).toHaveBeenCalledTimes(1)
@@ -91,7 +102,7 @@ it('an answer given during a pass is stored before that pass reads the check-ins
   await setUp()
   await rowFromPhoneB(yesterday)
   let noted = { release: () => undefined as void }
-  const app = await start({ prepare: (next) => void (noted = holdNext(next, 'noteAnswers')) })
+  const app = await start({ prepare: (next) => void (noted = holdNext.noteAnswers(next)) })
   const save = jest.spyOn(scoresOf(app), 'save')
   const stored = hold(app.checkIns.saveAnswers)
   jest.spyOn(app.checkIns, 'saveAnswers').mockImplementationOnce(stored.held)
@@ -101,17 +112,16 @@ it('an answer given during a pass is stored before that pass reads the check-ins
   expect(save).not.toHaveBeenCalled()
   stored.release()
   await settle()
-  // The first write already has the new answer: mood 1 is the lowest.
-  const scores = save.mock.calls.map(([, result]) => result.score)
-  expect(scores.length).toBeGreaterThan(0)
-  expect(new Set(scores).size).toBe(1)
+  // Every write, the first one too, has the new answer: without it the fraction is 0.5.
+  const moods = save.mock.calls.map(([, result]) => result.pillars.find(({ id }) => id === 'mood')?.fraction)
+  expect(new Set(moods)).toEqual(new Set([0.48]))
 })
 
 it('the app closes during a pass: older weights are not cleared after it', async () => {
   await setUp()
   const readLatestWeight = jest.fn(async () => ({ isChanged: false, goneDays: [] }))
   let shown = { release: () => undefined as void }
-  await start({ services: { readLatestWeight }, prepare: (next) => void (shown = holdNext(next, 'saveShown')) })
+  await start({ services: { readLatestWeight }, prepare: (next) => void (shown = holdNext.saveShown(next)) })
   const readsBefore = readLatestWeight.mock.calls.length
   expect(readsBefore).toBe(1)
   // Starts again on the same phone; the first start's pass ends only now.
