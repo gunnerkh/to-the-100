@@ -198,6 +198,18 @@ describe('the check-in', () => {
     expect(app.onFinished).toHaveBeenCalledTimes(1)
   })
 
+  it('one answer fails and a later one is saved just before Done: the page stays and says so', async () => {
+    const app = await openCheckIn()
+    app.checkInStore.failNextWrite = true
+    await pressTogether('checkIn.mood.answer.4', 'checkIn.food.option.noneOfThese', 'checkIn.footer.done')
+    expect(screen.getByTestId('checkIn.footer.saveError')).toBeOnTheScreen()
+    expect(app.onFinished).not.toHaveBeenCalled()
+    await press('checkIn.mood.answer.4')
+    expect(screen.queryByTestId('checkIn.footer.saveError')).toBeNull()
+    await press('checkIn.footer.done')
+    expect(app.onFinished).toHaveBeenCalledTimes(1)
+  })
+
   it.each([
     ['Done', 'checkIn.footer.done'],
     ['Close', 'checkIn.sheet.close'],
@@ -342,6 +354,14 @@ describe('a meal log', () => {
     expect(screen.getByTestId('home.logNotSaved')).toHaveTextContent(new RegExp(en.snap.notSaved.replace('.', '\\.')))
   })
 
+  it('"Looks right" tapped twice in one moment: saved once', async () => {
+    const app = await openSnap('lentil soup and a beer')
+    const add = jest.spyOn(app.mealLogStore, 'addLog')
+    await pressTogether('snap.confirm.looksRight', 'snap.confirm.looksRight')
+    expect(add).toHaveBeenCalledTimes(1)
+    expect(app.onSaved).toHaveBeenCalledTimes(1)
+  })
+
   it('without alcohol: saved, without a reason', async () => {
     const app = await openSnap('lentil soup')
     await app.refuse()
@@ -418,6 +438,32 @@ describe('"Fill in other days" in the weekly review', () => {
     expect(app.onClose.mock.calls).toEqual([[null]])
     expect(notSavedToast.count()).toBe(app.count + 1)
     expect(app.record('2026-11-28')).toMatchObject({ goodGroups: [], drinks: null })
+  })
+
+  it.each<[string, string[]]>([
+    ['an answer that fails', []],
+    ['one that fails and a later one that works', ['weeklyReview.otherDays.drinks.answer.1']],
+  ])('%s, then Done at once: the review stays with its line, and closes once the answer is saved', async (_name, later) => {
+    const app = await openReview()
+    app.checkInStore.failNextWrite = true
+    await pressTogether('weeklyReview.otherDays.food.option.noneOfThese', ...later, 'weeklyReview.edit.done')
+    expect(app.onClose).not.toHaveBeenCalled()
+    expect(screen.getByTestId('weeklyReview.saveError')).toBeOnTheScreen()
+    expect(announce.mock.calls.filter(([said]) => said === en.weeklyReview.saveError)).toHaveLength(1)
+    await press('weeklyReview.otherDays.food.option.noneOfThese')
+    expect(screen.queryByTestId('weeklyReview.saveError')).toBeNull()
+    await press('weeklyReview.edit.done')
+    expect(app.onClose.mock.calls).toEqual([['changesSaved']])
+    expect(app.record('2026-11-28')).toMatchObject({ goodGroups: [] })
+  })
+
+  it('an answer that failed earlier: Done never says "Changes saved."', async () => {
+    const app = await openReview()
+    app.checkInStore.failNextWrite = true
+    await press('weeklyReview.otherDays.food.option.noneOfThese')
+    await press('weeklyReview.edit.done')
+    expect(app.onClose).not.toHaveBeenCalled()
+    expect(screen.getByTestId('weeklyReview.saveError')).toBeOnTheScreen()
   })
 
   it('food: saved, and the review stays', async () => {

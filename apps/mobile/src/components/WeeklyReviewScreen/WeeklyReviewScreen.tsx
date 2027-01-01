@@ -42,6 +42,7 @@ import {
   useWeeklyReview,
   unreadNotice,
   type EntryMessage,
+  type Notice,
 } from '../../hooks'
 import {
   blockOf,
@@ -245,22 +246,44 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   const screen = screens[index] ?? 'week'
   const record = weekly.data.weeks.find((entry) => entry.weekStart === week.weekStart) ?? null
   const { updateState, savePeriodic: storePeriodic } = weekly
+  const isRefused = useRef(false)
   const closeIfRefused = useCallback(
     (error: unknown) => {
       const refusedAs = healthSaveRefusalOf(error)
-      if (refusedAs) onRefused(refusedAs)
+      if (refusedAs) {
+        isRefused.current = true
+        onRefused(refusedAs)
+      }
       return false
     },
     [onRefused],
   )
-  // The last save, which ends after all the earlier ones. Done waits for it before it says "saved".
+  // Done and "Save my week" wait for every save still running. One that failed shows its line, also when a later one worked and
+  // took the usual line away.
+  const runningSaves = useRef(new Set<Promise<boolean>>())
+  const [unsavedNotice, setUnsavedNotice] = useState<Notice | null>(null)
+  const keepRunning = useCallback((saving: Promise<boolean>) => {
+    setUnsavedNotice(null)
+    runningSaves.current.add(saving)
+    void saving.then(() => runningSaves.current.delete(saving))
+    return saving
+  }, [])
+  const areRunningSaved = useCallback(async () => {
+    setUnsavedNotice(null)
+    const results = await Promise.all(runningSaves.current)
+    if (!results.includes(false)) return true
+    // Refused or after a health erase, the review closes by itself.
+    if (!isRefused.current && weekly.eraseCountNow() === openedAtEraseCount) setUnsavedNotice(newNotice())
+    return false
+  }, [openedAtEraseCount, weekly])
+  // The last save, which ends after all the earlier ones. Done never says "saved" when it failed.
   const lastSave = useRef<Promise<boolean>>(Promise.resolve(true))
   const savePeriodic = useCallback(
     (answer: PeriodicAnswer, typedAtEraseCount?: number) => {
-      lastSave.current = storePeriodic(answer, typedAtEraseCount).catch(closeIfRefused)
+      lastSave.current = keepRunning(storePeriodic(answer, typedAtEraseCount).catch(closeIfRefused))
       return lastSave.current
     },
-    [closeIfRefused, storePeriodic],
+    [closeIfRefused, keepRunning, storePeriodic],
   )
 
   // Saved once when the review opens: the plan (so "Change answers" shows the same screens), the resume point
@@ -282,20 +305,21 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
     (patch: Partial<WeeklyAnswers>, typedAtEraseCount?: number) => {
       letGo()
       lastAnswer.current = patch
-      lastSave.current = weekly
-        .answerWeek(week.weekStart, patch, typedAtEraseCount)
-        // Also true for a number dropped after a health erase, which is no "saved".
-        .then((isDone) => isDone && (typedAtEraseCount === undefined || typedAtEraseCount === weekly.eraseCountNow()))
-        .catch(closeIfRefused)
+      lastSave.current = keepRunning(
+        weekly
+          .answerWeek(week.weekStart, patch, typedAtEraseCount)
+          // Also true for a number dropped after a health erase, which is no "saved".
+          .then((isDone) => isDone && (typedAtEraseCount === undefined || typedAtEraseCount === weekly.eraseCountNow()))
+          .catch(closeIfRefused),
+      )
     },
-    [closeIfRefused, letGo, weekly, week.weekStart],
+    [closeIfRefused, keepRunning, letGo, weekly, week.weekStart],
   )
 
-  // "Fill in other days": the check-in stores these, in an order of its own. Done waits for them too, so a refused one is never
-  // "saved"; a failed one has its line.
-  const lastOtherDaySave = useRef<Promise<unknown>>(Promise.resolve())
+  // The same for "Fill in other days": the check-in stores these, in an order of its own.
+  const lastOtherDaySave = useRef<Promise<boolean>>(Promise.resolve(true))
   const answerOtherDay = (day: string, change: AnswersPatch | AnswersChange) => {
-    lastOtherDaySave.current = checkIn.answer(day, change).catch(closeIfRefused)
+    lastOtherDaySave.current = keepRunning(checkIn.answer(day, change).catch(closeIfRefused))
   }
 
   const isFinishing = useRef(false)
@@ -306,13 +330,12 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   const finish = useCallback(async () => {
     if (isFinishing.current) return
     isFinishing.current = true
-    await lastOtherDaySave.current
-    const isSaved = await lastSave.current
+    const isSaved = (await areRunningSaved()) && (await lastSave.current) && (await lastOtherDaySave.current)
     isFinishing.current = false
     if (isSaved) onClose(mode === 'edit' ? 'changesSaved' : 'weekSaved')
     // Otherwise the screen stays, with the message of the failed save. Refused, or dropped after a health erase, the review
     // closes by itself.
-  }, [mode, onClose])
+  }, [areRunningSaved, mode, onClose])
 
   const goTo = useCallback(
     (next: number) => {
@@ -437,7 +460,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
 
   // WHO-5 and purpose: a draft on the phone until every statement is answered; stored only when complete (6.1, 7).
   const answerItem = (kind: 'who5' | 'purpose', itemIndex: number, value: number) => {
-    lastSave.current = weekly.answerItem({ kind, weekStart: week.weekStart, index: itemIndex, value, today }).then(() => true, closeIfRefused)
+    lastSave.current = keepRunning(weekly.answerItem({ kind, weekStart: week.weekStart, index: itemIndex, value, today }).catch(closeIfRefused))
     answered()
   }
 
@@ -516,6 +539,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
     })
   }
   const checkAndSaveWeek = async () => {
+    if (!(await areRunningSaved())) return
     actionError.tryAgain()
     const checked = await checkFocusToSave(focusHandle, focusOffer.checkIdea)
     if (checked === 'notYet') actionError.show()
@@ -556,7 +580,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
           <TypicalDayQuestion
             value={weekly.data.typicalDay}
             onSelect={(value) => {
-              lastSave.current = weekly.setTypicalDay(value).catch(closeIfRefused)
+              lastSave.current = keepRunning(weekly.setTypicalDay(value).catch(closeIfRefused))
               answered()
             }}
           />
@@ -698,9 +722,9 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
         footer={isAreaPicker ? null : footer}
         footerRef={continueRef}
         answerCount={autoAdvances ? 6 : undefined}
-        saveError={weekly.saveError || checkIn.saveError}
+        saveError={weekly.saveError || checkIn.saveError || unsavedNotice !== null}
         actionError={screen === 'focus' ? actionError.message : null}
-        saveErrorNotice={unreadNotice(weekly.saveErrorNotice, checkIn.saveErrorNotice)}
+        saveErrorNotice={unreadNotice(weekly.saveErrorNotice, checkIn.saveErrorNotice) ?? unsavedNotice}
       >
         <TypedNumbersContext.Provider value={typedNumbers}>
           <View style={styles.body}>{renderScreen()}</View>

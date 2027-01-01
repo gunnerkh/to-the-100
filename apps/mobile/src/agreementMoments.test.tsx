@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { eraseHealthData, type SqlDatabase } from '@tothe100/platform-storage'
+import { createWeeklyAnswersRepository, eraseHealthData, type SqlDatabase } from '@tothe100/platform-storage'
 import { useState, type ReactElement } from 'react'
 import { AccessibilityInfo, BackHandler } from 'react-native'
 import { checkInRecord } from './checkInTestHarness'
@@ -124,6 +124,39 @@ it('X during "Save my week" that works: X does nothing, as Back', async () => {
   await act(async () => finish())
   await settle()
   expect(app.onClose.mock.calls).toEqual([['weekSaved']])
+})
+
+it('"Save my week" while an earlier answer is still being saved, and that one fails: the week is not called saved', async () => {
+  const app = await openReview(['week', 'strength', 'focus'])
+  await screen.findByTestId('weeklyReview.strength.days.increase')
+  jest.spyOn(app.weeklyReviewStore, 'saveWeeklyAnswers').mockRejectedValue(new Error('disk full'))
+  const finish = hold(app.weeklyReviewStore, 'saveWeeklyAnswers')
+  await press('weeklyReview.strength.days.increase')
+  await press('weeklyReview.continue')
+  await press('weeklyReview.focus.idea0')
+  await press('weeklyReview.focus.save')
+  await act(async () => finish())
+  await settle()
+  expect(app.onClose).not.toHaveBeenCalled()
+  expect(screen.getByTestId('weeklyReview.saveError')).toBeOnTheScreen()
+  expect((await stored(app)).weeks).toEqual([])
+})
+
+it('a purpose statement that fails, then Done: the review stays with its line', async () => {
+  const onClose = jest.fn()
+  const app = await show(<WeeklyReviewScreen mode="edit" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenScoreReason={jest.fn()} />, {
+    seed: async (db) => {
+      await createWeeklyAnswersRepository(db).markCompleted(weekStart, '2026-11-29T14:00:00.000Z', { updatedAt: 't', newId: () => 'week' })
+      await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', ?, 't')", [JSON.stringify({ plan: { weekStart, screens: ['week', 'purpose.0', 'focus'] } })])
+    },
+  })
+  const option = (await screen.findAllByTestId(/^weeklyReview\.purpose\..*\.\d$/))[0]
+  if (!option) throw new Error('no answer')
+  jest.spyOn(app.weeklyReviewStore, 'saveState').mockRejectedValue(new Error('disk full'))
+  await fireEvent.press(option)
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 600)))
+  expect(onClose).not.toHaveBeenCalled()
+  expect(screen.getByTestId('weeklyReview.saveError')).toBeOnTheScreen()
 })
 
 const states: readonly [string, (app: Harness) => Promise<unknown>][] = [
