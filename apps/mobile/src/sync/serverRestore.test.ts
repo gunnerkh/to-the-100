@@ -6,6 +6,7 @@ import { createOnboardingRepository, followServerRestore, resentTables } from '@
 import { SyncTransportError, type RpcCaller, type RpcFunction } from '@tothe100/platform-sync'
 import { createReviewDaysStore } from '../reviewDaysStore'
 import { appPullTables, createAppSync } from './appSync'
+import { storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { openTestDatabase } from './testDatabase'
 
 // What phones do after the server was restored from a backup (architecture 5.3.12), with the app's real sync and phone
@@ -469,9 +470,9 @@ describe("another phone's setup answer never beats a real one the server lost", 
   type Kind = { copy: (phone: Phone) => Promise<unknown>; settle: (phone: Phone) => Promise<unknown>; answer: (phone: Phone) => Promise<unknown>; read: (phone: Phone) => Promise<unknown>; real: unknown; stored: Record<string, unknown> }
   const kinds: Record<string, Kind> = {
     tobacco: {
-      copy: ({ sync }) => sync.tobacco.saveOnboardingCopy({ ...tobacco, status: 'current' }, saved()),
+      copy: async ({ db, sync }) => (await storeSyncedHealthYes(db), await sync.tobacco.saveOnboardingCopy({ ...tobacco, status: 'current' }, saved())),
       settle: ({ sync }) => sync.tobacco.settleOnboardingCopy(),
-      answer: ({ sync }) => sync.tobacco.save({ ...tobacco, status: 'quitting', quitDate: '2026-12-20' }, saved()),
+      answer: async ({ db, sync }) => (await storeSyncedHealthYes(db), await sync.tobacco.save({ ...tobacco, status: 'quitting', quitDate: '2026-12-20' }, saved())),
       read: async ({ sync }) => (await sync.tobacco.load())?.status,
       real: 'quitting',
       stored: { status: 'quitting' },

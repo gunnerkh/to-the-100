@@ -67,6 +67,10 @@ export const largeFaceButtonHeight = 56
 
 // How long a toast stays before it goes by itself.
 export const toastDurationMs = 4000
+// "That wasn't saved…" is longer, and it isn't good news (design README 7.1).
+export const notSavedToastDurationMs = 10_000
+// Until the page under the closed one has the screen reader's focus: its title would cut the message off.
+export const notSavedToastReadDelayMs = 1000
 
 // Card C: "3 or more" opens a stepper from 3 to 20 (daily check-in 1.0). The record allows up to 50.
 export const checkInDrinksStepper = { start: 3, max: 20 } as const

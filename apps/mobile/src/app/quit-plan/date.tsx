@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { QuitDateScreen } from '../../components'
-import { useCloseToSmokeFree, useQuitPlan } from '../../hooks'
+import { useCloseToSmokeFree, useLeaveInFront, useQuitPlan } from '../../hooks'
 import { closeQuitScreen } from '../../quitPlanRoutes'
 
 // Set your quit date: /quit-plan/date, tothe100://quit-plan/date; `?mode=change` while a plan is active (quit-plan
@@ -10,6 +10,8 @@ const QuitDateRoute = () => {
   const router = useRouter()
   const quitPlan = useQuitPlan()
   const closeToSmokeFree = useCloseToSmokeFree()
+  // Another page can be opened on top while it is saved: that one must not be closed.
+  const { leave } = useLeaveInFront()
   const { mode } = useLocalSearchParams<{ mode?: string }>()
   const isAllowed = quitPlan.activeQuitDate !== null || quitPlan.canStart
   // Only on the way in: after a save or a stop the screen closes by itself.
@@ -25,7 +27,7 @@ const QuitDateRoute = () => {
     <QuitDateScreen
       mode={mode === 'change' ? 'change' : 'start'}
       onBack={() => closeQuitScreen(router)}
-      onDone={(result) => (result === 'planEnded' ? closeToSmokeFree() : closeQuitScreen(router))}
+      onDone={(result) => leave(() => (result === 'planEnded' ? closeToSmokeFree() : closeQuitScreen(router)))}
     />
   )
 }

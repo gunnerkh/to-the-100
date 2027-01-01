@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { tombstoneContent } from './consts/tombstoneContent'
@@ -26,6 +27,71 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
+})
+
+describe('the health agreement (RF-250)', () => {
+  const plan: TobaccoInput = { ...smoker, status: 'quitting', quitDate: '2025-11-01', products: ['cigarettes', 'vape'], smokingAtHome: true }
+  const withPlan = async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.save(plan, options())
+    await db.run('DELETE FROM sync_outbox')
+    return repository
+  }
+  const queue = () => db.getAll('SELECT operation FROM sync_outbox')
+
+  it.each([
+    ['"no"', async () => storeHealthYes(db, { granted: false, recordedAt: '2026-12-01T09:00:00.000Z' }), 'healthOff'],
+    ['never answered', async () => db.run('DELETE FROM consents'), 'agreementNeeded'],
+  ] as const)('%s: a save, an edit and the setup copy are refused and store nothing', async (_state, change, refusedAs) => {
+    const repository = await withPlan()
+    await change()
+    await db.run('DELETE FROM sync_outbox')
+    const before = await repository.load()
+    const refused = { code: 'healthConsentRequired', refusedAs }
+    await expect(repository.save(smoker, options('2026-12-03T10:00:00.000Z'))).rejects.toMatchObject(refused)
+    const edit = vi.fn(() => smoker)
+    await expect(repository.edit(edit, options('2026-12-03T10:00:00.000Z'))).rejects.toMatchObject(refused)
+    expect(edit).not.toHaveBeenCalled()
+    await expect(repository.requireAgreement()).rejects.toMatchObject(refused)
+    expect(await repository.load()).toEqual(before)
+    await db.run('DELETE FROM tobacco')
+    await expect(repository.saveOnboardingCopy(smoker, options())).rejects.toMatchObject(refused)
+    expect(await repository.load()).toBeNull()
+    expect(await queue()).toEqual([])
+  })
+
+  it('stopping a running plan works without it: only the quit date goes', async () => {
+    const repository = await withPlan()
+    await storeHealthYes(db, { granted: false, recordedAt: '2026-12-01T09:00:00.000Z' })
+    const at = '2026-12-03T10:00:00.000Z'
+    expect(await repository.stopPlan({ updatedAt: at, deviceId: 'device-1' })).toBe(true)
+    expect(await repository.load()).toEqual({ ...plan, status: 'current', quitDate: null, id: 't-1', updatedAt: at })
+    expect(await queue()).toEqual([{ operation: 'update' }])
+  })
+
+  it.each([
+    ['a plan that has ended', { ...plan, status: 'former' } as TobaccoInput],
+    ['no plan', smoker],
+  ])('stopping changes nothing: %s', async (_name, row) => {
+    const repository = createTobaccoRepository(db)
+    await repository.save(row, options())
+    await db.run('DELETE FROM sync_outbox')
+    const before = await repository.load()
+    expect(await repository.stopPlan({ updatedAt: '2026-12-03T10:00:00.000Z' })).toBe(false)
+    expect(await repository.load()).toEqual(before)
+    expect(await queue()).toEqual([])
+  })
+
+  it('the check is asked inside the transaction of the save, and an erase since comes first', async () => {
+    const checkHealthAgreement = vi.fn(async () => null)
+    const repository = createTobaccoRepository(db, { checkHealthAgreement })
+    await repository.save(smoker, options())
+    expect(checkHealthAgreement).toHaveBeenCalledTimes(1)
+    await expect(repository.save(plan, { ...options(), unlessHealthErasedSince: 7 })).rejects.toMatchObject({ code: 'healthErased' })
+    expect(checkHealthAgreement).toHaveBeenCalledTimes(1)
+    expect(await repository.load()).toMatchObject({ status: 'current' })
+  })
 })
 
 describe('tobacco (architecture 6.3, migration 11)', () => {

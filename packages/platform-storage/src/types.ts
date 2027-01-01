@@ -51,7 +51,7 @@ export type StorageErrorCode =
   // RF-191: Android's Keystore doesn't work right now, so secure storage was not touched. Trying again can help.
   | 'secureStoreUnavailable'
   | 'encryptionUnavailable'
-  // Decision 44: an AI-logging grant needs a granted health-data consent first.
+  // Decision 44: an AI-logging grant needs a granted health-data consent first. RF-248, RF-250: so does every health answer.
   | 'healthConsentRequired'
   // Dr. Fatima's ruling (30 Nov 2026): withdrawing the health-data consent must also withdraw AI logging; use
   // withdrawHealthConsent, which records both rows together.
@@ -61,6 +61,15 @@ export type StorageErrorCode =
   | 'healthErased'
   // Another sync pass followed a restore of the server since this one began (architecture 5.3.12).
   | 'restoreFollowed'
+
+/**
+ * Why a save of health information was refused, for the one message the person gets (docs/design/README.md 7.1). A page gets it
+ * with `healthSaveRefusalOf(error)` (healthSave.ts).
+ * - `healthOff`: the answer is "no" (`common.notSaved.healthOff`)
+ * - `agreementNeeded`: it must be asked again, or was never answered (`common.notSaved.agreementNeeded`)
+ * - `updateFirst`: this app's text is too old to ask with (`common.notSaved.updateFirst`)
+ */
+export type HealthSaveRefusal = 'healthOff' | 'agreementNeeded' | 'updateFirst'
 
 // Local profile row (architecture doc, section 5.1). Booleans are stored as 0 or 1.
 export type ProfileRow = {

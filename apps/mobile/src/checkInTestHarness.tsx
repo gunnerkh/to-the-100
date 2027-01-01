@@ -78,6 +78,12 @@ export const createMemoryQuitPlanStore = (checkIns: MemoryCheckInStore, initial:
       const next = store.row && change(store.row)
       if (next) await store.save(next)
     },
+    stopPlan: async () => {
+      if (store.row?.status !== 'quitting') return false
+      await store.save({ ...store.row, status: 'current', quitDate: null })
+      return true
+    },
+    requireAgreement: async () => undefined,
     saveOnboardingCopy: async (row) => {
       if (store.row) return
       store.saves.push(row)

@@ -18,3 +18,9 @@ export const storeHealthDecision = async (db: SqlDatabase, overrides: Partial<He
     ...overrides,
   })
 }
+
+/** A "yes" the account already has: it counts, and nothing of it waits to be sent. Without one no health information is saved (RF-250). */
+export const storeSyncedHealthYes = async (db: SqlDatabase): Promise<void> => {
+  await storeHealthDecision(db)
+  await db.run("DELETE FROM sync_outbox WHERE table_name IN ('consents', 'user_settings')")
+}

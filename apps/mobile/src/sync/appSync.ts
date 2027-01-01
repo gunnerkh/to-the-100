@@ -58,6 +58,7 @@ import {
   type HealthNumbersRepository,
   type PeriodicAnswersRepository,
   type ProfileRepository,
+  type CheckHealthAgreement,
   type RecordChangeHook,
   type ScoreSnapshotRepository,
   type HealthWeightRepository,
@@ -112,7 +113,7 @@ import {
   type SyncTable,
   type UnsyncedChanges,
 } from '@tothe100/platform-sync'
-import { isHealthConsentOnIn } from '../healthConsent'
+import { healthAgreementCheck, isHealthConsentOnIn } from '../healthConsent'
 import { carriedHealthEraseState, carryHealthErase, dropCarriedHealthErase, mayCarryHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { createDrinkDays, type DrinkDays } from './drinkDays'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
@@ -296,6 +297,8 @@ export type AppSyncDependencies = {
    * (consentsOnlyOutbox): a withdrawal must reach the server so `ai-extract` stops too.
    */
   hasHealthConsent: () => Promise<boolean>
+  /** The phone's region: decides which agreement text a refused save is about when no country is saved (RF-250). Left out: not known (tests). */
+  region?: string | null
   /** The latest product-improvement consent is a grant; product events are only queued then. */
   allowsProductEvents: () => Promise<boolean>
   /** False when the phone reports no connection ("Delete my account" asks first, E9). Default: online. */
@@ -682,14 +685,15 @@ const noEdgeFunctions: EdgeFunctionCaller = async () => {
   throw new Error('No edge function caller configured')
 }
 
-const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook) => ({
+// `health`: the app's agreement check, for every repository that saves health information (RF-250).
+const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement }) => ({
   checkIns: createCheckInRepository(db),
   foodDays: createFoodDayRepository(db),
   weeklyAnswers: createWeeklyAnswersRepository(db),
   periodicAnswers: createPeriodicAnswersRepository(db),
   focus: createFocusRepository(db),
   focusDays: createFocusDaysRepository(db),
-  tobacco: createTobaccoRepository(db),
+  tobacco: createTobaccoRepository(db, health),
   // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
   // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
   // when a Me edit is built (pass `deviceId`).
@@ -739,8 +743,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // RF-126: the screens' repositories go through the account gate, the sync client's do not. A pass that waited for the
   // gate while a sign-in waits for the pass would never end, so nothing a pass runs may use `personal`.
   const personalDb = dependencies.personalDb ?? db
-  const own = createRecordRepositories(db, onRecordChanged)
-  const personal = personalDb === db ? own : createRecordRepositories(personalDb, onRecordChanged)
+  const health = { checkHealthAgreement: healthAgreementCheck(dependencies.region ?? null) }
+  const own = createRecordRepositories(db, onRecordChanged, health)
+  const personal = personalDb === db ? own : createRecordRepositories(personalDb, onRecordChanged, health)
   const outboxRepository = createSyncOutboxRepository(db)
   const outbox = createOutboxAdapter(outboxRepository)
   const deviceId = await state.deviceId(newId)
@@ -773,7 +778,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const createPassStorage = (options?: Parameters<typeof createHealthEraseGuard>[1]) => {
     const guard = createHealthEraseGuard(db, options)
     const storageOn = (passDb: SqlDatabase, onWritten: (table: SyncTable) => void) => {
-      const records = createRecordRepositories(passDb, onRecordChanged)
+      const records = createRecordRepositories(passDb, onRecordChanged, health)
       const passState = createSyncStateRepository(passDb)
       const tables = localSyncTables({
         userSettings: createUserSettingsRepository(passDb),

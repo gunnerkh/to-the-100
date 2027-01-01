@@ -1,6 +1,10 @@
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { en, flattenKeys } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
+import { appHasTestId, readAppTestIds } from './appTestIds'
 import { extractSubflowFiles, extractTestIds } from './flows'
-import { expandIdSelector, isValidTestId } from './testIds'
+import { expandIdSelector, isValidTestId, notSavedTestIds } from './testIds'
 
 describe('isValidTestId', () => {
   it.each([
@@ -34,6 +38,11 @@ describe('isValidTestId', () => {
   ])('rejects %s (%s)', (_reason, testId) => {
     expect(isValidTestId(testId)).toBe(false)
   })
+})
+
+it('the app sets both IDs of a refused save (RF-250)', () => {
+  const appIds = readAppTestIds(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'mobile', 'src'), new Set(flattenKeys(en)))
+  expect(notSavedTestIds.filter((testId) => !isValidTestId(testId) || !appHasTestId(appIds, testId))).toEqual([])
 })
 
 describe('expandIdSelector', () => {

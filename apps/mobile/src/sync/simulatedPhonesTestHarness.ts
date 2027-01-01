@@ -14,7 +14,7 @@ import {
   type AuthService,
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
-import { createOnboardingRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createOnboardingRepository, createUserSettingsRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { SyncTransportError } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
 // The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
@@ -129,6 +129,17 @@ export const closeAdmin = async (): Promise<void> => {
   await admin().auth.stopAutoRefresh()
 }
 
+/**
+ * The account's country on the phone, as the server has it. Without it a "yes" doesn't count yet, and no health information is
+ * saved (RF-250); the first download can leave a row this young out.
+ */
+export const haveAccountMarket = async ({ db, auth }: Pick<Phone, 'db' | 'auth'>): Promise<void> => {
+  const { userId } = await auth.current()
+  const { data, error } = await step('read the market', admin().from('user_settings').select('id, consent_market, updated_at').eq('user_id', userId).eq('deleted', false).maybeSingle())
+  if (error) throw new Error(`Could not read the market (${error.code})`)
+  if (data) await createUserSettingsRepository(db).putSyncRecords([{ id: data.id, consentMarket: data.consent_market, updatedAt: data.updated_at, deleted: false, deviceId: null }])
+}
+
 // `beforeFirstSync` runs on the new phone's local data before its first pass (say, onboarding answers saved before the
 // account existed on this phone). RF-226: with `clock` the phone runs on that clock and asks the app's own question whether
 // health is on. `setupBeforeSignIn` answers before the phone can read anything of the account; with `readsAccountFirst` the
@@ -180,6 +191,7 @@ export const openPhone = async (
     // Test text, major 0, which counts only where the floor is 0 (local
     // supabase/seed.sql), and only in the market of the server's user_settings row (set in beforeAll; architecture 13.4).
     await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: healthVersion, granted: true, recordedAt: new Date().toISOString() })
+    await haveAccountMarket({ db, auth })
   }
   if (setupBeforeSignIn) await setupBeforeSignIn({ db, now })
   const automaticPasses = createAutomaticPasses()
