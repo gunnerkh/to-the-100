@@ -6,6 +6,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native'
 import { pillarLabelKeys, radius, spacing } from '../../consts'
 import { useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { homeLayoutFor, type TrendStatus } from '../../homeState'
+import type { ScoreReasonLink } from '../../scoreReasonLink'
 import type { WentWellLine } from '../../weeklyReview'
 import {
   buildingA11y,
@@ -17,7 +18,6 @@ import {
   statusA11y,
   statusText,
   trendIconFor,
-  type ScoreReasonLink,
 } from '../HomeScreen'
 import { AppText, ProgressBar, TextLink } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
