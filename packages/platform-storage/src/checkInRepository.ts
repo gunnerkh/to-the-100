@@ -63,6 +63,9 @@ export type CheckInRepository = {
   // When this leaves every answer empty, the day is no longer "done". Queues the record for sync.
   // With `unlessHealthErasedSince` (WriteOptions): throws `healthErased`, nothing written, after an erase since that count.
   // With `onlyIfNoRecord`: nothing is written or queued when the day has a record. A deleted one doesn't count.
+  // Without a valid health agreement (RF-250) alcohol and smoke-free throw `healthConsentRequired`, and nothing of the call is
+  // stored, also other answers in it. The others are stored (`savedWithoutAgreement`), and clearing always works; it creates no
+  // record. With `needsHealthConsent` (setup's mood and drinks) every answer throws.
   saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions & { unlessHealthErasedSince?: number; onlyIfNoRecord?: boolean; needsHealthConsent?: boolean }) => Promise<void>
   // Done tapped (a time) or undone (null). Queued for sync like an answer (decision 9); a call that changes
   // nothing queues nothing. `unlessHealthErasedSince`: as in `saveAnswers` (RF-165).
@@ -356,6 +359,15 @@ const noteNightsClearedByServer = async (transaction: SqlDatabase, apply: () => 
 const isPending = async (db: SqlDatabase, id: string) =>
   (await db.getFirst('SELECT 1 AS pending FROM sync_outbox WHERE table_name = ? AND record_id = ?', [checkInSyncTable, id])) !== null
 
+/**
+ * The answers that are saved also without a valid health agreement: on this phone only, as sync sends nothing and no score is
+ * worked out then (RF-250; Dr. Fatima, rulings-2026-12-31-setup-profile.md). Any other new answer is refused, a new field too
+ * until someone decides.
+ */
+const savedWithoutAgreement: ReadonlySet<keyof CheckInAnswers> = new Set([
+  'mood', 'moodTags', 'rested', 'goodGroups', 'limitAnswer', 'limitGroups', 'extras', 'sleepStart', 'sleepEnd',
+])
+
 // Typed reads and writes for the daily check-in. Everything stays in the encrypted database on the phone; the
 // wire fields are queued in sync_outbox and leave the phone only through sync (health-data consent required).
 export const createCheckInRepository = (
@@ -422,10 +434,14 @@ export const createCheckInRepository = (
     saveAnswers: (day, answers, options) =>
       db.transaction(async (transaction) => {
         if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
-        // Setup's answers, not the check-in's own: without the agreement they wait (RF-250).
-        if (options.needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
-        if (options.onlyIfNoRecord && (await liveId(transaction, day))) return
         const keys = answerKeys.filter((key) => answers[key] !== undefined)
+        // Setup's answers wait without the agreement, mood too (RF-250).
+        if (options.needsHealthConsent || keys.some((key) => answers[key] !== null && !savedWithoutAgreement.has(key))) {
+          await requireHealthAgreement(transaction, checkHealthAgreement)
+        }
+        const existing = await liveId(transaction, day)
+        if (options.onlyIfNoRecord && existing) return
+        if (!existing && keys.every((key) => answers[key] === null)) return
         const { id, created } = await ensureRecord(transaction, day, options)
         const before = await rowById(transaction, id)
         // Every answer syncs. A call without one has nothing for the server and keeps updated_at.

@@ -329,7 +329,7 @@ describe('Area detail: measured', () => {
           { updatedAt: '2026-11-30T10:00:00.000Z', newId: () => 'seed-1' },
         ),
     })
-    const checkIn = { answer: (() => undefined) as ReturnType<typeof useCheckIn>['answer'] }
+    const checkIn = { answer: (async () => false) as ReturnType<typeof useCheckIn>['answer'] }
     const Probe = () => {
       checkIn.answer = useCheckIn().answer
       return null

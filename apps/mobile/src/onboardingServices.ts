@@ -954,7 +954,7 @@ export const openAppReviewDaysStore = async (): Promise<ReviewDaysStore> => crea
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const sync = await openPersonalSync()
   const db = await openPersonalDatabase()
-  const store = createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+  const store = createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged, region: deviceRegion() }), {
     now: () => new Date(),
     newId: randomUUID,
     region: deviceRegion(),

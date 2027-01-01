@@ -157,6 +157,7 @@ describe('eraseHealthData', () => {
 
   it('keeps the typical day stored without a profile row; the rest of the review state goes (Dr. Fatima, #280)', async () => {
     await db.run('DELETE FROM profile')
+    await storeHealthYes(db)
     const reviewState = createWeeklyReviewStateRepository(db)
     await reviewState.setTypicalDay('mostlySitting', at)
     expect(await db.getFirst("SELECT value FROM weekly_review_state WHERE key = 'typicalDay'")).toEqual({ value: 'mostlySitting' })

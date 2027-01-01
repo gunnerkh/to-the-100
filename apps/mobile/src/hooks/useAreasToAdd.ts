@@ -24,8 +24,8 @@ export type SaveMeasureOptions = {
 
 // Each resolves true once the answer is on the phone (the score then follows, and sync sends it), and false when nothing
 // was saved, so the screen stays open.
-// False when it wasn't stored. A periodic answer (close people, groups, purpose, weight, waist) and tobacco reject when the
-// health agreement refused them (`healthSaveRefusalOf`).
+// False when it wasn't stored. Rejects when the health agreement refused it (`healthSaveRefusalOf`); the height and clearing
+// an answer never are.
 export type SaveAreaAnswer = {
   // For the review week the question was shown for, also when that week has ended since.
   strengthDays: (weekStart: string, days: number, typedAtEraseCount?: number) => Promise<boolean>
@@ -101,7 +101,7 @@ export const useAreasToAdd = (): AreasToAdd => {
       groups: (isInGroup) => savePeriodic({ answerType: 'groups', answeredOn: todayNow(), value: isInGroup ? 1 : 0, itemAnswers: null }),
       purpose: (statements) => savePeriodic(purposeAnswer(statements, todayNow())),
       alcohol: (alcohol) => saveAnswer((current) => setAlcohol(current, alcohol)),
-      drinking: (question, answer) => saveAnswer((current) => setDrinking(current, question, answer)),
+      drinking: (question, answer) => saveAnswer((current) => setDrinking(current, question, answer), { isClearing: answer === null }),
       tobacco: saveFirstAnswer,
       measure: saveMeasure,
     }),

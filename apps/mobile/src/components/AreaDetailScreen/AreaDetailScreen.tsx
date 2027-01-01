@@ -1,3 +1,5 @@
+import { healthSaveRefusalOf } from '@tothe100/platform-storage'
+import { notSavedToast } from '../../notSavedToast'
 import { currentScoringConfig, type PillarId, type PillarResult } from '@tothe100/core-scoring'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -244,21 +246,32 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     return check === 'yes' && latestSlot.current !== null && isSameFocusSlot(slot, latestSlot.current)
   }
 
+  // A second quick tap would save it again.
+  const isSavingFocus = useRef(false)
   const saveFocus = async (idea: FocusIdea) => {
     setPendingIdea(null)
+    if (isSavingFocus.current) return
+    isSavingFocus.current = true
+    await checkAndSaveFocus(idea).finally(() => {
+      isSavingFocus.current = false
+    })
+  }
+  const checkAndSaveFocus = async (idea: FocusIdea) => {
     // The offer can change while the sheet is open (RF-146).
     if (!weekly || !isOfferedIdea(idea, offer) || !(await mayStillSave(idea))) return
     try {
       // A focus already running this week is replaced and counts from today (architecture 5.3.6, area detail K2).
       await weekly.saveFocus({ weekStart: slot.weekStart, pillar: idea.pillar, action: idea.id, progressDays: 0, dismissedPillars: [], countsFrom: slot.countsFrom })
       setToast(t(isForNextWeek ? 'focusDetail.nextSavedToast' : 'pillar.detail.focusSavedToast', { action: t(idea.labelKey) }))
-    } catch {
-      // weekly.saveError owns the message; the card stays as it was.
+    } catch (error) {
+      // The card goes when the score is off, so the reason is a toast. For any other failure weekly.saveError owns the message.
+      const refusedAs = healthSaveRefusalOf(error)
+      if (refusedAs) notSavedToast.show(refusedAs)
     }
   }
 
   const makeFocus = async (idea: FocusIdea) => {
-    if (isMeantForOldIdea() || isChecking.current) return
+    if (isMeantForOldIdea() || isChecking.current || isSavingFocus.current) return
     if (!replacedRow) await saveFocus(idea)
     else if (await mayStillSave(idea)) setPendingIdea(idea)
   }

@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { notSavedToast } from '../../notSavedToast'
 import { Toast } from '../HomeScreen'
 import { healthNumbersToast } from './healthNumbersToast'
 
@@ -15,10 +14,6 @@ export const HealthNumbersToastHost = () => {
     healthNumbersToast.dismiss()
     return healthNumbersToast.dismiss
   }, [])
-  // It would cover this one for up to 10 seconds.
-  useEffect(() => {
-    if (key) notSavedToast.dismiss()
-  }, [count, key])
   if (!key) return null
   return <Toast key={count} text={t(key)} onHide={healthNumbersToast.dismiss} bottom={bottom ?? undefined} testID="home.toast.healthNumbers" />
 }

@@ -1,11 +1,9 @@
 import { onlyWaitingFields, queueChangedFields, queueWholeRowsAgain, type ChangedFieldsRecord } from './changedFields'
-import { latestHealthDecisionIsGrant, type IsHealthConsentOn } from './consents'
 import { isUuid, randomUuidSql } from './consts/uuid'
+import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { setupCopyStamp } from './knownRestores'
-import { StorageError } from './StorageError'
 import { createSyncedTable, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { ProfileInput, ProfileRow, RecordChangeHook, SqlDatabase, WriteOptions } from './types'
-import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 /**
  * The profile (architecture 5.1; RF-21, RF-89): one live row, the local copy of the server's `public.profile`. Synced in
@@ -282,10 +280,10 @@ export const saveOnboardingProfileIn = async (
   await markHeldCopy(transaction, id)
 }
 
-// `isHealthConsentOn`: as for `createOnboardingRepository`; the app always gives it.
+// `checkHealthAgreement`: as for `createOnboardingRepository`; the app always gives it.
 export const createProfileRepository = (
   db: SqlDatabase,
-  { onRecordChanged, isHealthConsentOn = latestHealthDecisionIsGrant }: RepositoryHooks & { isHealthConsentOn?: IsHealthConsentOn } = {},
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
 ): ProfileRepository => {
   const table = createSyncedTable(db, spec)
   return {
@@ -300,7 +298,7 @@ export const createProfileRepository = (
 
     save: (changes, { updatedAt, newId, deviceId, needsHealthConsent = false }) =>
       db.transaction(async (transaction) => {
-        if (needsHealthConsent && !(await isHealthConsentOn(transaction))) throw new StorageError('healthConsentRequired', 'Wheelchair use needs the health-data consent; nothing was written.')
+        if (needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
         const liveId = await liveProfileId(transaction)
         if (liveId !== null) {
           await writeProfile(transaction, liveId, changes, { updatedAt, deviceId, onRecordChanged })

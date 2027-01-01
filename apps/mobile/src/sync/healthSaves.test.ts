@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import { createOnboardingRepository, createWeeklyReviewStateRepository, storeConsentFloors, type HealthNumberInput, type HealthSaveRefusal, type PeriodicAnswer, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
+import { healthAgreementCheck, openOnboardingRepository } from '../healthConsent'
 import { storeHealthDecision } from '../healthConsentTestHarness'
 import { createAppSync, createRecordRepositories, type AppSync } from './appSync'
 import { openTestDatabase } from './testDatabase'
@@ -30,6 +31,10 @@ const states: readonly [string, HealthSaveRefusal, (db: SqlDatabase) => Promise<
   }],
 ]
 
+type CheckInPatch = Parameters<AppSync['checkIns']['saveAnswers']>[1]
+const answer = (answers: CheckInPatch) => (sync: AppSync) => sync.checkIns.saveAnswers('2026-12-10', answers, options)
+const addLog = (alcoholGrams: number) => (sync: AppSync) => sync.foodDays.addLog('2026-12-10', { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams, source: 'photo' }, options)
+
 const smoker: TobaccoInput = { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: false, answeredOn: '2026-11-20', stoppedAgo: null }
 const plan: TobaccoInput = { ...smoker, status: 'quitting', quitDate: '2026-12-04' }
 
@@ -52,19 +57,43 @@ const periodicAnswers: readonly PeriodicAnswer[] = [
   { ...weight, answerType: 'purpose', value: 4, itemAnswers: [4, 4] },
 ]
 
-type Save = { name: string; prepare?: (sync: AppSync, db: SqlDatabase) => Promise<unknown>; save: (sync: AppSync) => Promise<unknown> }
+type Save = { name: string; prepare?: (sync: AppSync, db: SqlDatabase) => Promise<unknown>; save: (sync: AppSync, db: SqlDatabase) => Promise<unknown> }
 
-// For what the app saves by itself through a function that people's taps use too. PR 4 makes it the rule for those.
-const byTheApp = { ...options, needsHealthConsent: true }
+// For functions that save other things too: setup's part of the check-in, and the profile.
+const withHealth = { ...options, needsHealthConsent: true }
+
+const week = '2026-12-07'
+const focus = { weekStart: week, pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }
+const saveWeekAnswers = (sync: AppSync) => sync.weeklyAnswers.saveAnswers(week, { strengthDays: 2, socialDays: 3 }, options)
+const markFocusDay = (source: 'tap' | 'automatic') => (sync: AppSync) =>
+  sync.focusDays.insertFocusDays([{ weekStart: week, day: '2026-12-10', action: 'activity.steps', source, markedOn: '2026-12-10' }], { ...options, newId: () => 'focus-day-1' })
+const reviewState = (db: SqlDatabase) => createWeeklyReviewStateRepository(db, { checkHealthAgreement: healthAgreementCheck('GB') })
 
 const refused: readonly Save[] = [
-  { name: "weeklyAnswers.saveAnswers, setup's strength answer", save: (sync) => sync.weeklyAnswers.saveAnswers('2026-12-07', { strengthDays: 2 }, byTheApp) },
-  { name: "focus.saveFocus, setup's focus", save: (sync) => sync.focus.saveFocus({ weekStart: '2026-12-07', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, byTheApp) },
+  { name: 'weeklyAnswers.saveAnswers', save: saveWeekAnswers },
+  { name: 'weeklyAnswers.saveAnswers, one answer cleared and a new one', prepare: saveWeekAnswers, save: (sync) => sync.weeklyAnswers.saveAnswers(week, { strengthDays: null, socialDays: 1 }, options) },
+  { name: 'weeklyAnswers.markCompleted', save: (sync) => sync.weeklyAnswers.markCompleted(week, at, options) },
+  { name: 'weeklyAnswers.markCompleted, with a focus', prepare: saveWeekAnswers, save: (sync) => sync.weeklyAnswers.markCompleted(week, at, { ...options, focus }) },
+  { name: 'focus.saveFocus', save: (sync) => sync.focus.saveFocus(focus, options) },
+  { name: 'focus.saveFocus, another one', prepare: (sync) => sync.focus.saveFocus(focus, options), save: (sync) => sync.focus.saveFocus({ ...focus, pillar: 'activity', action: 'activity.steps' }, options) },
+  { name: 'focusDays.insertFocusDays', save: markFocusDay('tap') },
+  { name: 'focusDays.insertFocusDays, automatic', save: markFocusDay('automatic') },
+  { name: 'reviewState.set', save: (_sync, db) => reviewState(db).set('review', '{}', at) },
+  { name: 'reviewState.setTypicalDay', save: (_sync, db) => reviewState(db).setTypicalDay('onFeet', at) },
   {
-    name: 'focusDays.insertFocusDays, automatic',
-    save: (sync) => sync.focusDays.insertFocusDays([{ weekStart: '2026-12-07', day: '2026-12-10', action: 'activity.steps', source: 'automatic', markedOn: '2026-12-10' }], byTheApp),
+    name: 'reviewState.setTypicalDay, on the profile',
+    prepare: (sync) => sync.profile.save({ heightCm: 170 }, options),
+    save: (_sync, db) => reviewState(db).setTypicalDay('onFeet', at),
   },
-  { name: "checkIns.saveAnswers, setup's mood and drinks", save: (sync) => sync.checkIns.saveAnswers('2026-12-10', { mood: 4, drinks: 0 }, { ...byTheApp, onlyIfNoRecord: true }) },
+  { name: 'profile.save, wheelchair use', save: (sync) => sync.profile.save({ wheelchair: false }, withHealth) },
+  { name: "checkIns.saveAnswers, setup's mood alone", save: (sync) => sync.checkIns.saveAnswers('2026-12-10', { mood: 4 }, { ...withHealth, onlyIfNoRecord: true }) },
+  { name: "checkIns.saveAnswers, setup's mood and drinks", save: (sync) => sync.checkIns.saveAnswers('2026-12-10', { mood: 4, drinks: 0 }, { ...withHealth, onlyIfNoRecord: true }) },
+  { name: 'checkIns.saveAnswers, alcohol', save: answer({ drinks: 2 }) },
+  { name: 'checkIns.saveAnswers, no alcohol', save: answer({ drinks: 0 }) },
+  { name: 'checkIns.saveAnswers, smoke-free', save: answer({ smokeFree: true }) },
+  { name: 'checkIns.saveAnswers, mood together with alcohol', save: answer({ mood: 4, drinks: 0 }) },
+  { name: 'foodDays.addLog, food and alcohol', save: addLog(0.1) },
+  { name: 'foodDays.addLog, alcohol after a meal', prepare: addLog(0), save: addLog(14) },
   { name: 'tobacco.save, first answer', save: (sync) => sync.tobacco.save(smoker, options) },
   { name: 'tobacco.save, a plan', prepare: (sync) => sync.tobacco.save(smoker, options), save: (sync) => sync.tobacco.save(plan, options) },
   { name: 'tobacco.edit', prepare: (sync) => sync.tobacco.save(smoker, options), save: (sync) => sync.tobacco.edit((row) => ({ ...row, products: ['vape'] }), options) },
@@ -118,8 +147,29 @@ const refusedQuietly: readonly (Save & { says?: unknown })[] = [
   { name: 'scoreSnapshots.removeScoreSnapshot', prepare: saveScore, save: (sync) => sync.scoreSnapshots.removeScoreSnapshot('2026-12-09', removal) },
 ]
 
+// Saved on this phone only (the exception in Dr. Fatima's ruling): sync and the score have their own check.
+const onThisPhone: readonly CheckInPatch[] = [
+  { mood: 4 },
+  { moodTags: ['lonely'] },
+  { rested: 3 },
+  { sleepStart: '2026-12-09T23:00:00+00:00', sleepEnd: '2026-12-10T07:00:00+00:00' },
+  { goodGroups: ['vegetables'] },
+  { limitAnswer: true, limitGroups: ['sweets'] },
+  { extras: ['sauna'] },
+]
+
 const allowed: readonly Save[] = [
+  ...onThisPhone.map((answers) => ({ name: `checkIns.saveAnswers, ${Object.keys(answers).join(' and ')}`, save: answer(answers) })),
+  { name: 'checkIns.saveAnswers, alcohol and smoke-free cleared', prepare: answer({ drinks: 2, smokeFree: true }), save: answer({ drinks: null, smokeFree: null }) },
+  { name: 'checkIns.setDoneAt', save: (sync) => sync.checkIns.setDoneAt('2026-12-10', at, options) },
+  { name: 'checkIns.deleteDay', prepare: answer({ mood: 4 }), save: (sync) => sync.checkIns.deleteDay('2026-12-10', options) },
+  { name: 'foodDays.addLog, without alcohol', save: addLog(0) },
   { name: 'tobacco.stopPlan', prepare: (sync) => sync.tobacco.save(plan, options), save: (sync) => sync.tobacco.stopPlan(options) },
+  { name: 'weeklyAnswers.saveAnswers, only cleared', prepare: saveWeekAnswers, save: (sync) => sync.weeklyAnswers.saveAnswers(week, { strengthDays: null }, options) },
+  { name: 'weeklyAnswers.deleteWeek', prepare: saveWeekAnswers, save: (sync) => sync.weeklyAnswers.deleteWeek(week, options) },
+  { name: 'focus.deleteFocus', prepare: (sync) => sync.focus.saveFocus(focus, options), save: (sync) => sync.focus.deleteFocus(week, options) },
+  { name: 'focusDays.tombstoneFocusDays', prepare: markFocusDay('tap'), save: (sync) => sync.focusDays.tombstoneFocusDays(['focus-day-1'], options) },
+  { name: 'profile.save, height', save: (sync) => sync.profile.save({ heightCm: 170 }, options) },
   { name: 'healthNumbers.deleteReading, typed', prepare: addTyped, save: (sync) => sync.healthNumbers.deleteReading(typedId, options) },
   { name: 'healthNumbers.deleteReading, from the health app', prepare: addImported, save: (sync) => sync.healthNumbers.deleteReading(importedId, options) },
   {
@@ -157,21 +207,38 @@ describe.each(states)('%s', (_state, refusedAs, change) => {
   it.each(refused)('$name is refused and stores nothing', async (save) => {
     const { db, sync } = await open(save, change)
     const before = await stored(db)
-    await expect(save.save(sync)).rejects.toMatchObject({ code: 'healthConsentRequired', refusedAs })
+    await expect(save.save(sync, db)).rejects.toMatchObject({ code: 'healthConsentRequired', refusedAs })
     expect(await stored(db)).toEqual(before)
   })
 
   it.each(refusedQuietly)('$name is refused quietly and stores nothing', async (save) => {
     const { db, sync } = await open(save, change)
     const before = await stored(db)
-    expect(await save.save(sync)).toEqual(save.says ?? 'refused')
+    expect(await save.save(sync, db)).toEqual(save.says ?? 'refused')
+    expect(await stored(db)).toEqual(before)
+  })
+
+  // The answers held from setup (alcohol, its three questions, tobacco): in no synced repository.
+  it('onboarding_state with a health answer is refused and stores nothing', async () => {
+    const { db } = await open({ name: '', save: async () => undefined }, change)
+    const before = await stored(db)
+    const save = openOnboardingRepository(db, { region: 'GB' }).saveState({ currentStep: 'save', answers: JSON.stringify({ alcohol: 'yes' }), completedAt: at, updatedAt: at }, { needsHealthConsent: true })
+    await expect(save).rejects.toMatchObject({ code: 'healthConsentRequired', refusedAs })
+    expect(await stored(db)).toEqual(before)
+  })
+
+  it('clearing the answers of a week or a day without a row creates none', async () => {
+    const { db, sync } = await open({ name: '', save: async () => undefined }, change)
+    const before = await stored(db)
+    await sync.weeklyAnswers.saveAnswers(week, { strengthDays: null }, options)
+    await answer({ drinks: null })(sync)
     expect(await stored(db)).toEqual(before)
   })
 
   it.each(allowed)('$name works', async (save) => {
     const { db, sync } = await open(save, change)
     const before = await stored(db)
-    await save.save(sync)
+    await save.save(sync, db)
     expect(await stored(db)).not.toEqual(before)
   })
 })
@@ -179,7 +246,7 @@ describe.each(states)('%s', (_state, refusedAs, change) => {
 it.each([...refused, ...refusedQuietly, ...allowed])('with a valid agreement $name works', async (save) => {
   const { db, sync } = await open(save, async () => undefined)
   const before = await stored(db)
-  await save.save(sync)
+  await save.save(sync, db)
   expect(await stored(db)).not.toEqual(before)
 })
 
@@ -193,26 +260,8 @@ it.each<[string, (sync: AppSync) => Promise<unknown>]>([
 
 // Every function of the app's repositories is in exactly one of the lists below, or a new one could save health information
 // without anyone noticing that it isn't checked.
-
-/** Saves of health information without the check, with the PR of RF-250 that adds it. RF-250 closes only when this is empty. */
-const notYetChecked: Readonly<Record<string, 4 | 5>> = {
-  // Checked for the app's own saves (`needsHealthConsent`), not for a tap.
-  'weeklyAnswers.saveAnswers': 4,
-  'focus.saveFocus': 4,
-  'focusDays.insertFocusDays': 4,
-  'reviewState.set': 4,
-  'weeklyAnswers.markCompleted': 4,
-  'reviewState.setTypicalDay': 4,
-  // Checked for setup's mood and drinks. Of a tap only alcohol and smoke-free will be refused.
-  'checkIns.saveAnswers': 5,
-  // Only a log with alcohol will be refused.
-  'foodDays.addLog': 5,
-}
-
-/** Checked, with tests of their own because the check or what it saves is another one. */
-const checkedElsewhere: Readonly<Record<string, string>> = {
-  'profile.save': 'wheelchair use, with `needsHealthConsent` (RF-248; the end of profileSync.test.ts). The rest of the profile needs no agreement, except the typical day, which goes through `reviewState.setTypicalDay`',
-}
+// It doesn't see a repository made outside `createRecordRepositories`, or a write without a repository. For
+// `onboardingRepository` and `profile.save` the caller has to ask for the check itself (`needsHealthConsent`).
 
 /** May run without the agreement, and why. */
 const needsNoCheck: Readonly<Record<string, readonly string[]>> = {
@@ -225,7 +274,7 @@ const needsNoCheck: Readonly<Record<string, readonly string[]>> = {
   'sync, which has its own check': ['checkIns.markSent', 'checkIns.hasSleepTimesToSend', 'setupAnswers.setUnknownAnswer'],
   'only reads': [
     'checkIns.loadDay', 'checkIns.listDays', 'checkIns.firstDay', 'checkIns.hasFoodBefore', 'foodDays.loadDay', 'foodDays.listDays', 'weeklyAnswers.loadWeek', 'weeklyAnswers.listWeeks',
-    'periodicAnswers.listAnswers', 'periodicAnswers.listAnswersOf', 'periodicAnswers.requireAgreement', 'focus.listFocus', 'focusDays.listFocusDays', 'tobacco.load', 'tobacco.requireAgreement', 'profile.load',
+    'periodicAnswers.listAnswers', 'periodicAnswers.listAnswersOf', 'periodicAnswers.requireAgreement', 'focus.listFocus', 'focusDays.listFocusDays', 'focusDays.requireAgreement', 'tobacco.load', 'tobacco.requireAgreement', 'profile.load',
     'healthNumbers.listReadings', 'healthNumbers.listImportedReadings', 'healthNumbers.whatBecameOf', 'healthNumberSettings.getSettings', 'scoreSnapshots.listScoreSnapshots',
     'scoreSnapshots.latestSnapshotDay', 'scoreSnapshots.latestScoreSnapshot', 'scoreSnapshots.earliestSnapshotDay', 'setupAnswers.load', 'setupAnswers.isCopied', 'setupAnswers.hasUncountedDrinking',
     'reviewDays.load', 'reviewDays.isCopyWaiting', 'reviewDays.hasUnknownDay', 'healthWeights.load', 'reviewState.get', 'reviewState.getTypicalDay',
@@ -247,7 +296,6 @@ it("every function of the app's repositories is in one of the lists", async () =
   const functions = Object.entries(repositories).flatMap(([name, repository]) =>
     Object.keys(repository).filter((key) => !syncFunctions.includes(key)).map((key) => `${name}.${key}`),
   )
-  // Those with a check for the app's own saves only are in both.
-  const listed = [...new Set([...checkedHere, ...Object.keys(notYetChecked)]), ...Object.keys(checkedElsewhere), ...Object.values(needsNoCheck).flat()]
+  const listed = [...checkedHere, ...Object.values(needsNoCheck).flat()]
   expect([...listed].sort()).toEqual([...functions].sort())
 })

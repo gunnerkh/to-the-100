@@ -256,11 +256,7 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
         const { store, current } = await freshStore({ needsAgreement: true })
         if (current.row) return false
         answeredAfterSetupOn.current = current.today
-        if (!(await saveAnswer((answers) => ({ ...answers, tobacco })))) {
-          // It doesn't say why.
-          await store.requireAgreement()
-          return false
-        }
+        if (!(await saveAnswer((answers) => ({ ...answers, tobacco })))) return false
         tobaccoRef.current = tobacco
         // The answer is stored. Without its copy the score uses the answer itself, and the next read makes the copy.
         await read(store).then(setSnapshot, (error: unknown) => logStorageFailure('quitPlan', error))
@@ -292,8 +288,8 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
         )
         setSnapshot({ row: await store.load(), today: current.today })
         if ((result as TobaccoEditResult).outcome === 'changedElsewhere') return false
-        // Stored already: this brings the copy in memory along. When it fails, the stored answers are read again.
-        if (isPhoneAnswerChanged) await saveAnswer((answers) => ({ ...answers, tobacco }))
+        // Stored already: this brings the copy in memory along. When it fails or is refused, the stored answers are read again.
+        if (isPhoneAnswerChanged) await saveAnswer((answers) => ({ ...answers, tobacco })).catch(() => false)
         return true
       } catch (error) {
         if (healthSaveRefusalOf(error) !== null) throw error

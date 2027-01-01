@@ -1,13 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
+import type { HealthSaveRefusal } from '@tothe100/platform-storage'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 import { radius, spacing } from '../../consts'
 import { useThemeColors, useWasInFront, type Notice } from '../../hooks'
+import { notSavedKeys } from '../../notSaved'
 import { AppText, TextLink } from '../OnboardingParts'
 
 export type LogNotSavedMessageProps = {
   notice: Notice
+  // The health agreement refused the log: the text says why (RF-250).
+  refusedAs: HealthSaveRefusal | null
   onClose: () => void
   // Its height, for a toast that shows above it.
   onHeight?: (height: number) => void
@@ -18,11 +22,11 @@ export type LogNotSavedMessageProps = {
 
 // "What you just logged wasn't saved." at the bottom of Home or the check-in (snap-confirm 7.3). Unlike a toast it stays
 // until "Close", and it waits while another screen is on top, so it is never missed and never read over Need help.
-export const LogNotSavedMessage = ({ notice, onClose, onHeight, testID, closeTestID }: LogNotSavedMessageProps) => {
+export const LogNotSavedMessage = ({ notice, refusedAs, onClose, onHeight, testID, closeTestID }: LogNotSavedMessageProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const isShown = useWasInFront()
-  const text = t('snap.notSaved')
+  const text = t(refusedAs ? notSavedKeys[refusedAs] : 'snap.notSaved')
 
   // On both phones, and no live region: Android would read it again when it moves from the check-in to Home.
   useEffect(() => {

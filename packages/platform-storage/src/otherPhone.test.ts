@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { createCheckInRepository } from './checkInRepository'
@@ -27,6 +28,9 @@ beforeEach(async () => {
   ids = 0
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
+  // Without a name, or it would be a row of another phone.
+  await db.run('UPDATE consents SET device_id = NULL')
   foodDays = createFoodDayRepository(db)
 })
 

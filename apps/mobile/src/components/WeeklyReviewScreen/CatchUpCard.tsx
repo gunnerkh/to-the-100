@@ -14,7 +14,7 @@ import { asksCigarettesFor } from './reviewSession'
 
 export type CatchUpCardProps = {
   isLarge: boolean
-  // Each answer as it is being saved; false when it could not be.
+  // Each answer as it is being saved; false when it could not be, rejected when the health agreement refused it.
   onSaving: (saving: Promise<boolean>) => void
 }
 
