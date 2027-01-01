@@ -14,8 +14,8 @@ export type PendingSignOff = {
  * entry, or a name in it, away.
  * Self-harm lists, native review of whole languages, agreement texts, contact addresses and WHO-5 have gates of their own.
  *
- * Added by the PR that switches them on (docs/compliance/rulings-2027-01-02-step3.md, section 4): blood pressure from the
- * health app (a reading without an answer is skipped, and no warning at a very high number), past days that keep points from
+ * Added by the PR that switches them on (the step 3 rulings name the signers; they come with the step 3 designs, in a PR of
+ * their own): blood pressure from the health app (a reading without an answer is skipped, and no warning at a very high number), past days that keep points from
  * workouts, saved strength days, the VO2 max table, logged strength days and the purpose "to show me what I log" (3c), and
  * the text about the person's other phones (3d).
  */
