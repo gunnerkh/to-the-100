@@ -1,18 +1,25 @@
 import { randomUuidSql } from './consts/uuid'
 import { isHealthErasedSince } from './healthErase'
 import { dropOrphanedSavedHere, healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
+import { isSavedEarly, keepsWeightBefore } from './savedEarly'
 import { addScoreChangeOfRow } from './scoreChanges'
 import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { SqlDatabase, WriteOptions } from './types'
 
 /** A weight from Apple Health or Health Connect: its calendar day ("YYYY-MM-DD") and kilograms, 1 decimal. */
-export type HealthWeight = { day: string; kg: number }
+export type HealthWeight = {
+  day: string
+  kg: number
+  /** Only on a saved weight with a wrong date: when it was saved, which was certainly before its day (RF-279). */
+  savedEarlyAt?: string
+}
 
 export type SavedHealthWeights = {
   /**
    * Newest first. One, or two until the past days' scores are saved, or while the newest is from today and another phone
    * saved the one before it. However old: the low-weight protection needs it. One of a day after today can come before them:
-   * it never counts as the newest (RF-277).
+   * it never counts as the newest (RF-277). One that was saved before its own day has the newest real one next to it, up to
+   * day 90 after its date (RF-279).
    */
   weights: HealthWeight[]
   /**
@@ -74,7 +81,8 @@ export type SettleHealthWeightOptions = WriteOptions & {
  * gone from the health app becomes a tombstone, so every phone can tell the two apart. A typed weight is in
  * `periodic_answers`. A weight of a day after today (the clock was ahead, or another phone is a day ahead) waits for its day:
  * it stays, keeps no newer one away and clears no older one (RF-277). When a third weight is copied next to two such copies of
- * this phone, the one furthest ahead loses its number. Each deleted weight, here or on another phone, goes on the list the past
+ * this phone, the one furthest ahead loses its number. Next to a weight that was saved before its own day (`isSavedEarly`) the
+ * newest real one stays, for the low-weight protection only (RF-279). Each deleted weight, here or on another phone, goes on the list the past
  * scores follow (scoreChanges.ts).
  *
  * `putSyncRecords` has one exception to "queues nothing": when the server's tombstone lands on a day that is marked as deleted
@@ -84,10 +92,10 @@ export type HealthWeightRepository = SyncedTable<HealthDailyRowSyncRecord> & {
   load: () => Promise<SavedHealthWeights>
   /**
    * Brings the saved weight in line with one reading, in one transaction. Call it only with a valid health agreement and
-   * after a reading that worked. Writes nothing after an erase since the reading
-   * (`unlessHealthErasedSince`).
+   * after a reading that worked. `null`, when nothing could be read: only clears the older weights that are no longer needed.
+   * Writes nothing after an erase since the reading (`unlessHealthErasedSince`).
    */
-  settleReading: (reading: HealthWeightReading, options: SettleHealthWeightOptions) => Promise<HealthWeightSettled>
+  settleReading: (reading: HealthWeightReading | null, options: SettleHealthWeightOptions) => Promise<HealthWeightSettled>
   /**
    * "Delete" in our app: the number goes, and no weight from the health app is copied for that day again. Older weights
    * still saved stay. A day whose number has just gone by itself gets the mark too, so that promise holds for it (in a new
@@ -132,18 +140,20 @@ const roundedWeights = (weights: readonly HealthWeight[], today: string): Health
     .sort((a, b) => b.day.localeCompare(a.day))
 
 const liveWeights = (db: SqlDatabase) =>
-  db.getAll<{ id: string; day: string; kg: number; deviceId: string | null }>('SELECT id, day, weight_kg AS kg, device_id AS deviceId FROM health_daily WHERE deleted = 0 AND weight_kg IS NOT NULL ORDER BY day DESC')
+  db.getAll<{ id: string; day: string; kg: number; deviceId: string | null; updatedAt: string }>(
+    'SELECT id, day, weight_kg AS kg, device_id AS deviceId, updated_at AS updatedAt FROM health_daily WHERE deleted = 0 AND weight_kg IS NOT NULL ORDER BY day DESC',
+  )
 
 const isFromOtherPhone = (row: { deviceId: string | null }, { deviceId }: Pick<WriteOptions, 'deviceId'>): boolean => row.deviceId !== null && row.deviceId !== deviceId
 
 const loadSaved = async (db: SqlDatabase): Promise<SavedHealthWeights> => {
-  const rows = await db.getAll<{ day: string; kg: number | null; isDeletedHere: 0 | 1 }>(
-    'SELECT day, weight_kg AS kg, weight_deleted AS isDeletedHere FROM health_daily WHERE deleted = 0 ORDER BY day DESC',
+  const rows = await db.getAll<{ day: string; kg: number | null; isDeletedHere: 0 | 1; updatedAt: string }>(
+    'SELECT day, weight_kg AS kg, weight_deleted AS isDeletedHere, updated_at AS updatedAt FROM health_daily WHERE deleted = 0 ORDER BY day DESC',
   )
   const saved: SavedHealthWeights = { weights: [], replacedDays: [], deletedDays: [] }
   let hasLater = false
-  for (const { day, kg, isDeletedHere } of rows) {
-    if (kg !== null) saved.weights.push({ day, kg })
+  for (const { day, kg, isDeletedHere, updatedAt } of rows) {
+    if (kg !== null) saved.weights.push({ day, kg, ...(isSavedEarly(day, updatedAt) ? { savedEarlyAt: updatedAt } : {}) })
     else if (isDeletedHere) saved.deletedDays.push(day)
     else if (hasLater) saved.replacedDays.push(day)
     hasLater ||= kg !== null || isDeletedHere === 1
@@ -272,7 +282,7 @@ export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepos
       // Only the phone that copied a weight can tell that it is gone: another phone's health app may never have had it. So
       // another number for the day, which came from another phone, stays. This phone then only forgets its own copy.
       const copies = await readCopies(transaction)
-      for (const copy of copies.filter((other) => isGoneFromHealthApp(other, reading))) {
+      for (const copy of copies.filter((other) => reading !== null && isGoneFromHealthApp(other, reading))) {
         const saved = (await liveWeights(transaction)).find(({ day, kg }) => day === copy.day && kg === copy.kg)
         if (saved) {
           await tombstoneRow(transaction, spec, saved.id, options)
@@ -286,7 +296,7 @@ export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepos
       const deletedHere = new Set(
         (await transaction.getAll<{ day: string }>('SELECT day FROM health_daily WHERE deleted = 0 AND weight_deleted = 1')).map(({ day }) => day),
       )
-      const newest = roundedWeights(reading.weights, today).find(({ day }) => !deletedHere.has(day))
+      const newest = roundedWeights(reading?.weights ?? [], today).find(({ day }) => !deletedHere.has(day))
       // Never one of a later day (RF-277).
       const weightsUpToToday = async () => (await liveWeights(transaction)).filter(({ day }) => day <= today)
       const latest = (await weightsUpToToday())[0]
@@ -305,7 +315,13 @@ export const createHealthWeightRepository = (db: SqlDatabase): HealthWeightRepos
       // Another phone can still be in the day before, where its older weight is the newest: cleared here, it would copy it
       // again, at every round. This phone's own row goes at once (RF-277).
       const isOtherPhones = older[0] !== undefined && isFromOtherPhone(older[0], options)
-      const replaced = kept?.day === today && isOtherPhones ? older.slice(1) : older
+      // The date of the newest one is wrong: the real one stays for the low-weight protection (RF-279). When each looks early
+      // (the clock was behind at a start, futureStamps.ts) it can't be told, so the newest of them stays.
+      const isRealNeeded = kept !== undefined && (await keepsWeightBefore(transaction, kept, today))
+      const real = isRealNeeded ? (older.find(({ day, updatedAt }) => !isSavedEarly(day, updatedAt)) ?? older[0]) : undefined
+      // On its day the one before it stays too, whoever saved it: of two early ones in both health apps, the first would come
+      // back from a phone that is a day behind with a new time, look real and push the real one out.
+      const replaced = (kept?.day === today && (isOtherPhones || isRealNeeded) ? older.slice(1) : older).filter((row) => row !== real)
       for (const { id } of isOlderNeeded ? [] : replaced) {
         await updateRow(transaction, id, null, options)
         isChanged = true

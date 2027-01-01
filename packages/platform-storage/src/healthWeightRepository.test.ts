@@ -24,8 +24,9 @@ const reading = (list: readonly [string, number][], over: Partial<HealthWeightRe
   isAllowed: true,
   ...over,
 })
+// Saved on the day itself: a weight saved before its own day is in wrongDateWeights.test.ts (RF-279).
 const settleWhole = (read: HealthWeightReading, over: Partial<SettleHealthWeightOptions> = {}, repository = weights) =>
-  repository.settleReading(read, { today, arePastDaysSaved: true, updatedAt: at, newId: () => `new-${(ids += 1)}`, deviceId: 'phone-a', ...over })
+  repository.settleReading(read, { today, arePastDaysSaved: true, updatedAt: `${over.today ?? today}T09:00:00.000Z`, newId: () => `new-${(ids += 1)}`, deviceId: 'phone-a', ...over })
 const onDay = (day: string, list: readonly [string, number][], over: Partial<HealthWeightReading> = {}) => settleWhole(reading(list, { toDay: day, ...over }), { today: day })
 const settle = async (...args: Parameters<typeof settleWhole>) => (await settleWhole(...args)).isChanged
 const kept = async () => (await weights.load()).weights
@@ -39,7 +40,7 @@ const queued = async () =>
     return { operation, day: parsed.day, weightKg: parsed.weightKg, weightDeleted: parsed.weightDeleted }
   })
 const fromOtherPhone = (day: string, weightKg: number | null, weightDeleted = false, id = `other-${day}`) =>
-  weights.putSyncRecords([{ id, updatedAt: at, deleted: false, deviceId: 'phone-b', day, weightKg, weightDeleted }])
+  weights.putSyncRecords([{ id, updatedAt: day > today ? `${day}T09:00:00.000Z` : at, deleted: false, deviceId: 'phone-b', day, weightKg, weightDeleted }])
 
 const openDatabase = async () => {
   const opened = await openMemoryDatabase()
