@@ -12,6 +12,7 @@ import { checkMeasure, lastWeightFor, type MeasureCheck } from '../../measureChe
 import { addDays } from '../../checkInAnswers'
 import { canCalculateScore } from '../../onboardingFlow'
 import { nextReviewWeekday } from '../../reviewDays'
+import type { ScoreReasonLink } from '../../scoreReasonLink'
 import { lastWeeklyScoreFor, type WeeklyScoreState } from '../../scoreTrend'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
@@ -52,7 +53,6 @@ import {
   type ReviewWeek,
   type ScreenId,
 } from '../../weeklyReview'
-import type { ScoreReasonLink } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { ValueCheckDialog } from '../ValueCheckDialog'
 import { checkFocusToSave, FocusScreen, type FocusPicker, type FocusPickerInput } from './FocusStep'

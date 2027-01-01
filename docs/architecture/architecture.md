@@ -100,6 +100,7 @@ One ESLint flat config at the repo root (`eslint.config.mjs`); each package runs
 |---|---|
 | Dependency direction `apps/tools → feature → platform → core`; `core` may use other `core` packages | `eslint-plugin-boundaries` (`boundaries/dependencies`, default disallow) |
 | No imports between feature folders in `apps/mobile/src/features/`; the rest of the app reaches a feature folder only through its `index.ts` (3.2) | `boundaries/dependencies`, element `app-feature` |
+| Logic in `apps/mobile/src` (its own files, `hooks/`, `sync/`, `consts/`, `consents/`) never imports from `components/` (3.2); tests and test harnesses may | `no-restricted-imports`; one named exception, the type `HealthNumberEntryServices` in `healthNumberServices.ts` |
 | Another package only through its `index.ts` (no deep imports) | `boundaries/dependencies` (only `index.ts` is an allowed target) plus `no-restricted-imports` for `@tothe100/<name>/...` paths |
 | Named exports only | `no-restricted-syntax`; exceptions: Expo Router route files in `apps/mobile/src/app/` and tool config files (`*.config.*`), which need a default export |
 | `type` over `interface` | `@typescript-eslint/consistent-type-definitions` (module augmentation that needs declaration merging uses an inline disable with a reason) |
@@ -112,7 +113,7 @@ Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm 
 
 ### 3.2 Features as folders in the app (Version 1; 6 Dec 2026, Hirao; team decision T-RS3, RF-28)
 
-**Decision.** For Version 1, features stay in `apps/mobile`. Each one gets its own folder, `apps/mobile/src/features/<name>/`, and a lint rule stops one feature folder importing another. 5.3.1 decision 4 (feature packages) is amended to match.
+**Decision.** For Version 1, features stay in `apps/mobile`. Existing features stay where they are; every new feature starts in its own folder, `apps/mobile/src/features/<name>/` (changed 1 Jan 2027, Hirao). A lint rule stops one feature folder importing another. 5.3.1 decision 4 (feature packages) is amended to match.
 
 - **Why.** About 44,000 lines across about 390 files in `apps/mobile/src` are organised by kind (`components/`, `hooks/`, `consts/`, flat logic files), not by feature. Moving them into `feature-*` packages before launch means new `package.json`s, Jest set-ups and import rewrites across nearly every file, plus conflicts with every open mobile PR. It costs more than the boundary saves while one developer writes the app.
 - **Trade-off.** A folder is a weaker boundary than a package: there is no separate build or version, and a feature can still import shared app code. The lint rule enforces the boundary that matters, which is no feature-to-feature coupling.
@@ -125,7 +126,9 @@ Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm 
 | Shared app code and route files (`src/app/`) | A feature folder only through its `index.ts` |
 | A feature folder | **Never** another feature folder, not even through its `index.ts`. Anything two features share moves to shared app code, or to a `core-*` or `platform-*` package if it is pure or a device adapter |
 
-**Status.** The rule is in place but matches nothing yet, because no `features/` folder exists. It applies from the first file that moves into one. The move is not a big-bang PR: a feature moves into its folder the next time it is touched for real work, in its own PR with no behaviour change. The order follows the fix sprint: check-in, weekly review, quit plan, snap, then the rest.
+**Status.** The rule is in place but matches nothing yet, because no `features/` folder exists. It applies from the first new feature, which is Family. Existing features don't move for Version 1 (1 Jan 2027; until then the plan was to move each one when it was next touched): they share screens and logic with each other, so a move costs many conflicts and changes nothing for the person using the app.
+
+- **Logic never imports from `components/`** (1 Jan 2027). A type that a screen and the logic both need lives in a small file beside the logic: `areaLink.ts`, `scoreReasonLink.ts`, `needHelpServiceTypes.ts`. One exception is left, `HealthNumberEntryServices`; it moves the next time the health number screens change.
 
 - **Pure rules go to `core-*` as they are touched** (5.3.1 decision 4: scoring rules to `core-scoring`, health number rules to `core-health-numbers`).
 - **Route files stay in `src/app/`** (Expo Router) and import the screen from the feature's `index.ts`.
@@ -308,7 +311,7 @@ An AI "no" also takes older AI grants off the phone's queue. A refused grant wou
 
 **4. Move onboarding out of `apps/mobile` before the check-in screens start.** That move is now the first task of the next mobile feature, not "later".
 
-> **Amended for Version 1 (6 Dec 2026, team decision T-RS3, RF-28).** The move below never happened, and about 44,000 lines now live in `apps/mobile/src`. Features stay in the app for Version 1, as folders under `apps/mobile/src/features/<name>`, with a lint rule that blocks imports between feature folders. Pure rules still move to `core-*` as they are touched. The rules are in 3.2. The plan below is kept for after launch and is not a task now.
+> **Amended for Version 1 (6 Dec 2026, team decision T-RS3, RF-28).** The move below never happened, and about 44,000 lines now live in `apps/mobile/src`. Features stay in the app for Version 1: existing ones where they are, new ones as folders under `apps/mobile/src/features/<name>`, with a lint rule that blocks imports between feature folders. Pure rules still move to `core-*` as they are touched. The rules are in 3.2. The plan below is kept for after launch and is not a task now.
 - Trigger: the second feature that needs the same parts. Check-in will reuse `AnswerButton`, `ChoiceGroup`, `Stepper`, `Toggles`, `AppText`, `Disclosure` and the theme tokens. `feature-check-in` cannot import from `apps/mobile` (dependency direction), so these parts have to be in a package before check-in is built. Otherwise they get copied.
 - Order, each step a pure move with no behaviour change, in its own PR, after Sulaman's in-flight onboarding changes are merged:
   1. `platform-ui` (about 1 day): `components/OnboardingParts/*` with generic names, plus `consts/theme.ts`, `useThemeColors` and `useReducedMotion`. No i18n keys and no domain types inside.
