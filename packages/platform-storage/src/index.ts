@@ -167,6 +167,8 @@ export { drinkingSetupQuestions, reviewDayCopiedKey, reviewDayUnknownKey, setupA
 export type { DrinkingSetupQuestionId, SetupQuestionId } from './setupAnswersKeys'
 export { countHeldSetupAnswers, createSetupAnswersRepository, setupAnswersSyncTable, toSetupAnswerRowSyncRecord } from './setupAnswersRepository'
 export type { SettleSetupAnswersOutcome, SetupAnswerRowSyncRecord, SetupAnswersRepository, SetupChoiceChanges, SetupChoices } from './setupAnswersRepository'
+export { correctFutureStamps } from './futureStamps'
+export { isSavedEarly } from './savedEarly'
 export { createHealthWeightRepository, healthDailySyncTable, toHealthDailyRowSyncRecord } from './healthWeightRepository'
 export type { HealthDailyRowSyncRecord, HealthWeight, HealthWeightReading, HealthWeightRepository, HealthWeightSettled, SavedHealthWeights } from './healthWeightRepository'
 export { countHeldReviewDay, countWaitingReviewDays, createReviewDaysRepository, reviewDaysSyncTable, toReviewDayRowSyncRecord } from './reviewDaysRepository'
