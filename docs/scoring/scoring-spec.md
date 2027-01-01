@@ -81,7 +81,7 @@ Within a pillar, unmeasured components are left out of both earned and available
 | Sleep | Rolling 7 nights | Needs at least 4 nights |
 | Mood taps | Rolling 30 days | Needs at least 8 taps |
 | WHO-5 | Latest answer | 60 days |
-| Strength days, social days | Last 4 weekly answers (strength days also from recorded workouts, but only for weeks the person could be asked about, 6.4), none older than 28 days. A week without that answer takes no place among the 4 | Needs at least 2 weeks answered |
+| Strength days, social days | Last 4 weekly answers (strength days also from recorded workouts, but only for weeks the person could be asked about, 6.4), only from review weeks that ended less than 28 days ago. A week without that answer takes no place among the 4 | Needs at least 2 weeks answered |
 | Tobacco status | Latest answer | "Never" and "I used to": 13 months (yearly re-check). "Yes": no limit. See "The age of the tobacco answer" below |
 | Close people, group belonging | Latest answer | 6 months |
 | Purpose | Latest answer | 4 months |
@@ -282,7 +282,7 @@ Shift workers: the same table, using their main sleep period, wherever it falls 
 
 ### 6.7 Family and friends (8)
 
-**Social days (4).** From the weekly review question "On how many days this week did you have a real conversation with someone you care about?" Calls count as half a day. Average of the last 4 answered weeks:
+**Social days (4).** From the weekly review question "On how many days this week did you have a real conversation with someone you care about?" Calls count as half a day. Average of the last 4 answered weeks (section 5):
 - 5 or more days: 4 · 3-4 days: 3 · 1-2 days: 1.5 · 0 days: 0
 - Buddy activity in the app does not add points on its own.
 

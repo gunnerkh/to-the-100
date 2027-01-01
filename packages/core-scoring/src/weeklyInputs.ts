@@ -48,7 +48,7 @@ const newestFirst = <Entry extends { ageDays: number }>(entries: readonly Entry[
   [...entries].sort((a, b) => a.ageDays - b.ageDays)
 
 /**
- * What `pick` finds in the last 4 weeks that have it, newest first, none older than 28 days. Weeks without it take no place:
+ * What `pick` finds in the last 4 weeks that have it, newest first, from weeks that ended less than 28 days ago. Weeks without it take no place:
  * after a change of the review day, 5 weeks can end within 28 days.
  */
 const recentAnswers = (weeks: readonly WeeklyAnswerWeek[], pick: (week: WeeklyAnswerWeek) => number | null, config: ScoringConfig): number[] =>
