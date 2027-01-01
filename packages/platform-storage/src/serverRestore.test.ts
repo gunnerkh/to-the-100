@@ -23,6 +23,7 @@ import { createSetupAnswersRepository } from './setupAnswersRepository'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
 import { createSyncStateRepository } from './syncStateRepository'
 import { createTobaccoRepository, tobaccoCopyPendingKey } from './tobaccoRepository'
+import { createWeeklyAnswersRepository } from './weeklyAnswersRepository'
 import type { CheckInSyncRecord, SqlDatabase } from './types'
 
 // What a phone does after the server was restored from a backup (architecture 5.3.12, sections 3, 5 and 8).
@@ -618,6 +619,16 @@ it('a profile change that waits goes with the whole row: the server may have los
   expect((await queue())[0]?.record).not.toHaveProperty('birthYear')
   await followServerRestore(db, restore)
   expect(await queue()).toMatchObject([{ id: 'p1', operation: 'insert', originalStamp: null, record: { ...row, heightCm: 171 } }])
+})
+
+it('a weekly answer that waits goes with the whole week: the server may have lost it (RF-321)', async () => {
+  const row = { id: 'w1', deleted: false, weekStart: '2026-12-13', socialDays: 3, callShare: 0.5, strengthDays: 1, sittingHours: null, tvHours: 2, cigarettes: null, completedAt: null } as const
+  const weekly = createWeeklyAnswersRepository(db)
+  await weekly.putSyncRecords([{ ...row, updatedAt: '2026-12-01T09:00:00+00:00', deviceId: null }])
+  await withHealthYes(() => weekly.saveAnswers(row.weekStart, { tvHours: 1 }, { updatedAt: phoneTime, newId: () => 'x' }))
+  expect((await queue())[0]?.record).not.toHaveProperty('strengthDays')
+  await followServerRestore(db, restore)
+  expect(await queue()).toMatchObject([{ id: 'w1', operation: 'insert', originalStamp: null, record: { ...row, tvHours: 1 } }])
 })
 
 it('a profile that went up as a setup copy goes again as a whole row after a restore (RF-217)', async () => {

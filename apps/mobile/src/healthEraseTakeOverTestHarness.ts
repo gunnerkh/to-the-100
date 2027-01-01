@@ -33,6 +33,7 @@ const dayTables = ['checkins', 'food_days']
 const defaults: Record<string, Record<string, unknown>> = {
   profile: { birth_year: null, sex: null, height_cm: null, wheelchair: null, typical_day: null, region: null, language: null, hide_weight: false },
   checkins: { mood: null, mood_tags: null, rested: null, drinks: null, smoke_free: null, good_groups: null, limit_answer: null, limit_groups: null, extras: null, done_at: null },
+  weekly_answers: { social_days: null, call_share: null, strength_days: null, sitting_hours: null, tv_hours: null, cigarettes: null, completed_at: null },
 }
 
 const notHealth = ['user_settings', 'consents', 'events', 'profile']

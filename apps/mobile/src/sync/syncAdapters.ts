@@ -209,7 +209,7 @@ export type LocalSyncTables = Partial<Record<SyncTable, LocalSyncTable>>
 
 /**
  * Joins a repository with its wire conversion. `fromWire` returns null for a record the table cannot hold. A repository may
- * read a waiting record with only the fields that change (health_number_settings and profile, RF-251 and RF-252).
+ * read a waiting record with only the fields that change (health_number_settings, profile and weekly_answers: RF-251, RF-252, RF-321).
  */
 export const localSyncTable = <TRecord extends SyncRecord>(
   repository: Omit<TableSyncRepository<TRecord>, 'getSyncRecords'> & Pick<LocalSyncTable, 'getSyncRecords'>,

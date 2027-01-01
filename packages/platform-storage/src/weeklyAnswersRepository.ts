@@ -1,10 +1,11 @@
+import { onlyWaitingFields, queueChangedFields, queueWholeRowsAgain, type ChangedFieldsRecord } from './changedFields'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { saveFocusIn } from './focusRepository'
 import { checkLatestHealthAnswer, requireHealthAgreement, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
 import { weekCountsFrom } from './weekCountsFrom'
 import { noteAnswersFromServer } from './answersFromServer'
 import { addAnswerChange } from './scoreChanges'
-import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import { createSyncedTable, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type {
   FocusInput,
   RecordChangeHook,
@@ -36,13 +37,18 @@ export type RepositoryHooks = {
   onRecordChanged?: RecordChangeHook
 }
 
-export type WeeklyAnswersRepository = SyncedTable<WeeklyAnswersSyncRecord> & {
+/** What goes to the server while a change waits: the sync fields, the week and the changed answers (RF-321). */
+export type WeeklyAnswersSentRecord = ChangedFieldsRecord<WeeklyAnswersSyncRecord>
+
+export type WeeklyAnswersRepository = Omit<SyncedTable<WeeklyAnswersSyncRecord>, 'getSyncRecords'> & {
+  /** The rows in the wire shape. While a change waits, only what waits (as for `health_number_settings`, RF-251). */
+  getSyncRecords: (ids: readonly string[]) => Promise<Map<string, WeeklyAnswersSentRecord>>
   // The week's row, or null when nothing was saved for it. Opening the review never creates one (rule 9).
   loadWeek: (weekStart: string) => Promise<WeeklyAnswersRecord | null>
   // Rows with `week_start` from `fromWeekStart` to `toWeekStart` (inclusive), oldest first.
   listWeeks: (fromWeekStart: string, toWeekStart: string) => Promise<WeeklyAnswersRecord[]>
   // Writes only the answers in `answers`; the others keep their stored value. Creates the row at the first answer.
-  // Queues the row for sync in the same transaction. This and `markCompleted` throw `healthErased`, nothing written,
+  // Queues them for sync in the same transaction, with what already waits (changedFields.ts, RF-321). This and `markCompleted` throw `healthErased`, nothing written,
   // after an erase since `unlessHealthErasedSince` (WriteOptions), and `healthConsentRequired` without a valid health
   // agreement (RF-250). Only clearing answers always works; it creates no row.
   saveAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, options: WriteOptions) => Promise<void>
@@ -106,6 +112,17 @@ const spec: SyncedTableSpec<WeeklyAnswersRow, WeeklyAnswersSyncRecord> = {
   naturalKey: { column: 'week_start', value: (record) => record.weekStart },
 }
 
+// The week always goes along: it finds another phone's row. "How much of this was by phone?" was answered for this number of
+// days, so the two always go together, or one phone's share would stand next to the other's number.
+const changedFieldsOf = (answers: readonly (keyof WeeklyAnswers)[]): (keyof WeeklyAnswersSyncRecord)[] => [
+  'weekStart',
+  ...answers,
+  ...(answers.includes('socialDays') || answers.includes('callShare') ? (['socialDays', 'callShare'] as const) : []),
+]
+
+/** After a restore of the server (serverRestore.ts). */
+export const queueWholeWeeksAgain = (db: SqlDatabase): Promise<void> => queueWholeRowsAgain(db, spec)
+
 // Without "Save my week" (`completed_at`): it changes no score.
 const liveAnswers = async (db: SqlDatabase) => {
   const rows = await db.getAll<{ id: string; week_start: string; answers: string }>(
@@ -149,8 +166,11 @@ export const createWeeklyAnswersRepository = (
       )
     ).map(toRecord)
 
+  const table = createSyncedTable(db, spec, (transaction, apply) => noteAnswersFromServer(transaction, liveAnswers, apply))
+
   return {
-    ...createSyncedTable(db, spec, (transaction, apply) => noteAnswersFromServer(transaction, liveAnswers, apply)),
+    ...table,
+    getSyncRecords: async (ids) => onlyWaitingFields(db, weeklyAnswersSyncTable, await table.getSyncRecords(ids)),
     loadWeek: async (weekStart) => (await listWeeks(weekStart, weekStart))[0] ?? null,
     listWeeks,
 
@@ -168,7 +188,7 @@ export const createWeeklyAnswersRepository = (
           [...keys.map((key) => answers[key] ?? null), ...stamp.values, id],
         )
         if (keys.length > 0) await addAnswerChange(transaction, { kind: 'weeklyAnswered', day: weekCountsFrom(weekStart) }, options.updatedAt)
-        await queueRow(transaction, spec, id, created ? 'insert' : 'update', onRecordChanged)
+        await queueChangedFields(transaction, spec, id, changedFieldsOf(keys), created ? 'insert' : 'update', onRecordChanged)
       }),
 
     markCompleted: (weekStart, completedAt, { focus, unlessHealthErasedSince, ...options }) =>
@@ -183,7 +203,7 @@ export const createWeeklyAnswersRepository = (
           ...stamp.values,
           id,
         ])
-        await queueRow(transaction, spec, id, created ? 'insert' : 'update', onRecordChanged)
+        await queueChangedFields(transaction, spec, id, ['weekStart', 'completedAt'], created ? 'insert' : 'update', onRecordChanged)
       }),
 
     deleteWeek: (weekStart, options) =>

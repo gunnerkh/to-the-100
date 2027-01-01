@@ -29,7 +29,10 @@ export const auth: AuthService = {
 type Row = Record<string, unknown> & { id: string }
 const notHealth = ['user_settings', 'consents', 'events', 'profile', 'review_days']
 
-/** The real server's rules that matter here: only the given columns change, one row per day, consent and erase refuse. */
+/** One live row per day, or per week. */
+const naturalKeys: Record<string, string> = { checkins: 'day', weekly_answers: 'week_start' }
+
+/** The real server's rules that matter here: only the given columns change, one row per day or week, consent and erase refuse. */
 export const createAccount = () => {
   const tables: Record<string, Row[]> = {}
   const pushed: Row[] = []
@@ -39,7 +42,7 @@ export const createAccount = () => {
   const account = {
     agreed: true,
     /** Runs once the server has the change, before the phone hears of it. */
-    duringPush: null as (() => Promise<void>) | null,
+    duringPush: null as { table: string; run: () => Promise<void> } | null,
     beforePull: null as (() => Promise<void>) | null,
     hasSleepColumns: true,
     tables,
@@ -50,8 +53,9 @@ export const createAccount = () => {
     },
     save: (table: string, record: Row) => {
       const rows = tables[table] ?? []
-      const sameDay = table === 'checkins' ? rows.find((row) => row.day === record.day) : undefined
-      const before = rows.find(({ id }) => id === record.id) ?? sameDay
+      const key = naturalKeys[table]
+      const sameKey = key === undefined ? undefined : rows.find((row) => row[key] === record[key] && !row.deleted)
+      const before = rows.find(({ id }) => id === record.id) ?? sameKey
       const columns = table === 'checkins' && account.hasSleepColumns ? { sleep_start: null, sleep_end: null, sleep_cleared: null } : {}
       const { sleep_only_if_empty: isImport, ...sent } = record
       // The trigger of 20270108200000 (RF-227).
@@ -77,15 +81,16 @@ export const createAccount = () => {
       const accepted: Row[] = []
       const rekeyed: { from_id: string; record: Row }[] = []
       for (const { record } of args.p_records as unknown as { record: Row }[]) {
-        if (table === 'checkins') pushed.push(record)
+        if (naturalKeys[table] !== undefined) pushed.push(record)
         const stored = account.save(table, record)
         if (stored.id === record.id) accepted.push(stored)
         else rekeyed.push({ from_id: record.id, record: stored })
       }
       const during = account.duringPush
-      account.duringPush = null
-      if (table === 'checkins') await during?.()
-      else account.duringPush = during
+      if (during?.table === table) {
+        account.duringPush = null
+        await during.run()
+      }
       return { data: { accepted, rekeyed }, error: null }
     }
     if (table === 'checkins') await account.beforePull?.()
@@ -99,7 +104,7 @@ export const createAccount = () => {
     rpc,
     onServer: () => tables.checkins?.[0],
     setAgreed: (agreed: boolean) => (account.agreed = agreed),
-    setDuringPush: (run: () => Promise<void>) => (account.duringPush = run),
+    setDuringPush: (run: () => Promise<void>, table = 'checkins') => (account.duringPush = { table, run }),
     setBeforePull: (run: () => Promise<void>) => (account.beforePull = run),
     /** What the rollback file does: a new time on each check-in that has sleep times, then the columns go. */
     rollBack: () => {

@@ -793,8 +793,10 @@ describe('createAppSync', () => {
     await sync.syncNow()
     const byTable = Object.fromEntries(server.pushes.map((push) => [push.p_table, push.p_records]))
     expect(byTable.weekly_answers).toEqual([
-      { op: 'insert', record: expect.objectContaining({ week_start: '2026-11-24', social_days: 2, call_share: 1, strength_days: null, completed_at: null, deleted: false }) },
+      { op: 'insert', record: expect.objectContaining({ week_start: '2026-11-24', social_days: 2, call_share: 1, deleted: false }) },
     ])
+    // Only what was answered (RF-321).
+    expect(byTable.weekly_answers?.[0]?.record).not.toHaveProperty('strength_days')
     expect(byTable.periodic_answers).toEqual([
       { op: 'insert', record: expect.objectContaining({ answer_type: 'weight', answered_on: '2026-11-30', value: 81.2, item_answers: null }) },
     ])
