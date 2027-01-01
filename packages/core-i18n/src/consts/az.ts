@@ -893,6 +893,9 @@ export const az: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingWeekly: 'Həftəlik icmalda bu, hər həftə soruşulur.',
       gapExpired: 'Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edə bilərsiniz.',
+      // NEEDS NATIVE REVIEW (batch 37).
+      changeAnswer: 'Cavabı dəyişin',
+      changeAnswerA11y: 'Cavabı dəyişin: {part}',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: 'Yadda saxlanılıb, hazırda balınızda nəzərə alınmır',
       // NEEDS NATIVE REVIEW (batch 37). Flag HW.
@@ -1082,8 +1085,8 @@ export const az: TranslationResource = {
       startQuit: 'Tərk etmə planına başlayın',
       quitBody: 'Hazır olanda tərk etmə planı sizə gündən-günə kömək edəcək.',
       vapeQuit: 'Hazır olanda tərk etmə planı elektron siqaret üçün də işləyir.',
-      // Seima's draft, 1 Dec 2026 (inventory 517; needs native review)
-      risesEachYear: 'Tərk etdikdən 1, 5 və 15 il keçəndə xallarınız artır. Burada başqa heç nə əlavə etməyiniz lazım deyil.',
+      // Meaning checked by Dr. Fatima 1 Jan 2027. NEEDS NATIVE REVIEW (batch 36). Flags HW, LEN.
+      risesEachYear: 'Tərk etdikdən 1, 5 və 15 il keçəndə xallar artır. Tətbiq təxminən ildə bir dəfə bu barədə yenidən soruşur.',
       // Seima, 1 Dec 2026 (inventory 523; decision 54, F10; needs native review): "ertəsi günü" = the next day
       pointsFromQuit: 'Xallar tərk etmə tarixinizin ertəsi günü başlayır və sonrakı illərdə artır.',
       // Seima, 2 Dec 2026 (inventory 523a, 523b redone for the {time} change; HW signed EN; needs native review).

@@ -81,7 +81,7 @@ Within a pillar, unmeasured components are left out of both earned and available
 | Mood taps | Rolling 30 days | Needs at least 8 taps |
 | WHO-5 | Latest answer | 60 days |
 | Strength days, social days | Last 4 weekly answers (or automatic workouts) | Needs at least 2 weeks answered |
-| Tobacco status | Latest answer | 13 months (yearly re-check) |
+| Tobacco status | Latest answer | "Never" and "I used to": 13 months (yearly re-check). "Yes": no limit. See "The age of the tobacco answer" below |
 | Close people, group belonging | Latest answer | 6 months |
 | Purpose | Latest answer | 4 months |
 | Weight | Latest value | 90 days |
@@ -101,6 +101,15 @@ When a value expires, its component becomes unmeasured (it never turns into zero
 - It is worked out from the saved days every time; no copy is kept. A deleted day never counts. If no 7-day window then has 3 logged days, Food is not measured.
 - After the last day Food is not measured, never 0. Someone who logged food before is at "0 of 3 days" (Building), not "Not added yet".
 - It needs 21 days of check-ins (14 + 7). The app reads 30.
+
+**The age of the tobacco answer** (Dr. Fatima, 1 Jan 2027; RF-285). **For team builds until a physician signs** (13, item 5).
+
+- "Never" and "I used to" count for 13 months from the day they were given. From the same day of the month, 13 months later, Smoke-free is not measured, never 0, until the person answers again. An answer of 2 November 2025 counts up to 1 December 2026.
+- **"Yes" keeps counting.** Without it a score could go up only because the question wasn't answered. So the Smoke-free page always has a plain way to change the answer.
+- **A running quit plan** is not touched. The limit can apply again once the plan has ended.
+- **A range** ("1 to 5 years ago") moves to the next step at 1, 5 or 15 years only with a new answer. **An exact quit date** from a finished plan keeps its steps by itself, while the answer counts.
+- The day of the answer is `answered_on`. If it isn't known, the day setup finished; without that too, the answer keeps counting.
+- Each day is scored with the age the answer had on that day, so past days before the limit keep their Smoke-free score (8.1).
 
 **Days are check-in days.** Every day in this spec is a check-in day: it starts at 04:00 local time and runs to 03:59 the next morning, so an answer at 00:30 counts for the evening before. From 04:00 until 12:00 (the morning window) the check-in may still ask about yesterday. Both times are in the config (`checkIn.dayStartsAt`, `checkIn.morningUntil`), and `core-scoring` exports `checkInDayFor` and `isMorningWindow`. The app and the reminders read the day from these and keep no copy of their own (RF-26): the app imports `checkInDayFor`, `isMorningWindow` and `currentScoringConfig.checkIn`, and `platform-notifications` derives `defaultDayStartsAt` from `checkIn.dayStartsAt`.
 
@@ -369,6 +378,7 @@ When a past day is scored again, these areas stay as its row has them. All other
 | **A weight from the health app was only replaced by a newer one** (RF-234) | Body |
 | **Health returned nothing of that type** in the whole period the app reads | No steps at all: Activity. No nights at all, and no confirmed sleep times to measure how long the person slept: Sleep |
 | **No reading was deleted** | Health numbers, if the new score would no longer have it |
+| **The tobacco answer was given after that day** (RF-285). The same answer given again moves only its date | Smoke-free, measured or not |
 | **The row has no Food, and Food would only count as a carried value** (section 5, SCO-003), on a day before yesterday | Food stays not measured. Yesterday follows the rule by its own date |
 
 - **A changed answer without a date** counts from the check-in day it is given, also when it corrects a mistake (Dr. Fatima, RF-219). So a changed "No or rarely" or "Yes" for alcohol rewrites no past day. On a phone that scores for the first time (new, reinstalled, or just updated) the day comes from when the answer's row was last written, so for that one day an unrelated edit of the profile, or of a unit for the health numbers, can also keep these areas as they were. An alcohol answer, setup weight or close people with no row yet has no such day (accepted).
@@ -459,7 +469,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
 ```json
 {
   "version": "v1",
-  "releasedOn": "2026-12-31",
+  "releasedOn": "2027-01-01",
   "minPillarsForScore": 6,
   "checkIn": { "dayStartsAt": { "hour": 4, "minute": 0 }, "morningUntil": { "hour": 12, "minute": 0 } },
   "levels": { "good": 0.45, "great": 0.80 },
@@ -494,8 +504,9 @@ The full config also holds every rule and table in section 6, under these keys:
 
 | Rule (section) | Config key |
 |---|---|
-| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 31 Dec 2026, the last changes to how scores are calculated: Food in a break, SCO-003, and Activity only after "No" to the wheelchair question, PRD-002; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
-| What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3; Alcohol after "No or rarely", 6.8; weight and close people from setup, 5; health readings with "No" or "Not sure", 6.5; Food in a break, 5; Activity and the wheelchair question, 6.1) | `releaseNotes` |
+| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 1 Jan 2027, the last change to how scores are calculated: the age of the tobacco answer, RF-285; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
+| What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3; Alcohol after "No or rarely", 6.8; weight and close people from setup, 5; health readings with "No" or "Not sure", 6.5; Food in a break, 5; Activity and the wheelchair question, 6.1; the age of the tobacco answer, 5) | `releaseNotes` |
+| "Never" and "I used to" count for 13 months (5; for team builds). Read through `isTobaccoAnswerCurrent` | `freshness.tobaccoMonths` |
 | Food in a break: 14 days from the newest logged day (5; provisional) | `windows.foodCarryDays` |
 | The check-in day starts at 04:00; the morning window ends at 12:00 (5). Read through `checkInDayFor` and `isMorningWindow`. Moving it into the config changed no score | `checkIn.dayStartsAt`, `checkIn.morningUntil` |
 | Minimum data (5): step days, food days, drink days, nights, rested answers, mood taps, social and strength weeks | `minimumData` |
@@ -581,7 +592,7 @@ Proposed answers, evidence and an accept/change box for each item are in the [ad
 2. Activity and the wheelchair question (6.1, PRD-002; founder and Dr. Fatima, 31 Dec 2026): Activity isn't measured after "Yes" or without an answer, and pushes are never scored. The physician and someone who uses a wheelchair confirm the rule, and say if the question works for people who use one only sometimes. Later: active minutes for these people.
 3. BMI bands, especially for adults over 65.
 4. Alcohol limits and heavy-day thresholds. The founder chose the stricter defaults for every market, Japan included (decision 31); advisors confirm the values, and any change goes back to the founder.
-5. Vaping points (currently 3 of 13).
+5. Vaping points (currently 3 of 13). **Added 1 Jan 2027 (Dr. Fatima, RF-285):** may a "Yes" to smoking or vaping count without a time limit (5)?
 6. Food groups and the salt rule with local food examples (Azerbaijani and Japanese).
 7. Purpose statements and social questions (wording and validation). Dr. Fatima's wording changes, 30 Nov 2026 ([weekly review F4 and F5](../design/weekly-review.md#dr-fatimas-answers-f1-f8-30-nov-2026)), for the advisors to confirm: close people asked as "How many people could you count on if you had a problem?" (no "crisis"; bands and points unchanged; Kataoka applies it in 6.7 and onboarding screen 7); purpose answers "Not really · A little · Mostly · Completely" under "How true is this for you?" (still 1-4). WHO-5 is off for Azerbaijani at launch, so AZ users' wellbeing component stays unmeasured until a usable AZ version is cleared (F1).
 8. "Leave blood sugar out of my score" for everyone, with no reason asked, instead of a diabetes question (6.5; [health numbers ruling section 9, HN8](../compliance/health-numbers-ruling-2026-12-05.md#9-answers-to-kataokas-story-questions-storieshealth-numbersmd-pr-206)). The advisor brief's item 8 now describes exactly this rule (RF-92, 12 Dec 2026). It also asks the physician about one risk, that leaving blood sugar out can raise the result for someone who answered "No" or "Not sure"; under RF-193 (6.5) that can no longer happen, so Dr. Fatima updates the brief. Advisors confirm; until then it is acceptable for internal builds.

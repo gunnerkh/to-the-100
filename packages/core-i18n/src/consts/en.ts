@@ -879,6 +879,9 @@ export const en = {
       buildingAuto: 'This fills in by itself from your phone or watch.',
       buildingWeekly: 'Your weekly review asks about this every week.',
       gapExpired: 'Last added {monthYear}. You can add a new one.',
+      // Under the tobacco line of Smoke-free (RF-285).
+      changeAnswer: 'Change answer',
+      changeAnswerA11y: 'Change answer: {part}',
       savedNotMeasured: 'Saved, not measured right now',
       notMeasured: 'Not measured',
       seeFocus: 'See your focus',
@@ -1056,8 +1059,8 @@ export const en = {
       startQuit: 'Start a quit plan',
       quitBody: "When you're ready, a quit plan helps one day at a time.",
       vapeQuit: "A quit plan works for vaping too, when you're ready.",
-      // Dr. Fatima, 1 Dec 2026: points rise in steps at 1, 5 and 15 years
-      risesEachYear: 'Your points go up at 1, 5 and 15 years after quitting. Nothing else to add here.',
+      // Dr. Fatima, 1 Jan 2027 (RF-285): points rise in steps at 1, 5 and 15 years, and the answer counts for 13 months
+      risesEachYear: 'Points go up at 1, 5 and 15 years after quitting. The app asks about this again about once a year.',
       // Dr. Fatima, 1 Dec 2026 (version-scheme-and-lawyer-pack 2): points rise in steps, not every year.
       // Decision 54 change approved by Dr. Fatima (F10): points start the day after the quit date.
       pointsFromQuit: 'Points start the day after your quit date and rise over the years after.',

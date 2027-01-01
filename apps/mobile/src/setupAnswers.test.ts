@@ -140,7 +140,7 @@ describe('hasLowWeight with a weight of a day that has not come yet', () => {
 })
 
 describe('expiredBetween', () => {
-  const between = (from: string, to: string, periodic: ReturnType<typeof typed>[] = []) => expiredBetween(answers, { periodic, healthWeights: [], setupDay, from, to })
+  const between = (from: string, to: string, periodic: ReturnType<typeof typed>[] = []) => expiredBetween(answers, { periodic, healthWeights: [], setupDay, tobaccoRow: null, from, to })
 
   it('names the area only for the answer that became too old in between, with its day', () => {
     expect(between(addDays(setupDay, 85), addDays(setupDay, 90))).toEqual({})

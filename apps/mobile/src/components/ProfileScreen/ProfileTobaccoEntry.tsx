@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { spacing } from '../../consts'
-import { useEntrySave, useOnboarding, useQuitPlan } from '../../hooks'
+import { useCheckIn, useEntrySave, useOnboarding, useQuitPlan } from '../../hooks'
 import { emptyTobacco, type TobaccoAnswers } from '../../onboardingAnswers'
 import { isTobaccoAnswered } from '../../onboardingFlow'
 import { tobaccoAnswersFrom } from '../../tobaccoEdit'
-import { EntryFrame } from '../AreasToAddScreen'
+import { EntryFrame } from '../AreasToAddScreen/EntryFrame'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { SmokeAtHomeQuestion, TobaccoPerDayQuestion, TobaccoProductsQuestion, TobaccoQuestions, type TobaccoQuestionProps } from '../OnboardingSteps'
 
@@ -20,21 +20,23 @@ export type ProfileTobaccoEntryProps = {
 }
 
 // The tobacco answer in Me (profile 7.2, 7.3): the setup question, or with a quit plan running only what can change without
-// touching the plan. Nothing here comments on the change.
+// touching the plan. `/add/tobacco` shows it too, for an answer that is too old to count (RF-285). Nothing here comments on
+// the change.
 export const ProfileTobaccoEntry = ({ onSaved, onRefused, onBack, onOpenPlan }: ProfileTobaccoEntryProps) => {
   const { t } = useTranslation()
   const { tobacco: onThisPhone } = useOnboarding().answers
   const { row, today, saveFirstAnswer, editAnswer } = useQuitPlan()
+  const { setupDay } = useCheckIn()
   const { run, message, show, clear } = useEntrySave()
   // What the person changed belongs to the answer it was changed from: when another phone's plan or answer comes in, the
-  // screen shows that one.
-  const rowKey = row ? JSON.stringify([row.status, row.quitDate, row.products, row.smokingAtHome, row.stoppedAgo]) : ''
+  // screen shows that one. Its day too: "When did you stop?" is filled in again once the same answer was given again there.
+  const rowKey = row ? JSON.stringify([row.status, row.quitDate, row.products, row.smokingAtHome, row.stoppedAgo, row.answeredOn]) : ''
   const [edited, setEdited] = useState<{ rowKey: string; shown: TobaccoAnswers; tobacco: TobaccoAnswers } | null>(null)
   // An edit keeps what the page showed when it began. On a new day "When did you stop?" can be worked out differently, and
   // that is not a change the person made: the exact quit date would be lost.
   const pageIn = (current: typeof edited) => {
     if (current?.rowKey === rowKey) return current
-    const saved = row ? tobaccoAnswersFrom(row, onThisPhone, today) : emptyTobacco
+    const saved = row ? tobaccoAnswersFrom(row, onThisPhone, today, setupDay) : emptyTobacco
     return { rowKey, shown: saved, tobacco: saved }
   }
   const { shown, tobacco } = pageIn(edited)
@@ -47,7 +49,7 @@ export const ProfileTobaccoEntry = ({ onSaved, onRefused, onBack, onOpenPlan }: 
         return
       }
       try {
-        if (await (row ? editAnswer({ row, shown, answers: tobacco }) : saveFirstAnswer(tobacco))) onSaved()
+        if (await (row ? editAnswer({ row, shown, answers: tobacco, setupDay }) : saveFirstAnswer(tobacco))) onSaved()
         else show(t('common.saveError'))
       } catch (error) {
         const refusedAs = healthSaveRefusalOf(error)

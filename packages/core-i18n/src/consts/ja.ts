@@ -894,6 +894,9 @@ export const ja: TranslationResource = {
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       buildingWeekly: '週のふりかえりで、毎週おたずねします。',
       gapExpired: '最後に追加したのは{monthYear}です。新しく追加できます。',
+      // NEEDS NATIVE REVIEW (batch 37).
+      changeAnswer: '回答を変更',
+      changeAnswerA11y: '回答を変更：{part}',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       savedNotMeasured: '保存済みですが、現在スコアには入っていません',
       // NEEDS NATIVE REVIEW (batch 37). Flags HW, LEN.
@@ -1084,8 +1087,8 @@ export const ja: TranslationResource = {
       // Seima, 2 Dec 2026: was 「禁煙プランは電子たばこにも使えます」, which can be misread as "you can use e-cigarettes in
       // the quit plan" (the switching message ruling 4 forbids). Now "you can use the quit plan to stop e-cigarettes too".
       vapeQuit: '準備ができたら、電子たばこをやめるときにも禁煙プランを使えます。',
-      // Seima's draft, 1 Dec 2026 (inventory 517; needs native review)
-      risesEachYear: 'やめてから1年、5年、15年の節目に、点数が上がります。ここで追加するものは、ほかにありません。',
+      // Meaning checked by Dr. Fatima 1 Jan 2027. NEEDS NATIVE REVIEW (batch 36). Flags HW, LEN.
+      risesEachYear: 'やめてから1年、5年、15年の節目に、点数が上がります。これについては、1年に1回ほど、アプリの中でもう一度おたずねします。',
       // Seima, 1 Dec 2026 (inventory 523; decision 54, F10; needs native review): 「翌日から」 = from the next day
       pointsFromQuit: '点数は禁煙開始日の翌日から入りはじめ、その後、年がたつにつれて上がっていきます。',
       // Seima, 2 Dec 2026 (inventory 523a, 523b redone for the {time} change; HW signed EN; needs native review).

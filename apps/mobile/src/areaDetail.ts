@@ -480,7 +480,7 @@ export const partGapFor = (pillar: PillarId, part: string, { card, answers, isWe
     case 'body.waistToHeight':
       return hasWaist && !hasHeight ? askPart('height') : askPart('waist', expiredOn.waist)
     case 'smokeFree.tobaccoStatus':
-      return askPart('tobacco')
+      return askPart('tobacco', expiredOn.tobacco)
     default:
       // Build note 20.5: no practice picker in v1, so no link.
       return { line: notAddedLine, action: null }
