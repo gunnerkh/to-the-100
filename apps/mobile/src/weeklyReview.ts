@@ -82,7 +82,8 @@ export type ReviewLocalState = {
   // Skipped-week questions offered in the check-in (12.1): each once, one a day.
   catchUp: { weekStart: string; offered: CatchUpQuestion[]; today: { day: string; question: CatchUpQuestion } | null } | null
   // Days filled in on "Fill in other days": they stay listed when the step opens again (RF-203).
-  otherDaysFilled: { weekStart: string; days: string[] } | null
+  // `onlyAlcohol`: those of them that asked only Alcohol (RF-310).
+  otherDaysFilled: { weekStart: string; days: string[]; onlyAlcohol?: string[] } | null
   // H2 row written for this onboarding day.
   onboardingStrengthWritten: boolean
   // RF-33: screen 8's "Make it my focus" was saved as a focus row (or is no longer due).
@@ -327,37 +328,57 @@ export type OtherDaysInput = {
   isDrinker: boolean
 }
 
-// Days before today, from the onboarding day, with a food question or (drinkers) Alcohol unanswered. Newest first, at most 6.
-// With 4 or more check-in days: only days with one of the two food questions answered, and only while the week has too few
-// complete food days for the score (RF-260).
-export const otherDaysFor = ({ week, today, onboardingDay, records, isDrinker }: OtherDaysInput): string[] => {
+/** A day on the list. `asksFood` false: it is there only for its drinks answer, so only Alcohol is asked (RF-310). */
+export type OtherDay = { day: string; asksFood: boolean }
+
+/**
+ * Days before today, from the onboarding day, with a food question or (drinkers) Alcohol unanswered. Newest first, at most 6.
+ * With 4 or more check-in days, only what the score still needs from this week:
+ * - a day with one of the two food questions answered, while there are too few complete food days (RF-260);
+ * - for drinkers, a day without a drinks answer, while there are too few days with one (RF-310; Dr. Fatima, 2 January 2027,
+ *   rulings-2027-01-02-step3.md, section 8). A number from a log is an answer.
+ */
+export const otherDaysFor = ({ week, today, onboardingDay, records, isDrinker }: OtherDaysInput): OtherDay[] => {
+  const { foodLoggedDays, alcoholDaysAnswered } = currentScoringConfig.minimumData
   const answersOn = (day: string): CheckInAnswers => records.find((entry) => entry.day === day) ?? emptyAnswers
-  const onlyHalfAnswered = checkInDaysIn(week.days, records) >= weeklyReviewConfig.catchUpBelowCheckInDays
-  if (onlyHalfAnswered && week.days.filter((day) => isFoodComplete(answersOn(day))).length >= currentScoringConfig.minimumData.foodLoggedDays) return []
+  const missesDrinks = (day: string) => isDrinker && answersOn(day).drinks === null
+  const listsEveryDay = checkInDaysIn(week.days, records) < weeklyReviewConfig.catchUpBelowCheckInDays
+  const needsFood = week.days.filter((day) => isFoodComplete(answersOn(day))).length < foodLoggedDays
+  const needsDrinks = week.days.filter((day) => answersOn(day).drinks !== null).length < alcoholDaysAnswered
   return week.days
     .filter((day) => day >= onboardingDay && day < today)
-    .filter((day) => {
-      if (onlyHalfAnswered) return isFoodHalfAnswered(answersOn(day))
-      return !isFoodComplete(answersOn(day)) || (isDrinker && answersOn(day).drinks === null)
+    .flatMap((day): OtherDay[] => {
+      if (listsEveryDay) return !isFoodComplete(answersOn(day)) || missesDrinks(day) ? [{ day, asksFood: true }] : []
+      const asksFood = needsFood && isFoodHalfAnswered(answersOn(day))
+      return asksFood || (needsDrinks && missesDrinks(day)) ? [{ day, asksFood }] : []
     })
     .reverse()
     .slice(0, weeklyReviewConfig.catchUpMaxDays)
 }
 
-export const otherDaysFilledIn = ({ otherDaysFilled }: Pick<ReviewLocalState, 'otherDaysFilled'>, weekStart: string): readonly string[] =>
-  otherDaysFilled?.weekStart === weekStart ? otherDaysFilled.days : []
+export const otherDaysFilledIn = ({ otherDaysFilled }: Pick<ReviewLocalState, 'otherDaysFilled'>, weekStart: string): OtherDay[] =>
+  otherDaysFilled?.weekStart === weekStart ? otherDaysFilled.days.map((day) => ({ day, asksFood: !otherDaysFilled.onlyAlcohol?.includes(day) })) : []
 
-export const withOtherDayFilled = (state: ReviewLocalState, weekStart: string, day: string): ReviewLocalState => {
-  const days = otherDaysFilledIn(state, weekStart)
-  return days.includes(day) ? state : { ...state, otherDaysFilled: { weekStart, days: [...days, day] } }
+export const withOtherDayFilled = (state: ReviewLocalState, weekStart: string, { day, asksFood }: OtherDay): ReviewLocalState => {
+  const filled = state.otherDaysFilled?.weekStart === weekStart ? state.otherDaysFilled : { weekStart, days: [] }
+  if (filled.days.includes(day)) return state
+  const onlyAlcohol = [...(filled.onlyAlcohol ?? []), ...(asksFood ? [] : [day])]
+  return { ...state, otherDaysFilled: { weekStart, days: [...filled.days, day], ...(onlyAlcohol.length > 0 ? { onlyAlcohol } : {}) } }
 }
 
-/** The days to list: those filled in during this review, then the newest open ones, at most 6, newest first (5.6). */
-export const withFilledDays = (openDays: readonly string[], filledDays: readonly string[]): string[] =>
-  [...filledDays, ...openDays.filter((day) => !filledDays.includes(day))]
+/**
+ * The days to list: those filled in during this review, then the newest open ones, at most 6, newest first (5.6). A day that was
+ * filled in keeps the questions it had, so each answer can be corrected.
+ */
+export const withFilledDays = (openDays: readonly OtherDay[], filledDays: readonly OtherDay[]): OtherDay[] => {
+  const openDay = (day: string) => openDays.find((open) => open.day === day)
+  return [
+    ...filledDays.map(({ day, asksFood }) => ({ day, asksFood: asksFood || openDay(day)?.asksFood === true })),
+    ...openDays.filter(({ day }) => !filledDays.some((filled) => filled.day === day)),
+  ]
     .slice(0, weeklyReviewConfig.catchUpMaxDays)
-    .sort()
-    .reverse()
+    .sort((first, second) => (first.day < second.day ? 1 : -1))
+}
 
 // ---- Step 1: what went well (4.1) --------------------------------------------------------------------------
 

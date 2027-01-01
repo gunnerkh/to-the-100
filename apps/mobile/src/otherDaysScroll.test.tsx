@@ -45,7 +45,7 @@ const renderDays = async () => {
   const { Providers } = await setUpWeeklyReview({})
   await render(
     <Providers>
-      <OtherDaysQuestion onAnswer={jest.fn()} days={days} scrollRef={scrollRef} />
+      <OtherDaysQuestion onAnswer={jest.fn()} days={days.map((day) => ({ day, asksFood: true }))} scrollRef={scrollRef} />
     </Providers>,
   )
   await screen.findByTestId('weeklyReview.otherDays.day0')

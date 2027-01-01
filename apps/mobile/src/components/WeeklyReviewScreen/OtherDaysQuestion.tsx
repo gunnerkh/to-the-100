@@ -5,14 +5,15 @@ import { dateOf, emptyAnswers, isCardAnswered, isFoodComplete, type AnswersChang
 import { maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography } from '../../consts'
 import { useCheckIn, useOnboarding, useScrollRowToTop, useThemeColors } from '../../hooks'
 import { dateFormat, localeFor } from '../../locale'
+import type { OtherDay } from '../../weeklyReview'
 import { DrinksCard, FoodCard } from '../CheckInCards'
 import { AppText } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
 
 export type OtherDaysQuestionProps = {
   // Fixed when the screen opens (newest first, at most 6), so a row doesn't vanish once it is filled in.
-  days: readonly string[]
-  onAnswer: (day: string, change: AnswersPatch | AnswersChange) => void
+  days: readonly OtherDay[]
+  onAnswer: (day: OtherDay, change: AnswersPatch | AnswersChange) => void
   // The page's scroll view.
   scrollRef: RefObject<ScrollViewInstance | null>
 }
@@ -21,7 +22,8 @@ const formatDay = (locale: string, day: string) =>
   dateFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
 
 // 5.6 Fill in other days: one day open at a time, with the check-in's Food and Alcohol cards for that day. Answers
-// save on tap to that day's check-in, with the check-in's rules; untouched questions stay unanswered.
+// save on tap to that day's check-in, with the check-in's rules; untouched questions stay unanswered. A day listed only for its
+// drinks answer has the Alcohol card alone (RF-310).
 export const OtherDaysQuestion = ({ days, onAnswer, scrollRef }: OtherDaysQuestionProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
@@ -49,23 +51,25 @@ export const OtherDaysQuestion = ({ days, onAnswer, scrollRef }: OtherDaysQuesti
     <>
       <AppText variant="question">{t('weeklyReview.q.missedDays')}</AppText>
       <AppText variant="secondary">{t('weeklyReview.otherDays.helper')}</AppText>
-      {days.map((day, index) => {
+      {days.map((otherDay, index) => {
+        const { day, asksFood } = otherDay
         const answers = checkIn.answersFor(day) ?? emptyAnswers
         const asksDrinks = checkIn.asksDrinksOn(day)
         const isFoodAdded = isFoodComplete(answers)
         const isAlcoholAdded = isCardAnswered('drinks', answers)
         const label = formatDay(locale, day)
-        const statusOf = (isAdded: boolean) => t(isAdded ? 'weeklyReview.otherDays.added' : 'weeklyReview.otherDays.add')
-        // Two lines only while one of the two is still open (RF-203).
-        const isSplit = asksDrinks && isFoodAdded !== isAlcoholAdded
+        const statusOf = (isDone: boolean) => t(isDone ? 'weeklyReview.otherDays.added' : 'weeklyReview.otherDays.add')
+        // Two lines only while one of the two is still open (RF-203). Alcohol alone names itself, as food isn't asked.
+        const isAdded = asksFood ? isFoodAdded : isAlcoholAdded
+        const isSplit = asksFood ? asksDrinks && isFoodAdded !== isAlcoholAdded : !isAlcoholAdded
         const split = [
-          { area: t(pillarLabelKeys.food), isAdded: isFoodAdded },
+          ...(asksFood ? [{ area: t(pillarLabelKeys.food), isAdded: isFoodAdded }] : []),
           { area: t(pillarLabelKeys.alcohol), isAdded: isAlcoholAdded },
         ]
-        const lines = isSplit ? split.map(({ area, isAdded }) => ({ text: `${area} · ${statusOf(isAdded)}`, isAdded })) : [{ text: statusOf(isFoodAdded), isAdded: isFoodAdded }]
+        const lines = isSplit ? split.map((part) => ({ text: `${part.area} · ${statusOf(part.isAdded)}`, isAdded: part.isAdded })) : [{ text: statusOf(isAdded), isAdded }]
         const spoken = isSplit
-          ? [label, ...split.map(({ area, isAdded }) => `${area}, ${statusOf(isAdded)}`)].join('. ')
-          : t(isFoodAdded ? 'weeklyReview.otherDays.rowAddedA11yLabel' : 'weeklyReview.otherDays.rowAddA11yLabel', { date: label })
+          ? [label, ...split.map((part) => `${part.area}, ${statusOf(part.isAdded)}`)].join('. ')
+          : t(isAdded ? 'weeklyReview.otherDays.rowAddedA11yLabel' : 'weeklyReview.otherDays.rowAddA11yLabel', { date: label })
         const isOpen = openDay === day
         return (
           <View
@@ -90,9 +94,9 @@ export const OtherDaysQuestion = ({ days, onAnswer, scrollRef }: OtherDaysQuesti
                 {label}
               </Text>
               <View style={styles.actions}>
-                {lines.map(({ text, isAdded }) => (
+                {lines.map(({ text, isAdded: isLineAdded }) => (
                   <View key={text} style={styles.action}>
-                    {isAdded ? <SmallIcon name="checkmark-circle" size={20} color={themeColors.accent} /> : null}
+                    {isLineAdded ? <SmallIcon name="checkmark-circle" size={20} color={themeColors.accent} /> : null}
                     <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.actionText, { color: themeColors.accent }]}>
                       {text}
                     </Text>
@@ -102,9 +106,11 @@ export const OtherDaysQuestion = ({ days, onAnswer, scrollRef }: OtherDaysQuesti
             </Pressable>
             {isOpen ? (
               <View style={styles.open} testID="weeklyReview.otherDays.open">
-                <FoodCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => onAnswer(day, change)} onFinished={() => undefined} />
+                {asksFood ? (
+                  <FoodCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => onAnswer(otherDay, change)} onFinished={() => undefined} />
+                ) : null}
                 {asksDrinks ? (
-                  <DrinksCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => onAnswer(day, change)} onFinished={() => undefined} />
+                  <DrinksCard pastDay answers={answers} day={day} locale={locale} onAnswer={(change) => onAnswer(otherDay, change)} onFinished={() => undefined} />
                 ) : null}
               </View>
             ) : null}
