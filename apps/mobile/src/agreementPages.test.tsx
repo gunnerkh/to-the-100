@@ -266,6 +266,42 @@ describe('strength, alcohol and wheelchair use', () => {
     expect(await savedAnswers(app)).toEqual(before)
   })
 
+  it.each([
+    ['in Profile', '/profile/wheelchair', 'profile.edit.wheelchair.answer.yes', '/profile'],
+    ['on the Activity page', '/area/activity', 'area.detail.wheelchair.answer.yes', '/area/activity'],
+  ])('wheelchair use %s, and the "no" comes between its two writes: it is saved, and nothing says otherwise, also after a restart', async (_name, url, tap, closesTo) => {
+    const app = await open(url, { onboarding: { profile: { ...profile, wheelchair: null } } })
+    const save = app.profile.save
+    jest.spyOn(app.profile, 'save').mockImplementationOnce(async (...values) => {
+      const result = await save(...values)
+      await app.sayNo()
+      return result
+    })
+    await press(tap)
+    expect(app.path()).toBe(closesTo)
+    expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+    expect(screen.queryByText(/[Tt]ry again/)).toBeNull()
+    expect(await app.profile.load()).toMatchObject({ wheelchair: true })
+    await screen.unmount()
+    const again = await setUpAreasToAdd({ restartOn: app.db })
+    const seen: { wheelchair?: boolean | null } = {}
+    const Probe = () => {
+      seen.wheelchair = useOnboarding().answers.profile.wheelchair
+      return null
+    }
+    await render(<again.Providers><Probe /></again.Providers>)
+    await settle()
+    expect(seen.wheelchair).toBe(true)
+  })
+
+  it('"Clear" works also when the agreement was never answered', async () => {
+    const app = await open('/add/alcohol/days', { onboarding: { alcohol: 'yes', drinking: { days: '2', usual: null, most: null } } })
+    await app.db.run('DELETE FROM consents')
+    await press('area.add.alcoholDays.clear')
+    expect((await app.storedAnswers()).drinking?.days ?? null).toBeNull()
+    expect(screen.queryByTestId('notSaved.toast')).toBeNull()
+  })
+
   it('"Clear" on one of the three questions works without the agreement', async () => {
     const app = await open('/add/alcohol/days', { onboarding: { alcohol: 'yes', drinking: { days: '2', usual: null, most: null } } })
     await app.sayNo()

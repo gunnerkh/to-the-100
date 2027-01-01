@@ -56,8 +56,8 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
     if (checkIn.score.status === 'noConsent' || !reviewToday.hasConsent) close(false)
   }, [checkIn.score.status, reviewToday.hasConsent, close, onboardingStatus])
 
-  // From the tap on Save: a second tap does nothing. While it is written, Back doesn't either; before that it takes the tap
-  // back.
+  // From the tap on Save: a second tap does nothing. While it is written, Back and ✕ don't either; before that they
+  // take the tap back.
   const isSaving = useRef(false)
   const isWriting = useRef(false)
   const back = () => {
@@ -128,7 +128,9 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
       listKey={mode}
       isLarge={fontScale >= largeTextFontScale}
       onBack={back}
-      onClose={() => close(false)}
+      onClose={() => {
+        if (!isWriting.current) close(false)
+      }}
       footer={mode === 'areas' ? null : { label: t('weeklyReview.focus.saveFocus'), onPress: () => void save(), testID: 'weeklyReview.focus.save' }}
       saveError={weekly.saveError}
       saveErrorNotice={weekly.saveErrorNotice}

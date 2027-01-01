@@ -5,7 +5,7 @@
 -- scripts/rehearse-restore.sh does that with real dumps.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(151);
+select plan(152);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------------
 
@@ -268,6 +268,10 @@ insert into restore_old.consents
   (id, user_id, purpose, consent_version, language, granted, decided_at, updated_at, deleted) values
   ('43a00000-0000-4000-8000-000000000041', '43000000-0000-4000-8000-000000000004', 'health_processing', '1.0-eu', 'en', false,
    now() - interval '11 hours', now() - interval '11 hours', false);
+-- N's days at both ends of what the server takes (RF-278).
+insert into restore_old.checkins (id, user_id, day, mood, updated_at, deleted) values
+  ('43200000-0000-4000-8000-00000000003a', '43000000-0000-4000-8000-000000000003', '1969-01-01', 5, now() - interval '12 hours', false),
+  ('43200000-0000-4000-8000-00000000003b', '43000000-0000-4000-8000-000000000003', current_date + 400, 5, now() - interval '12 hours', false);
 -- C's deletion was still running when the old database was saved: a row was left. It must not come back.
 insert into restore_old.checkins (id, user_id, day, mood, updated_at, deleted) values
   ('43200000-0000-4000-8000-0000000000c2', '43000000-0000-4000-8000-00000000000c', '2026-11-08', 5, now() - interval '12 hours', false);
@@ -376,8 +380,8 @@ select results_eq($$ select checkins_copied, stamps_copied, left_out, problems f
   $$ values (0::bigint, 0::bigint, array['checkins', 'weekly_answers'], null::text) $$,
   'a left-out table and its stamps are not copied, the restore remembers it, and the check can still pass');
 select results_eq($$ select rows_left, people_left, people_at_most from left_out_try $$,
-  $$ select 11::bigint, 3::bigint, (select count(*) from restore_old.users) $$,
-  'the report counts the rows and people it can see, and everyone it may concern (N 9 rows, W 1, B 1)');
+  $$ select 13::bigint, 3::bigint, (select count(*) from restore_old.users) $$,
+  'the report counts the rows and people it can see, and everyone it may concern (N 11 rows, W 1, B 1)');
 alter table restore_old.weekly_answers_not_loaded rename to weekly_answers;
 select is((select count(*)::int from private.server_restores), 0, 'a refused try leaves no restore');
 select ok((select sum(problems) > 0 from private.check_restored_server()), 'the check finds the restored server not prepared');
@@ -444,7 +448,8 @@ select throws_ok($$ select private.prepare_restored_server(now() - interval '24 
 -- What only the old database still knew. No phone has come back.
 select results_eq(
   $$ select right(id::text, 1), extract(day from day)::int, mood::int, sleep_end, sleep_cleared, deleted, updated_at
-     from public.checkins where user_id = '43000000-0000-4000-8000-000000000003' order by 1 $$,
+     from public.checkins where user_id = '43000000-0000-4000-8000-000000000003'
+       and id::text !~ '[ab]$' order by 1 $$,
   $$ values ('1'::text, 1, 5, null::timestamptz, null::boolean, false, now() - interval '12 hours'),
             ('2', 2, null, null, null, true, now() - interval '12 hours'),
             ('3', 3, null, null, null, true, now() - interval '12 hours'),
@@ -455,6 +460,9 @@ select results_eq(
             ('8', 9, 5, null, null, false, now() - interval '11 hours'),
             ('9', 9, null, null, null, true, now() - interval '12 hours') $$,
   'N''s new day, edit, deletes, moved days and cleared night are back, each with the time it had');
+select results_eq($$ select day from public.checkins where user_id = '43000000-0000-4000-8000-000000000003'
+    and id::text ~ '[ab]$' order by day $$,
+  $$ values ('1969-01-01'::date), (current_date + 400) $$, 'and so are the days at both ends of what the server takes');
 select is((select private.restored_row_version('checkins', c.user_id, to_jsonb(c)) from public.checkins c
   where c.id = '43200000-0000-4000-8000-000000000034'), now() - interval '20 days', 'a stamp from an earlier restore still counts');
 select is((select private.restored_row_version('checkins', c.user_id, to_jsonb(c)) from public.checkins c

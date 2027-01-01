@@ -299,7 +299,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   }
 
   const isFinishing = useRef(false)
-  // From the tap on "Save my week": a second tap does nothing. While it is written, Back doesn't either; before that it takes
+  // From the tap on "Save my week": a second tap does nothing. While it is written, Back and ✕ don't either; before that it takes
   // the tap back.
   const isSavingWeek = useRef(false)
   const isWritingWeek = useRef(false)
@@ -413,6 +413,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onRe
   }, [goTo, index, onClose, typedNumbers])
 
   const close = () => {
+    if (isWritingWeek.current) return
     typedNumbers.saveAll()
     onClose(null)
   }
