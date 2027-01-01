@@ -156,7 +156,6 @@ export const healthConnectWorkoutKinds: Readonly<Record<keyof typeof ExerciseTyp
   ICE_SKATING: 'sport',
   MARTIAL_ARTS: 'sport',
   PADDLING: 'sport',
-  PARAGLIDING: 'sport',
   RACQUETBALL: 'sport',
   ROCK_CLIMBING: 'sport',
   ROLLER_HOCKEY: 'sport',
@@ -176,5 +175,7 @@ export const healthConnectWorkoutKinds: Readonly<Record<keyof typeof ExerciseTyp
   VOLLEYBALL: 'sport',
   WATER_POLO: 'sport',
   EXERCISE_CLASS: 'other',
+  // Mostly sitting: 1.8 MET (Dr. Fatima, 27 Dec 2026).
+  PARAGLIDING: 'other',
   OTHER_WORKOUT: 'other',
 }

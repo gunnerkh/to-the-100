@@ -10,6 +10,9 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"
   },
+  "dependencies": {
+    "@tothe100/core-scoring": "workspace:*"
+  },
   "peerDependencies": {
     "@kingstinct/react-native-healthkit": "*",
     "react-native": "*",
