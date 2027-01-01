@@ -94,6 +94,27 @@ const calendarOfTheRegion = [
   },
 ]
 
+/** RF-297: the same answers and the same day always give the same score. The caller passes the time in. */
+const noClockMessage = 'Scoring never reads the clock: take the day or the time as an argument.'
+const noRandomMessage = 'Scoring is never random.'
+const noClockOrRandomness = [
+  { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: noClockMessage },
+  { selector: "CallExpression[callee.name='Date']", message: noClockMessage },
+  { selector: "MemberExpression[object.name='Date'][property.name='now']", message: noClockMessage },
+  { selector: "MemberExpression[object.name='Math'][property.name='random']", message: noRandomMessage },
+]
+const noClockOrRandomGlobals = [
+  { name: 'performance', message: noClockMessage },
+  { name: 'process', message: noClockMessage },
+  { name: 'Intl', message: `${noClockMessage} Intl also follows the phone's language and region.` },
+  { name: 'globalThis', message: 'Scoring uses no globals: through globalThis the clock and randomness would pass unseen.' },
+  { name: 'crypto', message: noRandomMessage },
+]
+const clockOrRandomImports = {
+  group: ['crypto', 'node:crypto', 'expo-crypto', 'perf_hooks', 'node:perf_hooks'],
+  message: 'Scoring never reads the clock and is never random.',
+}
+
 export default tseslint.config(
   {
     ignores: [
@@ -193,6 +214,16 @@ export default tseslint.config(
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
     ignores: ['apps/mobile/src/locale.ts', '**/*.test.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', ...noDefaultExport, ...calendarOfTheRegion] },
+  },
+  {
+    // These rules replace the general ones for these files, so the lists repeat them.
+    files: ['packages/core-scoring/index.ts', 'packages/core-scoring/src/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...noDefaultExport, ...noClockOrRandomness],
+      'no-restricted-globals': ['error', ...noClockOrRandomGlobals],
+      'no-restricted-imports': ['error', { patterns: [deepPackageImports, sentryImports, clockOrRandomImports] }],
+    },
   },
   {
     // Expo Router requires a default export per route file; tool config files require one too.

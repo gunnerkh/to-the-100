@@ -6,6 +6,7 @@ import type { AccountGate } from './accountGate'
 import { readAppLockSetting } from './appLock'
 import { buildExportDocument, checkInTimeFrom, createExportMyData, reminderSettingsFrom, type ExportDocument, type ExportMyData } from './exportFlow'
 import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
+import { i18n } from './i18n'
 import { readLanguageChoice } from './languageChoice'
 import { readUnitChoices } from './unitChoice'
 import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
@@ -105,7 +106,7 @@ const sendErasePromptly = async (sendWaitingErase: () => Promise<unknown>): Prom
 
 /**
  * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, language, units, reminder settings;
- * architecture 5.4.2 sections 8a and 8b), the first-score mark while it exists (RF-100), the last app-open day while it exists (RF-53) and the server section (allowed with health off,
+ * architecture 5.4.2 sections 8a and 8b), the first-score mark while it exists (RF-100), the last app-open day while it exists (RF-53), the notes in the app's language (RF-224) and the server section (allowed with health off,
  * E13). `secureStore` is for tests.
  */
 export const createBuildExportDocument =
@@ -126,7 +127,7 @@ export const createBuildExportDocument =
     ])
     mayHoldServerCopy = serverSection.serverIncluded
     const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables), language, weightUnit: units.weight, lengthUnit: units.length, ...reminderSettingsFrom(tables) }
-    return buildExportDocument({ tables, serverSection, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
+    return buildExportDocument({ tables, translate: (key) => i18n.t(key), serverSection, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
   }
 
 /**

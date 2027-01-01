@@ -8,6 +8,7 @@ import { baselineStartDayFor, homeViewFor, type HomeView } from '../homeState'
 import { canCalculateScore } from '../onboardingFlow'
 import { isHealthDataMissing, sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
 import { lastWeeklyScoreFor } from '../scoreTrend'
+import type { ReviewDayHistory } from '../reviewDays'
 import { currentFocusFor, isFocusShown, runningFocusRows } from '../weeklyReview'
 import { historyDayCount, useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
@@ -35,7 +36,7 @@ export type FocusView =
       startsTomorrow: boolean
     }
 
-// H8: the latest live focus row that started on or before today (at most 10 days back); a row saved today for
+// H8: the latest live focus row that started on or before today, up to its last day (`currentFocusFor`); a row saved today for
 // tomorrow wins (K5). Without a row, no focus: onboarding saves a row like area detail does (RF-33). `daysDone` is the counted days of this week's focus
 // (focus_days through Hirao's rule, the same number focus detail shows); `progress_days` is no longer read. A row whose
 // idea is no longer in the library is treated as no row (focus-detail 10.4 item 3), and one that isn't shown to this person
@@ -44,10 +45,11 @@ export const focusViewFor = (
   rows: readonly FocusRecord[],
   today: string,
   wheelchair: boolean | null,
+  history: ReviewDayHistory,
   daysDone = 0,
 ): FocusView => {
   const tomorrow = rows.find((row) => row.weekStart === addDays(today, 1) && isFocusShown(row, wheelchair))
-  const row = tomorrow ?? currentFocusFor(rows, today)
+  const row = tomorrow ?? currentFocusFor(rows, today, history)
   const idea = row && isFocusShown(row, wheelchair) ? focusIdeaById(row.action) : undefined
   if (row && idea) {
     return {
@@ -178,6 +180,7 @@ export const useHomeView = (): HomeData => {
       weekly?.status === 'ready' ? runningFocusRows(weekly.data, checkInToday) : [],
       checkInToday,
       answers.profile.wheelchair,
+      reviewDays.history,
       focusDays?.view?.done ?? 0,
     ),
     now,

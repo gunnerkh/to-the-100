@@ -134,11 +134,14 @@ const scoringTypes: Record<PeriodicAnswer['answerType'], { type: PeriodicAnswerT
 type AnswerDays = { periodic: readonly DatedAnswer[]; healthWeights: readonly HealthWeight[]; setupDay: string | null }
 
 // The day of the newest answer of each type, setup, the weekly review and the health app's weight together.
-const newestDaysFor = (answers: OnboardingAnswers, { periodic, healthWeights, setupDay }: AnswerDays): Map<PeriodicAnswerType, string> => {
+// One of a day after `until` (the clock was ahead, or a long flight to an earlier time zone) isn't an old one, and would
+// hide that the real one is too old (RF-280).
+const newestDaysFor = (answers: OnboardingAnswers, until: string, { periodic, healthWeights, setupDay }: AnswerDays): Map<PeriodicAnswerType, string> => {
   const typed = periodic.map(({ answerType, answeredOn }) => ({ type: scoringTypes[answerType].type, day: answeredOn }))
-  const setup = setupDay === null ? [] : setupValues(answers).map(({ type }) => ({ type, day: setupDay }))
+  // A setup of a later day counts as given on `until`, as in the score (`setupAnswerInputs`).
+  const setup = setupDay === null ? [] : setupValues(answers).map(({ type }) => ({ type, day: setupDay > until ? until : setupDay }))
   const measured = healthWeights.map(({ day }) => ({ type: scoringTypes.weight.type, day }))
-  return [...typed, ...measured, ...setup].reduce((days, { type, day }) => {
+  return [...typed, ...measured, ...setup].filter(({ day }) => day <= until).reduce((days, { type, day }) => {
     const known = days.get(type)
     return known === undefined || day > known ? days.set(type, day) : days
   }, new Map<PeriodicAnswerType, string>())
@@ -147,9 +150,8 @@ const newestDaysFor = (answers: OnboardingAnswers, { periodic, healthWeights, se
 /** The day of the newest answer of this type when it is too old to count on `day`, or null. */
 export const expiredDayFor = (answers: OnboardingAnswers, answerType: PeriodicAnswer['answerType'], day: string, sources: AnswerDays): string | null => {
   const { type } = scoringTypes[answerType]
-  const newest = newestDaysFor(answers, sources).get(type)
-  // An answer of a later day (a long flight to an earlier time zone) isn't an old one.
-  return newest !== undefined && newest <= day && !isPeriodicAnswerCurrent(type, daysBetween(newest, day)) ? newest : null
+  const newest = newestDaysFor(answers, day, sources).get(type)
+  return newest !== undefined && !isPeriodicAnswerCurrent(type, daysBetween(newest, day)) ? newest : null
 }
 
 export type ExpiredAnswers = Partial<Record<PillarId, string>>
@@ -164,7 +166,7 @@ export const expiredBetween = (
 ): ExpiredAnswers => {
   const tobacco = { answers, tobaccoRow, setupDay: sources.setupDay }
   const tobaccoDay = expiredTobaccoDayFor(tobacco, from) === null ? expiredTobaccoDayFor(tobacco, to) : null
-  const newestDays = newestDaysFor(answers, sources)
+  const newestDays = newestDaysFor(answers, to, sources)
   return Object.values(scoringTypes).reduce<ExpiredAnswers>((expired, { type, pillar }) => {
     const newest = newestDays.get(type)
     if (newest === undefined) return expired

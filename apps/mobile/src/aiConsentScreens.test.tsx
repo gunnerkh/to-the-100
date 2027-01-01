@@ -227,7 +227,7 @@ describe('Me → Privacy and data: health information (the health-off cascade)',
     expect(await screen.findByTestId('me.healthOff')).toBeTruthy()
     expect(screen.getByTestId('me.healthOff.title')).toHaveTextContent('Turn off use of your health information?')
     expect(screen.getByTestId('me.healthOff.body')).toHaveTextContent(
-      "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Apple Health. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
+      "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Apple Health. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
     )
     expect(screen.getByTestId('me.healthOff.aiLine')).toHaveTextContent('AI reading of photos and text will turn off too.')
     await fireEvent.press(screen.getByTestId('me.healthOff.cancel'))

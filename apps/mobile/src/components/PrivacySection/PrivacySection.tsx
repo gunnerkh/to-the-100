@@ -5,7 +5,7 @@ import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View, type Layo
 import { focusOn } from '../../accessibilityFocus'
 import type { AiConsentGate } from '../../aiConsent'
 import type { ExportMyData } from '../../exportFlow'
-import { aiConsentPlaceholders, countryOptions, lineHeights, maxFontSizeMultiplier, radius, spacing, storeNameKeys, typography } from '../../consts'
+import { aiConsentPlaceholders, countryOptions, isFamilyOn, lineHeights, maxFontSizeMultiplier, radius, spacing, storeNameKeys, typography } from '../../consts'
 import { newNotice, useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue, type Notice } from '../../hooks'
 import { CardRow, CardRowButton, CardRowLine } from '../CardRow'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -424,9 +424,10 @@ export const PrivacySection = ({
         <AppText variant="question" testID="me.healthOff.title">
           {t('me.privacy.healthOff.title')}
         </AppText>
-        {/* Gate G1: both delete rows are built, so the body says the saved data can be deleted in Me. */}
+        {/* Gate G1: both delete rows are built, so the body says the saved data can be deleted in Me. With Family on, someone
+            without buddies still reads the second one (other-screens, health-off 1). */}
         <AppText testID="me.healthOff.body">
-          {t('me.privacy.healthOff.bodyWithDelete', { healthApp: t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect') })}
+          {t(isFamilyOn ? 'me.privacy.healthOff.bodyWithDelete' : 'me.privacy.healthOff.bodyWithDeleteNoBuddies', { healthApp: t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect') })}
         </AppText>
         {/* Its own paragraph, only while AI reading is on (consent ruling 3). */}
         {healthSetting?.isAiOn ? <AppText testID="me.healthOff.aiLine">{t('me.privacy.healthOff.aiLine')}</AppText> : null}

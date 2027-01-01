@@ -1,8 +1,9 @@
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import type { FocusRecord, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import type { ReviewDay } from './onboardingAnswers'
 import { historyFromSetup } from './reviewDays'
 import { checkInRecord } from './checkInTestHarness'
-import { focusIdeaById, focusLibrary } from './consts'
+import { focusIdeaById, focusLibrary, who5Enabled } from './consts'
 import {
   canCarryFocusForward,
   catchUpQuestionFor,
@@ -15,6 +16,7 @@ import {
   ideasFor,
   isFirstReview,
   isFocusShown,
+  isOnboardingFocusDue,
   isOfferedIdea,
   isQuietWeek,
   isReviewEligible,
@@ -199,10 +201,21 @@ describe('monthly block (section 6)', () => {
     expect(monthlyDueFor({ ...input, periodic: [old], onboardingWeightDay: '2027-03-01' }).weight).toBe(true)
     expect(monthlyDueFor({ ...input, periodic: [periodic('weight', '2026-11-30', 70)] }).weight).toBe(false)
   })
+
+  // RF-280.
+  it('WHO-5 of a later day this month does not count as given', () => {
+    const flag = jest.replaceProperty(who5Enabled, 'en', true)
+    const early = { ...input, reviewDay: '2026-11-08', today: '2026-11-09' }
+    const given = (day: string) => monthlyDueFor({ ...early, periodic: [periodic('who5', day, 15)] }).who5
+    expect(given('2026-11-10')).toBe(true)
+    expect(given('2026-11-09')).toBe(false)
+    expect(given('2026-11-01')).toBe(false)
+    flag.restore()
+  })
 })
 
 describe('quarterly block (section 7)', () => {
-  const input = { reviewDay: sunday, firstReviewDay: '2026-08-30', periodic: [], state: emptyLocalState, onboardingClosePeopleDay: null }
+  const input = { reviewDay: sunday, today: '2026-11-30', firstReviewDay: '2026-08-30', periodic: [], state: emptyLocalState, onboardingClosePeopleDay: null }
 
   it('test 19: due 13 weeks after the first review; waist only for users who added one', () => {
     expect(quarterlyDueFor(input)).toEqual({ purpose: true, closePeople: true, groups: true, waist: false })
@@ -216,6 +229,32 @@ describe('quarterly block (section 7)', () => {
 
   it('a recent answer is not due again', () => {
     expect(quarterlyDueFor({ ...input, periodic: [periodic('purpose', '2026-11-01', 3)] }).purpose).toBe(false)
+  })
+
+  // RF-280: saved while the phone's clock was ahead.
+  it.each([
+    ['purpose', 'purpose'],
+    ['close_people', 'closePeople'],
+    ['groups', 'groups'],
+    ['waist', 'waist'],
+  ] as const)('an answer of a day after today does not count as given: %s', (type, item) => {
+    const due = (...days: string[]) => quarterlyDueFor({ ...input, periodic: days.map((day) => periodic(type, day, 1)) })[item]
+    expect(due('2026-12-01')).toBe(true)
+    expect(due('2026-12-01', '2026-01-01')).toBe(true)
+    expect(due('2026-12-01', '2026-11-20')).toBe(false)
+    // The review day was Sunday and it is opened on Monday.
+    expect(due('2026-11-30')).toBe(false)
+  })
+
+  it('a setup day after today does not count for close people', () => {
+    expect(quarterlyDueFor({ ...input, onboardingClosePeopleDay: '2026-12-01' }).closePeople).toBe(true)
+    expect(quarterlyDueFor({ ...input, onboardingClosePeopleDay: '2026-11-01' }).closePeople).toBe(false)
+  })
+
+  it('a last block dated after today does not hold this one back', () => {
+    const after = (lastQuarterlyOn: string) => quarterlyDueFor({ ...input, state: { ...emptyLocalState, lastQuarterlyOn } }).purpose
+    expect(after('2027-03-07')).toBe(true)
+    expect(after(sunday)).toBe(false)
   })
 })
 
@@ -233,6 +272,49 @@ describe('fill in other days (5.6)', () => {
   it('is not shown with 4 or more check-in days', () => {
     const records = ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'].map((day) => checkInRecord(day, { mood: 3 }))
     expect(otherDaysFor({ week, today: sunday, onboardingDay: '2026-11-01', records, isDrinker: true })).toEqual([])
+  })
+})
+
+// RF-260 (Dr. Fatima and Kataoka, 1 Jan 2027).
+describe('fill in other days: a day with one of the two food questions answered', () => {
+  const complete = { goodGroups: ['fruit'], limitAnswer: false }
+  const halves = [
+    ['only what was eaten, as after a snapped meal', { goodGroups: ['vegetables'] }],
+    ['only "No" to the limit foods', { limitAnswer: false }],
+    ['"Yes" to the limit foods, with no food chosen', { limitAnswer: true }],
+    ['what was eaten, and "Yes" with no food chosen', { goodGroups: [], limitAnswer: true, limitGroups: [] }],
+  ] as const
+  const daysFor = (records: Parameters<typeof otherDaysFor>[0]['records'], { isDrinker = false, onboardingDay = '2026-11-01' } = {}) =>
+    otherDaysFor({ week, today: sunday, onboardingDay, records, isDrinker })
+  const record = (day: string, answers: Parameters<typeof checkInRecord>[1]) => checkInRecord(day, answers)
+  const moods = (days: readonly string[]) => days.map((day) => checkInRecord(day, { mood: 3 }))
+
+  it.each(halves)('is listed with the others below 4 check-in days: %s', (_name, half) => {
+    expect(daysFor([record('2026-11-27', half), record('2026-11-28', complete)])).toEqual(['2026-11-27', '2026-11-26', '2026-11-25', '2026-11-24', '2026-11-23'])
+  })
+
+  it.each(halves)('is the only kind listed with 4 check-in days: %s', (_name, half) => {
+    expect(daysFor([record('2026-11-25', half), record('2026-11-27', half), ...moods(['2026-11-24', '2026-11-26'])])).toEqual(['2026-11-27', '2026-11-25'])
+  })
+
+  it('3 check-in days list every open day, 4 only the half-answered one', () => {
+    const three = [record('2026-11-27', { goodGroups: ['fruit'] }), ...moods(['2026-11-25', '2026-11-26'])]
+    expect(daysFor(three)).toHaveLength(6)
+    expect(daysFor([...three, ...moods(['2026-11-24'])])).toEqual(['2026-11-27'])
+  })
+
+  it('with 4 check-in days: listed with 2 complete food days, not with 3, today counted too', () => {
+    const half = record('2026-11-26', { goodGroups: ['fruit'] })
+    const two = [half, record('2026-11-24', complete), record('2026-11-25', complete), ...moods(['2026-11-27'])]
+    expect(daysFor(two)).toEqual(['2026-11-26'])
+    expect(daysFor([...two, record('2026-11-28', complete)])).toEqual([])
+    expect(daysFor([...two, record(sunday, complete)])).toEqual([])
+  })
+
+  it('with 4 check-in days: never today, a day before setup, or a day that only misses alcohol', () => {
+    const half = { goodGroups: ['fruit'] }
+    const records = [record('2026-11-23', half), record('2026-11-25', half), record(sunday, half), record('2026-11-26', { mood: 3 }), record('2026-11-27', complete)]
+    expect(daysFor(records, { isDrinker: true, onboardingDay: '2026-11-24' })).toEqual(['2026-11-25'])
   })
 })
 
@@ -300,10 +382,12 @@ describe('quit offer (5.5, Dr. Fatima F3)', () => {
 })
 
 describe('focus (section 8, H8)', () => {
-  it("Home's focus is the latest row that started on or before today, at most 10 days back", () => {
+  const sundays = historyFromSetup('sun')
+
+  it("Home's focus is the latest row that started on or before today, up to its last day", () => {
     const rows = [focusRow('2026-11-16'), focusRow('2026-11-23', { pillar: 'sleep' }), focusRow('2026-11-30')]
-    expect(currentFocusFor(rows, sunday)?.weekStart).toBe('2026-11-23')
-    expect(currentFocusFor([focusRow('2026-11-19')], sunday)).toBeNull()
+    expect(currentFocusFor(rows, sunday, sundays)?.weekStart).toBe('2026-11-23')
+    expect(currentFocusFor([focusRow('2026-11-19')], sunday, sundays)).toBeNull()
   })
 
   it('a saved review ends the focus of its week from the next day; a skipped one, or a focus chosen on review day, does not', () => {
@@ -326,7 +410,7 @@ describe('focus (section 8, H8)', () => {
     const focusAfter = (current: FocusRecord, choice: FocusChoice, options: { hasActiveQuitPlan?: boolean; offer?: IdeaOffer } = {}) => {
       const next = focusToSave(choice, { focusWeekStart: monday, current, suggested: null, ...options })
       const rows = next ? [current, focusRow(monday, next)] : [current]
-      const focus = currentFocusFor(runningFocusRows({ focus: rows, weeks: reviewed }, monday), monday)
+      const focus = currentFocusFor(runningFocusRows({ focus: rows, weeks: reviewed }, monday), monday, sundays)
       return focus && { weekStart: focus.weekStart, action: focus.action }
     }
     const walk = focusRow('2026-11-23')
@@ -349,26 +433,33 @@ describe('focus (section 8, H8)', () => {
     })
   })
 
-  it('a skipped review: the focus stays up to day 10', () => {
+  it('the focus from setup is saved once, also on a second phone after its last day (RF-294)', () => {
+    // Setup on Friday 27 November: that focus ended on Sunday.
+    const fromSetup = focusRow('2026-11-27')
+    expect(currentFocusFor([fromSetup], '2026-11-30', sundays)).toBeNull()
+    expect(isOnboardingFocusDue([fromSetup], '2026-11-30', '2026-11-27')).toBe(false)
+    expect(isOnboardingFocusDue([], '2026-11-30', '2026-11-27')).toBe(true)
+  })
+
+  it('a skipped review: the focus ends on the review day (RF-294)', () => {
     const running = focusRow('2026-11-23')
     const skipped = { focus: [running], weeks: [weekRow('2026-11-23', { socialDays: 2 })] }
-    expect(currentFocusFor(runningFocusRows(skipped, '2026-12-02'), '2026-12-02')).toEqual(running)
-    expect(currentFocusFor(runningFocusRows(skipped, '2026-12-03'), '2026-12-03')).toBeNull()
+    expect(currentFocusFor(runningFocusRows(skipped, sunday), sunday, sundays)).toEqual(running)
+    expect(currentFocusFor(runningFocusRows(skipped, '2026-11-30'), '2026-11-30', sundays)).toBeNull()
   })
 
   it('a changed review day: the focus ends the day after the review that was saved, not after the old day', () => {
     // Started after the review of Sunday 22 November, which must not end it.
     const running = focusRow('2026-11-23')
     const sundayBefore = weekRow('2026-11-16', { completedAt: 't' })
-    const focusOn = (day: string, reviewWeekStart: string) =>
-      currentFocusFor(runningFocusRows({ focus: [running], weeks: [sundayBefore, weekRow(reviewWeekStart, { completedAt: 't' })] }, day), day)
-    // Earlier: Friday 27 November.
-    expect(focusOn('2026-11-27', '2026-11-21')).toEqual(running)
-    expect(focusOn('2026-11-28', '2026-11-21')).toBeNull()
-    // Later: Tuesday 1 December, so Monday still has it.
-    expect(focusOn('2026-11-30', '2026-11-25')).toEqual(running)
-    expect(focusOn('2026-12-01', '2026-11-25')).toEqual(running)
-    expect(focusOn('2026-12-02', '2026-11-25')).toBeNull()
+    const focusOn = (day: string, reviewWeekStart: string, reviewDay: ReviewDay) =>
+      currentFocusFor(runningFocusRows({ focus: [running], weeks: [sundayBefore, weekRow(reviewWeekStart, { completedAt: 't' })] }, day), day, [...sundays, { fromDay: '2026-11-26', day: reviewDay }])
+    // Earlier: Saturday 28 November.
+    expect(focusOn('2026-11-28', '2026-11-22', 'sat')).toEqual(running)
+    expect(focusOn('2026-11-29', '2026-11-22', 'sat')).toBeNull()
+    // Later: Monday 30 November, so that day still has it.
+    expect(focusOn('2026-11-30', '2026-11-24', 'mon')).toEqual(running)
+    expect(focusOn('2026-12-01', '2026-11-24', 'mon')).toBeNull()
   })
 
   it('test 21: nothing ticked keeps this week\'s focus as a copy with progress 0', () => {
@@ -579,7 +670,7 @@ describe('low BMI: no Body focus on any path (compliance 6.3, F3; review finding
 
   it('Dr. Fatima (b): a Body focus running this week still shows as current, but "Keep" saves nothing', () => {
     const running = focusRow('2026-11-30', { pillar: 'body', action: 'body.eatSlowly', progressDays: 2 })
-    expect(currentFocusFor([running], '2026-12-03')).toEqual(running)
+    expect(currentFocusFor([running], '2026-12-03', historyFromSetup('sun'))).toEqual(running)
     expect(focusToSave({ kind: 'keep' }, { focusWeekStart: '2026-12-07', current: running, suggested: 'sleep', offer: low })).toBeNull()
   })
 

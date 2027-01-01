@@ -283,6 +283,9 @@ describe('tobacco sync (architecture 6.3, migration 12)', () => {
 const pendingMark = async (database: SqlDatabase) =>
   (await database.getFirst<{ value: string }>("SELECT value FROM sync_state WHERE key = 'tobacco.copyPending'"))?.value ?? null
 
+const changedMark = async (database: SqlDatabase) =>
+  (await database.getFirst<{ value: string }>("SELECT value FROM sync_state WHERE key = 'tobacco.copyEdited'"))?.value ?? null
+
 describe('the onboarding copy waits for the first complete pull (Hirao, #167 review)', () => {
   it('stores the copy on the phone only, marked, and never over a live row', async () => {
     const repository = createTobaccoRepository(db)
@@ -312,6 +315,32 @@ describe('the onboarding copy waits for the first complete pull (Hirao, #167 rev
     expect(await repository.load()).toMatchObject({ status: 'current' })
   })
 
+  it('the first answer after setup and its copy are stored together, or neither (RF-213)', async () => {
+    const answers = { version: 1, tobacco: { status: null, products: [] }, other: 1 }
+    await db.run(
+      `INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, 'done', ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET answers = excluded.answers`,
+      [JSON.stringify(answers), '2026-11-20T10:00:00.000Z', '2026-11-20T10:00:00.000Z'],
+    )
+    const stored = async () => JSON.parse((await db.getFirst<{ answers: string }>('SELECT answers FROM onboarding_state'))!.answers) as unknown
+    const repository = createTobaccoRepository(db)
+    const phoneAnswer = JSON.stringify({ status: 'yes', products: ['cigarettes'], perDay: 12 })
+
+    await db.execute("CREATE TRIGGER no_copy BEFORE INSERT ON tobacco BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+    await expect(repository.saveOnboardingCopy(smoker, { ...options(), phoneAnswer })).rejects.toThrow()
+    expect(await stored()).toEqual(answers)
+    await db.execute('DROP TRIGGER no_copy')
+
+    expect(await repository.saveOnboardingCopy(smoker, { ...options(), phoneAnswer })).toBe(true)
+    expect(await stored()).toEqual({ ...answers, tobacco: JSON.parse(phoneAnswer) })
+    expect(await pendingMark(db)).toBe((await repository.load())!.id)
+    expect(await outboxOf(db)).toEqual([])
+
+    // There is a row already: neither is changed.
+    expect(await repository.saveOnboardingCopy(smoker, { ...options(), phoneAnswer: JSON.stringify({ status: 'never' }) })).toBe(false)
+    expect(await stored()).toEqual({ ...answers, tobacco: JSON.parse(phoneAnswer) })
+  })
+
   it('no server row: settling queues the copy as an insert and clears the mark', async () => {
     const repository = createTobaccoRepository(db)
     await repository.saveOnboardingCopy(smoker, options())
@@ -332,20 +361,35 @@ describe('the onboarding copy waits for the first complete pull (Hirao, #167 rev
     expect(await pendingMark(db)).toBeNull()
   })
 
-  it('a real write on the copy is queued as an insert at once and clears the mark', async () => {
+  it('a real write on the copy waits with it, marked as changed, and goes up as new when the account has none (RF-220)', async () => {
     const repository = createTobaccoRepository(db)
     await repository.saveOnboardingCopy(smoker, options())
+    expect(await changedMark(db)).toBeNull()
     await repository.save(quitting, options('2026-12-03T10:00:00.000Z'))
+    expect(await outboxOf(db)).toEqual([])
+    expect([await pendingMark(db), await changedMark(db)]).toEqual(['t-1', 't-1'])
+    expect(await repository.settleOnboardingCopy()).toBe('queued')
     expect(await outboxOf(db)).toEqual([expect.objectContaining({ id: 't-1', operation: 'insert', record: expect.objectContaining({ status: 'quitting' }) })])
-    expect(await pendingMark(db)).toBeNull()
-    expect(await repository.settleOnboardingCopy()).toBe('none')
+    // A real answer: after a restore of the server it counts by its own time, unlike an untouched copy.
+    expect(await db.getFirst('SELECT original_stamp FROM sync_outbox')).toEqual({ original_stamp: null })
+    expect([await pendingMark(db), await changedMark(db)]).toEqual([null, null])
+  })
+
+  it('a full download that does not have the copy keeps a changed one (RF-220)', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(smoker, options())
+    await repository.save(quitting, options())
+    await repository.markDeleted(['t-1'])
+    expect(await repository.load()).toMatchObject({ id: 't-1', status: 'quitting' })
+    expect(await repository.settleOnboardingCopy()).toBe('queued')
   })
 
   it('the health erase clears the mark with the row', async () => {
     const repository = createTobaccoRepository(db)
     await repository.saveOnboardingCopy(smoker, options())
+    await repository.save(quitting, options())
     await eraseHealthData(db, { at: '2026-12-03T11:00:00.000Z', serverErasePending: false })
-    expect(await pendingMark(db)).toBeNull()
+    expect([await pendingMark(db), await changedMark(db)]).toEqual([null, null])
   })
 })
 

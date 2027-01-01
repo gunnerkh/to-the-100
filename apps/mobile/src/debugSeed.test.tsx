@@ -164,6 +164,7 @@ describe('seed link guard', () => {
       pastDaysFloor: jest.fn(),
       noteAnswers: jest.fn(),
       keepStoredChanges: jest.fn(),
+      answeredDays: jest.fn(async () => []),
       clearedNights: jest.fn(),
       clearChanges: jest.fn(),
       isBehindSetupCopy: jest.fn(),
@@ -521,6 +522,7 @@ describe('monthlyReviewDue scenarios', () => {
     expect(monthly).toEqual({ who5: false, weight: true })
     const quarterly = quarterlyDueFor({
       reviewDay,
+      today: reviewDay,
       firstReviewDay: firstReviewDayFor(onboardingDay, historyFromSetup('sun')),
       periodic,
       state: emptyLocalState,

@@ -17,7 +17,7 @@ export type SignInButtonsProps = {
   onSignIn: (provider: SignInProvider) => Promise<SignInResult | null>
   // Literal at the caller, so the e2e ID check sees them.
   testIDs: Record<SignInProvider | 'busy', string>
-  // Leaves out a way to sign in that this build doesn't have. Left out: all three show.
+  // Leaves out a way to sign in that this build doesn't have. Left out: all three show (tests).
   canSignInWith?: (provider: SignInProvider) => boolean
 }
 

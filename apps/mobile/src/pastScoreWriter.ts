@@ -76,12 +76,13 @@ export type PastScoreWriter = {
 // RF-23 PR C and RF-223, the score writer (the rules: scoreSnapshots.ts). After each recalculation the hook asks for a pass:
 // 1. Past days that have a row, once the weekly answers are in: yesterday once per load (late Health for it), every past
 //    day answered since the last write, the days that count a changed weekly answer (RF-113 1), and the days of the stored
-//    list: late readings, and deleted readings, weights, waists and sleep times. They wait for this phone's first full pull
+//    list: late readings, deleted readings, weights, waists and sleep times, and answers from before the app was last closed
+//    (RF-243). They wait for this phone's first full pull
 //    when signed in (RF-113 2) and for the Health import floor.
 // 2. Then today's row from the score of the pass, in its own step, so it is written even when step 1 failed.
 // 3. Only when both worked, the followed changes go from the stored list. The list comes with the weekly data and with the
 //    readings, each read before its rows; a pass uses the entries that are still stored. Cleared sleep times
-//    belong to the check-ins: `clearedNights`.
+//    and answered days belong to the check-ins: `clearedNights`, `answeredDays`.
 // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written. Writes run
 // in order on their own queue; a failure is logged and never shown, because the check-in answers themselves were saved.
 // When the health agreement stopped counting (RF-250), the first refused write means that the whole pass isn't finished: the
@@ -139,7 +140,7 @@ export const createPastScoreWriter = ({
     }
     const scoresYesterday = isWeeklySettled && yesterdayLoad !== loadCount
     if (scoresYesterday) yesterdayLoad = loadCount
-    // Late readings, and deleted readings, weights, waists and sleep times still to follow, set at the start of the pass.
+    // Late readings, deleted readings, weights, waists and sleep times, and past days' answers still to follow, set at the start of the pass.
     let changes: readonly ScoreChange[] = []
     // Those that can take something away: not a night that has times again.
     let deletions: readonly ScoreChange[] = []
@@ -173,7 +174,7 @@ export const createPastScoreWriter = ({
         const listed = await snapshotStore.keepStoredChanges([...(sources.weekly?.scoreChanges ?? []), ...(sources.readings?.scoreChanges ?? [])])
         await localWrites().catch(() => undefined)
         const nights = await snapshotStore.clearedNights(day, records, store.loadDays)
-        changes = [...listed, ...nights.changes]
+        changes = [...listed, ...nights.changes, ...(await snapshotStore.answeredDays())]
         deletions = [...listed, ...nights.cleared]
         if (changes.length > 0) followedChanges = changes.map(({ kind, day: from, token }) => `${kind} ${from} ${token}`).join()
       }

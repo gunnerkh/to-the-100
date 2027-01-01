@@ -1,8 +1,8 @@
 import { useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
-import { dateOf, emptyAnswers, isCardAnswered, type AnswersChange, type AnswersPatch } from '../../checkInAnswers'
-import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { dateOf, emptyAnswers, isCardAnswered, isFoodComplete, type AnswersChange, type AnswersPatch } from '../../checkInAnswers'
+import { maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography } from '../../consts'
 import { useCheckIn, useOnboarding, useScrollRowToTop, useThemeColors } from '../../hooks'
 import { dateFormat, localeFor } from '../../locale'
 import { DrinksCard, FoodCard } from '../CheckInCards'
@@ -52,8 +52,20 @@ export const OtherDaysQuestion = ({ days, onAnswer, scrollRef }: OtherDaysQuesti
       {days.map((day, index) => {
         const answers = checkIn.answersFor(day) ?? emptyAnswers
         const asksDrinks = checkIn.asksDrinksOn(day)
-        const isAdded = isCardAnswered('food', answers) || (asksDrinks && isCardAnswered('drinks', answers))
+        const isFoodAdded = isFoodComplete(answers)
+        const isAlcoholAdded = isCardAnswered('drinks', answers)
         const label = formatDay(locale, day)
+        const statusOf = (isAdded: boolean) => t(isAdded ? 'weeklyReview.otherDays.added' : 'weeklyReview.otherDays.add')
+        // Two lines only while one of the two is still open (RF-203).
+        const isSplit = asksDrinks && isFoodAdded !== isAlcoholAdded
+        const split = [
+          { area: t(pillarLabelKeys.food), isAdded: isFoodAdded },
+          { area: t(pillarLabelKeys.alcohol), isAdded: isAlcoholAdded },
+        ]
+        const lines = isSplit ? split.map(({ area, isAdded }) => ({ text: `${area} · ${statusOf(isAdded)}`, isAdded })) : [{ text: statusOf(isFoodAdded), isAdded: isFoodAdded }]
+        const spoken = isSplit
+          ? [label, ...split.map(({ area, isAdded }) => `${area}, ${statusOf(isAdded)}`)].join('. ')
+          : t(isFoodAdded ? 'weeklyReview.otherDays.rowAddedA11yLabel' : 'weeklyReview.otherDays.rowAddA11yLabel', { date: label })
         const isOpen = openDay === day
         return (
           <View
@@ -69,7 +81,7 @@ export const OtherDaysQuestion = ({ days, onAnswer, scrollRef }: OtherDaysQuesti
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
-              accessibilityLabel={t(isAdded ? 'weeklyReview.otherDays.rowAddedA11yLabel' : 'weeklyReview.otherDays.rowAddA11yLabel', { date: label })}
+              accessibilityLabel={spoken}
               onPress={() => toggle(day, isOpen)}
               testID={`weeklyReview.otherDays.day${index}`}
               style={({ pressed }) => [styles.row, { borderColor: themeColors.border, backgroundColor: themeColors.card, opacity: pressed ? 0.7 : 1 }]}
@@ -77,11 +89,15 @@ export const OtherDaysQuestion = ({ days, onAnswer, scrollRef }: OtherDaysQuesti
               <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.date, { color: themeColors.text }]}>
                 {label}
               </Text>
-              <View style={styles.action}>
-                {isAdded ? <SmallIcon name="checkmark-circle" size={20} color={themeColors.accent} /> : null}
-                <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.actionText, { color: themeColors.accent }]}>
-                  {t(isAdded ? 'weeklyReview.otherDays.added' : 'weeklyReview.otherDays.add')}
-                </Text>
+              <View style={styles.actions}>
+                {lines.map(({ text, isAdded }) => (
+                  <View key={text} style={styles.action}>
+                    {isAdded ? <SmallIcon name="checkmark-circle" size={20} color={themeColors.accent} /> : null}
+                    <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.actionText, { color: themeColors.accent }]}>
+                      {text}
+                    </Text>
+                  </View>
+                ))}
               </View>
             </Pressable>
             {isOpen ? (
@@ -121,13 +137,19 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: typography.body,
   },
+  actions: {
+    flexShrink: 1,
+    alignItems: 'flex-end',
+    gap: 4,
+    marginStart: 'auto',
+  },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginStart: 'auto',
   },
   actionText: {
+    flexShrink: 1,
     fontSize: typography.body,
     fontWeight: '600',
   },

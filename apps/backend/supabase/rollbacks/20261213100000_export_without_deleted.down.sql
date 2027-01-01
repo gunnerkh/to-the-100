@@ -32,3 +32,5 @@ begin
   return jsonb_build_object('user_id', p_user_id, 'exported_at', now(), 'tables', v_tables);
 end;
 $$;
+
+delete from supabase_migrations.schema_migrations where version = '20261213100000';
