@@ -514,18 +514,19 @@ Each row in Past weeks becomes a button with a chevron, also a week without a sc
 
 ### Texts
 
-**Dr. Fatima signed the English on 2 January 2027, two texts with a correction** (for team builds; not legal or medical advice). AZ is my draft for Seima; she writes JA.
+**Dr. Fatima signed the English on 2 January 2027, two texts with a correction** (for team builds; not legal or medical advice). **AZ and JA: Seima's drafts, 2 January 2027.** Dr. Fatima's meaning check and the native review are still open. They get a batch number once the founder has approved the drawings.
 
-| Key | English | AZ draft | |
-|---|---|---|---|
-| `progress.history.title` | Score history | Balınızın tarixçəsi | Signed. New in the app |
-| `progress.history.range` | Last 8 weeks, out of 100 | Son 8 həftə, 100 baldan | Signed. With fewer weeks it still says the last 8 |
-| `progress.history.notYet` | Your score history starts when two weeks have a score. | Balınızın tarixçəsi iki həftənin balı olanda başlayır. | Signed. Replaces `progress.empty`, which was never built |
-| `progress.history.a11y` | Score history, out of 100. First, {firstDate}: {first}. Latest, {lastDate}: {last}. Every week is in the list below. | Seima | Signed, screen reader |
-| `progress.past.noScore` | No score for that week | As in the app | Signed, also for showing it |
-| `progress.week.noScoreWhy` | A week can only get a score if you open the app on your review day and at least 6 areas are measured. | Seima: the English changed | **Signed with a correction.** The first version promised a score whenever both are true, but there is also none when health information was off |
-| `progress.week.focus` | Focus · {area} | Hədəf · {area} | Signed |
-| `progress.week.notMeasured` | — means not measured. It isn't counted as 0. | Seima: the English changed | **Signed with a correction.** "It didn't lower your score" can be untrue: when an area with many points is no longer measured, the score can fall. The screen reader says "Areas that weren't measured aren't counted as 0." (also signed) |
+| Key | English | AZ | AZ back-translation | JA | JA back-translation | |
+|---|---|---|---|---|---|---|
+| `progress.history.title` | Score history | Balınızın tarixçəsi | The history of your score | これまでのスコア | Scores so far | Signed. New in the app |
+| `progress.history.range` | Last 8 weeks, out of 100 | Son 8 həftə, 100 ballıq şkala üzrə | Last 8 weeks, on a 100-point scale | 直近8週間・100点満点 | Most recent 8 weeks, out of 100 | Signed. With fewer weeks it still says the last 8 |
+| `progress.history.notYet` | Your score history starts when two weeks have a score. | İki həftənin balı olanda balınızın tarixçəsi burada görünəcək. | When two weeks have a score, the history of your score will appear here. | 2週分のスコアがそろうと、ここに表示されます。 | When there are scores for two weeks, they are shown here. | Signed. Replaces `progress.empty`, which was never built |
+| `progress.history.a11y` | Score history, out of 100. First, {firstDate}: {first}. Latest, {lastDate}: {last}. Every week is in the list below. | Balınızın tarixçəsi, 100 ballıq şkala üzrə. İlk bal, {firstDate}: {first}. Son bal, {lastDate}: {last}. Bütün həftələr aşağıdakı siyahıdadır. | The history of your score, on a 100-point scale. First score, {firstDate}: {first}. Latest score, {lastDate}: {last}. All weeks are in the list below. | これまでのスコア、100点満点。最初は{firstDate}、{first}点。最新は{lastDate}、{last}点。すべての週は、下の一覧にあります。 | Scores so far, out of 100. The first is {firstDate}, {first} points. The latest is {lastDate}, {last} points. All weeks are in the list below. | Signed, screen reader |
+| `progress.past.noScore` | No score for that week | Həmin həftə üçün bal yoxdur | There is no score for that week | この週のスコアはありません | There is no score for this week (the week in the row) | Signed, also for showing it. AZ and JA as in the app (batch 26) |
+| `progress.week.noScoreWhy` | A week can only get a score if you open the app on your review day and at least 6 areas are measured. | Həftənin balı üçün həftəlik icmal günündə tətbiqi açmaq və ən azı 6 sahənin ölçülməsi lazımdır. | For a week's score, it is necessary to open the app on the weekly review day and for at least 6 areas to be measured. | 週のスコアを出すには、週のふりかえりの日にアプリを開くことと、6項目以上が記録済みであることが必要です。 | For a week to get a score, it is necessary to open the app on the weekly review day and for 6 or more areas to be recorded. | **Signed with a correction.** The first version promised a score whenever both are true, but there is also none when health information was off. AZ and JA say what is needed, not that a score follows. JA 「記録済み」 is the app's word for "measured" on How your score works |
+| `progress.week.focus` | Focus · {area} | Hədəf · {area} | Goal · {area} | 目標・{area} | Goal, {area} | Signed |
+| `progress.week.notMeasured` | — means not measured. It isn't counted as 0. | “—” o deməkdir ki, sahə ölçülməyib. Bu, 0 kimi hesablanmır. | "—" means that the area wasn't measured. This isn't counted as 0. | 「—」は、スコアに入っていない項目です。0点として計算することはありません。 | "—" is an area that isn't in the score. It is never counted as 0 points. | **Signed with a correction.** "It didn't lower your score" can be untrue: when an area with many points is no longer measured, the score can fall |
+| `progress.week.notMeasuredA11y` (proposed key) | Areas that weren't measured aren't counted as 0. | Ölçülməyən sahələr 0 kimi hesablanmır. | Areas that aren't measured aren't counted as 0. | スコアに入っていない項目を、0点として計算することはありません。 | Areas that aren't in the score are never counted as 0 points. | Signed. The screen reader says this instead of the line above |
 
 **Dr. Fatima on the drawings: a falling line is acceptable as drawn,** because the scale is always 0 to 100, the colour stays the same, and no word says "lower" or "worse". Conditions: no message, notification or idea ever reacts to a falling line, and nothing under the chart explains it as a change in the person's health. Cigarettes in a past week show only as the person's own number, without a comparison or comment; the mental-health advisor looks at this with the tone of the quit plan.
 
@@ -573,14 +574,16 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 
 ### Texts
 
-| Key | English | AZ draft | |
-|---|---|---|---|
-| `home.extras.title` | Extras this week | Bu həftənin xırda vərdişləri | Signed, 2 Jan 2027. New in the app. Only with the rule as proposed |
-| `home.extras.title` | Extras in the last 7 days | Son 7 günün xırda vərdişləri | Signed, 2 Jan 2027. Only with my recommendation |
-| `settings.extras.title` | Extras | Xırda vərdişlər | Signed, 2 Jan 2027. The row, the page and the card in a past week |
-| `settings.extras.everyDay` | Show Extras every day | Xırda vərdişləri hər gün göstərmək | Signed, 2 Jan 2027 |
-| `settings.extras.helper` | When this is off, you see them on Sundays. | Söndürülü olanda onları bazar günləri görürsünüz. | Signed, 2 Jan 2027 |
-| `scoreInfo.extras` | Extras, like water or sunscreen, earn badges only. They never add or take away points. | "işarə" becomes "nişan" | Signed, 2 Jan 2027: "ticks" becomes "badges". Also under the switch |
+**AZ and JA: Seima's drafts, 2 January 2027.** Dr. Fatima's meaning check and the native review are still open. They get a batch number once the founder has approved the drawings. "Signed" is about the English.
+
+| Key | English | AZ | AZ back-translation | JA | JA back-translation | |
+|---|---|---|---|---|---|---|
+| `home.extras.title` | Extras this week | Bu həftənin xırda vərdişləri | This week's small habits | 今週のちょっといい習慣 | This week's small good habits | Signed, 2 Jan 2027. New in the app. Only with the rule as proposed |
+| `home.extras.title` | Extras in the last 7 days | Son 7 günün xırda vərdişləri | Small habits of the last 7 days | 直近7日のちょっといい習慣 | Small good habits of the most recent 7 days | Signed, 2 Jan 2027. Only with my recommendation |
+| `settings.extras.title` | Extras | Xırda vərdişlər | Small habits | ちょっといい習慣 | Small good habits | Signed, 2 Jan 2027. The row, the page and the card in a past week |
+| `settings.extras.everyDay` | Show Extras every day | Xırda vərdişlər hər gün göstərilsin | Let the small habits be shown every day | ちょっといい習慣を毎日表示 | Show small good habits every day | Signed, 2 Jan 2027 |
+| `settings.extras.helper` | When this is off, you see them on Sundays. | Söndürülü olanda onlar bazar günləri görünür. | When it is off, they appear on Sundays. | オフのときは、日曜日に表示されます。 | When it is off, they are shown on Sundays. | Signed, 2 Jan 2027 |
+| `scoreInfo.extras` | Extras, like water or sunscreen, earn badges only. They never add or take away points. | Su və ya günəşdən qoruyucu krem kimi xırda vərdişlər yalnız nişan qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır. | Small habits such as water or sun cream only earn a badge. They never add or take away points. | 水分補給や日焼け止めなどの「ちょっといい習慣」でもらえるのは、バッジだけです。点数が増えたり減ったりすることはありません。 | All you get for "small good habits" such as taking in fluids or sunscreen is a badge. Points don't go up or down. | Signed, 2 Jan 2027: "ticks" becomes "badges". Also under the switch. The last sentence of AZ and JA is as in the app |
 
 **Dr. Fatima on the badges** (for team builds; not legal or medical advice): acceptable as drawn, because they only count the person's own ticks. Conditions:
 
