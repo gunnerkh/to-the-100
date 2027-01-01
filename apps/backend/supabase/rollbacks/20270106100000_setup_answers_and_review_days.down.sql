@@ -96,3 +96,5 @@ delete from private.user_data_tables
 where table_schema = 'public' and table_name in ('setup_answers', 'review_days');
 drop table public.review_days;
 drop table public.setup_answers;
+
+delete from supabase_migrations.schema_migrations where version = '20270106100000';

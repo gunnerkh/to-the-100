@@ -193,6 +193,7 @@ describe('another phone erased (E4)', () => {
     reconciled: [],
     discarded: [],
     heldBack: [],
+    skipped: {},
   })
 
   it('a health_erased answer erases this phone without a pending flag, stores the epoch and syncs again', async () => {
@@ -697,7 +698,7 @@ describe('createSupabaseAccountServer', () => {
 // RF-161: a pass without health tables, which the server never answers with `health_erased`.
 describe('a pass that asks for an erase on another phone first', () => {
   const erasedAt = '2026-11-30T10:00:00.000Z'
-  const summary = { pushed: 1, written: 0, rejected: [], parked: [], rekeyed: [], dropped: [], reconciled: [], discarded: [], heldBack: [] }
+  const summary = { pushed: 1, written: 0, rejected: [], parked: [], rekeyed: [], dropped: [], reconciled: [], discarded: [], heldBack: [], skipped: {} }
   const complete: SyncRunResult = { ...summary, status: 'complete' }
   const open = (local: HealthEraseLocal, server: HealthEraseServer | null, sent: SyncRunResult = complete) => {
     const client = { sync: vi.fn(async () => complete) }

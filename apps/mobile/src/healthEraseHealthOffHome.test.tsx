@@ -37,7 +37,6 @@ const openSyncedPhone = async () => {
       healthConnection: 'connected',
       alcohol: 'yes',
       mainFocus: 'eating',
-      focusPillar: 'body',
       focusAction: 'body.halfPlateVegetables',
       profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
       tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], perDay: 10, smokeAtHome: false },

@@ -88,7 +88,7 @@ it('a weight deleted when the first load has just ended, before React shows it: 
 
 it('its own first writes, heard as a change too, do not make it read without end', async () => {
   const listeners = new Set<() => void>()
-  const { result, loads, unmount } = await start({ onboarding: { focusPillar: 'activity', focusAction: 'activity.walkAfterDinner', baseline: { ...emptyBaseline, strengthDays: '0' } } }, ({ weekly }) => {
+  const { result, loads, unmount } = await start({ onboarding: { focusAction: 'activity.walkAfterDinner', baseline: { ...emptyBaseline, strengthDays: '0' } } }, ({ weekly }) => {
     const { saveState, saveWeeklyAnswers } = weekly
     const notify = () => listeners.forEach((listener) => listener())
     weekly.onExternalChange = (listener) => {
@@ -108,7 +108,7 @@ it('its own first writes, heard as a change too, do not make it read without end
 // Both loads share the note that a change was heard: an old load that read again would clear it before the new one looks.
 it.each([
   { write: 'strength answer', onboarding: { baseline: { ...emptyBaseline, strengthDays: '0' } }, isWritten: { onboardingStrengthWritten: true, onboardingFocusWritten: false } },
-  { write: 'focus', onboarding: { focusPillar: 'activity', focusAction: 'activity.walkAfterDinner' }, isWritten: { onboardingStrengthWritten: false, onboardingFocusWritten: true } },
+  { write: 'focus', onboarding: { focusAction: 'activity.walkAfterDinner' }, isWritten: { onboardingStrengthWritten: false, onboardingFocusWritten: true } },
 ] as const)('an old load that goes on after its first $write write does not hide a change the new load heard', async ({ onboarding, isWritten }) => {
   let releaseOldWrite = () => undefined as void
   let releaseNewRead = () => undefined as void

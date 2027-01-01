@@ -3,3 +3,5 @@
 -- After this a live reading may again be stored without a save time, so the export's "date saved" can be blank (RF-72).
 
 alter table public.health_numbers drop constraint if exists health_numbers_saved_at_live_check;
+
+delete from supabase_migrations.schema_migrations where version = '20261231100000';
