@@ -52,7 +52,11 @@ export const useBloodSugarChoice = (save: SaveBloodSugarChoice, onRefused: (refu
       const refusedAs = healthSaveRefusalOf(error)
       if (!refusedAs) setSaveError(newNotice())
       // A later tap has its own answer.
-      else if (own === choices.current) onRefused(refusedAs)
+      else if (own === choices.current) {
+        // Of an earlier tap: "Try again" would stand beside the reason.
+        setSaveError(null)
+        onRefused(refusedAs)
+      }
     }
   }
 

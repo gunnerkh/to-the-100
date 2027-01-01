@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native'
+import { StorageError } from '@tothe100/platform-storage'
 import { noSavedReadings, type SavedReadings } from '../savedReadings'
 import { useBloodSugarChoice } from './useBloodSugarChoice'
 
@@ -35,5 +36,15 @@ describe('useBloodSugarChoice', () => {
     readAgain(false)
     await rerender(undefined)
     expect(result.current.isLeftOut).toBe(false)
+  })
+
+  it('two quick taps, the first fails and the second is refused: no "Try again" beside the reason (RF-250)', async () => {
+    readAgain(false)
+    const save = jest.fn<Promise<void>, [boolean]>().mockRejectedValueOnce(new Error('disk')).mockRejectedValueOnce(new StorageError('healthConsentRequired', 'refused', { refusedAs: 'healthOff' }))
+    const onRefused = jest.fn()
+    const { result } = await renderHook(() => useBloodSugarChoice(save, onRefused))
+    await act(async () => void (await Promise.all([result.current.choose(true), result.current.choose(false)])))
+    expect(onRefused.mock.calls).toEqual([['healthOff']])
+    expect(result.current.saveError).toBeNull()
   })
 })
