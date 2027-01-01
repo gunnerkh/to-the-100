@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createCheckInRepository } from '@tothe100/platform-storage'
 import { checkInRecord, setUpCheckIn, type MemoryCheckInStore } from './checkInTestHarness'
-import { CheckInSheet, MealLogProvider } from './components'
+import { CheckInSheet, HomeScreen, MealLogProvider } from './components'
 import { useCheckIn, useMealLogs } from './hooks'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
 import type { OnboardingAnswers } from './onboardingAnswers'
@@ -12,6 +12,7 @@ import type { SnapItem } from './snapItems'
 // the person's own answer stays, also when it is the same number.
 
 const logDay = '2026-11-29'
+const today = '2026-11-30'
 const evening = new Date(2026, 10, 29, 21, 0)
 const nextMorning = new Date(2026, 10, 30, 8, 0)
 const nextNoon = new Date(2026, 10, 30, 12, 0)
@@ -99,12 +100,38 @@ describe.each(['yes', 'noOrRarely'] as const)('beer logged in the evening, after
     expect(phone.loggedDay()).toEqual(before)
   })
 
-  it('"Done" without a tap is not an answer: the mark stays', async () => {
+  it('no tap is 0 answered, and "Done" is refused: today isn\'t marked and the mark stays', async () => {
+    const phone = await phoneWithLog()
+    const app = await phone.open(nextMorning)
+    expect(screen.getByText('0 of 3 answered')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+    expect(await screen.findByText('Answer any question to save it, or close to come back later.')).toBeTruthy()
+    expect(phone.recordOn(today)).toBeUndefined()
+    expect(app.checkIn!.isDone).toBe(false)
+    expect(phone.loggedDay()).toMatchObject({ drinks: 1, drinksFromLog: true })
+  })
+
+  it('mood and "Done": today is done, and the mark stays', async () => {
     const phone = await phoneWithLog()
     await phone.open(nextMorning)
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.4'))
+    expect(await screen.findByText('1 of 3 answered')).toBeTruthy()
     await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
-    await waitFor(() => expect(phone.recordOn('2026-11-30')?.doneAt).toBeTruthy())
+    await waitFor(() => expect(phone.recordOn(today)?.doneAt).toBeTruthy())
     expect(phone.loggedDay()).toMatchObject({ drinks: 1, drinksFromLog: true })
+  })
+
+  it('a tap on the card counts it', async () => {
+    const phone = await phoneWithLog()
+    await phone.open(nextMorning)
+    await tapDrinks('1')
+    expect(await screen.findByText('1 of 4 answered')).toBeTruthy()
+  })
+
+  it("in the evening, today's own card counts as before", async () => {
+    const phone = await phoneWithLog()
+    await phone.open(evening)
+    expect(screen.getByText('1 of 4 answered')).toBeTruthy()
   })
 
   it('corrected to "None": another log for that day leaves it, and the card is gone at the next opening', async () => {
@@ -161,6 +188,27 @@ it('without that tap the beer is added, and after "Clear" the next log fills in 
   expect(phone.loggedDay()?.drinksFromLog).toBeUndefined()
   await phone.log(app, beer())
   expect(phone.loggedDay()).toMatchObject({ drinks: 3, drinksFromLog: true })
+})
+
+describe('Home in the morning', () => {
+  const renderHome = async (drinksFromLog?: true) => {
+    const { Providers } = setUpCheckIn({ now: nextMorning, records: [checkInRecord(logDay, { drinks: 1, goodGroups: [], drinksFromLog })] })
+    await render(
+      <Providers>
+        <HomeScreen onOpen={jest.fn()} />
+      </Providers>,
+    )
+    await screen.findByTestId('home.today')
+  }
+
+  it.each([
+    ['from a log', true],
+    ["the person's own", undefined],
+  ] as const)('offers "Start check-in" with the questions nobody answered, with a number %s', async (_name, drinksFromLog) => {
+    await renderHome(drinksFromLog)
+    expect(screen.getByTestId('home.today.startCheckIn')).toBeTruthy()
+    expect(screen.getByText('2 questions')).toBeTruthy()
+  })
 })
 
 it("a number from before the update counts as the person's own: no card in the morning", async () => {

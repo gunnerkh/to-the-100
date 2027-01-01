@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
-import { answeredCount } from '../../checkInAnswers'
+import { answeredCount, askedCards } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { lineHeights, maxFontSizeMultiplier, minTapTarget, radius, sideBySideMinWidth, spacing, todayButtonMinWidth, typography } from '../../consts'
 import { connectHealthLabelKeys } from '../../healthAccess'
@@ -140,11 +140,12 @@ export const TodayCard = ({ layout, sleep, steps, isHealthDataMissing, locale, o
   const open = (link: HomeLink) => () => onOpen(link)
   const plan = checkIn.planNow()
   const answered = answeredCount(plan, checkIn.answersFor)
+  const asked = askedCards(plan, checkIn.answersFor).length
   const checkInValue = checkIn.isDone
     ? t('home.checkInDone')
     : answered === 0
-      ? t('home.questions', { count: plan.cards.length })
-      : t('home.questionsLeft', { count: plan.cards.length - answered })
+      ? t('home.questions', { count: asked })
+      : t('home.questionsLeft', { count: asked - answered })
 
   // Side by side at default text, unless the card is narrower than 288 pt; stacked at 150% and up.
   const isSideBySide = !isLarge && (cardWidth === null || cardWidth >= sideBySideMinWidth)

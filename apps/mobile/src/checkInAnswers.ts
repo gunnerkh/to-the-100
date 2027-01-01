@@ -270,15 +270,23 @@ export const planCheckIn = ({
   }
 }
 
-export const answeredCount = (plan: CheckInPlan, answersFor: (day: string) => CheckInAnswers | null): number =>
-  plan.cards.filter(({ card, day }) => isCardAnswered(card, answersFor(day))).length
+// The cards that count as questions. Not yesterday's drinks while the number comes from a log: nobody has to answer it, and
+// nobody has (RF-212). Otherwise "Done" would close today's check-in without a single tap.
+export const askedCards = (plan: CheckInPlan, answersFor: (day: string) => DayAnswers | null): PlannedCard[] =>
+  plan.cards.filter(({ card, day, isYesterday }) => !(card === 'drinks' && isYesterday && answersFor(day)?.drinksFromLog))
 
-// Daily check-in 4.2: done when Done was tapped with an answer, or when every card shown is answered.
+export const answeredCount = (plan: CheckInPlan, answersFor: (day: string) => DayAnswers | null): number =>
+  askedCards(plan, answersFor).filter(({ card, day }) => isCardAnswered(card, answersFor(day))).length
+
+// Daily check-in 4.2: done when Done was tapped with an answer, or when every card that counts is answered.
 export const isCheckInDone = (
   plan: CheckInPlan,
-  answersFor: (day: string) => CheckInAnswers | null,
+  answersFor: (day: string) => DayAnswers | null,
   doneAt: string | null,
-): boolean => doneAt !== null || (plan.cards.length > 0 && answeredCount(plan, answersFor) === plan.cards.length)
+): boolean => {
+  const asked = askedCards(plan, answersFor).length
+  return doneAt !== null || (asked > 0 && answeredCount(plan, answersFor) === asked)
+}
 
 // ---- Sleep -------------------------------------------------------------------------------------------------
 

@@ -5,7 +5,7 @@ import { ActivityIndicator, BackHandler, KeyboardAvoidingView, StyleSheet, useWi
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { currentScoringConfig } from '@tothe100/core-scoring'
 import { focusOn } from '../../accessibilityFocus'
-import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
+import { answeredCount, askedCards, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
 import { newNotice, TypedNumbersContext, unreadNotice, useCheckIn, useLeaveInFront, useLeaveRefused, useOnboarding, useReducedMotion, useSaveOnAppLeave, useScreenReaderEnabled, useThemeColors, useTypedNumbers, type Notice } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
@@ -156,7 +156,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
   }
 
   const answered = answeredCount(plan, checkIn.answersFor)
-  const total = plan.cards.length
+  const total = askedCards(plan, checkIn.answersFor).length
   const answersFor = (day: string) => checkIn.answersFor(day) ?? emptyAnswers
 
   // After a single-answer card, the next card's title comes to the top. A jump with reduced motion; with a screen
