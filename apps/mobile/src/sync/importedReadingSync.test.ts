@@ -188,7 +188,8 @@ it('the numbers stay on the phone that read them; the answer comes along, and co
   expect(await b.shown()).toEqual([[128, 'yes']])
   await expectQuiet(a, b)
   for (const row of [...server.received, ...server.rows()]) expect(row).toMatchObject({ value: null, value_secondary: null })
-  expect(JSON.stringify(server.received)).not.toMatch(/imported|128/)
+  // As a number of its own: a random id can contain the same digits.
+  expect(JSON.stringify(server.received)).not.toMatch(/imported|\b128\b/)
 })
 
 it('both phones read the same reading offline: one row is left, with its numbers on both', async () => {
