@@ -199,13 +199,23 @@ describe('when it cannot be saved', () => {
     failOnce(app.onboardingRepository, 'saveState')
     expect(await save(() => areas.save.alcohol('noOrRarely'))).toBe(false)
     expect(itemIds()).toContain('alcohol')
-    failOnce(app.onboardingRepository, 'saveState')
+    failOnce(app.tobacco, 'saveOnboardingCopy')
     expect(await save(() => areas.save.tobacco(neverSmoked))).toBe(false)
     expect(itemIds()).toContain('tobacco')
     expect(await app.tobacco.load()).toBeNull()
     // The next try works.
     expect(await save(() => areas.save.tobacco(neverSmoked))).toBe(true)
     expect(itemIds()).not.toContain('tobacco')
+  })
+
+  it('tobacco: stored, but the answers in memory are not written along: the item still goes', async () => {
+    const app = await start()
+    failOnce(app.onboardingRepository, 'saveState')
+    expect(await save(() => areas.save.tobacco(neverSmoked))).toBe(true)
+    await waitFor(() => expect(itemIds()).not.toContain('tobacco'))
+    expect(answers.tobacco.status).toBe('never')
+    expect((await app.storedAnswers()).tobacco.status).toBe('never')
+    expect(await app.tobacco.load()).toMatchObject({ status: 'never' })
   })
 
   it('tobacco: a quit plan another phone sent meanwhile is never replaced', async () => {

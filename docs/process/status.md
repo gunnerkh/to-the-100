@@ -1,33 +1,40 @@
 # Project status and handoff
 
-Last updated: 27 December 2026: step 1 of the feature plan is finished (#587) and step 2 has started; decisions 96 to 99; new dates for steps 2 to 4; GitHub Actions runs again; founder list items 10, 16 and 25 and the register counts updated. Earlier on 26 December: the new look is finished (part 5, #562); [plan with dates for the remaining features](feature-plan-2026-12-26.md) added; "Now", "Next order", the February plan, the register counts and the lawyer lines updated. Earlier on 25 December: #514-#541 merged; the known faults that blocked a team build are fixed (RF-166, Android, is still to check); RF-170 and RF-171 added (187 rows, 134 fixed, 20 open); beta checklist, days left, team notes and founder list updated. Earlier on 23 December (night): #509-#513 merged; RF-127, RF-140, RF-144, RF-146 and RF-148 fixed; RF-145, RF-147, RF-149 to RF-155 added, open (155 rows, 102 fixed, 21 open); next order, team notes and the launch range updated. Earlier on 23 December (late): launch scope, estimates and a launch date proposal for the founder (#510); founder items 26-28 added, items a and 22 moved to before the beta; February plan and next order updated; RF-145 and two team notes added. Earlier on 23 December: #502-#508 merged: RF-126 part 2, RF-129, RF-131, RF-132, RF-133 and RF-137 fixed; RF-130, RF-134, RF-135, RF-136, RF-138 to RF-143 added, open; RF-144 added and fixed (144 rows, 98 fixed, 14 open); new lists of what must be done before any build, and before anyone outside the team; team notes about deleting health information; founder items 24 and 25; F10 is now about 35.75 days and doesn't fit before the 15 Feb store submission ([February plan](#february-plan-18-jan-to-12-feb)); the 2 March launch date is at risk; follow-ups from the two simulator runs for #508. Earlier on 22 December (night): #497-#501 merged: F10 server PR 1 (#498), the Family build spec (#499), the RF-126 gate design (#500) and RF-126 part 1 of 2 (#501); RF-127 and RF-129 added, open; RF-128 added and fixed (129 rows, 91 fixed, 6 open); RF-126 part 2 and RF-129 block every build; F10 is now about 34.5 days; follow-ups updated. Earlier on 22 December (later): #493 merged; #494 (F10 stories), #495 (F10 design) and #496 (RF-125) merged; RF-126 (P1) added in #496, next to fix (126 rows, 90 fixed, 4 open); follow-ups updated. Earlier on 22 December: #491 merged; #492 (RF-124) merged (124 rows, 89 fixed, 3 open); RF-110 waits for F10; follow-ups updated. Earlier on 21 December (late night, later): #487 merged; #488-#490 merged; RF-123 added and fixed in #490 (123 rows, 88 fixed, 3 open); follow-ups updated. Earlier on 21 December (late night): #484-#486 merged; RF-121 and RF-122 added and fixed (122 rows, 87 fixed, 3 open); follow-ups updated. Earlier on 21 December (night): #475-#482 merged; RF-118, RF-119 and RF-120 fixed (120 rows, 85 fixed, 3 open); follow-ups updated. Earlier on 21 December (late): #473-#474 added; RF-115 fixed; RF-116 (#475) and RF-117 (#476) added and fixed (117 rows, 3 open); iPhone simulator check run (one bug found, RF-117). Earlier on 21 December (evening): #470-#472 added; RF-115 added; RF-113 item 8 done. Earlier on 21 December: #464-#469 added; RF-114 added and fixed; score card height follow-up done. Earlier on 21 December: #457-#463 added; follow-ups updated; then #464-#466 merged; RF-113 moved to partly fixed, only item 8 open (14 partly fixed, 3 open). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 1 January 2027, after the [status meeting](../meetings/2027-01-01-status-meeting.md): "Now", "Next order", the dates and the register counts are new; the lawyer files must be corrected before they are sent. Earlier update notes: [archive](status-archive.md#old-last-updated-line-statusmd-line-3-20-to-27-dec-moved-1-jan-2027). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (27 Dec 2026)
+## Now (1 Jan 2027)
 
-**Start here:** **[the plan for the remaining features](feature-plan-2026-12-26.md)**, [what blocks a build](#before-any-build-leaves-the-team), [beta checklist](#before-anyone-outside-the-team), [team notes](#team-notes-deleting-health-information), [next order](#next-order-25-dec), [founder list](#founder-list-20-dec-2026).
+**Start here:** **[minutes of the 1 January meeting](../meetings/2027-01-01-status-meeting.md)**, **[the plan for the remaining features](feature-plan-2026-12-26.md)**, [what blocks a build](#before-any-build-leaves-the-team), [beta checklist](#before-anyone-outside-the-team), [team notes](#team-notes-deleting-health-information), [next order](#next-order-25-dec), [founder list](#founder-list-20-dec-2026).
 
-**Where we are.** The new look, Morning Garden, is finished: part 5 was merged on 26 December (#562). The founder decided on 25 December: "No, finish first" (decision 88). So all 16 features come first, where possible, and real phones after that.
+**Where we are.** All 16 features come first, where possible, then real phones (decision 88). In team builds, 3 features work (F9, F13, F16), 10 work with gaps, meal reading (F4) works only with a test reader, and Family (F10) and subscriptions (F14) have no screens yet. The table is in the [feature plan, section 1](feature-plan-2026-12-26.md#1-the-16-features-today).
 
-**Step 1 is finished (27 December):** Areas to add, language choice, reminder settings, help and contact, profile, and setup answers and sleep times that are kept in the account (RF-210). The last piece was #587.
+**Step 2 is mostly merged, but not finished.** Done since 27 December: readings in the score, the readings list, any date, leaving blood sugar out, Connected data, our alcohol questions, storage for weight and blood pressure, and the health agreement checked in every save (RF-250, all five parts). **The app still asks the phone only for steps and sleep.** Left: workouts, weight and profile from the health app, and the page that Health Connect opens (2j).
 
-**Now: step 2,** workouts, weight, blood pressure, health numbers and our own alcohol questions. The founder has started it and answered its two questions (decisions 96 and 97). The pictures for Connected data and the alcohol questions are approved for building (decision 98), and those for All readings, change and delete (2c) too (decision 99); the founder sees the real screens before they are merged. **State on 27 December:** the rule for readings (2g) is merged. Readings that count in the score (2h) are built and approved by Sulaman. All readings (2c) is pull request 596. Connected data (2e) is built and in its last review; Sulaman's alcohol screens (2f) come next. Storage for the saved weight (2i) is built and in review, and waits for the restore fix. The blood pressure reader (2b) is approved. The server parts of 2i, 2f and 2b are written; their tests wait for Docker. New: Hirao builds the page that Health Connect opens on Android (2j), 2.5 days. Likely done Sat 2 January, right on the edge of Sun 3 January, late Fri 8 January. If the step gets too full, our alcohol questions (2f) move out first, then 2j. Steps 2 to 4 are likely done by Thu 7 January, late Sat 16 January. Hirao checked the dates on 27 December. The dates for Family and real phones are not recalculated yet: likely Thu 28 January for real phones, late Tue 23 February.
+**Open pull requests tonight:** #598 (scoring rules for workouts; the founder said yes to merging it when all checks pass) and five small low-priority fixes (#646 to #650, a separate session). #645 was merged during the meeting.
 
-**In a separate session:**
-- The fix for a server restore, likely merged on Mon 28 December. It has phone migration 22, so the next one for the feature plan is 23, for the saved weight (2i). If the restore fix is late, 2i takes the next free number and goes first.
-- After that: sign-up, RF-226 and the score history fix (RF-223), without a date yet. **Step 2 doesn't wait for them**, also not Connected data (2e), whose text about past scores changed on 27 December. The score history fix changes no code in `core-scoring`, so active minutes and strength start after 2h, which follows 2g. We tell that session when the saved weight (2i) is merged, and both sides ask first before changing a shared file ([list](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
+**Next:**
+1. Malik: one-day catch-up run on the iPhone simulator, right after #598 and the five small fixes (#646 to #650) are merged. Saving first, because RF-250 changed it; 12 features changed since their last run.
+2. Sulaman: RF-241 before any new health permission, then the rest of step 2.
+3. Gunduz: RF-267 part 3, RF-256, RF-258, RF-246. Hirao: short designs for step 3, the missing items in the release check, then RF-212 with RF-214.
+4. Halimat: pictures of the strength line and Activity page, then the chart, past week and badges.
+5. Dr. Fatima: corrects lawyer attachments A, B and D; Hirao checks the facts.
 
-**Workouts in the score (Kataoka and Dr. Fatima, 27 Dec; team builds only):** recorded workouts from the last 7 days can add to the Activity score, and having few or none doesn't count against anyone. This replaces the 28-day rule. A strength day needs 10 minutes, and everyone gets the weekly strength question. The scoring part is built in the branch `active-minutes` and is being changed to this. Halimat designs the strength line and the Activity page; the founder sees the pictures before we build them. The physician confirms the rules before anyone outside the team gets them ([plan, step 2](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december)).
+**Ready for real phones: likely Thu 4 February, late Sun 7 March** ([how](feature-plan-2026-12-26.md#3-dates)). It leaves out waiting for the founder's answers, advisors, lawyers, native reviewers and accounts.
 
 **1 February for the beta and 2 March for the launch are no longer possible** ([why](feature-plan-2026-12-26.md#6-what-this-does-to-the-beta-and-the-launch)). The dates in decision 72 stay on record until the founder answers decision D. Dates for a 1 February beta further down this page are kept only as the order of what to do first.
 
-**The most urgent things for the founder:**
-- By **Mon 28 Dec:** send the native-review batches and the message to the Russian reviewer (items 7 and 6).
-- By **Tue 29 Dec:** are the pictures of the page that Health Connect opens right, and may we use an Android emulator or phone for a half-day trial of it ([plan, 2j](feature-plan-2026-12-26.md#step-2-health-data-and-health-numbers-started-27-december))?
-- By **Wed 30 Dec:** may we remove three setup questions that nothing uses?
-- **As soon as they are ready:** look at the pictures of the strength line and the Activity page, before we build them; and at the real step 2 screens, before we merge them.
-- By **Mon 4 Jan:** do we drop the old beta and launch dates ([plan, question 4](feature-plan-2026-12-26.md#5-what-only-you-can-decide))? Sign both advisors (item 8); hire the lawyers and send them the files (items 4 and g). **The lawyer files are ready.**
+**For the founder, most urgent first** ([with recommendations](../meetings/2027-01-01-status-meeting.md#what-only-you-can-decide-or-do-most-urgent-first)):
+1. Were the lawyer files, the native-review package of 28 December or batch 22 already sent, and when? **Don't send the lawyer files until they are corrected.**
+2. Sign both advisors and hire the lawyers, by Mon 4 Jan (items 8, 4 and g).
+3. Drop the old beta and launch dates? By Mon 4 Jan.
+4. Are the Health Connect pictures right, and may we use an Android emulator? Was due 29 Dec.
+5. Remove the three setup questions nothing uses? Was due 30 Dec.
+6. The strength and Activity pictures, as soon as they are ready.
+7. Accounts: staging password first, then email service, AI account and model, Apple and Google (items 13, 9, 3 and 14).
 
-**Background for the plan:** [launch date proposal](launch-date-proposal-2026-12-23.md) (its dates are out of date), [what the launch needs](launch-scope-2026-12-23.md), [estimates](launch-estimates-2026-12-23.md).
+**Background for the plan:** [launch date proposal](launch-date-proposal-2026-12-23.md) (its dates are out of date), [what the launch needs](launch-scope-2026-12-23.md), [estimates](launch-estimates-2026-12-23.md). The "Now" of 27 December is in the [archive](status-archive.md#old-now-27-dec-2026-moved-1-jan-2027).
+
+### Merged 18 to 25 December (history)
 
 **Merged 18 Dec (late) to 20 Dec: #414-#439** (all but #415), each after the local checks (GitHub Actions was paused then). #411-#413 are under 18 Dec below. By finding:
 
@@ -333,19 +340,20 @@ These don't hold up the beta (Kataoka, 23 Dec). Dr. Fatima agrees for RF-151, if
 
 <a id="next-order-25-dec"></a>
 
-### Next order (27 Dec)
+### Next order (1 Jan)
 
 **The order, owners and dates are in the [feature plan](feature-plan-2026-12-26.md).** It replaces the 25 Dec order, which put the beta and real phones before most features. In short:
 
 | Step | Likely | Late |
 |---|---|---|
 | ~~1. Areas to add, language choice, RF-210, reminder settings, profile~~ | Done 27 Dec | |
-| 2. Workouts, weight, blood pressure, health numbers, alcohol questions, blood pressure rule | Sat 2 Jan | Fri 8 Jan |
-| 3. Progress and Extras | Tue 5 Jan | Tue 12 Jan |
-| 4. Subscriptions with a stand-in store | Thu 7 Jan | Sat 16 Jan |
-| 5. Family (from here not recalculated yet) | Mon 25 Jan | Tue 16 Feb |
-| 6. Lab photos | Tue 26 Jan | Wed 17 Feb |
-| Full check, then real phones | Thu 28 Jan | Tue 23 Feb |
+| 2. What is left: workouts, weight and profile from the health app | Mon 4 Jan | Thu 7 Jan |
+| 3. Progress and Extras | Sat 9 Jan | Sat 16 Jan |
+| 4. Subscriptions with a stand-in store | Thu 14 Jan | Mon 25 Jan |
+| 5. Family | Wed 27 Jan | Thu 18 Feb |
+| 6. Lab photos | Thu 28 Jan | Sun 21 Feb |
+| Known faults (partly fixed earlier, beside the steps) | Mon 1 Feb | Sun 28 Feb |
+| Full check, then real phones | Thu 4 Feb | Sun 7 Mar |
 
 **The founder said yes to both open parts of step 2 (27 Dec):** our own alcohol questions (decision 97) and the rule for readings (decision 96). Both are for team builds only. Preview and production builds refuse until the outside signatures are there.
 
@@ -369,7 +377,7 @@ Replaced on 26 December by the [feature plan](feature-plan-2026-12-26.md). There
 
 **Open:** #415 (Dependabot, Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
-**Register (27 Dec, after #587):** 230 rows: 11 verified, **158 fixed, 16 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **37 open**, 1 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). When each open row is fixed: [feature plan, section 4](feature-plan-2026-12-26.md#4-open-findings).
+**Register (1 Jan, main at 71587726):** 286 rows: 11 verified, **189 fixed, 18 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), 0 in PR, **59 open**, 2 closed (line 9 of the [findings register](review-findings-2026-12-05.md)). When each open row is fixed: [feature plan, section 4](feature-plan-2026-12-26.md#4-open-findings).
 
 **Register, 21 to 23 Dec (up to #513, history):** RF-113 moved to partly fixed; RF-114 (#469), RF-116 (#475), RF-117 (#476), RF-118 (#479), RF-119 (#480), RF-120 (#482), RF-121 (#485), RF-122 (#486), RF-123 (#490), RF-124 (#492), RF-125 (#496) and RF-128 (#501) added and fixed; RF-115 added (#471) and fixed (#474); RF-126 added (#496) and fixed (#501, #508); RF-129 added (#501) and fixed (#506); RF-131 (#507), RF-132 (#506), RF-133 and RF-137 (#508) added and fixed; RF-127 added (#499) and fixed (#513); RF-140 added and fixed (#512); RF-141 to RF-143 added, open; RF-144 (#509), RF-146 (#511) and RF-148 (#512) added and fixed; RF-145, RF-147 and RF-149 to RF-154 added, open; RF-139 moved from P2 to P1.
 
@@ -387,7 +395,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 
 **Open follow-ups:**
 - **New, 25 Dec:**
-  - Lawyer files (attachments A to D and the three question lists): **ready (26 Dec).** The founder sends them by Mon 4 Jan, with the short note about the name Hale. RF-189 follows later as an addition: Kataoka, Dr. Fatima.
+  - Lawyer files (attachments A to D and the three question lists): **not ready (1 Jan).** Dr. Fatima corrects attachments A, B and D, Hirao checks the facts, then the founder sends them with the short note about the name Hale. RF-189 follows later as an addition: Kataoka, Dr. Fatima.
   - Batch 22 with the new photo and export-file lines (RF-183): Seima, after Halimat's and Dr. Fatima's check.
   - Two Maestro flows (`snap-voice-confirm-edits`, `snap-voice-not-understood`) fail because of the flows, not the app. The plain "hide keyboard" step is also in `weeklyreview-questions`, `snap-fake-scenarios` and `subflows/snap-say`: Malik, running.
   - Japanese words that break at 200% (`me.connectHealth.title`, `me.connectHealth.next`, `onboarding.consent.connectAppleHealth`, `onboarding.consent.connectHealthConnect`) go on Seima's 200% review list. No joiners before Malik's VoiceOver check. Doesn't block the beta.
@@ -457,7 +465,9 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 
 **Actions only the founder can take.** Rebuilt on Sun 20 Dec from the 18 Dec list ([archived](status-archive.md#founder-list-18-dec-2026-replaced-20-dec)), the decisions log (no founder decision since 87) and the batch register. Nothing new is recorded as done since 18 Dec, so every date up to 18 Dec is now **overdue**; nothing is dropped. An item we can't tell about is under "Still live?". When you do one, write the date in the last column (T-SP10). Item numbers stay the same, because register rows and minutes use them.
 
-**What to do next (26 Dec).** The 1 February beta is no longer possible, but these dates stay: advisors and lawyers need weeks, and that can run beside our building. Still open in the [feature plan, section 5](feature-plan-2026-12-26.md#5-what-only-you-can-decide): the three setup questions (Wed 30 Dec) and the new dates (Mon 4 Jan). First, by **Mon 28 Dec**: items 7 and 6. Then, by **Mon 4 Jan**: item 8, the two advisors, matters most; then the lawyers (4 and g), the beta countries (29), the support address and the two web pages (10), company details (a), the bundle ID and accounts (1, 3, 14, 9, 13), and two-step sign-in (32). By **Fri 8 Jan**: the contracts (26) and the meal photos (b). By **Fri 15 Jan**: two Android phones (18), the "go" for G1 (2) and the backup person (27). **The lawyer files are ready:** send them by Mon 4 Jan. **Decision 88 already answers A and B** (Kataoka's reading): Family and lab photos stay in Version 1. **C is answered** (decision 97). Only D, the new dates, is still open.
+**Correction, 1 January: don't send the lawyer files yet.** Attachments A, B and D are being corrected. Hire the lawyers meanwhile. The order of what to do now is under ["Now"](#now-1-jan-2027).
+
+**What to do next (26 Dec; where it differs, "Now" counts).** The 1 February beta is no longer possible, but these dates stay: advisors and lawyers need weeks, and that can run beside our building. Still open in the [feature plan, section 5](feature-plan-2026-12-26.md#5-what-only-you-can-decide): the three setup questions (Wed 30 Dec) and the new dates (Mon 4 Jan). First, by **Mon 28 Dec**: items 7 and 6. Then, by **Mon 4 Jan**: item 8, the two advisors, matters most; then the lawyers (4 and g), the beta countries (29), the support address and the two web pages (10), company details (a), the bundle ID and accounts (1, 3, 14, 9, 13), and two-step sign-in (32). By **Fri 8 Jan**: the contracts (26) and the meal photos (b). By **Fri 15 Jan**: two Android phones (18), the "go" for G1 (2) and the backup person (27). ~~The lawyer files are ready: send them by Mon 4 Jan.~~ **Decision 88 already answers A and B** (Kataoka's reading): Family and lab photos stay in Version 1. **C is answered** (decision 97). Only D, the new dates, is still open.
 
 *25 Dec: items 29 to 32 are new. Nothing new is recorded as done.*
 
@@ -469,7 +479,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 | 1 | **Company bundle ID and EAS organisation** (decision 43); add Hirao and Sulaman | No EAS build on any phone; `eas init` waits | Fri 11 Dec, **overdue** | |
 | 5 | **Later: send the WHO-5 licence email** ([licence requests](../compliance/licence-requests.md)) | The monthly wellbeing questions stay off in every build until we have the written permission. The AUDIT-C email is no longer needed (decision 97, Dr. Fatima, 27 Dec) | At least 3 months before we want the wellbeing questions on | |
 | 6 | **Send the Russian reviewer message** (#205, decision 66) | The Russian self-harm list can't be checked without a reviewer | Fri 11 Dec, **overdue** | |
-| 4 | **Hire the Azerbaijani lawyer** (decisions 30, 49). Hire now and send the lawyer pack; **it is ready (26 Dec)** | Hosting, the real backend, the 1.0 texts and the beta wait on the lawyer's advice | Sat 12 Dec, **overdue**. For a 1 February beta: Mon 4 Jan | |
+| 4 | **Hire the Azerbaijani lawyer** (decisions 30, 49). Hire now. **Send the lawyer pack only after the corrections to attachments A, B and D (1 Jan)** | Hosting, the real backend, the 1.0 texts and the beta wait on the lawyer's advice | Sat 12 Dec, **overdue**. For a 1 February beta: Mon 4 Jan | |
 | 8 | **Sign the mental-health and physician advisors** (decisions 38, 70, 86) | No advisors means no outside tester and no 18 Jan beta | Fri 18 Dec, **overdue** | |
 | 7 | **Send AZ/JA native-review batches 5-7, 10 and 12-21**, with the reviewer brief (batch 1, section 1 only) and the glossary. **Everything to send, and what to leave out, is in one [send list](../localisation/batch-register.md#send-now-by-mon-28-dec).** Batch 18 first; batch 21 row 18 matters most. **Left out:** batch 6 section 9; 7 row 18 and question S3; 13 rows 23-30 and section 6; 16 row 6; 17 rows 110 and 115; 21 row 13 and question 3; batch 4 completely | AZ/JA text and self-harm lists must be signed by about 15 Jan | **Mon 28 Dec** (was Fri 18 Dec) | Reviewers contracted 16 Dec |
 | 9 | **The AI model and the Google Cloud account** (Vertex AI, decision 46). Which company and model do we use? | AI meal reading has never run on the real service. The AI agreement must name the real company before anyone outside the team can say yes | Fri 18 Dec, **overdue**. For the beta: Mon 4 Jan | |
@@ -521,7 +531,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 | d | **Hale name checks** (decision 45): AZ/JA native check, domain and handles, Malik's 5-second test | Hale stays a working name until they pass | Mon 7 Dec, **overdue** |
 | e | **Trademark lawyer: 2-3 quotes, then hire** (decision 45) | A late name clash means new strings and store listings | Not set |
 | f | **Google Cloud project** (Google sign-in, Android set-up) | Google sign-in on Android needs it | Not set |
-| g | **EU, UK and US counsel:** hire them, then send Dr. Fatima's drafted questions; **the files are ready (26 Dec)** ([EU, UK and US list](../compliance/lawyer-questions-eu-uk-us.md); decision 49; compliance 11, item 2). **New, 23 Dec: question 34, Switzerland.** Is the EU health agreement enough there, what must the privacy policy add, and do we need a representative? | Consent, MHMDA and erasure wording for those markets need a lawyer. No testers in Switzerland until question 34 is answered | Week of 1 Dec, **overdue**. For a 1 February beta: Mon 4 Jan |
+| g | **EU, UK and US counsel:** hire them, then send Dr. Fatima's drafted questions, **after the corrections to attachments A, B and D (1 Jan)** ([EU, UK and US list](../compliance/lawyer-questions-eu-uk-us.md); decision 49; compliance 11, item 2). **New, 23 Dec: question 34, Switzerland.** Is the EU health agreement enough there, what must the privacy policy add, and do we need a representative? | Consent, MHMDA and erasure wording for those markets need a lawyer. No testers in Switzerland until question 34 is answered | Week of 1 Dec, **overdue**. For a 1 February beta: Mon 4 Jan |
 
 **Done (kept out of the list):** Docker on (item 15, 16 Dec); AZ/JA reviewers contracted (item 7, 16 Dec); Dependabot #313/#316/#317/#356 closed, and #390 closed (replaced by #414); oral nicotine is Coming soon (decision 76); brand: Hale is the working name (decision 41); required checks, physician budget, V1 cut and dates, scoring sign-off (decisions 69-73).
 

@@ -597,7 +597,7 @@ describe('a cleared night says so', () => {
 
   describe('and is on the list past scores follow (RF-223)', () => {
     const entry = [`sleepCleared ${day}`]
-    const list = async () => (await readScoreChanges(db)).map((change) => `${change.kind} ${change.day}`)
+    const list = async () => (await readScoreChanges(db)).filter(({ kind }) => kind !== 'checkInAnswered').map((change) => `${change.kind} ${change.day}`)
     const pull = (fields: Partial<CheckInSyncRecord>, seconds = 1) => repository.putSyncRecords([remote({ ...fields, updatedAt: later(seconds) })])
 
     it('cleared here, in the transaction of the change', async () => {

@@ -35,7 +35,8 @@ const newestOf = (weights: readonly DatedWeight[]): DatedWeight | null =>
 export const lastWeightFor = (day: string, { periodic, setupWeightKg, completedAt, healthWeights, isHealthOn }: WeightSources): LastWeight | null => {
   // One dated after `day` (the clock or the time zone changed) can't be compared with, and would hide the others.
   const typed = newestOf(periodic.filter(({ answerType, answeredOn }) => answerType === 'weight' && answeredOn <= day).map(({ answeredOn, value }) => ({ day: answeredOn, value })))
-  const setup = setupWeightKg === null || completedAt === null ? null : { day: checkInDayFor(new Date(completedAt)), value: setupWeightKg }
+  const setupDay = completedAt === null ? null : checkInDayFor(new Date(completedAt))
+  const setup = setupWeightKg === null || setupDay === null || setupDay > day ? null : { day: setupDay, value: setupWeightKg }
   const fromHealthApp = isHealthOn ? healthWeights.filter(({ day: measuredOn }) => measuredOn <= day).map(({ day: measuredOn, kg }) => ({ day: measuredOn, value: kg })) : []
   const own = typed ?? setup
   const last = newestOf(own === null ? fromHealthApp : [own, ...fromHealthApp])

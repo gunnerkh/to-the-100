@@ -1279,6 +1279,29 @@ describe('the person\'s own reason (RF-210)', () => {
 })
 
 describe('I already have an account (Kataoka, 29 Nov)', () => {
+  // RF-276.
+  const buttons = () => screen.queryAllByTestId(/^onboarding\.signIn\.(apple|google|email)$/).map((button) => button.props.testID.replace('onboarding.signIn.', ''))
+  it.each([
+    ['ios', ['apple', 'google', 'email'], ['apple', 'google', 'email']],
+    ['android', ['apple', 'google', 'email'], ['google', 'apple', 'email']],
+    ['ios', ['apple', 'email'], ['apple', 'email']],
+    ['android', ['google', 'email'], ['google', 'email']],
+    ['android', ['email'], ['email']],
+  ] as const)('shows only the ways this build has: on %s with %j: %j', async (platform, ways, shown) => {
+    await start({ services: { healthAdapter: createFakeHealthAdapter(platform), canSignInWith: (provider) => (ways as readonly string[]).includes(provider) } })
+    await press('onboarding.welcome.haveAccount')
+    await screen.findByTestId('onboarding.signIn')
+    expect(buttons()).toEqual(shown)
+  })
+
+  it('with no way to sign in: says it is not ready and how to go on', async () => {
+    await start({ services: { canSignInWith: () => false } })
+    await press('onboarding.welcome.haveAccount')
+    await screen.findByTestId('onboarding.signIn')
+    expect(buttons()).toEqual([])
+    expect(screen.getByText("Signing in isn't ready yet. Go back and tap Continue to start on this phone.")).toBeOnTheScreen()
+  })
+
   it('opens sign-in, explains it is not ready, and goes back to welcome', async () => {
     const { repository } = await start()
 

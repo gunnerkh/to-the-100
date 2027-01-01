@@ -55,6 +55,7 @@ export { SavedReadingsContext, useSavedReadings, useSavedReadingsState } from '.
 export type { SavedReadingsContextValue } from './useSavedReadings'
 export { useMeasureList } from './useMeasureList'
 export type { MeasureList } from './useMeasureList'
+export { useMeasureLines, type MeasureLines } from './useMeasureLines'
 export { MealLogContext, useMealLogs, useMealLogState } from './useMealLogs'
 export type { MealLogContextValue, MealLogStatus } from './useMealLogs'
 export { useHealthText } from './useHealthText'

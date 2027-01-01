@@ -70,7 +70,9 @@ describe('the low-weight protection when no weight may be read', () => {
       },
     })
     await waitFor(() => expect(seen.weeklyStatus).toBe('error'))
-    expect(await screen.findByText('Nothing to change here right now.')).toBeOnTheScreen()
+    // The page shows its error and no next step card (RF-216).
+    expect(await screen.findByTestId('area.detail.partsError')).toBeOnTheScreen()
+    expect(screen.queryByText('Nothing to change here right now.')).toBeNull()
     expectProtected(seen)
   })
 

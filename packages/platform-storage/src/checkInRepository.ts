@@ -1,7 +1,7 @@
 import { carryKey } from './carriedColumns'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
-import { addScoreChangeOfRow } from './scoreChanges'
+import { addAnswerChange, addScoreChangeOfRow } from './scoreChanges'
 import { isPhoneStamp } from './serverInstant'
 import { enqueueSyncChange } from './syncOutboxRepository'
 import type { CheckInAnswers, CheckInRecord, CheckInSyncRecord, SqlDatabase, SqlValue, SyncOperation } from './types'
@@ -477,6 +477,7 @@ export const createCheckInRepository = (
             .join(' AND ')}`,
           [id],
         )
+        if (keys.length > 0) await addAnswerChange(transaction, { kind: 'checkInAnswered', day }, options.updatedAt)
         if (queues) await queueRow(transaction, id, created ? 'insert' : 'update')
       }),
 

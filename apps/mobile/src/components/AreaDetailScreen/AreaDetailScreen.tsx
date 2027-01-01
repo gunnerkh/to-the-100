@@ -16,15 +16,16 @@ import {
   type AreaQuitPlan,
   type AreaState,
   type CurrentFocus,
+  type NextFocus,
   type ScoreSource,
   type SourceId,
 } from '../../areaDetail'
 import { isSavedNotMeasured, savedLineFor } from '../../areasToAdd'
 import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
-import { alcoholCaution, focusIdeaById, focusTargetDays, isPillarId, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, radius, spacing, who5Enabled, type FocusIdea } from '../../consts'
-import { focusSlotFor, isPickForNextWeek, isSameFocusSlot } from '../../focusDays'
-import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
+import { alcoholCaution, focusIdeaById, focusTargetDays, isPillarId, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, spacing, who5Enabled, type FocusIdea } from '../../consts'
+import { focusSlotFor, focusTodayFor, isPickForNextWeek, isSameFocusSlot } from '../../focusDays'
+import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useMeasureLines, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useReviewDays, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor, isFocusShown, isOfferedIdea, runningFocusRows } from '../../weeklyReview'
 import { localeFor } from '../../locale'
@@ -32,13 +33,14 @@ import { monthYear } from '../../monthYear'
 import type { PastReadingsStore } from '../../pastReadings'
 import { hasSavedReadings, isReadingCurrent, noSavedReadings, unansweredReadingOf } from '../../savedReadings'
 import { LevelPill, Toast } from '../HomeScreen'
-import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
+import { AppText, SecondaryButton } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
 import { dataListFor, dayAndMonth, formattersFor, joinList, mediumDate } from './areaFormat'
 import { ChangeFocusSheet } from './ChangeFocusSheet'
 import { FoodCarriedLine } from './FoodCarriedLine'
 import { NextStepCard } from './NextStepCard'
 import { AreaLinks, PointsSection } from './PointsSection'
+import { AreaLoadError } from './AreaLoadError'
 import { AreaPicture } from './AreaPicture'
 import type { OpenAreaLink, OpenHealthScreen } from './types'
 import { ReadingsWhatCounts } from './ReadingsWhatCounts'
@@ -79,6 +81,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   const { answers, services } = useOnboarding()
   const offer = useFocusOffer()
   const areaAnswers = useAreaAnswers()
+  const measureLines = useMeasureLines()
   const saved = useSavedReadings()
   const savedReadings = saved?.readings ?? noSavedReadings
   const focusDays = useOptionalFocusDays()
@@ -142,7 +145,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
 
   const focusRows = weekly?.status === 'ready' ? runningFocusRows(weekly.data, today) : []
   const { wheelchair } = answers.profile
-  const currentRow = currentFocusFor(focusRows, today)
+  const { history: reviewDays } = useReviewDays()
+  const currentRow = currentFocusFor(focusRows, today, reviewDays)
   const focusRow = currentRow && isFocusShown(currentRow, wheelchair) ? currentRow : null
   const focusIdea = focusRow ? focusIdeaById(focusRow.action) : undefined
   const focus: CurrentFocus | null = focusRow
@@ -155,9 +159,12 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         target: focusIdea?.targetDays ?? focusTargetDays,
       }
     : null
+  const focusToday = weekly?.status === 'ready' ? focusTodayFor(weekly.data, today, wheelchair, reviewDays) : null
+  const nextPillar = focusToday?.kind === 'startsTomorrow' ? focusToday.row.pillar : undefined
+  const nextFocus: NextFocus | null = focusToday?.kind === 'startsTomorrow' && isPillarId(nextPillar) ? { pillar: nextPillar, actionKey: focusToday.idea.labelKey } : null
   // Where "Make it my focus" saves, and the focus it replaces. A hidden one is replaced without asking.
   const isForNextWeek = weekly?.status === 'ready' && isPickForNextWeek(weekly.data, today)
-  const slot = focusSlotFor(focusRows, today, isForNextWeek)
+  const slot = focusSlotFor(focusRows, today, reviewDays, isForNextWeek)
   const replacedRow = slot.current && isFocusShown(slot.current, wheelchair) ? slot.current : null
   // An idea this app version doesn't know is named by its area.
   const replacedAreaKey = replacedRow && isPillarId(replacedRow.pillar) ? pillarLabelKeys[replacedRow.pillar] : null
@@ -171,6 +178,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     isWeekAnswered: areaAnswers.isWeekAnswered(pillarId),
     savedLineKey,
     isAreaBuilding: state === 'building',
+    isUnread: areaAnswers.isUnread(pillarId),
   }
 
   const unanswered = unansweredReadingOf(savedReadings)
@@ -192,6 +200,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
         canOfferAlcoholFreeDay: offer.canOfferAlcoholFreeDay,
         heldBackIdeas: offer.heldBackIdeas,
         focus,
+        nextFocus,
         quitPlan,
       })
     : state === 'scoreOff'
@@ -325,6 +334,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
     onOpenReadings: openReadings,
     onOpenHealth: openHealth,
     onLeaveOutSugar: leaveOutBloodSugar,
+    onTryAgain: tryAgain,
+    measureLines,
   }
 
   return (
@@ -365,12 +376,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
           </View>
         ) : null}
 
-        {state === 'error' ? (
-          <View testID="area.detail.state.error" style={[styles.card, { backgroundColor: themeColors.card }]}>
-            <AppText>{t('pillar.detail.error')}</AppText>
-            <TextLink isFlush label={t('common.tryAgain')} onPress={tryAgain} testID="area.detail.tryAgain" />
-          </View>
-        ) : null}
+        {state === 'error' ? <AreaLoadError onTryAgain={tryAgain} testID="area.detail.state.error" /> : null}
 
         {state === 'notMeasured' ? (
           <View testID="area.detail.state.notMeasured" style={styles.section}>
@@ -496,11 +502,6 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.section,
-  },
-  card: {
-    borderRadius: radius.card,
-    padding: spacing.card,
-    gap: spacing.item,
   },
   centered: {
     paddingVertical: spacing.section,

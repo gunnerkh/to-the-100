@@ -9,7 +9,7 @@
 #   - Today keeps the check-in row but hides the Sleep and Steps rows (Dr. Fatima F6, score display rules H1).
 # Fixed: A5 (docs/qa/f8-test-plan.md Q4; #112): TodayCard used to show the Sleep and Steps rows with health off. The
 # Jest twin in apps/mobile/src/healthOffPromise.test.tsx is a plain `it` now. Expected to pass completely.
-# Dialog text: `bodyWithDelete` (other-screens "Health-off and deleting" 1; gate G1), since both F15 delete rows are
+# Dialog text: `bodyWithDeleteNoBuddies` (other-screens "Health-off and deleting" 1; gate G1), since both F15 delete rows are
 # built. {healthApp} is "Apple Health" or "Health Connect".
 # Fixed: A4 (docs/qa/e2e-run-2026-12-01.md; #97): Home used to keep the score, areas, focus and review card until a
 # restart. Not `pending`: the screens are built, so an app bug keeps this flow red until it is fixed.
@@ -79,7 +79,7 @@ env:
     timeout: 3000
 - assertVisible:
     id: me.healthOff.body
-    text: 'Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from .*\. People you share with won.t see your score\. What you.ve already saved stays on this phone but isn.t used\. You can delete it, or turn this back on, in Me\.'
+    text: 'Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from .*\. What you.ve already saved stays on this phone but isn.t used\. You can delete it, or turn this back on, in Me\.'
 - takeScreenshot: health-off-02-dialog-${LANGUAGE}
 - tapOn:
     id: me.healthOff.confirm

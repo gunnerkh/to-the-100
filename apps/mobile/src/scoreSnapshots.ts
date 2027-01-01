@@ -452,6 +452,11 @@ export type ScoreSnapshotStore = {
     records: readonly CheckInRecord[],
     loadRecords: (dateKeys: readonly string[]) => Promise<CheckInRecord[]>,
   ) => Promise<{ changes: readonly ScoreChange[]; cleared: readonly ScoreChange[] }>
+  /**
+   * The past days on the list whose check-in was answered (RF-243). Read before the stored check-ins they are scored from, and
+   * after every answer still being saved.
+   */
+  answeredDays: () => Promise<readonly ScoreChange[]>
   /** Takes the followed changes off the list, once the past days and today are written. */
   clearChanges: (followed: readonly ScoreChange[]) => Promise<void>
   /**
@@ -596,6 +601,7 @@ export const createScoreSnapshotStore = (
       const hasTimes = (night: string) => Object.values(timesIn(stored, night)).some((time) => time !== null)
       return { changes, cleared: changes.filter((change) => !hasTimes(change.day)) }
     },
+    answeredDays: async () => ((await scoreChanges?.read()) ?? []).filter(({ kind }) => kind === 'checkInAnswered'),
     clearChanges: async (followed) => scoreChanges?.clear(followed),
     isBehindSetupCopy: async (weekly) => weekly?.isSetupCopied === false && ((await isSetupCopied?.()) ?? false),
     isWeightDeletionWaiting: async () => ((await scoreChanges?.read()) ?? []).some(({ kind }) => kind === 'weightDeleted'),

@@ -82,6 +82,16 @@ describe('the last weight on this phone', () => {
     expect(lastWeightFor('2026-12-05', { ...setup, periodic: [later] })).toEqual({ value: 80, ageDays: 5 })
   })
 
+  // RF-244: setup was done while the phone's clock was ahead.
+  it('is never the one from setup dated after today: 160 is asked about, next to 72.4 from the health app', () => {
+    const ahead = { ...setup, completedAt: '2027-03-01T09:00:00.000Z', periodic: [] }
+    const last = lastWeightFor('2026-12-05', { ...ahead, healthWeights: [{ day: '2026-12-03', kg: 72.4 }] })
+    expect(last).toEqual({ value: 72.4, ageDays: 2 })
+    expect(outcome('weight', 160, last)).toBe('ask')
+    expect(lastWeightFor('2026-12-05', ahead)).toBeNull()
+    expect(lastWeightFor('2026-12-05', { ...ahead, completedAt: '2026-12-05T09:00:00.000Z' })).toEqual({ value: 80, ageDays: 0 })
+  })
+
   it('is never one from the health app without a valid health agreement', () => {
     const healthWeights = [{ day: '2026-12-03', kg: 72.4 }]
     expect(lastWeightFor('2026-12-05', { ...setup, periodic: [], healthWeights, isHealthOn: false })).toEqual({ value: 80, ageDays: 5 })

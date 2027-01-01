@@ -146,16 +146,12 @@ describe('a "no" at different moments of the save', () => {
     expect(app.seen.plan).toMatchObject({ status: 'ready', activeQuitDate: '2026-12-11', toast: 'changed' })
   })
 
-  it('between the first answer and its copy: the answer stays, and the copy is made after a "yes"', async () => {
+  it('right before the first answer is stored: refused, and neither the answer nor its copy is there', async () => {
     const app = await start(null)
     during(app, 'saveOnboardingCopy', app.sayNo, 'before')
-    expect(await app.attempt((plan) => plan.saveFirstAnswer({ ...emptyTobacco, status: 'never', smokeAtHome: false }))).toBe(true)
-    expect((await app.storedAnswers()).tobacco.status).toBe('never')
+    expect(await app.attempt((plan) => plan.saveFirstAnswer({ ...emptyTobacco, status: 'never', smokeAtHome: false }))).toEqual({ refusedAs: 'healthOff' })
+    expect((await app.storedAnswers()).tobacco.status).toBeNull()
     expect(await app.tobacco.load()).toBeNull()
-    await storeHealthDecision(app.db, { recordedAt: '2026-12-10T10:00:00.000Z' })
-    await act(async () => app.seen.plan.retry())
-    await settle()
-    expect(await app.tobacco.load()).toMatchObject({ status: 'never', answeredOn: '2026-12-10' })
   })
 
   it('while the plan is being stopped: it is stopped', async () => {
@@ -300,6 +296,57 @@ it.each([
   if (saysNo) await app.sayNo()
   expect(await app.attempt((plan) => plan.saveFirstAnswer({ ...emptyTobacco, status: 'never', smokeAtHome: false }))).toEqual(outcome)
   expect(await app.tobacco.load()).toMatchObject(smoker)
+})
+
+describe('the first answer, given after setup, and its copy are one save (RF-213)', () => {
+  const answer = { ...emptyTobacco, status: 'yes' as const, products: ['cigarettes' as const], perDay: 12, smokeAtHome: false }
+
+  it('the app closes right after the save: both are there, with the day of the answer', async () => {
+    const app = await start(null)
+    const transaction = app.db.transaction
+    let isClosed = false
+    app.db.transaction = async (work) => {
+      if (isClosed) return new Promise<never>(() => undefined)
+      const result = await transaction(work)
+      isClosed = (await app.storedAnswers()).tobacco.status !== null
+      return result
+    }
+    await act(async () => void app.seen.plan.saveFirstAnswer(answer))
+    await settle()
+    expect(isClosed).toBe(true)
+    expect((await app.storedAnswers()).tobacco).toMatchObject({ status: 'yes', perDay: 12 })
+    expect(await app.tobacco.load()).toMatchObject({ status: 'current', answeredOn: '2026-12-10' })
+  })
+
+  it('the save fails: neither is there, also after the next start, and it can be tried again', async () => {
+    const app = await start(null)
+    await app.db.execute("CREATE TRIGGER no_copy BEFORE INSERT ON tobacco BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+    expect(await app.attempt((plan) => plan.saveFirstAnswer(answer))).toBe(false)
+    expect((await app.storedAnswers()).tobacco.status).toBeNull()
+    await app.db.execute('DROP TRIGGER no_copy')
+    await act(async () => app.seen.plan.retry())
+    await settle()
+    expect(await app.tobacco.load()).toBeNull()
+    expect(await app.attempt((plan) => plan.saveFirstAnswer(answer))).toBe(true)
+    expect(app.seen.plan.row).toMatchObject({ status: 'current', answeredOn: '2026-12-10' })
+    expect(app.seen.onboarding.answers.tobacco).toMatchObject({ status: 'yes', perDay: 12 })
+  })
+
+  it('stored, but it cannot be read back at once: it still counts as saved', async () => {
+    const app = await start(null)
+    const failNextLoad = async () => void jest.spyOn(app.tobacco, 'load').mockRejectedValueOnce(new Error('busy'))
+    during(app, 'saveOnboardingCopy', failNextLoad, 'after')
+    expect(await app.attempt((plan) => plan.saveFirstAnswer(answer))).toBe(true)
+    expect(app.seen.plan.row).toMatchObject({ status: 'current', answeredOn: '2026-12-10' })
+  })
+
+  it("another phone's answer arrives just before: it stays, and this phone stores none", async () => {
+    const app = await start(null)
+    during(app, 'saveOnboardingCopy', () => app.tobacco.save(smoker, { updatedAt: now.toISOString(), newId: () => 'x' }), 'before')
+    expect(await app.attempt((plan) => plan.saveFirstAnswer({ ...answer, status: 'never' }))).toBe(false)
+    expect((await app.storedAnswers()).tobacco.status).toBeNull()
+    expect(app.seen.plan.row).toMatchObject(smoker)
+  })
 })
 
 const productAndNumber = () => {

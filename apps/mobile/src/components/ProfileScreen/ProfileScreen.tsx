@@ -7,7 +7,8 @@ import { focusOn } from '../../accessibilityFocus'
 import { spacing } from '../../consts'
 import { useEntrySave, useLeaveOnce, useMeasureList, useOnboarding, useQuitPlan, useThemeColors, useUnits, type MeasureList } from '../../hooks'
 import { localeFor } from '../../locale'
-import { measureDay, type ListedMeasure } from '../../measureList'
+import { measureAddedText } from '../../measureLine'
+import type { ListedMeasure } from '../../measureList'
 import { measureText, measureUnitFor, typedFrom } from '../../measureUnits'
 import { canCalculateScore } from '../../onboardingFlow'
 import type { ProfileRowId } from '../../profileFields'
@@ -69,9 +70,7 @@ const ProfileCards = ({ onBack, onOpen }: ProfileScreenProps) => {
     if (current === null) return null
     const unit = measureUnitFor(kind, units)
     if (!hideWeight) return measureText(t, typedFrom(current.value, unit, i18n.language), unit, i18n.language)
-    if (current.day === null) return t('profile.weights.fromSetup')
-    const date = measureDay(current.day, today, localeFor(i18n.language, services.region))
-    return current.isFromHealthApp ? date : t('pillar.body.bmi.statusHidden', { date })
+    return measureAddedText(t, current, today, localeFor(i18n.language, services.region))
   }
 
   // At once, both ways, with no question. Taps are saved in order; the last one decides what shows.

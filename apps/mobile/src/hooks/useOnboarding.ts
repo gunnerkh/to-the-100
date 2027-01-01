@@ -64,7 +64,7 @@ export type OnboardingServices = {
   signIn: (provider: SignInProvider) => Promise<SignInResult>
   // null when this build has no backend: the email button then behaves like the other unavailable ones.
   emailSignIn: EmailSignIn | null
-  // Whether that way to sign in is set up in this build: the save step shows only those. Left out: all (tests).
+  // Whether that way to sign in is set up in this build: every sign-in screen shows only those. Left out: all (tests).
   canSignInWith?: (provider: SignInProvider) => boolean
   // Whether Snap or say can read a meal: with a server, or in a development build (its fake reader). When false, the app
   // doesn't offer Snap or say. Left out: true (tests).

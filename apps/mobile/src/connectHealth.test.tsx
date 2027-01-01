@@ -558,7 +558,7 @@ describe('the links on Home and Activity', () => {
           format={formattersFor(((key: string) => key) as TFunction, 'en-GB')}
           smokeAtHome={null}
           measuredDate={() => ''}
-          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false }}
+          gapContext={{ card: 'none', answers: noAreaAnswers, isWeekAnswered: false, savedLineKey: null, isAreaBuilding: false, isUnread: false }}
           savedReadings={noSavedReadings}
           today="2026-12-02"
           expiredLine={(day) => day}
@@ -566,6 +566,7 @@ describe('the links on Home and Activity', () => {
           onOpen={onOpen}
           onOpenReadings={onOpen}
           onOpenHealth={onOpenHealth}
+          onTryAgain={jest.fn()}
         />
       </app.Providers>,
     )

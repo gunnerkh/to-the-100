@@ -20,7 +20,9 @@ export type QuitPlanStore = {
   requireAgreement: () => Promise<void>
   // The one-time copy of the onboarding answer, only when there is no row. It stays on the phone until the first
   // complete pull of the row decides: a server row wins, otherwise the copy is sent (Hirao, #167 review).
-  saveOnboardingCopy: (row: TobaccoInput) => Promise<void>
+  // `phoneAnswer`: a first answer given after setup, stored with its copy in the same transaction (RF-213). False: there is a
+  // row already, and nothing was stored.
+  saveOnboardingCopy: (row: TobaccoInput, phoneAnswer?: TobaccoAnswers) => Promise<boolean>
   // Saved check-ins from `firstDay` to `lastDay` (inclusive), oldest first.
   loadCheckIns: (firstDay: string, lastDay: string) => Promise<CheckInRecord[]>
   // The row was pulled from another phone, or "Delete my health information" ran (here or followed from another
@@ -60,9 +62,12 @@ export const createQuitPlanStore = (
     return isStopped
   },
   requireAgreement: () => repository.requireAgreement(),
-  saveOnboardingCopy: async (row) => {
+  saveOnboardingCopy: async (row, phoneAnswer) => {
+    const options = { updatedAt: now().toISOString(), newId, deviceId, phoneAnswer: phoneAnswer && JSON.stringify(phoneAnswer) }
+    const isSaved = await repository.saveOnboardingCopy(row, options)
     // It goes up only after a complete pull, so ask for one.
-    if (await repository.saveOnboardingCopy(row, { updatedAt: now().toISOString(), newId, deviceId })) onSaved?.()
+    if (isSaved) onSaved?.()
+    return isSaved
   },
   loadCheckIns: (firstDay, lastDay) => checkIns.listDays(firstDay, lastDay),
   onExternalChange,

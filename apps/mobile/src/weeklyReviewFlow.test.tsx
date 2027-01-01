@@ -8,7 +8,7 @@ import { checkInRecord } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
 import { OtherDaysQuestion } from './components/WeeklyReviewScreen/OtherDaysQuestion'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './components/WeeklyReviewScreen/FocusStep'
-import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
+import { QuitPlanContext, useCheckIn, type QuitPlanContextValue } from './hooks'
 import { createMemoryFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
 import { storeHealthDecision } from './healthConsentTestHarness'
@@ -122,6 +122,139 @@ describe('weekly review flow', () => {
     await fireEvent.press(screen.getByTestId('weeklyReview.otherDays.day0'))
     expect(screen.getByTestId('weeklyReview.otherDays.open')).toBeTruthy()
     expect(rowStyle()).toMatchObject(centred)
+  })
+
+  // RF-260.
+  it.each([
+    ['not asked', null],
+    ['answered', 1],
+  ])('"Fill in other days": a half-answered food day says "Add" until both are answered (drinks: %s)', async (_name, drinks) => {
+    const day = '2026-11-28'
+    const harness = await setUpWeeklyReview({ ...known, onboarding: { ...knownOnboarding, alcohol: drinks === null ? 'noOrRarely' : 'yes' }, records: [checkInRecord(day, { goodGroups: ['vegetables'], drinks })] })
+    const Days = () => {
+      const checkIn = useCheckIn()
+      return <OtherDaysQuestion onAnswer={(answered, change) => void checkIn.answer(answered, change)} days={[day]} scrollRef={{ current: null }} />
+    }
+    await render(
+      <harness.Providers>
+        <Days />
+      </harness.Providers>,
+    )
+    const row = () => screen.getByTestId('weeklyReview.otherDays.day0')
+    const isOpenText = drinks === null ? /^Saturday 28 NovemberAdd$/ : /Food · Add.Alcohol · Added$/
+    await waitFor(() => expect(row()).toHaveTextContent(isOpenText))
+    expect(row().props.accessibilityLabel).toMatch(drinks === null ? /, add food and drinks$/ : /Food, Add\. Alcohol, Added$/)
+    await fireEvent.press(row())
+    expect(screen.getByTestId('weeklyReview.otherDays.food.option.vegetables')).toBeSelected()
+    expect(screen.getByTestId('weeklyReview.otherDays.limit.answer.no')).not.toBeSelected()
+    expect(screen.getByTestId('weeklyReview.otherDays.limit.answer.yes')).not.toBeSelected()
+    await fireEvent.press(screen.getByTestId('weeklyReview.otherDays.limit.answer.yes'))
+    await waitFor(() => expect(screen.getByTestId('weeklyReview.otherDays.limit.answer.yes')).toBeSelected())
+    expect(row()).toHaveTextContent(isOpenText)
+    await fireEvent.press(screen.getByTestId('weeklyReview.otherDays.limit.answer.no'))
+    await waitFor(() => expect(row()).toHaveTextContent(/^Saturday 28 November.Added$/))
+    expect(row().props.accessibilityLabel).toMatch(/, added$/)
+    expect(harness.checkInStore.records.find((record) => record.day === day)).toMatchObject({ goodGroups: ['vegetables'], limitAnswer: false, drinks })
+  })
+
+  describe('"Fill in other days" on the page (RF-203)', () => {
+    const food = { goodGroups: ['vegetables'], limitAnswer: false }
+    const saturday = 'Saturday 28 November'
+    const drinkerSetup = (records: NonNullable<WeeklyReviewSetup['records']>, saved?: object): WeeklyReviewSetup => ({
+      ...known,
+      onboarding: { ...knownOnboarding, alcohol: 'yes' },
+      records,
+      seed: async (db) => {
+        await known.seed?.(db)
+        await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', ?, 't')", [JSON.stringify(saved ?? openedBefore)])
+      },
+    })
+    // As the version before saved it: nothing about days filled in.
+    const openedBefore = { plan: { weekStart, screens: ['week', 'otherDays', 'focus'] }, reached: { weekStart, screen: 'otherDays' } }
+    const openAgain = async ({ Providers }: Pick<Awaited<ReturnType<typeof setUpWeeklyReview>>, 'Providers'>, mode: 'review' | 'edit' = 'review') => {
+      const view = await render(
+        <Providers>
+          <WeeklyReviewScreen mode={mode} onClose={jest.fn()} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenScoreReason={jest.fn()} />
+        </Providers>,
+      )
+      await waitFor(() => expect(screen.queryByTestId(/^weeklyReview\.(continue|edit\.done|focus)$/)).not.toBeNull())
+      return view
+    }
+    const rows = () => screen.queryAllByTestId(/^weeklyReview\.otherDays\.day\d$/)
+    const labels = () => rows().map((row) => String(row.props.accessibilityLabel))
+    const press = async (id: string) => fireEvent.press(await screen.findByTestId(`weeklyReview.otherDays.${id}`))
+    const moods = (days: readonly string[]) => days.map((day) => checkInRecord(day, { mood: 3, drinks: 0 }))
+
+    it.each([
+      ['only food', food, /November.Food · AddedAlcohol · Add$/, `${saturday}. Food, Added. Alcohol, Add`],
+      ['only alcohol', { drinks: 1 }, /NovemberFood · Add.Alcohol · Added$/, `${saturday}. Food, Add. Alcohol, Added`],
+      ['nothing', { mood: 3 }, /NovemberAdd$/, `${saturday}, add food and drinks`],
+      ['one food question', { goodGroups: ['vegetables'] }, /NovemberAdd$/, `${saturday}, add food and drinks`],
+    ])('a day with %s answered', async (_name, answers, text, spoken) => {
+      await openAgain(await setUpWeeklyReview(drinkerSetup([checkInRecord('2026-11-28', answers)])))
+      expect(rows()[0]).toHaveTextContent(text)
+      expect(rows()[0]?.props.accessibilityLabel).toBe(spoken)
+    })
+
+    it('"Added" alone once food and alcohol are answered, and the day is still there when the review opens again', async () => {
+      const harness = await setUpWeeklyReview(drinkerSetup([checkInRecord('2026-11-28', food)]))
+      const first = await openAgain(harness)
+      await press('day0')
+      await press('drinks.answer.1')
+      await waitFor(() => expect(rows()[0]).toHaveTextContent(/November.Added$/))
+      await first.unmount()
+      await openAgain(harness)
+      expect(labels()).toHaveLength(6)
+      expect(labels()[0]).toBe(`${saturday}, added`)
+    })
+
+    it('the day that completed the third food day stays, also after "Change answers", and can be corrected', async () => {
+      const complete = (day: string) => checkInRecord(day, { ...food, drinks: 0 })
+      const harness = await setUpWeeklyReview(drinkerSetup([checkInRecord('2026-11-28', { goodGroups: ['fruit'], drinks: 0 }), complete('2026-11-24'), complete('2026-11-25'), ...moods(['2026-11-26'])]))
+      const first = await openAgain(harness)
+      expect(labels()).toEqual([`${saturday}. Food, Add. Alcohol, Added`])
+      await press('day0')
+      await press('limit.answer.no')
+      await waitFor(() => expect(labels()).toEqual([`${saturday}, added`]))
+      await first.unmount()
+      const second = await openAgain(harness)
+      expect(labels()).toEqual([`${saturday}, added`])
+      await second.unmount()
+      await harness.repositories.weeklyAnswers.markCompleted(weekStart, '2026-11-29T15:00:00.000Z', { updatedAt: 't', newId: () => 'week' })
+      await openAgain(harness, 'edit')
+      expect(labels()).toEqual([`${saturday}, added`])
+      await press('day0')
+      await press('limit.answer.yes')
+      await waitFor(() => expect(labels()).toEqual([`${saturday}. Food, Add. Alcohol, Added`]))
+    })
+
+    it('a day completed in the check-in is hidden, and a step without days is left out', async () => {
+      const complete = (day: string) => checkInRecord(day, { ...food, drinks: 0 })
+      const others = ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'].map(complete)
+      const harness = await setUpWeeklyReview(drinkerSetup([...others, complete('2026-11-28')]))
+      await openAgain(harness)
+      expect(screen.queryByTestId('weeklyReview.otherDays')).toBeNull()
+      expect(await screen.findByTestId('weeklyReview.focus')).toBeOnTheScreen()
+    })
+
+    it('a day filled in during the review of another week is not listed', async () => {
+      const complete = (day: string) => checkInRecord(day, { ...food, drinks: 0 })
+      const saved = { ...openedBefore, otherDaysFilled: { weekStart: '2026-11-16', days: ['2026-11-20'] } }
+      await openAgain(await setUpWeeklyReview(drinkerSetup([complete('2026-11-28')], saved)))
+      expect(labels()).toHaveLength(5)
+      expect(labels().join()).not.toMatch(/20 November|28 November/)
+    })
+
+    it('an answer that could not be saved is not remembered as filled in', async () => {
+      const harness = await setUpWeeklyReview(drinkerSetup([checkInRecord('2026-11-28', food)]))
+      await openAgain(harness)
+      await press('day0')
+      harness.checkInStore.failNextWrite = true
+      await press('drinks.answer.1')
+      await waitFor(() => expect(harness.checkInStore.failNextWrite).toBe(false))
+      await act(async () => undefined)
+      expect(JSON.stringify(await harness.db.getAll('SELECT value FROM weekly_review_state'))).not.toContain('otherDaysFilled\\":{')
+    })
   })
 
   it('test 5: Close at once stores nothing and creates no weekly_answers row', async () => {
