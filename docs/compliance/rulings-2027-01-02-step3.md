@@ -138,9 +138,10 @@ The rest of the design matches [step 1 ruling 5.10](step1-rulings-2026-12-26.md#
 - **Drinks: the higher number stays, whichever phone syncs first.** If that is the log's number, it keeps its mark, so "Alcohol yesterday" shows it the next morning and it can be corrected. If the log's number is equal or lower, the own answer stays, without the mark. Once the person has seen the log's number and taps another, or the phone with the log already had the own answer, the own answer wins. No extra message.
 - **Food: as on one phone.** The log's good groups are added ("None of these" gives way), and a logged group we limit sets "Yes", also over a "No". A phone adds only the groups of its new log, once, never its whole older list, so that a group the person removed doesn't come back.
 
-**Two more limits, named by Hirao, accepted for Version 1 (physician, with the other drink and food rules).** I expect both to be rare (not measured):
+**Three more limits, named by Hirao, accepted for Version 1 (1 and 2: physician, with the other drink and food rules; 3: mental-health advisor).** I expect all three to be rare (not measured):
 1. **A lost reply.** If the server's reply is lost, and the person corrects that day on the other phone before this phone tries again, the second try can bring back a food group or the higher number. So "once" isn't fully guaranteed. The number shows the next morning if it has its mark; a food group doesn't, but can be corrected in the check-in that day. A second try never adds the same drinks again, and never brings anything back after "Delete my health information" (tests).
 2. **Food depends on the order.** An own food answer that arrives after the log replaces the log's groups in the check-in. The meal stays in the food log. The Food result can then be a little too high or too low.
+3. **Mood and its tags always go together** (RF-312, part 1). If the person changes only a tag on a phone that still shows an older mood, that older mood replaces the newer one from the other phone. Sending the tags alone would be worse: a tag given for one mood would stand under another. The person saw the older mood when they tapped the tag, and can correct it that day. Mood trend can be a little too high or too low.
 
 **Data list (compliance 3.4).** This row replaces the one in 3.1, in the pull request that sends the mark:
 
