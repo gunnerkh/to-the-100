@@ -3,6 +3,7 @@ import type { AuthService } from '@tothe100/platform-auth'
 import {
   bindAccount,
   clearFirstScoreMark,
+  correctFutureStamps,
   createCheckInRepository,
   createConsentSyncRepository,
   createFocusDaysRepository,
@@ -766,6 +767,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   await unparkAfterUpdate(db, outbox, buildCommit ? `${appVersion}+${buildCommit}` : appVersion)
+  // Before the first pass, and also without an account (RF-279). When it fails, the app opens all the same and the next start
+  // tries again.
+  await correctFutureStamps(db, now()).catch(() => undefined)
   // An erase that committed but whose VACUUM didn't run or failed finishes it now (F15 5.2).
   // When it fails again (a full disk) the app opens all the same, and the next start tries again (RF-184).
   await runPendingVacuum(db).catch(() => undefined)
