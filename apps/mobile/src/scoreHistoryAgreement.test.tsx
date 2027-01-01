@@ -33,11 +33,11 @@ const say = (granted: boolean, hour: number) => storeHealthDecision(db, { grante
 /** Another phone's answer arrives just before the writer's next call of `name`. */
 const sayBefore = (granted: boolean, name: 'noteAnswers' | 'save' | 'saveShown') => (app: App) => {
   const store = scoresOf(app)
-  const call = store[name] as (...args: unknown[]) => Promise<unknown>
-  jest.spyOn(store as never as Record<string, () => Promise<unknown>>, name).mockImplementationOnce(async (...args: unknown[]) => {
-    await say(granted, granted ? 2 : 1)
-    return call(...args)
-  })
+  const { noteAnswers, save, saveShown } = store
+  const answer = () => say(granted, granted ? 2 : 1)
+  if (name === 'noteAnswers') jest.spyOn(store, name).mockImplementationOnce(async (...args) => answer().then(() => noteAnswers(...args)))
+  if (name === 'save') jest.spyOn(store, name).mockImplementationOnce(async (...args) => answer().then(() => save(...args)))
+  if (name === 'saveShown') jest.spyOn(store, name).mockImplementationOnce(async (...args) => answer().then(() => saveShown(...args)))
 }
 const sayNoBefore = (name: Parameters<typeof sayBefore>[1]) => sayBefore(false, name)
 const scoresNow = async () => [(await rowOf(reviewDay)).score, (await rowOf(yesterday)).score, (await rowOf(today)).score]
