@@ -152,7 +152,7 @@ The rest of the design matches [step 1 ruling 5.10](step1-rulings-2026-12-26.md#
 
 **And one that is accepted for Version 1 (physician, with the other drink rules):**
 
-6. **Several changes on one phone while a tap waits on the other.** Phone A answers 1 and syncs, then clears it, logs 2 and syncs, while a tap on the old 3 still waits on phone B. If B syncs last, the result is 3; if B syncs before A's last change, it is 2. Both numbers came from the person, and they can correct it that day. I expect this to be very rare (not measured).
+6. **Several changes on one phone while a tap waits on the other.** Phone A answers 1 and syncs, then clears it, logs 2 and syncs, while a tap on the old 3 still waits on phone B. If B syncs last, the result is 3; if B syncs before A's last change, it is 2. The same can happen after a lost reply (as in limit 1): B's tap on 3 arrived, A then cleared it and logged 2, and B sends its tap again, so the day shows 3 instead of 2. Both numbers came from the person, and they can correct it that day. I expect this to be very rare (not measured).
 
 **Data list (compliance 3.4).** This row replaces the one in 3.1, in the pull request that sends the mark:
 
