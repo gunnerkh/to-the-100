@@ -4,6 +4,7 @@ import { useRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
 import type { AreaAction, CheckInHelper, HealthNumberId, NextStep } from '../../areaDetail'
+import type { AreaLink } from '../../areaLink'
 import type { EntryQuestion } from '../../areasToAdd'
 import { clockTimeLabel, dayStartTimeLabel } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
@@ -12,7 +13,7 @@ import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
 import { useOnboarding, useThemeColors, type ActionError } from '../../hooks'
 import { ActionErrorMessage } from '../ActionErrorMessage'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
-import type { AreaLink, OpenAreaLink, OpenHealthScreen } from './types'
+import type { OpenAreaLink, OpenHealthScreen } from './types'
 
 const actionLabelKeys: Record<AreaAction, TranslationKey> = {
   checkIn: 'home.startCheckIn',

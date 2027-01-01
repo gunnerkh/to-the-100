@@ -1,8 +1,6 @@
 import type { PillarId } from '@tothe100/core-scoring'
 import type { ItemLink } from '../../areasToAdd'
-
-// "See why" (score display rules rows 7 and 8): Why your score moved, or How your score works at What changed this week.
-export type ScoreReasonLink = { to: 'whyScoreMoved' } | { to: 'whatChanged' }
+import type { ScoreReasonLink } from '../../scoreReasonLink'
 
 // Where Home's taps go (build spec 3.3, 4.1, 5, 6). The check-in and Snap or say are built; the route decides the rest.
 export type HomeLink =
