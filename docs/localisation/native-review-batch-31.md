@@ -6,7 +6,7 @@
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 1 January 2027 |
 | Strings | **70 rows**: the page "How Hale uses your health data" (69 rows, step 2, 2j), and one line about an area that doesn't count right now (row 66) |
-| Status | The page: drafts, not in the app yet; meaning approved by Dr. Fatima, row 24 (new again on 1 Jan 2027) included, but row 43 (new on 1 Jan 2027) still waits for her check. Row 66: its English, AZ and JA are written for the app. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
+| Status | The page: drafts, not in the app yet; meaning approved by Dr. Fatima, rows 24 (new again on 1 Jan 2027) and 43 (new on 1 Jan 2027) included. Row 66: its English, AZ and JA are written for the app. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Replaces | Batch 2 rows 255 to 272 |
 
 **Batches 29 and 30** are on another branch.
@@ -15,7 +15,7 @@
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | **Done, apart from row 43.** 27 Dec: the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first. Row 2 AZ was changed after the check and approved the same day. Rows 9, 14, 47b, 47c and 49, new on 28 Dec because the English changed, were approved on 28 Dec. Rows 23 and 24, new on 31 Dec because the English changed, were approved on 31 Dec. Row 24, new again on 1 Jan 2027 because the English changed, was approved on 1 Jan 2027. Row 20, changed on 1 Jan 2027 because the English changed, was approved on 1 Jan 2027, its new sentence about a wrong date included (RF-286). **Open:** row 43, new on 1 Jan 2027 because the English changed (RF-289) | Dr. Fatima | Sending |
+| 1 | **Done.** 27 Dec: the AZ and JA of the page have the same meaning as the signed English. Rows 25 (AZ) and 50 were changed first. Row 2 AZ was changed after the check and approved the same day. Rows 9, 14, 47b, 47c and 49, new on 28 Dec because the English changed, were approved on 28 Dec. Rows 23 and 24, new on 31 Dec because the English changed, were approved on 31 Dec. Row 24, new again on 1 Jan 2027 because the English changed, was approved on 1 Jan 2027. Row 20, changed on 1 Jan 2027 because the English changed, was approved on 1 Jan 2027, its new sentence about a wrong date included (RF-286). Row 43, new on 1 Jan 2027 because the English changed (RF-289), was approved on 1 Jan 2027 | Dr. Fatima | Sending |
 | 2 | The page is built and merged, so each row is the text in the app | Sulaman, then Kataoka | Sending |
 | 3 | Row 8: the word Health Connect itself shows for "Exercise", on a real phone in each language | Malik or Sulaman | Row 8 |
 | 4 | Founder sends it, **together with** [the page's text file](step2-health-connect-page-strings.md) | Founder | Answers |
