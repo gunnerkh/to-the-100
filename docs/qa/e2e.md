@@ -601,7 +601,7 @@ The `lock` IDs are used by the pending `lock-*` flows (2 Dec 2026), listed in `a
 
 ### Weekly review flows (Malik, 30 Nov 2026)
 
-Five flows (tag `weeklyReview`) against Sulaman's screens from PR #64, plus tests 6d and 6e of [snap-confirm 11](../design/snap-confirm.md#11-test-cases-for-malik). `apps/e2e/src/weeklyReviewFlows.test.ts` checks in `pnpm test` that every ID they select exists in the app, every text they assert is the real English string, and that the flows needing a review day use the `reviewDay` seed. Device results: [e2e-run-2026-11-30.md](e2e-run-2026-11-30.md).
+Five flows (tag `weeklyReview`) against Sulaman's screens from PR #64, plus tests 6d and 6e of [snap-confirm 11](../design/snap-confirm.md#11-test-cases-for-malik). `apps/e2e/src/weeklyReviewFlows.test.ts` checks in `pnpm test` that every ID they select exists in the app, every text they assert is the real English string, and that the flows needing a review day use the `reviewDay` seed. Device results: the run of 30 November 2026 (its record was removed on 1 January 2027).
 
 **How four of them reach the review.** The review exists only on the user's review day (Saturday, Sunday or Monday) from onboarding day 3 ([weekly review 2](../design/weekly-review.md#2-weeks-days-and-when-the-review-runs)). A fresh install is always on day 1, and the iOS simulator follows the Mac's clock, so these four flows use the `reviewDay` seed scenario (section 2, "Seed link"), which moves the development build's clock to the next Sunday and onboarding 6 days back. Until 30 Nov 2026 they were `pending`; they have not run on a device with the seed yet (Android waits for bug A1).
 
@@ -843,7 +843,7 @@ failed. Run only when this list holds, and agree the window with the founder fir
 
 ### 30 November 2026, second attempt (Malik): no flow completed
 
-Full record: [e2e-run-2026-11-30.md](e2e-run-2026-11-30.md). iOS: the Maestro driver still does not start from an agent session (`DTServiceHubClient failed to bless service hub`, developer mode now on). Android: the emulator, driver and Metro work, but every fresh install stops on "Your answers can't be opened right now" (the encrypted database does not open), so every flow fails at its first wait.
+The full record was removed on 1 January 2027. iOS: the Maestro driver still does not start from an agent session (`DTServiceHubClient failed to bless service hub`, developer mode now on). Android: the emulator, driver and Metro work, but every fresh install stops on "Your answers can't be opened right now" (the encrypted database does not open), so every flow fails at its first wait.
 
 ### 30 November 2026 (Malik): first device attempt, no flow completed
 
