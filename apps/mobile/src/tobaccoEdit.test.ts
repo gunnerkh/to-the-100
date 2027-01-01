@@ -31,3 +31,14 @@ it.each([
   const result = tobaccoEditFor({ row, shown, answers: shown, setupDay: null }, row, today)
   expect(result.outcome === 'write' ? result.row.answeredOn : answeredOn).toBe(expected)
 })
+
+it.each<[string, string, Partial<TobaccoRowValues>]>([
+  ['with a later day', '2026-12-03', {}],
+  ['too old to count', '2025-10-01', {}],
+  ['with a later day, and only the products differ', '2026-12-03', { status: 'former', products: ['vape'] }],
+])('another answer that came between, %s, gets no new date from the one on the screen', (_name, answeredOn, change) => {
+  const row: TobaccoRowValues = { ...finished, quitDate: null, stoppedAgo: 'over15', answeredOn: '2026-11-20' }
+  const shown = tobaccoAnswersFrom(row, emptyTobacco, '2026-12-02', null)
+  const current: TobaccoRowValues = { ...row, status: 'never', stoppedAgo: null, ...change, answeredOn }
+  expect(tobaccoEditFor({ row, shown, answers: shown, setupDay: null }, current, '2026-12-02')).toEqual({ outcome: 'changedElsewhere' })
+})

@@ -192,7 +192,7 @@ On the screen the text stands under "Delete", but it is heard before it, so the 
 | Anything → Yes, or other products | Smoke-free shows "Start a quit plan". An older, finished quit date is removed. Smoke-free days already answered stay in the history |
 | Yes → I used to | Counts as quit, with the time the person chose |
 | Anything → Never | Counts as never |
-| Same answer saved again | **Nothing changes**, dates included. One exception: if the answer was given 13 months ago or longer, it counts as answered today, also when the same time is chosen again. A new number a day or a new home answer is saved, and the dates stay |
+| Same answer saved again | **Nothing changes**, dates included. Two exceptions: an answer given 13 months ago or longer counts as answered today, also when the same time is chosen again, and so does one with a date in the future (the phone's clock was ahead). A new number a day or a new home answer is saved, and the dates stay |
 
 **An answer that is too old to count (Halimat, 1 Jan 2027; RF-285).** "Never" and "I used to" count for 13 months ([scoring spec 5](../scoring/scoring-spec.md)).
 

@@ -29,8 +29,8 @@ export const ProfileTobaccoEntry = ({ onSaved, onRefused, onBack, onOpenPlan }: 
   const { setupDay } = useCheckIn()
   const { run, message, show, clear } = useEntrySave()
   // What the person changed belongs to the answer it was changed from: when another phone's plan or answer comes in, the
-  // screen shows that one.
-  const rowKey = row ? JSON.stringify([row.status, row.quitDate, row.products, row.smokingAtHome, row.stoppedAgo]) : ''
+  // screen shows that one. Its day too: "When did you stop?" is filled in again once the same answer was given again there.
+  const rowKey = row ? JSON.stringify([row.status, row.quitDate, row.products, row.smokingAtHome, row.stoppedAgo, row.answeredOn]) : ''
   const [edited, setEdited] = useState<{ rowKey: string; shown: TobaccoAnswers; tobacco: TobaccoAnswers } | null>(null)
   // An edit keeps what the page showed when it began. On a new day "When did you stop?" can be worked out differently, and
   // that is not a change the person made: the exact quit date would be lost.
