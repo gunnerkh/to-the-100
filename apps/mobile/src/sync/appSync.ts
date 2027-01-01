@@ -30,6 +30,7 @@ import {
   createUserSettingsRepository,
   createWeeklyAnswersRepository,
   createHealthEraseGuard,
+  expireScoreChanges,
   createHealthEraseStore,
   firstFullPullKey,
   followServerRestore,
@@ -685,14 +686,15 @@ const noEdgeFunctions: EdgeFunctionCaller = async () => {
   throw new Error('No edge function caller configured')
 }
 
-// `health`: the app's agreement check, for every repository that saves health information (RF-250).
-const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement }) => ({
-  checkIns: createCheckInRepository(db),
+// `health`: the app's agreement check, for every repository that saves health information (RF-250). Exported for the test that
+// lists each function (healthSaves.test.ts).
+export const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChangeHook, health: { checkHealthAgreement: CheckHealthAgreement }) => ({
+  checkIns: createCheckInRepository(db, health),
   foodDays: createFoodDayRepository(db),
-  weeklyAnswers: createWeeklyAnswersRepository(db),
+  weeklyAnswers: createWeeklyAnswersRepository(db, health),
   periodicAnswers: createPeriodicAnswersRepository(db),
-  focus: createFocusRepository(db),
-  focusDays: createFocusDaysRepository(db),
+  focus: createFocusRepository(db, health),
+  focusDays: createFocusDaysRepository(db, health),
   tobacco: createTobaccoRepository(db, health),
   // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
   // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
@@ -700,10 +702,10 @@ const createRecordRepositories = (db: SqlDatabase, onRecordChanged: RecordChange
   profile: createProfileRepository(db, { onRecordChanged, isHealthConsentOn: isHealthConsentOnIn }),
   healthNumbers: createHealthNumbersRepository(db),
   healthNumberSettings: createHealthNumberSettingsRepository(db),
-  scoreSnapshots: createScoreSnapshotRepository(db),
-  setupAnswers: createSetupAnswersRepository(db),
+  scoreSnapshots: createScoreSnapshotRepository(db, health),
+  setupAnswers: createSetupAnswersRepository(db, health),
   reviewDays: createReviewDaysRepository(db),
-  healthWeights: createHealthWeightRepository(db),
+  healthWeights: createHealthWeightRepository(db, health),
 })
 
 /**
@@ -772,6 +774,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // When it fails again (a full disk) the app opens all the same, and the next start tries again (RF-184).
   await runPendingVacuum(db).catch(() => undefined)
   await expireFirstScoreMark()
+  // Also while the health agreement doesn't count (RF-272). When it fails, the next start tries again.
+  await expireScoreChanges(db, now()).catch(() => undefined)
 
   // What a sync pass writes through (RF-131): after a health erase nothing it read before is written. Each client gets its
   // own, as the two can run at the same time. The erase, the account binding and the screens keep the plain handle.

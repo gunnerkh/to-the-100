@@ -12,6 +12,7 @@ import { setAlcohol } from '../onboardingFlow'
 import { changedSetupChoices, createOnboardingStore } from '../onboardingStore'
 import { toPeriodicAnswerInput } from '../weeklyReviewScore'
 import { createAppSync, onAnyTableChanged, setupAnswersSyncTables, type AppSyncDependencies } from './appSync'
+import { openAgreedDatabase, storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { openTestDatabase } from './testDatabase'
 
 // RF-210 part A through sync (docs/architecture/rf210-answers-sync.md section 3): the one-time copy, two phones, the
@@ -75,7 +76,7 @@ afterEach(() => {
 })
 
 const openPhone = async (account: Account, { db, ...overrides }: Partial<AppSyncDependencies> = {}) => {
-  const database = db ?? (await openTestDatabase())
+  const database = db ?? (await openAgreedDatabase())
   const sync = await createAppSync({
     db: database,
     backend: { auth: fakeAuth(), rpc: account.rpc },
@@ -338,6 +339,7 @@ describe('the three alcohol questions', () => {
 
   it.each([true, false])('"Yes" saved before the update to migration 26 is still there after it, and the three are open (copied before: %s)', async (wasCopied) => {
     const db = await openTestDatabase(migrations.filter(({ version }) => version < 26))
+    await storeSyncedHealthYes(db)
     const { drinking: _notYetAsked, ...older } = { ...emptyAnswers, alcohol: 'yes', mainFocus: 'sleep' }
     // As the app before the update left them: rows and an empty setup state after the copy, else only the setup state.
     const held = wasCopied ? { ...older, alcohol: null, mainFocus: null } : older
@@ -356,6 +358,7 @@ describe('the three alcohol questions', () => {
 
   it('the full download after migration 26 keeps a new answer that still waits, and one only a newer app knows', async () => {
     const db = await openTestDatabase(migrations.filter(({ version }) => version < 26))
+    await storeSyncedHealthYes(db)
     await finishSetup(db, {})
     await db.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('gone', 'alcohol', 'yes', 't'), ('waiting', 'main_focus', 'sleep', 't')")
     await db.run("INSERT INTO sync_state (key, value) VALUES (?, '1'), ('cursor.setup_answers', 'old')", [setupAnswersCopiedKey])

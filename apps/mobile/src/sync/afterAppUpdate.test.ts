@@ -6,6 +6,7 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import { createCheckInRepository, createHealthWeightRepository, createSyncOutboxRepository, createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
+import { storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { appPullTables, createAppSync, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -247,6 +248,7 @@ describe('a download in pages (RF-261)', () => {
 describe('a start with the clock right again', () => {
   const savedAhead = '2027-01-05T09:00:00.000Z'
   const saveAhead = async (db: SqlDatabase) => {
+    await storeSyncedHealthYes(db)
     await createHealthWeightRepository(db).settleReading(
       { weights: [{ day: '2027-01-05', kg: 80 }], fromDay: '2026-12-07', toDay: '2027-01-05', isAllowed: true },
       { today: '2027-01-05', arePastDaysSaved: true, updatedAt: savedAhead, newId },

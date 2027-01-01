@@ -5,6 +5,7 @@ import { AccessibilityInfo, Text } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { FocusDetailScreen, FocusPickerScreen, HomeScreen } from './components'
+import { storeHealthDecision } from './healthConsentTestHarness'
 import { createMemoryFocusDaysStore } from './focusDaysStore'
 import { useFocusDays } from './hooks'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
@@ -163,6 +164,25 @@ describe('focus detail: automatic steps idea', () => {
     expect(screen.getByTestId('focus.detail.howItCounts')).toHaveTextContent('Counts by itself on days with 7,000 steps or more. You can also tap Done today.')
     expect(screen.getByTestId('focus.detail.progress')).toHaveTextContent('2 of 5 days')
     expect(await storedDays(harness)).toEqual(['2026-12-01:automatic', '2026-12-02:automatic'])
+  })
+
+  it('RF-250: without a valid health agreement they wait, the page works, and nothing is logged as a failure', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const setup = stepsSetup({ '2026-12-01': 8000, '2026-12-02': 7200 })
+    let db: SqlDatabase | null = null
+    const read = setup.services!.healthAdapter!.readDailySteps
+    // Another phone's "no" is here before the days are saved; the app's screens don't know it yet.
+    setup.services!.healthAdapter!.readDailySteps = async (range) => {
+      await storeHealthDecision(db!, { granted: false, recordedAt: '2026-12-01T10:00:00.000Z' })
+      return read(range)
+    }
+    const seed = seedWith({ focus: setup.focus, action: setup.action })
+    const harness = await renderDetail({ ...setup, seed: async (database) => ((db = database), seed(database)) })
+    expect(await screen.findByTestId('focus.detail.progress')).toHaveTextContent('0 of 5 days')
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(await storedDays(harness)).toEqual([])
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
   })
 
   it('RF-131: "Delete my health information" while the steps are being read: no day is counted from them', async () => {

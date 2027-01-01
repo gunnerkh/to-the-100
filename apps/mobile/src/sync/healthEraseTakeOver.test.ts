@@ -5,6 +5,7 @@ import { createHealthEraseStore, createSyncStateRepository, readHealthEraseCount
 import { createAccountServer, createSwitchableAuth } from '../healthEraseTakeOverTestHarness'
 import { createAppSync, type AppSync, type AppSyncDependencies } from './appSync'
 import { carriedHealthEraseKey } from './carriedHealthErase'
+import { storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { openTestDatabase } from './testDatabase'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -56,10 +57,14 @@ const openApp = async (server: Server, overrides: Partial<AppSyncDependencies> =
 const enter = async (sync: AppSync, days: readonly string[]) => {
   for (const day of days) await sync.checkIns.saveAnswers(day, { mood: 4 }, options())
 }
+// Saved under a "yes" (RF-250), which goes again: these tests have their own answers.
 const saveScores = async (sync: AppSync, days: readonly string[]) => {
+  await storeSyncedHealthYes(db)
   for (const day of days) {
     await sync.scoreSnapshots.saveScoreSnapshot(day, { score: 61, measuredCount: 7, configVersion: '1', pillarFractions: { activity: 0.5 } }, options())
   }
+  await db.run('DELETE FROM consents')
+  await db.run('DELETE FROM user_settings')
 }
 const daysOnPhone = async (table = 'checkins') =>
   (await db.getAll<{ day: string }>(`SELECT day FROM ${table} WHERE deleted = 0 ORDER BY day`)).map(({ day }) => day)

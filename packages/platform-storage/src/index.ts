@@ -59,6 +59,7 @@ export { scoreChangesKey } from './consts/scoreChangesKey'
 export {
   addScoreChange,
   clearScoreChanges,
+  expireScoreChanges,
   isChangeOnDay,
   isDeletionOnDay,
   keepStoredScoreChanges,
@@ -150,6 +151,7 @@ export {
 export type {
   PillarFractions,
   RemoveScoreSnapshotOptions,
+  RefusedScoreOutcome,
   RemoveScoreSnapshotOutcome,
   SaveScoreSnapshotOptions,
   SaveScoreSnapshotOutcome,

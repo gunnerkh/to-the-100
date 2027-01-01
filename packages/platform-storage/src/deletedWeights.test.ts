@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { eraseHealthData } from './healthErase'
@@ -23,6 +24,7 @@ let ids = 0
 const openPhone = async (deviceId: string) => {
   const db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
   const weights = createHealthWeightRepository(db)
   const outbox = createSyncOutboxRepository(db)
   return {

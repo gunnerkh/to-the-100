@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { eraseHealthData, syncStateMarkClasses } from './healthErase'
@@ -30,6 +31,7 @@ const noonOf = (day: number) => new Date(2026, 11, day, 12, 0).toISOString()
 beforeEach(async () => {
   db = await openMemoryDatabase()
   await runMigrations(db, migrations)
+  await storeHealthYes(db)
 })
 
 describe('the day an answer of the score changed (RF-219)', () => {
@@ -103,6 +105,13 @@ describe('the day an answer of the score changed (RF-219)', () => {
       await setState(scoringAnswersKey, bad)
       expect(await noteScoringAnswers(db, answers, { day: '2026-12-21' })).toEqual({})
     }
+  })
+
+  it('without a valid health agreement nothing is noted, and it says so (RF-250)', async () => {
+    await storeHealthYes(db, { granted: false, recordedAt: '2026-12-19T09:00:00.000Z' })
+    expect(await noteScoringAnswers(db, answers, { day: '2026-12-20' })).toBeNull()
+    expect(await stored()).toBeUndefined()
+    expect(await noteScoringAnswers(db, answers, { day: '2026-12-20', checkHealthAgreement: async () => null })).toEqual({})
   })
 
   it('stays on the phone, goes with "Delete my health information", and is not stored again from answers read before it', async () => {

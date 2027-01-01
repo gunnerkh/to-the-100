@@ -63,7 +63,7 @@ import { clearExportFolder, endExport } from './exportServices'
 import { canStartOver, startFaultOf } from './failedStart'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { productEventsConsentPurpose } from './consts'
-import { openOnboardingRepository } from './healthConsent'
+import { healthAgreementCheck, openOnboardingRepository } from './healthConsent'
 import { createChangeSignal } from './changeSignal'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
@@ -764,7 +764,7 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       requestFirstPull: () => sync.request('foreground'),
       isScoreNumberGone: () => isScoreNumberGone(db),
       isSetupCopied: () => isSetupCopied(db),
-      noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, options),
+      noteScoringAnswers: (values, options) => noteScoringAnswers(db, values, { ...options, checkHealthAgreement: healthAgreementCheck(deviceRegion()) }),
       scoreChanges: {
         read: () => readScoreChanges(db),
         keepStored: (seen) => keepStoredScoreChanges(db, seen),
@@ -835,7 +835,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       periodicAnswers: sync.periodicAnswers,
       healthWeights: sync.healthWeights,
       focus: sync.focus,
-      state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
+      state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged, checkHealthAgreement: healthAgreementCheck(deviceRegion()) }),
     },
     {
       now: () => new Date(),

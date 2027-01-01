@@ -1,6 +1,6 @@
 # RF-250: the health agreement is checked inside every save
 
-Gunduz, 1 January 2027. **Plan, approved by Hirao on 1 January 2027 with the changes in this text. PR 1 is built (1 January); PRs 2 to 5 are not.** Rules: [Dr. Fatima's ruling](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027). Where the message shows: [design README 7.1](../design/README.md#71-a-save-refused-because-of-the-health-agreement-rf-250-1-jan-2027-halimat).
+Gunduz, 1 January 2027. **Plan, approved by Hirao on 1 January 2027 with the changes in this text. PRs 1 and 2 are built (1 January); PRs 3 to 5 are not.** Rules: [Dr. Fatima's ruling](../compliance/rulings-2026-12-31-setup-profile.md#health-answers-after-setup-saving-needs-a-valid-agreement-rf-250-1-january-2027). Where the message shows: [design README 7.1](../design/README.md#71-a-save-refused-because-of-the-health-agreement-rf-250-1-jan-2027-halimat).
 
 The app checks the agreement before most saves. This plan moves the check into the save's own transaction, as setup does since RF-248.
 
@@ -40,6 +40,7 @@ Repositories are in `packages/platform-storage/src`.
 - **One helper in platform-storage** for every save above: open the transaction, check for a health erase, check the agreement, write. The app gives the check, based on `isHealthConsentOnIn`. All repositories but the weekly review state are made in one place, `createRecordRepositories` in `appSync.ts`.
 - **Strict by default,** as in RF-248: without the app's check, the latest answer must be a "yes". About 75 test files make these repositories, so each package gets one test helper that stores a "yes", and each PR changes only the tests of its own repositories. No switch that turns the check off for tests. The debug seed pages and the walk-throughs need a stored "yes" too.
 - **The default doesn't know text versions or countries.** So the app gives its own check to all of them through one shared object in `createRecordRepositories`, and to the weekly review state in `onboardingServices.ts`.
+- **Functions that both the app and the person's taps use** (`saveFocus`, `insertFocusDays`, the weekly `saveAnswers`, the review state, `checkInRepository.saveAnswers`): PR 2 asks only for the app's own saves, with `needsHealthConsent`. PR 4 makes it the rule for the first four, together with their messages, and removes the option there. Setup's mood and drinks keep it.
 - **The error** stays `healthConsentRequired` and gets `refusedAs`, read in the same transaction:
 
 | `refusedAs` | State | Text |
@@ -110,6 +111,7 @@ The times leave out Sulaman's work, reviews, GitHub's checks and waiting for the
 ## 6. Tests
 
 - One table test **in the app, with the app's own repositories**: every save function in all four states (no, never answered, asked again, update first), with the result from section 1. In platform-storage the default knows only "yes" and "not yes". A new save function must be added to it.
+- **What isn't checked yet** is a list in the same file (`healthSaves.test.ts`, `notYetChecked`), with the number of its PR. The test fails when a function of the app's repositories is in no list. **RF-250 closes only when that list is empty.**
 - For each kind of save in the app: the agreement ends between the tap and the save. Nothing is stored, the right text shows once, the control goes back.
 - Each delete, clear and stop works in all four states, removing a focus too.
 - A plan whose year has passed can be stopped; another ends by itself after a later "yes".
@@ -120,5 +122,6 @@ The times leave out Sulaman's work, reviews, GitHub's checks and waiting for the
 
 ## 7. Before anyone outside the team
 
-- **RF-272, the note after a delete ends after 7 days.** The note for past scores (section 2) may stay on this phone only and ends 7 days after the delete, also without a "yes" (ruling). It has no date of the delete today, so it needs one. The app removes it at the first start after the 7 days; a note without a date counts from when the app first sees it. It isn't part of these five PRs; PR 1 adds the row to the [register](../process/review-findings-2026-12-05.md).
+- **RF-272, the note after a delete ends after 7 days.** The note for past scores (section 2) may stay on this phone only and ends 7 days after the delete, also without a "yes" (ruling). The app removes it at the first start after the 7 days; a note without a date, from an older version, counts from when the app first sees it ([register](../process/review-findings-2026-12-05.md)).
+- **RF-272 is built with PR 2** (`expireScoreChanges`): the date is in the note itself, so no phone migration was needed. It is the check-in day, as past scores go by, so a note is there for all days it can still change. It ends at the first start on the eighth check-in day or later.
 - **Counsel's answer,** and the sentence in the agreement that earlier check-ins are used and sent after a "yes" (ruling).

@@ -1,5 +1,6 @@
 import { carryKey } from './carriedColumns'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
+import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { addScoreChangeOfRow } from './scoreChanges'
 import { isPhoneStamp } from './serverInstant'
 import { enqueueSyncChange } from './syncOutboxRepository'
@@ -62,7 +63,7 @@ export type CheckInRepository = {
   // When this leaves every answer empty, the day is no longer "done". Queues the record for sync.
   // With `unlessHealthErasedSince` (WriteOptions): throws `healthErased`, nothing written, after an erase since that count.
   // With `onlyIfNoRecord`: nothing is written or queued when the day has a record. A deleted one doesn't count.
-  saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions & { unlessHealthErasedSince?: number; onlyIfNoRecord?: boolean }) => Promise<void>
+  saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions & { unlessHealthErasedSince?: number; onlyIfNoRecord?: boolean; needsHealthConsent?: boolean }) => Promise<void>
   // Done tapped (a time) or undone (null). Queued for sync like an answer (decision 9); a call that changes
   // nothing queues nothing. `unlessHealthErasedSince`: as in `saveAnswers` (RF-165).
   setDoneAt: (day: string, doneAt: string | null, options: SaveCheckInOptions & { unlessHealthErasedSince?: number }) => Promise<void>
@@ -357,7 +358,10 @@ const isPending = async (db: SqlDatabase, id: string) =>
 
 // Typed reads and writes for the daily check-in. Everything stays in the encrypted database on the phone; the
 // wire fields are queued in sync_outbox and leave the phone only through sync (health-data consent required).
-export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
+export const createCheckInRepository = (
+  db: SqlDatabase,
+  { checkHealthAgreement = checkLatestHealthAnswer }: Pick<HealthRepositoryOptions, 'checkHealthAgreement'> = {},
+): CheckInRepository => {
   const listDays = async (fromDay: string, toDay: string): Promise<CheckInRecord[]> => {
     const rows = await db.getAll<CheckInRow>(
       `SELECT ${selectColumns} FROM checkins WHERE deleted = 0 AND day BETWEEN ? AND ? ORDER BY day`,
@@ -418,6 +422,8 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
     saveAnswers: (day, answers, options) =>
       db.transaction(async (transaction) => {
         if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) throw healthErasedError()
+        // Setup's answers, not the check-in's own: without the agreement they wait (RF-250).
+        if (options.needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
         if (options.onlyIfNoRecord && (await liveId(transaction, day))) return
         const keys = answerKeys.filter((key) => answers[key] !== undefined)
         const { id, created } = await ensureRecord(transaction, day, options)

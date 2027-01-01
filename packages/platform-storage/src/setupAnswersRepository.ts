@@ -1,3 +1,4 @@
+import { checkLatestHealthAnswer, type HealthRepositoryOptions } from './healthSave'
 import { closePeopleValueFor, type ClosePeopleAnswer } from '@tothe100/core-scoring'
 import { setupCopyStamp } from './knownRestores'
 import { insertPeriodicAnswerIn } from './periodicAnswersRepository'
@@ -242,7 +243,10 @@ const uncountedDrinkingIds = async (db: SqlDatabase): Promise<string[]> => {
   return rows.flatMap((row) => (row === null ? [] : [row.id]))
 }
 
-export const createSetupAnswersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): SetupAnswersRepository => ({
+export const createSetupAnswersRepository = (
+  db: SqlDatabase,
+  { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
+): SetupAnswersRepository => ({
   ...createSyncedTable(db, spec),
 
   load: async () => {
@@ -259,6 +263,8 @@ export const createSetupAnswersRepository = (db: SqlDatabase, { onRecordChanged 
         if (await hasState(transaction, setupAnswersCopiedKey)) return
         const held = await readHeldSetupAnswers(transaction)
         if (held === null || held.completedAt === null) return
+        // They stay where they are, unused, until a pass after a "yes" (RF-250).
+        if ((await checkHealthAgreement(transaction)) !== null) return
         const { choices, weightKg, closePeople, completedAt } = held
         const dated = [
           // An answer the table refuses is left out: it would stop the copy of the others on every pass.
