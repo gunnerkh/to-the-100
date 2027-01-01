@@ -198,6 +198,8 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     const results = await Promise.all(runningCatchUpSaves.current)
     // A refused one can't: it would be refused each time. The next page says it, without "Changes saved.".
     const refusedAs = results.find((result) => typeof result === 'string')
+    // Refused earlier, with its line still here: nothing was changed after it.
+    const isLineShown = refused !== null && results.length === 0
     if (results.includes(false)) {
       // Also when the second of two numbers was saved after the first one failed.
       setCatchUpError((current) => current ?? newNotice())
@@ -213,7 +215,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
             return
           }
           // Only now: Home's toast goes away by itself, also while another screen is on top.
-          if (!refusedAs) checkIn.showToast('changesSaved')
+          if (!refusedAs && !isLineShown) checkIn.showToast('changesSaved')
           onClose()
         })
         return

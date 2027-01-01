@@ -22,17 +22,19 @@ export type LeaveRefused = {
 export const useLeaveRefused = (leaveInFront: Leave): LeaveRefused => {
   const isClosed = useRef(false)
   const isTold = useRef(false)
-  const waiting = useRef<HealthSaveRefusal | null>(null)
+  // `toasts`: how many there were when it was refused.
+  const waiting = useRef<{ refusedAs: HealthSaveRefusal; toasts: number } | null>(null)
   const closed = useCallback(() => {
     isClosed.current = true
-    if (waiting.current) notSavedToast.show(waiting.current)
+    // The page on top can have said it meanwhile, when its own save was refused too: once is enough.
+    if (waiting.current?.toasts === notSavedToast.count()) notSavedToast.show(waiting.current.refusedAs)
     waiting.current = null
   }, [])
   const tellOnClose = useCallback((refusedAs: HealthSaveRefusal) => {
     if (isTold.current) return
     isTold.current = true
     if (isClosed.current) notSavedToast.show(refusedAs)
-    else waiting.current = refusedAs
+    else waiting.current = { refusedAs, toasts: notSavedToast.count() }
   }, [])
   // Also when it goes together with the page on top, or with Android's Back.
   useEffect(() => {

@@ -115,6 +115,17 @@ describe('"Save my week" and all health information deleted on another phone', (
   })
 })
 
+it('X during "Save my week" that works: X does nothing, as Back', async () => {
+  const app = await openReview(['week', 'focus'])
+  await press('weeklyReview.focus.idea0')
+  const finish = hold(app.weeklyReviewStore, 'markCompleted')
+  await press('weeklyReview.focus.save')
+  await press('weeklyReview.close')
+  await act(async () => finish())
+  await settle()
+  expect(app.onClose.mock.calls).toEqual([['weekSaved']])
+})
+
 const states: readonly [string, (app: Harness) => Promise<unknown>][] = [
   ['"no"', sayNo],
   ['never answered', ({ db }) => db.run('DELETE FROM consents')],
@@ -177,5 +188,23 @@ describe('the weekly question in the check-in', () => {
     await settle()
     expect([notSavedToast.current(), notSavedToast.count()]).toEqual(['healthOff', app.count + 1])
     expect((await stored(app)).weeks).toEqual([])
+  })
+
+  it('a refused tap, then Done on a day done before, with nothing else changed: no "Changes saved."', async () => {
+    const { app, seen } = await openCheckIn('2026-11-30T10:00:00.000Z')
+    await sayNo(app)
+    await press('checkIn.catchUp.days.increase')
+    expect(screen.getByTestId('notSaved.line')).toBeOnTheScreen()
+    await press('checkIn.footer.done')
+    expect(seen.toast).toBeNull()
+  })
+
+  it('the same, and a saved mood after it: "Changes saved."', async () => {
+    const { app, seen } = await openCheckIn('2026-11-30T10:00:00.000Z')
+    await sayNo(app)
+    await press('checkIn.catchUp.days.increase')
+    await press('checkIn.mood.answer.5')
+    await press('checkIn.footer.done')
+    expect(seen.toast).toBe('changesSaved')
   })
 })
