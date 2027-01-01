@@ -9,9 +9,10 @@ import { canCalculateScore } from '../onboardingFlow'
 import { isHealthDataMissing, sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
 import { lastWeeklyScoreFor } from '../scoreTrend'
 import type { ReviewDayHistory } from '../reviewDays'
-import { currentFocusFor, isFocusShown, runningFocusRows } from '../weeklyReview'
+import { currentFocusFor, isFocusShown } from '../weeklyReview'
 import { historyDayCount, useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
+import { useFocusRows } from './useFocusRows'
 import { useIsOffline } from './useIsOffline'
 import { useLastAppOpenDay, type LastAppOpen } from './useLastAppOpenDay'
 import { useOnboarding } from './useOnboarding'
@@ -19,7 +20,6 @@ import { useReviewDays } from './useReviewDays'
 import { useReviewToday } from './useReviewToday'
 import { useSavedReadings } from './useSavedReadings'
 import { areReadingsNeededForNumber } from './useScoreLoadError'
-import { useOptionalWeeklyReview } from './useWeeklyReview'
 
 export type FocusView =
   // "Choose later" on onboarding screen 8, or a skipped review.
@@ -114,7 +114,6 @@ export const useHomeView = (): HomeData => {
   const { fontScale } = useWindowDimensions()
   const savedReadings = useSavedReadings()
   const isOffline = useIsOffline()
-  const weekly = useOptionalWeeklyReview()
   const reviewDays = useReviewDays()
   const reviewToday = useReviewToday()
   const focusDays = useOptionalFocusDays()
@@ -124,6 +123,7 @@ export const useHomeView = (): HomeData => {
   const now = services.now()
   const today = dateKey(now)
   const checkInToday = checkInDayFor(now)
+  const focusRows = useFocusRows(checkInToday)
   const onboardingCheckInDay = completedAt ? checkInDayFor(new Date(completedAt)) : null
   const ageYears = answers.profile.birthYear ? now.getFullYear() - answers.profile.birthYear : null
 
@@ -175,9 +175,11 @@ export const useHomeView = (): HomeData => {
 
   return {
     ...view,
+    // Not "Pick one small step" while a focus that may start again is still being worked out (RF-295).
+    showFocusCard: view.showFocusCard && !focusDays?.carry.isPending,
     reviewStarted: reviewToday.review?.started ?? false,
     focus: focusViewFor(
-      weekly?.status === 'ready' ? runningFocusRows(weekly.data, checkInToday) : [],
+      focusRows,
       checkInToday,
       answers.profile.wheelchair,
       reviewDays.history,

@@ -445,7 +445,7 @@ describe('focus picker on its own', () => {
     expect(await screen.findByText(title)).toBeTruthy()
     await fireEvent.press(screen.getByTestId('weeklyReview.focus.idea0'))
     await act(async () => {
-      fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      void fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
     })
     expect(await screen.findByTestId('focus.detail.progress')).toHaveTextContent(startsOn === 'today' ? /starts today$/ : 'Starts tomorrow')
     const rows = await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')
@@ -483,7 +483,7 @@ describe('focus picker on its own', () => {
     await fireEvent.press(screen.getByTestId('weeklyReview.focus.idea0'))
     const chosen = screen.getByTestId('weeklyReview.focus.idea0').props.accessibilityLabel as string
     await act(async () => {
-      fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      void fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
     })
     expect(await screen.findByTestId('focus.detail.progress')).toHaveTextContent(/^0 of \d+ days? · starts today$/)
     expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(`This week's focus: ${chosen.split(',')[0]}`, { exact: false })
@@ -546,7 +546,7 @@ describe('focus picker on its own', () => {
     expect(screen.getByTestId('weeklyReview.focus.changeHelper')).toHaveTextContent('Your new focus starts tomorrow.')
     await fireEvent.press(screen.getByTestId('weeklyReview.focus.idea0'))
     await act(async () => {
-      fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      void fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
     })
     expect(await screen.findByTestId('home.toast.focusSaved')).toHaveTextContent(/Next week's focus: /)
     const rows = await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')

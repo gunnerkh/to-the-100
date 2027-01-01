@@ -623,7 +623,14 @@ describe('pastWeeksFor', () => {
     const pillars = (weeks: ReturnType<typeof pastWeeksFor>) => weeks.slice(0, 2).map(({ lastDay, pillar }) => [lastDay, pillar])
     const review = (completedAt: string | null) => ({ weekStart: '2026-11-23', completedAt })
     expect(pillars(pastWeeksFor({ ...chosenMidWeek, reviews: [review('t')] }))).toEqual([['2026-12-05', null], ['2026-11-29', 'activity']])
-    expect(pillars(pastWeeksFor({ ...chosenMidWeek, reviews: [review(null)] }))).toEqual([['2026-12-05', 'activity'], ['2026-11-29', 'activity']])
+    // Skipped: it started again by itself, and only a saved focus is named (RF-295).
+    expect(pillars(pastWeeksFor({ ...chosenMidWeek, reviews: [review(null)] }))).toEqual([['2026-12-05', null], ['2026-11-29', 'activity']])
+  })
+
+  it('a focus that was over before the review day is not named (RF-295)', () => {
+    // Started on Friday the 20th; the review on Sunday the 22nd was skipped.
+    const weeks = pastWeeksFor({ ...input, focus: [focusRow('2026-11-20', 'activity')] })
+    expect(weeks.slice(0, 2).map(({ lastDay, pillar }) => [lastDay, pillar])).toEqual([['2026-11-29', null], ['2026-11-22', 'activity']])
   })
 })
 
