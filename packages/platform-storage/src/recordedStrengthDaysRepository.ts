@@ -32,8 +32,8 @@ export type SaveStrengthDaysOptions = {
    * 2 January 2027, rulings-2027-01-02-step3.md, section 5), so not before the first weekly review, and not in a week whose
    * review day fell between a "no" to health information and the new "yes". A day that has a row keeps it until its end date
    * and is still corrected: another review day can put it in another week. Null: not known, so nothing is saved or corrected.
-   * While this phone misses an answer given on another phone, those days get no new row: an old week can become "not
-   * answered", never wrong points.
+   * While this phone misses a "yes" given on another phone, those days get no new row: an old week can become "not
+   * answered". If it misses a "no", it can save a week that should stay out, until it syncs.
    */
   mayCount: ((day: string) => boolean) | null
   /** The erase count from before the reading (`readHealthEraseCount`). */
