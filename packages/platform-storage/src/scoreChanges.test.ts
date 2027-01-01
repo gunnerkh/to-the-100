@@ -214,7 +214,7 @@ describe('the end after 7 days (RF-272)', () => {
 })
 
 describe('a value that cannot be read', () => {
-  const everything = ['readingArrived', 'readingDeleted', 'weightDeleted', 'waistDeleted', 'sleepCleared'].map((kind) => ({ kind, day: '2000-01-01' }))
+  const everything = ['readingArrived', 'readingDeleted', 'weightDeleted', 'waistDeleted', 'sleepCleared', 'checkInAnswered', 'weeklyAnswered'].map((kind) => ({ kind, day: '2000-01-01' }))
 
   it.each([
     ['no JSON', '[{"kind":'],

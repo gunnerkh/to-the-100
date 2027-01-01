@@ -102,8 +102,10 @@ export type TobaccoRepository = SyncedTable<TobaccoRowSyncRecord> & {
    * The one-time copy of the onboarding answer: stored only when there is no live row, not queued, and marked as an
    * untouched copy until `settleOnboardingCopy`. Returns false (and stores nothing) when a live row exists, or when
    * the stored onboarding answer's tobacco status is empty (cleared by a health erase, MF-20).
+   * `phoneAnswer`: a first answer given after setup, as JSON (`$.tobacco` of the setup answers). It is stored with its copy
+   * in the same transaction: both or neither (RF-213).
    */
-  saveOnboardingCopy: (input: TobaccoInput, options: WriteOptions) => Promise<boolean>
+  saveOnboardingCopy: (input: TobaccoInput, options: WriteOptions & { phoneAnswer?: string }) => Promise<boolean>
   /**
    * After a complete pull of `tobacco` that held nothing back (RF-111; the app checks): `queued` (no server row, the
    * copy goes up as an insert), `merged` (the changed copy took the place of the server's answer and waits as an update),
@@ -203,6 +205,9 @@ const setMark = (db: SqlDatabase, key: string, id: string) =>
 const pendingCopyId = (db: SqlDatabase) => readMark(db, tobaccoCopyPendingKey)
 
 const clearPendingCopy = (db: SqlDatabase) => db.run('DELETE FROM sync_state WHERE key IN (?, ?)', [tobaccoCopyPendingKey, tobaccoCopyEditedKey])
+
+const storePhoneAnswer = (db: SqlDatabase, phoneAnswer: string) =>
+  db.run("UPDATE onboarding_state SET answers = json_set(answers, '$.tobacco', json(?)) WHERE json_valid(answers)", [phoneAnswer])
 
 const insertRow = (db: SqlDatabase, id: string, input: TobaccoInput, { updatedAt, deviceId }: Omit<WriteOptions, 'newId'>) =>
   db.run(
@@ -311,7 +316,7 @@ export const createTobaccoRepository = (
       if (!current) return
       const next = change(current)
       const phoneAnswer = options.phoneAnswer?.() ?? null
-      if (phoneAnswer !== null) await transaction.run("UPDATE onboarding_state SET answers = json_set(answers, '$.tobacco', json(?)) WHERE json_valid(answers)", [phoneAnswer])
+      if (phoneAnswer !== null) await storePhoneAnswer(transaction, phoneAnswer)
       if (!next) return
       await updateLiveRow(transaction, current.id, next, options, onRecordChanged)
       isWritten = true
@@ -331,10 +336,11 @@ export const createTobaccoRepository = (
 
   requireAgreement: () => requireHealthAgreement(db, checkHealthAgreement),
 
-  saveOnboardingCopy: (input, { updatedAt, newId, deviceId, unlessHealthErasedSince }) => {
+  saveOnboardingCopy: (input, { updatedAt, newId, deviceId, unlessHealthErasedSince, phoneAnswer }) => {
     let saved = false
     return saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, async (transaction) => {
       if (await transaction.getFirst('SELECT 1 AS live FROM tobacco WHERE deleted = 0')) return
+      if (phoneAnswer !== undefined) await storePhoneAnswer(transaction, phoneAnswer)
       // MF-20: a copy of an onboarding answer that is no longer stored (a health erase cleared it) is never made. The
       // app may still hold the old answer in memory for a moment after the erase; checked here, in the same
       // transaction, the stored answer decides. Without an onboarding row (tests of this table alone) nothing changes.

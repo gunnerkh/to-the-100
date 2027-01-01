@@ -62,6 +62,13 @@ We don't use the published questionnaire AUDIT-C. We wrote three questions of ou
 3. Is each of the three answers necessary for this purpose?
 4. Do the questions, or the way the app uses them, change your answer on whether the app is a medical device?
 
+## 4. How long the phone keeps the note that an entry was deleted (changes L9)
+
+On the phone, the empty records from L9 have no time limit. They stay until the user deletes their health information (for health entries) or account, signs out, or deletes the app.
+
+**Question**
+1. Is that acceptable under the storage limitation rule (GDPR Art. 5(1)(e) and the matching laws), or must they end earlier?
+
 ---
 
 ## Not for sending (delete this part first)
@@ -71,4 +78,4 @@ We don't use the published questionnaire AUDIT-C. We wrote three questions of ou
 - Part 1 says that past scores stay. Don't send it before the score history fix is merged.
 - Before sending: Hirao and Sulaman confirm what is saved and where, and Dr. Fatima checks every statement against the build.
 - Blood pressure from the health app isn't in this addition yet. Before anyone outside the team gets it, add: what is saved and where, that a single reading can be deleted too (part 1, question 2), the "deleted here" mark, and that a phone offline for more than 30 days can bring a deleted reading back ([rulings 6.1](rulings-2026-12-27.md#61-hiraos-storage-rule-accepted-27-dec-2026)).
-- If attachment B gets a new version for another reason, parts 1 and 2 go into it, and only part 3 is sent as an addition.
+- If attachment B gets a new version for another reason, parts 1, 2 and 4 go into it, and only part 3 is sent as an addition.

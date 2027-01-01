@@ -2010,6 +2010,9 @@ export const en = {
         failed: "Your file couldn't be prepared. Nothing was changed.",
         authReason: "Confirm it's you to export your data.",
         linkWords: 'export your data',
+        // In the exported file itself, not on a screen (RF-224). Signed by Dr. Fatima, 1 Jan 2027. `sleep_sync` stays as it is.
+        sleepSyncNote:
+          "sleep_sync: whether your account has this night's sleep times. 0 = nothing to send, 1 = a change is waiting to be sent, 2 = your account may not have these times yet.",
       },
       // Consent ruling 3 (Halimat's final English, docs/design/other-screens.md "Consent ruling copy").
       healthData: 'Health information for your score',

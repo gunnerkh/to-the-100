@@ -315,6 +315,32 @@ describe('the onboarding copy waits for the first complete pull (Hirao, #167 rev
     expect(await repository.load()).toMatchObject({ status: 'current' })
   })
 
+  it('the first answer after setup and its copy are stored together, or neither (RF-213)', async () => {
+    const answers = { version: 1, tobacco: { status: null, products: [] }, other: 1 }
+    await db.run(
+      `INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, 'done', ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET answers = excluded.answers`,
+      [JSON.stringify(answers), '2026-11-20T10:00:00.000Z', '2026-11-20T10:00:00.000Z'],
+    )
+    const stored = async () => JSON.parse((await db.getFirst<{ answers: string }>('SELECT answers FROM onboarding_state'))!.answers) as unknown
+    const repository = createTobaccoRepository(db)
+    const phoneAnswer = JSON.stringify({ status: 'yes', products: ['cigarettes'], perDay: 12 })
+
+    await db.execute("CREATE TRIGGER no_copy BEFORE INSERT ON tobacco BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+    await expect(repository.saveOnboardingCopy(smoker, { ...options(), phoneAnswer })).rejects.toThrow()
+    expect(await stored()).toEqual(answers)
+    await db.execute('DROP TRIGGER no_copy')
+
+    expect(await repository.saveOnboardingCopy(smoker, { ...options(), phoneAnswer })).toBe(true)
+    expect(await stored()).toEqual({ ...answers, tobacco: JSON.parse(phoneAnswer) })
+    expect(await pendingMark(db)).toBe((await repository.load())!.id)
+    expect(await outboxOf(db)).toEqual([])
+
+    // There is a row already: neither is changed.
+    expect(await repository.saveOnboardingCopy(smoker, { ...options(), phoneAnswer: JSON.stringify({ status: 'never' }) })).toBe(false)
+    expect(await stored()).toEqual({ ...answers, tobacco: JSON.parse(phoneAnswer) })
+  })
+
   it('no server row: settling queues the copy as an insert and clears the mark', async () => {
     const repository = createTobaccoRepository(db)
     await repository.saveOnboardingCopy(smoker, options())

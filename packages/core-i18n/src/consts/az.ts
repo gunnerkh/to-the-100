@@ -2038,6 +2038,9 @@ export const az: TranslationResource = {
         failed: 'Faylınızı hazırlamaq mümkün olmadı. Heç nə dəyişmədi.',
         authReason: 'Məlumatlarınızı ixrac etmək üçün kimliyinizi təsdiqləyin.',
         linkWords: 'məlumatlarınızı ixrac edin',
+        // In the exported file itself (RF-224). By Seima; meaning approved by Dr. Fatima, 1 Jan 2027; needs native review.
+        sleepSyncNote:
+          'sleep_sync: bu gecənin yuxu vaxtlarının hesabınızda olub-olmadığını göstərir. 0 = göndəriləcək heç nə yoxdur, 1 = göndərilməyi gözləyən dəyişiklik var, 2 = bu vaxtlar hələ hesabınızda olmaya bilər.',
       },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // follows onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.

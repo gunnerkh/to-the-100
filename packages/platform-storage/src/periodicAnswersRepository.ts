@@ -1,5 +1,6 @@
 import { checkLatestHealthAnswer, requireHealthAgreement, saveHealthInformation, type HealthRepositoryOptions } from './healthSave'
-import { addScoreChangeOfRow, type ScoreChangeKind } from './scoreChanges'
+import { noteAnswersFromServer } from './answersFromServer'
+import { addAnswerChange, addScoreChangeOfRow, type ScoreChangeKind } from './scoreChanges'
 import { setupDayIn } from './setupDay'
 import { createSyncedTable, queueRow, tombstoneRow, type AroundServerChange, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { PeriodicAnswer, PeriodicAnswerRecord, PeriodicAnswerSyncRecord, SqlDatabase, WriteOptions } from './types'
@@ -124,10 +125,17 @@ const noteDeleted = async (transaction: SqlDatabase, { answer_type, answered_on 
   if (kind) await addScoreChangeOfRow(transaction, { kind, day: answered_on })
 }
 
+const liveAnswers = async (db: SqlDatabase) => {
+  const rows = await db.getAll<{ id: string; answered_on: string; answers: string }>(
+    'SELECT id, answered_on, json_array(answer_type, value, item_answers) AS answers FROM periodic_answers WHERE deleted = 0',
+  )
+  return rows.map(({ id, answered_on, answers }) => ({ id, countsFrom: answered_on, answers }))
+}
+
 // Only a row this phone held: one it never had is in none of its scores, and a new phone's first pull is no deletion.
 const noteMeasuresDeletedByServer: AroundServerChange = async (transaction, apply) => {
   const before = await liveMeasures(transaction)
-  await apply()
+  await noteAnswersFromServer(transaction, liveAnswers, apply)
   const left = new Set((await liveMeasures(transaction)).map(({ id }) => id))
   for (const row of before) if (!left.has(row.id)) await noteDeleted(transaction, row)
 }
@@ -197,6 +205,7 @@ export const createPeriodicAnswersRepository = (
   saveAnswer: (answer, { updatedAt, newId, deviceId, unlessHealthErasedSince, reviewState }) =>
     saveHealthInformation(db, { checkHealthAgreement, unlessHealthErasedSince }, async (transaction) => {
       if (reviewState) await writeReviewStateIn(transaction, reviewState, updatedAt)
+      await addAnswerChange(transaction, { kind: 'weeklyAnswered', day: answer.answeredOn }, updatedAt)
       const items = answer.itemAnswers === null ? null : JSON.stringify(answer.itemAnswers)
       const existing = await transaction.getFirst<{ id: string }>(
         'SELECT id FROM periodic_answers WHERE answer_type = ? AND answered_on = ? AND deleted = 0',

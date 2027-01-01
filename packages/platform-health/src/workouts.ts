@@ -1,4 +1,5 @@
-import { coveredMs, minuteMs } from './intervals'
+import { coveredMs, mergeIntervals, minuteMs } from './intervals'
+import type { Interval } from './intervals'
 import { toLocalDateKey } from './localDays'
 import type { LocalDayRange, RecordedWorkout, Workout } from './types'
 
@@ -45,13 +46,33 @@ const strengthMinutesOf = (recordings: readonly RecordedWorkout[], longest: Reco
   return Math.min(Math.round(activeMs / minuteMs), longest.minutes)
 }
 
+const strengthActiveOf = (recordings: readonly RecordedWorkout[]): Interval[] | null => {
+  const parts: Interval[] = []
+  for (const { kind, active } of recordings) {
+    if (kind !== 'strength') continue
+    if (active === null) return null
+    parts.push(...active)
+  }
+  return mergeIntervals(parts)
+}
+
+const strengthBoundsOf = (recordings: readonly RecordedWorkout[]): Interval[] =>
+  mergeIntervals(
+    recordings
+      .filter(({ kind }) => kind === 'strength')
+      .flatMap(({ active, start, end }) => active ?? [{ start: start.getTime(), end: end.getTime() }]),
+  )
+
 const toWorkout = (recordings: readonly RecordedWorkout[], longest: RecordedWorkout): Workout => ({
   date: toLocalDateKey(longest.start),
   start: longest.start,
   end: longest.end,
   minutes: longest.minutes,
+  active: longest.active,
   kind: kindOf(recordings, longest),
   strengthMinutes: strengthMinutesOf(recordings, longest),
+  strengthActive: strengthActiveOf(recordings),
+  strengthBounds: strengthBoundsOf(recordings),
   sourceIds: [...new Set(recordings.map(({ sourceId }) => sourceId))].sort(),
 })
 
@@ -62,10 +83,12 @@ export const startedFrom = (recordings: readonly RecordedWorkout[], since: Date 
 
 // Each workout once, oldest first, on the local day it started. Times and minutes come from its longest recording; minutes
 // of several recordings are never added together, except separate strength parts inside one workout (`strengthMinutes`).
-export const toWorkouts = (recordings: readonly RecordedWorkout[], range: LocalDayRange): Workout[] => {
+// A recording of more than `maxMinutes` whole minutes, pauses not counted, was forgotten. It is left out before the others are put
+// together, or it would take the real workout inside it along.
+export const toWorkouts = (recordings: readonly RecordedWorkout[], range: LocalDayRange, maxMinutes: number): Workout[] => {
   // Longest first, so every group is compared with its longest recording and can't grow from one workout into the next.
   const byLength = recordings
-    .filter((recording) => lengthOf(recording) > 0)
+    .filter((recording) => lengthOf(recording) > 0 && recording.minutes <= maxMinutes)
     .sort((a, b) => lengthOf(b) - lengthOf(a) || a.start.getTime() - b.start.getTime() || a.sourceId.localeCompare(b.sourceId))
   const groups: { longest: RecordedWorkout; recordings: RecordedWorkout[] }[] = []
   for (const recording of byLength) {

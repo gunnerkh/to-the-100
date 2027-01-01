@@ -101,7 +101,7 @@ export const SocialQuestion = (props: SocialQuestionProps) => {
   )
 }
 
-// 5.3 Strength days (only for users without automatic strength workouts).
+// 5.3 Strength days (everyone is asked).
 export const StrengthQuestion = (props: WeekQuestionProps & { question?: string; questionVariant?: QuestionVariant }) => {
   const { t } = useTranslation()
   const format = useValueFormat()

@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react-native'
-import { createPeriodicAnswersRepository } from '@tothe100/platform-storage'
+import { createPeriodicAnswersRepository, createSyncStateRepository, firstFullPullKey, syncedUserIdKey } from '@tothe100/platform-storage'
 import { newTestId } from './areasToAddTestHarness'
 import { addDays } from './checkInAnswers'
 import { useWeeklyReview, type WeeklyReviewContextValue } from './hooks'
@@ -9,7 +9,8 @@ import {
   db,
   hold,
   latest,
-  purposeOn,
+  list,
+  purposePulled,
   reviewDay,
   rowFromPhoneB,
   rowOf,
@@ -84,7 +85,7 @@ describe('the first full download marks no past day', () => {
     const before = await rowOf(reviewDay)
     const pull = firstPull()
     const app = await mounted(pull)
-    await purposeOn(answered)(db)
+    await purposePulled(answered)
     await heard(app)
     await ended(pull)
     expect(await rowOf(reviewDay)).toEqual(before)
@@ -94,7 +95,7 @@ describe('the first full download marks no past day', () => {
     const before = await rowOf(reviewDay)
     const pull = firstPull()
     const app = await mounted(pull)
-    await purposeOn(answered)(db)
+    await purposePulled(answered)
     await ended(pull)
     await heard(app)
     expect(await rowOf(reviewDay)).toEqual(before)
@@ -104,7 +105,7 @@ describe('the first full download marks no past day', () => {
     const before = await rowOf(reviewDay)
     const pull = firstPull()
     const app = await mounted(pull)
-    await purposeOn(answered)(db)
+    await purposePulled(answered)
     const { release, held } = hold(app.weekly.load)
     app.weekly.load = held
     await act(async () => app.weeklyChanges.notify())
@@ -122,7 +123,7 @@ describe('the first full download marks no past day', () => {
     const before = await rowOf(yesterday)
     const pull = firstPull()
     const app = await mounted(pull)
-    await purposeOn(answered, [3, 3])(db)
+    await purposePulled(answered, [3, 3])
     const { release, held } = hold(app.weekly.load)
     app.weekly.load = held
     await act(async () => app.weeklyChanges.notify())
@@ -142,7 +143,7 @@ describe('the first full download marks no past day', () => {
     const before = await rowOf(yesterday)
     const pull = firstPull()
     const app = await mounted(pull)
-    await purposeOn(answered, [3, 3])(db)
+    await purposePulled(answered, [3, 3])
     const load = app.weekly.load
     let failures = 0
     app.weekly.load = async (...args) => {
@@ -165,9 +166,11 @@ describe('the first full download marks no past day', () => {
     const before = await rowOf(reviewDay)
     const pull = firstPull()
     await mounted(pull)
-    await purposeOn(answered)(db)
+    await purposePulled(answered)
     const app = await mounted(pull)
-    await createPeriodicAnswersRepository(db).saveAnswer({ answerType: 'who5', answeredOn: answered, value: 80, itemAnswers: null }, { updatedAt: at(answered).toISOString(), newId: newTestId })
+    await createPeriodicAnswersRepository(db).putSyncRecords([
+      { id: newTestId(), updatedAt: at(answered).toISOString(), deleted: false, deviceId: 'phone-b', answerType: 'who5', answeredOn: answered, value: 80, itemAnswers: null },
+    ])
     await heard(app)
     pull.end()
     await mounted(pull)
@@ -180,7 +183,7 @@ describe('the first full download marks no past day', () => {
     pull.end()
     const app = await mounted(pull)
     pull.signIn()
-    await purposeOn(answered)(db)
+    await purposePulled(answered)
     await ended(pull)
     await heard(app)
     expect(await rowOf(reviewDay)).toEqual(before)
@@ -200,7 +203,7 @@ describe('what is still followed', () => {
     const day = addDays(today, -2)
     await answerPurpose(day)
     // Older answers of the account come with the download.
-    await purposeOn(answered)(db)
+    await purposePulled(answered)
     if (order === 'before') await heard(app)
     expect((await rowOf(day)).score).toBe(88)
     await ended(pull)
@@ -235,9 +238,22 @@ describe('what is still followed', () => {
     const app = await mounted(pull)
     await ended(pull)
     expect((await rowOf(reviewDay)).score).toBe(88)
-    await purposeOn(answered)(db)
+    await purposePulled(answered)
     await heard(app)
     expect((await rowOf(reviewDay)).score).not.toBe(88)
+  })
+
+  it('and the app closes before the past days are written: the next start does it', async () => {
+    const state = createSyncStateRepository(db)
+    await state.set(syncedUserIdKey, 'account')
+    await state.set(firstFullPullKey, 'account')
+    await start()
+    expect((await rowOf(reviewDay)).score).toBe(88)
+    // Stored by a sync pass, and nobody hears of it any more.
+    await purposePulled(answered)
+    await start()
+    expect((await rowOf(reviewDay)).score).not.toBe(88)
+    expect(await list()).toEqual([])
   })
 
   it('a change on a phone without an account', async () => {
@@ -256,7 +272,7 @@ describe('what is still followed', () => {
         },
       },
     })
-    await purposeOn(answered)(db)
+    await purposePulled(answered)
     await heard(app)
     expect((await rowOf(reviewDay)).score).toBe(88)
     isBroken = false

@@ -164,6 +164,7 @@ describe('seed link guard', () => {
       pastDaysFloor: jest.fn(),
       noteAnswers: jest.fn(),
       keepStoredChanges: jest.fn(),
+      answeredDays: jest.fn(async () => []),
       clearedNights: jest.fn(),
       clearChanges: jest.fn(),
       isBehindSetupCopy: jest.fn(),
