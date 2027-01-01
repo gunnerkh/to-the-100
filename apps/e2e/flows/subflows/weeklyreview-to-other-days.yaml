@@ -22,7 +22,7 @@ appId: com.tothe100.app
     timeout: 5000
 - tapOn:
     id: weeklyReview.skip
-# Strength is asked only without strength workouts from Health in 28 days: always so on a simulator.
+# Strength is asked of everyone.
 - extendedWaitUntil:
     visible:
       id: weeklyReview.strength

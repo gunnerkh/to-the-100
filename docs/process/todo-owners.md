@@ -6,7 +6,7 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-42 TODOs. By owner: Sulaman 23, Halimat 6, Gunduz 4, Malik 4, Hirao 3, founder 2, none 2, Kataoka 1, Seima 1.
+41 TODOs. By owner: Sulaman 22, Halimat 6, Gunduz 4, Malik 4, Hirao 3, founder 2, none 2, Kataoka 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
@@ -35,8 +35,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/OnboardingSteps/SignInStep.tsx:109` | Hirao, Sulaman | TODO(Hirao, Sulaman): restore an account that already has onboarding answers (status "Still open"). |
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:20` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |
 | `apps/mobile/src/components/SnapScreen/StateViews.tsx:190` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
-| `apps/mobile/src/components/WeeklyReviewScreen/reviewSession.ts:137` | Sulaman | TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read. |
-| `apps/mobile/src/connectedData.ts:85` | Sulaman | TODO(Sulaman): the day of the saved weight, also an older one, once 2i saves it. |
+| `apps/mobile/src/connectedData.ts:86` | Sulaman | TODO(Sulaman): the day of the saved weight, also an older one, once 2i saves it. |
 | `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
 | `apps/mobile/src/consts/privacy.ts:36` | Sulaman | TODO(Sulaman): both links, once the store entries exist. |
 | `apps/mobile/src/consts/scoreInfo.ts:4` | Hirao, Halimat | Content for area detail and How your score works (pillar-detail 12, 14). TODO(Hirao, Halimat): move to the |

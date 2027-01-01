@@ -1,4 +1,4 @@
-import type { ClosePeopleAnswer, ComponentId, PillarId } from '../types'
+import type { ClosePeopleAnswer, ComponentId, PillarId, WorkoutKind } from '../types'
 
 /** Linear range for `lerp`: 0 at or below `from`, 1 at or above `to`. */
 export type LerpRange = { from: number; to: number }
@@ -103,9 +103,16 @@ export type ScoringConfig = {
     who5Raw: InputRange
     purposeAnswer: InputRange
   }
+  /** A longer workout recording was forgotten and is left out completely, before recordings are joined (6.1, 6.4). */
+  workoutMaxMinutes: number
   activity: {
     steps: { zeroAt: number; fullAtYounger: number; fullAtOlder: number; olderFromAge: number }
     activeMinutes: LerpRange
+    /**
+     * Active minutes from recorded workouts (scoring spec 6.1). `timesCounted`: how often each minute counts, 0 = not
+     * here.
+     */
+    workouts: { timesCounted: Record<WorkoutKind, 0 | 1 | 2> }
     sitting: UpperBandTable
     tv: UpperBandTable
   }
@@ -119,11 +126,8 @@ export type ScoringConfig = {
     quitModeYears: number
     quitModeSmokingDaysForCurrent: number
   }
-  /**
-   * `automaticWindowDays`: a strength-type Health workout in this many days before a week's end makes the user
-   * "automatic" (the weekly question is hidden, and a week with no workout counts as 0; architecture 5.3.4, H3).
-   */
-  fitness: { vo2maxPercentile: LerpRange; cardioEstimateMax: number; strengthDays: LerpRange; automaticWindowDays: number }
+  /** `strengthDayMinMinutes`: recorded strength minutes, added together, that make a strength day (6.4). */
+  fitness: { vo2maxPercentile: LerpRange; cardioEstimateMax: number; strengthDays: LerpRange; strengthDayMinMinutes: number }
   healthNumbers: { validDays: number }
   sleep: { duration: UpperBandTable; regularity: PiecewiseTable }
   familyFriends: {
@@ -236,9 +240,30 @@ export const scoringConfigV1: ScoringConfig = {
     who5Raw: { min: 0, max: 25 },
     purposeAnswer: { min: 1, max: 4 },
   },
+  // The values for recorded workouts are provisional until a physician signs (spec 13, item 15).
+  workoutMaxMinutes: 480,
   activity: {
     steps: { zeroAt: 4000, fullAtYounger: 10000, fullAtOlder: 8000, olderFromAge: 60 },
     activeMinutes: { from: 0, to: 150 },
+    workouts: {
+      timesCounted: {
+        running: 2,
+        interval: 2,
+        walking: 1,
+        hiking: 1,
+        cycling: 1,
+        swimming: 1,
+        rowing: 1,
+        elliptical: 1,
+        stairs: 1,
+        dance: 1,
+        sport: 1,
+        wheelchair: 1,
+        strength: 0,
+        gentle: 0,
+        other: 0,
+      },
+    },
     sitting: {
       bands: [
         { upTo: 6, inclusive: false, points: 1 },
@@ -276,7 +301,7 @@ export const scoringConfigV1: ScoringConfig = {
     vo2maxPercentile: { from: 10, to: 75 },
     cardioEstimateMax: 2,
     strengthDays: { from: 0, to: 2 },
-    automaticWindowDays: 28,
+    strengthDayMinMinutes: 10,
   },
   healthNumbers: { validDays: 365 },
   sleep: {

@@ -126,7 +126,7 @@ describe('parts the app has no source for', () => {
     const today = '2026-11-30'
     const daysBack = Array.from({ length: 30 }, (_, index) => addDays(today, index - 29))
     const everyAnswer = { mood: 4, drinks: 1, goodGroups: ['vegetables' as const], limitAnswer: false, rested: 4 }
-    const week = { socialDays: 4, callShare: 0, strengthDays: 2, strengthLoggedDays: null, strengthAutomatic: false, sittingHours: 5, tvHours: 2 }
+    const week = { socialDays: 4, callShare: 0, strengthDays: 2, strengthLoggedDays: null, sittingHours: 5, tvHours: 2 }
     const periodic = { who5: 80, purpose: 4, closePeople: 3, groups: 1, waist: 85, weight: 75 }
     const reading = { measuredOn: today, savedAt: `${today}T08:00:00.000Z`, inTargetRange: 'yes' as const }
     const onboarding: OnboardingAnswers = { ...emptyAnswers, profile: { ...emptyAnswers.profile, wheelchair: false }, alcohol: 'yes', tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false } }
