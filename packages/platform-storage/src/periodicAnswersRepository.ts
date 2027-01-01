@@ -13,6 +13,7 @@ type PeriodicAnswerRow = {
   answered_on: string | null
   value: number | null
   item_answers: string | null
+  date_was_wrong: 0 | 1
   updated_at: string
   deleted: 0 | 1
   device_id: string | null
@@ -43,7 +44,7 @@ export type PeriodicAnswersRepository = SyncedTable<PeriodicAnswerSyncRecord> & 
 
 export const periodicAnswersSyncTable = 'periodic_answers'
 
-const selectColumns = 'id, answer_type, answered_on, value, item_answers, updated_at, deleted, device_id'
+const selectColumns = 'id, answer_type, answered_on, value, item_answers, date_was_wrong, updated_at, deleted, device_id'
 
 const parseItems = (value: string | null): number[] | null => {
   if (value === null) return null
@@ -58,6 +59,7 @@ const toRecord = (row: LivePeriodicAnswerRow): PeriodicAnswerRecord => ({
   value: row.value,
   itemAnswers: parseItems(row.item_answers),
   updatedAt: row.updated_at,
+  ...(row.date_was_wrong === 1 ? { dateWasWrong: true } : {}),
 })
 
 // The wire record (backend `periodic_answers`, camelCase). `itemAnswers` is the smallint[] column.
@@ -70,20 +72,27 @@ export const toPeriodicAnswerSyncRecord = (row: PeriodicAnswerRow): PeriodicAnsw
   answeredOn: row.answered_on,
   value: row.value,
   itemAnswers: parseItems(row.item_answers),
+  ...(row.date_was_wrong === 1 ? { dateWasWrong: true } : {}),
 })
 
 // No natural key: the server keeps every answer as its own row (sync_natural_key is null for this table).
-const spec: SyncedTableSpec<PeriodicAnswerRow, PeriodicAnswerSyncRecord> = {
+export const periodicAnswersSpec: SyncedTableSpec<PeriodicAnswerRow, PeriodicAnswerSyncRecord> = {
   table: periodicAnswersSyncTable,
   selectColumns,
   toSyncRecord: toPeriodicAnswerSyncRecord,
-  columns: ['answer_type', 'answered_on', 'value', 'item_answers'],
+  columns: ['answer_type', 'answered_on', 'value', 'item_answers', 'date_was_wrong'],
   values: (record) => [
     record.answerType,
     record.answeredOn,
     record.value,
     record.itemAnswers === null ? null : JSON.stringify(record.itemAnswers),
+    record.dateWasWrong === true && record.answerType === 'weight' ? 1 : 0,
   ],
+  // A yes on either side stays, as long as it is a weight (RF-286).
+  onUpdate: {
+    date_was_wrong:
+      "CASE WHEN excluded.deleted = 0 AND excluded.answer_type = 'weight' THEN max(periodic_answers.date_was_wrong, excluded.date_was_wrong) ELSE 0 END",
+  },
   naturalKey: null,
 }
 
@@ -99,7 +108,7 @@ export const insertPeriodicAnswerIn = async (
     'INSERT INTO periodic_answers (id, answer_type, answered_on, value, item_answers, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [id, answer.answerType, answer.answeredOn, answer.value, answer.itemAnswers === null ? null : JSON.stringify(answer.itemAnswers), updatedAt, deviceId ?? null],
   )
-  await queueRow(transaction, spec, id, 'insert', onRecordChanged)
+  await queueRow(transaction, periodicAnswersSpec, id, 'insert', onRecordChanged)
 }
 
 // The answers whose delete the past scores follow (scoreChanges.ts).
@@ -155,7 +164,7 @@ export const deleteCopiedSetupWeightIn = async (
     "SELECT id FROM periodic_answers WHERE deleted = 0 AND answer_type = 'weight' AND answered_on = ? AND value = ?",
     [setupDay, weightKg],
   )
-  for (const { id } of copies) await tombstoneRow(transaction, spec, id, options, onRecordChanged)
+  for (const { id } of copies) await tombstoneRow(transaction, periodicAnswersSpec, id, options, onRecordChanged)
 }
 
 // Typed reads and writes for `periodic_answers` (WHO-5, purpose, close people, groups, waist, typed weight). Each
@@ -164,7 +173,7 @@ export const createPeriodicAnswersRepository = (
   db: SqlDatabase,
   { onRecordChanged, checkHealthAgreement = checkLatestHealthAnswer }: HealthRepositoryOptions = {},
 ): PeriodicAnswersRepository => ({
-  ...createSyncedTable(db, spec, noteMeasuresDeletedByServer),
+  ...createSyncedTable(db, periodicAnswersSpec, noteMeasuresDeletedByServer),
 
   listAnswers: async (fromDay) =>
     (
@@ -201,7 +210,7 @@ export const createPeriodicAnswersRepository = (
         `UPDATE periodic_answers SET value = ?, item_answers = ?, updated_at = ?${deviceId === undefined ? '' : ', device_id = ?'} WHERE id = ?`,
         [answer.value, items, updatedAt, ...(deviceId === undefined ? [] : [deviceId]), existing.id],
       )
-      await queueRow(transaction, spec, existing.id, 'update', onRecordChanged)
+      await queueRow(transaction, periodicAnswersSpec, existing.id, 'update', onRecordChanged)
     }),
 
   deleteAnswer: (id, options) =>
@@ -210,7 +219,7 @@ export const createPeriodicAnswersRepository = (
       // The value from setup goes too, or its one-time copy would bring a deleted answer back (RF-210).
       if (row?.answer_type === 'close_people') await clearHeldAnswer(transaction, '$.baseline.closePeople')
       if (row?.answer_type === 'weight' && (await isHeldSetupWeight(transaction, row))) await clearHeldAnswer(transaction, '$.profile.weightKg')
-      await tombstoneRow(transaction, spec, id, options, onRecordChanged)
+      await tombstoneRow(transaction, periodicAnswersSpec, id, options, onRecordChanged)
       if (row) await noteDeleted(transaction, row)
     }),
 })

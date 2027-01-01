@@ -221,6 +221,21 @@ it.each(['A', 'B'] as const)('deleted on phone %s: gone on both, and no health a
   for (const phone of [a, b]) expect(await phone.shown()).toEqual([[119, null]])
 })
 
+// RF-289: only the phone with the numbers can notice a delete in the health app, so our own Delete has to work without them.
+it('deleted on a phone that never had its numbers: gone on both, and the health app that has it does not bring it back', async () => {
+  const { a, b } = await start([measured(20, 8)])
+  await a.read()
+  await a.answer('yes')
+  await settle(a, b)
+  expect(await b.shown()).toEqual([[null, 'yes']])
+  await b.remove()
+  await settle(a, b)
+  expect([await a.shown(), await b.shown()]).toEqual([[], []])
+  await a.read()
+  await settle(a, b)
+  expect([await a.shown(), await b.shown()]).toEqual([[], []])
+})
+
 it('replaced on one phone and deleted on the other, offline: the deletion lasts on both, in either order of sending', async () => {
   for (const isDeleteFirst of [true, false]) {
     const { a, b } = await start([measured(20, 8)], [measured(20, 8)])

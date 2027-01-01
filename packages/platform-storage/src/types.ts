@@ -333,7 +333,12 @@ export type PeriodicAnswer = {
   itemAnswers: readonly number[] | null
 }
 
-export type PeriodicAnswerRecord = PeriodicAnswer & { id: string; updatedAt: string }
+export type PeriodicAnswerRecord = PeriodicAnswer & {
+  id: string
+  updatedAt: string
+  /** Only on a weight whose date was certainly wrong (RF-286). */
+  dateWasWrong?: true
+}
 
 export type FocusInput = {
   // Review day + 1, "YYYY-MM-DD".
@@ -393,6 +398,8 @@ export type PeriodicAnswerSyncRecord = SyncRecordFields & {
   answeredOn: string | null
   value: number | null
   itemAnswers: readonly number[] | null
+  /** A weight whose date was certainly wrong (RF-286). Left out when not: that never takes a yes back. */
+  dateWasWrong?: true
 }
 
 // Null in pillar and action only on a tombstone (architecture 5.3.5).

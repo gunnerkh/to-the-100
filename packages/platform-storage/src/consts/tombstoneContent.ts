@@ -199,6 +199,18 @@ const importedReadingContent: ContentColumns = {
   },
 }
 
+// Migration 28, frozen: both tables with a weight gain `date_was_wrong` (their triggers are re-created).
+const weightDateContent: ContentColumns = {
+  health_daily: {
+    ...healthDailyContent.health_daily,
+    date_was_wrong: '0',
+  },
+  periodic_answers: {
+    ...migration10Content.periodic_answers,
+    date_was_wrong: '0',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
 export const tombstoneContent: ContentColumns = {
@@ -215,6 +227,7 @@ export const tombstoneContent: ContentColumns = {
   ...healthDailyContent,
   ...readingDateSetContent,
   ...importedReadingContent,
+  ...weightDateContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -689,4 +702,15 @@ export const importedReadingStatements = (): string[] => [
    SELECT 'fullPull.health_numbers', '[]' FROM sync_state WHERE key = 'cursor.health_numbers'
    ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
   "DELETE FROM sync_state WHERE key = 'cursor.health_numbers'",
+]
+
+// Migration 28 (RF-286; architecture 5.3.4): whether a weight's date was certainly wrong. Weights that are here start without
+// a yes; the next reading sets it where the date is still ahead (healthWeightRepository.ts).
+export const weightDateStatements = (): string[] => [
+  ...Object.keys(weightDateContent).flatMap((table) => [
+    `ALTER TABLE ${table} ADD COLUMN date_was_wrong INTEGER NOT NULL DEFAULT 0 CHECK (date_was_wrong IN (0, 1))`,
+    `DROP TRIGGER ${table}_tombstone_clear_update`,
+    `DROP TRIGGER ${table}_tombstone_clear_insert`,
+  ]),
+  ...tombstoneContentStatements(weightDateContent),
 ]

@@ -384,6 +384,8 @@ let readScreens: () => string[] = () => []
 let readPathname: () => string = () => ''
 
 const startApp = async (initialUrl = '/') => {
+  // A read the test before left running may have built the gate already, before this test stored its session.
+  forgetAccountGate()
   const view = await renderRouter(routes, { initialUrl })
   readPathname = () => view.getPathname()
   // The root stack, bottom first.
