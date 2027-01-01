@@ -4,7 +4,7 @@
 // After an app update every table is downloaded once more in full (architecture 5.3.2, RF-242 and RF-261), and a download in
 // pages ends. The server here pages and expires cursors as sync_pull does (pgTAP 55 checks the real one).
 import type { AuthService } from '@tothe100/platform-auth'
-import { createCheckInRepository, createHealthWeightRepository, createSyncOutboxRepository, createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createCheckInRepository, createHealthWeightRepository, createSyncOutboxRepository, createSyncStateRepository, migrations, runMigrations, type SqlDatabase } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { appPullTables, createAppSync, type AppSyncDependencies } from './appSync'
@@ -162,6 +162,28 @@ describe('an app update', () => {
     const updated = await openPhone(server.rpc, { db, buildCommit: 'second' })
     await updated.sync.syncNow()
     expect(await live(db)).toEqual([2, 3, 4])
+    expect(await stateOf(db, 'fullPull')).toEqual({})
+  })
+
+  // The migration clears the position itself, and `unparkAfterUpdate` skips a table without one (Hirao, RF-312).
+  it.each<[string, Partial<AppSyncDependencies>]>([
+    ['a new build', { buildCommit: 'second' }],
+    ['a local build, not seen as an update', {}],
+  ])('migration 31, then the start of %s: a check-in deleted long ago goes', async (_name, build) => {
+    const server = createServer([checkInRow(2, 50)])
+    const db = await openTestDatabase(migrations.filter(({ version }) => version < 31))
+    await db.run("INSERT INTO checkins (id, day, mood, updated_at) VALUES (?, '2026-10-01', 4, ?), (?, '2026-10-02', 4, ?)", [
+      idOf(1),
+      checkInRow(1, 60).updated_at,
+      idOf(2),
+      checkInRow(2, 50).updated_at,
+    ])
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.checkins', 'position'), ('unparkedForVersion', '0.1.0+first')")
+    await runMigrations(db, migrations)
+
+    const { sync } = await openPhone(server.rpc, { db, ...build })
+    await sync.syncNow()
+    expect(await live(db)).toEqual([2])
     expect(await stateOf(db, 'fullPull')).toEqual({})
   })
 

@@ -175,12 +175,15 @@ const checkAdded = (before: FileContent, after: FileContent): string[] => {
     }
   }
 
+  const known = byKey('sync_state', before.tables.sync_state)
   // The first pull decides between this phone's row and the server's (tobacco: version 12, profile: version 15).
   const marks: Record<string, unknown> = {
     'tobacco.copyPending': from < 12 && before.tables.tobacco ? liveRow('tobacco', after)?.id : undefined,
     'profile.copyPending': from < 15 ? liveRow('profile', after)?.id : undefined,
+    // Version 31 downloads the check-ins once more, as a complete download. From before 21 there is no mark: that version
+    // already took the position away.
+    'fullPull.checkins': from >= 21 && from < 31 && known.has('cursor.checkins') ? '[]' : undefined,
   }
-  const known = byKey('sync_state', before.tables.sync_state)
   const added = new Map((after.tables.sync_state ?? []).filter((row) => !known.has(String(row.key))).map((row) => [String(row.key), row.value]))
   added.delete('outbox.sequence') // checkSequence
   for (const [key, id] of Object.entries(marks)) {

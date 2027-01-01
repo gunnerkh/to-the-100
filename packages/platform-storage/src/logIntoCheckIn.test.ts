@@ -136,6 +136,16 @@ describe('phone migration 31', () => {
       { id: 'mood', mood: 4 },
     ])
     for (const { server_stamp: stamp, changes_after: changes } of entries) expect([stamp, changes]).toEqual([null, null])
-    expect(await old.getAll("SELECT key FROM sync_state WHERE key LIKE 'cursor.%'")).toEqual([{ key: 'cursor.focus' }])
+    expect(await old.getAll("SELECT key, value FROM sync_state WHERE key LIKE 'cursor.%' OR key LIKE 'fullPull.%' ORDER BY key")).toEqual([
+      { key: 'cursor.focus', value: 'b' },
+      { key: 'fullPull.checkins', value: '[]' },
+    ])
+  })
+
+  it('a phone that never downloaded the check-ins gets no mark of a full download', async () => {
+    const old = await openMemoryDatabase()
+    await runMigrations(old, migrations.filter(({ version }) => version < 31))
+    await runMigrations(old, migrations)
+    expect(await old.getAll("SELECT key FROM sync_state WHERE key LIKE 'fullPull.%'")).toEqual([])
   })
 })

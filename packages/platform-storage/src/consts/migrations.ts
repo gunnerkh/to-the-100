@@ -634,8 +634,9 @@ export const migrations: readonly Migration[] = [
     // RF-312 part 3 (architecture 5.3.4), after the server's 20270201100000. `server_stamp`: the server's time of the row that a
     // waiting change was made on. `changes_after`: after a restore of the server, the changes that go once the whole row has
     // gone under that time. Both are only for sync, in the outbox, so no export has them and each delete takes them along. The
-    // mark of a log now syncs: the check-ins are downloaded once more, because the older app left it out. Everything that
-    // waits stays. A waiting number of drinks gets its mark next to it, and no "shown before", which nobody knows: the
+    // mark of a log now syncs: the check-ins are downloaded once more, because the older app left it out. That
+    // download is marked as a complete one, as in `readingDateSetStatements`: the app does the same after an update, but it
+    // skips a table without a position, and a local build without a commit isn't seen as an update. Everything that waits stays. A waiting number of drinks gets its mark next to it, and no "shown before", which nobody knows: the
     // server then treats it as one from an older app. Rollback: none on the phone (migrations only move forward); an older
     // build refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: [
@@ -644,6 +645,9 @@ export const migrations: readonly Migration[] = [
       `UPDATE sync_outbox SET record = json_set(record, '$.drinksSeen', NULL, '$.drinksFromLog', json(
          CASE WHEN EXISTS (SELECT 1 FROM checkins WHERE checkins.id = sync_outbox.record_id AND drinks_from_log = 1) THEN 'true' ELSE 'null' END))
        WHERE table_name = 'checkins' AND json_type(record, '$.drinks') IS NOT NULL`,
+      `INSERT INTO sync_state (key, value)
+       SELECT 'fullPull.checkins', '[]' FROM sync_state WHERE key = 'cursor.checkins'
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
       "DELETE FROM sync_state WHERE key = 'cursor.checkins'",
     ],
   },
