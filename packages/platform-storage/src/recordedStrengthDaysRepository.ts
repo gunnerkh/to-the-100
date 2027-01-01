@@ -28,11 +28,12 @@ const daysPerWeek = 7
 
 export type SaveStrengthDaysOptions = {
   /**
-   * Whether the day is in at least one review week that may count from recordings (Dr. Fatima, 2 January 2027,
-   * rulings-2027-01-02-step3.md, section 5): not before the first weekly review, and not in a week whose review day fell
-   * between a "no" to health information and the new "yes". Other days get no row, and a row they have is deleted. Null: not
-   * known, so nothing is saved or deleted. Give null while an answer to the agreement may still be missing here: a row
-   * older than the health app's own days can't be read again.
+   * Whether the day may get a new row: it is in at least one review week that may count from recordings (Dr. Fatima,
+   * 2 January 2027, rulings-2027-01-02-step3.md, section 5), so not before the first weekly review, and not in a week whose
+   * review day fell between a "no" to health information and the new "yes". A day that has a row keeps it until its end date
+   * and is still corrected: another review day can put it in another week. Null: not known, so nothing is saved or corrected.
+   * While this phone misses an answer given on another phone, those days get no new row: an old week can become "not
+   * answered", never wrong points.
    */
   mayCount: ((day: string) => boolean) | null
   /** The erase count from before the reading (`readHealthEraseCount`). */
@@ -45,8 +46,8 @@ export type RecordedStrengthDaysRepository = {
    * failed) changes nothing, and neither does a reading from before a health erase or without a valid health agreement: nobody
    * waits for this save, so it says nothing (as `healthWeightRepository.settleReading`).
    *
-   * Gives the saved days that changed between yes and no, and the strength days deleted because they may not count, oldest first:
-   * past scores follow those, once per change (ruling, section 1). A day saved for the first time isn't a change.
+   * Gives the saved days that changed between yes and no, oldest first: past scores follow those, once per change (ruling,
+   * section 1). A day saved for the first time isn't a change.
    */
   saveReading: (reading: StrengthDaysReading | null, options: SaveStrengthDaysOptions) => Promise<string[]>
   /**
@@ -112,17 +113,13 @@ export const createRecordedStrengthDaysRepository = (
         const saved = new Map(rows.map(toStrengthDay).map(({ day, hasStrength }) => [day, hasStrength]))
         for (const { day, hasStrength } of reading.days) {
           const isFinished = day < reading.readOn
-          if (!isFinished || day < firstDay || (erasedDay !== null && day <= erasedDay) || !mayCount(day)) continue
+          if (!isFinished || day < firstDay || (erasedDay !== null && day <= erasedDay)) continue
+          if (!saved.has(day) && !mayCount(day)) continue
           await transaction.run(
             'INSERT INTO recorded_strength_days (day, has_strength) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET has_strength = excluded.has_strength',
             [day, hasStrength ? 1 : 0],
           )
           if (saved.has(day) && saved.get(day) !== hasStrength) changedDays.push(day)
-        }
-        for (const [day, hadStrength] of saved) {
-          if (mayCount(day)) continue
-          await transaction.run('DELETE FROM recorded_strength_days WHERE day = ?', [day])
-          if (hadStrength) changedDays.push(day)
         }
       })
       return changedDays.sort()
