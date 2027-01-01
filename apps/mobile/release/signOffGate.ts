@@ -1,3 +1,4 @@
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import type { AppVariant } from './appIdentity'
 
 /** A rule or text the team may use before the people who must approve it have signed, or before a known limit is solved. */
@@ -11,7 +12,12 @@ export type PendingSignOff = {
 /**
  * Everything still waiting for a signature or a fix. Only a PR that links the signed record, or that makes the fix, takes an
  * entry, or a name in it, away.
- * Self-harm lists, native review of whole languages, agreement texts and contact addresses have gates of their own.
+ * Self-harm lists, native review of whole languages, agreement texts, contact addresses and WHO-5 have gates of their own.
+ *
+ * Added by the PR that switches them on (docs/compliance/rulings-2027-01-02-step3.md, section 4): blood pressure from the
+ * health app (a reading without an answer is skipped, and no warning at a very high number), past days that keep points from
+ * workouts, saved strength days, the VO2 max table, logged strength days and the purpose "to show me what I log" (3c), and
+ * the text about the person's other phones (3d).
  */
 export const pendingSignOffs: readonly PendingSignOff[] = [
   {
@@ -25,7 +31,7 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   },
   {
     // Section 5, item 6.
-    what: '2a: a strength day needs at least 10 minutes of recorded strength, and a week without an answer and without a recorded strength day is left out, not 0',
+    what: '2a: which workouts count as strength (for example not yoga or Pilates), a strength day needs at least 10 minutes of recorded strength, and a week without an answer and without a recorded strength day is left out, not 0',
     waitingFor: ['physician'],
   },
   {
@@ -88,19 +94,29 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
     waitingFor: ['physician'],
   },
   {
+    // Counsel: the extra window at very high and very low numbers must stay outside the medical device rules.
     what: 'Limits and safety lines for blood pressure, blood sugar and cholesterol that people type in',
+    waitingFor: ['physician', 'counsel'],
+  },
+  {
+    what: 'Which health reading counts (scoring spec 13, item 11)',
     waitingFor: ['physician'],
   },
   {
-    what: 'Which health reading counts, and that a blood pressure from the health app without an answer is skipped (scoring spec 13, items 11 and 13)',
+    what: 'RF-285: how long a tobacco answer counts, the points for vaping and after quitting, and the quit plan for people who only vape (scoring spec 13, item 5)',
     waitingFor: ['physician'],
   },
   {
-    what: 'RF-285: how long a tobacco answer counts, and the points for vaping (scoring spec 13, item 5)',
+    what: 'Food groups and the salt rule (scoring spec 13, item 6)',
     waitingFor: ['physician'],
   },
   {
-    what: 'Food groups and salt, sleep regularity without a watch, and every other score value still marked provisional (scoring spec 13, items 6, 9 and 10)',
+    what: 'Sleep regularity without a watch (scoring spec 13, item 9)',
+    waitingFor: ['physician'],
+  },
+  {
+    // Advisor brief D1 and D2. The signed record must name this config version.
+    what: `Every other provisional score value, the levels included, in scoring config ${currentScoringConfig.version}`,
     waitingFor: ['physician'],
   },
   {
@@ -112,7 +128,8 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
     waitingFor: ['mental-health advisor'],
   },
   {
-    what: 'The Need help? page, its crisis lines and its test cases',
+    // A crisis line that isn't verified doesn't show, so the lines don't wait here.
+    what: 'The Need help? page and its test cases',
     waitingFor: ['mental-health advisor'],
   },
   {
@@ -121,7 +138,34 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   },
   {
     what: 'How we make sure that users are adults',
-    waitingFor: ['counsel', 'product manager'],
+    waitingFor: ['counsel'],
+  },
+  {
+    what: 'The intended purpose: a wellness app and not a medical device, in each market',
+    waitingFor: ['counsel'],
+  },
+  {
+    // rulings-2026-12-31-setup-profile.md.
+    what: 'Birth year, sex and height may be asked without the health agreement',
+    waitingFor: ['counsel'],
+  },
+  {
+    // Advisor brief D3 and D4, each for their part. The unchecked-wording gate covers only Azerbaijani and Japanese texts.
+    what: 'The English health wording as a whole, and the safety notes',
+    waitingFor: ['physician', 'mental-health advisor'],
+  },
+  {
+    what: 'The tone of the quit plan, slips included, and of the mood texts',
+    waitingFor: ['mental-health advisor'],
+  },
+  {
+    // Not built yet: feature plan 3e, compliance 6.2. Then the physician signs it.
+    what: 'The pregnancy line on Body and Activity',
+    waitingFor: ['the fix', 'physician'],
+  },
+  {
+    what: 'Extras: whether "Sauna" and "Water goal" need a safety line',
+    waitingFor: ['physician'],
   },
 ]
 
