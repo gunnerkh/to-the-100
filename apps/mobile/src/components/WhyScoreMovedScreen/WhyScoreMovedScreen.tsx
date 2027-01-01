@@ -160,7 +160,7 @@ export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0, connec
   const { checkInDay, setupDay } = checkIn
   // No reason unless the weekly answers were read: a newer answer could be among them.
   const saved = weekly?.status === 'ready' ? weekly.data : null
-  const expiredSince = (from: string) => (saved === null ? {} : expiredBetween(answers, { periodic: saved.periodic, healthWeights: saved.healthWeights, setupDay, from, to: checkInDay }))
+  const expiredSince = (from: string) => (saved === null ? {} : expiredBetween(answers, { periodic: saved.periodic, healthWeights: saved.healthWeights, setupDay, tobaccoRow: quitPlan?.row ?? null, from, to: checkInDay }))
   const live = whyViewFor({ card: scoreCard, weekly: checkIn.lastWeeklyScore, result, skipped, expiredSince })
 
   // Rule 6: worked out when the screen opens, then kept. A loading view, "score off" or "score paused" (the user may

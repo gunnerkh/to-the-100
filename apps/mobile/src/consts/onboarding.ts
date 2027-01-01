@@ -110,9 +110,6 @@ export const levelLabelKeys = {
   great: 'term.level.great',
 } as const satisfies Record<string, TranslationKey>
 
-// How long a tobacco answer counts (scoring spec 5, the yearly re-check).
-export const tobaccoAnswerMonths = 13
-
 export const tobaccoPerDayStepper = { min: 1, max: 80, start: 10, step: 1 } as const
 
 // Screen 9a check-in times, local "HH:MM". "Choose a time" opens a stepper in 30-minute steps.

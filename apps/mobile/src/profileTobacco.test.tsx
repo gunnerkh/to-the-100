@@ -414,6 +414,21 @@ describe('another phone, while the page is open (7.5; architecture 6.3)', () => 
     await settle()
     expect([isShown('openPlan'), isShown('answer.never')]).toEqual([true, false])
   })
+
+  it('the same answer given again there: "When did you stop?" is filled in again, also after a change here', async () => {
+    const app = await start({ ...former, answeredOn: '2025-10-01' })
+    await open()
+    await pressAll('smokeAtHome.yes')
+    expect(isTicked('stopped.1to5y')).toBe(false)
+    const renewed = { ...former, answeredOn: '2026-12-02' }
+    await pulled(app, renewed)
+    await act(async () => app.tobaccoChanges.notify())
+    await settle()
+    expect(isTicked('stopped.1to5y')).toBe(true)
+    await pressAll('smokeAtHome.yes', 'save')
+    expectSaved(app)
+    expect(await app.stored()).toEqual({ ...renewed, smokingAtHome: true })
+  })
 })
 
 // The agreement stops counting between the tap and the save (RF-250, design README 7.1).
