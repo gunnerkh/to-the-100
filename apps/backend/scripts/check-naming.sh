@@ -85,7 +85,9 @@ names_at_base() {
   git ls-tree --full-tree --name-only "${merge_base}:$(git rev-parse --show-prefix)$1" 2>/dev/null | sort || true
 }
 
-if [ -z "$merge_base" ]; then
+if [ -z "$merge_base" ] && [ "${REQUIRE_NAMING_BASE:-}" = 1 ]; then
+  fail "'new files come last' can't be checked: no git merge base with origin/main or main"
+elif [ -z "$merge_base" ]; then
   echo "@tothe100/backend: naming: SKIPPED the 'new files come last' part: no git merge base with origin/main or main"
 else
   old="$(names_at_base supabase/migrations | grep -E '\.sql$' || true)"
