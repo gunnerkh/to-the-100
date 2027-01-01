@@ -59,12 +59,16 @@ describe('a hidden walking focus in a week whose review was saved', () => {
     expect(await rows()).toEqual([['2026-11-23', walk]])
   })
 
-  it('after a skipped review it still waits for the "No"', async () => {
-    await open(home, monday, null, hidden)
+  it('without a saved review it waits for the "No" up to the review day, and not after it (RF-294)', async () => {
+    const sunday = new Date(2026, 10, 29, 15, 0)
+    await open(home, sunday, null, hidden)
     await expectNoFocusOnHome()
     await screen.unmount()
-    await open(home, monday, false, hidden)
+    await open(home, sunday, false, hidden)
     expect(await screen.findByTestId('home.focus.action')).toHaveTextContent(en.focusIdea.activity.walkAfterLunch)
+    await screen.unmount()
+    await open(home, monday, false, hidden)
+    await expectNoFocusOnHome()
   })
 })
 

@@ -206,7 +206,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         if (mayWrite() && onboardingDay && onboardingIdea && !snapshot.state.onboardingFocusWritten) {
           let isKept = true
           if (isOnboardingFocusDue(snapshot.focus, today, onboardingDay)) {
-            const { weekStart, countsFrom } = focusSlotFor(snapshot.focus, today)
+            const { weekStart, countsFrom } = focusSlotFor(snapshot.focus, today, reviewDayHistory.current)
             isKept = await write(() => store.saveFocus({ weekStart, pillar: onboardingIdea.pillar, action: onboardingIdea.id, progressDays: 0, dismissedPillars: [], countsFrom }, guard))
           }
           if (isKept) await write(() => store.saveState({ ...snapshot.state, onboardingFocusWritten: true }, guard))
