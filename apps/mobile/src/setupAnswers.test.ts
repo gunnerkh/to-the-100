@@ -243,6 +243,15 @@ describe('hasLowWeight with a weight whose date was wrong', () => {
     expect(isLowOn('2027-09-01', given.slice(1))).toBe(false)
   })
 
+  it.each([
+    ['a day', realDay],
+    ['20 days', addDays(wrongDay, -20)],
+  ])('each weight has a wrong date, %s apart: the older one counts as long as the newest does, then it ends', (_name, olderDay) => {
+    const given = [fromHealthApp(early(80)), fromHealthApp(early(48, olderDay))]
+    for (const day of [wrongDay, addDays(olderDay, 91), '2027-04-05']) expect(isLowOn(day, given)).toBe(true)
+    expect(isLowOn('2027-04-06', given)).toBe(false)
+  })
+
   it('a weight typed on its day counts next to it, whichever is low', () => {
     expect(isLowOn(wrongDay, [fromHealthApp(early(80)), typedIn(real(48, wrongDay))])).toBe(true)
     expect(isLowOn(wrongDay, [fromHealthApp(early(48)), typedIn(real(80, wrongDay))])).toBe(true)

@@ -90,8 +90,14 @@ const wrongDateWeightsKg = ({ profile }: OnboardingAnswers, sources: LowWeightSo
   // The weight held from setup has no yes of its own. Without a day it is the oldest.
   const setup = profile.weightKg === null ? [] : [{ day: sources.setupDay ?? '', kg: profile.weightKg }]
   const other = newestWeight([...dated.filter(({ dateWasWrong }) => !dateWasWrong), ...setup].filter(({ day }) => day <= today))
-  const wrong = dated.filter(({ day, dateWasWrong }) => dateWasWrong && (other === null || day >= other.day) && isWeightCurrent(day, today))
-  return wrong.length === 0 ? [] : [...wrong, ...(other === null ? [] : [other])].map(({ kg }) => kg)
+  const wrong = dated.filter(({ day, dateWasWrong }) => dateWasWrong && (other === null || day >= other.day))
+  const counting = wrong.filter(({ day }) => isWeightCurrent(day, today))
+  if (counting.length === 0) return []
+  // Without one that has no yes, the newest other one with a yes, as long as the newest counts. The saved weights follow the same
+  // rule (`real` in `settleReading`, healthWeightRepository.ts): change both.
+  const newest = newestWeight(wrong)
+  const beside = other ?? newestWeight(wrong.filter((entry) => entry !== newest))
+  return [...counting, ...(beside === null ? [] : [beside])].map(({ kg }) => kg)
 }
 
 /**

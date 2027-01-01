@@ -391,6 +391,7 @@ export const createHealthWeightRepository = (
       const isOtherPhones = older[0] !== undefined && isFromOtherPhone(older[0], options)
       // The date of the newest one is wrong: the real one stays for the low-weight protection (RF-279). When each has a yes
       // (the clock was behind once) it can't be told, so the newest of them stays.
+      // The protection counts by the same rule (`wrongDateWeightsKg`, setupAnswers.ts in the app): change both.
       const isRealNeeded = kept !== undefined && (await keepsWeightBefore(transaction, kept, today))
       const real = isRealNeeded ? (older.find(({ dateWasWrong }) => dateWasWrong === 0) ?? older[0]) : undefined
       // On its day the one before it stays too, whoever saved it: of two early ones in both health apps, a phone that is a day

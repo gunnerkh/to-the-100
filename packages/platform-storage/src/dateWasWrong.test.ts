@@ -296,6 +296,14 @@ describe('nothing takes the yes back', () => {
     expect(await on.kept()).toEqual(['2027-01-07 82 yes', `${wrongDay} 80 yes`, `${realDay} 50`])
   })
 
+  it('the day after, the health app has another number for the wrong date: the yes stays, and so does the real weight', async () => {
+    const real: [string, number] = [realDay, 48]
+    await phone.read('2027-01-05T09:00:00.000Z', [[wrongDay, 80], real])
+    expect(await phone.kept()).toEqual(both)
+    await phone.read('2027-01-06T09:00:00.000Z', [[wrongDay, 81], real])
+    expect(await phone.kept()).toEqual([`${wrongDay} 81 yes`, both[1]])
+  })
+
   it('another number for that day, from the health app or typed again', async () => {
     await phone.read('2027-01-05T09:00:00.000Z', [[wrongDay, 79], [realDay, 48]])
     await phone.type(wrongDay, 81)
