@@ -80,6 +80,33 @@ describe('sign-in outside onboarding (RF-29)', () => {
   })
 })
 
+// RF-276. Me, the mismatch screen and a lost session all open this screen.
+describe('only the ways to sign in that this build has', () => {
+  const buttons = () => screen.queryAllByTestId(/^account\.signIn\.(apple|google|email)$/).map((button) => button.props.testID.replace('account.signIn.', ''))
+
+  it.each([
+    ['ios', ['apple', 'google', 'email'], ['apple', 'google', 'email']],
+    ['android', ['apple', 'google', 'email'], ['google', 'apple', 'email']],
+    ['ios', ['apple', 'email'], ['apple', 'email']],
+    ['android', ['google', 'email'], ['google', 'email']],
+    ['ios', ['email'], ['email']],
+    ['android', ['email'], ['email']],
+  ] as const)('on %s with %j: %j', async (platform, ways, shown) => {
+    await renderSignIn({ healthAdapter: createFakeHealthAdapter(platform), canSignInWith: (provider) => (ways as readonly string[]).includes(provider) })
+    expect(buttons()).toEqual(shown)
+    expect(screen.getByText(/^Sign in to back up your information/)).toBeOnTheScreen()
+  })
+
+  it('none: says that signing in is not ready, with Back as the way out', async () => {
+    const { onBack } = await renderSignIn({ canSignInWith: () => false })
+    expect(buttons()).toEqual([])
+    expect(screen.getByText("Signing in isn't ready yet. Your information stays on this phone.")).toBeOnTheScreen()
+    expect(screen.queryByText(/^Sign in to back up your information/)).toBeNull()
+    await press('onboarding.back')
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("Me's account row (RF-29)", () => {
   it('signed in: "Sign out"', () => {
     expect(accountRowFor(true, true)).toBe('signOut')

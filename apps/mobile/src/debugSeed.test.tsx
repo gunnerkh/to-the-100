@@ -521,6 +521,7 @@ describe('monthlyReviewDue scenarios', () => {
     expect(monthly).toEqual({ who5: false, weight: true })
     const quarterly = quarterlyDueFor({
       reviewDay,
+      today: reviewDay,
       firstReviewDay: firstReviewDayFor(onboardingDay, historyFromSetup('sun')),
       periodic,
       state: emptyLocalState,

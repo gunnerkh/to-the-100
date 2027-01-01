@@ -109,7 +109,7 @@ A **pushed screen** without the tab bar (design foundations 2). One step per scr
 | 2c | Strength days | No strength workout from Apple Health or Health Connect in the last 28 days (section 5.3) |
 | 2d | Sitting and TV | After "No" to the wheelchair question (31 Dec 2026, section 14; team decision 1 below) |
 | 2e | Cigarettes | Current smoker of cigarettes, not in quit mode (section 5.5) |
-| 2f | Fill in other days | Fewer than 4 check-in days in the review week and at least one day to fill (section 5.6) |
+| 2f | Fill in other days | At least one day to fill, and fewer than 4 check-in days in the review week, or a half-answered food day while fewer than 3 days have both food answers (section 5.6) |
 | 3 | Monthly block: WHO-5 (5 screens), weight | Due (section 6) |
 | 4 | Quarterly block: purpose (2), close people, groups, waist | Due, and the monthly block is not due this week (section 7) |
 | 5 | Next week's focus | Always |
@@ -270,15 +270,19 @@ Only after "No" to the wheelchair question (Dr. Fatima, 31 Dec 2026; section 14)
 | Food question 2 | Any of these that day? + helper, Yes · No, then the limit chips | `weeklyReview.otherDays.limitQuestion` **new**; `checkIn.food.limitHelper`, chips `checkIn.food.*` |
 | Alcohol (drinkers) | Alcohol that day: None · 1 · 2 · 3 or more | `weeklyReview.otherDays.drinksTitle` **new**; answers `checkIn.drinks.*` |
 
-- **Shown when** the review week has fewer than 4 check-in days (config `weeklyReview.catchUpBelowCheckInDays` = 4) and at least one day qualifies.
-- **Days listed:** days of the review week, on or after the onboarding day, before today, where Food question 1 **and** question 2 are both unanswered, or (drinkers) Alcohol is unanswered. Newest first, at most 6.
+- **Shown when** at least one day qualifies, and:
+  - the review week has fewer than 4 check-in days (config `weeklyReview.catchUpBelowCheckInDays` = 4), or
+  - it has 4 or more, but fewer than 3 days with both food answers (the days Food needs for the score, scoring config `minimumData.foodLoggedDays`). Then only half-answered food days are listed (RF-260; Dr. Fatima and Kataoka, 1 Jan 2027).
+- **Half-answered food day:** only one of Food question 1 and question 2 is answered. "Yes" to question 2 with no food chosen makes a day half-answered too. Such a day counts for Food only once both are answered; scoring each half isn't planned for Version 1.
+- **Days listed:** days of the review week, on or after the onboarding day, before today, where Food question 1 **or** question 2 is unanswered, or (drinkers) Alcohol is unanswered. Newest first, at most 6. With 4 or more check-in days: the half-answered food days only, with the same limits.
 - Tapping a row opens it in place (one open at a time; opening another closes the first). The controls behave exactly like check-in cards D and C ([daily check-in 3](daily-check-in.md#3-cards-final-copy)): same answer rules, "Clear", nothing untapped stored. Answers already given for that day are shown in place.
 - **After opening (look part 5):** the screen scrolls so that the opened day's row is at the top, with the food question right under it. No animation with reduced motion. Screen reader focus stays on the row. Closing a day doesn't scroll.
-- **What each row shows (RF-203, not built yet):** existing texts only, normal colours, no warning.
-  - Nothing answered: "Add".
-  - Drinkers with only one of Food and Alcohol answered: two lines, "Food · Added ✓" and "Alcohol · Add", or the reverse. The screen reader says the date and both lines.
+- **A half-answered food day says "Add"** (RF-260), on the row and for the screen reader, and "Added ✓" once both food questions are answered. It opens with the given answer filled in and the other one empty. No "incomplete", no "missing"; leaving it changes nothing, and an open question is never saved as "No".
+- **What each row shows (RF-203):** existing texts only, normal colours, no warning.
+  - Nothing complete yet, also with one of the two food questions answered: "Add".
+  - Drinkers with only one of Food and Alcohol complete: two lines, "Food · Added ✓" and "Alcohol · Add", or the reverse. A half-answered food day with Alcohol answered reads "Food · Add" and "Alcohol · Added ✓". The screen reader says the date and both lines.
   - Everything asked for that day is answered (non-drinkers: Food only): "Added ✓".
-- **Opening the step again (RF-203, not built yet):** days filled in during this review stay listed with their row text, so a wrong answer can be corrected here, and the step stays even if those days bring the week to 4 check-in days. Days completed in the normal check-in stay hidden.
+- **Opening the step again, also after "Change answers" (RF-203):** days filled in during this review stay listed with their row text, so a wrong answer can be corrected here, and the step stays even if those days bring the week to 4 check-in days. Days completed in the normal check-in stay hidden. With no day left to list, the step is left out. The phone remembers the days filled in with the review's other local state; a health erase deletes them.
 - Answers save on tap to `checkins` for that day and trigger the past-date recalculation (scoring spec 10). Mood, sleep and smoke-free are never asked for past days.
 - Continue leaves at any time. This screen is outside the 1-minute budget (about 15 seconds a day).
 
@@ -301,7 +305,7 @@ Uses the existing `Stepper` component (`apps/mobile/src/components/OnboardingPar
 
 ## 6. Step 3: Monthly block
 
-**Due** at a review when all are true: it isn't the first review; no complete WHO-5 has been saved in this calendar month; WHO-5 wasn't skipped in an earlier review this calendar month. So a skipped **review** brings it back next week; a skipped **WHO-5** waits for next month. Weight has its own rule (6.2). If only weight is due, the block is just the weight screen.
+**Due** at a review when all are true: it isn't the first review; no complete WHO-5 has been saved in this calendar month; WHO-5 wasn't skipped in an earlier review this calendar month. So a skipped **review** brings it back next week; a skipped **WHO-5** waits for next month. Weight has its own rule (6.2). If only weight is due, the block is just the weight screen. An answer dated after today (the phone's clock was ahead) doesn't count as given, here, for weight and in section 7 (RF-277, RF-280).
 
 ### 6.1 WHO-5 wellbeing
 
@@ -342,6 +346,8 @@ Uses the existing `Stepper` component (`apps/mobile/src/components/OnboardingPar
 | Close people | Missing or older than 22 weeks (valid 6 months) | 1 |
 | Groups | Missing or older than 22 weeks | 1 |
 | Waist | The user has added a waist before, and the latest is older than 22 weeks | 1 |
+
+An answer or a last quarterly block dated after today (the phone's clock was ahead) doesn't count, so it delays nothing (RF-280).
 
 Intro line on the first quarterly screen only: **"A few questions we ask every 3 months."** (`weeklyReview.quarterly.intro` **new**).
 
@@ -666,6 +672,8 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 12. Strength workout in Health 10 days ago: no strength question. None in 28 days: question shown.
 13. Smoker not in quit mode, answer lower than last week: offer appears in place; "Not now" hides it for 4 weeks; "See the quit plan" opens and Back returns with the answer kept. Quit mode: no cigarettes question; "6 smoke-free days this week" is the first "went well" line.
 14. 2 check-in days this week: "Fill in other days" lists up to 6 earlier days, newest first, never today or days before onboarding; answers save to those days' `checkins`; Food question 2 untouched stays null.
+    14a. Half-answered food day (RF-260), each half, "Yes" with no food chosen, and a snapped meal: 3 check-in days, listed with the others; 4 check-in days and 2 complete food days, listed alone; 3 complete food days, not listed. The row says "Add" until both are answered.
+    14b. Drinkers (RF-203): only food, only alcohol, and both answered: two lines, two lines, "Added". Fill in the third complete food day and open the review again, and then "Change answers": the day is still listed and can be corrected. A day completed in the check-in isn't listed; with no day left, the step isn't there. A plan saved by an older version opens.
 15. Second review in a new month: WHO-5 shown, the official instruction on statement 1 only and "Over the last two weeks" on 2-5, official answer order ("All of the time" first in EN, 「いつも」 first in JA), "Need help?" link on every statement in the same place; answering "At no time" five times opens nothing and shows nothing. AZ: no WHO-5 screens (flag off).
 15a. Cigarettes answer 0 (smoker not in quit mode): "No cigarettes this week. Would a quit plan help you stay smoke-free?"; smoking status and score unchanged. The offer shown in week 1 (no tap on "Not now") doesn't show in weeks 2-4.
 15b. Insight: 4 alcohol-free and 4 drinking days with sleep in the last 28, median difference 40 minutes: "Over the last 4 weeks, you slept about 40 minutes longer after alcohol-free days." 3 days in one group, or a difference in the other direction: no card.
@@ -739,7 +747,7 @@ Other tables:
 
 **Storage decided (built)** ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao)):
 1. **Review done state** on every phone (Home card, edit window, skipped-week cards): `weekly_answers.completed_at timestamptz null`, synced, set once from the phone clock at "Save my week" and never cleared by the app (H5, decision 5). Migration `20261205100000_weekly_answers_completed_at.sql`. The weight type and its 20-400 range on `periodic_answers` (H4, decision 4) are in a separate migration, `20261206100000_weekly_review_sync.sql`.
-2. **Local-only state** (not synced, in `platform-storage`): review opened today; WHO-5 skipped this month; quit offer hidden until; teaser shown this month; WHO-5 and purpose drafts.
+2. **Local-only state** (not synced, in `platform-storage`): review opened today; WHO-5 skipped this month; quit offer hidden until; teaser shown this month; WHO-5 and purpose drafts; the days filled in on "Fill in other days" (dates only, for that week's review).
 3. The local SQLite tables `weekly_answers`, `periodic_answers` and `focus` are built with the same columns (`packages/platform-storage/src/consts/migrations.ts`).
 
 ### Score input builder

@@ -152,6 +152,29 @@ describe('expiredBetween', () => {
   it('says nothing when a newer answer still counts', () => {
     expect(between(addDays(setupDay, 90), addDays(setupDay, 91), [typed('weight', addDays(setupDay, 30), 70)])).toEqual({})
   })
+
+  // RF-280: saved while the phone's clock was ahead.
+  it('an answer of a day after `to` does not hide the one that became too old', () => {
+    const later = addDays(setupDay, 400)
+    expect(between(addDays(setupDay, 90), addDays(setupDay, 91), [typed('weight', later, 70)])).toEqual({ body: setupDay })
+    expect(between(addDays(setupDay, 180), addDays(setupDay, 187), [typed('close_people', later, 3)])).toEqual({ familyFriends: setupDay })
+    const healthWeights = [{ day: addDays(setupDay, 92), kg: 70 }]
+    expect(expiredBetween(answers, { periodic: [], healthWeights, setupDay, tobaccoRow: null, from: addDays(setupDay, 90), to: addDays(setupDay, 91) })).toEqual({ body: setupDay })
+  })
+
+  // The score counts such a setup as given today (`setupAnswerInputs`), so the older answer isn't the reason.
+  it('a setup of a day after `to` still counts as the newest answer', () => {
+    const today = '2026-06-01'
+    const old = typed('weight', addDays(today, -91), 70)
+    const change = { periodic: [old], healthWeights: [], tobaccoRow: null, from: addDays(today, -1), to: today }
+    expect(expiredBetween(answers, { ...change, setupDay: addDays(today, 400) })).toEqual({})
+    expect(expiredBetween(answers, { ...change, setupDay: null })).toEqual({ body: old.answeredOn })
+    expect(expiredDayFor(answers, 'weight', today, { ...change, setupDay: addDays(today, 400) })).toBeNull()
+  })
+
+  it('an answer given after `from`, on `to` at the latest, still counts as the newest', () => {
+    expect(between(addDays(setupDay, 90), addDays(setupDay, 91), [typed('weight', addDays(setupDay, 91), 70)])).toEqual({})
+  })
 })
 
 describe('expiredDayFor', () => {
@@ -167,6 +190,14 @@ describe('expiredDayFor', () => {
 
   it('an answer of a later day is not an old one', () => {
     expect(expired(addDays(setupDay, -1))).toBeNull()
+  })
+
+  // RF-280: saved while the phone's clock was ahead.
+  it('an answer of a later day does not hide the newest one until today', () => {
+    const today = addDays(setupDay, 91)
+    expect(expired(today, [typed('weight', addDays(today, 1), 70)])).toBe(setupDay)
+    expect(expired(today, [typed('weight', today, 70), typed('weight', addDays(today, 1), 70)])).toBeNull()
+    expect(expiredDayFor(answers, 'weight', today, { periodic: [], healthWeights: [{ day: addDays(today, 60), kg: 70 }], setupDay })).toBe(setupDay)
   })
 })
 

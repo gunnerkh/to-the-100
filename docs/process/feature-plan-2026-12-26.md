@@ -316,7 +316,7 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 | **No code in the app** | RF-202: Hirao and Malik. RF-189 (Kataoka, Dr. Fatima): goes into the corrected lawyer files if ready, otherwise as an addition |
 | **Waits for the founder or an advisor** | RF-193 (physician), RF-159 (two-step sign-in), RF-194 (email service), RF-195 (AI model) |
 | **On real phones** | RF-185, RF-166, RF-163 |
-| **Can wait** | RF-216 (what is left), RF-59 (native reviewer), RF-96 (package updates), RF-229 (before any screen can delete one day's check-in), RF-269, RF-273, RF-287, RF-288, RF-293 |
+| **Can wait** | RF-59 (native reviewer), RF-96 (package updates), RF-229 (before any screen can delete one day's check-in), RF-269, RF-273, RF-287, RF-288, RF-293 |
 | **When their rows are merged** | RF-290, before accounts; RF-291 and RF-295, before outsiders |
 
 Partly fixed and still needed before outsiders: RF-289, the privacy policy inside the app (second part of 2j).

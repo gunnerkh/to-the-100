@@ -7,6 +7,7 @@ import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-
 import {
   partGapFor,
   partHelpKey,
+  hasUnreadPart,
   partNameKey,
   partStatusFor,
   type AreaAction,
@@ -19,10 +20,11 @@ import {
 import type { EntryQuestion } from '../../areasToAdd'
 import { largeTextFontScale, spacing } from '../../consts'
 import { connectHealthLabelKeys, healthScreenFor } from '../../healthAccess'
-import { useOnboarding, type SaveBloodSugarChoice } from '../../hooks'
+import { useOnboarding, type MeasureLines, type SaveBloodSugarChoice } from '../../hooks'
 import { keepWordsWhole } from '../../japaneseBreaks'
 import { hasSavedReadings, isReadingCurrent, unansweredReadingOf, type SavedReadings } from '../../savedReadings'
 import { AppText, DividedCard, TextLink } from '../OnboardingParts'
+import { AreaLoadError } from './AreaLoadError'
 import { BloodSugarRow } from './BloodSugarRow'
 import { linkForAction } from './NextStepCard'
 import { ReadingRow } from './ReadingRow'
@@ -52,6 +54,9 @@ export type WhatCountsSectionProps = {
   onOpenHealth: OpenHealthScreen
   // Without it blood sugar can't be left out here.
   onLeaveOutSugar?: SaveBloodSugarChoice
+  onTryAgain: () => void
+  // The lines of Body's weight and waist: they aren't in the score's input.
+  measureLines?: MeasureLines
 }
 
 type RowProps = { testID: string; name: string; help: string | null; line: string | null }
@@ -104,12 +109,13 @@ const GapLink = ({ action, question, part, onOpen, onOpenHealth, testID }: GapLi
 const notAPartToAdd: ReadonlySet<TranslationKey> = new Set<TranslationKey>(['pillar.detail.savedNotMeasured', 'pillar.detail.gapCheckIn'])
 
 // Slot E (section 6). With the score off, part names and help lines only (4.2).
-export const WhatCountsSection = ({ pillar, state, parts, input, format, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], imported = [], onOpenHealth, onLeaveOutSugar }: WhatCountsSectionProps) => {
+export const WhatCountsSection = ({ pillar, state, parts, input, format, smokeAtHome, measuredDate, gapContext, savedReadings, today, expiredLine, readingDate, onOpen, onOpenReadings, records = [], imported = [], onOpenHealth, onLeaveOutSugar, onTryAgain, measureLines }: WhatCountsSectionProps) => {
   const { t } = useTranslation()
   const text = (message: Message | null) => (message ? t(message.key, message.params ?? {}) : null)
   const showStatus = state !== 'scoreOff'
   const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   let hasGap = false
+  const isPartUnread = showStatus && hasUnreadPart(pillar, parts, gapContext)
 
   const rows = parts.map((part) => {
     const name = t(partNameKey(pillar, part.id))
@@ -151,7 +157,10 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, smokeAt
     }
     if (!showStatus) return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />
     if (part.earned !== null) {
-      const status = text(partStatusFor(pillar, part.id, input, format))
+      // A newer weight or waist may be saved, so no line that says which one counts.
+      const isMeasureUnread = pillar === 'body' && gapContext.isUnread
+      const measureLine = isMeasureUnread ? null : (measureLines?.[part.id] ?? null)
+      const status = pillar === 'body' ? measureLine : text(partStatusFor(pillar, part.id, input, format))
       const partRow = <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={status} />
       if (pillar !== 'smokeFree') return partRow
       // Always there: "Yes" keeps counting without a new question, so the page must offer the change (Dr. Fatima, RF-285).
@@ -165,6 +174,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, smokeAt
       )
     }
     const gap = partGapFor(pillar, part.id, gapContext)
+    if (gap.line === 'unread') return <PartRow key={part.id} testID={`area.detail.part.${part.id}`} name={name} help={help} line={null} />
     if (!('key' in gap.line) || !notAPartToAdd.has(gap.line.key)) hasGap = true
     return (
       <View key={part.id}>
@@ -198,6 +208,7 @@ export const WhatCountsSection = ({ pillar, state, parts, input, format, smokeAt
           </View>
         ) : null}
       </DividedCard>
+      {isPartUnread ? <AreaLoadError onTryAgain={onTryAgain} testID="area.detail.partsError" /> : null}
       {hasGap ? (
         <View testID="area.detail.gapHelper" style={styles.besideCard}>
           <AppText variant="secondary">{t('pillar.detail.gapHelper')}</AppText>

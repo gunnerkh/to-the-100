@@ -240,8 +240,8 @@ export const deleteHealthCopy = {
   keep: 'Keep it',
   doneTitle: 'Your health information is deleted',
   doneOffLine: 'Your score stays off. You can turn it back on in Me.',
-  healthOffBodyWithDelete:
-    "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
+  healthOffBodyNoBuddies:
+    "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
 } as const
 
 /** Wording a ruling retired: no flow may expect it on screen. */

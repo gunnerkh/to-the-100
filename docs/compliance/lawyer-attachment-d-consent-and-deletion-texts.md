@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft, 25 December 2026. For counsel in all markets |
 | Goes with | The question lists for Azerbaijan, Japan, and the EU, UK and US |
-| What it is | The English texts as they are in the app today, except part 2, which is our draft for version 1.0. The Azerbaijani and Japanese versions can be sent on request (see question L15) |
+| What it is | The English texts as the first version for people outside our team will show them. Part 2 is our draft for version 1.0. Sharing with family and friends ("buddies") isn't in that version, so these texts don't mention it. When sharing comes, the texts in parts 1, 3 and 4 will also say what happens to it, and we will send you those versions before anyone outside our team can use it. The Azerbaijani and Japanese versions can be sent on request (see question L15) |
 
 **This is not legal advice.** Words in `{braces}` are filled in by the app or not decided yet. `{healthApp}` is Apple Health or Health Connect.
 
@@ -33,7 +33,7 @@ Question L13 proposes new "What we use" and "Where it is kept" lines.
 - The home screen shows "Your score is paused · See why". "See why" opens the agreement.
 
 **When a person turns health information off** (EU, UK and US question 28, Japan 23, Azerbaijan 17)
-- "Turn off use of your health information?" "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." If AI reading is on: "AI reading of photos and text will turn off too." Buttons: "Turn off" and "Keep on".
+- "Turn off use of your health information?" "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." If AI reading is on: "AI reading of photos and text will turn off too." Buttons: "Turn off" and "Keep on".
 - This text doesn't say that copies stay on our server. Your answer to the question decides that line.
 
 ## 2. The AI reading agreement (first use of photo or voice logging)
@@ -78,7 +78,7 @@ The texts below are for a person who is signed in.
 - **What stays:**
   - "Your account, and your paid plan if you have one. Deleting doesn't cancel it."
   - "Your birth year, sex, height and typical day"
-  - "Your settings, reminders and buddies"
+  - "Your settings and reminders"
   - "A record of what you agreed to and turned off. We keep it to show we followed your choices."
   - "Everything in {healthApp}. We only delete our copy."
 - **Only while health information is on:** "Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first."
@@ -108,7 +108,7 @@ The texts below are for a person who is signed in.
 
 - "This deletes your account and everything in it, from this phone and from our servers. Afterwards, the app starts again from the welcome screen."
 - "If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete."
-- **What's deleted:** "Your account and sign-in", "Your health information, score history, check-ins and logs", "Your profile and settings, including reminders and app lock", "Your buddy connections".
+- **What's deleted:** "Your account and sign-in", "Your health information, score history, check-ins and logs", "Your profile and settings, including reminders and app lock".
 - **What stays:** "Everything in {healthApp}. We only delete our copy." "Your paid plan, if you have one, until you cancel it in the store".
 - "To keep a copy, export your data first." "This can't be undone." Buttons: "Continue" and "Cancel".
 
@@ -138,4 +138,4 @@ The texts below are for a person who is signed in.
 
 ## Not for sending (delete this part first)
 
-Source: parts 1, 3 and 4 from `packages/core-i18n/src/consts/en.ts`, 23 December 2026; with the texts of RF-130, RF-156, RF-158 and RF-162. All of part 2 is Dr. Fatima's draft, 23 December 2026 (if founder decision B is no, the lab report parts go back in). Before part 2 is used, the contract must rule out training and keeping data, including Google's logs for abuse checks, and caching must be off. Part 5 from `docs/compliance/f15-consent-checklist.md`, section 10. If an original changes, change this copy too.
+Source: parts 1, 3 and 4 from `packages/core-i18n/src/consts/en.ts`, 23 December 2026; with the texts of RF-130, RF-156, RF-158 and RF-162. All of part 2 is Dr. Fatima's draft, 23 December 2026 (if founder decision B is no, the lab report parts go back in). Before part 2 is used, the contract must rule out training and keeping data, including Google's logs for abuse checks, and caching must be off. Part 5 from `docs/compliance/f15-consent-checklist.md`, section 10. If an original changes, change this copy too. Lines about buddies left out on 1 January 2027 (RF-299, Dr. Fatima): the app shows them only when the family feature is switched on. Before that, send counsel the buddy versions from `docs/design/family.md`, section 13.
