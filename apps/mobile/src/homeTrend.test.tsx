@@ -157,7 +157,7 @@ let firstPullDone = true
 // appSync's `onFirstPullFinished` listeners: a test ends the first pull by calling them.
 let firstPullListeners = new Set<() => void>()
 
-const renderHome = async ({ weekly = null, completedAt, reviewDays = null }: { weekly?: WeeklyReviewContextValue | null; completedAt?: string; reviewDays?: ReviewDays | null } = {}) => {
+const renderHome = async ({ weekly = null, completedAt, reviewDays = null, isRefused = false }: { weekly?: WeeklyReviewContextValue | null; completedAt?: string; reviewDays?: ReviewDays | null; isRefused?: boolean } = {}) => {
   const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now, completedAt })
   const loadDays = store.loadDays
   loads = []
@@ -178,6 +178,8 @@ const renderHome = async ({ weekly = null, completedAt, reviewDays = null }: { w
     },
     readStoredHealthImportSince: async () => (floor.canReadHealth ? floor.healthImportSince : null),
   })
+  // Only the database knows that the health agreement stopped counting (RF-250).
+  if (isRefused) jest.spyOn(store.scoreSnapshots, 'noteAnswers').mockResolvedValue(null)
   pullListeners = new Set()
   store.onExternalChange = (listener) => {
     pullListeners.add(listener)
@@ -340,6 +342,13 @@ describe('Home trend from the daily score rows', () => {
     expect(await statusLine()).toHaveTextContent(trendText(todayScore.score! - reviewDayScore.score!))
     expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([{ score: 12, configVersion: 'v0' }])
     expect(currentScoringConfig.version).not.toBe('v0')
+  })
+
+  it('row 7 after a config change, refused by the health agreement: no comparison is shown (RF-250)', async () => {
+    await seedReviewDay(12, { configVersion: 'v0' })
+    await renderHome({ isRefused: true })
+    expect(await statusLine()).toHaveTextContent('First comparison after your review on Sunday')
+    expect(seen).not.toContain('trend')
   })
 
   it('row 7 after a config change: the review day is recalculated once per load, not after every answer (Hirao, #423 review 3)', async () => {

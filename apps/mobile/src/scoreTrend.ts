@@ -61,7 +61,8 @@ export const readWeeklyScore = async (
   }: {
     day: string
     configVersion: string
-    recalculate: (day: string, row: ScoreSnapshotRecord) => Promise<ScoreResult>
+    /** Null: it may not be worked out now. That isn't cached, so the next read tries again. */
+    recalculate: (day: string, row: ScoreSnapshotRecord) => Promise<ScoreResult | null>
     cache?: { key: string; entry: WeeklyRecalculationCache }
   },
 ): Promise<WeeklyScore | null> => {
@@ -71,6 +72,7 @@ export const readWeeklyScore = async (
   const cacheKey = cache ? `${cache.key}|${row.configVersion}|${configVersion}` : null
   if (cache && cache.entry.current?.key === cacheKey) return cache.entry.current.weekly
   const result = await recalculate(day, row)
+  if (result === null) return null
   const weekly = result.score === null ? null : { day, score: result.score, fractions: toScoreSnapshotInput(result).pillarFractions }
   if (cache && cacheKey !== null) cache.entry.current = { key: cacheKey, weekly }
   return weekly

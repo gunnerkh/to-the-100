@@ -124,6 +124,6 @@ The times leave out Sulaman's work, reviews, GitHub's checks and waiting for the
 
 ## 7. Before anyone outside the team
 
-- **RF-272, the note after a delete ends after 7 days.** The note for past scores (section 2) may stay on this phone only and ends 7 days after the delete, also without a "yes" (ruling). It has no date of the delete today, so it needs one. The app removes it at the first start after the 7 days; a note without a date counts from when the app first sees it. It isn't part of these five PRs; PR 1 adds the row to the [register](../process/review-findings-2026-12-05.md).
+- **RF-272, the note after a delete ends after 7 days.** The note for past scores (section 2) may stay on this phone only and ends 7 days after the delete, also without a "yes" (ruling). The app removes it at the first start after the 7 days; a note without a date, from an older version, counts from when the app first sees it ([register](../process/review-findings-2026-12-05.md)).
 - **RF-272 is built with PR 2** (`expireScoreChanges`): the date is in the note itself, so no phone migration was needed. It is the check-in day, as past scores go by, so a note is there for all days it can still change. It ends at the first start on the eighth check-in day or later.
 - **Counsel's answer,** and the sentence in the agreement that earlier check-ins are used and sent after a "yes" (ruling).
