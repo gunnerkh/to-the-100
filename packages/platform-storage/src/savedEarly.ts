@@ -30,7 +30,12 @@ const latestKnownTime = async (db: SqlDatabase, phoneTime: string): Promise<stri
   const stamps = await db.getAll<{ at: string }>(
     "SELECT updated_at AS at FROM health_daily UNION SELECT updated_at FROM periodic_answers WHERE answer_type = 'weight'",
   )
-  const fromServer = [...positions.map(({ value }) => value.split(',')[0] ?? ''), ...stamps.map(({ at }) => at).filter((at) => !isPhoneStamp(at))]
+  // `<last row's time>,<its id>,<when the server last answered>`. The third part may be missing (migration 20270120100000).
+  const fromPositions = positions.flatMap(({ value }) => {
+    const [lastRowAt = '', , answeredAt = ''] = value.split(',')
+    return [lastRowAt, answeredAt]
+  })
+  const fromServer = [...fromPositions, ...stamps.map(({ at }) => at).filter((at) => !isPhoneStamp(at))]
   const times = [phoneTime, ...fromServer].map(toMicroseconds).filter((time) => time !== null)
   return times.length === 0 ? phoneTime : fromMicroseconds(Math.max(...times))
 }

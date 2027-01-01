@@ -297,6 +297,19 @@ describe('hasLowWeight with a weight whose date was wrong', () => {
     })
   })
 
+  // Dr. Fatima, 1 Jan 2027: one whose date seems right, for the same day, takes its place. Until day 90 after its own date it counts itself.
+  it.each<[string, Given, Given, number | null]>([
+    ['typed', fromHealthApp(early(48, realDay)), typedIn(real(79)), null],
+    ['from the health app', typedIn(early(48, realDay)), fromHealthApp(real(79)), null],
+    ['from setup', fromHealthApp(early(48, setupDay)), {}, 79],
+  ])('the older one is low, and one for its day whose date seems right is known, %s: off after day 90 of its date', (_name, low, sameDay, setupKg) => {
+    const lowDay = low.healthWeights?.[0]?.day ?? low.periodic?.[0]?.answeredOn ?? ''
+    const newest = fromHealthApp(early(80, addDays(lowDay, 1)))
+    const given = [newest, low, sameDay]
+    expect(isLowOn(addDays(lowDay, 90), given, setupKg)).toBe(true)
+    expect(isLowOn(addDays(lowDay, 91), given, setupKg)).toBe(false)
+  })
+
   it('the older one without a wrong date keeps counting next to them', () => {
     expect(isLowOn('2027-04-05', [fromHealthApp(early(80)), fromHealthApp(early(79, realDay)), typedIn(real(48, '2026-12-01'))])).toBe(true)
   })
