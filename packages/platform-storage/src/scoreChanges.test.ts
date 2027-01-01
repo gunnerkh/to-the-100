@@ -144,9 +144,16 @@ describe('the end after 7 days (RF-272)', () => {
   it('clearing one keeps the date of the others, and adding it again gives it a new one', async () => {
     await store(JSON.stringify([entry('weightDeleted', '2026-12-10'), entry('waistDeleted', '2026-12-10'), entry('readingDeleted', '2026-12-10')]))
     await clearScoreChanges(db, [{ kind: 'weightDeleted', day: '2026-12-10', token: 't-weightDeleted' }])
-    await addScoreChange(db, { kind: 'waistDeleted', day: '2026-12-10' })
-    const entries = JSON.parse((await stored()) ?? '[]') as { kind: string; addedOn: string }[]
-    expect(entries.map(({ kind, addedOn }) => [kind, addedOn === '2026-12-10'])).toEqual([['readingDeleted', true], ['waistDeleted', false]])
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-14T12:00:00') })
+    try {
+      await addScoreChange(db, { kind: 'waistDeleted', day: '2026-12-10' })
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(JSON.parse((await stored()) ?? '[]')).toEqual([
+      entry('readingDeleted', '2026-12-10'),
+      { kind: 'waistDeleted', day: '2026-12-10', token: expect.any(String), addedOn: '2026-12-14' },
+    ])
   })
 
   describe('goes by the check-in day, not by the date in Greenwich', () => {
