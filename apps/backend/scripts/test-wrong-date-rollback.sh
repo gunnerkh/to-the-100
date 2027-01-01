@@ -53,6 +53,10 @@ select pg_temp.expect('the weight from the health app $1', (select weight_kg || 
   from public.health_daily where user_id = '${user}'), '$2');
 select pg_temp.expect('the typed weight $1', (select value || ' ' || coalesce(date_was_wrong::text, '-')
   from public.periodic_answers where user_id = '${user}'), '$2');"; }
+# $1: when. The weights alone: after the rollback the yes has no column.
+expect_weights() { echo "
+select pg_temp.expect('the weights $1', (select weight_kg::text from public.health_daily where user_id = '${user}') || ' '
+  || (select value::text from public.periodic_answers where user_id = '${user}'), '80.0 80.0');"; }
 
 {
   echo "begin;"
@@ -68,10 +72,11 @@ select pg_temp.expect('the typed weight $1', (select value || ' ' || coalesce(da
       or private.tombstone_content_columns('periodic_answers') ? 'date_was_wrong')::text, 'false');
     select pg_temp.expect('the rest of that list', (private.tombstone_content_columns('health_daily') ? 'weight_deleted'
       and private.tombstone_content_columns('periodic_answers') ? 'item_answers')::text, 'true');"
+  # Before the next push, which would bring back a weight the rollback had lost.
+  expect_weights 'after it'
   echo "$push_weights"
-  echo "select pg_temp.expect('the weights after it', (select weight_kg::text from public.health_daily where user_id = '${user}') || ' '
-      || (select value::text from public.periodic_answers where user_id = '${user}'), '80.0 80.0');
-    alter table public.health_daily disable trigger user;
+  expect_weights 'sent again after it'
+  echo "alter table public.health_daily disable trigger user;
     alter table public.periodic_answers disable trigger user;
     update public.health_daily set updated_at = now() - interval '20 days' where user_id = '${user}';
     update public.periodic_answers set updated_at = now() - interval '20 days' where user_id = '${user}';
