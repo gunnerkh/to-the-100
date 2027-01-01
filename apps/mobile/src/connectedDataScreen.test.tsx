@@ -483,7 +483,7 @@ describe('health information turned off while the page is open', () => {
     const app = await openScreen({ platform: 'ios' })
     await press('connectedData.help')
     await act(async () => {
-      fireEvent.press(screen.getByTestId('connectedData.helpPage.back'))
+      void fireEvent.press(screen.getByTestId('connectedData.helpPage.back'))
       void app.answerElsewhere(false)
     })
     await settle()

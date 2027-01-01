@@ -168,6 +168,13 @@ export default tseslint.config(
     },
   },
   {
+    // RF-300: a forgotten `await` loses the error of a save, and a test without it can pass too early. These two rules need
+    // the types, so they run on `src` only. Where nobody waits on purpose, write `void` in front.
+    files: ['{apps,packages,tools}/*/src/**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: rootPath } },
+    rules: { '@typescript-eslint/no-floating-promises': 'error', '@typescript-eslint/no-misused-promises': 'error' },
+  },
+  {
     files: ['packages/platform-crash-reports/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [deepPackageImports] }] },
   },
