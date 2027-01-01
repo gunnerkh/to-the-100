@@ -68,7 +68,7 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   },
   {
     // Not built yet. Needed before people can have accounts.
-    what: 'RF-267, part 3: the phone tells the account which drinks it knew about when it sends a lower number',
+    what: 'RF-267, part 3: the phone tells the account which number of drinks it was showing and whether that number came from a log, so a lower number, the person\'s own answer and drinks logged on a second phone count correctly',
     waitingFor: ['the fix'],
   },
   {
