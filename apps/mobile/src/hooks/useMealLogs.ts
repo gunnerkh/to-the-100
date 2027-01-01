@@ -1,6 +1,6 @@
-import type { CheckInAnswers, FoodDayRecord } from '@tothe100/platform-storage'
+import type { FoodDayRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { addDays } from '../checkInAnswers'
+import { addDays, type DayAnswers } from '../checkInAnswers'
 import { alcoholCaution } from '../consts'
 import type { MealLogStore } from '../mealLogStore'
 import { drinkDayOf, type DrinkDay, type LoggedAlcohol } from '../focusDays'
@@ -175,11 +175,11 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
       // On its own: when the health agreement stops after the log was saved, the food still fills in its question, and this
       // is left out without a message (RF-250). Only after the food was saved: saving this would take away the food's notice.
       if (writesDrinks) {
-        const drinksPatchFor = (answers: CheckInAnswers) => {
+        const drinksPatchFor = (answers: DayAnswers) => {
           const { drinks } = checkInPatchFor(answers, { log, previousGrams, writesDrinks })
           return drinks === undefined ? {} : { drinks }
         }
-        void foodAnswer.then((isSaved) => isSaved && answer(day, drinksPatchFor, { dropIfErasedSince })).catch(() => false)
+        void foodAnswer.then((isSaved) => isSaved && answer(day, drinksPatchFor, { dropIfErasedSince, isFromLog: true })).catch(() => false)
       }
       return true
     },

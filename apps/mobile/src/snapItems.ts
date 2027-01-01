@@ -8,8 +8,8 @@ import type {
   PeopleDetail,
   PresentedItem,
 } from '@tothe100/core-ai-extraction'
-import type { CheckInAnswers, FoodDayLog } from '@tothe100/platform-storage'
-import type { AnswersPatch } from './checkInAnswers'
+import type { FoodDayLog } from '@tothe100/platform-storage'
+import type { AnswersPatch, DayAnswers } from './checkInAnswers'
 import { dishList, maxDishSuggestions, type DishEntry, type SnapLanguage } from './consts'
 import type { AlcoholAnswer } from './onboardingAnswers'
 import { alcoholGramsOf, isAlcoholic, nearestDrinksAnswer } from './snapDrinks'
@@ -161,6 +161,9 @@ export const confirmedLogOf = (items: readonly SnapItem[], source: SnapSource, l
 // The check-in `drinks` column allows 0-50.
 const maxDrinksAnswer = 50
 
+/** The drinks answer for a day's logged grams of alcohol. */
+export const drinksAnswerFor = (grams: number): number => Math.min(maxDrinksAnswer, nearestDrinksAnswer(grams))
+
 // Whether a confirmed log fills in the day's drinks answer. After "No or rarely" only a log with alcohol above 0 g, also on
 // a day with an older drink: a 0% beer must not become an answer to a question the person isn't asked (Dr. Fatima, RF-211).
 export const fillsDrinksAnswer = (alcohol: AlcoholAnswer | null, logGrams: number): boolean =>
@@ -179,8 +182,8 @@ export type CheckInMerge = {
 // - a logged limit group switches question 2 to "Yes" with that chip on; a log without limit groups leaves
 //   question 2 alone (a photo of lunch says nothing about the rest of the day);
 // - confirmed drinks set the Drinks answer to the nearest answer for the day's logged total, unless the user
-//   answered the card themselves with something else: the card answer wins.
-export const checkInPatchFor = (answers: CheckInAnswers, { log, previousGrams, writesDrinks }: CheckInMerge): AnswersPatch => {
+//   answered the card themselves, also with the same number: the card answer wins (RF-212).
+export const checkInPatchFor = (answers: DayAnswers, { log, previousGrams, writesDrinks }: CheckInMerge): AnswersPatch => {
   const patch: AnswersPatch = {}
   if (log.goodGroups.length > 0) patch.goodGroups = union(answers.goodGroups ?? [], log.goodGroups)
   if (log.limitGroups.length > 0) {
@@ -188,9 +191,8 @@ export const checkInPatchFor = (answers: CheckInAnswers, { log, previousGrams, w
     patch.limitGroups = union(answers.limitAnswer === true ? (answers.limitGroups ?? []) : [], log.limitGroups)
   }
   if (writesDrinks && log.hasAlcohol) {
-    const fromEarlierLogs = previousGrams > 0 ? nearestDrinksAnswer(previousGrams) : null
-    const isUntouched = answers.drinks === null || answers.drinks === fromEarlierLogs
-    if (isUntouched) patch.drinks = Math.min(maxDrinksAnswer, nearestDrinksAnswer(previousGrams + log.alcoholGrams))
+    const isUntouched = answers.drinks === null || answers.drinksFromLog === true
+    if (isUntouched) patch.drinks = drinksAnswerFor(previousGrams + log.alcoholGrams)
   }
   return patch
 }

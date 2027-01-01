@@ -45,6 +45,7 @@ const checkIns = (days: number): Row[] =>
       sleep_end: isNightCleared ? null : `${day}T06:45:00.000Z`,
       sleep_sync: index % 3,
       sleep_cleared: isNightCleared ? 1 : null,
+      drinks_from_log: index % 4 === 1 ? 1 : null,
       done_at: isAnswered ? onThisPhone(day) : null,
       updated_at: index % 2 === 0 ? onThisPhone(day) : fromServer(day),
       deleted: 0,
@@ -299,6 +300,7 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
       { id: idFor(19, 0), day: dayAt(3), weight_kg: 70.4, weight_deleted: 0, date_was_wrong: 1, updated_at: now, deleted: 0, device_id: deviceId },
       { id: idFor(19, 1), day: dayAt(2), weight_kg: null, weight_deleted: 1, date_was_wrong: 0, updated_at: now, deleted: 0, device_id: deviceId },
     ],
+    recorded_strength_days: Array.from({ length: Math.min(days, 49) }, (_, index): Row => ({ day: dayAt(index), has_strength: index % 3 === 0 ? 1 : 0 })),
     review_days: [
       deletedRow({ id: idFor(118, 0), from_day: dayAt(2), day: 'sat' }),
       { id: idFor(18, 0), from_day: dayAt(2), day: 'mon', updated_at: now, deleted: 0, device_id: deviceId },

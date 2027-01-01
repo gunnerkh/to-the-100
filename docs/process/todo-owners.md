@@ -30,7 +30,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/DeleteAccountScreen/DeleteAccountScreen.tsx:505` | Sulaman | TODO(Sulaman): `familyPayerLine` (`me.deleteAccount.familyLine`) once Family exists (A8). |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:17` | Halimat | Decorative only, hidden from screen readers. TODO(Halimat): the area icons from the design board. |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:101` | Sulaman | TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. |
-| `apps/mobile/src/components/HomeScreen/TodayCard.tsx:205` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
+| `apps/mobile/src/components/HomeScreen/TodayCard.tsx:206` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
 | `apps/mobile/src/components/OnboardingSteps/CheckInStep.tsx:22` | Halimat | TODO(Halimat): custom face drawings; until then each face is a labelled answer button. |
 | `apps/mobile/src/components/OnboardingSteps/SignInStep.tsx:109` | Hirao, Sulaman | TODO(Hirao, Sulaman): restore an account that already has onboarding answers (status "Still open"). |
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:20` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |

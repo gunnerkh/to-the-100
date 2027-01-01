@@ -10,7 +10,7 @@ import type { PauseReason } from '../healthConsent'
 import type { HealthWeightService } from '../healthWeight'
 import type { LanguageSetting } from '../languageChoice'
 import type { NeedHelpServices } from '../needHelpServiceTypes'
-import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
+import { emptyAnswers, type AlcoholAnswer, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, withoutSetupHealthAnswers, withProfileAskedAgain, type OnboardingStep } from '../onboardingFlow'
 import { choicesNotIn, choicesStillIn, firstStep, withChangedChoices, withGivenChoices, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SaveSnapshotOptions, type SyncedProfile, type SyncedSetupAnswers } from '../onboardingStore'
 import { needsHealthAgreement, type ProfileChange, type SaveProfile } from '../profileFields'
@@ -121,6 +121,8 @@ export type LastAppOpenDayStore = {
 
 export type OnboardingStatus = 'loading' | 'error' | 'ready'
 
+export type StoredAlcohol = { answer: AlcoholAnswer | null }
+
 export type OnboardingContextValue = {
   status: OnboardingStatus
   answers: OnboardingAnswers
@@ -153,6 +155,10 @@ export type OnboardingContextValue = {
   completed: boolean
   // When onboarding first finished (ISO time); Home counts the first days from it.
   completedAt: string | null
+  // The alcohol answer as it is stored; `answers.alcohol` is ahead of it while a save waits or after one that failed. Storing it
+  // can fill in the check-in from drinks logged earlier (RF-214), so the score waits for this one (useCheckIn). A new object
+  // for each change, so changed and changed back is noticed too.
+  storedAlcohol: StoredAlcohol
   // This phone's health erase count, read just before the `answers` held here were read (RF-101). A write made from
   // these answers passes it as `unlessHealthErasedSince`. Undefined when the store does not read it (tests).
   answersHealthEraseCount: number | undefined
@@ -225,6 +231,8 @@ export const useOnboardingState = (
   const [pauseReason, setPauseReason] = useState<PauseReason | null>(null)
   const [completedAt, setCompletedAt] = useState<string | null>(null)
   const [answersHealthEraseCount, setAnswersHealthEraseCount] = useState<number | undefined>(undefined)
+  const [storedAlcohol, setStoredAlcohol] = useState<StoredAlcohol>({ answer: null })
+  const noteStoredAlcohol = useCallback((answer: AlcoholAnswer | null) => setStoredAlcohol((current) => (current.answer === answer ? current : { answer })), [])
   const [setupHealthClearCount, setSetupHealthClearCount] = useState(0)
   const [saveErrorNotice, setSaveErrorNotice] = useState<Notice | null>(null)
   const saveError = saveErrorNotice !== null
@@ -277,6 +285,7 @@ export const useOnboardingState = (
         snapshotRef.current = loaded
         eraseCountRef.current = healthEraseCount
         setSnapshot(loaded)
+        noteStoredAlcohol(loaded.answers.alcohol)
         setHealthConsent(storedConsent)
         setPauseReason(storedPauseReason)
         setConsentMarket(storedMarket)
@@ -295,7 +304,7 @@ export const useOnboardingState = (
       isActive = false
       unsubscribe?.()
     }
-  }, [openStore, attempt])
+  }, [openStore, attempt, noteStoredAlcohol])
 
   // Writes run one after another. The returned promise rejects if this write fails; the queue goes on.
   // `isStepOnly`: only the page changed. That failure, or that of an answer while another answer waits, isn't read out again (RF-186).
@@ -324,6 +333,7 @@ export const useOnboardingState = (
     const { answers, currentStep, completed, healthEraseCount } = await store.load()
     const stored = { answers, currentStep, completed }
     snapshotRef.current = stored
+    noteStoredAlcohol(answers.alcohol)
     heldHealthAnswer.current = unsavedChanges.current.filter(({ needsHealthConsent }) => needsHealthConsent).at(-1) ?? null
     unsavedChoices.current = {}
     for (const { change, guard } of unsavedChanges.current) {
@@ -337,7 +347,7 @@ export const useOnboardingState = (
     setSnapshot(snapshotRef.current)
     setAnswersHealthEraseCount(healthEraseCount)
     return stored
-  }, [])
+  }, [noteStoredAlcohol])
 
   // Setup's health answers were cleared in the store: out of memory in the same step, or a save that waits would write them
   // back. The account's wheelchair use comes back with the next read.
@@ -391,9 +401,10 @@ export const useOnboardingState = (
     const options = held ? { ...guard, needsHealthConsent: true } : guard
     const setupChoices = choicesStillIn(unsavedChoices.current, toSave.answers)
     await store.save(toSave, Object.keys(setupChoices).length > 0 ? { ...options, setupChoices } : options)
+    noteStoredAlcohol(toSave.answers.alcohol)
     if (heldHealthAnswer.current === held) heldHealthAnswer.current = null
     unsavedChoices.current = choicesNotIn(unsavedChoices.current, setupChoices)
-  }, [])
+  }, [noteStoredAlcohol])
 
   // Rejects too when the health agreement stopped counting, so nothing of this change was stored.
   const commitStrict = useCallback(
@@ -653,6 +664,7 @@ export const useOnboardingState = (
     showAgreement({ healthConsent: consent, pauseReason: reason, consentMarket: market, needsAppUpdate: needsUpdate })
     setAnswersHealthEraseCount(healthEraseCount)
     heldHealthAnswer.current = null
+    noteStoredAlcohol(stored.alcohol)
     const current = snapshotRef.current
     if (JSON.stringify(stored) === JSON.stringify(current.answers)) return
     snapshotRef.current = { ...current, answers: stored }
@@ -660,7 +672,7 @@ export const useOnboardingState = (
     // back later, and a removed one isn't deleted after all when Skip leaves its question empty.
     unsavedChoices.current = choicesStillIn(unsavedChoices.current, stored)
     setSnapshot(snapshotRef.current)
-  }, [dropPendingAnswers, showAgreement])
+  }, [dropPendingAnswers, noteStoredAlcohol, showAgreement])
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, hasMissedChange, prepare: clearRefused, load: loadExternal, apply: applyExternal })
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
@@ -684,6 +696,7 @@ export const useOnboardingState = (
       completed: snapshot.completed,
       completedAt,
       answersHealthEraseCount,
+      storedAlcohol,
       setupHealthClearCount,
       saveError,
       saveErrorNotice,
@@ -698,6 +711,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthStatus, healthAccessVersion, healthCheckCount, checkHealthStatus, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, setupHealthClearCount, saveError, saveErrorNotice, services, update, updateHealthAnswer, saveAnswer, deleteSetupWeight, editProfile, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, consentMarket, needsAppUpdate, pauseReason, healthLink, healthStatus, healthAccessVersion, healthCheckCount, checkHealthStatus, connectHealth, checkHealthLink, completedAt, answersHealthEraseCount, storedAlcohol, setupHealthClearCount, saveError, saveErrorNotice, services, update, updateHealthAnswer, saveAnswer, deleteSetupWeight, editProfile, goToStep, recordHealthConsent, complete, retry],
   )
 }
