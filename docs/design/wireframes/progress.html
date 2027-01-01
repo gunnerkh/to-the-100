@@ -111,7 +111,7 @@ body.one .phone{border-radius:0}
 <h1>Progress: score history and a past week (step 3a)</h1>
 <p>For the founder's decision, 2 January 2027. Nothing here is built. All weeks, scores and answers are made up. New compared with the app today: the "Score history" card, and that a past week opens.</p>
 <p>The decision: the chart shows the last 8 weeks, without buttons for 6 months or a year. Older weeks stay in the list under it.</p>
-<p>Dr. Fatima still has to sign these English texts: "Score history" · "Last 8 weeks, out of 100" · "Your score history starts when two weeks have a score." · "Focus · Activity" · "— means not measured. It didn't lower your score." · "A week gets its score on your review day, if you open the app that day and at least 6 areas are measured." · the screen reader text in picture 1, and "Not measured areas didn't lower your score." for the screen reader. "No score for that week" is signed for the screen reader; here it is also shown. The Azerbaijani of these texts is a draft for Seima.</p>
+<p>Dr. Fatima signed the English texts on 2 January. The Azerbaijani is a draft for Seima.</p>
 </div>
 
 <main class="frames" id="frames"></main>
@@ -123,8 +123,8 @@ const english = {
   score: 'Your score', outOf: 'out of 100', trend: '2 higher than last week', baseline: 'Building your baseline · day 4 of 7',
   why: 'Why your score moved', history: 'Score history', range: 'Last 8 weeks, out of 100', notYet: 'Your score history starts when two weeks have a score.',
   past: 'Past weeks', noScore: 'No score for that week',
-  noScoreWhy: 'A week gets its score on your review day, if you open the app that day and at least 6 areas are measured.',
-  focus: 'Focus', areasTitle: 'Your areas', groups: ['Physical', 'Daily habits', 'Mind and people'], dash: "— means not measured. It didn't lower your score.",
+  noScoreWhy: 'A week can only get a score if you open the app on your review day and at least 6 areas are measured.',
+  focus: 'Focus', areasTitle: 'Your areas', groups: ['Physical', 'Daily habits', 'Mind and people'], dash: "— means not measured. It isn't counted as 0.",
   levels: { start: 'Getting started', good: 'Good', great: '✓ Great', quit: 'Quit plan', none: '—' }, review: 'Weekly review',
   areas: ['Activity', 'Fitness and strength', 'Sleep', 'Body', 'Food', 'Smoke-free', 'Alcohol', 'Mood', 'Family and friends', 'Purpose', 'Health numbers'],
 }
@@ -134,7 +134,7 @@ const azerbaijani = {
   why: 'Balınız niyə dəyişdi', history: 'Balınızın tarixçəsi', range: 'Son 8 həftə, 100 baldan', notYet: 'Balınızın tarixçəsi iki həftənin balı olanda başlayır.',
   past: 'Əvvəlki həftələr', noScore: 'Həmin həftə üçün bal yoxdur',
   noScoreWhy: 'Həftənin balı icmal günündə, həmin gün tətbiqi açsanız və ən azı 6 sahə ölçülsə, yadda saxlanılır.',
-  focus: 'Hədəf', areasTitle: 'Sahələriniz', groups: ['Fiziki sağlamlıq', 'Gündəlik vərdişlər', 'Ruh halı və ünsiyyət'], dash: '— ölçülməyib deməkdir. Bu, balınızı azaltmayıb.',
+  focus: 'Hədəf', areasTitle: 'Sahələriniz', groups: ['Fiziki sağlamlıq', 'Gündəlik vərdişlər', 'Ruh halı və ünsiyyət'], dash: '— ölçülməyib deməkdir. 0 kimi sayılmır.',
   levels: { start: 'Başlanğıc', good: 'Yaxşı', great: '✓ Əla', quit: 'Tərk etmə planı', none: '—' }, review: 'Həftəlik icmal',
   areas: ['Hərəkət', 'Dözümlülük və güc', 'Yuxu', 'Bədən', 'Yemək', 'Tütünsüz', 'Spirtli içkilər', 'Əhval', 'Ailə və dostlar', 'Həyat məqsədi', 'Sağlamlıq göstəriciləri'],
 }

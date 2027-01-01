@@ -503,7 +503,7 @@ Each row in Past weeks becomes a button with a chevron, also a week without a sc
 | 1 | Title | The dates, as in the row: "21 – 27 Dec". The screen reader reads the long dates |
 | 2 | Score card | The ring with that score, "Your score" and the review day, "27 December". Screen reader: `progress.moved.then`. Without a score: "No score for that week" and how a week gets one |
 | 3 | Focus | "Focus · Activity", the action, the bar and "4 of 5 days", with the same count as the review. 0 days: the action alone, no bar and no count. No focus: no card |
-| 4 | Your areas | Home's groups and order, with the level words, worked out from that day's stored row. An area that wasn't measured: "—", and under the list "— means not measured. It didn't lower your score." Not buttons, no points. Without a score there is no stored row, so this part isn't there |
+| 4 | Your areas | Home's groups and order, with the level words, worked out from that day's stored row. An area that wasn't measured: "—", and under the list "— means not measured. It isn't counted as 0." Not buttons, no points. Without a score there is no stored row, so this part isn't there |
 | 5 | Weekly review | The person's own answers of that week, if any: conversation, strength, sitting, TV, cigarettes. Only answered ones; an own answer of 0 shows as 0. Without any answer: no heading and no card. Nothing ever says that a review was missed or not finished |
 | 6 | Extras | That week's badges, if 3b is approved |
 
@@ -514,18 +514,20 @@ Each row in Past weeks becomes a button with a chevron, also a week without a sc
 
 ### Texts
 
-"New" means that Dr. Fatima still has to sign the English. AZ is my draft for Seima; she writes JA.
+**Dr. Fatima signed the English on 2 January 2027, two texts with a correction** (for team builds; not legal or medical advice). AZ is my draft for Seima; she writes JA.
 
 | Key | English | AZ draft | |
 |---|---|---|---|
-| `progress.history.title` | Score history | Balınızın tarixçəsi | New in the app |
-| `progress.history.range` | Last 8 weeks, out of 100 | Son 8 həftə, 100 baldan | New. With fewer weeks it still says the last 8 |
-| `progress.history.notYet` | Your score history starts when two weeks have a score. | Balınızın tarixçəsi iki həftənin balı olanda başlayır. | New. Replaces `progress.empty`, which was never built |
-| `progress.history.a11y` | Score history, out of 100. First, {firstDate}: {first}. Latest, {lastDate}: {last}. Every week is in the list below. | Seima | New, screen reader |
-| `progress.past.noScore` | No score for that week | As in the app | Signed for the screen reader; now also shown |
-| `progress.week.noScoreWhy` | A week gets its score on your review day, if you open the app that day and at least 6 areas are measured. | Həftənin balı icmal günündə, həmin gün tətbiqi açsanız və ən azı 6 sahə ölçülsə, yadda saxlanılır. | New |
-| `progress.week.focus` | Focus · {area} | Hədəf · {area} | New |
-| `progress.week.notMeasured` | — means not measured. It didn't lower your score. | — ölçülməyib deməkdir. Bu, balınızı azaltmayıb. | New. The screen reader says "Not measured areas didn't lower your score." (also new) |
+| `progress.history.title` | Score history | Balınızın tarixçəsi | Signed. New in the app |
+| `progress.history.range` | Last 8 weeks, out of 100 | Son 8 həftə, 100 baldan | Signed. With fewer weeks it still says the last 8 |
+| `progress.history.notYet` | Your score history starts when two weeks have a score. | Balınızın tarixçəsi iki həftənin balı olanda başlayır. | Signed. Replaces `progress.empty`, which was never built |
+| `progress.history.a11y` | Score history, out of 100. First, {firstDate}: {first}. Latest, {lastDate}: {last}. Every week is in the list below. | Seima | Signed, screen reader |
+| `progress.past.noScore` | No score for that week | As in the app | Signed, also for showing it |
+| `progress.week.noScoreWhy` | A week can only get a score if you open the app on your review day and at least 6 areas are measured. | Seima: the English changed | **Signed with a correction.** The first version promised a score whenever both are true, but there is also none when health information was off |
+| `progress.week.focus` | Focus · {area} | Hədəf · {area} | Signed |
+| `progress.week.notMeasured` | — means not measured. It isn't counted as 0. | Seima: the English changed | **Signed with a correction.** "It didn't lower your score" can be untrue: when an area with many points is no longer measured, the score can fall. The screen reader says "Areas that weren't measured aren't counted as 0." (also signed) |
+
+**Dr. Fatima on the drawings: a falling line is acceptable as drawn,** because the scale is always 0 to 100, the colour stays the same, and no word says "lower" or "worse". Conditions: no message, notification or idea ever reacts to a falling line, and nothing under the chart explains it as a change in the person's health. Cigarettes in a past week show only as the person's own number, without a comparison or comment; the mental-health advisor looks at this with the tone of the quit plan.
 
 Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.focus.days`, `settings.notifications.review.heading`, `weeklyReview.stepperLabel.*`, `weeklyReview.value.*`, `progress.moved.then`.
 
@@ -573,12 +575,19 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 
 | Key | English | AZ draft | |
 |---|---|---|---|
-| `home.extras.title` | Extras this week | Bu həftənin xırda vərdişləri | New in the app. Only with the rule as proposed |
-| `home.extras.title` | Extras in the last 7 days | Son 7 günün xırda vərdişləri | New. Only with my recommendation |
-| `settings.extras.title` | Extras | Xırda vərdişlər | New. The row, the page and the card in a past week |
-| `settings.extras.everyDay` | Show Extras every day | Xırda vərdişləri hər gün göstərmək | New |
-| `settings.extras.helper` | When this is off, you see them on Sundays. | Söndürülü olanda onları bazar günləri görürsünüz. | New |
-| `scoreInfo.extras` | Extras, like water or sunscreen, earn badges only. They never add or take away points. | "işarə" becomes "nişan" | Changed: "ticks" becomes "badges". Also under the switch |
+| `home.extras.title` | Extras this week | Bu həftənin xırda vərdişləri | Signed, 2 Jan 2027. New in the app. Only with the rule as proposed |
+| `home.extras.title` | Extras in the last 7 days | Son 7 günün xırda vərdişləri | Signed, 2 Jan 2027. Only with my recommendation |
+| `settings.extras.title` | Extras | Xırda vərdişlər | Signed, 2 Jan 2027. The row, the page and the card in a past week |
+| `settings.extras.everyDay` | Show Extras every day | Xırda vərdişləri hər gün göstərmək | Signed, 2 Jan 2027 |
+| `settings.extras.helper` | When this is off, you see them on Sundays. | Söndürülü olanda onları bazar günləri görürsünüz. | Signed, 2 Jan 2027 |
+| `scoreInfo.extras` | Extras, like water or sunscreen, earn badges only. They never add or take away points. | "işarə" becomes "nişan" | Signed, 2 Jan 2027: "ticks" becomes "badges". Also under the switch |
+
+**Dr. Fatima on the badges** (for team builds; not legal or medical advice): acceptable as drawn, because they only count the person's own ticks. Conditions:
+
+- **Sauna:** the app never suggests it, sets a number of times or reminds anyone, and never says that more is better. The research is mainly one study of Finnish men, and heat isn't safe for everyone, for example in pregnancy, with some heart conditions or after alcohol. The physician says if a safety line is needed before anyone outside the team.
+- **Water goal:** the app never names an amount. Some people must drink less on their doctor's advice. The physician looks at this too.
+- **Mindful minutes:** no claim that they treat or prevent anything. If these ticks ever count in Mood ("practice", scoring spec 6.10), "They never add or take away points" becomes untrue and must change first.
+- No badge is ever shown to buddies without a new ruling.
 
 Reused: `checkIn.extras.*`, `weeklyReview.value.days`, `home.rowA11yLabel`.
 
