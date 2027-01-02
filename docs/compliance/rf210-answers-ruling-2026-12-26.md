@@ -2,7 +2,7 @@
 
 Dr. Fatima, 26 Dec 2026. Ruling on Gunduz's design, [rf210-answers-sync.md](../architecture/rf210-answers-sync.md). **This is guidance, not legal or medical advice.** Items marked **(counsel)** need a qualified lawyer. I read the texts and the code; I ran no tests.
 
-**Note, 2 Jan 2027 (decision 106, RF-307):** setup no longer asks for vegetable days or "do you know your blood pressure", and the answers already saved are deleted from the phone. Where this ruling names them, it is history. The sign-out line now reads: "Some setup answers: what you want to stay healthy for, including anything you wrote yourself, and how many cigarettes a day, if you smoke". The lawyer lists now say: "and the setup answer about cigarettes a day". This also answers the question to Kataoka in 1 for these two.
+**Note, 2 Jan 2027 (decision 107, RF-307):** setup no longer asks for vegetable days or "do you know your blood pressure", and the answers already saved are deleted from the phone. Where this ruling names them, it is history. The sign-out line now reads: "Some setup answers: what you want to stay healthy for, including anything you wrote yourself, and how many cigarettes a day, if you smoke". The lawyer lists now say: "and the setup answer about cigarettes a day". This also answers the question to Kataoka in 1 for these two.
 
 | Question | Ruling |
 |---|---|

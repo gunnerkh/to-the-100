@@ -89,7 +89,7 @@
   1. "How many people could you count on if you had a problem?" 0 · 1-2 · 3-5 · 6+ (Dr. Fatima F4, the same wording as the weekly review)
   2. "On how many days a week do you do strength exercise?" 0 · 1 · 2+
 - Answers seed Family and friends and Fitness as described in the scoring spec. "Not sure" becomes an item in Areas to add.
-- Until 2 Jan 2027 this page also asked for vegetable days and whether the person knows their blood pressure. Nothing used the answers, so the questions went and the saved answers are deleted (decision 106, RF-307).
+- Until 2 Jan 2027 this page also asked for vegetable days and whether the person knows their blood pressure. Nothing used the answers, so the questions went and the saved answers are deleted (decision 107, RF-307).
 
 ## Screen 8: First check-in and first score
 - **Part 1 (same screen):** "How do you feel today?" five labelled faces; drinkers also see the drinks question.
