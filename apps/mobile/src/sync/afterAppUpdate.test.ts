@@ -169,9 +169,9 @@ describe('an app update', () => {
   it.each<[string, Partial<AppSyncDependencies>]>([
     ['a new build', { buildCommit: 'second' }],
     ['a local build, not seen as an update', {}],
-  ])('migration 31, then the start of %s: a check-in deleted long ago goes', async (_name, build) => {
+  ])('migration 32, then the start of %s: a check-in deleted long ago goes', async (_name, build) => {
     const server = createServer([checkInRow(2, 50)])
-    const db = await openTestDatabase(migrations.filter(({ version }) => version < 31))
+    const db = await openTestDatabase(migrations.filter(({ version }) => version < 32))
     await db.run("INSERT INTO checkins (id, day, mood, updated_at) VALUES (?, '2026-10-01', 4, ?), (?, '2026-10-02', 4, ?)", [
       idOf(1),
       checkInRow(1, 60).updated_at,

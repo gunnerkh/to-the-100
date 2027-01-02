@@ -345,7 +345,7 @@ describe('the upgrade from version 28', () => {
     const old = await openMemoryDatabase()
     await runMigrations(old, migrations.slice(0, 28))
     await old.run("INSERT INTO checkins (id, day, mood, updated_at) VALUES ('c1', '2027-03-01', 4, 't')")
-    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 28, applied: ['create_recorded_strength_days', 'checkins_drinks_from_log', 'outbox_changes_after_restore'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 28, applied: ['create_recorded_strength_days', 'checkins_drinks_from_log', 'delete_removed_setup_answers', 'outbox_changes_after_restore'] })
     expect(await old.getAll('SELECT * FROM recorded_strength_days')).toEqual([])
     expect(await old.getFirst('SELECT day, mood FROM checkins')).toEqual({ day: '2027-03-01', mood: 4 })
   })

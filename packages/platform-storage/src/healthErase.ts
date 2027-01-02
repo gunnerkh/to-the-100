@@ -2,6 +2,7 @@ import { lastAppOpenDayKey } from './appOpenMark'
 import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
 import { healthEmptyLoadsKey } from './consts/healthEmptyLoadsKey'
+import { profileFromHealthDetails, profileFromHealthKey } from './consts/profileFromHealthKeys'
 import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { dropOrphanedSavedHere, healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
@@ -69,6 +70,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  * - `firstScore.seenDay`: the "first score seen" check-in day (RF-100, firstScoreMark.ts).
  * - `profile.copyPending`, `profile.copyEdited`: the held profile copy (profileRepository.ts); kept, its wheelchair
  *   answer removed below.
+ * - `profile.fromHealth.<detail>`: the person answered Profile's card about this detail from the health app, never the value or
+ *   which answer (profileFromHealthMarks.ts).
  * - `home.lastOpenDay`: the last app-open check-in day (RF-53, appOpenMark.ts); kept, it is not health data.
  * - `scoreSnapshots.healthEmptyLoads`: a count that older versions kept; nothing writes it now.
  * - `scoreSnapshots.numberGone`: the score last had no number (scoreNumberGoneMark.ts); it comes from health answers.
@@ -90,6 +93,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [firstScoreMarkKey]: 'health',
   'profile.copyPending': 'setting',
   'profile.copyEdited': 'setting',
+  ...Object.fromEntries(profileFromHealthDetails.map((detail) => [profileFromHealthKey(detail), 'health' as const])),
   [lastAppOpenDayKey]: 'setting',
   [healthEmptyLoadsKey]: 'health',
   [scoreNumberGoneKey]: 'health',
@@ -193,7 +197,7 @@ const clearOnboardingHealthAnswers = `UPDATE onboarding_state SET answers = json
     '$.tobacco', json('{"status":null,"stoppedAgo":null,"products":[],"perDay":null,"wantsQuitPlan":null,"smokeAtHome":null}'),
     '$.alcohol', NULL,
     '$.drinking', json('{"days":null,"usual":null,"most":null}'),
-    '$.baseline', json('{"vegDays":null,"closePeople":null,"strengthDays":null,"bloodPressure":null}'),
+    '$.baseline', json('{"closePeople":null,"strengthDays":null}'),
     '$.checkIn', json('{"mood":null,"drinksToday":null}'),
     '$.profile.weightKg', NULL,
     '$.profile.wheelchair', NULL),

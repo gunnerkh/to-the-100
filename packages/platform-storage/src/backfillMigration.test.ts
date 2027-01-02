@@ -189,7 +189,7 @@ describe('migration 7 backfill', () => {
     for (const column of laterColumns) await db.run(`ALTER TABLE sync_outbox DROP COLUMN ${column}`)
     await runMigrations(db, migrations)
     const repository = createCheckInRepository(db)
-    // Migration 31 puts the mark of a log next to a waiting number.
+    // Migration 32 puts the mark of a log next to a waiting number.
     expect({ ...entries[1]?.record, drinksFromLog: null, drinksSeen: null }).toEqual((await repository.getSyncRecords(['pushed'])).get('pushed'))
   })
 

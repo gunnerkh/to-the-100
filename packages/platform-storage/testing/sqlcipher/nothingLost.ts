@@ -124,7 +124,7 @@ const checkQueued = (entry: Row, from: number, after: FileContent): string[] => 
   const skipped = table === 'consents' ? ['purpose', 'item'] : []
   const wrongValues = Object.entries(record)
     .filter(([field]) => !skipped.includes(field))
-    // `drinksSeen` is in no row: nobody knows it for a number from before migration 31.
+    // `drinksSeen` is in no row: nobody knows it for a number from before migration 32.
     .filter(([field, value]) => wireValue(value) !== (field === 'drinksSeen' ? null : row[names[field] ?? snakeCase(field)]))
     .map(([field, value]) => `sync_outbox ${table} ${String(row.id)}: ${field} is ${String(value)}, not the row's value`)
   return [...problems, ...wrongValues]
@@ -180,9 +180,9 @@ const checkAdded = (before: FileContent, after: FileContent): string[] => {
   const marks: Record<string, unknown> = {
     'tobacco.copyPending': from < 12 && before.tables.tobacco ? liveRow('tobacco', after)?.id : undefined,
     'profile.copyPending': from < 15 ? liveRow('profile', after)?.id : undefined,
-    // Version 31 downloads the check-ins once more, as a complete download. From before 21 there is no mark: that version
+    // Version 32 downloads the check-ins once more, as a complete download. From before 21 there is no mark: that version
     // already took the position away.
-    'fullPull.checkins': from >= 21 && from < 31 && known.has('cursor.checkins') ? '[]' : undefined,
+    'fullPull.checkins': from >= 21 && from < 32 && known.has('cursor.checkins') ? '[]' : undefined,
   }
   const added = new Map((after.tables.sync_state ?? []).filter((row) => !known.has(String(row.key))).map((row) => [String(row.key), row.value]))
   added.delete('outbox.sequence') // checkSequence
@@ -214,7 +214,7 @@ export const findLosses = (before: FileContent, after: FileContent): string[] =>
       }
       if (table === 'sync_state' && row.key === 'outbox.sequence') continue // checkSequence
       // Check-ins are downloaded again once, with the account's sleep times (RF-210 part S) and the marks of logs (RF-312).
-      if (table === 'sync_state' && row.key === 'cursor.checkins' && from < 31) {
+      if (table === 'sync_state' && row.key === 'cursor.checkins' && from < 32) {
         if (found.has(key)) losses.push('sync_state: the download position of the check-ins is still there')
         continue
       }

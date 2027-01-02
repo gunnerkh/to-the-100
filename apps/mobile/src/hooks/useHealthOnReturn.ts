@@ -2,6 +2,7 @@ import { checkInDayFor } from '@tothe100/core-scoring'
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
 import { useEffect, useRef, type MutableRefObject } from 'react'
 import { AppState } from 'react-native'
+import type { WorkoutsRead } from '../healthWorkouts'
 import { useOptionalAppLock } from './useAppLock'
 import type { OnboardingServices } from './useOnboarding'
 
@@ -17,6 +18,8 @@ type HealthOnReturnOptions = {
   healthCheckCount: number
   today: string
   onRead: (report: HealthCoverageReport) => void
+  // On its own, so steps and sleep never wait for it.
+  onWorkoutsRead: (read: WorkoutsRead | null) => void
   // Reads the health app's weight too, once per return.
   readWeight: () => void
 }
@@ -74,6 +77,13 @@ export const useHealthOnReturn = (options: HealthOnReturnOptions) => {
         if (isCurrent()) latest.current.onRead(report)
       },
       // The report on screen stays. Not logged: the error can carry health details.
+      () => undefined,
+    )
+    services.readWorkouts?.(now).then(
+      (workouts) => {
+        if (isCurrent()) latest.current.onWorkoutsRead(workouts)
+      },
+      // The ones from before stay.
       () => undefined,
     )
   }, [mayReadHealth, isLoaded, isUnlocked, healthCheckCount])

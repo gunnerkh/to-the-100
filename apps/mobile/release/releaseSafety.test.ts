@@ -3,6 +3,7 @@ import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
 import { localeInfo, supportedLanguages, translations } from '@tothe100/core-i18n'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
 import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, healthConsentText, helplineDirectoryUrl, reachableEmailFrom, supportEmailFrom, supportEmailPlaceholder, webPageFrom, webPageIn } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
@@ -15,14 +16,18 @@ import { readAgreementChecksums, readAgreementFiles } from './agreementFiles'
 import { aiVendorReleaseProblem, healthAgreementProblems, testAgreementReleaseProblem } from './agreementTextGate'
 import { agreementCopyProblems, currentAgreementFiles } from './agreementTexts'
 import { appVariantFrom } from './appIdentity'
+import { crashReportReleaseProblem, noCrashReportsReason } from './crashReportGate'
 import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
+import { envFileReleaseProblem } from './envFileGate'
 import { healthWordingReleaseProblem } from './healthWordingGate'
 import { nativeReviewReleaseProblem } from './nativeReviewGate'
 import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
+import { serverFor, serverReleaseProblem } from './serverGate'
 import { pendingSignOffs, signOffReleaseProblem } from './signOffGate'
 import { supportEmailReleaseProblem, webPageReleaseProblem } from './supportEmailGate'
 import { untranslatedReleaseProblem } from './untranslatedGate'
+import { who5Permitted, who5ReleaseProblem } from './who5Gate'
 
 // Release safety: what must never reach a preview (internal) or production (TestFlight, Play) build.
 // Runs in `pnpm test`, alone with `pnpm --filter @tothe100/mobile release:check`, and on EAS after install.
@@ -594,6 +599,79 @@ describe('no legacy Supabase anon key (RF-98)', () => {
   })
 })
 
+describe('the server of a build (RF-305)', () => {
+  const servers = { preview: 'https://test-project.supabase.co', production: 'https://real-project.supabase.co' }
+  const key = 'sb_publishable_test-key'
+
+  it('this build has the server of its kind, or none', () => {
+    expect(
+      serverReleaseProblem(appVariantFrom(process.env.APP_VARIANT), process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+    ).toBeNull()
+  })
+
+  it.each([
+    // No server: the app works on the phone only.
+    ['production', undefined, undefined, false],
+    ['preview', '', '', false],
+    ['development', undefined, undefined, false],
+    // Only one of the two.
+    ['production', servers.production, undefined, true],
+    ['production', undefined, key, true],
+    ['preview', servers.preview, '', true],
+    ['development', 'http://127.0.0.1:55421', undefined, true],
+    ['local', 'http://127.0.0.1:55421', undefined, false],
+    // The server of this kind of build, and no other.
+    ['production', servers.production, key, false],
+    ['preview', servers.preview, key, false],
+    ['production', servers.preview, key, true],
+    ['preview', servers.production, key, true],
+    ['production', 'https://another.supabase.co', key, true],
+    ['production', `${servers.production}.example.com`, key, true],
+    ['production', ` ${servers.production}`, key, true],
+    ['production', '   ', key, true],
+    // The team never works on real people's data.
+    ['development', 'http://127.0.0.1:55421', key, false],
+    ['development', servers.preview, key, false],
+    ['development', servers.production, key, true],
+    ['development', `${servers.production}/`, key, true],
+    // Only the public key may be in an app.
+    ['production', servers.production, 'sb_secret_test-key', true],
+    ['development', 'http://127.0.0.1:55421', 'sb_secret_test-key', true],
+  ] as const)('%s build, server %j, key %j: refused %s', (variant, url, publishableKey, isRefused) => {
+    expect(serverReleaseProblem(variant, url, publishableKey, servers) !== null).toBe(isRefused)
+  })
+
+  it.each(['preview', 'production'] as const)('a %s build refuses every server while none is listed for it', (variant) => {
+    expect(serverReleaseProblem(variant, servers[variant], key, { preview: null, production: null })).toMatch(/serverGate\.ts/)
+  })
+
+  it('no refusal repeats the key', () => {
+    expect(serverReleaseProblem('production', servers.production, 'sb_secret_test-key', servers)).not.toContain('sb_secret_test-key')
+  })
+
+  it('a listed server is a plain https address, and the two are different', () => {
+    const listed = Object.values(serverFor).filter((server) => server !== null)
+    for (const server of listed) expect(new URL(server)).toMatchObject({ protocol: 'https:', origin: server })
+    expect(new Set(listed).size).toBe(listed.length)
+  })
+})
+
+describe('settings files (RF-305)', () => {
+  it('this build has no settings file that the checks here would not see', () => {
+    expect(envFileReleaseProblem(appVariantFrom(process.env.APP_VARIANT), readdirSync(appRoot))).toBeNull()
+  })
+
+  it.each([
+    ['local', ['.env', '.env.local'], false],
+    ['production', ['.env.example', 'eas.json'], false],
+    ['production', ['.env'], true],
+    ['preview', ['.env.example', '.env.production'], true],
+    ['development', ['.env.local'], true],
+  ] as const)('%s build, files %j: refused %s', (variant, fileNames, isRefused) => {
+    expect(envFileReleaseProblem(variant, fileNames) !== null).toBe(isRefused)
+  })
+})
+
 describe('signed-in deletion wording needs G3 (RF-08)', () => {
   it('this build is not a hosted preview or production build before G3', () => {
     const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
@@ -915,7 +993,7 @@ describe('waiting for a signature (RF-193)', () => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-193'))?.waitingFor).toEqual(['physician'])
   })
 
-  it.each(['2a: active minutes', '2a: a strength day'])('the physician has not signed "%s" yet either', (start) => {
+  it.each(['2a: active minutes', '2a: which workouts count as strength'])('the physician has not signed "%s" yet either', (start) => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith(start))?.waitingFor).toEqual(['physician'])
   })
 
@@ -940,6 +1018,50 @@ describe('waiting for a signature (RF-193)', () => {
   })
 
   it.each([
+    ['RF-211 and RF-214:', ['physician']],
+    ['RF-267, part 3, and RF-312:', ['the fix']],
+    ['RF-146 and RF-147:', ['physician', 'mental-health advisor']],
+    ['Alcohol limits', ['physician']],
+    ['Low-weight protection', ['physician']],
+    ['BMI bands', ['physician']],
+    ['The "Is this right?" limits', ['physician']],
+    ['Limits and safety lines for blood pressure', ['physician', 'counsel']],
+    ['Which health reading counts', ['physician']],
+    ['RF-285:', ['physician']],
+    ['Food groups and the salt rule', ['physician']],
+    ['Sleep regularity without a watch', ['physician']],
+    ['Every other provisional score value', ['physician']],
+    ['The questions about close people', ['mental-health advisor']],
+    ['Meal photos while weight numbers are hidden', ['mental-health advisor']],
+    ['The Need help? page', ['mental-health advisor']],
+    ['RF-250:', ['counsel']],
+    ['How we make sure that users are adults', ['counsel']],
+    ['The intended purpose', ['counsel']],
+    ['Birth year, sex and height', ['counsel']],
+    ['The English health wording as a whole', ['physician', 'mental-health advisor']],
+    ['The tone of the quit plan', ['mental-health advisor']],
+    ['The pregnancy line', ['the fix', 'physician']],
+    ['Extras: whether "Sauna" and "Water goal"', ['physician']],
+  ])('"%s" is on the list once, with who must sign: %j', (start, waitingFor) => {
+    expect(pendingSignOffs.filter(({ what }) => what.startsWith(start)).map((entry) => entry.waitingFor)).toEqual([waitingFor])
+  })
+
+  it.each(pendingSignOffs)('"$what" alone stops a preview and a production build, and no team build', (entry) => {
+    expect(signOffReleaseProblem('preview', [entry])).toContain(`${entry.what} (${entry.waitingFor.join(', ')})`)
+    expect(signOffReleaseProblem('production', [entry])).toContain(entry.what)
+    expect(signOffReleaseProblem('local', [entry])).toBeNull()
+    expect(signOffReleaseProblem('development', [entry])).toBeNull()
+  })
+
+  it('the provisional score values name the config version in use, which the physician must have read', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('Every other provisional'))?.what).toMatch(new RegExp(`scoring config ${currentScoringConfig.version}$`))
+  })
+
+  it('every item names someone who must sign, or the fix', () => {
+    expect(pendingSignOffs.filter(({ waitingFor }) => waitingFor.length === 0)).toEqual([])
+  })
+
+  it.each([
     ['local', false],
     ['development', false],
     ['preview', true],
@@ -958,6 +1080,37 @@ describe('waiting for a signature (RF-193)', () => {
       { what: 'text B', waitingFor: ['physician', 'counsel'] },
     ])
     expect(refusal).toMatch(/: rule A \(physician\); text B \(physician, counsel\)\. A preview build needs every signature and fix first\./)
+  })
+})
+
+// WHO-5 may be used only with WHO's written permission (Dr. Fatima, 2 Jan 2027).
+describe('WHO-5', () => {
+  const off = { en: false, az: false, ja: false }
+
+  it('a preview or production build refuses while WHO-5 is on without permission', () => {
+    expect(who5ReleaseProblem(appVariantFrom(process.env.APP_VARIANT))).toBeNull()
+  })
+
+  it('no permission yet: only a PR that links it may change this', () => {
+    expect(who5Permitted).toEqual(off)
+  })
+
+  it.each(['preview', 'production'] as const)('off today, %s build: allowed', (variant) => {
+    expect(who5ReleaseProblem(variant)).toBeNull()
+  })
+
+  it.each(supportedLanguages.flatMap((language) => [['preview', language] as const, ['production', language] as const]))('%s build with WHO-5 on in %s: refused, and only that language is named', (variant, language) => {
+    expect(who5ReleaseProblem(variant, { ...off, [language]: true })).toContain(`): ${language}. A ${variant} build`)
+  })
+
+  it('permission for one language does not cover another', () => {
+    const problem = who5ReleaseProblem('production', { en: true, az: false, ja: true }, { ...off, en: true })
+    expect(problem).toContain('): ja. A production build')
+    expect(who5ReleaseProblem('production', { ...off, en: true }, { ...off, en: true })).toBeNull()
+  })
+
+  it.each(['local', 'development'] as const)('a %s build may have it on', (variant) => {
+    expect(who5ReleaseProblem(variant, { ...off, en: true })).toBeNull()
   })
 })
 
@@ -986,6 +1139,32 @@ describe('photo fake', () => {
 
 describe('crash reports (RF-196, architecture 11.2)', () => {
   const configuration = ['eas.json', 'app.config.ts', 'package.json', '.env.example', 'react-native.config.js'].map((name) => join(appRoot, name))
+
+  const address = 'https://0123456789abcdef0123456789abcdef@o0.ingest.de.sentry.io/1'
+
+  it('this build has an address for crash reports, or a reason for none', () => {
+    expect(crashReportReleaseProblem(appVariantFrom(process.env.APP_VARIANT), process.env.EXPO_PUBLIC_CRASH_REPORT_DSN)).toBeNull()
+  })
+
+  it.each([
+    ['local', undefined, null, false],
+    ['development', '', null, false],
+    ['preview', undefined, null, true],
+    ['production', '', null, true],
+    ['production', '', '  ', true],
+    ['production', address, null, false],
+    ['preview', address, null, false],
+    // A reason covers an empty address, not a wrong one: the app would take it for "off".
+    ['production', undefined, 'The first beta has none yet.', false],
+    ['production', 'not an address', 'The first beta has none yet.', true],
+    ['production', address.replace('.de.sentry.io', '.us.sentry.io'), null, true],
+  ] as const)('%s build, address %j, reason %j: refused %s', (variant, configured, reason, isRefused) => {
+    expect(crashReportReleaseProblem(variant, configured, reason) !== null).toBe(isRefused)
+  })
+
+  it('nobody has chosen a build without crash reports yet: only a PR with the founder’s decision may change this', () => {
+    expect(noCrashReportsReason).toBeNull()
+  })
 
   it('no Sentry upload key in the app or its build settings', () => {
     const withKey = [...sourceFilesUnder(srcRoot), ...configuration].filter((path) => /SENTRY_AUTH_TOKEN|sntrys_|sntryu_/.test(read(path)))

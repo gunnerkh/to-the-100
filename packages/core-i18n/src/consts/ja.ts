@@ -168,7 +168,8 @@ export const ja: TranslationResource = {
       beansSoy: '豆・大豆製品',
       nutsSeeds: 'ナッツ・ごまなど',
       fish: '魚介類',
-      healthyOils: 'オリーブ油・植物油',
+      // HW: only the oils the score counts (scoring spec 6.2), never "any plant oil". Dr. Fatima, 2 Jan 2027.
+      healthyOils: 'オリーブ油・なたね油・ごま油',
       noneOfThese: 'どれも食べていない',
       limitQuestion: '今日、この中に当てはまるものはありましたか？',
       limitQuestionYesterday: '昨日、この中に当てはまるものはありましたか？',
@@ -200,7 +201,7 @@ export const ja: TranslationResource = {
       sunscreen: '日焼け止め',
       outdoors: '外で過ごす時間',
       sauna: 'サウナ・温泉',
-      mindful: 'マインドフルネス',
+      mindful: '心を落ち着ける時間',
       hobby: '趣味の時間',
     },
   },
@@ -594,7 +595,7 @@ export const ja: TranslationResource = {
       halfAndHalf: '半々くらい',
       byPhone: '電話やビデオ通話で',
       strengthDays: '今週、筋トレをした日は何日ありましたか？',
-      strengthHelper: 'たとえばダンベル、ゴムバンド、腕立て伏せやスクワット、畑仕事（土を掘るなど）。',
+      strengthHelper: 'たとえばダンベル、ゴムバンド、腕立て伏せやスクワット、力のいる畑仕事（土を掘るなど）。',
       sittingHours: '今週のふだんの日、仕事中を除いて何時間座っていましたか？',
       sittingHoursAll: '今週のふだんの日、何時間座っていましたか？',
       sittingHelper: '家、車、乗り物の中で座っていた時間も含めます。',
@@ -762,7 +763,7 @@ export const ja: TranslationResource = {
     fitness: {
       strengthTwice: '2日、筋トレをする',
       chairStands: '毎朝、いすから10回立ち上がる',
-      gardening: '2日、畑仕事や土を掘る作業をする',
+      gardening: '2日、力のいる畑仕事や土を掘る作業をする',
     },
     sleep: {
       sameBedtime: '毎晩だいたい同じ時間に寝る',
@@ -840,6 +841,16 @@ export const ja: TranslationResource = {
     needValue: '先に数値を入力してください。',
     title: 'プロフィール',
     rowEmptyA11y: '{label}、まだ追加していません',
+    // The card of details found in the health app (docs/design/profile.md 10; batch 41).
+    fromHealth: {
+      title: 'プロフィールに保存しますか？',
+      optional: '答えなくてもかまいません。',
+      replaces: '現在のプロフィール：{value}。保存すると、新しい内容に置き換わります。',
+      dontSave: '保存しない',
+      notSaved: '保存しませんでした',
+      buttonA11y: '{action}：{item}、{value}',
+      wheelchairNo: 'これをプロフィールに保存するまで、活動量はスコアに入りません。',
+    },
     wheelchair: {
       row: '車いす',
     },
@@ -993,7 +1004,7 @@ export const ja: TranslationResource = {
       why: '野菜、果物、全粒穀物、豆、ナッツ、魚を多めに、加工食品や塩分の多い食べ物を少なめにすることは、健康で長生きすることと関連しています。数えるのは食品グループで、カロリーや量ではありません。',
       goodGroups: {
         name: '良い食品グループ',
-        help: '野菜、果物、玄米・雑穀など、豆・大豆製品、ナッツ・ごまなど、魚介類、オリーブ油・植物油',
+        help: '野菜、果物、玄米・雑穀など、豆・大豆製品、ナッツ・ごまなど、魚介類、オリーブ油・なたね油・ごま油',
         status: '1日平均{avg}グループ（記録{days, plural, other {#日}}）',
       },
       limitFoods: {
@@ -1525,14 +1536,10 @@ export const ja: TranslationResource = {
       noOrRarely: '飲まない・ほとんど飲まない',
     },
     baseline: {
-      title: '4つのかんたんな質問',
-      vegDays: '野菜を食べるのは週に何日ですか？',
+      title: '2つのかんたんな質問',
       // NEEDS NATIVE REVIEW. HW, F4 wording (RF-12), the same as weekly review `quarterly.closePeople`. Avoids 「困ったとき」 (G44) and 「危機」.
       closePeople: '何か問題があったとき、頼れる人は何人いますか？',
       strengthDays: '筋力トレーニングをするのは週に何日ですか？',
-      // HW
-      bloodPressure: 'この12か月以内に測った血圧の値をご存じですか？',
-      roughly: 'だいたい知っている',
       range: '{from}〜{to}',
       rangeA11yLabel: '{from}から{to}',
       orMore: '{count}以上',
@@ -2274,7 +2281,7 @@ export const ja: TranslationResource = {
         unfinishedReview: '途中になっている週のふりかえりの回答',
         sleepTimes: '確認済みの、寝た時間と起きた時間',
         logDetails: '食事や飲み物の記録の、一部の詳しい内容（アルコールの量など）',
-        setupAnswers: 'はじめの設定での一部の回答：何のために健康でいたいか（ご自身で書いた内容も含みます）、野菜を食べるのは週に何日か、血圧の値を知っているかどうか、たばこを吸う場合は1日の本数',
+        setupAnswers: 'はじめの設定での一部の回答：何のために健康でいたいか（ご自身で書いた内容も含みます）と、たばこを吸う場合は1日の本数',
         export: '控えを残したい場合は、先にデータを書き出してください。',
       },
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. 「あれば」 (if there is any): true also when nothing is.

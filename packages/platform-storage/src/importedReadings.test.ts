@@ -584,7 +584,7 @@ describe('the migration', () => {
     const queue = 'SELECT table_name, record_id, operation, record, sequence FROM sync_outbox'
     const before = [await db.getAll(select), await db.getAll(queue)]
 
-    expect(await runMigrations(db, migrations)).toMatchObject({ applied: ['health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'checkins_drinks_from_log', 'outbox_changes_after_restore'] })
+    expect(await runMigrations(db, migrations)).toMatchObject({ applied: ['health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'checkins_drinks_from_log', 'delete_removed_setup_answers', 'outbox_changes_after_restore'] })
 
     expect([await db.getAll(select), await db.getAll(queue)]).toEqual(before)
     expect(await db.getAll('SELECT measured_at, imported_value FROM health_numbers WHERE measured_at IS NOT NULL OR imported_value IS NOT NULL')).toEqual([])

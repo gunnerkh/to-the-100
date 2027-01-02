@@ -513,7 +513,7 @@ Ten flows (tag `snap`), written against Sulaman's screens from PR #58 and the fa
 
 | Input | Result on the confirm screen (English) |
 |---|---|
-| Any photo | Your meal: Food `item.0` Bread (Not sure, not in a food group), `item.1` Lentil soup (Beans or soy · Vegetables), `item.2` Salad with olive oil (Vegetables · Healthy oils); Drinks `item.3` Cola (Sugary drinks). Sauce (0.2) is below the drop threshold and never shown |
+| Any photo | Your meal: Food `item.0` Bread (Not sure, not in a food group), `item.1` Lentil soup (Beans or soy · Vegetables), `item.2` Salad with olive oil (Vegetables · Olive, rapeseed (canola) or sesame oil); Drinks `item.3` Cola (Sugary drinks). Sauce (0.2) is below the drop threshold and never shown |
 | "Lentil soup, bread and a salad" | What you told us: the same three foods, Bread first |
 | "Two beers with friends" | `item.0` Beer × 2, Not sure (size not said), "330 ml each · about 2.6 drinks"; With friends is left out (`snap.confirm.leftOut`) |
 | "Walked for 40 minutes" | No list: `snap.failed.state.leftOut` (counted). Until step 3c |
@@ -628,7 +628,7 @@ The IDs as they are in the onboarding screens (`apps/mobile/src/components/Onboa
 | 4 Profile | `onboarding.profile` | `.continue` ("Looks right"), `.skip`; each number with its line and units `.birthYear.group`, `.height.group`, `.weight.group`; number fields `.birthYear.field`, `.height.field` (with feet and inches also `.height.field.inches`), `.weight.field`; the line under a field `.birthYear.error`, `.height.error`, `.weight.error`; with weights hidden `.weight.saved`; units `area.add.unit.kg`, `.lb`, `.cm`, `.ftIn`; windows `ageCheck.window` (`.yes`, `.no`) and `valueCheck.window` (`.confirm`, `.change`); `.sex.female`, `.sex.male`, `.sex.preferNotToSay`; `.hideWeight.switch`; `.wheelchair.yes`, `.wheelchair.no` |
 | 5 Tobacco | `onboarding.tobacco` | `.continue`, `.skip`, `.whyWeAsk`; `.answer.never`, `.answer.usedTo`, `.answer.yes`; after "I used to": `.stopped.under1y`, `.stopped.1to5y`, `.stopped.5to15y`, `.stopped.over15y`; after "Yes": `.type.cigarettes`, `.type.vape`, `.type.hookah`, `.type.heatedTobacco`, `.type.cigarsOrPipe`, stepper `.perDay`, `.quitPlan.yesLater`, `.quitPlan.no`; for everyone `.smokeAtHome.yes`, `.smokeAtHome.no` |
 | 6 Alcohol | `onboarding.alcohol` | `.continue`, `.skip`, `.whyWeAsk`; `.answer.noOrRarely`, `.answer.yes`. After "Yes", our three questions: `.days`, `.usual`, `.most`, each with `.continue`, `.skip`, `.caution`, `.intro`, `.sizes` (not `.days`) and `.answer.<value>` |
-| 7 Baseline | `onboarding.baseline` | `.continue`, `.skip`; `.vegetables.0to2`, `.vegetables.3to5`, `.vegetables.6to7`; `.crisisContacts.0`, `.crisisContacts.1to2`, `.crisisContacts.3to5`, `.crisisContacts.6plus`; `.strength.0`, `.strength.1`, `.strength.2plus`; `.bloodPressure.yes`, `.bloodPressure.roughly`, `.bloodPressure.no`; each question also `.notSure` |
+| 7 Baseline | `onboarding.baseline` | `.continue`, `.skip`; `.crisisContacts.0`, `.crisisContacts.1to2`, `.crisisContacts.3to5`, `.crisisContacts.6plus`; `.strength.0`, `.strength.1`, `.strength.2plus`; each question also `.notSure` |
 | 8a First check-in | `onboarding.checkIn` | `.continue`, `.skip`. The answers on this screen still carry the `firstScore` prefix: `onboarding.checkIn.mood.1` to `.mood.5`; for drinkers only `onboarding.checkIn.drinks` (block), `.drinks.none`, `.drinks.1`, `.drinks.2`, `.drinks.3plus`, stepper `.drinks.count` |
 | 8b First score | `onboarding.firstScore` | `.score` (ring with a number) or `.building` ("Building your score"), `.state.noConsent` (no consent: no score at all), `.firstStep`; buttons `.makeFocus` and `.chooseLater` when there is a first step, otherwise `.continue`. **No `.skip`** |
 | 9a Rhythm | `onboarding.rhythm` | `.continue`, `.skip`; `.checkInTime.morning`, `.checkInTime.evening`, `.checkInTime.custom`, stepper `.checkInTime.picker`; `.reviewDay.sat`, `.reviewDay.sun`, `.reviewDay.mon`; `.appLock`; signed in already, where setup finishes here: `.busy` |
@@ -710,7 +710,7 @@ The four faults from run 4 are corrected, and the same faults in other flows. **
 
 | Flow | Corrected | On the simulator |
 |---|---|---|
-| `snap-voice-confirm-edits.yaml` | Keyboard, "Add an item", "Healthy oils", saved message | Trial passed |
+| `snap-voice-confirm-edits.yaml` | Keyboard, "Add an item", the oils chip, saved message | Trial passed |
 | `snap-voice-not-understood.yaml` | Keyboard, saved message | Trial passed |
 | `snap-large-text.yaml` | Through `subflows/snap-say.yaml` only: the keyboard now stays open on iPhone | Passed in run 4 with the old step. **To run again at 200%** |
 | `snap-fake-scenarios.yaml` | Keyboard, directly and through `snap-say.yaml` | Not run |
@@ -747,7 +747,7 @@ Maestro 2.6.0, iOS 26.4, 790c4832 (not merged). Record: [run 4](manual-run-2026-
 
 - **`subflows/snap-say.yaml`:** "Say it" doesn't close its keyboard on a swipe, so `hideKeyboard` fails on iPhone. "Continue" stays in view above the keyboard: use `hideKeyboard` on Android only.
 - **`snap-voice-confirm-edits.yaml`, "Add an item":** the button counts as visible while it lies behind the fixed buttons, so the tap lands on "Looks right". Add `centerElement: true` to the scroll.
-- **The same flow, last check:** "Healthy oils" is below the screen on a small iPhone. Scroll to it first.
+- **The same flow, last check:** The oils chip is below the screen on a small iPhone. Scroll to it first.
 - **Both flows, "Saved to today.":** on iPhone the test ID and the text aren't on the same element. Check the text alone.
 
 ### 24 December 2026, run 3 (Malik): iPhone SE simulator, `snap-large-text`

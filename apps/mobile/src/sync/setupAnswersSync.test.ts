@@ -337,7 +337,7 @@ describe('the three alcohol questions', () => {
     for (const { sync } of phones) await sync.syncNow()
   }
 
-  // Today's repositories fill the queue of the older database and write these columns; migration 31 adds them itself.
+  // Today's repositories fill the queue of the older database and write these columns; migration 32 adds them itself.
   const laterColumns = ['server_stamp', 'changes_after']
   const atVersion25 = async () => {
     const db = await openTestDatabase(migrations.filter(({ version }) => version < 26))

@@ -174,7 +174,7 @@ describe('the original stamp of a row sent again', () => {
     await runMigrations(old, migrations)
     expect(await old.getAll('SELECT * FROM sync_outbox ORDER BY sequence')).toEqual(
       before.map((row) => {
-        // Migration 31: a waiting number of drinks gets the mark of a log next to it, here none.
+        // Migration 32: a waiting number of drinks gets the mark of a log next to it, here none.
         const waiting = row.table_name === 'checkins' ? JSON.stringify({ ...(JSON.parse(row.record) as object), drinksSeen: null, drinksFromLog: null }) : row.record
         return { ...row, record: waiting, original_stamp: null, server_stamp: null, changes_after: null }
       }),

@@ -17,13 +17,14 @@ export {
   toastDurationMs,
 } from './checkIn'
 export { isBloodPressureImportOn } from './bloodPressureImport'
+export { isProfileFromHealthOn, profileFromHealthWaitMs } from './profileFromHealth'
+export { areRecordedWorkoutsOn } from './recordedWorkouts'
 export { cloudColor, drawingColors, gardenColors, moonColor, starColor } from './drawings'
 export type { DrawingColors, GardenColors } from './drawings'
 export { isFamilyOn } from './family'
 export { hareLogoLettersTransform, hareLogoPaths, hareLogoSizes, hareLogoViewBox } from './hareLogo'
 export {
   baselineDays,
-  bloodPressureOptions,
   checkInTimeStepMinutes,
   closePeopleOptions,
   consentCheckboxKeys,
@@ -50,7 +51,6 @@ export {
   strengthDayOptions,
   tobaccoPerDayStepper,
   tobaccoProductOptions,
-  vegDayOptions,
 } from './onboarding'
 export type { ConsentMarket, HealthConsentText, LabelledOption, RangeOption } from './onboarding'
 export {

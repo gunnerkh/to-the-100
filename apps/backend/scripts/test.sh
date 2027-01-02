@@ -3,7 +3,8 @@
 #   0. scripts/check-naming.sh (RF-69): unique pgTAP prefixes, migration names and versions, a rollback per
 #      migration, and new migrations sorting after the latest on main. Runs even when the database tests skip
 #      Then what the restore rehearsal refuses to touch (scripts/test-server-restore-refusals.sh), and what
-#      counts as a failed pgTAP file (scripts/test-pgtap-run.sh), also without a database
+#      counts as a failed pgTAP file (scripts/test-pgtap-run.sh), and that the naming and release config checks
+#      stay right on long input (scripts/test-long-input-checks.sh), also without a database
 #   1. pgTAP tests in supabase/tests (RLS isolation, buddy sharing, export and deletion, guards),
 #      plus two-session checks of the AI log quota, the buddy locks, the health erase and corrected consent times
 #   2. rollback check: every down script, in reverse order, removes everything its migration
@@ -26,6 +27,7 @@ source scripts/lib/pgtap.sh
 bash scripts/check-naming.sh
 bash scripts/test-server-restore-refusals.sh
 bash scripts/test-pgtap-run.sh
+bash scripts/test-long-input-checks.sh
 
 skip() {
   if [ "${REQUIRE_DATABASE:-0}" = "1" ]; then
@@ -94,6 +96,7 @@ bash scripts/test-several-phones-rollback.sh "$db_container"
 bash scripts/test-cursor-rollback.sh "$db_container"
 bash scripts/test-limits-rollback.sh "$db_container"
 bash scripts/test-wrong-date-rollback.sh "$db_container"
+bash scripts/test-log-mark-rollback.sh "$db_container"
 check_empty_sql="
 do \$\$
 declare leftovers text;
@@ -122,6 +125,8 @@ end
 
 {
   echo "begin;"
+  # 20270201100000 refuses while a number of drinks is marked as from a log; this transaction is rolled back.
+  echo "set local tothe100.accept_log_mark_loss = 'yes';"
   # This database may have sleep times, deleted weights, readings (typed or from the health app) and alcohol answers;
   # nothing here is kept (the scripts above check the refusals).
   echo "set local tothe100.accept_sleep_time_loss = 'yes';"

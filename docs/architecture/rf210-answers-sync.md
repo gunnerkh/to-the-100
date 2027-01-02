@@ -16,7 +16,7 @@ Deleting the account removes everything below from the server and the phone. Eve
 | Review day | Phone | **A:** new table `review_days` | Kept: a setting |
 | Confirmed sleep times | Phone, until part S | **S:** new columns `checkins.sleep_start`, `sleep_end` | Deleted |
 | Strength days from setup | Copied once to `weekly_answers`, the week before | No change | Deleted |
-| Cigarettes a day from setup, ticked reasons and own words, vegetable days, blood pressure question | Phone | Stays (ruling 1 and 3) | Deleted |
+| Cigarettes a day from setup, ticked reasons and own words (vegetable days and the blood pressure question: removed from setup on 2 Jan 2027, decision 107) | Phone | Stays (ruling 1 and 3) | Deleted |
 | Alcohol grams and number of logs per day | Phone | Stays (RF-157). A new phone treats those days as unknown, the safe side | Deleted |
 | "Not now" in Areas to add, unfinished reviews, one-time marks | Phone, `weekly_review_state` | Stays. "Not now" is already in the export | Deleted |
 | App lock, reminder settings, Need help country, language | Phone | Stays | Kept |

@@ -6,14 +6,14 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-41 TODOs. By owner: Sulaman 22, Halimat 6, Gunduz 4, Malik 4, Hirao 3, founder 2, none 2, Kataoka 1, Seima 1.
+43 TODOs. By owner: Sulaman 24, Halimat 6, Gunduz 4, Malik 4, Hirao 3, founder 2, none 2, Kataoka 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
 | `apps/e2e/flows/language-az.yaml:21` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-en.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-ja.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
-| `apps/e2e/flows/onboarding-happy-path.yaml:233` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
+| `apps/e2e/flows/onboarding-happy-path.yaml:226` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
 | `apps/mobile/app.config.ts:6` | founder | TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for |
 | `apps/mobile/app.config.ts:122` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
 | `apps/mobile/release/notBuiltGate.ts:6` | Kataoka | TODO(Kataoka): list the dead ends that may stay visible in the first external build (F2/F8 gap-check rows). |
@@ -40,13 +40,15 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/consts/privacy.ts:36` | Sulaman | TODO(Sulaman): both links, once the store entries exist. |
 | `apps/mobile/src/consts/scoreInfo.ts:4` | Hirao, Halimat | Content for area detail and How your score works (pillar-detail 12, 14). TODO(Hirao, Halimat): move to the |
 | `apps/mobile/src/exportServices.ts:19` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
-| `apps/mobile/src/hooks/useCheckIn.ts:78` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
+| `apps/mobile/src/healthWorkouts.ts:194` | Sulaman | known. The only place the score gets them from. TODO(Sulaman): the next pull request saves the finished days on the |
+| `apps/mobile/src/hooks/useCheckIn.ts:80` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
 | `apps/mobile/src/needHelpServices.ts:28` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:35` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |
-| `apps/mobile/src/onboardingServices.ts:166` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
+| `apps/mobile/src/onboardingServices.ts:171` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
 | `apps/mobile/src/privacyDeletionServices.ts:57` | Gunduz | TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth). |
 | `apps/mobile/src/privacyDeletionServices.ts:172` | Sulaman | TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired. |
-| `apps/mobile/src/weeklyReviewScore.ts:14` | Sulaman | TODO(Sulaman): logged strength sessions and Health strength workouts (H3 steps 2 and 3) once platform-health |
+| `apps/mobile/src/scoreSnapshots.ts:306` | Sulaman | when they are followed. TODO(Sulaman): a saved strength day that changed between yes and no gets its own kind here, with |
+| `apps/mobile/src/weeklyReviewScore.ts:17` | Sulaman | TODO(Sulaman): logged strength sessions too (H3 step 2), once activity logs exist. |
 | `packages/core-i18n/src/checks/allowList.ts:8` | none | today and still has to be fixed is listed with a reason starting "TODO: fix (Seima/Sulaman)". |
 | `packages/core-i18n/src/checks/allowList.ts:23` | none | export const todoPrefix = 'TODO: fix (Seima/Sulaman)' |
 | `packages/core-i18n/src/checks/notificationText.ts:35` | Seima | TODO(Seima): the AZ and JA lists (drinks, smoking, vaping, weight, score, missed, streak in your words); until then |

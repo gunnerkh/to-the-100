@@ -113,10 +113,10 @@ describe('both or neither', () => {
   })
 })
 
-describe('phone migration 31', () => {
+describe('phone migration 32', () => {
   it('a waiting number gets its mark and no number shown before; the check-ins are downloaded once more, and no row changes', async () => {
     const old = await openMemoryDatabase()
-    await runMigrations(old, migrations.filter(({ version }) => version < 31))
+    await runMigrations(old, migrations.filter(({ version }) => version < 32))
     await old.run("INSERT INTO checkins (id, day, drinks, drinks_from_log, updated_at) VALUES ('log', '2026-12-24', 2, 1, 't'), ('own', '2026-12-25', 3, NULL, 't'), ('mood', '2026-12-26', NULL, NULL, 't')")
     const entry = (id: string, record: object, sequence: number) =>
       old.run("INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence) VALUES ('checkins', ?, 'update', ?, ?)", [id, JSON.stringify({ id, ...record }), sequence])
@@ -144,7 +144,7 @@ describe('phone migration 31', () => {
 
   it('a phone that never downloaded the check-ins gets no mark of a full download', async () => {
     const old = await openMemoryDatabase()
-    await runMigrations(old, migrations.filter(({ version }) => version < 31))
+    await runMigrations(old, migrations.filter(({ version }) => version < 32))
     await runMigrations(old, migrations)
     expect(await old.getAll("SELECT key FROM sync_state WHERE key LIKE 'fullPull.%'")).toEqual([])
   })

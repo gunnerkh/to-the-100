@@ -24,8 +24,11 @@ import {
   expoSecureKeyStore,
   healthEraseStateKeys,
   isDatabaseUnopenable,
+  noteProfileDetailNotSaved,
   noteScoringAnswers,
   openEncryptedDatabase,
+  readAnsweredProfileDetails,
+  readHealthDecisions,
   readHealthAnswersDiffer,
   readHealthEraseCount,
   readLastAppOpenDay,
@@ -64,13 +67,15 @@ import { databaseExists, keepDatabaseOutOfBackups } from './databaseFile'
 import { clearExportFolder, endExport } from './exportServices'
 import { canStartOver, startFaultOf } from './failedStart'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
-import { productEventsConsentPurpose } from './consts'
+import { areRecordedWorkoutsOn, isProfileFromHealthOn, productEventsConsentPurpose } from './consts'
 import { healthAgreementCheck, openOnboardingRepository } from './healthConsent'
 import { createChangeSignal } from './changeSignal'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { createHealthWeightService, type HealthWeightService } from './healthWeight'
+import { agreementDaysOf, createWorkoutsReader, type HealthAgreementSource } from './healthWorkouts'
 import type { EmailSignIn, OnboardingServices } from './hooks'
+import { createProfileFromHealth, type ProfileFromHealth } from './profileFromHealth'
 import { appLanguage, i18n } from './i18n'
 import { appUnits } from './units'
 import { createPastReadingsStore, type PastReadingsStore } from './pastReadings'
@@ -315,6 +320,28 @@ const healthImportFloor = async (): Promise<HealthImportFloor> => {
 // From the database itself, as the floor: this runs inside the account gate's own work (RF-241).
 const hasHealthConsentForRead = async (): Promise<boolean> => openOnboardingRepository(await openAppDatabase()).hasHealthConsent()
 
+// For a screen that must not take what was held back for "no data": it rejects then. The agreement is asked for last.
+const healthReader = (isWanted: () => boolean) =>
+  gateHealthAdapter(createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, hasHealthConsentForRead, isWanted), (work) => appAccountGate().run(work))
+
+const openAppProfileFromHealth = async (): Promise<ProfileFromHealth> => {
+  const sync = await openPersonalSync()
+  const db = await openPersonalDatabase()
+  return createProfileFromHealth({
+    readerFor: healthReader,
+    hasFinishedFirstPull: sync.hasFinishedFirstPull,
+    readHealthEraseCount: () => readHealthEraseCount(db),
+    readAnswered: () => readAnsweredProfileDetails(db),
+    noteNotSaved: (detail, unlessHealthErasedSince) =>
+      noteProfileDetailNotSaved(db, detail, { checkHealthAgreement: healthAgreementCheck(deviceRegion()), unlessHealthErasedSince }),
+  })
+}
+
+const appProfileFromHealth: ProfileFromHealth = {
+  find: async (wanted, isWanted) => (await openAppProfileFromHealth()).find(wanted, isWanted),
+  noteNotSaved: async (detail, healthEraseCount) => (await openAppProfileFromHealth()).noteNotSaved(detail, healthEraseCount),
+}
+
 // The real services for the app. Onboarding answers stay on the phone; only signing in talks to the backend.
 export const createAppOnboardingServices = (): OnboardingServices => {
   const auth = appBackend()?.auth ?? null
@@ -329,10 +356,20 @@ export const createAppOnboardingServices = (): OnboardingServices => {
   )
   return {
     healthAdapter,
+    readWorkouts: areRecordedWorkoutsOn
+      ? createWorkoutsReader({
+          adapter: createHealthAdapter(),
+          gate: (adapter) => gateHealthAdapter(adapter, (work) => appAccountGate().run(work)),
+          readFloor: healthImportFloor,
+          hasHealthConsent: hasHealthConsentForRead,
+          readHealthDecisions: readAppHealthDecisions,
+        })
+      : undefined,
+    healthAgreementDays: areRecordedWorkoutsOn ? appHealthAgreementDays : undefined,
     readLatestWeight: async (options) => (await openAppHealthWeightService()).readLatest(options),
     deleteHealthWeight: async (day) => (await openAppHealthWeightService()).deleteWeight(day),
-    healthReader: (isWanted) =>
-      gateHealthAdapter(createFlooredHealthAdapter(createHealthAdapter(), healthImportFloor, hasHealthConsentForRead, isWanted), (work) => appAccountGate().run(work)),
+    healthReader,
+    profileFromHealth: isProfileFromHealthOn ? appProfileFromHealth : undefined,
     healthImportFloor: () => appAccountGate().run(healthImportFloor),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     region: deviceRegion(),
@@ -934,6 +971,8 @@ export const openAppQuitPlanStore = async (): Promise<QuitPlanStore> => {
 // it; the onboarding provider listens, so Home, the check-in and meal logs follow the change at once (bug A4).
 export const appHealthConsentChanges = createHealthConsentChanges()
 
+const readAppHealthDecisions = async () => readHealthDecisions(await openAppDatabase())
+
 // A local grant or withdrawal, a decision, market or floor from the server (RF-127), or a health erase (its onboarding answers are
 // cleared: main focus, reasons, baseline). Without sync only the local consent change is heard.
 const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
@@ -951,6 +990,11 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
     unsubscribeLocal()
     unsubscribeSync.forEach((unsubscribe) => unsubscribe())
   }
+}
+
+const appHealthAgreementDays: HealthAgreementSource = {
+  read: async () => agreementDaysOf(await readAppHealthDecisions()),
+  onChange: onAppHealthConsentChanged,
 }
 
 // The weekly review day (RF-210, RF-201), in the same encrypted database: `ReviewDaysProvider`'s store. A change is queued
