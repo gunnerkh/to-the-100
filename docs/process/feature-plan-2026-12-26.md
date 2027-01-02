@@ -185,7 +185,7 @@ Blood pressure (part E, Sulaman 0.5 day) waits for the physician and counsel and
 
 **When a badge is earned (Kataoka's proposal, 1 January; the founder decides with the pictures):**
 - Each of the seven Extras has one badge. It is earned the first time the person ticks that Extra in a week. The week is the same as in the weekly review. The tick is the person's own answer; we measure nothing.
-- Home shows this week's badges with the number of days ticked, and nothing when there are none. A new week starts empty. An opened past week (3a) shows the badges of that week.
+- Home shows the badges of the last 7 days with the number of days ticked, and nothing when there are none (decision 108). An opened past week (3a) shows the badges of that week.
 - Removing the tick removes the badge.
 - No points, levels, streaks, reminders, congratulations or "missed" (PRD 6.4 and F11, decision 19).
 

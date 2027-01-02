@@ -549,18 +549,18 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 
 ## Extras: badges and the setting
 
-**Step 3b, 2 January 2027 (Halimat): a proposal; the founder decides.** Pictures: [extras-badges.html](wireframes/extras-badges.html), 11 frames. The badge rule is Kataoka's ([feature plan, step 3](../process/feature-plan-2026-12-26.md#step-3-progress-and-extras)).
+**Step 3b, 2 January 2027 (Halimat): approved for building by the founder on 2 January 2027, with the last 7 days on Home (decision 108).** Pictures: [extras-badges.html](wireframes/extras-badges.html), 11 frames. The badge rule is Kataoka's ([feature plan, step 3](../process/feature-plan-2026-12-26.md#step-3-progress-and-extras)).
 
 ### Badges
 
-- One badge for each Extra the person ticked that week, with the number of days. It is there from the first tick. Removing the only tick removes it. Nothing is measured.
-- **Home:** the last card, "Extras this week" (item 10 above). No ticks: no card, no grey badges, no message. The card isn't a button. Hidden with the areas when the score is off or paused.
+- One badge for each Extra the person ticked in those 7 days, with the number of days. It is there from the first tick. Removing the only tick removes it. Nothing is measured.
+- **Home:** the last card, "Extras in the last 7 days" (item 10 above): today and the 6 days before. No ticks: no card, no grey badges, no message. The card isn't a button. Hidden with the areas when the score is off or paused.
 - **A past week:** the last card on its page, for the 7 days of that review week.
 - **Look:** a round 56 circle in `highlight` with a line icon (30) in `text`, the name under it, then "2 days" in secondary text. Three in a row; from 150% one under the other, with the words beside the circle. Always in the check-in's order, never by number. The same look for 1 day and 7.
 - **Never:** points, levels, streaks, "new", "x of 7", reminders, notifications, animations, congratulations, or a word about Extras that weren't ticked.
 - **Screen reader:** the heading, then one stop per badge: "Water goal, 4 days". The icons are hidden from it.
 
-**For the founder: this week, or the last 7 days?** As proposed, a new week starts empty. Most people see Extras only on Sunday. With a review on Sunday, the week also ends that day, so the badge is gone on Monday morning. I recommend that **Home shows the last 7 days** (today and the 6 days before), with the heading "Extras in the last 7 days". The rest of the rule stays, and a past week still counts its own review week.
+**Why the last 7 days, and not "this week" (decision 108):** most people see Extras only on Sunday. With a review on Sunday the week also ends that day, so with "this week" the badge would be gone on Monday morning. Pictures 1, 2, 9 and 10 still show the old heading.
 
 **Six or seven:** the check-in has six Extras (water, sunscreen, time outdoors, sauna, mindful minutes, hobby). The plan says seven, because the PRD also names Adventures. I drew the six. Kataoka decides whether Adventures becomes a seventh or belongs to hobby.
 
@@ -578,8 +578,7 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 
 | Key | English | AZ | AZ back-translation | JA | JA back-translation | |
 |---|---|---|---|---|---|---|
-| `home.extras.title` | Extras this week | Bu həftənin xırda vərdişləri | This week's small habits | 今週のちょっといい習慣 | This week's small good habits | Signed, 2 Jan 2027. New in the app. Only with the rule as proposed |
-| `home.extras.title` | Extras in the last 7 days | Son 7 günün xırda vərdişləri | Small habits of the last 7 days | 直近7日のちょっといい習慣 | Small good habits of the most recent 7 days | Signed, 2 Jan 2027. Only with my recommendation |
+| `home.extras.title` | Extras in the last 7 days | Son 7 günün xırda vərdişləri | Small habits of the last 7 days | 直近7日のちょっといい習慣 | Small good habits of the most recent 7 days | Signed, 2 Jan 2027. New in the app |
 | `settings.extras.title` | Extras | Xırda vərdişlər | Small habits | ちょっといい習慣 | Small good habits | Signed, 2 Jan 2027. The row, the page and the card in a past week |
 | `settings.extras.everyDay` | Show Extras every day | Xırda vərdişlər hər gün göstərilsin | Let the small habits be shown every day | ちょっといい習慣を毎日表示 | Show small good habits every day | Signed, 2 Jan 2027 |
 | `settings.extras.helper` | When this is off, you see them on Sundays. | Söndürülü olanda onlar bazar günləri görünür. | When it is off, they appear on Sundays. | オフのときは、日曜日に表示されます。 | When it is off, they are shown on Sundays. | Signed, 2 Jan 2027 |
@@ -600,7 +599,7 @@ Reused: `checkIn.extras.*`, `weeklyReview.value.days`, `home.rowA11yLabel`.
 
 1. No tick: no card. One tick: one badge, "1 day". The tick removed: no card.
 2. The same Extra on 3 days: one badge, "3 days". The score doesn't change.
-3. The day after the week ends (or the 7th day after the tick, with my recommendation): the badge is gone from Home and still in that past week.
+3. The 7th day after the tick: the badge is gone from Home and still in that past week.
 4. Switch on: the row shows on a Wednesday. Off: not on Wednesday, but on Sunday.
 5. The Sunday row and Home's question count don't change with the switch.
 6. 360 wide at 200%, dark mode, and the screen reader order.
