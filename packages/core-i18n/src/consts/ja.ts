@@ -168,7 +168,8 @@ export const ja: TranslationResource = {
       beansSoy: '豆・大豆製品',
       nutsSeeds: 'ナッツ・ごまなど',
       fish: '魚介類',
-      healthyOils: 'オリーブ油・植物油',
+      // HW: only the oils the score counts (scoring spec 6.2), never "any plant oil". Dr. Fatima, 2 Jan 2027.
+      healthyOils: 'オリーブ油・なたね油・ごま油',
       noneOfThese: 'どれも食べていない',
       limitQuestion: '今日、この中に当てはまるものはありましたか？',
       limitQuestionYesterday: '昨日、この中に当てはまるものはありましたか？',
@@ -200,7 +201,7 @@ export const ja: TranslationResource = {
       sunscreen: '日焼け止め',
       outdoors: '外で過ごす時間',
       sauna: 'サウナ・温泉',
-      mindful: 'マインドフルネス',
+      mindful: '心を落ち着ける時間',
       hobby: '趣味の時間',
     },
   },
@@ -594,7 +595,7 @@ export const ja: TranslationResource = {
       halfAndHalf: '半々くらい',
       byPhone: '電話やビデオ通話で',
       strengthDays: '今週、筋トレをした日は何日ありましたか？',
-      strengthHelper: 'たとえばダンベル、ゴムバンド、腕立て伏せやスクワット、畑仕事（土を掘るなど）。',
+      strengthHelper: 'たとえばダンベル、ゴムバンド、腕立て伏せやスクワット、力のいる畑仕事（土を掘るなど）。',
       sittingHours: '今週のふだんの日、仕事中を除いて何時間座っていましたか？',
       sittingHoursAll: '今週のふだんの日、何時間座っていましたか？',
       sittingHelper: '家、車、乗り物の中で座っていた時間も含めます。',
@@ -762,7 +763,7 @@ export const ja: TranslationResource = {
     fitness: {
       strengthTwice: '2日、筋トレをする',
       chairStands: '毎朝、いすから10回立ち上がる',
-      gardening: '2日、畑仕事や土を掘る作業をする',
+      gardening: '2日、力のいる畑仕事や土を掘る作業をする',
     },
     sleep: {
       sameBedtime: '毎晩だいたい同じ時間に寝る',
@@ -1003,7 +1004,7 @@ export const ja: TranslationResource = {
       why: '野菜、果物、全粒穀物、豆、ナッツ、魚を多めに、加工食品や塩分の多い食べ物を少なめにすることは、健康で長生きすることと関連しています。数えるのは食品グループで、カロリーや量ではありません。',
       goodGroups: {
         name: '良い食品グループ',
-        help: '野菜、果物、玄米・雑穀など、豆・大豆製品、ナッツ・ごまなど、魚介類、オリーブ油・植物油',
+        help: '野菜、果物、玄米・雑穀など、豆・大豆製品、ナッツ・ごまなど、魚介類、オリーブ油・なたね油・ごま油',
         status: '1日平均{avg}グループ（記録{days, plural, other {#日}}）',
       },
       limitFoods: {

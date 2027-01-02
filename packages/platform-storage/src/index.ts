@@ -31,10 +31,11 @@ export {
   healthConsentPurpose,
   productImprovementConsentPurpose,
   consentsHaveMorePagesKey,
+  readHealthDecisions,
   storeConsentsReadUpTo,
   toConsentSyncRecord,
 } from './consents'
-export type { ConsentSyncRepository, HealthDecisionInput, IsHealthConsentOn, WithdrawHealthConsentInput } from './consents'
+export type { ConsentSyncRepository, HealthDecision, HealthDecisionInput, IsHealthConsentOn, WithdrawHealthConsentInput } from './consents'
 export { healthAnswersDifferSeenKey, readHealthAnswersDiffer, storeHealthAnswersDifferSeen } from './healthAnswersDiffer'
 export { consentFloorKeyPrefix, readHealthConsentFacts, storeConsentFloors } from './healthConsentFacts'
 export type { ConsentFloors, HealthConsentFacts } from './healthConsentFacts'
@@ -171,6 +172,8 @@ export { drinkingSetupQuestions, reviewDayCopiedKey, reviewDayUnknownKey, setupA
 export type { DrinkingSetupQuestionId, SetupQuestionId } from './setupAnswersKeys'
 export { countHeldSetupAnswers, createSetupAnswersRepository, setupAnswersSyncTable, toSetupAnswerRowSyncRecord } from './setupAnswersRepository'
 export type { SettleSetupAnswersOutcome, SetupAnswerRowSyncRecord, SetupAnswersRepository, SetupChoiceChanges, SetupChoices } from './setupAnswersRepository'
+export { createRecordedStrengthDaysRepository, strengthDayKeptDays, strengthDaysOfWeek } from './recordedStrengthDaysRepository'
+export type { RecordedStrengthDaysRepository, SaveStrengthDaysOptions, StrengthDay, StrengthDaysReading } from './recordedStrengthDaysRepository'
 export { createHealthWeightRepository, healthDailySyncTable, toHealthDailyRowSyncRecord } from './healthWeightRepository'
 export type { HealthDailyRowSyncRecord, HealthWeight, HealthWeightReading, HealthWeightRepository, HealthWeightSettled, SavedHealthWeights } from './healthWeightRepository'
 export { countHeldReviewDay, countWaitingReviewDays, createReviewDaysRepository, reviewDaysSyncTable, toReviewDayRowSyncRecord } from './reviewDaysRepository'

@@ -186,6 +186,11 @@ export type HealthAdapter = {
    */
   readWorkouts: (range: LocalDayRange, options: WorkoutReadOptions) => Promise<Workout[]>
   /**
+   * Whether workouts may be read. Asks the person nothing. iPhone always answers null: Apple never says it, so an empty
+   * reading there can't be told apart from a refused one.
+   */
+  canReadWorkouts: () => Promise<boolean | null>
+  /**
    * Whether weights may be read. Asks the person nothing. iPhone always answers null: Apple never says it, so an empty
    * reading there can't be told apart from a refused one.
    */

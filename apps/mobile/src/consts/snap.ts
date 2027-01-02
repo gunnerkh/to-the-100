@@ -168,7 +168,9 @@ export const dishList: Record<SnapLanguage, readonly DishEntry[]> = {
     food('Dolma', ['vegetables']),
     food('Salat', ['vegetables']),
     food('Göyərti', ['vegetables']),
-    food('Çoban salatı', ['vegetables', 'healthyOils']),
+    // Vegetables only: it's often made with sunflower oil. An oil counts when the dish's name says olive, rapeseed or
+    // sesame oil, or when the person adds it (Dr. Fatima, 2 Jan 2027).
+    food('Çoban salatı', ['vegetables']),
     food('Plov', []),
     food('Çörək', []),
     food('Qutab', []),

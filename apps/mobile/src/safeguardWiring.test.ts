@@ -94,7 +94,7 @@ const realOptions: Record<string, readonly string[]> = {
 }
 
 const realServiceOptions = [
-  'readLatestWeight', 'region', 'emailSignIn', 'canSignInWith', 'canReadMeals', 'hasBackend', 'takeDeletedNotice', 'language', 'units',
+  'readLatestWeight', 'readWorkouts', 'healthAgreementDays', 'region', 'emailSignIn', 'canSignInWith', 'canReadMeals', 'hasBackend', 'takeDeletedNotice', 'language', 'units',
   'takeWelcomeNotice', 'recordProductEvent', 'lastAppOpenDay', 'scoringConfigHistory',
   // Off for everybody (isProfileFromHealthOn).
   'profileFromHealth',

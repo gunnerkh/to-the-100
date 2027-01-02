@@ -220,6 +220,10 @@ describe('createHealthKitAdapter workouts and weight', () => {
     expect(await createHealthKitAdapter(openAppSettings).readWorkouts(range, { maxMinutes })).toMatchObject([{ minutes: 90, kind: 'sport' }])
   })
 
+  it('never says whether workouts may be read: Apple hides it', async () => {
+    expect(await createHealthKitAdapter(openAppSettings).canReadWorkouts()).toBeNull()
+  })
+
   it('never says whether weights may be read: Apple hides it', async () => {
     expect(await createHealthKitAdapter(openAppSettings).canReadWeights()).toBeNull()
   })

@@ -602,4 +602,19 @@ export const migrations: readonly Migration[] = [
     // and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: weightDateStatements(),
   },
+  {
+    version: 29,
+    name: 'create_recorded_strength_days',
+    // 2a (Dr. Fatima's ruling of 2 January 2027, section 2; recordedStrengthDaysRepository.ts): whether a finished day had
+    // recorded strength, yes or no. Worked out from the health app, so no time and no source, not even when it was saved. Only
+    // on this phone: no id, no tombstones, nothing is queued. Health data: the health erase deletes it, the export has it.
+    // Rollback: none on the phone (migrations only move forward); an older build refuses to open the newer database and
+    // keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: [
+      `CREATE TABLE recorded_strength_days (
+        day TEXT PRIMARY KEY NOT NULL,
+        has_strength INTEGER NOT NULL CHECK (has_strength IN (0, 1))
+      ) STRICT`,
+    ],
+  },
 ]
