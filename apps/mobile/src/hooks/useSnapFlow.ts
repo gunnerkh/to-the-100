@@ -400,11 +400,14 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         await services.consent.decide(true, locale, asked.market)
       } catch (error) {
         // The health-data consent was withdrawn meanwhile (another phone, Me): ask for it first, nothing stored. Or another
-        // country was saved: its text is shown then, with an empty box.
-        const text = await services.consent.healthText()
+        // country was saved: its text is shown then, with an empty box and the reason as it is now.
+        const [text, reason] = await Promise.all([
+          services.consent.healthText(),
+          services.consent.status().then(askAgainReasonOf, () => asked.reason),
+        ])
         const next: SnapPhase = isHealthConsentMissing(error)
           ? healthConsentPhase(asked.next, asked.voiceText, text)
-          : { ...asked, market: text.market, isSaving: false, hasSaveError: true }
+          : { ...asked, market: text.market, reason, isSaving: false, hasSaveError: true }
         if (isStillShown(asked)) setPhase(next)
         return
       }

@@ -64,6 +64,24 @@ describe('what is stored', () => {
     expect(await aiRows()).toEqual([{ version: draft('az'), language: 'en', granted: 0 }])
   })
 
+  it('a "no" is stored also when the country cannot be read', async () => {
+    const unreadable = async () => {
+      throw new Error('storage failed')
+    }
+    const broken = createAiConsentGate({
+      openConsents: async () => ({ ...openOnboardingRepository(db), healthConsentFacts: unreadable }),
+      openSync: async () => null,
+      newId: () => `no-${(ids += 1)}`,
+      now: () => new Date('2027-01-02T12:00:00.000Z'),
+      region: 'GB',
+    })
+    await agreeToAi('uk')
+    await broken.decide(false, 'en', 'uk')
+    await broken.decide(false, 'en', null)
+    const no = { version: draft('uk'), language: 'en', granted: 0 }
+    expect((await aiRows()).slice(1)).toEqual([no, no])
+  })
+
   it('"Turn off" in Me shows no text: it copies the version and the language of the last answer', async () => {
     await agreeToAi('uk', 'ja')
     await gate.decide(false, 'en', null)

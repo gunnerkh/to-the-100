@@ -217,16 +217,15 @@ export const createAiConsentGate = ({
     decide: async (granted, language, shown) => {
       const consents = await openConsents()
       const sync = await openSyncSafely(openSync)
-      const facts = await consents.healthConsentFacts()
       // While health doesn't count, `recordConsent` refuses the "yes" itself: the health agreement comes first then.
-      if (granted && chosenConsentMarket(facts) !== shown && (await consents.hasHealthConsent())) {
+      if (granted && chosenConsentMarket(await consents.healthConsentFacts()) !== shown && (await consents.hasHealthConsent())) {
         throw new Error('The country changed while its AI text was open')
       }
       const ended = shown === null ? await consents.latestConsent(aiLoggingConsentPurpose) : null
       await consents.recordConsent({
         id: newId(),
         purpose: aiLoggingConsentPurpose,
-        version: ended?.version ?? aiConsentVersionFor(shown ?? consentMarketToShow(facts, region)),
+        version: ended?.version ?? aiConsentVersionFor(shown ?? consentMarketToShow(await consents.healthConsentFacts(), region)),
         language: ended ? ended.language : consentLanguageOf(language),
         granted,
         recordedAt: now().toISOString(),

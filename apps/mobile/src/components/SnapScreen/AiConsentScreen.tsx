@@ -65,8 +65,9 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
       }
       // Also after a "no": another phone may still use an old "yes" (Dr. Fatima, 23 Dec 2026).
       else setHasSaveError(true)
-      // Another country may have been saved meanwhile: its text is shown then, with an empty box.
+      // Another country may have been saved meanwhile: its text is shown then, with an empty box and the reason as it is now.
       reload()
+      gate.status().then((status) => setAiReason(askAgainReasonOf(status)), () => undefined)
     })
   }
 

@@ -331,6 +331,19 @@ describe('AI reading consent (snap-confirm 15)', () => {
     expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
   })
 
+  it('RF-172: another country came in while it was open: the "yes" is not stored, and it says the country changed', async () => {
+    const consent = createMemoryAiConsentGate('needed')
+    consent.failNextDecide()
+    await renderSnap({ consent })
+    await takePhoto()
+    await screen.findByTestId('snap.aiConsent.agree')
+    expect(screen.queryByTestId('snap.aiConsent.countryChanged')).toBeNull()
+    consent.current = 'countryChanged'
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.aiConsent.countryChanged')).toBeTruthy()
+    expect(screen.getByTestId('snap.aiConsent.saveError')).toBeTruthy()
+  })
+
   it('the server refuses the read (withdrawn on another phone): no error, the consent screen; agreeing reads again', async () => {
     let refuses = true
     const client: AiExtractClient = {

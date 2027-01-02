@@ -430,6 +430,22 @@ describe('"turn on AI reading" while health information is paused', () => {
     expect(answersOf(phone).filter(({ purpose }) => purpose === aiLoggingConsentPurpose)).toEqual([])
   })
 
+  it('RF-172: an older AI "yes" and another country saved while the AI agreement is open: it then says the country changed', async () => {
+    const phone = createPhone({ market: 'uk', answers: [{ version: '0.1-uk' }] })
+    phone.repository.consents.push({ id: 'old-form', purpose: aiLoggingConsentPurpose, version: '0.2-en', granted: true, recordedAt: 't2' })
+    await render(<AiConsentScreen gate={phone.gate} onDone={jest.fn()} />)
+    expect(await screen.findByTestId('snap.aiConsent.changed')).toBeOnTheScreen()
+    phone.repository.market = 'jp'
+    phone.repository.consents.push(
+      { id: 'other-phone-ai', purpose: aiLoggingConsentPurpose, version: aiConsentVersionFor('uk'), language: 'en', granted: true, recordedAt: 't7' },
+      { id: 'other-phone', purpose: healthConsentPurpose, version: '0.1-jp', granted: true, recordedAt: 't8' },
+    )
+    await press('snap.aiConsent.agree')
+    expect(await screen.findByTestId('snap.aiConsent.countryChanged')).toBeOnTheScreen()
+    expect(screen.queryByTestId('snap.aiConsent.changed')).toBeNull()
+    expect(screen.getByTestId('snap.aiConsent.saveError')).toBeOnTheScreen()
+  })
+
   it('it cannot be read: the AI screen is shown', async () => {
     const phone = createPhone({ hasAi: true })
     phone.repository.market = 'eu'
