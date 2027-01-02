@@ -534,6 +534,7 @@ describe('gateHealthAdapter', () => {
     readSleepSegments: async () => [],
     readDataSources: async () => ({ steps: [], sleep: [] }),
     readWorkouts: async () => [],
+    canReadWorkouts: async () => true,
     canReadWeights: async () => true,
     readWeights: async () => [],
     canReadBloodPressure: async () => null,
@@ -569,6 +570,7 @@ describe('gateHealthAdapter', () => {
     await expect(health.readSleepSegments(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readDataSources(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readWorkouts(range, { maxMinutes: 480 })).rejects.toBeInstanceOf(AccountGateClosedError)
+    await expect(health.canReadWorkouts()).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.canReadWeights()).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.readWeights(range)).rejects.toBeInstanceOf(AccountGateClosedError)
     await expect(health.canReadBloodPressure()).rejects.toBeInstanceOf(AccountGateClosedError)

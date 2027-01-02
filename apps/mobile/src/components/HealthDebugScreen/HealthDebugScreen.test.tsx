@@ -24,6 +24,7 @@ const createFakeAdapter = (permission: HealthPermissionStatus, platform: HealthP
     sleep: [],
   })),
   readWorkouts: jest.fn(async () => []),
+  canReadWorkouts: jest.fn(async () => null),
   canReadWeights: jest.fn(async () => null),
   readWeights: jest.fn(async () => []),
   canReadBloodPressure: jest.fn(async () => null),

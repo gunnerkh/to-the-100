@@ -29,7 +29,7 @@ const daysPerWeek = 7
 export type SaveStrengthDaysOptions = {
   /**
    * Whether the day may get a new row: it is in at least one review week that may count from recordings (Dr. Fatima,
-   * 2 January 2027, rulings-2027-01-02-step3.md, section 5), so not before the first weekly review, and not in a week whose
+   * 2 January 2027, rulings-2027-01-02-step3.md, section 5), so no day before the week that ends on the first weekly review day, and not in a week whose
    * review day fell between a "no" to health information and the new "yes". A day that has a row keeps it until its end date
    * and is still corrected: another review day can put it in another week. Null: not known, so nothing is saved or corrected.
    * While this phone misses a "yes" given on another phone, those days get no new row: an old week can become "not
