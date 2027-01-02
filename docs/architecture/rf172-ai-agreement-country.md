@@ -29,7 +29,7 @@ Nothing is written when the country changes. So going back to the old country ma
 
 ## Phone
 
-- `status()` answers `granted`, `needed`, `changed` (the text changed) or, new, `countryChanged`. Only `granted` allows reading. Me shows "Off" for the others.
+- `status()` answers `granted`, `needed`, `changed` (the text changed) or, new, `countryChanged`. Only `granted` allows reading. Me shows "Off" for the others, with one exception (RF-170): while the health agreement waits for an answer and the kept "yes" counts again after it, Me shows "Paused". `readingState()` decides that.
 - `decide` also gets the country whose text was shown. A "yes" for another country than the saved one isn't stored; the page shows the right text, with an empty box. A "no" is always stored. "Turn off" in Me shows no text, so that "no" copies the version and the language of the answer it ends.
 - **Right before sending,** the AI client asks `status()` again. Anything but `granted` sends nothing.
 - **The server says no although this phone says `granted`:** another phone knows more. This phone syncs once, for at most 4 seconds, and then shows the AI agreement with the right line.
