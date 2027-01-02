@@ -61,7 +61,7 @@ Top to bottom:
 6. **"Add an item"** (secondary button, full width) after the last section.
 7. **Footer** (sticky): primary "Looks right"; secondary "Retake photo" (photo) or "Say it again" (voice). At 200% the two buttons stay stacked, full width, never side by side.
 
-**Until step 3c** (activity and time with people can't be stored yet): the app doesn't list, offer or save these two. When a read had one, a line under the source says so: "We can't save activity or time with people yet, so we left that out." (`snap.leftOut`). When nothing else is left, there is no confirm screen (7.2). The rest of this document describes them as they will be.
+**Until step 3c** (activity and time with people can't be stored yet): the app doesn't list, offer or save these two. When a read had one, a line under the source says so: "We can't save activity or time with people yet, so we left that out." (`snap.leftOut`). When nothing else is left, there is no confirm screen (7.2). **Step 3c removes this line and that state.** How the two look from then on: section 4.8, which wins where another section differs.
 
 Sorting inside each section: "Not sure" items first, then the rest in the order the AI found them. At 200% this keeps the items that need a look on the first screen.
 
@@ -142,6 +142,83 @@ Adding never calls the AI and works offline.
 ### 4.7 Everything removed
 
 If every item is removed, the list shows "Nothing left to save. Add an item, or close to discard." "Looks right" stays visible (never greyed out); tapping it moves focus to that line and reads it out.
+
+### 4.8 Activities and time with people (step 3c)
+
+Halimat, 2 January 2027. **Approved by the founder, 2 January 2027 (decision 111); not built yet:** [activities-and-people.html](wireframes/activities-and-people.html), frames 1 to 12, 23, 25, 26 and 29. Basis: decision 110, [design 3c](../architecture/step3-designs-2027-01-02.md#1-3c-saving-activities-and-time-with-people), [Dr. Fatima's ruling](../compliance/rulings-2027-01-02-step3.md#1-3c-activities-and-time-with-people). The lists with "Delete": [area detail 7.1](pillar-detail.md#71-what-you-logged-step-3c). The line in the review: [weekly review 5.2.1](weekly-review.md#521-the-logged-line-step-3c).
+
+**What a chip shows: only what is saved.**
+
+| | Line 1 | Line 2 |
+|---|---|---|
+| Activity | The word for the kind, never the AI's own name for it ("Walk in the park" shows as "Walk"). The kind `other`: "Other activity" | "40 minutes". Without minutes: no line 2. "Minutes not said" (`snap.item.minutesUnknown`) goes, because nothing is wrong |
+| Time with people | "With family", "With friends" or "On a call" | None |
+
+- No name of a person is shown, kept or asked for. The transcript above the list still shows what the person said, as today, and goes when the page closes.
+- Missing minutes alone never make an item "Not sure". Nobody guesses them.
+- Two kinds of people at once are two items. The same kind twice stays two items.
+
+**The line under each of the two sections,** secondary text, after its last chip: "You'll find this under {area}. Logging it doesn't change your score." (`snap.notScored`; {area} is "Activity" or "Family and friends"). It stands there before the person saves, so nobody waits for points. It is the same for a walk, for strength and for people, it stays while the items are changed, and it goes when every item of its section is removed. No tick, no praise, no "but".
+
+**Strength, while recorded workouts are switched off:** the same line, word for word. It doesn't say "yet" or "soon". The person's answer to the weekly strength question counts as before. **With pull request 4** the line under Activity becomes "You'll find this under {area}. Of the activities you log, only strength exercise can change your score." (`snap.strengthCanCount`) for everyone with an activity in the list. Not before.
+
+**Changing:** "Change item" as in 4.4. Under "Minutes" stands "You can leave this empty." The stepper starts at "—", its first tap gives 30, then steps of 5. "Clear" (`common.clear`) stands under the stepper once there is a value, and its room is kept, so nothing moves.
+
+**Adding by hand,** two ways in:
+1. "Add an item" in the list, as today, now with four section chips.
+2. **New on the Snap or say page (approved by the founder on 2 January 2027, decision 111):** the text link "Add an activity or time with people" (`snap.addActivityOrPeople`), under "Choose foods instead". It opens "Add an item" with Activity chosen. It needs no AI agreement and no internet, and it never counts as an AI log. So it also shows offline and when AI reading isn't ready. Without it, a walk could only be added after a photo or a voice log, and the AI agreement promises that "every log can also be made by tapping or typing".
+
+- For Activity and Time with people the choices stand on the "Add an item" page itself, not on a second page: the 7 kinds and the minutes, or the 3 answers. **Nothing is chosen beforehand** (today the code starts with "Walk" and "With family").
+- "Add" without a choice: "Choose one first." above the button (`snap.add.needsChoice`), read out, and it goes with the next tap on a choice.
+- "Add" puts the item in the list. It is saved only with "Looks right", like everything here.
+- "Back" from way 2 returns to the Snap or say page while the list is empty.
+- A list without any AI read has no "AI read this…" line and no "Say it again". Its title stays "What you told us".
+
+**Without a valid health agreement** the two aren't offered: no link on the Snap or say page, and "Add an item" has only Food and Drinks. If the agreement stops while the list is open, the items stay and "Looks right" says why nothing was saved (`common.notSaved.*`, RF-250), as for a drink with alcohol. After removing them, the meal can be saved.
+
+**What replaces `snap.leftOut`:** nothing. What was read stands in the list. The key, `snap.confirm.leftOut` and the state in 7.2 go. A photo with only an activity or people keeps "We didn't find food or drinks in this photo.", because a photo can only give food and drinks.
+
+**Time with people from AI** comes only when AI agreement 1.0 is signed and in the app (with 4e). Until then the app can't know that someone said "with friends", so it says nothing about it, and the examples on the "Say it" page name no people. Known gap: a person who says it sees only the coffee in the list, and can add the friends by hand.
+
+**After saving:** "Saved to today.", as for a meal, and back to where the person started. It names no activity and no people, because someone else may see the screen. No second message about points. The score, Home's rows and the weekly answer don't change.
+
+**If saving fails,** nothing of the log is saved: "Couldn't save this. Try again.", and the list stays (7.3).
+
+**New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (not legal or medical advice). AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check: done, 2 January 2027, for team builds only, from the back-translations (not native approval); JA 3 changed.** The native review (batch 52) is open. "Signed" is about the English, "AZ, JA approved" about the translations.
+
+| # | Key | English | AZ | Back-translation | JA | Back-translation | Where | Dr. Fatima |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `snap.addActivityOrPeople` | Add an activity or time with people | Hərəkət və ya başqaları ilə vaxt əlavə edin | Add activity or time with others | 活動、または人と過ごした時間を追加 | Add an activity, or time spent with people | Link on the Snap or say page | Signed. AZ, JA approved |
+| 2 | `snap.notScored` | You'll find this under {area}. Logging it doesn't change your score. | Bunu {area} sahəsində tapacaqsınız. Qeyd etmək balınızı dəyişmir. | You'll find this in the {area} area. Logging doesn't change your score. | この記録は「{area}」で見られます。記録しても、スコアは変わりません。 | You can see this log under "{area}". Even if you log it, the score doesn't change. | Under each of the two sections. AZ: no suffix on {area} | Signed, changed: "It doesn't change your score" could mean that the walk or the friends don't matter. AZ, JA approved |
+| 3 | `snap.strengthCanCount` | You'll find this under {area}. Of the activities you log, only strength exercise can change your score. | Bunu {area} sahəsində tapacaqsınız. Qeyd etdiyiniz fəaliyyətlərdən yalnız güc məşqi balınızı dəyişə bilər. | You'll find this in the {area} area. Of the activities you log, only strength exercise can change your score. | この記録は「{area}」で見られます。ご自分で記録した活動のうち、スコアが変わることがあるのは筋力トレーニングだけです。 | You can see this log under "{area}". Of the activities you logged yourself, strength training is the only one that can change the score. | In place of 2 under Activity, only with pull request 4 | Signed, changed: steps and recorded workouts change the score too, so "only strength" alone isn't true. AZ approved. JA changed: 「ご自分で」 (yourself) added, because 「記録した活動」 could also mean the workouts the phone recorded |
+| 4 | `snap.activityKind.otherItem` | Other activity | Başqa fəaliyyət | Other activity | その他の活動 | Other activity | Chip in the list and row on the Activity page. The choice itself stays "Other" | Signed. AZ, JA approved |
+| 5 | `snap.edit.minutesOptional` | You can leave this empty. | Boş saxlaya bilərsiniz. | You can leave it empty. | 空欄のままでも大丈夫です。 | It's fine to leave it blank. | Under "Minutes" | Signed. AZ, JA approved |
+| 6 | `snap.add.needsChoice` | Choose one first. | Əvvəlcə birini seçin. | Choose one first. | まず1つ選んでください。 | First choose one. | Above "Add" | Signed. AZ, JA approved |
+| 7 | `snap.voice.prompt` (changed) | Tell us what you ate, drank or did | Nə yediyinizi, içdiyinizi və ya etdiyinizi deyin | Say what you ate, drank or did | 食べたもの、飲んだもの、したことを教えてください | Tell us the things you ate, drank and did | "Say it" page | Signed. AZ, JA approved |
+| 8 | `snap.voice.examples` (changed) | For example: “Lentil soup, bread and a salad” · “I walked for 30 minutes” | Məsələn: «Mərci şorbası, çörək və salat» · «30&nbsp;dəqiqə piyada gəzdim» | For example: "Lentil soup, bread and salad" · "I walked on foot for 30 minutes" | 例：「味噌汁とご飯」・「30分散歩した」 | Example: "Miso soup and rice" · "Walked for 30 minutes" | The same page | Signed. No example with people before AI agreement 1.0. AZ, JA approved |
+| 9 | `snap.voice.fieldLabel` (changed) | What you ate, drank or did | Yedikləriniz, içdikləriniz və ya etdikləriniz | The things you ate, drank or did | 食べたもの、飲んだもの、したこと | Things eaten, things drunk, things done | The same page | Signed. AZ, JA approved |
+
+**Words (Seima).** AZ: "Hərəkət" is the area and the section; one single activity is "fəaliyyət", as in the privacy texts, because "başqa hərəkət" would mean "another movement". "Qeyd etmək" and 「記録しても」 are about the logging, never about the walk or the friends. JA 3 says 「筋力トレーニング」, as the chip next to it does; the weekly review says 「筋トレ」. `&nbsp;` is `\u00A0` in `az.ts`. Longest: AZ 2 and 3 wrap over several lines at 200%, and AZ 1 (43 characters, English 35) wraps to 2 or more.
+
+Retired: `snap.leftOut`, `snap.item.minutesUnknown`. The other new texts are in area detail 7.1 and weekly review 5.2.1.
+
+**Large text, dark mode, languages:** from 150% the kinds and answers wrap as chips, and the minutes stand above the two round buttons. In the list, "Change" and "Remove" go under the text at the size they do today (4.2). Nothing is cut; the two footer buttons stay in view. Dark mode uses the theme's colours only. The longest Azerbaijani is the line under the sections and the link (1). The page titles keep the size they have today (21 pt, `question`), which is smaller than a page title (29 pt). At 200% on 360 wide the longest word, AZ "dedikləriniz", needs about 230 of 272 pt (estimate), so "Bizə dedikləriniz" stays as it is. If a phone still breaks the word, the fix is `titleMaxScale={longTitleMaxFontSizeMultiplier}` on this title, not another text.
+
+**Screen reader:** section heading, then "Walk. 40 minutes, button", "Change Walk, button", "Remove Walk, button", then the line as its own element. In "Add an item": the section chips, the kinds ("Walk, selected"), "Minutes", "You can leave this empty.", the stepper ("Minutes, not set"), "Clear", "Add", "Back". After "Add" the focus goes to the new item.
+
+**Test IDs:** new `snap.screen.addOther`; `snap.confirm.note.activity`, `.note.people`; `snap.add.activity.<kind>`, `snap.add.minutes` (stepper, with `.clear`), `snap.add.people.<kind>`, `snap.add.needsChoice`; `snap.edit.minutes.clear`. Gone: `snap.confirm.leftOut`, `snap.failed.state.leftOut`.
+
+**Checks**
+1. "Walked for 40 minutes": one chip "Walk", "40 minutes", the line, "Saved to today.". The score is the same number before and after.
+2. A name the reader returns for an activity or a person is nowhere on the page outside the transcript.
+3. Strength: the same line as for a walk while recorded workouts are off; the other one when they are on.
+4. No minutes: saved, no line 2, no 0 and no "Not said" anywhere. 30, then "Clear": saved without minutes.
+5. "Add" with nothing chosen: the line, and nothing is added.
+6. Airplane mode, and AI reading never agreed to: the link works and the log is saved.
+7. Health agreement off or paused: no link, two section chips. It goes off while a walk is in the list: "Looks right" says why; without the walk, the meal is saved.
+8. Meal, walk and friends in one log, and the save fails: nothing is saved. The second try saves each once.
+9. All walks removed: the line goes. Undo: it is back.
+10. 200% on 360 x 800 in three languages, light and dark: nothing is cut, both footer buttons are in view. In Azerbaijani the title "Bizə dedikləriniz" breaks only between its two words.
 
 ## 5. Drinks
 
@@ -239,8 +316,8 @@ None of these count as an AI log, except the last one: the AI gave a result, so 
 | State | What happens |
 |---|---|
 | Health-data consent off | Health-data consent screen first, then the AI consent screen (15.1). Declining the health-data consent shows no AI screen |
-| AI consent not given, declined earlier, withdrawn, or given at an older major version | AI consent screen first ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [permissions 4.1](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
-| Server answers `consent_required` (consent withdrawn on another phone, or not yet synced) | No error. The result is not shown; the AI consent screen opens; the read doesn't count (it never reached the vendor) |
+| AI consent not given, declined earlier, withdrawn, given at an older major version, or given for another country | AI consent screen first ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [permissions 4.1](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
+| Server answers `consent_required` (consent withdrawn or the country changed on another phone, or not yet synced) | No error. If this phone still has the consent, it syncs once (at most 4 seconds) to learn why. The result is not shown; the AI consent screen opens; the read doesn't count (it never reached the vendor) |
 | Camera off | [Permissions 4.2](permissions.md#42-if-the-camera-is-off) (wireframe R2): gallery or "Choose foods". ("Say it" has no off state: it uses the keyboard's dictation, permissions 5) |
 | "Hide weight numbers" on | **Nothing changes: meal photos stay on** (Dr. Fatima, 26 Dec 2026, [step 1 rulings 5.2](../compliance/step1-rulings-2026-12-26.md#52-meal-photos-with-weight-hidden-they-stay-on)). For everyone: no calories, no portion weights, no judgement, and body weight is never mentioned. The mental-health advisor confirms before anyone outside the team uses photos |
 | Explicit self-harm words in a voice transcript | The [Need help](need-help.md) sheet opens (wireframe N2). "Back to my log" returns to this screen unchanged |
@@ -379,7 +456,7 @@ Why a separate consent: sending a meal photo, a voice clip or a lab report to an
   - **Declining the health-data consent** (its secondary action, close, swipe down or Android back) shows **no AI screen and stores no AI row**; the user returns to where they were (the Snap or say screen, the Drinks card or the lab report entry), and the tap routes still work.
   - **An AI consent is never saved or synced on its own:** the phone writes an `ai_logging` grant only when the latest health-data row is a grant, and the outbox pushes the health-data row before the AI row. The server (`ai-extract`) refuses unless the latest health-data and `ai_logging` rows are both grants at their required majors (ruling change 1, Gunduz).
 - **Never asked:** during onboarding, from a notification, as a Home card or banner, on the paywall, or again unprompted after "No". The paywall and Plus never mention or depend on it (Apple 5.1.1: paid functionality must not depend on granting data access).
-- **Asked again only when** the user taps an AI feature after declining or withdrawing, or when the consent's major version changes (15.5).
+- **Asked again only when** the user taps an AI feature after declining or withdrawing, when the consent's major version changes, or when the country under Me → Your country is another one than the consent was given for (15.5).
 
 ### 15.2 The screen (exact English)
 
@@ -411,6 +488,7 @@ The agreement line is directly above "Agree and continue" at every text size and
 | `aiConsent.decline.drinks` = `common.notNow` | Not now (from the Drinks card voice button; returns to the card) |
 | `aiConsent.decline.lab` | Type the numbers instead (from lab report import) |
 | `aiConsent.changed` (only after a major version change, first line above the title's text) | We've changed how AI reading works. Please read this and agree again to keep using it. |
+| `aiConsent.countryChanged` (only after a change of country, in the same place; RF-172) | You changed your country, so we're asking you again. Until you agree, AI reading is off. |
 
 **[Changed 6 Dec 2026, Halimat, RF-05/RF-06. Hirao confirmed that "Say it" uses the phone keyboard's dictation: no audio is recorded or sent.]** `aiConsent.intro`, `aiConsent.what`, `aiConsent.kept`, `aiConsent.statement`, `aiConsent.statementCheckbox` and, in Read more, "What is sent" (`aiConsent.more.sent.body`) and "How long" (`aiConsent.more.howLong.body`) now use **Dr. Fatima's signed English word for word** ([review-sprint rulings 2.1](../compliance/review-sprint-rulings-2026-12-06.md#21-rf-05-ai-reading-consent-aiconsent)). The title stays. **Minor version** (`0.1` → `0.2`), so nobody is asked to agree again **(counsel to verify)**. **String change:** Sulaman updates `en.ts`; Seima updates AZ and JA (15.6), and Dr. Fatima checks them.
 **Read more** (pushes a text page inside the sheet, back arrow; `aiConsent.more.*`; the same text goes into the privacy policy's AI section):
@@ -429,13 +507,13 @@ The agreement line is directly above "Agree and continue" at every text size and
 >
 > **Legal basis:** your explicit consent. {MARKET_LEGAL_LINE} **(verify per market)**
 
-Placeholders, as in the [Health Connect policy section 3.1](../compliance/privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone): `{AI_VENDOR_NAME}`, `{AI_VENDOR_ADDRESS}` and `{AI_REGION}` wait for the vendor choice after the spike (PRD open question 6, decision 32) and its signed DPA (checklist 5 and 9). Example form for the region: "the European Union". `{TRANSFER_LINE_IF_NEEDED}` and `{MARKET_LEGAL_LINE}` wait for counsel. **Until they are filled, this screen may not be shown to real users:** development and test builds show the raw `{AI_VENDOR_NAME}` token (so nobody mistakes it for final text; no test banner), run only against the fake vendor, and record consent versions **`0.1-en`, `0.1-az` and `0.1-ja`** (`0.1-{lang}`, [consent ruling 1](../compliance/consent-ruling-2026-11-30.md#1-test-consents-as-01-en-01-az-01-ja); this replaces `0.x-test`). Major 0 means "not real": `aiConsent.requiredMajor` is at least 1 wherever a real vendor runs, so a major-0 grant gets `consent_required` there; `AI_ALLOW_FAKE_VENDOR` is never set on production; a project that ever accepted major 0 has those rows deleted before real users arrive, or isn't used for launch. The first real text is `1.0`, and a 0.x number is never used for a different draft (corrections to the same draft may keep it while only the team has agreed to it) (Hirao's release checks, ruling change 2).
+Placeholders, as in the [Health Connect policy section 3.1](../compliance/privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone): `{AI_VENDOR_NAME}`, `{AI_VENDOR_ADDRESS}` and `{AI_REGION}` wait for the vendor choice after the spike (PRD open question 6, decision 32) and its signed DPA (checklist 5 and 9). Example form for the region: "the European Union". `{TRANSFER_LINE_IF_NEEDED}` and `{MARKET_LEGAL_LINE}` wait for counsel. **Until they are filled, this screen may not be shown to real users:** development and test builds show the raw `{AI_VENDOR_NAME}` token (so nobody mistakes it for final text; no test banner), run only against the fake vendor, and record consent versions with major 0, now `0.3-{country}` (RF-172). Before 2 January 2027 that was `0.2-{lang}`, and before 6 December 2026 **`0.1-en`, `0.1-az` and `0.1-ja`** (`0.1-{lang}`, [consent ruling 1](../compliance/consent-ruling-2026-11-30.md#1-test-consents-as-01-en-01-az-01-ja); this replaces `0.x-test`). Major 0 means "not real": `aiConsent.requiredMajor` is at least 1 wherever a real vendor runs, so a major-0 grant gets `consent_required` there; `AI_ALLOW_FAKE_VENDOR` is never set on production; a project that ever accepted major 0 has those rows deleted before real users arrive, or isn't used for launch. The first real text is `1.0`, and a 0.x number is never used for a different draft (corrections to the same draft may keep it while only the team has agreed to it) (Hirao's release checks, ruling change 2).
 
 The claim "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI" is allowed only if the signed contract gives **zero data retention** (including abuse-monitoring logs) and **no training**. If the chosen vendor keeps anything for any period, the sentence changes to say how long, and that is a major version (15.5). Gunduz confirms with the DPA before release **(verify)**.
 
 ### 15.3 What "No" does
 
-- The secondary button ("Choose foods instead", "Not now" or "Type the numbers instead") stores a `consents` row with `granted = false` and the version shown, then opens the tap route: the check-in Food card chips, back to the Drinks card, or the lab number pad. Nothing is captured, nothing is sent, nothing counts toward the AI limit.
+- The secondary button ("Choose foods instead", "Not now" or "Type the numbers instead") stores a `consents` row with `granted = false` and the version shown, then opens the tap route: the check-in Food card chips, back to the Drinks card, or the lab number pad. Nothing is captured, nothing is sent, nothing counts toward the AI limit. If the "no" can't be stored, the screen stays open and says so, because an old "yes" could count again later (RF-172); ✕ still closes it.
 - **Close ✕, swipe down or Android back** store nothing and return to where the user was.
 - No "Are you sure?", no reminder, no badge, no limit sheet, no change on the Snap or say screen: "Take a photo" and "Say it" stay where they are. Tapping one again shows this screen again (the user asked for it). The app never brings it up by itself.
 - Everything else works the same: check-ins, the score, Plus. A Plus user who says no keeps all other Plus features.
@@ -451,13 +529,15 @@ The claim "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to trai
 - **Saved logs stay.** They are the user's confirmed answers, held under the health-data consent; the dialog says so. Deleting them is in the normal places (change a day's answers, Me → Privacy and data → delete my account). The `ai_log_attempts` counts (no content) age out after 35 days.
 - **Turning it back on** never flips the toggle silently: it opens the consent screen (15.2) at the current version, and only "Agree and continue" turns it on. If the health-data consent is off, turning this on opens the health-data consent first (15.1).
 - **Turning the health-data consent off turns this off too** (cascade, 15.2); turning health back on leaves this off.
+- **[Added 2 Jan 2027, RF-170] "Paused":** while the health agreement waits for a new answer, a "yes" to AI reading that counts again afterwards shows as "Paused", not "Off". Rule and texts: [other-screens, "Your country" 6](other-screens.md#your-country-22-dec-2026-halimat).
 
 ### 15.5 Versioning
 
-- `consent_version` is `{major}.{minor}-{language}`, for example `1.0-en`, `1.0-az`, `1.0-ja` (fits the 32-character column). The three languages of one version carry the same number. Each version's full text in all three languages is kept in the repository (tagged), so we can show exactly what a person agreed to.
+- **[Changed 2 Jan 2027, RF-172]** `consent_version` is `{major}.{minor}-{country}`, for example `1.0-az`, `1.0-uk`, `1.0-ww`, as for the health agreement. The language is saved next to it, in `language`. The six countries of one version carry the same number. Each version's full text, per country and language, is kept in the repository, so we can show exactly what a person agreed to. An answer without a language is from before this change and never counts: its `-az` meant the language.
+- **Another country** (asked again, with the `aiConsent.countryChanged` line, on the next tap of an AI feature or when turned on in Me; not straight after the health agreement): a "yes" counts only for the saved country. Nothing is stored when the country changes, so going straight back makes the old "yes" count again, if it is still the latest answer. Rules: [RF-172](../architecture/rf172-ai-agreement-country.md).
 - **Major** (asked again, with the `aiConsent.changed` line, on the next tap of an AI feature): a new, added or replaced vendor; a new region; a new kind of content sent (for example typed text, PDFs, or a new feature that uses the AI); any retention or training change; any new use such as human review. A vendor name is part of the text, so a vendor change is always major.
 - **Minor** (not asked again): wording or translation fixes that don't change the meaning, reviewed by Dr. Fatima and Seima.
-- **Server check (Gunduz):** `ai-extract` today checks only that the latest `ai_logging` row is a grant (`has_consent`). It must also check that the granted version's major is at least `aiConsent.requiredMajor` (config, starts at 1). An older grant gets `consent_required`, and the phone shows the consent screen with the "changed" line.
+- **Server check (Gunduz):** `ai-extract` today checks only that the latest `ai_logging` row is a grant (`has_consent`). It must also check that the granted version's major is at least `aiConsent.requiredMajor` (config, starts at 1). An older grant gets `consent_required`, and the phone shows the consent screen with the "changed" line. **Since RF-172** it also checks the language and that the country is the saved one (`user_settings.consent_market`).
 - **Release check:** the version in the app strings, the privacy policy's AI section and the stored rows match; no placeholder is left.
 
 ### 15.6 Strings for Seima (AZ and JA drafts)
@@ -497,14 +577,14 @@ Seima's questions: is "analiz cavabı" what AZ users call the printout (same que
 
 Test cases (for Malik):
 
-1. Fresh install, first tap of "Take a photo": consent screen before any system prompt; "Agree and continue" → camera prompt; a `consents` row `ai_logging`, granted, version `1.0-en`, with a timestamp.
+1. Fresh install, first tap of "Take a photo": consent screen before any system prompt; "Agree and continue" → camera prompt; a `consents` row `ai_logging`, granted, version `1.0-uk` for the United Kingdom, language `en`, with a timestamp.
 2. "Choose foods instead": row with `granted = false`; the Food card chips open; no AI call; Free count unchanged.
 3. Close ✕ on the consent screen: no row; back on the Snap or say screen.
 4. Declined, then "Say it": the consent screen appears again; no other reminder anywhere in the app.
 5. Consent given offline, then online: the `consents` row reaches the server before the first `ai-extract` call; no `consent_required`.
 6. Withdraw in Me → "Turn off": next tap of "Take a photo" shows the consent screen; the toggle back on opens the consent screen, never flips silently.
 7. Withdraw on phone A while phone B is on "Reading": B's result is dropped, the consent screen opens on B, the read doesn't count.
-8. `aiConsent.requiredMajor` set to 2 with a stored `1.0` grant: `consent_required`; the screen shows the "changed" line; a new `2.0-xx` row after agreeing.
+8. `aiConsent.requiredMajor` set to 2 with a stored `1.0` grant: `consent_required`; the screen shows the "changed" line; a new `2.0-{country}` row after agreeing.
 9. Lab report import (first AI use): the same screen, secondary "Type the numbers instead".
 10. Release build with any `{AI_…}` placeholder in the strings: build check fails.
 11. AZ and JA at 200% text on 360 x 800: nothing truncated; everything can be reached by scrolling.
@@ -514,6 +594,7 @@ Test cases (for Malik):
     - c. Both consents on, turn the health-data consent off in Me: the dialog shows "AI reading of photos and voice will turn off too."; confirming stores health `granted = false` and `ai_logging` `granted = false`; the AI row in Me shows "Off"; a read in flight is dropped and not shown.
     - d. After c, turn the health-data consent back on: the AI row stays "Off" and no `ai_logging` grant is written; the next tap of "Take a photo" shows the AI consent screen (no camera prompt until the user agrees).
     - e. Server: `ai-extract` with a health-data denial as the latest health row and an `ai_logging` grant still refuses with `consent_required`. The same after a later health-data grant, until there is a new `ai_logging` grant (RF-164).
-    - f. Test build: agreeing records `0.1-en` (`0.1-az`, `0.1-ja` in those languages), never `0.x-test`. On a project with `requiredMajor` 1 (production), a `0.1-xx` grant gets `consent_required`.
+    - f. Test build: agreeing records `0.3-{country}` and the language, never `0.x-test`. On a project with `requiredMajor` 1 (production), a `0.x` grant gets `consent_required`.
+    - f2. Change the country with AI reading on: the next tap of "Take a photo" shows the AI consent screen with "You changed your country…". Change straight back instead: no question. Say no in the new country and go back: still off.
     - g. Default market, every text size up to 200% on 360 x 800 (EN, AZ, JA): the agreement line is directly above "Agree and continue" and "no" directly below; both buttons can be reached.
     - h. Azerbaijan market setting on: one unticked checkbox carries the agreement line; "Agree and continue" is never disabled; tapping it unticked shows "Tick the box to continue." and stores nothing; ticked then "Agree and continue" stores a grant; ticked then the secondary action stores `granted = false`. With the setting off, no checkbox. In Azerbaijani at 200% on an iPhone SE, scrolled to the end: the square is in view with "Agree and continue", also while "Tick the box to continue." shows, and a tap on the text visibly ticks it (RF-174).

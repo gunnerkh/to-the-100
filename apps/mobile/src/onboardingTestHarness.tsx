@@ -72,6 +72,11 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       const ai = await repository.latestConsent('aiLogging')
       return ai && { ...ai, granted: ai.granted && (await repository.hasHealthConsent()) }
     },
+    aiConsentFacts: async () => ({
+      latest: await repository.aiLoggingConsent(),
+      kept: await repository.latestConsent('aiLogging'),
+      health: await repository.healthConsentFacts(),
+    }),
     clearRefusedSetupAnswers: async (clear) => {
       if ((await isLatestYes()) || !repository.state || repository.state.completedAt !== null) return false
       repository.state = { ...repository.state, answers: clear(repository.state.answers) }
@@ -98,7 +103,7 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
     withdrawHealthConsent: async ({ version, language, recordedAt, newId }) => {
       const ai = await repository.latestConsent('aiLogging')
       repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted: false, recordedAt, language })
-      if (ai?.granted) repository.consents.push({ id: newId(), purpose: 'aiLogging', version: ai.version, granted: false, recordedAt })
+      if (ai?.granted) repository.consents.push({ id: newId(), purpose: 'aiLogging', version: ai.version, granted: false, recordedAt, language: ai.language })
       return { aiWithdrawn: ai?.granted === true }
     },
     keepsSetupHealthAnswers: isLatestYes,

@@ -12,6 +12,8 @@ const hrefFor = (link: ProgressLink) => {
       return '/why-score-moved'
     case 'scoreConsent':
       return '/health-consent'
+    case 'pastWeek':
+      return { pathname: '/past-week/[day]', params: { day: link.day } } as const
   }
 }
 

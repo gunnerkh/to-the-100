@@ -310,6 +310,7 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 185 | `checkIn.extras.sauna` | Sauna | Extras chip | 18 | — | — | LOC (AZ hamam, JA 銭湯・温泉) |
 | 186 | `checkIn.extras.mindful` | Mindful minutes | Extras chip | 18 | — | — | LIC (match Apple's localised term), ID |
 | 187 | `checkIn.extras.hobby` | Hobby | Extras chip | 18 | — | Time for a hobby | — |
+| 187a | `checkIn.extras.adventures` | A small adventure | Extras chip, last, and the name under its badge (decision 109, 2 Jan 2027). AZ and JA drafts: [check-in strings](check-in-strings.md) row 79a | 18 | — | — | GL G45, ID, NR |
 
 ### Snap or say
 
@@ -340,6 +341,30 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 210 | `checkIn.snap.offline` | Needs internet. You can still choose the foods. | Offline state | wrap | — | This needs the internet. You can still choose the foods. | — |
 
 **Rows 196-199 are out of date (31 Dec 2026, Seima).** The app uses `snap.voice.prompt`, `snap.voice.fieldLabel` and `snap.voice.examples`, without activity, other people or alcohol: current texts in [batch 33](native-review-batch-33.md) rows 3 to 5.
+
+### Activities and time with people (step 3c, decision 110; not in the app yet)
+
+English signed by Dr. Fatima, 2 Jan 2027, for team builds only. All AZ and JA are drafts (Seima, 2 Jan 2027): Dr. Fatima's meaning check is done for team builds (2 Jan 2027), and they need native review (batch 52). **The texts, with back-translations, are only in the tables linked here**, so that they can't drift apart. When 700-708 are in the app, 706-708 replace batch 33 rows 3 to 5, and `snap.leftOut` (batch 33) and `snap.item.minutesUnknown` are retired.
+
+| # | Key | English source | Texts | Plural / placeholders | Flags |
+|---|---|---|---|---|---|
+| 700 | `snap.addActivityOrPeople` | Add an activity or time with people | [Snap 4.8](../design/snap-confirm.md#48-activities-and-time-with-people-step-3c) row 1. Approved by the founder (decision 111) | — | LEN, NR |
+| 701 | `snap.notScored` | You'll find this under {area}. Logging it doesn't change your score. | Row 2 | `{area}`; AZ no suffix on it | HW, PZ, LEN, NR |
+| 702 | `snap.strengthCanCount` | You'll find this under {area}. Of the activities you log, only strength exercise can change your score. | Row 3, with pull request 4 | `{area}`; AZ no suffix on it | HW, PZ, LEN, NR |
+| 703 | `snap.activityKind.otherItem` | Other activity | Row 4 | — | NR |
+| 704 | `snap.edit.minutesOptional` | You can leave this empty. | Row 5 | — | NR |
+| 705 | `snap.add.needsChoice` | Choose one first. | Row 6 | — | NR |
+| 706 | `snap.voice.prompt` (changed) | Tell us what you ate, drank or did | Row 7 | — | NR |
+| 707 | `snap.voice.examples` (changed) | For example: “Lentil soup, bread and a salad” · “I walked for 30 minutes” | Row 8. No people in any language | — | LOC, LEN, NR |
+| 708 | `snap.voice.fieldLabel` (changed) | What you ate, drank or did | Row 9 | — | NR |
+| 709 | `logs.title` | What you logged | [Area detail 7.1](../design/pillar-detail.md#71-what-you-logged-step-3c) row 10 | — | NR |
+| 710 | `logs.notScored` | Logging this doesn't change your score. | Row 11 | — | HW, NR |
+| 711 | `logs.strengthCanCount` | Of the activities you log, only strength exercise can change your score. | Row 12, with pull request 4 | — | HW, LEN, NR |
+| 712 | `logs.showOlder` | Show older | Row 13 | — | NR |
+| 713 | `logs.deleteTitle` | Delete this log? | Row 14 | — | NR |
+| 714 | `logs.deleteBody` | It will be deleted from all your phones. Your score doesn't change. | Row 15 | — | HW, LEN, NR |
+| 715 | `logs.deleted` | Log deleted. | Row 16 | — | NR |
+| 716 | `weeklyReview.q.peopleLogged` | You logged time with people on {days, plural, one {# day} other {# days}}. | [Weekly review 5.2.1](../design/weekly-review.md#521-the-logged-line-step-3c) row 17 | `{days}`: AZ `one` and `other`, JA `other` | HW, PZ, NR |
 
 ---
 
@@ -385,7 +410,7 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 246 | `home.family.cheer` | Cheer | Button | 14 | — | — | GL G66, NR |
 | 247 | `home.family.noBuddy` | Health habits stick better with someone you know. | No-buddy state (also Family tab) | wrap | — | Habits are easier to keep with someone you know. | ID ("stick"), HW (mild claim) |
 | 248 | `home.family.invite` | Invite a buddy | Button (from day 3) | 24 | — | — | GL G65, LEN (AZ +100%, must wrap) |
-| 249 | `home.extras.title` | Extras this week | Card heading | 24 | — | — | GL G45 |
+| 249 | `home.extras.title` | Extras in the last 7 days | Card heading. Was "Extras this week" until 2 Jan 2027 (decision 108) | wrap | — | — | GL G45 |
 | 250 | `home.today.noStepData` | No step data · Check settings | Steps row after 4+ days | 34 | — | — | — |
 | 251 | `home.notifications.turnOn` | Turn on reminders | Shown once after week 1 if declined | 24 | — | — | — |
 
@@ -416,12 +441,15 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 267 | `pillar.smokeFree.startQuit` | Start a quit plan | Smoke-free entry for current smokers | 24 | — | — | GL G53 |
 | 268 | `pillar.healthNumbers.targetRange` | In my doctor's target range: Yes / No / Not sure | Health numbers detail rows; also Areas to add flow "In my doctor's target range?" | wrap | Answers use `common.*` | Is it in the target range your doctor gave you? | GL G60, HW, NR (AZ "norma" risk) |
 | 269 | `areasToAdd.scanLabReport` | Scan a lab report | Areas to add input option | 24 | — | — | HW (import only, compliance 2.2) |
-| 270 | `progress.history.title` | Score history | Progress section 1 (from spec text) | 24 | Range toggle "8 weeks / 6 months / 1 year" from ICU plural keys | — | — |
+| 270 | `progress.history.title` · `.range` · `.a11y` | Score history · Last 8 weeks, out of 100 · Score history, out of 100. First, {firstDate}: {first}. Latest, {lastDate}: {last}. Every week is in the list below. | Progress, Score history card; the last one for the screen reader only | 24 (title) | `{firstDate}`, `{first}`, `{lastDate}`, `{last}` | — | **In the app (2 Jan 2027, step 3a).** EN signed by Dr. Fatima; AZ and JA drafted (Seima), need native review |
 | 271 | `progress.moved.title` | Why your score moved | Why your score moved, title | 30 | — | — | **Changed (#425, Dr. Fatima signed; in `en.ts` 20 Dec, Sulaman):** was "Why my score moved" (tone rule, second person). **AZ/JA drafted (Seima, 20 Dec 2026), NEEDS NATIVE REVIEW: section 7a.1 row 271** |
 | 272 | `progress.moved.higher` · `progress.moved.lower` | {area} · {count} higher · {area} · {count} lower | Why your score moved, part 4 | 30 | `{area}`, `{count}` | — | **Split (#425, Dr. Fatima signed; in `en.ts` 20 Dec, Sulaman):** was `progress.moved.change` "+2 Activity · +1 Sleep". No bare signs (score display rules). New keys with it, also signed on #425: `now`, `then`, `summaryA11y`, `biggestTitle`, `higherA11y`, `lowerA11y`, `pointsNote`, `small` (HW), `notYet`, `noNumber` ([why-score-moved 10](../design/why-score-moved.md#10-strings)). **AZ/JA drafted (Seima, 20 Dec 2026), NEEDS NATIVE REVIEW: section 7a.1 rows 272 and 272a-272i; `small` (272g): health wording checked by Dr. Fatima 20 Dec 2026 (back-translation, #425).** PZ, GL G08 |
 | 273 | `progress.moved.newArea` | Now counted in your score: Health numbers. | Note | 40 | `{area}` | — | PZ |
 | 274 | `progress.past.title` | Past weeks | Progress section 3 | 30 | — | — | GL G40 |
-| 275 | `progress.empty` | Your progress appears after your first full week. | Empty state | wrap | — | Your progress will show here after your first full week. | — |
+| 275 | `progress.history.notYet` | Your score history starts when two weeks have a score. | The same card before two weeks have a score | wrap | — | — | **In the app (2 Jan 2027, step 3a).** Replaces `progress.empty`, which was never built. EN signed by Dr. Fatima; AZ and JA drafted (Seima), need native review |
+| 275a | `progress.week.noScoreWhy` | A week can only get a score if you open the app on your review day and at least 6 areas are measured. | An opened past week, under "No score for that week" | wrap | — | — | **In the app (2 Jan 2027, step 3a).** EN signed by Dr. Fatima; AZ and JA drafted (Seima), need native review |
+| 275b | `progress.week.focus` | Focus · {area} | An opened past week, above the focus of that week | wrap | `{area}` | — | **In the app (2 Jan 2027, step 3a).** EN signed by Dr. Fatima; AZ and JA drafted (Seima), need native review |
+| 275c | `progress.week.notMeasured` · `.notMeasuredA11y` | — means not measured. It isn't counted as 0. · Areas that weren't measured aren't counted as 0. | An opened past week, under the areas, only when one wasn't measured; the second one for the screen reader, instead of the first | wrap | — | — | **In the app (2 Jan 2027, step 3a).** EN signed by Dr. Fatima; AZ and JA drafted (Seima), need native review |
 
 ---
 
@@ -932,6 +960,10 @@ Source: Halimat's final English ([other-screens, "Consent ruling copy"](../desig
 | 576 | `aiConsent.statement` | By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. | “Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm. | 「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。 | Brackets cover the whole list. Sticky footer: AZ 8-10 lines at 200% | LEGAL, HW, LEN, NR |
 | 577 | `aiConsent.statementCheckbox` | I agree that To-the-100 sends my meal photos, … which can show health information, to {AI_VENDOR_NAME} to be read, as described above. | To-the-100 tətbiqinin yemək şəkillərimi, … (bunlarda sağlamlıq məlumatlarım görünə bilər) … {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam. | 上記のとおり、To-the-100が…（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。 | Per market (on for Azerbaijan), so all 3 languages. AZ counsel to confirm (AZ lawyer question 7) | LEGAL, HW, LEN, NR |
 | 578 | `aiConsent.tickBoxError` | Tick the box to continue. | Davam etmək üçün xanaya işarə qoyun. | 続けるには、チェックを入れてください。 | Matches `onboarding.consent.tickBoxError` | LEGAL |
+| 578a | `aiConsent.countryChanged` | You changed your country, so we're asking you again. Until you agree, AI reading is off. | Ölkənizi dəyişdiniz, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər süni intellektlə oxuma söndürülmüş qalır. | お住まいの国を変更したため、同意するかどうかをあらためておたずねしています。ご同意いただくまで、AIによる読み取りはオフのままです。 | On the AI agreement, above its text, after a change of country. RF-172, 2 Jan 2027. NEEDS NATIVE REVIEW, [batch 51](native-review-batch-51.md) | LEGAL |
+| 578b | `me.privacy.country.confirmAiReading` | AI reading will turn off too. We'll ask you again the next time you use it. | Süni intellektlə oxuma da söndürüləcək. Ondan növbəti dəfə istifadə etmək istəyəndə razı olub-olmadığınızı yenidən soruşacağıq. | AIによる読み取りもオフになります。次に使うときに、同意するかどうかをあらためておたずねします。 | Window "Change your country?", second paragraph, only while AI reading is on. RF-172, 2 Jan 2027. NEEDS NATIVE REVIEW, [batch 51](native-review-batch-51.md) | LEGAL |
+| 578c | `me.privacy.aiReadingPaused` | AI reading is paused too. If you agree to the health agreement, it turns on again. | Süni intellektlə oxuma da müvəqqəti dayandırılıb. Sağlamlıq məlumatları üzrə razılıq mətnini qəbul etsəniz, süni intellektlə oxuma yenidən açılacaq. | AIによる読み取りも一時停止しています。健康情報の同意文に同意すると、またオンになります。 | Under the AI reading row in Me while health information is paused. RF-170, 2 Jan 2027. NEEDS NATIVE REVIEW, [batch 54](native-review-batch-54.md) | LEGAL, HW, LEN |
+| 578d | `me.privacy.aiReadingPausedUpdate` | AI reading is paused too. | Süni intellektlə oxuma da müvəqqəti dayandırılıb. | AIによる読み取りも一時停止しています。 | The same place, when this app is too old for the health agreement. First sentence of 578c. NEEDS NATIVE REVIEW, [batch 54](native-review-batch-54.md) | LEGAL |
 | 579 | `me.privacy.healthData` | Health information for your score | Balınız üçün sağlamlıq məlumatları | スコアに使う健康情報 | Row label | LEGAL, GL G02 |
 | 580 | `me.privacy.healthDataHelper` | Used only to build your score and suggestions. | Yalnız balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə olunur. | スコアと提案をつくるためだけに使います。 | Same words as `onboarding.consent.pointUse` | LEGAL, HW |
 | 581 | `me.privacy.healthOff.title` | Turn off use of your health information? | Sağlamlıq məlumatlarınızdan istifadə söndürülsün? | 健康情報の利用をオフにしますか？ | Same pattern as `aiOff.title` | LEGAL |

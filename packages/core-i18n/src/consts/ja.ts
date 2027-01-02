@@ -1288,11 +1288,25 @@ export const ja: TranslationResource = {
   // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
+    history: {
+      // NEEDS NATIVE REVIEW: Seima's drafts, 2 Jan 2027. Meaning checked by Dr. Fatima the same day (back-translation).
+      title: 'これまでのスコア',
+      range: '直近8週間・100点満点',
+      notYet: '2週分のスコアがそろうと、ここに表示されます。',
+      a11y: 'これまでのスコア、100点満点。最初は{firstDate}、{first}点。最新は{lastDate}、{last}点。すべての週は、下の一覧にあります。',
+    },
     past: {
       // Needs native review (batch 26).
       title: "これまでの週",
       noScore: "この週のスコアはありません",
       loadError: "これまでの週を読み込めませんでした。",
+    },
+    week: {
+      // NEEDS NATIVE REVIEW: Seima's drafts, 2 Jan 2027. Meaning checked by Dr. Fatima the same day (back-translation).
+      noScoreWhy: '週のスコアを出すには、週のふりかえりの日にアプリを開くことと、6項目以上が記録済みであることが必要です。',
+      focus: '目標・{area}',
+      notMeasured: '「—」は、スコアに入っていない項目です。0点として計算することはありません。',
+      notMeasuredA11y: 'スコアに入っていない項目を、0点として計算することはありません。',
     },
     moved: {
       // NEEDS NATIVE REVIEW: Seima's drafts (20 Dec 2026, #425) of the English Dr. Fatima signed on #425 (string inventory
@@ -1930,6 +1944,9 @@ export const ja: TranslationResource = {
       lab: '数値を入力する',
     },
     changed: 'AIによる読み取りの方法が変わりました。引き続き使うには、内容を確認して、あらためて同意してください。',
+    // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51).
+    countryChanged:
+      'お住まいの国を変更したため、同意するかどうかをあらためておたずねしています。ご同意いただくまで、AIによる読み取りはオフのままです。',
     saveError: '選択を保存できませんでした。もう一度お試しください。',
     more: {
       title: 'AIによる読み取りのしくみ',
@@ -2017,6 +2034,9 @@ export const ja: TranslationResource = {
         // you agree, the score is paused."
         confirmBody:
           '選んだ国では健康情報の同意文が異なる場合があるため、同意するかどうかをあらためておたずねします。ご同意いただくまで、スコアは一時停止します。',
+        // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51). Only while AI reading is on.
+        confirmAiReading:
+          'AIによる読み取りもオフになります。次に使うときに、同意するかどうかをあらためておたずねします。',
       },
       paused: '一時停止中',
       // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 11. Back-translation: "Until you answer the
@@ -2025,6 +2045,12 @@ export const ja: TranslationResource = {
       // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "The score is paused.
       // Update the app first, then answer the consent text about health information."
       healthPausedUpdate: 'スコアは一時停止しています。先にアプリを更新してから、健康情報の同意文にお答えください。',
+      // RF-170. HW checked by Dr. Fatima 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 54). Back-translation:
+      // "AI reading is paused too. When you agree to the consent text about health
+      // information, it turns on again."
+      aiReadingPaused: 'AIによる読み取りも一時停止しています。健康情報の同意文に同意すると、またオンになります。',
+      // The first sentence of the line above. NEEDS NATIVE REVIEW with it.
+      aiReadingPausedUpdate: 'AIによる読み取りも一時停止しています。',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). 「1分以上」: it locks at 60 s.
       appLock: {
         row: 'アプリのロック',

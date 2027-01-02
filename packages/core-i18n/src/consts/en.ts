@@ -1268,12 +1268,30 @@ export const en = {
   // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
+    history: {
+      // Progress, the score of the last 8 weeks (docs/design/home-and-pillars.md, Progress tab). EN signed by Dr. Fatima,
+      // 2 Jan 2027, for team builds. Nothing here says higher, lower or worse.
+      title: 'Score history',
+      range: 'Last 8 weeks, out of 100',
+      notYet: 'Your score history starts when two weeks have a score.',
+      // Screen reader: the card is one stop. First and latest are the first and last weeks with a score.
+      a11y: 'Score history, out of 100. First, {firstDate}: {first}. Latest, {lastDate}: {last}. Every week is in the list below.',
+    },
     past: {
       // Progress, the list of past weeks. EN signed by Dr. Fatima, 25 Dec 2026.
       title: "Past weeks",
       // Screen reader only, right after the week's dates. Never when the scores couldn't be loaded.
       noScore: "No score for that week",
       loadError: "Couldn't load your past weeks.",
+    },
+    week: {
+      // Progress, an opened past week (docs/design/home-and-pillars.md, Progress tab). EN signed by Dr. Fatima, 2 Jan
+      // 2027, for team builds. Never says that a review was missed, or compares with another week.
+      noScoreWhy: 'A week can only get a score if you open the app on your review day and at least 6 areas are measured.',
+      focus: 'Focus · {area}',
+      notMeasured: "— means not measured. It isn't counted as 0.",
+      // Screen reader only, instead of `notMeasured`.
+      notMeasuredA11y: "Areas that weren't measured aren't counted as 0.",
     },
     moved: {
       // EN signed by Dr. Fatima, 19 Dec 2026 (#425): Why your score moved (docs/design/why-score-moved.md 10). Changes
@@ -1911,6 +1929,9 @@ export const en = {
       lab: 'Type the numbers instead',
     },
     changed: "We've changed how AI reading works. Please read this and agree again to keep using it.",
+    // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; counsel still has to answer.
+    countryChanged:
+      "You changed your country, so we're asking you again. Until you agree, AI reading is off.",
     // RF-60: not legal text (not in snap-confirm 15.2's table); "Please" dropped. Only for the AI consent choice.
     saveError: "Your choice wasn't saved. Try again.",
     // "Read more" page; the same text goes into the privacy policy's AI section.
@@ -1990,12 +2011,19 @@ export const en = {
         confirmTitle: 'Change your country?',
         confirmBody:
           "The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused.",
+        // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; counsel still has to answer. Only while AI reading is on.
+        confirmAiReading:
+          "AI reading will turn off too. We'll ask you again the next time you use it.",
       },
       // RF-130: the health row while an agreement is unanswered, in place of On or Off, and the line under it.
       paused: 'Paused',
       healthPaused: 'Your score is paused until you answer the health agreement.',
       // This app is too old for the agreement (RF-130; signed by Dr. Fatima, 23 Dec 2026).
       healthPausedUpdate: 'Your score is paused. Update the app first, then answer the health agreement.',
+      // RF-170: under the AI reading row while a kept "yes" waits for the health agreement (Dr. Fatima, 23 Dec 2026).
+      aiReadingPaused: 'AI reading is paused too. If you agree to the health agreement, it turns on again.',
+      // This app is too old for the agreement: the newer one may ask about AI reading again (Dr. Fatima, 2 Jan 2027).
+      aiReadingPausedUpdate: 'AI reading is paused too.',
       // F15 app lock row. The spec's `me.privacy.appLock` (row) is `me.privacy.appLock.row` here: one key can't be
       // both a string and the parent of `.helper`. "1 minute" follows `appLockGraceSeconds` (decision 52).
       appLock: {

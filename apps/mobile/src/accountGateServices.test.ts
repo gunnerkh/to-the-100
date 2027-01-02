@@ -1585,7 +1585,7 @@ describe('what the other account reaches through stores opened before it signed 
       'the AI consent',
       async () => {
         const { appAiConsentGate } = jest.requireActual('./aiConsentServices')
-        return () => appAiConsentGate().decide(true, 'en')
+        return () => appAiConsentGate().decide(true, 'en', 'ww')
       },
     ],
     [
@@ -1856,12 +1856,12 @@ describe('Try again after a wipe that failed', () => {
     const gate = () => jest.requireActual<typeof AiConsentServices>('./aiConsentServices').appAiConsentGate()
     const { market } = await gate().healthText()
     await gate().answerHealth({ granted: true, market, language: languageNow() })
-    await gate().decide(true, languageNow())
+    await gate().decide(true, languageNow(), market)
     const rows = () => everyRow('SELECT purpose, version, granted, language FROM consents ORDER BY rowid')
     const agreed = rows()
     expect(agreed.slice(-2)).toEqual([
       ['healthProcessing', expect.stringMatching(/^\d+\.\d+-eu$/), 1, 'az'],
-      ['aiLogging', expect.stringMatching(/^\d+\.\d+-az$/), 1, null],
+      ['aiLogging', expect.stringMatching(/^\d+\.\d+-eu$/), 1, 'az'],
     ])
 
     await jest.requireActual<typeof AppI18n>('./i18n').appLanguage.choose('ja')
@@ -2184,6 +2184,30 @@ describe('Try again after a wipe that failed', () => {
     app.services.resetAppServices()
     await app.services.restartAfterWipe()
     expect(restarted).toHaveBeenCalledTimes(1)
+  })
+
+  // The open screens close before the app starts again, so Home is in front for a moment with the closed database.
+  it.each(['signOut', 'keepSession', 'deleteAccount'] as const)('%s: until the app has reset, Home reads nothing from the closed database (RF-311)', async (mode) => {
+    await openAsOwner()
+    const home = app.services.createAppOnboardingServices()
+    expect(home.lastAppOpenDay?.isStopped?.()).toBe(false)
+    await (await app.services.openAppSync()).wipe(mode)
+    await expect(home.healthAnswersDiffer?.read()).resolves.toEqual([])
+    expect(home.lastAppOpenDay?.isStopped?.()).toBe(true)
+
+    app.services.resetAppServices()
+    await app.services.appAccountGate().refresh()
+    expect(home.lastAppOpenDay?.isStopped?.()).toBe(false)
+    await expect(home.healthAnswersDiffer?.read()).resolves.toEqual([])
+    await expect(home.lastAppOpenDay?.read()).resolves.toBeNull()
+  })
+
+  it('without a wipe, a read for Home that fails still fails (RF-311)', async () => {
+    await openAsOwner()
+    const home = app.services.createAppOnboardingServices()
+    await (await app.services.openAppDatabase()).close()
+    await expect(home.healthAnswersDiffer?.read()).rejects.toThrow('closed resource')
+    await expect(home.lastAppOpenDay?.read()).rejects.toThrow('closed resource')
   })
 
   describe('a notice of an earlier wipe is still in the keychain (RF-143)', () => {

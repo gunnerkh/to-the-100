@@ -175,7 +175,7 @@ describe('the weeks around a changed day', () => {
 
   it('Progress lists the real review days', () => {
     const weeks = (history: ReviewDayHistory) =>
-      pastWeeksFor({ today: '2026-12-30', history, startDay: '2026-12-01', scores: new Map([['2026-12-13', 60]]), focus: [], reviews: [] }).map(({ firstDay, lastDay, score }) => [firstDay, lastDay, score])
+      pastWeeksFor({ today: '2026-12-30', history, startDay: '2026-12-01', scores: new Map([['2026-12-13', { score: 60, configVersion: 'v1', pillarFractions: {} }]]), focus: [], reviews: [] }).map(({ firstDay, lastDay, score }) => [firstDay, lastDay, score])
     expect(weeks(later)).toEqual([['2026-12-22', '2026-12-28', null], ['2026-12-15', '2026-12-21', null], ['2026-12-07', '2026-12-13', 60], ['2026-11-30', '2026-12-06', null]])
     expect(weeks(sooner)).toEqual([['2026-12-20', '2026-12-26', null], ['2026-12-13', '2026-12-19', null], ['2026-12-07', '2026-12-13', 60], ['2026-11-30', '2026-12-06', null]])
   })

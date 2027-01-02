@@ -58,7 +58,7 @@ const openView = async (View: (props: ViewProps) => ReactElement) => {
 }
 const openAi = (usesCheckbox: boolean) => () =>
   openView(({ failure, ...taps }) => (
-    <AiConsentView isChanged={false} usesCheckbox={usesCheckbox} decline="notNow" isSaving={false} hasSaveError={failure !== null} onClose={doNothing} {...taps} />
+    <AiConsentView reason={null} usesCheckbox={usesCheckbox} decline="notNow" isSaving={false} hasSaveError={failure !== null} onClose={doNothing} {...taps} />
   ))
 const aiIds = { box: 'snap.aiConsent.checkbox', agree: 'snap.aiConsent.agree', decline: 'snap.aiConsent.decline', message: 'snap.aiConsent.tickBoxError', tickText: i18n.t('aiConsent.tickBoxError'), saveError: 'snap.aiConsent.saveError' }
 

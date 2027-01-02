@@ -9,8 +9,9 @@ import { SmallIcon } from '../SmallIcon'
 import { ReviewProgressEntry } from '../WeeklyReviewScreen'
 import { PastWeeksSection } from './PastWeeksSection'
 import { ProgressScoreCard } from './ProgressScoreCard'
+import { ScoreHistoryCard } from './ScoreHistoryCard'
 
-export type ProgressLink = { to: 'continueReview' } | { to: 'changeAnswers' } | { to: 'whyScoreMoved' } | { to: 'scoreConsent' }
+export type ProgressLink = { to: 'continueReview' } | { to: 'changeAnswers' } | { to: 'whyScoreMoved' } | { to: 'scoreConsent' } | { to: 'pastWeek'; day: string }
 
 export type ProgressScreenProps = {
   onOpen: (link: ProgressLink) => void
@@ -19,7 +20,7 @@ export type ProgressScreenProps = {
 }
 
 // The Progress tab (docs/design/looks-2026-12-25, dark-1.html 5): this week's review, the score, "Why your score
-// moved" and the past weeks. The score chart comes later.
+// moved", the score history and the past weeks (docs/design/home-and-pillars.md, Progress tab).
 export const ProgressScreen = ({ onOpen, refreshKey }: ProgressScreenProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
@@ -29,6 +30,7 @@ export const ProgressScreen = ({ onOpen, refreshKey }: ProgressScreenProps) => {
   const { scoreCard, layout } = useHomeView()
   const { state, retry } = usePastWeeks(refreshKey)
   const loadError = useScoreLoadError()
+  const locale = localeFor(i18n.language, services.region)
 
   return (
     // The top inset is outside the scroll view: the status-bar strip stays solid and clear (MF-22).
@@ -58,7 +60,12 @@ export const ProgressScreen = ({ onOpen, refreshKey }: ProgressScreenProps) => {
           <SmallIcon name="chevron-forward" size={20} color={themeColors.accent} />
         </Pressable>
         {/* The score card already says what went wrong. */}
-        {loadError !== null ? null : <PastWeeksSection state={state} locale={localeFor(i18n.language, services.region)} onRetry={retry} />}
+        {loadError !== null ? null : (
+          <>
+            {state.status === 'ready' ? <ScoreHistoryCard weeks={state.weeks} layout={layout} locale={locale} /> : null}
+            <PastWeeksSection state={state} locale={locale} onRetry={retry} returnKey={refreshKey} onOpenWeek={(day) => onOpen({ to: 'pastWeek', day })} />
+          </>
+        )}
       </ScrollView>
     </View>
   )

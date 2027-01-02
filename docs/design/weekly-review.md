@@ -109,7 +109,7 @@ A **pushed screen** without the tab bar (design foundations 2). One step per scr
 | 2c | Strength days | Always (27 Dec 2026, section 5.3) |
 | 2d | Sitting and TV | After "No" to the wheelchair question (31 Dec 2026, section 14; team decision 1 below) |
 | 2e | Cigarettes | Current smoker of cigarettes, not in quit mode (section 5.5) |
-| 2f | Fill in other days | At least one day to fill, and fewer than 4 check-in days in the review week, or a half-answered food day while fewer than 3 days have both food answers (section 5.6) |
+| 2f | Fill in other days | At least one day to fill, and fewer than 4 check-in days in the review week, or a half-answered food day while fewer than 3 days have both food answers, or (drinkers) a day without an Alcohol answer while fewer than 4 days have one (section 5.6) |
 | 3 | Monthly block: WHO-5 (5 screens), weight | Due (section 6) |
 | 4 | Quarterly block: purpose (2), close people, groups, waist | Due, and the monthly block is not due this week (section 7) |
 | 5 | Next week's focus | Always |
@@ -216,6 +216,37 @@ Only after "No" to the wheelchair question (Dr. Fatima, 31 Dec 2026; section 14)
 - **New in 1.0: a middle answer.** The scoring rule ("calls count as half a day") needs a share, and `call_share` stores 0 to 1. Three answers map to 0, 0.5 and 1 (Hirao H1).
 - Stepper rules in 5.7.
 
+#### 5.2.1 The logged line (step 3c)
+
+Halimat, 2 January 2027. **Approved by the founder, 2 January 2027 (decision 111); not built yet:** [activities-and-people.html](wireframes/activities-and-people.html), frames 20 to 22 and 28. Rule: [Dr. Fatima's ruling 1.3](../compliance/rulings-2027-01-02-step3.md#13-conditions-for-saving).
+
+**"You logged time with people on 3 days."** stands between the question and the stepper when the person logged time with people in this review week.
+
+| Logged in the review week | The line | The stepper |
+|---|---|---|
+| 1 or more days | "You logged time with people on 1 day." / "You logged time with people on 3 days." | "—" |
+| None, or it can't be read | No line, and nothing in its place. Never "0 days" | "—" |
+| The week is already answered | The line still shows | The person's own answer, also 0 |
+
+- **Days, not entries:** family and a call on one day are 1 day.
+- **It fills in nothing.** The first tap on the stepper works as always. Skipped with logged days: the week is "not answered".
+- It never says "only", compares nothing, and doesn't change when the answer differs from it.
+- Look as the recorded line in 15.1: body text in the normal colour, no icon, box or button. It is read when the review opens and doesn't appear or change later on that visit, so no button moves.
+- The same line on the extra card in the check-in (12.1), for the skipped week.
+- **Not on the strength question.** Logged strength gets its words with pull request 4, together with the recorded line (5.3), so that there is never a second number.
+- **Screen reader:** question, line, stepper ("Days with a real conversation, not set"). The line isn't announced by itself. **200%:** it wraps and scrolls with the question; "Continue" stays in the footer.
+- **Test IDs:** `weeklyReview.social.logged`, `checkIn.catchUp.logged`.
+
+AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check: both approved, 2 January 2027, for team builds only, from the back-translations (not native approval).** The native review (batch 52) is open.
+
+| # | New English | AZ | Back-translation | JA | Back-translation | Key | Dr. Fatima on the English, 2 January 2027, for team builds only |
+|---|---|---|---|---|---|---|---|
+| 17 | You logged time with people on {days, plural, one {# day} other {# days}}. | Başqaları ilə vaxt qeyd etdiyiniz günlər: {days, plural, one {#&nbsp;gün} other {#&nbsp;gün}} | Days you logged time with others: 1 day / 3 days | 人と過ごした時間を記録した日：{days, plural, other {#日}} | Days you logged time spent with people: 1 day / 3 days | `weeklyReview.q.peopleLogged` | Signed, changed: after the question, "this" would mean "a real conversation with someone you care about", and the app doesn't know that. It replaces "You logged this on 3 days" in ruling 1.3. AZ, JA approved as a label with a number. Native reviewer: can 「日：3日」 be read as the 3rd of the month? If so, 「日数：」 |
+
+AZ and JA use a label and a number, without a full stop, as the other day counts in the app do: a full sentence with "1 gün" or 「1日」 sounds more easily like "only 1 day". `&nbsp;` is `\u00A0` in `az.ts`; in `ja.ts` a word joiner (`\u2060`) goes between `#` and 「日」.
+
+**Checks:** 1 and 3 days; none; three entries on one day give "1 day"; an entry on the day before the review week isn't counted; 3 logged days and Skip: `social_days` is `null`; an entry deleted before the review opens isn't counted; health agreement off: no review at all (14).
+
 ### 5.3 Strength days
 
 | Part | English | Key |
@@ -281,15 +312,18 @@ Drawing: [active-minutes.html](step2-2026-12-27/active-minutes.html), 1 and 2.
 
 - **Shown when** at least one day qualifies, and:
   - the review week has fewer than 4 check-in days (config `weeklyReview.catchUpBelowCheckInDays` = 4), or
-  - it has 4 or more, but fewer than 3 days with both food answers (the days Food needs for the score, scoring config `minimumData.foodLoggedDays`). Then only half-answered food days are listed (RF-260; Dr. Fatima and Kataoka, 1 Jan 2027).
+  - it has 4 or more, but fewer than 3 days with both food answers (the days Food needs for the score, scoring config `minimumData.foodLoggedDays`). Then half-answered food days are listed (RF-260; Dr. Fatima and Kataoka, 1 Jan 2027), or
+  - for drinkers ("Yes" in setup or Profile), it has 4 or more, but fewer than 4 days with an Alcohol answer, today included (scoring config `minimumData.alcoholDaysAnswered`). Then days without an Alcohol answer are listed (RF-310; Dr. Fatima, 2 Jan 2027, `docs/compliance/rulings-2027-01-02-step3.md`, section 8). A number that a log filled in is an answer.
 - **Half-answered food day:** only one of Food question 1 and question 2 is answered. "Yes" to question 2 with no food chosen makes a day half-answered too. Such a day counts for Food only once both are answered; scoring each half isn't planned for Version 1.
-- **Days listed:** days of the review week, on or after the onboarding day, before today, where Food question 1 **or** question 2 is unanswered, or (drinkers) Alcohol is unanswered. Newest first, at most 6. With 4 or more check-in days: the half-answered food days only, with the same limits.
+- **Days listed:** days of the review week, on or after the onboarding day, before today, where Food question 1 **or** question 2 is unanswered, or (drinkers) Alcohol is unanswered. Newest first, at most 6. With 4 or more check-in days: only the half-answered food days and the days without an Alcohol answer, each while its own rule above holds, with the same limits.
+- **A day listed only for its Alcohol answer asks only Alcohol** (RF-310), also if one food question is answered but the week has enough food days. Nothing is chosen beforehand, an empty day is never saved as "None", and nothing says why the day is listed, how many answers are missing or that Alcohol isn't measured. A day filled in during this review keeps the questions it had.
 - Tapping a row opens it in place (one open at a time; opening another closes the first). The controls behave exactly like check-in cards D and C ([daily check-in 3](daily-check-in.md#3-cards-final-copy)): same answer rules, "Clear", nothing untapped stored. Answers already given for that day are shown in place.
-- **After opening (look part 5):** the screen scrolls so that the opened day's row is at the top, with the food question right under it. No animation with reduced motion. Screen reader focus stays on the row. Closing a day doesn't scroll.
+- **After opening (look part 5):** the screen scrolls so that the opened day's row is at the top, with its first question right under it. No animation with reduced motion. Screen reader focus stays on the row. Closing a day doesn't scroll.
 - **A half-answered food day says "Add"** (RF-260), on the row and for the screen reader, and "Added ✓" once both food questions are answered. It opens with the given answer filled in and the other one empty. No "incomplete", no "missing"; leaving it changes nothing, and an open question is never saved as "No".
 - **What each row shows (RF-203):** existing texts only, normal colours, no warning.
   - Nothing complete yet, also with one of the two food questions answered: "Add".
   - Drinkers with only one of Food and Alcohol complete: two lines, "Food · Added ✓" and "Alcohol · Add", or the reverse. A half-answered food day with Alcohol answered reads "Food · Add" and "Alcohol · Added ✓". The screen reader says the date and both lines.
+  - Only Alcohol is asked: "Alcohol · Add", so the row and the screen reader don't speak of food. No new text.
   - Everything asked for that day is answered (non-drinkers: Food only): "Added ✓".
 - **Opening the step again, also after "Change answers" (RF-203):** days filled in during this review stay listed with their row text, so a wrong answer can be corrected here, and the step stays even if those days bring the week to 4 check-in days. Days completed in the normal check-in stay hidden. With no day left to list, the step is left out. The phone remembers the days filled in with the review's other local state; a health erase deletes them.
 - Answers save on tap to `checkins` for that day and trigger the past-date recalculation (scoring spec 10). Mood, sleep and smoke-free are never asked for past days.
@@ -710,6 +744,7 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks betwee
 14. 2 check-in days this week: "Fill in other days" lists up to 6 earlier days, newest first, never today or days before onboarding; answers save to those days' `checkins`; Food question 2 untouched stays null.
     14a. Half-answered food day (RF-260), each half, "Yes" with no food chosen, and a snapped meal: 3 check-in days, listed with the others; 4 check-in days and 2 complete food days, listed alone; 3 complete food days, not listed. The row says "Add" until both are answered.
     14b. Drinkers (RF-203): only food, only alcohol, and both answered: two lines, two lines, "Added". Fill in the third complete food day and open the review again, and then "Change answers": the day is still listed and can be corrected. A day completed in the check-in isn't listed; with no day left, the step isn't there. A plan saved by an older version opens.
+    14c. Drinkers (RF-310), 4 or more check-in days: 3 days with an Alcohol answer, the other days are listed and ask only Alcohol; 4 days, also with today's answer or a number from a log, no list. "No or rarely": no list. Answer one and open the review again: still listed, still only Alcohol, and it can be corrected. A day whose food was filled in first keeps its food questions.
 15. Second review in a new month: WHO-5 shown, the official instruction on statement 1 only and "Over the last two weeks" on 2-5, official answer order ("All of the time" first in EN, 「いつも」 first in JA), "Need help?" link on every statement in the same place; answering "At no time" five times opens nothing and shows nothing. AZ: no WHO-5 screens (flag off).
 15a. Cigarettes answer 0 (smoker not in quit mode): "No cigarettes this week. Would a quit plan help you stay smoke-free?"; smoking status and score unchanged. The offer shown in week 1 (no tap on "Not now") doesn't show in weeks 2-4.
 15b. Insight: 4 alcohol-free and 4 drinking days with sleep in the last 28, median difference 40 minutes: "Over the last 4 weeks, you slept about 40 minutes longer after alcohol-free days." 3 days in one group, or a difference in the other direction: no card.

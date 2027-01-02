@@ -429,7 +429,7 @@ describe('reviewDay scenario', () => {
     expect(harness.checkInStore.records.map((record) => record.day)).toEqual(['2026-12-04', '2026-12-05'])
     expect(checkInDaysIn(week.days, harness.checkInStore.records)).toBe(2)
     expect(
-      otherDaysFor({ week, today: '2026-12-06', onboardingDay: '2026-11-30', records: harness.checkInStore.records, isDrinker: true }),
+      otherDaysFor({ week, today: '2026-12-06', onboardingDay: '2026-11-30', records: harness.checkInStore.records, isDrinker: true }).map(({ day }) => day),
     ).toEqual(['2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02', '2026-12-01', '2026-11-30'])
     // Nothing answered in the review and no focus yet.
     expect(await harness.repositories.weeklyAnswers.loadWeek(week.weekStart)).toBeNull()

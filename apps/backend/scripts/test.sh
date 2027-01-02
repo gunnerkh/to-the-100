@@ -97,6 +97,7 @@ bash scripts/test-cursor-rollback.sh "$db_container"
 bash scripts/test-limits-rollback.sh "$db_container"
 bash scripts/test-wrong-date-rollback.sh "$db_container"
 bash scripts/test-log-mark-rollback.sh "$db_container"
+bash scripts/test-people-rollback.sh "$db_container"
 check_empty_sql="
 do \$\$
 declare leftovers text;
@@ -127,6 +128,8 @@ end
   echo "begin;"
   # 20270201100000 refuses while a number of drinks is marked as from a log; this transaction is rolled back.
   echo "set local tothe100.accept_log_mark_loss = 'yes';"
+  # 20270202100000 refuses while there is time with people.
+  echo "set local tothe100.accept_people_time_loss = 'yes';"
   # This database may have sleep times, deleted weights, readings (typed or from the health app) and alcohol answers;
   # nothing here is kept (the scripts above check the refusals).
   echo "set local tothe100.accept_sleep_time_loss = 'yes';"

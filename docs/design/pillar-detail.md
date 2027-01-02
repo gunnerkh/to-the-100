@@ -350,6 +350,73 @@ Area exceptions:
 | Mood | Practice days, last 4 weeks (`pillar.mood.data`) | "3 days". **No list of mood answers** (open question F4) |
 | Body, Purpose, Smoke-free, Health numbers | No list | — |
 
+### 7.1 What you logged (step 3c)
+
+Halimat, 2 January 2027. **Approved by the founder, 2 January 2027 (decision 111); not built yet:** [activities-and-people.html](wireframes/activities-and-people.html), frames 13 to 19, 24, 27 and 30. Only on **Activity** and on **Family and friends**. How entries are made: [snap-confirm 4.8](snap-confirm.md#48-activities-and-time-with-people-step-3c).
+
+**Place: slot H, the last thing on the page,** under "Why this matters" and "How your score works". The list can grow for years, and this way nothing stands below it that would move. The next step, What counts, Your data and Points stay as they are.
+
+| Part | Rule |
+|---|---|
+| Heading | "What you logged", and under it "Logging this doesn't change your score." With pull request 4, on Activity only: "Of the activities you log, only strength exercise can change your score." |
+| Rows | One for each saved entry, newest first, never added together. "Walk · 40 minutes", "Gardening" (no minutes: nothing in their place), "With friends". Under it the day with its weekday, as in the list of weights, and the year when it isn't this one. Activity has all seven kinds, also strength |
+| "Delete" | A text link in every row, 48 pt. From 150% it goes under the date |
+| First view | The last 4 weeks: today and the 27 days before |
+| "Show older" | The last line of the card, only when there are older entries. Each tap adds the next 50, down to the very first. The screen reader's focus goes to the first new row. After the last one the link is gone |
+| Nothing in the last 4 weeks, but older ones | Heading, line and "Show older" alone. No sentence says that the last weeks are empty |
+| **Nothing at all** | **No heading, no card, no text, no invitation.** An empty list on Family and friends could read as a comment on someone's life |
+
+- **Never:** a total, an average, a number of entries, a chart, a target, a colour by value, a comparison, or a word about few or no entries.
+- **Every state of the page has it** while the health agreement is valid, also "Not added yet" and "Not measured" (4.5): someone who uses a wheelchair sees and deletes what they logged there. Score off or paused (S1): no list, like all other saved values; the entries stay saved and come back with the agreement.
+- **Loading:** the page shows without waiting, and the list comes in at the end. **Can't be read:** the heading, "Couldn't load this area. Try again." (`pillar.detail.error`) and "Try again". Never an empty page end, which would look like nothing saved.
+- While the page is open, a change from another phone updates the list quietly. Focus stays.
+
+**Deleting** works like a weight ([profile 6](profile.md)), with the same window:
+1. "Delete this log?", then which one ("Walk · 40 minutes · Saturday 2 January"), then "It will be deleted from all your phones. Your score doesn't change." With pull request 4, for strength: "It will be deleted from all your phones. Your score may change." (`healthNumbers.delete.body`, exists).
+2. "Keep it" (main button, first) and "Delete" (outline, not red). Android Back is "Keep it".
+3. **Deleted:** the window closes, the row goes, "Log deleted." shows once. The focus goes to the page's title, because the row is gone. After the last entry the whole part goes. There is no Undo.
+4. **Failed:** the window stays open with "Couldn't delete it. Try again." above the buttons, read out. The row stays.
+5. **Offline** it works at once, in the same way and with the same words: the phone deletes the entry, and the delete waits and is sent later. "Couldn't delete it. Try again." shows only when the phone itself couldn't delete it, never because of the connection. An answer in the weekly review never changes with it.
+
+**New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (numbers go on from snap-confirm 4.8; not legal or medical advice). AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check: done, 2 January 2027, for team builds only, from the back-translations (not native approval); JA 12 changed.** The native review (batch 52) is open.
+
+| # | Key | English | AZ | Back-translation | JA | Back-translation | Dr. Fatima ("Signed": the English) |
+|---|---|---|---|---|---|---|---|
+| 10 | `logs.title` | What you logged | Qeyd etdikləriniz | The things you logged | 記録した内容 | What you logged | Signed. AZ, JA approved |
+| 11 | `logs.notScored` | Logging this doesn't change your score. | Bunları qeyd etmək balınızı dəyişmir. | Logging these doesn't change your score. | 記録しても、スコアは変わりません。 | Even if you log, the score doesn't change. | Signed, changed: it is about the log, not about the walk or the friends. AZ, JA approved |
+| 12 | `logs.strengthCanCount` (with pull request 4) | Of the activities you log, only strength exercise can change your score. | Qeyd etdiyiniz fəaliyyətlərdən yalnız güc məşqi balınızı dəyişə bilər. | Of the activities you log, only strength exercise can change your score. | ご自分で記録した活動のうち、スコアが変わることがあるのは筋力トレーニングだけです。 | Of the activities you logged yourself, strength training is the only one that can change the score. | Signed, changed: steps and recorded workouts on this page change the score too. AZ approved. JA changed: 「ご自分で」 (yourself) added, as in text 3 |
+| 13 | `logs.showOlder` | Show older | Əvvəlki qeydləri göstərin | Show earlier logs | 以前の記録を表示 | Show earlier logs | Signed. AZ, JA approved |
+| 14 | `logs.deleteTitle` | Delete this log? | Bu qeyd silinsin? | Should this log be deleted? | この記録を削除しますか？ | Delete this log? | Signed. AZ, JA approved |
+| 15 | `logs.deleteBody` | It will be deleted from all your phones. Your score doesn't change. | Bu qeyd bütün telefonlarınızdan silinəcək. Bu, balınızı dəyişmir. | This log will be deleted from all your phones. This doesn't change your score. | この記録は、お使いのすべてのスマートフォンから削除されます。スコアは変わりません。 | This log will be deleted from all the smartphones you use. The score doesn't change. | Signed. True offline too, if the delete waits on the phone and is sent later: another phone removes the entry when it next syncs. AZ, JA approved |
+| 16 | `logs.deleted` | Log deleted. | Qeyd silindi. | The log was deleted. | 記録を削除しました。 | The log was deleted. | Signed. AZ, JA approved |
+
+AZ 13 says "earlier logs", not "Köhnələri göstərin" as for health numbers: under "Dostlarla" that could read as "old friends". 14 to 16 are about one entry: AZ "bu qeyd", JA 「この記録」.
+
+**With pull request 4 (Seima):** the strength delete reuses `healthNumbers.delete.body`. Its AZ says "Bu nəticə" (this result), which is wrong for a log, so it needs its own key: AZ "Bu qeyd bütün telefonlarınızdan silinəcək. Balınız dəyişə bilər." (This log will be deleted from all your phones. Your score may change.) The Japanese fits as it is. **Dr. Fatima, 2 January 2027: approved, AZ and JA, for team builds only.** The English and the Japanese of the new key are the same words as in `healthNumbers.delete.body`.
+
+13 has the same English as `healthNumbers.list.showOlder`, but that Japanese says "older values". Reused: `snap.activityKind.*`, `snap.people.*`, `snap.item.minutes`, `snap.item.groupSeparator`, `profile.weights.delete`, `.keep`, `.deleteError`, `.deleteA11y`, `pillar.detail.error`, `common.tryAgain`.
+
+**Screen reader,** after "How your score works, button": the heading, the line, then for each row "Walk · 40 minutes, Saturday 2 January" as one element and "Delete Walk · 40 minutes, Saturday 2 January, button"; last "Show older, button".
+
+**Large text, dark mode, languages:** at 200% on 360 wide an entry, its date and "Delete" stand under each other and wrap. Dark mode uses the theme's colours only. In Japanese, date and weekday stay together, as in the list of weights (`keepWeekdayWhole`).
+
+**Test IDs:** `area.detail.logs`, `.logs.row0` … (newest first), `area.detail.logs.row0.delete`, `area.detail.logs.showOlder`, `.logs.error`, `.logs.tryAgain`; window `area.deleteLog` with `.detail`, `.keep`, `.confirm`, `.error`; toast `home.toast.logDeleted`.
+
+**Checks**
+1. Nothing logged: the page ends with "How your score works". No heading and no empty card, on both pages.
+2. An entry from 27 days ago shows at once; one from 28 days ago only after "Show older".
+3. Only an entry from a year ago: "Show older" alone, then the row with its year, and it can be deleted.
+4. 120 entries older than 4 weeks: 50, 100, then all, and the link goes. Nothing above moves.
+5. Two walks on one day: two rows. Deleting one leaves the other.
+6. The phone's own delete fails: the line in the window, the row stays. Second try works: one message.
+   6a. Airplane mode: "Delete" removes the row at once, with "Log deleted." and no "Couldn't delete it". After closing and opening the app, still offline, it is still gone. Online again: it goes from the account and, at its next sync, from the other phone, and it never comes back.
+   6b. Online, but sending the delete fails: the same as 6a. It is sent again later, without a message here.
+7. The last entry deleted: the part is gone, and the focus is on the title.
+8. Wheelchair "Yes" and not answered: the list is there, with the two links above it. Health agreement off: no list; on again: the same entries.
+9. The level, the points and the weekly answers are the same before and after adding and deleting, while recorded workouts are off.
+10. String scan on both pages: no "only", "0", "no activity", "no time" or "nothing logged" in this part, except text 12 ("…only strength exercise…") once it is on.
+11. 200% on 360 x 800 in three languages, light and dark: nothing is cut.
+
 ## 8. Points and the area's share of the score (slot G)
 
 After everything else. The area points are bold body text, the other lines secondary size (at least 15 pt). Heading "Points" (`pillar.detail.pointsTitle`).

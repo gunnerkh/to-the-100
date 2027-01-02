@@ -1287,11 +1287,25 @@ export const az: TranslationResource = {
   // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
+    history: {
+      // NEEDS NATIVE REVIEW: Seima's drafts, 2 Jan 2027. Meaning checked by Dr. Fatima the same day (back-translation).
+      title: 'Balınızın tarixçəsi',
+      range: 'Son 8 həftə, 100 ballıq şkala üzrə',
+      notYet: 'İki həftənin balı olanda balınızın tarixçəsi burada görünəcək.',
+      a11y: 'Balınızın tarixçəsi, 100 ballıq şkala üzrə. İlk bal, {firstDate}: {first}. Son bal, {lastDate}: {last}. Bütün həftələr aşağıdakı siyahıdadır.',
+    },
     past: {
       // Needs native review (batch 26).
       title: "Əvvəlki həftələr",
       noScore: "Həmin həftə üçün bal yoxdur",
       loadError: "Əvvəlki həftələri yükləmək mümkün olmadı.",
+    },
+    week: {
+      // NEEDS NATIVE REVIEW: Seima's drafts, 2 Jan 2027. Meaning checked by Dr. Fatima the same day (back-translation).
+      noScoreWhy: 'Həftənin balı üçün həftəlik icmal günündə tətbiqi açmaq və ən azı 6 sahənin ölçülməsi lazımdır.',
+      focus: 'Hədəf · {area}',
+      notMeasured: '“—” o deməkdir ki, sahə ölçülməyib. Bu, 0 kimi hesablanmır.',
+      notMeasuredA11y: 'Ölçülməyən sahələr 0 kimi hesablanmır.',
     },
     moved: {
       // NEEDS NATIVE REVIEW: Seima's drafts (20 Dec 2026, #425) of the English Dr. Fatima signed on #425 (string inventory
@@ -1930,6 +1944,9 @@ export const az: TranslationResource = {
       lab: 'Əvəzində rəqəmləri yazın',
     },
     changed: 'Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin.',
+    // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51).
+    countryChanged:
+      'Ölkənizi dəyişdiniz, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər süni intellektlə oxuma söndürülmüş qalır.',
     saveError: 'Seçiminiz yadda saxlanılmadı. Yenidən cəhd edin.',
     more: {
       title: 'Süni intellektlə oxuma necə işləyir',
@@ -2017,6 +2034,9 @@ export const az: TranslationResource = {
         // Until you agree, your score will be temporarily stopped."
         confirmBody:
           'Seçdiyiniz ölkədə sağlamlıq məlumatları üzrə razılıq mətni fərqli ola bilər, ona görə razı olub-olmadığınızı yenidən soruşacağıq. Razılıq verənə qədər balınız müvəqqəti dayandırılacaq.',
+        // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51). Only while AI reading is on.
+        confirmAiReading:
+          'Süni intellektlə oxuma da söndürüləcək. Ondan növbəti dəfə istifadə etmək istəyəndə razı olub-olmadığınızı yenidən soruşacağıq.',
       },
       paused: 'Müvəqqəti dayandırılıb',
       // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 11. Back-translation: "Until you answer the
@@ -2025,6 +2045,12 @@ export const az: TranslationResource = {
       // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Your score is temporarily
       // stopped. First update the app, then answer the consent text about health information."
       healthPausedUpdate: 'Balınız müvəqqəti dayandırılıb. Əvvəlcə tətbiqi yeniləyin, sonra sağlamlıq məlumatları üzrə razılıq mətninə cavab verin.',
+      // RF-170. HW checked by Dr. Fatima 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 54). Back-translation:
+      // "AI reading is temporarily stopped too. If you accept the consent text about
+      // health information, AI reading will be turned on again."
+      aiReadingPaused: 'Süni intellektlə oxuma da müvəqqəti dayandırılıb. Sağlamlıq məlumatları üzrə razılıq mətnini qəbul etsəniz, süni intellektlə oxuma yenidən açılacaq.',
+      // The first sentence of the line above. NEEDS NATIVE REVIEW with it.
+      aiReadingPausedUpdate: 'Süni intellektlə oxuma da müvəqqəti dayandırılıb.',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). "ən azı 1 dəqiqə": it locks at 60 s.
       appLock: {
         row: 'Tətbiq kilidi',
