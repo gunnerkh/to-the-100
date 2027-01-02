@@ -207,7 +207,7 @@ const CheckInSheetContent = ({ onClose, onFinished, onNeedHelp, onSnapOrSay, foc
     if (focusFoodRequest <= 0) return
     isFoodFocusPending.current = true
     showFoodCard()
-    // Only a new request starts this; showFoodCard reads the latest refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request starts this; showFoodCard reads the latest refs
   }, [focusFoodRequest])
 
   // A second tap while Done is saving does nothing, or it would count as a later Done.

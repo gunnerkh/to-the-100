@@ -452,7 +452,7 @@ export const useCheckInState = (
       unsubscribeErase?.()
       unsubscribeChanges?.()
     }
-  }, [isReadyToLoad, hasScoreConsent, mayReadHealth, healthAccessVersion, openStore, services, attempt, setStored, storeRef, localWrites, today, update])
+  }, [isReadyToLoad, hasScoreConsent, mayReadHealth, healthAccessVersion, openStore, services, attempt, setStored, storeRef, localWrites, today, update, forgetLogs, hearFirstPullEnd])
 
   const isMounted = useRef(true)
   useEffect(() => {
@@ -590,7 +590,6 @@ export const useCheckInState = (
     [answers.alcohol, answersFor, loggedAlcoholOn],
   )
 
-  // `clockTick`: the plan reads the time, so at 12:00 it must be a new one for the screens that use it (RF-208).
   const planNow = useCallback(
     () =>
       planCheckIn({
@@ -603,6 +602,7 @@ export const useCheckInState = (
         extrasTurnedOn,
         onboardingDay: completedAt ? checkInDayFor(new Date(completedAt)) : null,
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `clockTick`: the plan reads the time, so at 12:00 it must be a new one for the screens that use it (RF-208)
     [asksDrinksOn, answersFor, checkInDay, completedAt, extrasTurnedOn, hasScoreConsent, health, quitDate, services, clockTick],
   )
 
@@ -731,7 +731,7 @@ export const useCheckInState = (
       weeklyKey,
       readWeight,
     })
-  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, pullsInWeekly, takeAnsweredFrom, isQuitPlanFailed, areReadingsCurrent, healthEraseCount, answersHealthEraseCount, readingsEraseCount, yesterdayTick, readWeight])
+  }, [scored, snapshotStore, loadCount, reviewDayBefore, weeklyStatus, firstPullTick, pullsInWeekly, takeAnsweredFrom, isQuitPlanFailed, areReadingsCurrent, healthEraseCount, answersHealthEraseCount, readingsEraseCount, yesterdayTick, readWeight, pastScoreWriter, scoringSources, storeRef, weeklyKey])
 
   // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
   const lastWeeklyScore = useMemo(
