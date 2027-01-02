@@ -31,7 +31,7 @@ Full component rules, states and copy for items 1-6: [Home with a score: build s
 7. **Health numbers row card:** "Blood pressure ✓ · Sugar — · Cholesterol —". Opens the Health numbers detail.
 8. **Areas to add card:** "Areas to add · 3 left", one suggestion at a time ("Blood pressure · Measured at a pharmacy, a clinic or at home."), "Areas you haven't added don't lower your score.", buttons "Add a reading" and "Not now" (shows the next suggestion; dismissed items return after 14 days). Hidden when nothing is missing. Build spec: [Areas to add](#areas-to-add-build-spec).
 9. **Family card:** up to two updates, at most one per buddy, each with "Cheer": first cheers not yet seen on Family ("Murad sent you a cheer: Keep going"), then what buddies share today ("Leyla · Score 68 · Checked in today"). Buddies but no update: "See your buddies". An invite waiting and no buddies: "Waiting for Murad". No buddy: "Health habits stick better with someone you know." + "Invite a buddy", from onboarding day 3 (onboarding day is day 1). All states: [Family build spec 12.1](family.md#121-homes-family-card). A buddy's score, if they share it, is **the number only** ("Score 68"), and nothing when there is none: never a trend, baseline line, area count or level (team decision, Kataoka, 29 Nov 2026; [score display rules H15](score-display-rules.md#priority-table)).
-10. **Extras this week:** icons with counts. Hidden when none.
+10. **Extras in the last 7 days:** icons with counts. Hidden when none.
 
 ### States
 | State | What changes |
