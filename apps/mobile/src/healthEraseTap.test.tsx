@@ -135,7 +135,7 @@ const dayOf = async ({ sync }: Phone, day: string) => {
 }
 
 /** What the phone and the server hold for `day`. The sleep times: sleepTimesSync.test.ts. */
-const expectDay = async ({ phone, server }: App, day: string, answers: Partial<CheckInAnswers> | null) => {
+const expectDay = async ({ phone, server }: App, day: string, answers: (Partial<CheckInAnswers> & { drinksFromLog?: true }) | null) => {
   const expected = answers && { ...emptyCheckIn, doneAt: null, ...answers }
   expect(await dayOf(phone, day)).toEqual(expected)
   const [row] = server.rows('checkins').filter((entry) => entry.day === day)
@@ -158,8 +158,8 @@ const expectDay = async ({ phone, server }: App, day: string, answers: Partial<C
 const reviewState = async ({ db }: Phone) => parseLocalState(await createWeeklyReviewStateRepository(db).get('review'))
 const periodic = ({ sync }: Phone) => sync.periodicAnswers.listAnswers('2026-01-01')
 
-const seedDay = (day: string, answers: Partial<CheckInAnswers>) => async ({ sync }: Phone) => {
-  await sync.checkIns.saveAnswers(day, answers, write)
+const seedDay = (day: string, answers: Partial<CheckInAnswers>, { isFromLog = false }: { isFromLog?: boolean } = {}) => async ({ sync }: Phone) => {
+  await sync.checkIns.saveAnswers(day, answers, { ...write, isFromLog })
 }
 
 afterEach(() => jest.restoreAllMocks())
@@ -312,7 +312,7 @@ describe('a confirmed meal', () => {
   const threeBeers = { goodGroups: ['vegetables'], limitGroups: ['sweetsPastries'], alcoholGrams: 42, source: 'photo' } as const
   const seedMeal = async (phone: Phone) => {
     await phone.sync.foodDays.addLog(today, { ...threeBeers, goodGroups: [...threeBeers.goodGroups], limitGroups: [...threeBeers.limitGroups] }, write)
-    await seedDay(today, { goodGroups: ['vegetables'], limitAnswer: true, limitGroups: ['sweetsPastries'], drinks: 4 })(phone)
+    await seedDay(today, { goodGroups: ['vegetables'], limitAnswer: true, limitGroups: ['sweetsPastries'], drinks: 4 }, { isFromLog: true })(phone)
   }
   const confirm = (...items: SnapItem[]) => act(async () => hooks.meals?.confirm(today, items, 'photo', 'en'))
 
@@ -321,7 +321,7 @@ describe('a confirmed meal', () => {
     await app.eraseHere()
     await confirm(beer, fish)
     await app.readAgain()
-    await expectDay(app, today, { goodGroups: ['fishSeafood'], limitAnswer: true, limitGroups: ['verySalty'], drinks: 1 })
+    await expectDay(app, today, { goodGroups: ['fishSeafood'], limitAnswer: true, limitGroups: ['verySalty'], drinks: 1, drinksFromLog: true })
     expect(await app.phone.sync.foodDays.loadDay(today)).toMatchObject({ goodGroups: ['fishSeafood'], limitGroups: ['verySalty'], logCount: 1 })
     expect(app.server.rows('food_days')).toMatchObject([{ day: today, good_groups: ['fishSeafood'], limit_groups: ['verySalty'] }])
   })

@@ -45,6 +45,7 @@ const checkIns = (days: number): Row[] =>
       sleep_end: isNightCleared ? null : `${day}T06:45:00.000Z`,
       sleep_sync: index % 3,
       sleep_cleared: isNightCleared ? 1 : null,
+      drinks_from_log: index % 4 === 1 ? 1 : null,
       done_at: isAnswered ? onThisPhone(day) : null,
       updated_at: index % 2 === 0 ? onThisPhone(day) : fromServer(day),
       deleted: 0,
