@@ -1,6 +1,7 @@
 import type { Migration } from '../types'
 import {
   alcoholQuestionsStatements,
+  drinksFromLogStatements,
   foodDayMarkStatements,
   healthDailyStatements,
   healthNumbersSavedAtStatements,
@@ -615,6 +616,29 @@ export const migrations: readonly Migration[] = [
         day TEXT PRIMARY KEY NOT NULL,
         has_strength INTEGER NOT NULL CHECK (has_strength IN (0, 1))
       ) STRICT`,
+    ],
+  },
+  {
+    version: 30,
+    name: 'checkins_drinks_from_log',
+    // RF-212 (scoring spec 6.8): a confirmed log filled in this day's number of drinks, and the person hasn't answered since. Yes
+    // or empty, no amount and no time. Only on this phone: never in the sync record, never exported. Every row and everything
+    // that waits to be sent stays as it is, and a number from before counts as the person's own. Health data like the rest of
+    // the row: the health erase deletes it, a tombstone is empty. Rollback: none on the phone (migrations only move forward);
+    // an older build refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: drinksFromLogStatements(),
+  },
+  {
+    version: 31,
+    name: 'delete_removed_setup_answers',
+    // RF-307 (founder, 2 Jan 2027; Dr. Fatima, same day): setup no longer asks how many days a week someone eats vegetables, or
+    // whether they know their blood pressure, because nothing used the answers. The ones already saved go, also while health
+    // information is off. Every other answer, its time and everything that waits to be sent stays as it is, and nothing is
+    // queued: they were only on this phone. Damaged answers can't be changed: the app reads them as none, and its next save
+    // replaces them. Rollback: none on the phone (migrations only move forward); an older build refuses
+    // to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: [
+      "UPDATE onboarding_state SET answers = json_remove(answers, '$.baseline.vegDays', '$.baseline.bloodPressure') WHERE json_valid(answers)",
     ],
   },
 ]

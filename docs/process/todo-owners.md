@@ -13,7 +13,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/e2e/flows/language-az.yaml:21` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-en.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-ja.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
-| `apps/e2e/flows/onboarding-happy-path.yaml:233` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
+| `apps/e2e/flows/onboarding-happy-path.yaml:226` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
 | `apps/mobile/app.config.ts:6` | founder | TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for |
 | `apps/mobile/app.config.ts:122` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
 | `apps/mobile/release/notBuiltGate.ts:6` | Kataoka | TODO(Kataoka): list the dead ends that may stay visible in the first external build (F2/F8 gap-check rows). |
@@ -30,7 +30,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/DeleteAccountScreen/DeleteAccountScreen.tsx:505` | Sulaman | TODO(Sulaman): `familyPayerLine` (`me.deleteAccount.familyLine`) once Family exists (A8). |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:17` | Halimat | Decorative only, hidden from screen readers. TODO(Halimat): the area icons from the design board. |
 | `apps/mobile/src/components/HomeScreen/AreasSection.tsx:101` | Sulaman | TODO(Sulaman): the Health numbers row card lists blood pressure, sugar and cholesterol once readings are stored. |
-| `apps/mobile/src/components/HomeScreen/TodayCard.tsx:205` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
+| `apps/mobile/src/components/HomeScreen/TodayCard.tsx:206` | Sulaman | TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card. |
 | `apps/mobile/src/components/OnboardingSteps/CheckInStep.tsx:22` | Halimat | TODO(Halimat): custom face drawings; until then each face is a labelled answer button. |
 | `apps/mobile/src/components/OnboardingSteps/SignInStep.tsx:109` | Hirao, Sulaman | TODO(Hirao, Sulaman): restore an account that already has onboarding answers (status "Still open"). |
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:20` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |

@@ -58,9 +58,9 @@ Things to watch on **every** screen (write a note whenever one fails):
 
 ### Step 1. Onboarding
 
-**Do:** open the app and go through the steps. Answer most screens. To reach the building state in step 2, **tap Skip on "4 quick questions" and on the first check-in**.
+**Do:** open the app and go through the steps. Answer most screens. To reach the building state in step 2, **tap Skip on "2 quick questions" and on the first check-in**.
 
-The screens, in order: welcome (with "What do you want to stay healthy for?") → "What would you most like to improve?" → health data consent ("Your health data belongs to you") → "Check your details" → tobacco → alcohol → "4 quick questions" → first check-in → your first score → "Your rhythm" → "Your information is on this phone".
+The screens, in order: welcome (with "What do you want to stay healthy for?") → "What would you most like to improve?" → health data consent ("Your health data belongs to you") → "Check your details" → tobacco → alcohol → "2 quick questions" → first check-in → your first score → "Your rhythm" → "Your information is on this phone".
 
 **Look for:**
 - "Step 1 of 9" and "Step 2 of 9" are written out on the first two screens only. The bar shows progress on the rest.

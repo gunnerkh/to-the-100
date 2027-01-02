@@ -32,7 +32,7 @@ const answersOf = ({ alcohol = null, mainFocus = null, weightKg = null, closePeo
   mainFocus,
   reasons: ['travel'],
   profile: { heightCm: 165, weightKg },
-  baseline: { vegDays: '3-5', closePeople },
+  baseline: { strengthDays: '1', closePeople },
   drinking,
 })
 
@@ -357,7 +357,7 @@ describe('migration 26: the three alcohol questions', () => {
     return older
   }
   const upgrade = async (older: SqlDatabase) =>
-    expect(await runMigrations(older, migrations)).toMatchObject({ fromVersion: 25, applied: ['setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days'] })
+    expect(await runMigrations(older, migrations)).toMatchObject({ fromVersion: 25, applied: ['setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'checkins_drinks_from_log', 'delete_removed_setup_answers'] })
 
   it('keeps every row and what waits to be sent, and takes the three questions', async () => {
     const older = await olderDatabase()
