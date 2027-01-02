@@ -43,10 +43,21 @@ Nothing is written when the country changes. So going back to the old country ma
 
 One file per version, country and language: `ai/0.3/az.en.json`. It holds only the form that country shows: the tick box line or the statement. The copies under `ai/0.2` stay. Switching a country between the two forms changes its copy, so from 1.0 it needs a new version.
 
-## Texts (Dr. Fatima's drafts, for counsel)
+## Texts (signed by Dr. Fatima for team builds on 2 January 2027, in English, Azerbaijani and Japanese; native review and counsel are open)
 
 - On the AI agreement, after a country change: "You changed your country, so we're asking you again. Until you agree, AI reading is off."
 - In "Change your country?", only if AI reading is on: "AI reading will turn off too. We'll ask you again the next time you use it."
+
+"AI reading is on" means that `status()` is `granted` for the country saved before the change. `hasAiGrant` isn't enough: it is also true while health information is paused, so someone who goes from A to B to C without answering would read that AI reading will turn off, although it is already off.
+
+**For counsel, before the AI text becomes 1.0:** someone goes from A to B, agrees to the health agreement there, doesn't answer about AI reading, later goes back to A and agrees to the health agreement again. Their old AI "yes" for A counts again without a new question. The rule allows it, and Dr. Fatima accepts it for team builds. But the person had read "We'll ask you again".
+
+## Tests Dr. Fatima asked for
+
+1. From A to B and straight back: AI reading is on again, with no question.
+2. The longer way back, as above.
+3. From A to B to C without answering: the second window doesn't have the line about AI reading.
+4. An AI "no" given in B: AI reading stays off after going back to A.
 
 ## Order
 
