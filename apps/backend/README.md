@@ -958,14 +958,15 @@ Order: parse, verify the session (user id from the token only), check `ai_loggin
 **Consent rule** (compliance 3.3, snap-confirm 15; founder decision 44 and Dr. Fatima's consent
 rulings of 30 Nov and 1 Dec 2026): `health_consent_ok()` must be true (floor per market, market
 setting; called with the user's token), and the caller's latest `ai_logging`
-decision (read as the user, so row-level security applies) must be a grant **and** its `consent_version`
-(`{major}.{minor}-{lang}`, for example `1.0-az`) must have a major of at least
+decision (read as the user, so row-level security applies) must be a grant with its `language`, **and** its
+`consent_version` (`{major}.{minor}-{country}`, for example `1.0-az`) must name the saved country
+(`user_settings.consent_market`, RF-172) and have a major of at least
 `AI_CONSENT_REQUIRED_MAJOR` (server config, default 1), with no health-data "no" at or after it: a
 later health "yes" doesn't bring AI reading back (RF-164, Dr. Fatima, 23 Dec 2026). If any of these
 questions fails, nothing is read (500). Otherwise 403
 `{"status": "consent_required", "purpose": "health_processing" | "ai_logging"}`, health first. Code and tests: `functions/_shared/aiConsent.ts`.
 Development builds of the app record the consent text with its vendor placeholders as major 0
-(`0.1-en`, snap-confirm 15.2), so they never count on a hosted project; locally, set
+(`0.3-eu`, snap-confirm 15.2), so they never count on a hosted project; locally, set
 `AI_CONSENT_REQUIRED_MAJOR=0`, which start-up accepts only with `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1`.
 The app pushes its consent rows through the sync outbox (`sync_push('consents', ...)`) before
 the first read, and pulls the other phones' rows as history. The database refuses an `ai_logging`
@@ -1109,7 +1110,7 @@ Dr. Fatima's consent ruling (30 Nov 2026, required change 2). Where each setting
 |---|---|---|
 | `AI_ALLOW_FAKE_VENDOR` | Only in a git-ignored `supabase/functions/.env` on a developer's Mac. **Never** with `supabase secrets set` on a hosted project | `scripts/check-release-config.sh` (tracked files, in `pnpm test`); `scripts/check-launch.sh` (the hosted project's secret names) |
 | `AI_VENDOR`, `AI_CONSENT_REQUIRED_MAJOR` | `supabase secrets set` on the hosted project; empty in `.env.example` | `check-release-config.sh`; start-up of `ai-extract` refuses `AI_CONSENT_REQUIRED_MAJOR=0` unless `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1` (`_shared/aiConsent.ts`) |
-| `consents` rows with major 0 (`0.1-en`) | Recorded by development builds | `scripts/check-launch-consents.sql`, run by `check-launch.sh` |
+| `consents` rows with major 0 (`0.3-eu`) | Recorded by development builds | `scripts/check-launch-consents.sql`, run by `check-launch.sh` |
 | Sign-in settings (SEC-001) | Hosted project: the dashboard, by hand (below). Local stack: `supabase/config.toml` | `scripts/check-hosted-sign-in.sh` (the project's real settings), run by `check-launch.sh`; `scripts/check-sign-in-config.sh` (`config.toml`), run by `check-release-config.sh` |
 | No passwords, no email change (SEC-001) | Migration `20270110100000` | `scripts/check-launch-sign-in.sql`, run by `check-launch.sh` |
 

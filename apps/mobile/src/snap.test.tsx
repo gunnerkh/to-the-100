@@ -331,6 +331,34 @@ describe('AI reading consent (snap-confirm 15)', () => {
     expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
   })
 
+  it.each(['choose', 'voice'] as const)('RF-172: a "no" that could not be stored keeps the screen (from %s): the "yes" for the old country would count again there', async (startWith) => {
+    const consent = createMemoryAiConsentGate('countryChanged')
+    consent.failNextDecide()
+    const { handlers } = await renderSnap({ startWith, consent })
+    if (startWith === 'choose') await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.decline'))
+    expect(await screen.findByTestId('snap.aiConsent.saveError')).toHaveTextContent(/Your choice wasn't saved\. Try again\./)
+    expect(screen.getByTestId('snap.aiConsent.countryChanged')).toBeTruthy()
+    expect(handlers.onClose).not.toHaveBeenCalled()
+    expect(handlers.onChooseFoods).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.decline'))
+    await waitFor(() => expect(startWith === 'voice' ? handlers.onClose : handlers.onChooseFoods).toHaveBeenCalledTimes(1))
+    expect(consent.decisions).toEqual([{ granted: false, language: 'en' }])
+  })
+
+  it('RF-172: another country came in while it was open: the "yes" is not stored, and it says the country changed', async () => {
+    const consent = createMemoryAiConsentGate('needed')
+    consent.failNextDecide()
+    await renderSnap({ consent })
+    await takePhoto()
+    await screen.findByTestId('snap.aiConsent.agree')
+    expect(screen.queryByTestId('snap.aiConsent.countryChanged')).toBeNull()
+    consent.current = 'countryChanged'
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.aiConsent.countryChanged')).toBeTruthy()
+    expect(screen.getByTestId('snap.aiConsent.saveError')).toBeTruthy()
+  })
+
   it('the server refuses the read (withdrawn on another phone): no error, the consent screen; agreeing reads again', async () => {
     let refuses = true
     const client: AiExtractClient = {
@@ -346,6 +374,78 @@ describe('AI reading consent (snap-confirm 15)', () => {
     await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
     expect(await screen.findByTestId('snap.failed')).toBeTruthy()
     expect(capture.takePhoto).toHaveBeenCalledTimes(2)
+  })
+
+  describe('the country changed on another phone (RF-172)', () => {
+    const refusing: AiExtractClient = { ...quotaClient('free', true), extract: async () => ({ status: 'unavailable', reason: 'consent_required' }) }
+    const meal = (extract: AiExtractClient['extract']): AiExtractClient => ({ ...quotaClient('free', true), extract })
+    const okResponse = async (): Promise<Awaited<ReturnType<AiExtractClient['extract']>>> =>
+      createFakeAiExtractClient({ delayMs: 0 }).extract({ kind: 'meal_photo', image: { mimeType: 'image/jpeg', base64: 'aGVsbG8=' }, timeZone: 'Asia/Baku', locale: 'en' }, new AbortController().signal)
+
+    it('the server refuses: the sync brings the reason, and the screen says it', async () => {
+      const consent = createMemoryAiConsentGate()
+      consent.statusAfterSync = 'countryChanged'
+      await renderSnap({ client: refusing, consent })
+      await takePhoto()
+      expect(await screen.findByTestId('snap.aiConsent.countryChanged')).toBeTruthy()
+    })
+
+    it('the quota check is refused: the same', async () => {
+      const consent = createMemoryAiConsentGate()
+      consent.statusAfterSync = 'countryChanged'
+      const { capture } = await renderSnap({ client: { ...refusing, quota: async () => ({ status: 'unavailable', reason: 'consent_required' }) }, consent })
+      await takePhoto()
+      expect(await screen.findByTestId('snap.aiConsent.countryChanged')).toBeTruthy()
+      expect(capture.takePhoto).not.toHaveBeenCalled()
+    })
+
+    it('it arrives while the photo is being read: the result is dropped', async () => {
+      const consent = createMemoryAiConsentGate()
+      const client = meal(async () => {
+        consent.current = 'countryChanged'
+        return okResponse()
+      })
+      await renderSnap({ client, consent })
+      await takePhoto()
+      expect(await screen.findByTestId('snap.aiConsent.countryChanged')).toBeTruthy()
+      expect(screen.queryByTestId('snap.confirm')).toBeNull()
+    })
+
+    it('the agreement can\'t be read when the result arrives: dropped too', async () => {
+      const consent = createMemoryAiConsentGate()
+      const client = meal(async () => {
+        consent.status = async () => Promise.reject(new Error('locked'))
+        return okResponse()
+      })
+      await renderSnap({ client, consent })
+      await takePhoto()
+      expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+      expect(screen.queryByTestId('snap.confirm')).toBeNull()
+    })
+
+    it('Cancel while the agreement is being checked: no result and no agreement opens', async () => {
+      const consent = createMemoryAiConsentGate()
+      let answer = (_status: 'granted') => undefined as void
+      const client = meal(async () => {
+        consent.status = () => new Promise((resolve) => (answer = resolve))
+        return okResponse()
+      })
+      await renderSnap({ client, consent })
+      await takePhoto()
+      await fireEvent.press(await screen.findByTestId('snap.reading.cancel'))
+      await act(async () => answer('granted'))
+      expect(screen.getByTestId('snap.screen.takePhoto')).toBeTruthy()
+      expect(screen.queryByTestId('snap.confirm')).toBeNull()
+    })
+
+    it('the answer is stored for the country whose text was shown', async () => {
+      const consent = createMemoryAiConsentGate('countryChanged', { market: 'jp' })
+      await renderSnap({ consent })
+      await takePhoto()
+      await fireEvent.press(await screen.findByTestId('snap.aiConsent.agree'))
+      expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+      expect(consent.decisionMarkets).toEqual(['jp'])
+    })
   })
 
   it('shows the vendor placeholders raw until the vendor is chosen, and "Read more" opens the longer text', async () => {

@@ -1,4 +1,4 @@
-import { consentMarkets, healthConsentText } from '../src/consts'
+import { aiConsentText, aiConsentVersionFor, consentMarkets, healthConsentText } from '../src/consts'
 import { agreementCopyProblems, checksumOf, currentAgreementFiles, planAgreementRefresh } from './agreementTexts'
 
 const draft = 'health/0.1/eu.en.json'
@@ -6,15 +6,23 @@ const published = 'health/1.0/eu.en.json'
 const signed = { [published]: checksumOf('old') }
 
 describe('the copies a build needs (RF-149)', () => {
-  it('one per country and language for health, one per language for AI reading', () => {
+  it('one per country and language, for health and for AI reading (RF-172)', () => {
     const paths = Object.keys(currentAgreementFiles())
     expect(paths.filter((path) => path.startsWith('health/'))).toHaveLength(consentMarkets.length * 3)
-    expect(paths.filter((path) => path.startsWith('ai/'))).toHaveLength(3)
+    expect(paths.filter((path) => path.startsWith('ai/'))).toHaveLength(consentMarkets.length * 3)
+  })
+
+  it('an AI copy holds only what its country shows: a tick box in Azerbaijan, a statement in Japan (RF-172)', () => {
+    const copy = (name: string) => JSON.parse(currentAgreementFiles()[`ai/${aiConsentText.major}.${aiConsentText.minor}/${name}.json`] ?? '{}') as object
+    expect(copy('az.en')).toMatchObject({ version: aiConsentVersionFor('az'), language: 'en', checkbox: expect.any(String), tickBox: expect.any(String) })
+    expect(copy('az.en')).not.toHaveProperty('statement')
+    expect(copy('jp.en')).toMatchObject({ version: aiConsentVersionFor('jp'), statement: expect.any(String) })
+    expect(copy('jp.en')).not.toHaveProperty('checkbox')
   })
 
   it('each country goes to a new version on its own', () => {
     const paths = Object.keys(currentAgreementFiles({ ...healthConsentText, jp: { major: 1, minor: 2 } }, { major: 3, minor: 4 }))
-    expect(paths).toEqual(expect.arrayContaining(['health/1.2/jp.ja.json', `health/${healthConsentText.uk.major}.${healthConsentText.uk.minor}/uk.ja.json`, 'ai/3.4/az.json']))
+    expect(paths).toEqual(expect.arrayContaining(['health/1.2/jp.ja.json', `health/${healthConsentText.uk.major}.${healthConsentText.uk.minor}/uk.ja.json`, 'ai/3.4/az.ja.json']))
   })
 })
 
@@ -47,7 +55,9 @@ describe('agreementCopyProblems', () => {
   })
 
   it('AI copies are held to the same rules', () => {
-    expect(agreementCopyProblems({ 'ai/1.0/en.json': 'a' }, {}, {})).toEqual(['ai/1.0/en.json: a published copy without a checksum. Run agreements:refresh'])
+    for (const path of ['ai/1.0/az.en.json', 'ai/1.0/en.json']) {
+      expect(agreementCopyProblems({ [path]: 'a' }, {}, {})).toEqual([`${path}: a published copy without a checksum. Run agreements:refresh`])
+    }
   })
 
   it('a file under another name, which no rule would cover', () => {

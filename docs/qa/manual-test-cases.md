@@ -1812,8 +1812,14 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 4 | Tap "Read the agreement", close it, then tap the health row | Both open the agreement with "You changed your country…" and an empty box | |
 | 5 | Press Android Back in the agreement | Back on Me, still "Paused" | |
 | 6 | Open the agreement, tick the box, then tap "Continue without agreeing" | Back on Me. Health "Off", without the paused line. Home: "Your score is off · Turn it on". The ticked box doesn't count as a yes | |
-| 7 | In-room build, health and AI reading both on: change the country, ✕, then "Read the agreement" and agree. Then change it again, tap "Continue without agreeing", and turn health information on again | While paused, the AI row says "Off". After ✕ and agreeing, AI reading is "On" again without a new question. After "Continue without agreeing" it stays "Off", also when health is on again | |
-| 8 | With health "Off" after step 6, turn it on and agree | The score is back, and the check-ins from before are still there | |
+| 7 | In-room build, "United Kingdom" saved, health and AI reading both on (RF-172): tap "Japan" | The window has a second paragraph: "AI reading will turn off too. We'll ask you again the next time you use it." (`confirmAiReading`) | |
+| 8 | "Change country", ✕, then "Read the agreement" and agree | The AI row says "Off" the whole time, also after agreeing. No AI agreement opens by itself | |
+| 9 | Tap "Take a photo" | The AI agreement, with "You changed your country, so we're asking you again. Until you agree, AI reading is off." above the text (`aiConsent.countryChanged`). Close it with ✕: nothing is stored | |
+| 10 | Change back to "United Kingdom" and agree to the health agreement | The window has no line about AI reading. AI reading is "On" again, without a question | |
+| 11 | Change to "Azerbaijan", agree, tap "Take a photo" | The AI agreement has an empty tick box, not the line "By tapping…" | |
+| 12 | Tap "Choose foods instead", then change back to "United Kingdom" and agree | AI reading stays "Off" | |
+| 13 | Turn AI reading on, change the country, tap "Continue without agreeing", turn health information on again | AI reading stays "Off" | |
+| 14 | Tap "Continue without agreeing" once more after a change of country, so that health is "Off". Turn it on and agree | The score is back, and the check-ins from before are still there | |
 
 #### MT-ME-12 · Your country: change it with health off, no pause · **P1**
 

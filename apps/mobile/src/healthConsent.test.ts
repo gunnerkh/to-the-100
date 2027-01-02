@@ -84,7 +84,7 @@ describe('is the health-data consent on', () => {
     const db = await openTestDatabase()
     await storeHealthDecision(db, { market: 'eu' })
     const repository = openOnboardingRepository(db)
-    const ai = { id: 'ai', purpose: 'aiLogging', version: '0.2-en', granted: true, recordedAt: '2026-11-20T10:01:00.000Z' }
+    const ai = { id: 'ai', purpose: 'aiLogging', version: '0.3-eu', language: 'en' as const, granted: true, recordedAt: '2026-11-20T10:01:00.000Z' }
     await repository.recordConsent(ai)
     expect(await repository.hasHealthConsent()).toBe(true)
 

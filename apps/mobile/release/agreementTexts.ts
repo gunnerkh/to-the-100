@@ -3,6 +3,7 @@ import { createI18n, supportedLanguages, type SupportedLanguage } from '@tothe10
 import {
   aiConsentPlaceholders,
   aiConsentText,
+  aiConsentUsesCheckbox,
   consentCheckboxKeys,
   consentMarkets,
   healthConsentText,
@@ -12,8 +13,8 @@ import {
 } from '../src/consts'
 
 // The frozen copies of the two agreements (RF-149; architecture 13.4, phone item 6): what a person saw when they agreed
-// to a version. One JSON file per version, country and language for the health agreement and per version and language for
-// AI reading, under src/consents/texts. Only tests and the refresh command read them; the app never does.
+// to a version. One JSON file per version, country and language, under src/consents/texts (AI reading up to 0.2: per version
+// and language). Only tests and the refresh command read them; the app never does.
 //
 // A draft (major 0) is rewritten by `pnpm --filter @tothe100/mobile agreements:refresh`. A published copy (major 1 or
 // more) never changes, and its checksum in publishedAgreements.json shows it. Changing its text needs a new version.
@@ -67,8 +68,11 @@ export const healthAgreementContent = (market: ConsentMarket, language: Supporte
 const aiParagraphs = ['who', 'what', 'kept', 'lab', 'choice'] as const
 const aiMoreParagraphs = ['why', 'sent', 'whoWhere', 'howLong', 'rights', 'legal'] as const
 
-/** Everything on the AI reading agreement, as shown: with the vendor's details filled in. Save errors are left out. */
-export const aiAgreementContent = (language: SupportedLanguage) => {
+/**
+ * Everything on the AI reading agreement, as shown in this country: with the vendor's details filled in, and the tick box
+ * or the statement (RF-172). Save errors are left out.
+ */
+export const aiAgreementContent = (market: ConsentMarket, language: SupportedLanguage) => {
   const t = translatorFor(language)
   const paragraph = (key: (typeof aiParagraphs)[number] | `more.${(typeof aiMoreParagraphs)[number]}`): string => {
     const lead = t(`aiConsent.${key}.lead`)
@@ -76,7 +80,7 @@ export const aiAgreementContent = (language: SupportedLanguage) => {
   }
   return {
     title: t('aiConsent.title'),
-    askedAgain: t('aiConsent.changed'),
+    askedAgain: { textChanged: t('aiConsent.changed'), countryChanged: t('aiConsent.countryChanged') },
     intro: t('aiConsent.intro'),
     paragraphs: aiParagraphs.map(paragraph),
     readMore: {
@@ -84,9 +88,9 @@ export const aiAgreementContent = (language: SupportedLanguage) => {
       title: t('aiConsent.more.title'),
       paragraphs: aiMoreParagraphs.map((name) => paragraph(`more.${name}`)),
     },
-    statement: t('aiConsent.statement', aiConsentPlaceholders),
-    checkbox: t('aiConsent.statementCheckbox', aiConsentPlaceholders),
-    tickBox: t('aiConsent.tickBoxError'),
+    ...(aiConsentUsesCheckbox(market)
+      ? { checkbox: t('aiConsent.statementCheckbox', aiConsentPlaceholders), tickBox: t('aiConsent.tickBoxError') }
+      : { statement: t('aiConsent.statement', aiConsentPlaceholders) }),
     agree: t('aiConsent.agree'),
     decline: { chooseFoods: t('snap.chooseFoodsInstead'), notNow: t('common.notNow') },
   }
@@ -100,22 +104,24 @@ export const currentAgreementFiles = (
   aiText: { major: number; minor: number } = aiConsentText,
 ): AgreementFiles =>
   Object.fromEntries(
-    supportedLanguages.flatMap((language) => [
-      ...consentMarkets.map((market) => {
+    supportedLanguages.flatMap((language) =>
+      consentMarkets.flatMap((market) => {
         const { major, minor } = healthText[market]
-        const version = healthConsentVersionFor(market, healthText)
-        return [`health/${major}.${minor}/${market}.${language}.json`, asFile({ version, language, ...healthAgreementContent(market, language) })]
+        const ai = `${aiText.major}.${aiText.minor}`
+        return [
+          [
+            `health/${major}.${minor}/${market}.${language}.json`,
+            asFile({ version: healthConsentVersionFor(market, healthText), language, ...healthAgreementContent(market, language) }),
+          ],
+          [`ai/${ai}/${market}.${language}.json`, asFile({ version: `${ai}-${market}`, language, ...aiAgreementContent(market, language) })],
+        ]
       }),
-      [
-        `ai/${aiText.major}.${aiText.minor}/${language}.json`,
-        asFile({ version: `${aiText.major}.${aiText.minor}-${language}`, language, ...aiAgreementContent(language) }),
-      ],
-    ]),
+    ),
   )
 
 export const checksumOf = (content: string): string => createHash('sha256').update(content, 'utf8').digest('hex')
 
-const pathPattern = /^(?:health\/(\d+)\.\d+\/[a-z]{2}\.[a-z]{2}|ai\/(\d+)\.\d+\/[a-z]{2})\.json$/
+const pathPattern = /^(?:health\/(\d+)\.\d+\/[a-z]{2}\.[a-z]{2}|ai\/(\d+)\.\d+\/[a-z]{2}(?:\.[a-z]{2})?)\.json$/
 
 const majorOf = (path: string): number | null => {
   const match = pathPattern.exec(path)

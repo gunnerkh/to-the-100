@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
+import type { PauseReason } from '../../healthConsent'
 import { aiConsentPlaceholders, radius, spacing } from '../../consts'
 import { useAgreementMessages, useThemeColors } from '../../hooks'
 import { AppText, ConsentCheckbox, PrimaryButton, SecondaryButton, StatusMessage, StatusMessageRoom, TextLink } from '../OnboardingParts'
@@ -17,8 +18,8 @@ const paragraphs = ['who', 'what', 'kept', 'lab', 'choice'] as const
 const moreParagraphs = ['why', 'sent', 'whoWhere', 'howLong', 'rights', 'legal'] as const
 
 export type AiConsentViewProps = {
-  // After a major version change: the "We've changed how AI reading works" line first (15.5).
-  isChanged: boolean
+  // Why it is asked again, in the first line: a major version change (15.5) or another country (RF-172). Null: no line.
+  reason: PauseReason | null
   // The per-market checkbox variant (consent ruling 2; on for Azerbaijan): one unticked box labelled with the
   // agreement line instead of the statement, and the same button, never disabled.
   usesCheckbox: boolean
@@ -48,7 +49,7 @@ const Paragraph = ({ lead, body, testID }: { lead: string; body: string; testID:
 // ruling 2, RF-169). In a checkbox market the line is the box's label, in the same place; tapping the button unticked
 // shows "Tick the box to continue.", and the secondary button is a "no" whether the box is ticked or not. Only that
 // line or the save error may come between the agreement line and the button.
-export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasSaveError, onAgree, onDecline, onClose }: AiConsentViewProps) => {
+export const AiConsentView = ({ reason, usesCheckbox, decline, isSaving, hasSaveError, onAgree, onDecline, onClose }: AiConsentViewProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [showsMore, setShowsMore] = useState(false)
@@ -129,7 +130,8 @@ export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasS
         </>
       }
     >
-      {isChanged ? <AppText testID="snap.aiConsent.changed">{t('aiConsent.changed')}</AppText> : null}
+      {reason === 'textChanged' ? <AppText testID="snap.aiConsent.changed">{t('aiConsent.changed')}</AppText> : null}
+      {reason === 'countryChanged' ? <AppText testID="snap.aiConsent.countryChanged">{t('aiConsent.countryChanged')}</AppText> : null}
       <View style={[styles.card, { backgroundColor: themeColors.card }]}>
         <AppText testID="snap.aiConsent.intro">{t('aiConsent.intro')}</AppText>
         {paragraphs.map((name) => (
