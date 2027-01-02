@@ -1019,8 +1019,7 @@ describe('waiting for a signature (RF-193)', () => {
 
   it.each([
     ['RF-211 and RF-214:', ['physician']],
-    ['RF-214:', ['the fix']],
-    ['RF-267, part 3:', ['the fix']],
+    ['RF-267, part 3, and RF-312:', ['the fix']],
     ['RF-146 and RF-147:', ['physician', 'mental-health advisor']],
     ['Alcohol limits', ['physician']],
     ['Low-weight protection', ['physician']],

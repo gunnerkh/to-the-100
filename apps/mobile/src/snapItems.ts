@@ -161,6 +161,9 @@ export const confirmedLogOf = (items: readonly SnapItem[], source: SnapSource, l
 // The check-in `drinks` column allows 0-50.
 const maxDrinksAnswer = 50
 
+/** The drinks answer for a day's logged grams of alcohol. */
+export const drinksAnswerFor = (grams: number): number => Math.min(maxDrinksAnswer, nearestDrinksAnswer(grams))
+
 // Whether a confirmed log fills in the day's drinks answer. After "No or rarely" only a log with alcohol above 0 g, also on
 // a day with an older drink: a 0% beer must not become an answer to a question the person isn't asked (Dr. Fatima, RF-211).
 export const fillsDrinksAnswer = (alcohol: AlcoholAnswer | null, logGrams: number): boolean =>
@@ -189,7 +192,7 @@ export const checkInPatchFor = (answers: DayAnswers, { log, previousGrams, write
   }
   if (writesDrinks && log.hasAlcohol) {
     const isUntouched = answers.drinks === null || answers.drinksFromLog === true
-    if (isUntouched) patch.drinks = Math.min(maxDrinksAnswer, nearestDrinksAnswer(previousGrams + log.alcoholGrams))
+    if (isUntouched) patch.drinks = drinksAnswerFor(previousGrams + log.alcoholGrams)
   }
   return patch
 }

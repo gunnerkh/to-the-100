@@ -8,6 +8,7 @@ import { isOnboardingStep, withoutSetupHealthAnswers, type OnboardingStep } from
 import { needsHealthAgreement, type FromHealthApp, type ProfileChange } from './profileFields'
 import { chosenReviewDay, historyFromSetup, reviewDayEntryFor, type ReviewDayEntry, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
 import { accountReviewDays } from './reviewDaysStore'
+import { drinksAnswerFor } from './snapItems'
 
 export type OnboardingSnapshot = {
   answers: OnboardingAnswers
@@ -62,6 +63,7 @@ export type OnboardingStore = {
   // longer counts; without it wheelchair use stays out of the row.
   // `setupChoices`: what the person answered, changed or removed now of the setup answers (RF-210). Only that
   // goes to the account's rows, never an answer that is merely in memory. The review day too, when the account has one.
+  // With an alcohol answer, drinks logged in the last 7 days fill in the check-in in the same step (RF-214): read it again.
   // `deletedSetupWeightKg`: the person deleted this weight from setup, also when it was copied to the account just now.
   save: (snapshot: OnboardingSnapshot, options?: SaveSnapshotOptions) => Promise<void>
   // Stores the answer with its market. The same answer to the same text again stores nothing, unless it is a "yes" that no
@@ -365,7 +367,7 @@ export const createOnboardingStore = (
           unlessHealthErasedSince,
           needsHealthConsent,
           ...(setupProfile ? { setupProfile: { ...setupProfile, profile: profileInputFrom(answers) } } : {}),
-          ...(Object.keys(setupChoices).length > 0 ? { setupChoices: { choices: setupChoices, newId, deviceId } } : {}),
+          ...(Object.keys(setupChoices).length > 0 ? { setupChoices: { choices: setupChoices, newId, deviceId, drinksFromLogs: { today: checkInDayFor(now()), drinksFor: drinksAnswerFor } } } : {}),
           ...(reviewDayEntry ? { reviewDay: { entry: reviewDayEntry, newId, deviceId } } : {}),
           ...(deletedSetupWeightKg === undefined ? {} : { deletedSetupWeight: { weightKg: deletedSetupWeightKg, deviceId } }),
         },

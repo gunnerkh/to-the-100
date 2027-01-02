@@ -24,6 +24,7 @@ import {
   quarterlyDueFor,
   wentWellLines,
   withFilledDays,
+  type OtherDay,
   type ReviewLocalState,
   type ReviewWeek,
   type ScreenId,
@@ -67,7 +68,7 @@ export type ReviewSession = {
   // Saved so "Change answers" shows the same screens, and so the quarterly count restarts (section 7).
   openedState: Partial<ReviewLocalState>
   startIndex: number
-  otherDays: string[]
+  otherDays: OtherDay[]
   weekView: WeekStepView
 }
 
@@ -106,7 +107,9 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
     return record ? [record] : []
   })
   const isDrinker = answers.alcohol === 'yes'
-  const otherDays = withFilledDays(otherDaysFor({ week, today, onboardingDay, records, isDrinker }), otherDaysFilledIn(data.state, week.weekStart))
+  // After a change to "No or rarely" in Profile, a day that asked only Alcohol has no question left.
+  const filledDays = otherDaysFilledIn(data.state, week.weekStart).filter(({ asksFood }) => asksFood || isDrinker)
+  const otherDays = withFilledDays(otherDaysFor({ week, today, onboardingDay, records, isDrinker }), filledDays)
   const isActivityPossible = countsSteps(answers.profile.wheelchair)
   const savedScreens = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens : null
   // Without days to list, "Fill in other days" would be a step with nothing on it.

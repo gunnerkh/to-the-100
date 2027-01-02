@@ -226,7 +226,13 @@ describe('the saved score of yesterday', () => {
   setUpScoreHistoryTests()
 
   it('is not worked out again for the same number, and is for another one', async () => {
-    await setUp({ seed: (database) => createCheckInRepository(database).saveAnswers(scoredYesterday, { drinks: 2 }, { ...options, isFromLog: true }) })
+    await setUp({
+      seed: async (database) => {
+        // A log fills in only an empty number (RF-214).
+        await createCheckInRepository(database).saveAnswers(scoredYesterday, { drinks: null }, options)
+        await createCheckInRepository(database).saveAnswers(scoredYesterday, { drinks: 2 }, { ...options, isFromLog: true })
+      },
+    })
     await start({ day: scoredYesterday })
     await start()
     await db.run('UPDATE score_snapshots SET score = 1 WHERE day = ?', [scoredYesterday])
