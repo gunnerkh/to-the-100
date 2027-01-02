@@ -64,13 +64,13 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   {
     // Built (2 Jan 2027). What stays are the limits that the step 3 rulings of 2 January 2027 (3.2) accept for Version 1. The
     // mental-health advisor signs only the one about mood and its tags.
-    what: 'RF-267 and RF-312: what can still go wrong in a day\'s drinks, food and mood when two phones change it before they sync',
+    what: 'RF-267 and RF-312: what can still go wrong in a day\'s drinks, food and mood when two phones change it before they sync, or when a reply from the server is lost',
     waitingFor: ['physician', 'mental-health advisor'],
   },
   {
     // Needed before people can have accounts, or the founder and the tech lead decide in writing to open without it (3.2, limit 5).
-    what: 'RF-320: after the server was restored from a backup, a waiting change on one phone can make the other phone\'s newer answers lose',
-    waitingFor: ['the fix'],
+    what: 'RF-320: after the server was restored from a backup, a waiting change on one phone can make newer answers from the other phone for that day get lost',
+    waitingFor: ['the fix, or the written decision of the founder and the tech lead to open without it'],
   },
   {
     // Advisor brief D4; self-harm-sheet-rulings-2026-12-04.md, last table, item 7.
