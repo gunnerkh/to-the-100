@@ -311,7 +311,7 @@ Sizes come from the [estimates](launch-estimates-2026-12-23.md), the Family plan
 | **Beside steps 2 and 3** | Hirao: RF-212 with RF-214, then RF-254 with RF-255 (about 3.5 days, late 6). Gunduz: RF-256, RF-258, RF-246. Sulaman: RF-240, RF-257 |
 | **Step 3** | RF-215 (3e); RF-218 and RF-222 (small, and they help our age group); RF-221; RF-239 (Dr. Fatima's new English first, then Seima) |
 | **Step 4** | RF-153, before any new notification; RF-172 (4e), before lab photos and real AI reading |
-| **Step 5** | RF-110, RF-259, RF-271: before Family is used. While Sulaman waits for Family's server: RF-151, RF-170, RF-171, RF-187. Gunduz, before accounts: RF-199, RF-268 |
+| **Step 5** | RF-110, RF-259, RF-271: before Family is used. While Sulaman waits for Family's server: RF-151, ~~RF-170~~, ~~RF-171~~ (built 2 Jan), RF-187. Gunduz, before accounts: RF-199, RF-268 |
 | **Step 6, before the full check ends** | RF-188 (Sulaman): texts the screen reader misses. RF-275 (Gunduz). RF-200 (Gunduz), with a phone migration |
 | **No code in the app** | RF-202: Hirao and Malik. RF-189 (Kataoka, Dr. Fatima): goes into the corrected lawyer files if ready, otherwise as an addition |
 | **Waits for the founder or an advisor** | RF-193 (physician), RF-159 (two-step sign-in), RF-194 (email service), RF-195 (AI model) |

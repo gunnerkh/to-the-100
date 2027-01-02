@@ -1,10 +1,12 @@
 import { useContext, type ReactNode } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import type { FocusRef } from '../../accessibilityFocus'
-import { radius, spacing } from '../../consts'
+import { dialogTitleMaxFontSizeMultiplier, radius, spacing } from '../../consts'
+import { HeadingLimitContext } from '../../headingLimit'
 import { useThemeColors } from '../../hooks'
 import { AppModal } from '../AppModal'
+import { DialogScroll } from './DialogScroll'
 
 export type ConfirmDialogProps = {
   visible: boolean
@@ -18,7 +20,7 @@ export type ConfirmDialogProps = {
 
 // A small dialog, no red: turning a consent off or confirming a delete is a normal choice (snap-confirm 15.4,
 // other-screens "Delete my health information" step 2). Everything in it scrolls, buttons last, once it is taller than the
-// screen (200% text on a small phone, RF-130).
+// screen (200% text on a small phone, RF-130), and then a strip shows that there is more (RF-171).
 export const ConfirmDialog = ({ visible, onCancel, returnFocusRef, testID, children }: ConfirmDialogProps) => {
   const themeColors = useThemeColors()
   const insets = useContext(SafeAreaInsetsContext)
@@ -29,15 +31,9 @@ export const ConfirmDialog = ({ visible, onCancel, returnFocusRef, testID, child
   return (
     <AppModal visible={visible} onRequestClose={onCancel} returnFocusRef={returnFocusRef} style={[styles.backdrop, room]}>
       <View style={[styles.dialog, { backgroundColor: themeColors.background, borderColor: themeColors.divider }]} testID={testID}>
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          alwaysBounceVertical={false}
-          testID={`${testID}.scroll`}
-        >
-          {children}
-        </ScrollView>
+        <HeadingLimitContext.Provider value={dialogTitleMaxFontSizeMultiplier}>
+          <DialogScroll testID={testID}>{children}</DialogScroll>
+        </HeadingLimitContext.Provider>
       </View>
     </AppModal>
   )
@@ -48,19 +44,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.screenPadding,
   },
-  // Shrinks to the room there is; the scroll view inside then scrolls.
+  // Shrinks to the room there is; what is inside then scrolls.
   dialog: {
     flexShrink: 1,
     borderRadius: radius.card,
     borderWidth: 1,
     overflow: 'hidden',
-  },
-  scroll: {
-    flexGrow: 0,
-    flexShrink: 1,
-  },
-  content: {
-    gap: spacing.item,
-    padding: spacing.card,
   },
 })

@@ -1,6 +1,7 @@
-import type { ComponentRef, ReactNode, Ref } from 'react'
+import { useContext, type ComponentRef, type ReactNode, type Ref } from 'react'
 import { StyleSheet, Text, type AccessibilityRole } from 'react-native'
 import { lineHeights, maxFontSizeMultiplier, typography } from '../../consts'
+import { HeadingLimitContext } from '../../headingLimit'
 import { useThemeColors } from '../../hooks'
 
 export type AppTextVariant = 'title' | 'question' | 'body' | 'strong' | 'quiet' | 'secondary' | 'small'
@@ -23,11 +24,12 @@ export type AppTextProps = {
   ref?: Ref<ComponentRef<typeof Text>>
 }
 
-// Text that scales up to 200% and never truncates (design README 5).
+// Text that scales up to 200% (a title in a dialog: 160%) and never truncates (design README 5).
 export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, selectable, isCentred = false, maxScale = maxFontSizeMultiplier, testID, ref }: AppTextProps) => {
   const themeColors = useThemeColors()
   const color = variant === 'secondary' || variant === 'quiet' ? themeColors.secondaryText : themeColors.text
   const isHeading = variant === 'title' || variant === 'question'
+  const headingLimit = useContext(HeadingLimitContext)
 
   return (
     <Text
@@ -36,7 +38,7 @@ export const AppText = ({ children, variant = 'body', accessibilityRole, accessi
       accessibilityLabel={accessibilityLabel}
       testID={testID}
       selectable={selectable}
-      maxFontSizeMultiplier={maxScale}
+      maxFontSizeMultiplier={isHeading ? Math.min(maxScale, headingLimit) : maxScale}
       style={[styles[variant], isCentred && styles.centred, { color }]}
     >
       {children}
