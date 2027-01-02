@@ -1,6 +1,8 @@
 import { StorageError } from '@tothe100/platform-storage'
 import { act, renderHook } from '@testing-library/react-native'
+import { useRef } from 'react'
 import type { HealthEraseGuard } from '../weeklyReviewStore'
+import { useExternalReload } from './useExternalReload'
 import { useStoredAnswers, type AnswersChange } from './useStoredAnswers'
 
 // RF-165: a store with an erase count, as platform-storage does it: a save made on answers of an earlier count is refused.
@@ -147,6 +149,48 @@ describe('a save by another store whose read fails', () => {
     await act(async () => expect(await result.current.commit(add('done', true))).toBe(false))
     expect(phone.saves).toEqual([])
     expect(result.current).toMatchObject({ answers: [], saveError: false })
+  })
+})
+
+describe("another phone's groups whose read fails", () => {
+  const expectKept = async ({ phone, result }: Pick<Awaited<ReturnType<typeof open>>, 'phone' | 'result'>) => {
+    expect(result.current).toMatchObject({ answers: ['vegetables'], saveError: false })
+    await act(async () => void (await result.current.commit(add('fish'))))
+    expect(phone.saves).toEqual([['vegetables', 'fruit', 'fish']])
+    expect(result.current).toMatchObject({ answers: ['vegetables', 'fruit', 'fish'], saveError: false })
+  }
+
+  it('a failed reload: the next answer keeps them', async () => {
+    const opened = await open(['vegetables'])
+    opened.phone.stored = ['vegetables', 'fruit']
+    opened.phone.failReads = 1
+    await act(async () => expect(await opened.result.current.reload()).toBe(false))
+    await expectKept(opened)
+  })
+
+  it('a failed read after a sync: the next answer keeps them', async () => {
+    let pulled: () => void = () => undefined
+    const phone = Object.assign(createPhone(['vegetables']), {
+      onExternalChange: (listener: () => void) => {
+        pulled = listener
+        return () => undefined
+      },
+    })
+    const { result } = await renderHook(() => {
+      const stored = useStoredAnswers<Phone, string[]>({ initial: [], read })
+      const storeRef = useRef<typeof phone | null>(phone)
+      useExternalReload({ isReady: true, storeRef, localWrites: stored.localWrites, load: stored.readStored, apply: stored.setStored })
+      return stored
+    })
+    await act(async () => {
+      result.current.storeRef.current = phone
+      result.current.setStored({ answers: phone.stored, eraseCount: phone.count })
+    })
+    phone.stored = ['vegetables', 'fruit']
+    phone.failReads = 1
+    await act(async () => pulled())
+    expect(phone.failReads).toBe(0)
+    await expectKept({ phone, result })
   })
 })
 

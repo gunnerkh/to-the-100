@@ -62,7 +62,7 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
   // Changes in `answersRef` that are not stored yet, oldest first.
   const unsaved = useRef<Unsaved<Store, Answers>[]>([])
   const localWrites = useRef<Promise<void>>(Promise.resolve())
-  // A save by another store changed the stored answers, and they could not be read since. The next answer reads them first.
+  // The stored answers may have changed, and they could not be read. The next answer reads them first.
   const isReadMissed = useRef(false)
 
   const show = useCallback((next: Answers) => {
@@ -81,8 +81,13 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
 
   const readStored = useCallback(
     async (store: Store): Promise<AnswersRead<Answers>> => {
-      const count = await store.readHealthEraseCount?.()
-      return { answers: await read(store, answersRef.current), eraseCount: count }
+      try {
+        const count = await store.readHealthEraseCount?.()
+        return { answers: await read(store, answersRef.current), eraseCount: count }
+      } catch (error) {
+        isReadMissed.current = true
+        throw error
+      }
     },
     [read],
   )
@@ -174,9 +179,7 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
             if (!change.isBookkeeping) isAboutAnswer.current = true
             setSaveErrorNotice((current) => (isSameFailure && current ? current : newNotice()))
           }
-          await readAgain(store).catch(() => {
-            if (isReadMissed.current) showWithout(entry)
-          })
+          await readAgain(store).catch(() => showWithout(entry))
         },
       )
       localWrites.current = settled
@@ -186,7 +189,8 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
     [readAgain, show, showWithout],
   )
 
-  // After everything that is being saved. Resolves false when the answers could not be read: the old ones then stay.
+  // After everything that is being saved. Resolves false when the answers could not be read: the old ones then stay,
+  // and the next answer reads again before it is saved.
   const reload = useCallback((): Promise<boolean> => {
     const next = localWrites.current
       .then(async () => {
@@ -204,12 +208,7 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
   const saveTogether = useCallback(
     <Result>(save: () => Promise<Result>): Promise<Result> => {
       const next = localWrites.current.then(save)
-      const settled = next
-        .then(async () => {
-          isReadMissed.current = true
-          if (storeRef.current) await readAgain(storeRef.current)
-        })
-        .catch(() => undefined)
+      const settled = next.then(() => (storeRef.current ? readAgain(storeRef.current) : undefined)).catch(() => undefined)
       localWrites.current = settled
       return settled.then(() => next)
     },

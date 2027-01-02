@@ -124,8 +124,8 @@ const checkQueued = (entry: Row, from: number, after: FileContent): string[] => 
   const skipped = table === 'consents' ? ['purpose', 'item'] : []
   const wrongValues = Object.entries(record)
     .filter(([field]) => !skipped.includes(field))
-    // `drinksSeen` is in no row: nobody knows it for a number from before migration 32.
-    .filter(([field, value]) => wireValue(value) !== (field === 'drinksSeen' ? null : row[names[field] ?? snakeCase(field)]))
+    // `drinksSeen` is in no row: nobody knows it for a number from before migration 32, and a log's then says "none".
+    .filter(([field, value]) => wireValue(value) !== (field === 'drinksSeen' ? (row.drinks_from_log === 1 ? -1 : null) : row[names[field] ?? snakeCase(field)]))
     .map(([field, value]) => `sync_outbox ${table} ${String(row.id)}: ${field} is ${String(value)}, not the row's value`)
   return [...problems, ...wrongValues]
 }

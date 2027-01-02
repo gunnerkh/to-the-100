@@ -1,9 +1,11 @@
 /**
  * @jest-environment node
  */
-import { eraseHealthData, exportLocalData, type CheckInAnswers } from '@tothe100/platform-storage'
+import { eraseHealthData, exportLocalData, migrations, runMigrations, type CheckInAnswers } from '@tothe100/platform-storage'
+import { storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { numberOrNull } from './checkInServerRules'
 import { createAccount, day, now, openPhone, saved, type Account, type Phone } from './accountTestHarness'
+import { openTestDatabase } from './testDatabase'
 
 // RF-312 part 3 (RF-267 part 3; rulings-2027-01-02-step3.md, 3.2): a meal log fills in the day's check-in on a phone, and another
 // phone answers or logs the same day. The phone sends only the log's own groups, and the number with its mark and the number
@@ -116,6 +118,29 @@ describe('each log counts once', () => {
     for (const field of ['mood', 'good_groups', 'limit_groups', 'limit_answer']) expect(both.account.pushed[0]).not.toHaveProperty(field)
   })
 })
+
+// Phone migration 32: before it, an entry had neither the mark nor the number shown before.
+it.each([['of a log goes up with its mark, and one more log adds to it', 1, 3, true], ['the person gave stays, also after one more log', null, 2, false]])(
+  'a number that waited during the app update: one %s',
+  async (_name, mark, expected, isFromLog) => {
+    const db = await openTestDatabase(migrations.filter(({ version }) => version < 32))
+    const id = '00000000-0000-4000-9000-000000000001'
+    const updatedAt = '2026-12-26T09:00:00.000Z'
+    await db.run('INSERT INTO checkins (id, day, drinks, drinks_from_log, updated_at, device_id) VALUES (?, ?, 2, ?, ?, ?)', [id, day, mark, updatedAt, 'old-phone'])
+    const record = JSON.stringify({ id, updatedAt, deleted: false, deviceId: 'old-phone', day, drinks: 2 })
+    await db.run("INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence) VALUES ('checkins', ?, 'insert', ?, 100)", [id, record])
+    await runMigrations(db, migrations)
+    await storeSyncedHealthYes(db)
+
+    const account = createAccount()
+    const phones = [await openPhone(account, { db }), await openPhone(account)] as const
+    await settle({ phones })
+    await expectNumber({ account, phones }, 2, isFromLog)
+    await log(phones[0], { drinks: 1 })
+    await settle({ phones })
+    await expectNumber({ account, phones }, expected, isFromLog)
+  },
+)
 
 describe('a number the person gave', () => {
   it.each(['A', 'B'])('"2" tapped on %s stays 2 when B logs', async (tapper) => {

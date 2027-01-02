@@ -114,7 +114,7 @@ describe('both or neither', () => {
 })
 
 describe('phone migration 32', () => {
-  it('a waiting number gets its mark and no number shown before; the check-ins are downloaded once more, and no row changes', async () => {
+  it('a waiting number gets its mark and then "none" as shown before, one without a mark nothing; the check-ins are downloaded once more, and no row changes', async () => {
     const old = await openMemoryDatabase()
     await runMigrations(old, migrations.filter(({ version }) => version < 32))
     await old.run("INSERT INTO checkins (id, day, drinks, drinks_from_log, updated_at) VALUES ('log', '2026-12-24', 2, 1, 't'), ('own', '2026-12-25', 3, NULL, 't'), ('mood', '2026-12-26', NULL, NULL, 't')")
@@ -131,7 +131,7 @@ describe('phone migration 32', () => {
     expect(await old.getAll('SELECT * FROM checkins ORDER BY id')).toEqual(rows)
     const entries = await old.getAll<{ record: string; server_stamp: null; changes_after: null }>('SELECT record, server_stamp, changes_after FROM sync_outbox ORDER BY sequence')
     expect(entries.map(({ record }) => JSON.parse(record) as unknown)).toEqual([
-      { id: 'log', drinks: 2, drinksFromLog: true, drinksSeen: null },
+      { id: 'log', drinks: 2, drinksFromLog: true, drinksSeen: -1 },
       { id: 'own', drinks: 3, drinksFromLog: null, drinksSeen: null },
       { id: 'mood', mood: 4 },
     ])
