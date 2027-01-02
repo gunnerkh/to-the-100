@@ -1,4 +1,4 @@
-import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { onlyHereLines, readOnlyHereLines, type OnlyHereSources } from './signOutOnlyHere'
 import { emptyLocalState } from './weeklyReview'
 
@@ -6,6 +6,7 @@ const failing = async () => Promise.reject(new Error('disk'))
 const linesFor = (sources: Partial<OnlyHereSources> = {}) =>
   readOnlyHereLines({
     answers: emptyAnswers,
+    readStoredAnswers: async () => serializeAnswers(emptyAnswers),
     readReviewState: async () => null,
     isReviewCompleted: async () => false,
     hasUnsentSleepTimes: async () => false,
@@ -64,10 +65,18 @@ describe('what a sign-out deletes for good', () => {
     expect(lines).toEqual([...onlyHereLines])
   })
 
+  it.each([
+    ['damaged answers, which the app reads as none', '{not json', ['setupAnswers']],
+    ['no saved answers', null, []],
+  ])('the setup line: %s', async (_name, stored, lines) => {
+    expect(await linesFor({ readStoredAnswers: async () => stored })).toEqual(lines)
+  })
+
   it('a failed read shows its line and no other', async () => {
     expect(await linesFor({ readReviewState: failing })).toEqual(['unfinishedReview'])
     expect(await linesFor({ hasUnsentSleepTimes: failing })).toEqual(['sleepTimes'])
     expect(await linesFor({ hasLogDetails: failing })).toEqual(['logDetails'])
     expect(await linesFor({ answers: null })).toEqual(['setupAnswers'])
+    expect(await linesFor({ readStoredAnswers: failing })).toEqual(['setupAnswers'])
   })
 })

@@ -1,4 +1,4 @@
-import { hasFoodLogDetails, hasUnsentSleepTimes, type SqlDatabase } from '@tothe100/platform-storage'
+import { createOnboardingRepository, hasFoodLogDetails, hasUnsentSleepTimes, type SqlDatabase } from '@tothe100/platform-storage'
 import { useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { SignOutScreen } from '../components'
@@ -25,6 +25,7 @@ const readOnlyHereFrom = (answers: OnboardingAnswers | null, signal: AbortSignal
   }
   return readOnlyHereLines({
     answers,
+    readStoredAnswers: () => read(async (db) => (await createOnboardingRepository(db).loadState())?.answers ?? null),
     readReviewState: () => read(readReviewState),
     isReviewCompleted: (weekStart) => read((db) => isReviewCompleted(db, weekStart)),
     hasUnsentSleepTimes: () => read(hasUnsentSleepTimes),

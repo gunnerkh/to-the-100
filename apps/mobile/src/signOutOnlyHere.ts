@@ -9,6 +9,8 @@ export type OnlyHereLine = (typeof onlyHereLines)[number]
 export type OnlyHereSources = {
   /** The setup answers; null when they couldn't be read. */
   answers: OnboardingAnswers | null
+  /** Their JSON on this phone, or null without one. */
+  readStoredAnswers: () => Promise<string | null>
   /** The weekly review's JSON on this phone, or null without one. */
   readReviewState: () => Promise<string | null>
   isReviewCompleted: (weekStart: string) => Promise<boolean>
@@ -21,6 +23,14 @@ export type OnlyHereSources = {
 // (RF-210 part A).
 const hasSetupAnswers = ({ reasons, reasonOther, tobacco }: OnboardingAnswers): boolean =>
   reasons.length > 0 || reasonOther.trim() !== '' || tobacco.perDay !== null
+
+const hasSetupAnswersOnlyHere = async ({ answers, readStoredAnswers }: OnlyHereSources): Promise<boolean> => {
+  if (answers === null || hasSetupAnswers(answers)) return true
+  // `parseAnswers` reads damaged answers as none, and what can't be read must show its line: this throws then.
+  const stored = await readStoredAnswers()
+  if (stored !== null) JSON.parse(stored)
+  return false
+}
 
 const isPartlyAnswered = (draft: ItemsDraft): boolean =>
   draft.answers.some((answer) => answer !== null) && draft.answers.some((answer) => answer === null)
@@ -39,12 +49,12 @@ const hasUnfinishedReview = async ({ readReviewState, isReviewCompleted }: OnlyH
 
 /** What a sign-out deletes for good. A line whose source can't be read is there too: the app can't say it isn't true. */
 export const readOnlyHereLines = async (sources: OnlyHereSources): Promise<OnlyHereLine[]> => {
-  const { answers, hasUnsentSleepTimes, hasLogDetails } = sources
+  const { hasUnsentSleepTimes, hasLogDetails } = sources
   const reads: Record<OnlyHereLine, () => Promise<boolean>> = {
     unfinishedReview: () => hasUnfinishedReview(sources),
     sleepTimes: hasUnsentSleepTimes,
     logDetails: hasLogDetails,
-    setupAnswers: async () => answers === null || hasSetupAnswers(answers),
+    setupAnswers: () => hasSetupAnswersOnlyHere(sources),
   }
   const isShown = await Promise.all(onlyHereLines.map((line) => reads[line]().catch(() => true)))
   return onlyHereLines.filter((_line, index) => isShown[index])
