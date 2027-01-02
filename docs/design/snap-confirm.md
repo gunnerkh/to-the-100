@@ -61,7 +61,7 @@ Top to bottom:
 6. **"Add an item"** (secondary button, full width) after the last section.
 7. **Footer** (sticky): primary "Looks right"; secondary "Retake photo" (photo) or "Say it again" (voice). At 200% the two buttons stay stacked, full width, never side by side.
 
-**Until step 3c** (activity and time with people can't be stored yet): the app doesn't list, offer or save these two. When a read had one, a line under the source says so: "We can't save activity or time with people yet, so we left that out." (`snap.leftOut`). When nothing else is left, there is no confirm screen (7.2). The rest of this document describes them as they will be.
+**Until step 3c** (activity and time with people can't be stored yet): the app doesn't list, offer or save these two. When a read had one, a line under the source says so: "We can't save activity or time with people yet, so we left that out." (`snap.leftOut`). When nothing else is left, there is no confirm screen (7.2). **Step 3c removes this line and that state.** How the two look from then on: section 4.8, which wins where another section differs.
 
 Sorting inside each section: "Not sure" items first, then the rest in the order the AI found them. At 200% this keeps the items that need a look on the first screen.
 
@@ -142,6 +142,83 @@ Adding never calls the AI and works offline.
 ### 4.7 Everything removed
 
 If every item is removed, the list shows "Nothing left to save. Add an item, or close to discard." "Looks right" stays visible (never greyed out); tapping it moves focus to that line and reads it out.
+
+### 4.8 Activities and time with people (step 3c)
+
+Halimat, 2 January 2027. **Approved by the founder, 2 January 2027 (decision 111); not built yet:** [activities-and-people.html](wireframes/activities-and-people.html), frames 1 to 12, 23, 25, 26 and 29. Basis: decision 110, [design 3c](../architecture/step3-designs-2027-01-02.md#1-3c-saving-activities-and-time-with-people), [Dr. Fatima's ruling](../compliance/rulings-2027-01-02-step3.md#1-3c-activities-and-time-with-people). The lists with "Delete": [area detail 7.1](pillar-detail.md#71-what-you-logged-step-3c). The line in the review: [weekly review 5.2.1](weekly-review.md#521-the-logged-line-step-3c).
+
+**What a chip shows: only what is saved.**
+
+| | Line 1 | Line 2 |
+|---|---|---|
+| Activity | The word for the kind, never the AI's own name for it ("Walk in the park" shows as "Walk"). The kind `other`: "Other activity" | "40 minutes". Without minutes: no line 2. "Minutes not said" (`snap.item.minutesUnknown`) goes, because nothing is wrong |
+| Time with people | "With family", "With friends" or "On a call" | None |
+
+- No name of a person is shown, kept or asked for. The transcript above the list still shows what the person said, as today, and goes when the page closes.
+- Missing minutes alone never make an item "Not sure". Nobody guesses them.
+- Two kinds of people at once are two items. The same kind twice stays two items.
+
+**The line under each of the two sections,** secondary text, after its last chip: "You'll find this under {area}. Logging it doesn't change your score." (`snap.notScored`; {area} is "Activity" or "Family and friends"). It stands there before the person saves, so nobody waits for points. It is the same for a walk, for strength and for people, it stays while the items are changed, and it goes when every item of its section is removed. No tick, no praise, no "but".
+
+**Strength, while recorded workouts are switched off:** the same line, word for word. It doesn't say "yet" or "soon". The person's answer to the weekly strength question counts as before. **With pull request 4** the line under Activity becomes "You'll find this under {area}. Of the activities you log, only strength exercise can change your score." (`snap.strengthCanCount`) for everyone with an activity in the list. Not before.
+
+**Changing:** "Change item" as in 4.4. Under "Minutes" stands "You can leave this empty." The stepper starts at "—", its first tap gives 30, then steps of 5. "Clear" (`common.clear`) stands under the stepper once there is a value, and its room is kept, so nothing moves.
+
+**Adding by hand,** two ways in:
+1. "Add an item" in the list, as today, now with four section chips.
+2. **New on the Snap or say page (approved by the founder on 2 January 2027, decision 111):** the text link "Add an activity or time with people" (`snap.addActivityOrPeople`), under "Choose foods instead". It opens "Add an item" with Activity chosen. It needs no AI agreement and no internet, and it never counts as an AI log. So it also shows offline and when AI reading isn't ready. Without it, a walk could only be added after a photo or a voice log, and the AI agreement promises that "every log can also be made by tapping or typing".
+
+- For Activity and Time with people the choices stand on the "Add an item" page itself, not on a second page: the 7 kinds and the minutes, or the 3 answers. **Nothing is chosen beforehand** (today the code starts with "Walk" and "With family").
+- "Add" without a choice: "Choose one first." above the button (`snap.add.needsChoice`), read out, and it goes with the next tap on a choice.
+- "Add" puts the item in the list. It is saved only with "Looks right", like everything here.
+- "Back" from way 2 returns to the Snap or say page while the list is empty.
+- A list without any AI read has no "AI read this…" line and no "Say it again". Its title stays "What you told us".
+
+**Without a valid health agreement** the two aren't offered: no link on the Snap or say page, and "Add an item" has only Food and Drinks. If the agreement stops while the list is open, the items stay and "Looks right" says why nothing was saved (`common.notSaved.*`, RF-250), as for a drink with alcohol. After removing them, the meal can be saved.
+
+**What replaces `snap.leftOut`:** nothing. What was read stands in the list. The key, `snap.confirm.leftOut` and the state in 7.2 go. A photo with only an activity or people keeps "We didn't find food or drinks in this photo.", because a photo can only give food and drinks.
+
+**Time with people from AI** comes only when AI agreement 1.0 is signed and in the app (with 4e). Until then the app can't know that someone said "with friends", so it says nothing about it, and the examples on the "Say it" page name no people. Known gap: a person who says it sees only the coffee in the list, and can add the friends by hand.
+
+**After saving:** "Saved to today.", as for a meal, and back to where the person started. It names no activity and no people, because someone else may see the screen. No second message about points. The score, Home's rows and the weekly answer don't change.
+
+**If saving fails,** nothing of the log is saved: "Couldn't save this. Try again.", and the list stays (7.3).
+
+**New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (not legal or medical advice). AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check: done, 2 January 2027, for team builds only, from the back-translations (not native approval); JA 3 changed.** The native review (batch 52) is open. "Signed" is about the English, "AZ, JA approved" about the translations.
+
+| # | Key | English | AZ | Back-translation | JA | Back-translation | Where | Dr. Fatima |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `snap.addActivityOrPeople` | Add an activity or time with people | Hərəkət və ya başqaları ilə vaxt əlavə edin | Add activity or time with others | 活動、または人と過ごした時間を追加 | Add an activity, or time spent with people | Link on the Snap or say page | Signed. AZ, JA approved |
+| 2 | `snap.notScored` | You'll find this under {area}. Logging it doesn't change your score. | Bunu {area} sahəsində tapacaqsınız. Qeyd etmək balınızı dəyişmir. | You'll find this in the {area} area. Logging doesn't change your score. | この記録は「{area}」で見られます。記録しても、スコアは変わりません。 | You can see this log under "{area}". Even if you log it, the score doesn't change. | Under each of the two sections. AZ: no suffix on {area} | Signed, changed: "It doesn't change your score" could mean that the walk or the friends don't matter. AZ, JA approved |
+| 3 | `snap.strengthCanCount` | You'll find this under {area}. Of the activities you log, only strength exercise can change your score. | Bunu {area} sahəsində tapacaqsınız. Qeyd etdiyiniz fəaliyyətlərdən yalnız güc məşqi balınızı dəyişə bilər. | You'll find this in the {area} area. Of the activities you log, only strength exercise can change your score. | この記録は「{area}」で見られます。ご自分で記録した活動のうち、スコアが変わることがあるのは筋力トレーニングだけです。 | You can see this log under "{area}". Of the activities you logged yourself, strength training is the only one that can change the score. | In place of 2 under Activity, only with pull request 4 | Signed, changed: steps and recorded workouts change the score too, so "only strength" alone isn't true. AZ approved. JA changed: 「ご自分で」 (yourself) added, because 「記録した活動」 could also mean the workouts the phone recorded |
+| 4 | `snap.activityKind.otherItem` | Other activity | Başqa fəaliyyət | Other activity | その他の活動 | Other activity | Chip in the list and row on the Activity page. The choice itself stays "Other" | Signed. AZ, JA approved |
+| 5 | `snap.edit.minutesOptional` | You can leave this empty. | Boş saxlaya bilərsiniz. | You can leave it empty. | 空欄のままでも大丈夫です。 | It's fine to leave it blank. | Under "Minutes" | Signed. AZ, JA approved |
+| 6 | `snap.add.needsChoice` | Choose one first. | Əvvəlcə birini seçin. | Choose one first. | まず1つ選んでください。 | First choose one. | Above "Add" | Signed. AZ, JA approved |
+| 7 | `snap.voice.prompt` (changed) | Tell us what you ate, drank or did | Nə yediyinizi, içdiyinizi və ya etdiyinizi deyin | Say what you ate, drank or did | 食べたもの、飲んだもの、したことを教えてください | Tell us the things you ate, drank and did | "Say it" page | Signed. AZ, JA approved |
+| 8 | `snap.voice.examples` (changed) | For example: “Lentil soup, bread and a salad” · “I walked for 30 minutes” | Məsələn: «Mərci şorbası, çörək və salat» · «30&nbsp;dəqiqə piyada gəzdim» | For example: "Lentil soup, bread and salad" · "I walked on foot for 30 minutes" | 例：「味噌汁とご飯」・「30分散歩した」 | Example: "Miso soup and rice" · "Walked for 30 minutes" | The same page | Signed. No example with people before AI agreement 1.0. AZ, JA approved |
+| 9 | `snap.voice.fieldLabel` (changed) | What you ate, drank or did | Yedikləriniz, içdikləriniz və ya etdikləriniz | The things you ate, drank or did | 食べたもの、飲んだもの、したこと | Things eaten, things drunk, things done | The same page | Signed. AZ, JA approved |
+
+**Words (Seima).** AZ: "Hərəkət" is the area and the section; one single activity is "fəaliyyət", as in the privacy texts, because "başqa hərəkət" would mean "another movement". "Qeyd etmək" and 「記録しても」 are about the logging, never about the walk or the friends. JA 3 says 「筋力トレーニング」, as the chip next to it does; the weekly review says 「筋トレ」. `&nbsp;` is `\u00A0` in `az.ts`. Longest: AZ 2 and 3 wrap over several lines at 200%, and AZ 1 (43 characters, English 35) wraps to 2 or more.
+
+Retired: `snap.leftOut`, `snap.item.minutesUnknown`. The other new texts are in area detail 7.1 and weekly review 5.2.1.
+
+**Large text, dark mode, languages:** from 150% the kinds and answers wrap as chips, and the minutes stand above the two round buttons. In the list, "Change" and "Remove" go under the text at the size they do today (4.2). Nothing is cut; the two footer buttons stay in view. Dark mode uses the theme's colours only. The longest Azerbaijani is the line under the sections and the link (1). The page titles keep the size they have today (21 pt, `question`), which is smaller than a page title (29 pt). At 200% on 360 wide the longest word, AZ "dedikləriniz", needs about 230 of 272 pt (estimate), so "Bizə dedikləriniz" stays as it is. If a phone still breaks the word, the fix is `titleMaxScale={longTitleMaxFontSizeMultiplier}` on this title, not another text.
+
+**Screen reader:** section heading, then "Walk. 40 minutes, button", "Change Walk, button", "Remove Walk, button", then the line as its own element. In "Add an item": the section chips, the kinds ("Walk, selected"), "Minutes", "You can leave this empty.", the stepper ("Minutes, not set"), "Clear", "Add", "Back". After "Add" the focus goes to the new item.
+
+**Test IDs:** new `snap.screen.addOther`; `snap.confirm.note.activity`, `.note.people`; `snap.add.activity.<kind>`, `snap.add.minutes` (stepper, with `.clear`), `snap.add.people.<kind>`, `snap.add.needsChoice`; `snap.edit.minutes.clear`. Gone: `snap.confirm.leftOut`, `snap.failed.state.leftOut`.
+
+**Checks**
+1. "Walked for 40 minutes": one chip "Walk", "40 minutes", the line, "Saved to today.". The score is the same number before and after.
+2. A name the reader returns for an activity or a person is nowhere on the page outside the transcript.
+3. Strength: the same line as for a walk while recorded workouts are off; the other one when they are on.
+4. No minutes: saved, no line 2, no 0 and no "Not said" anywhere. 30, then "Clear": saved without minutes.
+5. "Add" with nothing chosen: the line, and nothing is added.
+6. Airplane mode, and AI reading never agreed to: the link works and the log is saved.
+7. Health agreement off or paused: no link, two section chips. It goes off while a walk is in the list: "Looks right" says why; without the walk, the meal is saved.
+8. Meal, walk and friends in one log, and the save fails: nothing is saved. The second try saves each once.
+9. All walks removed: the line goes. Undo: it is back.
+10. 200% on 360 x 800 in three languages, light and dark: nothing is cut, both footer buttons are in view. In Azerbaijani the title "Bizə dedikləriniz" breaks only between its two words.
 
 ## 5. Drinks
 
