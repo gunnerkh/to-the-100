@@ -1,5 +1,5 @@
 import { checkInDayFor, isMorningWindow } from '@tothe100/core-scoring'
-import { addDays, answeredCount, answerLimit, changeSleepTime, clearPatch, emptyAnswers, isCardAnswered, isCheckInDone, isLimitAnswered, planCheckIn, sleepTimesOf, sleepWindowFor, toggleExtra, toggleGoodGroup, toggleLimitGroup, toggleMoodTag, type CheckInPlanInput } from './checkInAnswers'
+import { addDays, answeredCount, answerLimit, askedCards, changeSleepTime, clearPatch, emptyAnswers, isCardAnswered, isCheckInDone, isLimitAnswered, planCheckIn, sleepTimesOf, sleepWindowFor, toggleExtra, toggleGoodGroup, toggleLimitGroup, toggleMoodTag, type CheckInPlanInput } from './checkInAnswers'
 
 const answers = (change = {}) => ({ ...emptyAnswers, ...change })
 
@@ -174,6 +174,16 @@ describe('planCheckIn', () => {
     expect(cards({ now: new Date(2026, 10, 30, 8, 0), answersFor }).map((card) => card.card)).toEqual(['mood', 'drinks'])
   })
 
+  it('shows yesterday\'s drinks in the morning while only a log gave the number, and not from 12:00 (RF-212)', () => {
+    const answersFor = (day: string) => (day === '2026-11-29' ? { ...answers({ drinks: 2, goodGroups: ['fruit'] }), drinksFromLog: true as const } : null)
+    expect(cards({ now: new Date(2026, 10, 30, 8, 0), answersFor })).toEqual([
+      { card: 'mood', day: '2026-11-30', isYesterday: false },
+      { card: 'drinks', day: '2026-11-29', isYesterday: true },
+    ])
+    expect(cards({ now: new Date(2026, 10, 30, 12, 0), answersFor })).toContainEqual({ card: 'drinks', day: '2026-11-30', isYesterday: false })
+    expect(cards({ now: new Date(2026, 10, 30, 12, 0), answersFor }).some(({ isYesterday }) => isYesterday)).toBe(false)
+  })
+
   it('always records mood and sleep for today', () => {
     expect(cards({ now: new Date(2026, 10, 30, 8, 0), asksSleep: true }).slice(0, 2)).toEqual([
       { card: 'sleep', day: '2026-11-30', isYesterday: false },
@@ -200,6 +210,18 @@ describe('planCheckIn', () => {
     expect(planCheckIn({ ...base, now: new Date(2026, 10, 29, 15, 0) }).showsExtras).toBe(true)
     expect(planCheckIn(base).showsExtras).toBe(false)
     expect(planCheckIn({ ...base, extrasTurnedOn: true }).showsExtras).toBe(true)
+  })
+
+  it("leaves yesterday's drinks from a log out of the count and the total, until the person taps", () => {
+    const plan = planCheckIn({ ...base, now: new Date(2026, 10, 30, 8, 0), answersFor: () => ({ ...answers({ drinks: 1, goodGroups: [] }), drinksFromLog: true }) })
+    expect(plan.cards.map(({ card }) => card)).toEqual(['mood', 'drinks'])
+    const count = (mood: number | null, drinksFromLog?: true) => {
+      const answersFor = (day: string) => (day === '2026-11-30' ? answers({ mood }) : { ...answers({ drinks: 1 }), drinksFromLog })
+      return { asked: askedCards(plan, answersFor).length, answered: answeredCount(plan, answersFor), isDone: isCheckInDone(plan, answersFor, null) }
+    }
+    expect(count(null, true)).toEqual({ asked: 1, answered: 0, isDone: false })
+    expect(count(4, true)).toEqual({ asked: 1, answered: 1, isDone: true })
+    expect(count(null)).toEqual({ asked: 2, answered: 1, isDone: false })
   })
 
   it('counts answered cards across the days they record', () => {

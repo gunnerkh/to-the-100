@@ -124,7 +124,8 @@ export const areaCardFor = (pillar: PillarId, plan: CheckInPlan, answersFor: (da
   const card = cardOf[pillar]
   if (!card) return 'none'
   const planned = plan.cards.find((entry) => entry.card === card)
-  if (planned) return isCardAnswered(card, answersFor(planned.day)) ? 'answered' : 'open'
+  if (planned && !isCardAnswered(card, answersFor(planned.day))) return 'open'
+  // Yesterday's drinks from a log can still be corrected (RF-212), but only an answer for today answers today's question.
   if (isCardAnswered(card, answersFor(plan.checkInDay))) return 'answered'
   return plan.isMorning && (card === 'food' || card === 'drinks') ? 'later' : 'none'
 }
