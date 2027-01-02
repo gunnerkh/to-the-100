@@ -1,4 +1,5 @@
 import { act, screen } from '@testing-library/react-native'
+import { AppState, type AppStateStatus } from 'react-native'
 import { createCheckInRepository, createFoodDayRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
 import { CheckInSheet } from './components'
@@ -147,4 +148,103 @@ it('the number shows in the morning, on "Alcohol yesterday"', async () => {
   await openCheckIn()
   expect(screen.getByText('Alcohol yesterday')).toBeTruthy()
   expect(latest!.answersFor(yesterday)).toMatchObject({ drinks: 2, drinksFromLog: true })
+})
+
+describe('the check-ins cannot be read after the answer is saved', () => {
+  // Wine yesterday and "None" on the other days: with "Yes" the area has points for 2 drinks in the week.
+  const ownNone = Object.fromEntries([0, 2, 3, 4, 5, 6].map((back) => [addDays(today, -back), 0]))
+  let appListeners: ((state: AppStateStatus) => void)[] = []
+  let isFailing = true
+  let reads = 0
+
+  const answerWithFailingReads = async () => {
+    await setUpSkipped([yesterday], ownNone)
+    const app = await start({ screens: <Watch /> })
+    const { listDays } = app.checkIns
+    jest.spyOn(app.checkIns, 'listDays').mockImplementation(async (...range) => {
+      reads += 1
+      if (isFailing) throw new Error('database is locked')
+      return listDays(...range)
+    })
+    await giveAnswer('yes')
+    expect(await storedDrinks(yesterday)).toMatchObject({ drinks: 2, drinksFromLog: true })
+    expect(new Set(shown)).toEqual(new Set([null]))
+    return app
+  }
+  const pull = async (app: Awaited<ReturnType<typeof start>>) => {
+    await act(async () => app.checkInChanges.notify())
+    await settle()
+  }
+  const comeBack = async () => {
+    await act(async () => appListeners.forEach((listener) => listener('active')))
+    await settle()
+  }
+  // The points a full load gives.
+  const pointsAfterRestart = async () => {
+    await start({ screens: <Watch /> })
+    return shown.at(-1)
+  }
+
+  beforeEach(() => {
+    appListeners = []
+    isFailing = true
+    reads = 0
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      const added = listener as (state: AppStateStatus) => void
+      appListeners.push(added)
+      return { remove: () => void (appListeners = appListeners.filter((other) => other !== added)) } as ReturnType<typeof AppState.addEventListener>
+    })
+  })
+  afterEach(() => jest.restoreAllMocks())
+
+  it.each(['the next pull', 'coming back to the app'])('%s: read again, and the score uses the new answer with the filled-in drinks', async (moment) => {
+    const app = await answerWithFailingReads()
+    isFailing = false
+    shown = []
+    await (moment === 'the next pull' ? pull(app) : comeBack())
+    expect(latest!.answersFor(yesterday)).toMatchObject({ drinks: 2, drinksFromLog: true })
+    const points = shown.at(-1)
+    expect(points).toEqual(expect.any(Number))
+    // Never the new answer with the old days.
+    expect(new Set(shown)).toEqual(new Set([null, points]))
+    expect(points).toBe(await pointsAfterRestart())
+  })
+
+  it('reading keeps failing: one try each time, no loop, and the old score stays', async () => {
+    const app = await answerWithFailingReads()
+    expect(reads).toBe(1)
+    await settle()
+    expect(reads).toBe(1)
+    await comeBack()
+    expect(reads).toBe(2)
+    await pull(app)
+    expect(reads).toBe(3)
+    expect(new Set(shown)).toEqual(new Set([null]))
+  })
+
+  it('a pull that started before the answer was saved does not let the score follow with its old days', async () => {
+    await setUpSkipped([yesterday], ownNone)
+    const app = await start({ screens: <Watch /> })
+    const { listDays } = app.checkIns
+    let finishOldRead = () => undefined as void
+    const gate = new Promise<void>((resolve) => void (finishOldRead = resolve))
+    jest.spyOn(app.checkIns, 'listDays').mockImplementation(async (...range) => {
+      reads += 1
+      if (reads === 2) throw new Error('database is locked')
+      const isOldRead = reads === 1
+      const days = await listDays(...range)
+      if (isOldRead) await gate
+      return days
+    })
+    await act(async () => app.checkInChanges.notify())
+    await settle(2)
+    await giveAnswer('yes')
+    shown = []
+    await act(async () => finishOldRead())
+    await settle()
+    const points = shown.at(-1)
+    expect(points).toEqual(expect.any(Number))
+    expect(shown.filter((value) => value !== null && value !== points)).toEqual([])
+    expect(points).toBe(await pointsAfterRestart())
+  })
 })

@@ -19,7 +19,7 @@ jobs:
   checks:
     name: Typecheck and test
     runs-on: ubuntu-latest
-    timeout-minutes: 25 # usually 12 to 14 minutes; slow machines need more
+    timeout-minutes: 40 # 17 to 23 minutes in January 2027; slow machines need more
     steps:
       - uses: actions/checkout@v7
 

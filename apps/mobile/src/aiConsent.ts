@@ -1,5 +1,5 @@
 import type { ConsentRecord, OnboardingRepository } from '@tothe100/platform-storage'
-import type { Outbox } from '@tothe100/platform-sync'
+import { consentMajor, consentMarket, type Outbox } from '@tothe100/platform-sync'
 import {
   aiConsentText,
   aiConsentVersionFor,
@@ -24,14 +24,23 @@ import {
 import type { HealthConsentState } from './onboardingAnswers'
 
 // The AI reading consent gate (snap-confirm 15; compliance 3.3). Check 1 before anything is captured or sent: the
-// latest local `aiLogging` decision must be a grant at the current text's major version. Every decision is a new
-// row (the table is append-only) and goes to the server through the sync outbox, so `ai-extract` sees the same
-// answer; a decision still waiting in the outbox is pushed before the first read (15.1).
+// latest local `aiLogging` decision must be a grant at the current text's major version, for the saved country. Every
+// decision is a new row (the table is append-only) and goes to the server through the sync outbox, so `ai-extract` sees
+// the same answer; a decision still waiting in the outbox is pushed before the first read (15.1).
 
-// granted: the latest decision is a grant of the current major (or a later one).
+// granted: the latest decision is a grant of the current major (or a later one), for the saved country.
 // changed: the latest decision is a grant of an older major; asked again with the "We've changed…" line (15.5).
+// countryChanged: it is for another country than the saved one (RF-172). Nothing is stored for that, so it counts again
+// after going back to its country.
 // needed: never asked, declined ("Choose foods instead", "Not now") or withdrawn in Me.
-export type AiConsentStatus = 'granted' | 'needed' | 'changed'
+export type AiConsentStatus = 'granted' | 'needed' | 'changed' | 'countryChanged'
+
+/** Why the AI screen asks again, and it says so; null when it is not again. */
+export const askAgainReasonOf = (status: AiConsentStatus): PauseReason | null =>
+  status === 'changed' ? 'textChanged' : status === 'countryChanged' ? 'countryChanged' : null
+
+// After the server refused a read, the sync that brings the reason from another phone gets this long.
+export const serverRefusalSyncLimitMs = 4000
 
 // The health-data text to show (RF-130): its market, or "Update the app" instead when this build's text is too old.
 // `reason`: why it is asked again, and the screen says so; null when it is not (RF-156).
@@ -59,13 +68,17 @@ export type AiConsentGate = {
   healthSetting: () => Promise<HealthSetting>
   // Decision 44: 'needed' whenever the health-data consent is off, or was off when the AI grant was made.
   status: () => Promise<AiConsentStatus>
+  // `status` after the server answered `consent_required`. When this phone still says 'granted', another phone knows
+  // more: one sync first, for at most `serverRefusalSyncLimitMs`. Rejects only when the status can't be read.
+  statusAfterRefusal: () => Promise<AiConsentStatus>
   // Decision 44: Snap or say asks for the health-data consent first when this is false, then the AI consent.
   hasHealthConsent: () => Promise<boolean>
-  // Stores the decision on the phone at once, with the version of the text shown in `language`, and asks sync to
-  // push it. Throws when the row could not be stored (nothing changed then); a grant without the health-data
-  // consent throws StorageError 'healthConsentRequired' (decision 44).
-  decide: (granted: boolean, language: string) => Promise<void>
-  // Before an AI read: pushes a decision still waiting in the outbox, so the server has it before `ai-extract`.
+  // Stores the decision on the phone at once, with the country and the language of the text shown, and asks sync to
+  // push it. `market` null: no text was shown ("Turn off" in Me), so a "no" copies both from the answer it ends. Throws
+  // when the row could not be stored (nothing changed then), and for a grant to another country's text than the saved one.
+  // A grant without the health-data consent throws StorageError 'healthConsentRequired' (decision 44).
+  decide: (granted: boolean, language: string, market: ConsentMarket | null) => Promise<void>
+  // Before an AI read: pushes a decision or a country still waiting in the outbox, so the server has it before `ai-extract`.
   // Never throws: offline or a failed push leaves the read to the server's own answer.
   beforeRead: () => Promise<void>
   // Decision 44, the health-data screen from Snap or say and Me: stores the answer with the market and the language of
@@ -95,7 +108,7 @@ export type AiConsentGateDependencies = {
       OnboardingRepository,
       | 'recordConsent'
       | 'latestConsent'
-      | 'aiLoggingConsent'
+      | 'aiConsentFacts'
       | 'hasHealthConsent'
       | 'healthConsentFacts'
       | 'recordHealthDecision'
@@ -118,23 +131,25 @@ export type AiConsentGateDependencies = {
 // What the shipped app passes: everything, except the required major. That one always comes from the text shown, and only tests set it.
 export type ShippedAiConsentGateDependencies = Required<Omit<AiConsentGateDependencies, 'currentMajor'>>
 
-const consentsTable = 'consents'
+// What the server checks before a read: the decisions and the saved country.
+const tablesTheServerChecks = ['consents', 'user_settings'] as const
 
-const versionPattern = /^(\d{1,4})\.(\d{1,4})-[a-z]{2}$/
+const versionPattern = /^\d{1,4}\.\d{1,4}-[a-z]{2}$/
 
-// The major of a `{major}.{minor}-{language}` version, or null for any other shape (the same rule as the server).
-export const consentMajorOf = (version: string): number | null => {
-  const match = versionPattern.exec(version)
-  return match ? Number(match[1]) : null
-}
-
+/**
+ * `market`: the saved country, null when none was chosen; then no answer counts. An answer without a language is from before
+ * RF-172: its version ended in the language, so "-az" meant Azerbaijani. The server has the same rules (_shared/aiConsent.ts).
+ */
 export const aiConsentStatusFor = (
-  latest: Pick<ConsentRecord, 'granted' | 'version'> | null,
+  latest: Pick<ConsentRecord, 'granted' | 'version' | 'language'> | null,
+  market: ConsentMarket | null,
   currentMajor: number = aiConsentText.major,
 ): AiConsentStatus => {
-  if (!latest || !latest.granted) return 'needed'
-  const major = consentMajorOf(latest.version)
-  return major !== null && major >= currentMajor ? 'granted' : 'changed'
+  if (!latest?.granted || market === null) return 'needed'
+  const major = versionPattern.test(latest.version) ? consentMajor(latest.version) : null
+  if (major === null || !latest.language) return 'changed'
+  if (consentMarket(latest.version) !== market) return 'countryChanged'
+  return major >= currentMajor ? 'granted' : 'changed'
 }
 
 const openSyncSafely = async (openSync: AiConsentGateDependencies['openSync']): Promise<AiConsentSync | null> => {
@@ -143,6 +158,15 @@ const openSyncSafely = async (openSync: AiConsentGateDependencies['openSync']): 
   } catch {
     return null
   }
+}
+
+const waitAtMost = async (work: Promise<unknown>, limitMs: number): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, limitMs)
+  })
+  await Promise.race([work.then(() => undefined, () => undefined), limit])
+  clearTimeout(timer)
 }
 
 export const createAiConsentGate = ({
@@ -162,6 +186,10 @@ export const createAiConsentGate = ({
       reason: pauseReasonFor(facts),
     }
   }
+  const readStatus = async (): Promise<AiConsentStatus> => {
+    const { latest, market } = await (await openConsents()).aiConsentFacts()
+    return aiConsentStatusFor(latest, market, currentMajor)
+  }
   return {
     healthText: () => {
       void openSyncSafely(openSync).then((sync) => sync?.request('recordSaved'))
@@ -174,17 +202,30 @@ export const createAiConsentGate = ({
       return { state: healthConsentStateOf(facts), hasAiGrant: ai?.granted === true, country: chosenConsentMarket(facts) }
     },
 
-    status: async () => aiConsentStatusFor(await (await openConsents()).aiLoggingConsent(), currentMajor),
+    status: readStatus,
+
+    statusAfterRefusal: async () => {
+      const known = await readStatus()
+      if (known !== 'granted') return known
+      await waitAtMost(openSyncSafely(openSync).then((sync) => sync?.syncNow()), serverRefusalSyncLimitMs)
+      return readStatus()
+    },
 
     hasHealthConsent: async () => (await openConsents()).hasHealthConsent(),
 
-    decide: async (granted, language) => {
+    decide: async (granted, language, shown) => {
       const consents = await openConsents()
       const sync = await openSyncSafely(openSync)
+      // While health doesn't count, `recordConsent` refuses the "yes" itself: the health agreement comes first then.
+      if (granted && chosenConsentMarket(await consents.healthConsentFacts()) !== shown && (await consents.hasHealthConsent())) {
+        throw new Error('The country changed while its AI text was open')
+      }
+      const ended = shown === null ? await consents.latestConsent(aiLoggingConsentPurpose) : null
       await consents.recordConsent({
         id: newId(),
         purpose: aiLoggingConsentPurpose,
-        version: aiConsentVersionFor(language),
+        version: ended?.version ?? aiConsentVersionFor(shown ?? consentMarketToShow(await consents.healthConsentFacts(), region)),
+        language: ended ? ended.language : consentLanguageOf(language),
         granted,
         recordedAt: now().toISOString(),
         deviceId: sync?.deviceId ?? null,
@@ -195,8 +236,9 @@ export const createAiConsentGate = ({
     beforeRead: async () => {
       try {
         const sync = await openSync()
-        if (!sync || (await sync.outbox.pendingIds(consentsTable)).size === 0) return
-        await sync.syncNow()
+        if (!sync) return
+        const waiting = await Promise.all(tablesTheServerChecks.map((table) => sync.outbox.pendingIds(table)))
+        if (waiting.some((ids) => ids.size > 0)) await sync.syncNow()
       } catch {
         // Offline or the push failed: the server answers `consent_required` if it really has no grant.
       }

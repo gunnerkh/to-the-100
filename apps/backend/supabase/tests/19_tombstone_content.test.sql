@@ -98,8 +98,8 @@ select set_eq(
      join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and t.tgname = 'tombstone_clear' and not t.tgisinternal $$,
   $$ values ('activities'), ('checkins'), ('extras'), ('focus'), ('focus_days'), ('food_days'), ('health_daily'), ('health_numbers'),
-            ('health_number_settings'), ('periodic_answers'), ('review_days'), ('score_snapshots'), ('setup_answers'), ('tobacco'),
-            ('weekly_answers') $$,
+            ('health_number_settings'), ('people_time'), ('periodic_answers'), ('review_days'), ('score_snapshots'), ('setup_answers'),
+            ('tobacco'), ('weekly_answers') $$,
   'every public synced table with content has the tombstone_clear trigger (not profile, user_settings, consents, events, buddies)');
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -116,8 +116,7 @@ select set_eq(
      join pg_namespace n on n.oid = con.connamespace
      where n.nspname = 'public' and con.contype = 'c' and con.conname::text like '%\_live\_check' $$,
   $$ values ('activities.activities_activity_type_live_check'), ('activities.activities_day_live_check'),
-            ('activities.activities_met_live_check'), ('activities.activities_minutes_live_check'),
-            ('activities.activities_source_live_check'), ('focus.focus_action_live_check'), ('focus.focus_pillar_live_check'),
+            ('focus.focus_action_live_check'), ('focus.focus_pillar_live_check'),
             ('focus_days.focus_days_action_live_check'), ('focus_days.focus_days_day_live_check'),
             ('focus_days.focus_days_marked_on_live_check'), ('focus_days.focus_days_source_live_check'),
             ('focus_days.focus_days_week_start_live_check'),
@@ -128,6 +127,7 @@ select set_eq(
             ('health_numbers.health_numbers_number_type_live_check'),
             ('health_numbers.health_numbers_saved_at_live_check'), ('health_numbers.health_numbers_source_live_check'),
             ('health_numbers.health_numbers_unit_live_check'), ('health_numbers.health_numbers_value_live_check'),
+            ('people_time.people_time_day_live_check'), ('people_time.people_time_kind_live_check'),
             ('periodic_answers.periodic_answers_answer_type_live_check'),
             ('periodic_answers.periodic_answers_answered_on_live_check'),
             ('periodic_answers.periodic_answers_value_live_check'),
