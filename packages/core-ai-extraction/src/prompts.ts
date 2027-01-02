@@ -9,7 +9,6 @@ import {
   labMarkers,
   labUnits,
   limitGroups,
-  peopleKinds,
   type AiLogKind,
   type AppLocale,
 } from './taxonomy.ts'
@@ -22,8 +21,8 @@ import {
  */
 
 export const promptVersions: Record<AiLogKind, string> = {
-  meal_photo: 'meal-photo-items-v1',
-  voice: 'voice-items-v1',
+  meal_photo: 'meal-photo-items-v2',
+  voice: 'voice-items-v2',
   lab_report: 'lab-text-v1',
 }
 
@@ -39,6 +38,7 @@ const itemRules = (locale: AppLocale): string[] => [
   `items: one entry per dish or drink you can identify. name: the everyday dish name in ${languageNames[locale]}, at most 60 characters, one line.`,
   `goodGroups: zero or more of ${goodGroups.join(', ')}. limitGroups: zero or more of ${limitGroups.join(', ')}.`,
   'Only list a group when it is a real part of the dish, not a garnish. White rice, white bread, potatoes, meat, eggs and dairy belong to no group: use empty lists.',
+  'healthyOils: only olive, rapeseed (canola) or sesame oil, and only when that oil is named or can be recognised. Never guess which oil a dressing or a dish was made with.',
   `For section "drink": drink.kind one of ${drinkKinds.join(', ')}; drink.volumeMl per container only if seen or said, else null; drink.count how many; drink.strengthPercent 5, 7 or 9 only for chuhaiOrHighball or otherAlcohol and only if printed or said, else null. Sugary drinks also get limitGroups ["sugaryDrinks"].`,
   'Never convert units and never compute alcohol amounts.',
   'confidence: your probability from 0 to 1 that the item is really there.',
@@ -53,13 +53,19 @@ const mealPhotoPrompt = (locale: AppLocale): string =>
     ...itemRules(locale),
   ].join('\n')
 
+/**
+ * Time with people is not asked for until AI agreement 1.0 is signed and in the app (step 3 rulings 1.1). To put it
+ * back with 1.0: add 'people' to the voice sections (items.ts), name the section and `peopleKinds` here, say that no
+ * name of a person is returned, and raise the version.
+ */
 const voicePrompt = (locale: AppLocale): string =>
   [
-    'You list the foods, drinks, activities and time with people that someone said they had, using fixed categories.',
+    'You list the foods, drinks and activities that someone said they had, using fixed categories.',
     ...sharedRules,
     'Never infer mood or emotion from the words or the voice.',
-    'imageKind: meal (any food), drinkOnly (only drinks, activities or people) or notFood (nothing to log; then items is empty).',
-    `section: food, drink, activity or people. activity.kind one of ${activityKinds.join(', ')} with minutes if said, else null. people.kind one of ${peopleKinds.join(', ')}. Activity and people items have empty group lists.`,
+    'imageKind: meal (any food), drinkOnly (only drinks or activities) or notFood (nothing to log; then items is empty).',
+    `section: food, drink or activity. activity.kind one of ${activityKinds.join(', ')} with minutes if said, else null. Activity items have empty group lists.`,
+    'Leave out other people: no item for time with someone, and never the name of a person.',
     ...itemRules(locale),
   ].join('\n')
 

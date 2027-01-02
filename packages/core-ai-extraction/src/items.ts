@@ -85,13 +85,22 @@ export type Rejection = { ok: false; reason: RejectReason; detail: string; itemI
 
 export type ItemsValidation = { ok: true; value: ItemsOutput } | Rejection
 
-/** Which sections each read may return. A photo never says who someone was with (snap-confirm 1.6). */
+/**
+ * Which sections each read may return. A photo never says who someone was with (snap-confirm 1.6). Voice gets
+ * 'people' back with AI agreement 1.0 (step 3 rulings 1.1): add it here and in the voice prompt (prompts.ts).
+ */
 export type ItemsSource = 'photo' | 'voice'
 
 const sectionsBySource: Record<ItemsSource, readonly ItemSection[]> = {
   photo: ['food', 'drink'],
-  voice: itemSections,
+  voice: ['food', 'drink', 'activity'],
 }
+
+const asksForPeople = (source: ItemsSource): boolean => sectionsBySource[source].includes('people')
+
+/** A person in a voice read we didn't ask for. It is left out unread, so the rest of the log is kept. */
+const isUnaskedPerson = (entry: unknown, source: ItemsSource): boolean =>
+  source === 'voice' && !asksForPeople(source) && isPlainObject(entry) && entry.section === 'people'
 
 export const maxDrinkVolumeMl = 3000
 export const maxDrinkCount = 20
@@ -221,13 +230,15 @@ const checkSectionShape = (item: ExtractedItem, path: string): Rejection | null 
 }
 
 const parseItem = (
-  value: unknown,
+  entry: unknown,
   index: number,
   source: ItemsSource,
   limits: ExtractionLimits,
 ): { ok: true; value: ExtractedItem } | Rejection => {
   const path = `items[${index}]`
-  if (!isPlainObject(value)) return reject('notAnObject', path)
+  if (!isPlainObject(entry)) return reject('notAnObject', path)
+  // The schema has no `people` field while we don't ask for people.
+  const value: Record<string, unknown> = asksForPeople(source) ? entry : { people: null, ...entry }
   const keyProblem = checkKeys(value, itemFields, `${path}.`)
   if (keyProblem) return keyProblem
   if (!isOneOf(itemSections, value.section)) return reject('invalidEnumValue', `${path}.section`)
@@ -295,11 +306,13 @@ export const validateItemsValue = (value: unknown, source: ItemsSource, limits: 
 
   const items: ExtractedItem[] = []
   for (const [index, entry] of value.items.entries()) {
+    if (isUnaskedPerson(entry, source)) continue
     const parsed = parseItem(entry, index, source, limits)
     if (!parsed.ok) return parsed
     items.push(parsed.value)
   }
-  const output: ItemsOutput = { imageKind: value.imageKind, items }
+  const onlyPeople = items.length === 0 && value.items.length > 0
+  const output: ItemsOutput = { imageKind: onlyPeople ? 'notFood' : value.imageKind, items }
   return checkConsistency(output) ?? { ok: true, value: output }
 }
 
@@ -335,7 +348,7 @@ export const itemsJsonSchema = (source: ItemsSource, limits: ExtractionLimits = 
       items: {
         type: 'object',
         additionalProperties: false,
-        required: [...itemFields],
+        required: itemFields.filter((field) => field !== 'people' || asksForPeople(source)),
         properties: {
           section: { type: 'string', enum: [...sectionsBySource[source]] },
           name: { type: 'string', maxLength: limits.maxNameChars },
@@ -361,12 +374,14 @@ export const itemsJsonSchema = (source: ItemsSource, limits: ExtractionLimits = 
               minutes: { type: ['integer', 'null'], minimum: 1, maximum: maxActivityMinutes },
             },
           },
-          people: {
-            type: ['object', 'null'],
-            additionalProperties: false,
-            required: [...peopleFields],
-            properties: { kind: { type: 'string', enum: [...peopleKinds] } },
-          },
+          ...(asksForPeople(source) && {
+            people: {
+              type: ['object', 'null'],
+              additionalProperties: false,
+              required: [...peopleFields],
+              properties: { kind: { type: 'string', enum: [...peopleKinds] } },
+            },
+          }),
           confidence: { type: 'number', minimum: 0, maximum: 1 },
         },
       },
