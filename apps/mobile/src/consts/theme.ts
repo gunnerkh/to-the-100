@@ -82,6 +82,12 @@ export const maxFontSizeMultiplier = 2
 // small phone (Halimat, 27 Dec 2026).
 export const longTitleMaxFontSizeMultiplier = 1.5
 
+// Titles in a dialog: the longest Azerbaijani word then fits on a 360-wide phone (RF-171, Halimat, 23 Dec 2026).
+export const dialogTitleMaxFontSizeMultiplier = 1.6
+
+// The strip under a dialog that scrolls, and its arrow.
+export const dialogMoreStrip = { height: 32, arrow: 24 } as const
+
 // Bottom tab labels grow only up to 1.2x (about 17 pt); design README, section 5 exception (RF-109).
 export const tabLabelMaxFontSizeMultiplier = 1.2
 

@@ -1998,14 +1998,14 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open "Your country" | Everything scrolls. The European Union row wraps to several lines. Nothing is cut, no red | |
-| 2 | With health on, tap another country | The dialog scrolls to both "Change country" and "Cancel". It is clear that there is more below. No label is cut | |
+| 2 | With health on, tap another country | The dialog scrolls to both "Change country" and "Cancel". While there is more below, a down arrow stands in a strip under the text; at the end the arrow goes and the strip stays (RF-171). No label is cut, and no title breaks inside a word in EN or AZ | |
 | 3 | Tap "Change country", then scroll the agreement slowly from top to end and back | **✕ is visible the whole time** and doesn't cover the title. Both country lines can be read in full. Order: title, the two country lines, agreement text, "Read more", tick box, buttons | |
 | 4 | Open "Read more" and scroll again | ✕ is still visible. The text isn't cut | |
 | 5 | Look at the end of the scroll | The box is empty and directly above "Agree and continue". No button label is cut | |
 | 6 | Tap "Agree and continue" without ticking | The screen scrolls so that "Tick the box to continue." is visible, between the box and the button. The box may be partly above the screen: **take a screenshot for Halimat** | |
 | 7 | Tap ✕, then look at Me | "Paused", its line and "Read the agreement" wrap and aren't cut | |
 | 8 | Open the agreement from Me with health off. On the in-room build, also from Snap or say | As steps 3 to 6, without the country lines | |
-| 9 | Open the dialog for turning health information off, and on the in-room build the one for AI reading (the same component) | Both scroll to both buttons, and nothing is cut | |
+| 9 | Open the dialog for turning health information off, and on the in-room build the one for AI reading (the same component). Then open a short one at 100% text, for example the language window | The first two scroll to both buttons, with the arrow and title as in step 2, and nothing is cut. The short one has no strip | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only part of step 9.** AZ and JA: every button in both dialogs can be reached; an AZ title breaks inside a word (known). Nothing else was run, and not on 360 x 800.
 
