@@ -1536,14 +1536,10 @@ export const az: TranslationResource = {
       noOrRarely: 'Xeyr və ya nadirən',
     },
     baseline: {
-      title: '4 qısa sual',
-      vegDays: 'Həftədə neçə gün tərəvəz yeyirsiniz?',
+      title: '2 qısa sual',
       // NEEDS NATIVE REVIEW. HW, F4 wording (RF-12), the same as weekly review `quarterly.closePeople`. Never "böhran".
       closePeople: 'Probleminiz olsa, neçə nəfərə arxalana bilərsiniz?',
       strengthDays: 'Həftədə neçə gün güc məşqi edirsiniz?',
-      // HW
-      bloodPressure: 'Son 12 ayda ölçülmüş qan təzyiqinizi bilirsiniz?',
-      roughly: 'Təxminən',
       range: '{from}-{to}',
       rangeA11yLabel: '{from} ilə {to} arası',
       orMore: '{count}+',
@@ -2293,7 +2289,7 @@ export const az: TranslationResource = {
         unfinishedReview: 'Hələ bitməmiş həftəlik icmaldakı cavablarınız',
         sleepTimes: 'Təsdiqlədiyiniz yuxu vaxtları',
         logDetails: 'Yemək və içki qeydlərinizin bəzi təfərrüatları, məsələn, spirtin miqdarı',
-        setupAnswers: 'Başlanğıcda verdiyiniz bəzi cavablar: sağlam qalmağın sizin üçün nəyə görə vacib olduğu (özünüzün yazdıqlarınız da daxil olmaqla), həftədə neçə gün tərəvəz yediyiniz, qan təzyiqinizi bilib-bilmədiyiniz və siqaret çəkirsinizsə, gündə neçə siqaret çəkdiyiniz',
+        setupAnswers: 'Başlanğıcda verdiyiniz bəzi cavablar: sağlam qalmağın sizin üçün nəyə görə vacib olduğu (özünüzün yazdıqlarınız da daxil olmaqla) və siqaret çəkirsinizsə, gündə neçə siqaret çəkdiyiniz',
         export: 'Nüsxəsini saxlamaq istəsəniz, əvvəlcə məlumatlarınızı ixrac edin.',
       },
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. "nə varsa" (whatever there is): true also when nothing is.

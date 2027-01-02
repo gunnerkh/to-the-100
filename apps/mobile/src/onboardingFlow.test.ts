@@ -100,7 +100,7 @@ describe('without the health-data consent (Kataoka, 29 Nov)', () => {
     const answered = answers({
       tobacco: { ...emptyTobacco, status: 'yes', products: ['vape'] },
       alcohol: 'yes',
-      baseline: { vegDays: '3-5', closePeople: '1-2', strengthDays: '1', bloodPressure: 'yes' },
+      baseline: { closePeople: '1-2', strengthDays: '1' },
       checkIn: { mood: 4, drinksToday: 2 },
       mainFocus: 'sleep',
     })
@@ -186,7 +186,7 @@ describe('skip rules', () => {
     const answered = answers({
       mainFocus: 'sleep',
       tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
-      baseline: { vegDays: '3-5', closePeople: '1-2', strengthDays: '0', bloodPressure: 'no' },
+      baseline: { closePeople: '1-2', strengthDays: '0' },
     })
 
     const skipped = skipStep(answered, 'tobacco')

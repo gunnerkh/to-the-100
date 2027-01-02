@@ -1529,13 +1529,10 @@ export const en = {
       noOrRarely: 'No or rarely',
     },
     baseline: {
-      title: '4 quick questions',
-      vegDays: 'On how many days a week do you eat vegetables?',
+      title: '2 quick questions',
       // HW: Dr. Fatima's F4 wording, the same as weekly review `quarterly.closePeople` (RF-12)
       closePeople: 'How many people could you count on if you had a problem?',
       strengthDays: 'On how many days a week do you do strength exercise?',
-      bloodPressure: 'Do you know your blood pressure reading from the last 12 months?',
-      roughly: 'Roughly',
       // new: answer ranges, so numbers and separators follow the language
       range: '{from}-{to}',
       rangeA11yLabel: '{from} to {to}',
@@ -2248,7 +2245,7 @@ export const en = {
         unfinishedReview: 'The answers in your unfinished weekly review',
         sleepTimes: 'The sleep times you confirmed',
         logDetails: 'Some details of your food and drink logs, such as amounts of alcohol',
-        setupAnswers: 'Some setup answers: what you want to stay healthy for, including anything you wrote yourself, how many days a week you eat vegetables, whether you know your blood pressure, and how many cigarettes a day, if you smoke',
+        setupAnswers: 'Some setup answers: what you want to stay healthy for, including anything you wrote yourself, and how many cigarettes a day, if you smoke',
         export: 'To keep a copy, export your data first.',
       },
       // F10 (Dr. Fatima, 22 Dec 2026): when an item is on, or the phone can't tell (family.md 12.4).

@@ -35,13 +35,9 @@ export type AlcoholUsual = 'upTo1' | '2' | '3' | '4to5' | '6plus' | 'notSure'
 
 export type AlcoholMost = 'none' | AlcoholUsual
 
-export type VegDays = '0-2' | '3-5' | '6-7' | 'notSure'
-
 export type ClosePeople = '0' | '1-2' | '3-5' | '6+' | 'notSure'
 
 export type StrengthDays = '0' | '1' | '2+' | 'notSure'
-
-export type BloodPressureKnown = 'yes' | 'roughly' | 'no' | 'notSure'
 
 export type MoodFace = 1 | 2 | 3 | 4 | 5
 
@@ -81,10 +77,8 @@ export type DrinkingQuestion = keyof DrinkingAnswers
 export type DrinkingAnswer = AlcoholDays | AlcoholMost
 
 export type BaselineAnswers = {
-  vegDays: VegDays | null
   closePeople: ClosePeople | null
   strengthDays: StrengthDays | null
-  bloodPressure: BloodPressureKnown | null
 }
 
 export type CheckInAnswers = {
@@ -144,7 +138,7 @@ export const emptyTobacco: TobaccoAnswers = {
 
 export const emptyDrinking: DrinkingAnswers = { days: null, usual: null, most: null }
 
-export const emptyBaseline: BaselineAnswers = { vegDays: null, closePeople: null, strengthDays: null, bloodPressure: null }
+export const emptyBaseline: BaselineAnswers = { closePeople: null, strengthDays: null }
 
 export const emptyProfile: ProfileAnswers = {
   birthYear: null,

@@ -2,7 +2,6 @@ import type { TranslationKey } from '@tothe100/core-i18n'
 import type { PillarId } from '@tothe100/core-scoring'
 import { consentMarkets, type ConsentMarketCode } from '@tothe100/platform-sync'
 import type {
-  BloodPressureKnown,
   MainFocus,
   MoodFace,
   Reason,
@@ -48,21 +47,8 @@ export const tobaccoProductOptions: readonly LabelledOption<TobaccoProduct>[] = 
   { value: 'cigarsPipe', labelKey: 'onboarding.tobacco.cigarsPipe', id: 'cigarsOrPipe' },
 ]
 
-export const bloodPressureOptions: readonly LabelledOption<BloodPressureKnown>[] = [
-  { value: 'yes', labelKey: 'common.yes', id: 'yes' },
-  { value: 'roughly', labelKey: 'onboarding.baseline.roughly', id: 'roughly' },
-  { value: 'no', labelKey: 'common.no', id: 'no' },
-  { value: 'notSure', labelKey: 'common.notSure', id: 'notSure' },
-]
-
 // Answer ranges on screen 7, as numbers so each language formats them ({from}-{to}, {count}+).
 export type RangeOption<Value> = { value: Value; id: string; from: number; to?: number; orMore?: boolean }
-
-export const vegDayOptions: readonly RangeOption<'0-2' | '3-5' | '6-7'>[] = [
-  { value: '0-2', id: '0to2', from: 0, to: 2 },
-  { value: '3-5', id: '3to5', from: 3, to: 5 },
-  { value: '6-7', id: '6to7', from: 6, to: 7 },
-]
 
 export const closePeopleOptions: readonly RangeOption<'0' | '1-2' | '3-5' | '6+'>[] = [
   { value: '0', id: '0', from: 0 },

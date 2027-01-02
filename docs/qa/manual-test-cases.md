@@ -158,8 +158,8 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 5 | Allow all and return | "Check your details" (`onboarding.profile.title`) with "We use these to set fair targets for your age." (`onboarding.profile.note`) | |
 | 6 | Set birth year 1965, Female, 165 cm, 70 kg, wheelchair No; Continue | Tobacco: "Do you use tobacco or nicotine?" (`onboarding.tobacco.title`) | |
 | 7 | Answer as Persona A (Cigarettes, 10 a day, "Yes, later", home No); Continue | Alcohol: "Do you drink alcohol?" (`onboarding.alcohol.title`) | |
-| 8 | Answer that you drink; Continue | "4 quick questions" (`onboarding.baseline.title`) | |
-| 9 | Answer all four; Continue | The first check-in (onboarding's part 1 of screen 8) | |
+| 8 | Answer that you drink; Continue | "2 quick questions" (`onboarding.baseline.title`) | |
+| 9 | Answer both; Continue | The first check-in (onboarding's part 1 of screen 8) | |
 | 10 | Answer the mood face and the other cards; Continue | "Calculating your starting score…" (`onboarding.firstScore.loading`), then either the building ring with "Building your score" (`buildingLine`) or "Your starting score" with a number "out of 100" if 6 or more areas are measured; "Your first step this week" (`firstStepTitle`) with "Make it my focus" and "Choose later" | |
 | 11 | Tap "Make it my focus" | "Your rhythm" (`onboarding.rhythm.title`) | |
 | 12 | Choose "Morning (08:00)", review day Sunday, app lock No; Continue | The notification permission (see MT-NOT-01), then "Your information is on this phone" (`onboarding.save.phoneOnly.title`); MT-ONB-18 checks that screen | |
@@ -188,7 +188,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 |---|---|---|---|
 | 1 | Go to the consent screen and tap "Continue without agreeing" (`onboarding.consent.notNow`) | The consent screen stays, now with "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me." (`onboarding.consent.noConsent`) and a Continue button; the progress bar now counts 6 steps, not 9 | |
 | 1a | Tap Continue | "Check your details" | |
-| 2 | Continue through the rest | No tobacco, alcohol, "4 quick questions" or first check-in screens | |
+| 2 | Continue through the rest | No tobacco, alcohol, "2 quick questions" or first check-in screens | |
 | 3 | Reach screen 8 | "Turn on health information to see your score" (`onboarding.firstScore.noConsentTitle`), "Your score needs your OK to use your health information. You can give it now, or later in Me." (`noConsentBody`). No ring, no score, no number anywhere | |
 | 4 | Finish onboarding | Home shows "Your score is off · Turn it on" (`home.score.off`); no number | |
 
@@ -341,7 +341,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| F1 (resume); device checklist SM13 | Persona A, on "4 quick questions" with two answered | Rotate the phone instead (portrait only, nothing changes) | Yes: `onboarding-resume.yaml` |
+| F1 (resume); device checklist SM13 | Persona A, on "2 quick questions" with one answered | Rotate the phone instead (portrait only, nothing changes) | Yes: `onboarding-resume.yaml` |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -370,7 +370,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Tap "Turn on health information" (`onboarding.firstScore.turnOnHealth`) | The consent screen opens again | |
-| 2 | Tick the box and continue | The tobacco screen, then alcohol, "4 quick questions" and the check-in (the steps left out before) | |
+| 2 | Tick the box and continue | The tobacco screen, then alcohol, "2 quick questions" and the check-in (the steps left out before) | |
 | 3 | Finish | Screen 8 now shows the building ring or a starting score, not "Turn on health information…" | |
 
 #### MT-ONB-17 · "Your rhythm" choices · **P1**
@@ -454,11 +454,11 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 | 1 | "Yes", "Continue" | "In a usual week, on how many days do you drink alcohol?" (`alcoholQuestions.days.title`). The bar stays at step 6. Then, in this order: "These answers don't change your score. …" (`alcoholQuestions.intro`), the safety note "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." (`focusDetail.alcoholCaution`), nine answers. Nothing is ticked | |
 | 2 | Look at the answers at 100% | "Less than 1" over the full width, 1 to 4 and 5 to 7 in four columns, "Not sure" over the full width. iPhone 17: all nine show without scrolling | |
 | 3 | Tick nothing. "Continue", look at page 2, "Continue" again, look at page 3 | The same safety note above the answers on both, without the "These answers…" line. "1 drink is about…", "See drink sizes", and "If you're between two answers, choose the higher one." (`alcoholQuestions.chooseHigher`) | |
-| 4 | Back twice, to page 1. Answer "3", "Continue"; on page 2 "2 drinks", "Continue"; on page 3 "6 or more drinks", "Continue" | A tap ticks the answer and nothing moves. After page 3 "4 quick questions" at once. No result, total, colour, message or thanks, and the note looks the same as before the tap | |
+| 4 | Back twice, to page 1. Answer "3", "Continue"; on page 2 "2 drinks", "Continue"; on page 3 "6 or more drinks", "Continue" | A tap ticks the answer and nothing moves. After page 3 "2 quick questions" at once. No result, total, colour, message or thanks, and the note looks the same as before the tap | |
 | 5 | Back three times | "6 or more drinks", then "2 drinks", then "3" are ticked | |
 | 6 | Close the app fully on page 2 and open it; repeat on page 3 | Setup opens on that page, with its answer and with the "These answers…" line. The next page doesn't have the line. Back opens the page before, with the note above the answers and the saved answer (the line may show there too) | |
 | 7 | Skip on each of the three pages, finish setup, open Me → Profile → Alcohol | "Yes", and three times "—" | |
-| 8 | New install: "No or rarely"; another one: Skip on "Do you drink alcohol?" | Both go straight to "4 quick questions" | |
+| 8 | New install: "No or rarely"; another one: Skip on "Do you drink alcohol?" | Both go straight to "2 quick questions" | |
 | 9 | **Columns.** The next text size above normal, then 145%, in EN, AZ and JA | Page 1 keeps its four columns. Pages 2 and 3 have two columns only while every word fits in its button; otherwise one column, all answers of that page together. Answers in one row are equally high. No word is cut, shortened, broken or outside its button | |
 | 10 | **Japanese line breaks**, 100% and the next size, pages 2 and 3 | A break only between words: 「1ドリンク / 以下」, 「4〜5 / ドリンク」, 「6ドリンク / 以上」. Never inside ドリンク, わかりません or 飲んでいない | |
 | 11 | **200% on 360 x 800**, EN, AZ and JA | One column in the same order. The safety note is above the first answer, and you pass it before you reach an answer. "Continue" scrolls with the page and can be reached. With "See drink sizes" open, each amount stands under its drink and a number stays with its "ml" | |
