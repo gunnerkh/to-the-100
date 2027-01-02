@@ -19,6 +19,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 | `scripts/rehearse-restore.sh` | Rehearses "Restoring a backup" on the local stack, in two databases of its own, without phones. Run by hand |
 | `scripts/test-server-restore.sh` | The same with two phones that come back, in two runs at the same time: with the whole old database, and with none of its tables with answers. Each run starts, empties and removes a stack of its own (`pnpm --filter @tothe100/backend test:restore`; CI job `restore-rehearsal`). `scripts/test-server-restore-refusals.sh` proves it refuses any other stack |
 | `scripts/test-pgtap-run.sh` | What `scripts/test.sh` counts as a failed pgTAP file (RF-297): any psql error, a lost connection included. Needs no Docker; `scripts/test.sh` runs it first |
+| `scripts/test-long-input-checks.sh` | `check-naming.sh` and `check-release-config.sh` give the right answer on lists and files longer than a pipe holds (RF-331). Needs no Docker; `scripts/test.sh` runs it first |
 | `scripts/test.sh` | Database tests, run by the package `test` script (see below) |
 | `scripts/test-functions.sh` | Deno check, lint and tests of the edge functions, run by the package `test` script |
 

@@ -206,7 +206,11 @@ if (token="" && hosted_check "$safe" 200); then fail "passed without an access t
 if (project_ref="../other" && hosted_check "$safe" 200); then fail "passed with a bad project ref"; fi
 
 # check-launch.sh as a whole, with a stand-in `supabase` and `psql`: it stops at each sign-in check that fails.
-printf '#!/usr/bin/env bash\necho "NAME"\n' >"$work_dir/bin/supabase"
+cat >"$work_dir/bin/supabase" <<'FAKE'
+#!/usr/bin/env bash
+echo "NAME"
+[ -z "${STAND_IN_SECRET:-}" ] || { echo "$STAND_IN_SECRET"; seq -f 'MADE_UP_SECRET_%.0f' 1 50000; }
+FAKE
 cat >"$work_dir/bin/psql" <<'FAKE'
 #!/usr/bin/env bash
 [ "${!#}" != "${STAND_IN_FAILING_SQL:-}" ] || exit 3
@@ -224,5 +228,9 @@ launch_check "$safe" || fail "check-launch.sh fails on a safe project: $(cat "$w
 jq '.mailer_autoconfirm = true' "$safe" >"$work_dir/wrong.json"
 if launch_check "$work_dir/wrong.json"; then fail "check-launch.sh passed with unsafe sign-in settings"; fi
 if launch_check "$safe" scripts/check-launch-sign-in.sql; then fail "check-launch.sh passed when a password was possible"; fi
+# RF-331: with a list longer than a pipe holds, `| grep -q` would miss the first name every time.
+if STAND_IN_SECRET=AI_ALLOW_FAKE_VENDOR launch_check "$safe"; then fail "check-launch.sh passed with the fake vendor in a long list of secrets"; fi
+grep -q "AI_ALLOW_FAKE_VENDOR is set on" "$work_dir/output" || fail "check-launch.sh failed for another reason: $(cat "$work_dir/output")"
+STAND_IN_SECRET=ANOTHER launch_check "$safe" || fail "check-launch.sh fails on a long list of safe secrets: $(cat "$work_dir/output")"
 
 echo "ok   sign-in settings check (config.toml and stand-in hosted answers; each wrong, null or missing setting fails alone, and so does an answer that can't be read)"
