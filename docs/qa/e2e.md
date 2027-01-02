@@ -515,7 +515,7 @@ Ten flows (tag `snap`), written against Sulaman's screens from PR #58 and the fa
 |---|---|
 | Any photo | Your meal: Food `item.0` Bread (Not sure, not in a food group), `item.1` Lentil soup (Beans or soy · Vegetables), `item.2` Salad with olive oil (Vegetables · Olive, rapeseed (canola) or sesame oil); Drinks `item.3` Cola (Sugary drinks). Sauce (0.2) is below the drop threshold and never shown |
 | "Lentil soup, bread and a salad" | What you told us: the same three foods, Bread first |
-| "Two beers with friends" | `item.0` Beer × 2, Not sure (size not said), "330 ml each · about 2.6 drinks"; With friends is left out (`snap.confirm.leftOut`) |
+| "Two beers with friends" | `item.0` Beer × 2, Not sure (size not said), "330 ml each · about 2.6 drinks"; With friends is dropped without a line, because AI reading gives no people before AI agreement 1.0 |
 | "Walked for 40 minutes" | No list: `snap.failed.state.leftOut` (counted). Until step 3c |
 | "Salat dostlarla" (AZ) | Çörək (Not sure), Mərci şorbası, Zeytun yağlı salat; Dostlarla is left out |
 | Words with nothing it knows ("Hello there") | Not found, shown as "Didn't catch that" (not counted) |
