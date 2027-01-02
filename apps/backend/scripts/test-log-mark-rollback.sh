@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# RF-312: rolling back 20270201100000_drinks_from_log destroys the "filled in from a log" marks, so
+# - it refuses while a check-in has one, and runs when the loss is accepted;
+# - after it a push works, whatever it still names, the number of drinks is still there, and the older drinks rule holds;
+# - no row gets a new updated_at; its row leaves the migration history, and nothing is left in the tombstone list or the export;
+# - the migration runs again after it.
+# Called by scripts/test.sh with the database container's name. Every run is one rolled-back transaction.
+set -euo pipefail
+
+db_container="$1"
+target="20270201100000"
+cd "$(dirname "$0")/.."
+
+# shellcheck source=lib/docker-timeout.sh
+source scripts/lib/docker-timeout.sh
+
+user="ffffffff-0000-4000-8000-00000000f312"
+setup_sql="
+insert into auth.users (id, email) values ('${user}', 'log-mark-rollback@example.test');
+insert into public.user_settings (user_id, consent_market) values ('${user}', 'eu');
+insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at)
+  values ('${user}', 'health_processing', '1.0-eu', 'en', true, now() - interval '1 day');
+insert into supabase_migrations.schema_migrations (version) values ('${target}') on conflict (version) do nothing;
+create function pg_temp.push(p_record jsonb) returns void language plpgsql as \$\$
+declare v_result jsonb;
+begin
+  perform set_config('request.jwt.claims', '{\"sub\":\"${user}\",\"role\":\"authenticated\"}', true);
+  perform set_config('role', 'authenticated', true);
+  v_result := public.sync_push('checkins', jsonb_build_array(jsonb_build_object('op', 'insert', 'record', p_record)), 0,
+    (public.server_restore_conflict(null) ->> 'current')::uuid);
+  perform set_config('role', 'none', true);
+  if v_result -> 'rejected' <> '[]'::jsonb then
+    raise exception 'log mark rollback: a push was refused: %', v_result -> 'rejected';
+  end if;
+end;
+\$\$;
+create function pg_temp.expect(p_what text, p_got text, p_wanted text) returns void language plpgsql as \$\$
+begin
+  if p_got is distinct from p_wanted then
+    raise exception 'log mark rollback: %: got %, not %', p_what, p_got, p_wanted;
+  end if;
+end;
+\$\$;"
+
+# $1: the phone, $2: the number, $3: what it was showing.
+log() { echo "select pg_temp.push('{\"id\": \"31200000-0000-4000-8000-0000000000$1$1\", \"day\": \"2026-12-20\", \"device_id\": \"phone-$1\",
+  \"drinks\": $2, \"drinks_seen\": $3, \"drinks_from_log\": true, \"log_good_groups\": [\"fruit\"], \"log_limit_groups\": [], \"deleted\": false}');"; }
+row_is() { echo "select pg_temp.expect('$1', (select concat_ws(' ', drinks, drinks_by, good_groups::text) from public.checkins where user_id = '${user}'), '$2');"; }
+
+# $1: SQL before the rollback.
+roll_back() {
+  {
+    echo "begin;"
+    echo "$setup_sql"
+    log a 2 -1
+    row_is 'before it' '2 phone-a {fruit}'
+    echo "alter table public.checkins disable trigger user;
+      update public.checkins set updated_at = now() - interval '20 days' where user_id = '${user}';
+      alter table public.checkins enable trigger user;"
+    echo "$1"
+    for down in $(ls supabase/rollbacks/*.down.sql | sort -r); do
+      [[ "$(basename "$down")" < "$target" ]] && break
+      cat "$down"
+    done
+    echo "select pg_temp.expect('the migration history', (select count(*) from supabase_migrations.schema_migrations where version = '${target}')::text, '0');
+      select pg_temp.expect('the tombstone content list', (private.tombstone_content_columns('checkins')
+        ?| array['drinks_from_log', 'log_good_groups', 'log_limit_groups'])::text, 'false');
+      select pg_temp.expect('the export', (pg_get_functiondef('public.export_user_data(uuid)'::regprocedure) like '%log\\_%groups%')::text, 'false');
+      select pg_temp.expect('rows with a new updated_at', (select count(*) from public.checkins
+        where user_id = '${user}' and updated_at > now() - interval '19 days')::text, '0');"
+    row_is 'the number after it' '2 phone-a {fruit}'
+    log b 1 -1
+    row_is 'a lower number after it' '2 phone-a {fruit}'
+    log b 3 -1
+    row_is 'a higher number after it' '3 phone-b {fruit}'
+    for up in $(ls supabase/migrations/*.sql | sort); do
+      [[ "$(basename "$up")" < "$target" ]] || cat "$up"
+    done
+    row_is 'run again' '3 phone-b {fruit}'
+    echo "select pg_temp.expect('marks after it ran again', (select count(drinks_from_log) from public.checkins where user_id = '${user}')::text, '0');"
+    echo "rollback;"
+  } | docker_psql "$db_container" -o /dev/null
+}
+
+# The ending that a refused run never reaches must not be what stops it, so the message is checked too.
+if refusal="$(roll_back "" 2>&1)"; then
+  echo "FAIL log mark rollback: it destroyed the marks without being told to"
+  exit 1
+fi
+if ! grep -q "checkins has numbers of drinks marked as from a log, and this rollback would destroy the marks" <<<"$refusal"; then
+  echo "FAIL log mark rollback: it stopped for another reason than the marks"
+  echo "$refusal"
+  exit 1
+fi
+
+roll_back "set local tothe100.accept_log_mark_loss = 'yes';"
+
+echo "ok   log mark rollback (refused while there are marks; when the loss is accepted a sync works after it, no number is lost and no phone downloads a row again; its row leaves the migration history)"

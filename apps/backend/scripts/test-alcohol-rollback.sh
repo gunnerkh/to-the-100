@@ -42,6 +42,8 @@ end
 roll_back() {
   {
     echo "begin;"
+    # 20270201100000 refuses while a number of drinks is marked as from a log; this transaction is rolled back.
+    echo "set local tothe100.accept_log_mark_loss = 'yes';"
     # On the way: 20270118100000 refuses while there are readings from the health app.
     echo "set local tothe100.accept_health_reading_loss = 'yes';"
     echo "$setup_sql"
