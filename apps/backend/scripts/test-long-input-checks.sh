@@ -11,7 +11,8 @@ backend="$(pwd)"
 folder="$(mktemp -d "${TMPDIR:-/tmp}/long-input.XXXXXX")"
 trap 'rm -rf "$folder"' EXIT
 # A git hook sets these, and git would then use the real repo.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX NAMING_BASE_REF REQUIRE_NAMING_BASE
+# shellcheck disable=SC2046 # a list of names, one word each
+unset $(git rev-parse --local-env-vars) NAMING_BASE_REF REQUIRE_NAMING_BASE
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.test GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.test
 
 app="$folder/apps/backend"
