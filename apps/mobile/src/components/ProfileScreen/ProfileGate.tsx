@@ -23,13 +23,13 @@ export const ProfileGate = ({ hasMeasures = false, hasTobacco = false, children 
   if (areMeasuresRead && !wereMeasuresRead) setMeasuresRead(true)
 
   if (status === 'error') return <OnboardingStorageErrorView />
-  if (status === 'loading') return <Loading />
-  if (hasMeasures && !areMeasuresRead && !wereMeasuresRead) return weekly.status === 'error' ? <OnboardingStorageErrorView onRetry={weekly.retry} /> : <Loading />
-  if (hasTobacco && isHealthOn && !quitPlan.isRead) return quitPlan.status === 'error' ? <OnboardingStorageErrorView onRetry={quitPlan.retry} /> : <Loading />
+  if (status === 'loading') return <ProfileLoading />
+  if (hasMeasures && !areMeasuresRead && !wereMeasuresRead) return weekly.status === 'error' ? <OnboardingStorageErrorView onRetry={weekly.retry} /> : <ProfileLoading />
+  if (hasTobacco && isHealthOn && !quitPlan.isRead) return quitPlan.status === 'error' ? <OnboardingStorageErrorView onRetry={quitPlan.retry} /> : <ProfileLoading />
   return children
 }
 
-const Loading = () => {
+export const ProfileLoading = () => {
   const themeColors = useThemeColors()
   return (
     <View testID="me.profile.loading" style={[styles.loading, { backgroundColor: themeColors.background }]}>

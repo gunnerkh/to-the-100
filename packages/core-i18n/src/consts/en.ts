@@ -828,6 +828,16 @@ export const en = {
     needValue: 'Enter a number first.',
     title: 'Profile',
     rowEmptyA11y: '{label}, not added yet',
+    // The card of details found in the health app (docs/design/profile.md 10; batch 41).
+    fromHealth: {
+      title: 'Save in your profile?',
+      optional: "You don't have to answer.",
+      replaces: 'In your profile now: {value}. Saving replaces it.',
+      dontSave: "Don't save",
+      notSaved: 'Not saved',
+      buttonA11y: '{action}: {item}, {value}',
+      wheelchairNo: "Activity isn't counted until this is saved in your profile.",
+    },
     wheelchair: {
       row: 'Wheelchair',
     },

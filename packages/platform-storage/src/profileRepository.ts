@@ -1,7 +1,10 @@
 import { onlyWaitingFields, queueChangedFields, queueWholeRowsAgain, type ChangedFieldsRecord } from './changedFields'
+import { profileFromHealthDetails } from './consts/profileFromHealthKeys'
 import { isUuid, randomUuidSql } from './consts/uuid'
+import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { setupCopyStamp } from './knownRestores'
+import { markProfileDetailAnswered } from './profileFromHealthMarks'
 import { createSyncedTable, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { ProfileInput, ProfileRow, RecordChangeHook, SqlDatabase, WriteOptions } from './types'
 
@@ -80,8 +83,12 @@ export type ProfileRepository = Omit<SyncedTable<ProfileRowSyncRecord>, 'getSync
    * A real write (an edit in Me): changes only the given fields of the live row, or creates it with `newId` (other
    * fields unanswered). What changed is queued for sync in the same transaction. With `needsHealthConsent` (wheelchair use is among the
    * changes, RF-248): with the health-data consent off nothing is written, and it throws 'healthConsentRequired'.
+   *
+   * `isFromHealthApp`: "Save" on Profile's card of details found in the health app. Each given detail is then marked as answered
+   * in the same transaction (profileFromHealthMarks.ts), and the consent is needed for all of them. With
+   * `unlessHealthErasedSince`, after an erase since then nothing is written and it throws 'healthErased'.
    */
-  save: (changes: Partial<ProfileFields>, options: WriteOptions & { needsHealthConsent?: boolean }) => Promise<void>
+  save: (changes: Partial<ProfileFields>, options: WriteOptions & { needsHealthConsent?: boolean; isFromHealthApp?: boolean }) => Promise<void>
   /**
    * After a complete pull of `profile` that held nothing back (RF-111; the app checks): `queued` (no server row, the
    * copy's answers go up as an insert), `merged` (a server row; the edits made on the copy are applied to it and queued as an
@@ -296,9 +303,13 @@ export const createProfileRepository = (
       return row ? { id: row.id, updatedAt: row.updated_at, ...toFields(row) } : null
     },
 
-    save: (changes, { updatedAt, newId, deviceId, needsHealthConsent = false }) =>
+    save: (changes, { updatedAt, newId, deviceId, unlessHealthErasedSince, needsHealthConsent = false, isFromHealthApp = false }) =>
       db.transaction(async (transaction) => {
-        if (needsHealthConsent) await requireHealthAgreement(transaction, checkHealthAgreement)
+        if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) throw healthErasedError()
+        if (needsHealthConsent || isFromHealthApp) await requireHealthAgreement(transaction, checkHealthAgreement)
+        if (isFromHealthApp) {
+          for (const detail of profileFromHealthDetails) if (changes[detail] !== undefined) await markProfileDetailAnswered(transaction, detail)
+        }
         const liveId = await liveProfileId(transaction)
         if (liveId !== null) {
           await writeProfile(transaction, liveId, changes, { updatedAt, deviceId, onRecordChanged })

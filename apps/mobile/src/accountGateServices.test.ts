@@ -254,6 +254,7 @@ jest.mock('@tothe100/platform-health', () => ({
     readDailySteps: () => mockReadSteps(),
     readSleepSegments: async () => [],
     readDataSources: async () => ({ steps: [], sleep: [] }),
+    readProfileDetails: async () => ({ birthYear: null, sex: null, heightCm: 168, wheelchair: null }),
   }),
 }))
 
@@ -2001,6 +2002,28 @@ describe('Try again after a wipe that failed', () => {
     expect(await healthAdapter.readDailySteps(range)).toEqual([{ date: dayKey, steps: null }])
     await expect(healthReader(() => true).readDailySteps(range)).rejects.toThrow('Health is held back')
     expect(mockReadSteps).toHaveBeenCalledTimes(2)
+  })
+
+  it('Profile’s card of details from the health app is off: the app has no way to read them; the one switch gives it', async () => {
+    await openAsOwner()
+    expect(app.services.createAppOnboardingServices().profileFromHealth).toBeUndefined()
+    jest.doMock('./consts/profileFromHealth', () => ({ isProfileFromHealthOn: true, profileFromHealthWaitMs: 1000 }))
+    try {
+      await openAsOwner()
+      const { profileFromHealth } = app.services.createAppOnboardingServices()
+      const find = () => profileFromHealth!.find(['heightCm'], () => true)
+      const db = await app.services.openAppDatabase()
+      expect(await find()).toEqual({ details: { birthYear: null, sex: null, heightCm: 168, wheelchair: null }, healthEraseCount: 0 })
+      await db.run("DELETE FROM sync_state WHERE key = 'firstFullPullFor'")
+      expect(await find()).toBeNull()
+      await db.run("INSERT INTO sync_state (key, value) VALUES ('firstFullPullFor', 'user-a')")
+      await expect(profileFromHealth!.noteNotSaved('heightCm', 7)).rejects.toMatchObject({ code: 'healthErased' })
+      await profileFromHealth!.noteNotSaved('heightCm', 0)
+      expect(await find()).toBeNull()
+    } finally {
+      jest.dontMock('./consts/profileFromHealth')
+      coldStart()
+    }
   })
 
   it('recorded workouts are off: the app gives the score no way to read them; the one switch does', async () => {
