@@ -2165,17 +2165,21 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       await expectHealthEverywhere(phones, true)
     }))
 
-  // The three questions the server asks before an AI read, as the person (missingAiConsentWithSupabase in the backend's
+  // The four questions the server asks before an AI read, as the person (missingAiConsentWithSupabase in the backend's
   // functions/_shared/supabaseRest.ts, which an app test can't import): the missing agreement, or null.
   const aiMissingOnServer = async (phone: Phone) => {
     if (!(await serverCountsHealth(phone))) return 'health_processing'
     const latest = await step(
       'ask for the latest AI answer',
-      phone.client.from('consents').select('granted, decided_at').eq('purpose', 'ai_logging').eq('deleted', false).order('decided_at', { ascending: false }).order('updated_at', { ascending: false }).limit(1),
+      phone.client.from('consents').select('granted, consent_version, language, decided_at').eq('purpose', 'ai_logging').eq('deleted', false).order('decided_at', { ascending: false }).order('updated_at', { ascending: false }).limit(1),
     )
     if (latest.error) throw new Error('Could not read the AI answer')
     const [ai] = latest.data
-    if (!ai?.granted) return 'ai_logging'
+    const saved = await step('ask for the saved country', phone.client.from('user_settings').select('consent_market').eq('deleted', false).limit(1))
+    if (saved.error) throw new Error('Could not read the saved country')
+    // RF-172: an answer for another country, or without a language, doesn't count. The real check is in aiConsent.ts there.
+    const isForSavedCountry = ai?.language !== null && ai?.consent_version.split('-')[1] === saved.data[0]?.consent_market
+    if (!ai?.granted || !isForSavedCountry) return 'ai_logging'
     const healthNo = await step(
       'ask for a health "no" since',
       phone.client.from('consents').select('id').eq('purpose', 'health_processing').eq('granted', false).eq('deleted', false).gte('decided_at', ai.decided_at).limit(1),
@@ -2190,7 +2194,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       const phoneB = await openClockPhone('B', address, 5 * hourMs)
       const phones = [phoneA, phoneB]
       const say = async (phone: Phone, granted: boolean) => {
-        await gateOn(phone).decide(granted, 'en')
+        await gateOn(phone).decide(granted, 'en', 'ww')
         await openOnboardingRepository(phone.db).recordConsent({ id: randomUUID(), purpose: productImprovementConsentPurpose, version: '0.1-en', granted, recordedAt: phone.now().toISOString() })
       }
       const isProductOn = async (phone: Phone) => (await openOnboardingRepository(phone.db).latestConsent(productImprovementConsentPurpose))?.granted
@@ -2228,7 +2232,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       await sayHealth(phoneA, false)
       await sayHealth(phoneA, true)
       await syncOk(phoneA)
-      await gateOn(phoneB).decide(true, 'en')
+      await gateOn(phoneB).decide(true, 'en', 'ww')
       expect(await gateOn(phoneB).status()).toBe('granted')
       await syncOk(phoneB)
 
@@ -2238,7 +2242,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       await expectHealthEverywhere(phones, true)
       for (const phone of phones) expect([await gateOn(phone).status(), await aiMissingOnServer(phone)]).toEqual(['needed', 'ai_logging'])
 
-      await gateOn(phoneB).decide(true, 'en')
+      await gateOn(phoneB).decide(true, 'en', 'ww')
       await syncOk(phoneB)
       expect([await gateOn(phoneB).status(), await aiMissingOnServer(phoneB)]).toEqual(['granted', null])
     }))

@@ -7,7 +7,7 @@ import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { aiAgreementContent, healthAgreementContent } from '../release/agreementTexts'
 import { AiConsentView, HealthConsentView, type AiConsentDecline } from './components'
-import { consentMarkets, healthConsentText, type ConsentMarket } from './consts'
+import { aiConsentUsesCheckbox, consentMarkets, healthConsentText, type ConsentMarket } from './consts'
 import type { PauseReason } from './healthConsent'
 import { emptyAnswers, serializeAnswers } from './onboardingAnswers'
 import { createFakeHealthAdapter, createFakeServices, createMemoryRepository, createRouteMap } from './onboardingTestHarness'
@@ -78,10 +78,11 @@ const laterLines = async (market: ConsentMarket, language: SupportedLanguage, re
   return lines
 }
 
-const aiLines = async (language: SupportedLanguage, isChanged: boolean, usesCheckbox: boolean, decline: AiConsentDecline) => {
+const aiLines = async (market: ConsentMarket, language: SupportedLanguage, reason: PauseReason | null, decline: AiConsentDecline) => {
+  const usesCheckbox = aiConsentUsesCheckbox(market)
   await show(
     language,
-    <AiConsentView isChanged={isChanged} usesCheckbox={usesCheckbox} decline={decline} isSaving={false} hasSaveError={false} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />,
+    <AiConsentView reason={reason} usesCheckbox={usesCheckbox} decline={decline} isSaving={false} hasSaveError={false} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />,
   )
   if (usesCheckbox) await press('snap.aiConsent.agree')
   const lines = linesOnScreen()
@@ -110,11 +111,12 @@ describe('the frozen copies hold what the screens show (RF-149)', () => {
     expect(sorted(inApp)).toEqual(sorted(linesOf([shared, later, askedAgain])))
   })
 
-  it.each([...supportedLanguages])('AI reading agreement in %s', async (language) => {
-    const lines: string[] = []
-    for (const isChanged of [false, true]) {
-      lines.push(...(await aiLines(language, isChanged, false, 'chooseFoods')), ...(await aiLines(language, isChanged, true, 'notNow')))
-    }
-    expect(sorted(lines)).toEqual(sorted(linesOf(aiAgreementContent(language))))
+  it.each(supportedLanguages.flatMap((language) => consentMarkets.map((market) => [market, language] as const)))('AI reading agreement, %s in %s', async (market, language) => {
+    const lines = [
+      ...(await aiLines(market, language, null, 'chooseFoods')),
+      ...(await aiLines(market, language, 'textChanged', 'notNow')),
+      ...(await aiLines(market, language, 'countryChanged', 'notNow')),
+    ]
+    expect(sorted(lines)).toEqual(sorted(linesOf(aiAgreementContent(market, language))))
   })
 })
