@@ -103,6 +103,8 @@ export {
   backdropColor,
   colors,
   lineHeights,
+  dialogMoreStrip,
+  dialogTitleMaxFontSizeMultiplier,
   longTitleMaxFontSizeMultiplier,
   maxFontSizeMultiplier,
   minTapTarget,
