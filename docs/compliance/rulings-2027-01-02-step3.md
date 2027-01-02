@@ -46,6 +46,8 @@ English, signed for team builds. AZ and JA by Seima, then my meaning check. **(c
 4. No message, notification or idea reacts to little time with people.
 5. The two sections are offered only with a valid health agreement, checked again inside the save, as designed.
 
+**Deletes after a "no" (Dr. Fatima, 2 January 2027, added with the server part):** yes, deleting a single log also goes through after a "no" to the health agreement. Withdrawing consent must never stop someone from deleting (GDPR Art. 7(3) and 17). The server then empties the row and stores nothing new about health. New and changed logs still need a valid agreement. Counsel confirms the words before version 1.0. The other health tables need the same decision before anyone outside the team uses the app (RF-334).
+
 ### 1.4 Data list, privacy policy and store forms
 
 **Data list (compliance 3.4),** in the pull request that saves them:
