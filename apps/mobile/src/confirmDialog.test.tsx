@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { AppText, ConfirmDialog } from './components'
 import { glyph } from './iconTestHarness'
@@ -68,6 +68,16 @@ describe('the sign that there is more below', () => {
     expect(more()).toHaveProp('importantForAccessibility', 'no-hide-descendants')
     expect(arrow()).toHaveTextContent(glyph('arrow-down'))
     expect(StyleSheet.flatten(arrow()?.props.style)).toMatchObject({ fontSize: 24 })
+  })
+
+  // Without these the dialog would cut its buttons off instead of scrolling. Jest has no layout, so the styles are checked.
+  it('stands below the part that scrolls, and everything around it can shrink', async () => {
+    await renderDialog()
+    await layOut({ content: 700, room: 500, window: 500 })
+    for (const testID of ['dialog', 'dialog.inside', 'dialog.scroll']) {
+      expect(StyleSheet.flatten(screen.getByTestId(testID).props.style)).toMatchObject({ flexShrink: 1 })
+    }
+    expect(within(screen.getByTestId('dialog.scroll')).queryByTestId('dialog.more', hidden)).toBeNull()
   })
 
   it('loses its arrow at the end of the scroll, keeps the strip, and gets the arrow back on the way up', async () => {

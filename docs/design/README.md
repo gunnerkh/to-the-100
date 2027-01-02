@@ -103,6 +103,8 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
   - **A second question on the same screen (RF-175):** in the weekly review, Continue doesn't pass a second question that hasn't been in view ([weekly review 15](weekly-review.md#15-large-text-150-and-up)). Done in the daily check-in never waits for a second question.
   - With reduced motion on, these scrolls jump instead of gliding.
 - Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt) and stay on one line. If a label still doesn't fit, it shrinks slightly, never below 14 pt, and is never cut. The full label is always read by screen readers and shown in the iOS long-press large-content viewer.
+- Exception: dialog titles grow to 160% at most, so long Azerbaijani words don't break. Text and buttons in the dialog still grow to 200% (RF-171).
+- **A dialog taller than the screen shows that there is more (RF-171, every text size).** A fixed 32 pt strip stands under the part that scrolls, with a thin line on top and a 24 pt down arrow. At the end of the scroll the arrow goes and the strip stays, so nothing jumps. When everything fits, there is no strip. It isn't a button, and screen readers skip it. The buttons stay last in the scroll.
 - Exception: in a calendar's seven columns, day numbers grow up to 1.5x (27 pt) and weekday names up to 1.2x (18 pt), so that neighbours don't run together. Days stay at least 48 x 48 pt, and the chosen day is written out below at full size ([health numbers 4.6](health-numbers.md#46-date-and-time)).
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
