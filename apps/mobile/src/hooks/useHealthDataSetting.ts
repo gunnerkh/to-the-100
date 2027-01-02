@@ -53,11 +53,11 @@ export const useHealthDataSetting = ({
 
   useEffect(() => {
     let isCurrent = true
-    Promise.all([gate.healthSetting(), gate.status()]).then(
-      ([{ state, hasAiGrant, country }, aiStatus]) => {
+    Promise.all([gate.healthSetting(), gate.status(), gate.readingState()]).then(
+      ([{ state, country }, aiStatus, reading]) => {
         if (!isCurrent) return
         const rowState = rowStateOf(state)
-        setSetting({ status: 'ready', state: rowState, country, isAiOn: rowState === 'updateApp' ? hasAiGrant : aiStatus === 'granted' || aiStatus === 'changed', isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
+        setSetting({ status: 'ready', state: rowState, country, isAiOn: reading === 'pausedUpdate' || aiStatus === 'granted' || aiStatus === 'changed', isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
       },
       () => {
         if (isCurrent) setSetting({ status: 'error' })
