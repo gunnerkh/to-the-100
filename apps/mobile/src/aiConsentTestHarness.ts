@@ -44,7 +44,7 @@ export const createMemoryAiConsentGate = (
   }
   const gate: MemoryAiConsentGate = {
     healthText: async () => ({ market, needsAppUpdate: gate.needsAppUpdate, reason: gate.reason }),
-    healthSetting: async () => ({ state: gate.hasHealth ? 'granted' : gate.paused, hasAiGrant: gate.current !== 'needed', country: market }),
+    healthSetting: async () => ({ state: gate.hasHealth ? 'granted' : gate.paused, country: market }),
     paused: null,
     needsAppUpdate: false,
     reason: null,
@@ -60,8 +60,11 @@ export const createMemoryAiConsentGate = (
       shouldFail = true
     },
     status: async () => (gate.hasHealth ? gate.current : 'needed'),
-    // "Paused" is tested with the real gate (country.test.tsx).
-    readingState: async () => ((await gate.status()) === 'granted' ? 'on' : 'off'),
+    readingState: async () => {
+      if (gate.current !== 'granted') return 'off'
+      if (gate.hasHealth) return 'on'
+      return gate.paused === 'updateApp' ? 'pausedUpdate' : gate.paused === 'askAgain' ? 'paused' : 'off'
+    },
     statusAfterRefusal: async () => {
       if (gate.statusAfterSync) gate.current = gate.statusAfterSync
       return gate.status()

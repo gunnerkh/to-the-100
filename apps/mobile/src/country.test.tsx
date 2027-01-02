@@ -274,7 +274,7 @@ describe('the agreement of the new country', () => {
     await press('snap.healthConsent.close')
     expect(onDone).toHaveBeenCalledTimes(1)
     expect(answersOf(phone)).toEqual(before)
-    expect(await phone.gate.healthSetting()).toEqual({ state: 'askAgain', hasAiGrant: true, country: 'eu' })
+    expect(await phone.gate.healthSetting()).toEqual({ state: 'askAgain', country: 'eu' })
     await screen.unmount()
 
     await render(<HealthConsentScreen gate={phone.gate} onAgreed={jest.fn()} onDone={jest.fn()} />)
@@ -587,6 +587,7 @@ describe('AI reading in Me while health is paused (RF-170)', () => {
     ['the agreement waits for an answer', { hasAi: true, market: 'uk', answers: [{ version: '0.1-uk' }, { version: '0.1-eu' }] }, 'AI reading is paused too. If you agree to the health agreement, it turns on again.'],
     // The newer app may ask about AI reading again, so nothing is promised.
     ['this app is too old for the agreement', tooOld, 'AI reading is paused too.'],
+    ['the same, with no country saved', { ...tooOld, market: null }, 'AI reading is paused too.'],
   ])('%s: "Paused" with its line, read as a button; a tap opens the agreement and turns nothing off', async (_name, state, line) => {
     const onTurnOnAiReading = await renderMe(createPhone(state))
     expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
@@ -619,6 +620,26 @@ describe('AI reading in Me while health is paused (RF-170)', () => {
     expect(await screen.findByTestId('me.privacy.aiReading.off')).toBeOnTheScreen()
     expect(screen.getByTestId('me.privacy.healthData.off')).toBeOnTheScreen()
     expect(answersOf(phone).at(-1)).toEqual({ purpose: aiLoggingConsentPurpose, version: aiConsentVersionFor('uk'), granted: false })
+  })
+
+  it('this app is too old: right after turning health off, the line never promises that AI reading comes back', async () => {
+    const phone = createPhone(tooOld)
+    const first = await phone.gate.readingState()
+    const readingState = jest.fn(() => new Promise<typeof first>(() => undefined))
+    readingState.mockResolvedValueOnce(first).mockResolvedValueOnce(first)
+    await renderMe({ ...phone, gate: { ...phone.gate, readingState } })
+    await press('me.privacy.healthData')
+    await press('me.healthOff.confirm')
+    expect(await screen.findByTestId('me.privacy.healthData.off')).toBeOnTheScreen()
+    expect(screen.getByTestId('me.privacy.aiReading.pausedLine')).toHaveTextContent('AI reading is paused too.', { exact: true })
+  })
+
+  it('this app is too old and the "yes" was for another country: "Off", and the health window has no AI line', async () => {
+    await renderMe(createPhone({ hasAi: true, market: 'eu', floors: { eu: 1 } }))
+    expect(screen.getByTestId('me.privacy.aiReading.off')).toBeOnTheScreen()
+    await press('me.privacy.healthData')
+    await screen.findByTestId('me.healthOff.confirm')
+    expect(screen.queryByTestId('me.healthOff.aiLine')).toBeNull()
   })
 
   it('"Agree and continue" there turns it on again without an AI question; "Continue without agreeing" ends it', async () => {

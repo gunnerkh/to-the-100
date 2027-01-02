@@ -377,13 +377,13 @@ export const PrivacySection = ({
                   ref={aiRowRef}
                   label={t('me.privacy.aiReading')}
                   helper={t('me.privacy.aiReadingHelper', aiConsentPlaceholders)}
-                  state={ai.setting.state}
+                  state={ai.setting.state === 'pausedUpdate' ? 'paused' : ai.setting.state}
                   onPress={ai.press}
                   testID="me.privacy.aiReading"
                 />
-                {ai.setting.state === 'paused' ? (
+                {ai.setting.state === 'paused' || ai.setting.state === 'pausedUpdate' ? (
                   <View style={styles.message}>
-                    <AppText testID="me.privacy.aiReading.pausedLine">{t(health.setting.state === 'updateApp' ? 'me.privacy.aiReadingPausedUpdate' : 'me.privacy.aiReadingPaused')}</AppText>
+                    <AppText testID="me.privacy.aiReading.pausedLine">{t(ai.setting.state === 'pausedUpdate' ? 'me.privacy.aiReadingPausedUpdate' : 'me.privacy.aiReadingPaused')}</AppText>
                   </View>
                 ) : null}
               </CardRow>

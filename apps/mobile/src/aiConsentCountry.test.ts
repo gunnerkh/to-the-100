@@ -240,6 +240,14 @@ describe('the row in Me (RF-170)', () => {
     expect(await gate.readingState()).toBe('off')
   })
 
+  it('off while the order of a health "yes" and a "no" from another phone is unknown: that "no" ends AI reading', async () => {
+    await agreeToAi('uk')
+    await agreeToHealth('uk')
+    await db.run("UPDATE consents SET order_unknown_with = 'their-no' WHERE rowid = (SELECT MAX(rowid) FROM consents)")
+    expect((await gate.healthSetting()).state).toBe('declined')
+    expect(await gate.readingState()).toBe('off')
+  })
+
   it('off when the AI agreement has a new main version', async () => {
     await agreeToAi('uk')
     await moveTo('az')

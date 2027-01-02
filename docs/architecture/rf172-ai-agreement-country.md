@@ -52,7 +52,7 @@ One file per version, country and language: `ai/0.3/az.en.json`. It holds only t
 - On the AI agreement, after a country change: "You changed your country, so we're asking you again. Until you agree, AI reading is off."
 - In "Change your country?", only if AI reading is on: "AI reading will turn off too. We'll ask you again the next time you use it."
 
-"AI reading is on" means that `status()` is `granted` for the country saved before the change. `hasAiGrant` isn't enough: it is also true while health information is paused, so someone who goes from A to B to C without answering would read that AI reading will turn off, although it is already off.
+"AI reading is on" means that `status()` is `granted` for the country saved before the change. A stored "yes" isn't enough: it is also there while health information is paused, so someone who goes from A to B to C without answering would read that AI reading will turn off, although it is already off.
 
 **For counsel, before the AI text becomes 1.0:** someone goes from A to B, agrees to the health agreement there, doesn't answer about AI reading, later goes back to A and agrees to the health agreement again. Their old AI "yes" for A counts again without a new question. The rule allows it, and Dr. Fatima accepts it for team builds. But the person had read "We'll ask you again".
 
