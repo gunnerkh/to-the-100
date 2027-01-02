@@ -23,6 +23,15 @@ fail() {
 
 ai_settings='AI_VENDOR|AI_ALLOW_FAKE_VENDOR|AI_CONSENT_REQUIRED_MAJOR'
 
+comment_line='^[[:space:]]*(#|//|/?\*)'
+# Does a line that is not a comment match? Not `grep -v ... | grep -q`: grep -q stops at the first match, and when the
+# other grep is still writing, pipefail turns the match into "not found", so a wrong setting passes (RF-331).
+sets() { # pattern, comment pattern, file
+  local lines
+  lines="$(grep -vE "$2" "$3" || true)"
+  grep -qE "$1" <<<"$lines"
+}
+
 # 1. The example env file: every AI setting empty, so copying it never switches anything on.
 env_example="supabase/functions/.env.example"
 for name in AI_VENDOR AI_ALLOW_FAKE_VENDOR AI_CONSENT_REQUIRED_MAJOR; do
@@ -31,7 +40,7 @@ for name in AI_VENDOR AI_ALLOW_FAKE_VENDOR AI_CONSENT_REQUIRED_MAJOR; do
 done
 
 # 2. config.toml is pushed to hosted projects; AI settings belong in `supabase secrets set` only.
-if grep -vE '^[[:space:]]*#' supabase/config.toml | grep -qE "$ai_settings"; then
+if sets "$ai_settings" '^[[:space:]]*#' supabase/config.toml; then
   fail "supabase/config.toml mentions ${ai_settings//|/, }; set them with 'supabase secrets set', never in config.toml"
 fi
 
@@ -41,7 +50,6 @@ local_test_runs=(
   'apps/backend/scripts/check-release-config.sh'
 )
 switches_on="AI_ALLOW_FAKE_VENDOR['\"]?[[:space:]]*[=:][[:space:]]*['\"]?1|AI_CONSENT_REQUIRED_MAJOR['\"]?[[:space:]]*[=:][[:space:]]*['\"]?0"
-comment_line='^[[:space:]]*(#|//|/?\*)'
 
 is_local_test_run() {
   local path="$1" allowed
@@ -54,7 +62,7 @@ while IFS= read -r path; do
     *.md | *.test.ts | *.test.tsx) continue ;;
   esac
   is_local_test_run "$path" && continue
-  if grep -vE "$comment_line" "${repo_root}/${path}" | grep -qE "$switches_on"; then
+  if sets "$switches_on" "$comment_line" "${repo_root}/${path}"; then
     fail "${path} sets AI_ALLOW_FAKE_VENDOR=1 or AI_CONSENT_REQUIRED_MAJOR=0 (local test runs only, listed in ${0##*/})"
   fi
 done < <(git -C "$repo_root" ls-files | grep -v '^$' | while IFS= read -r tracked; do
