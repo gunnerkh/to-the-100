@@ -52,6 +52,8 @@ export type {
   NewFocusDay,
 } from './focusDays'
 export { isBuilding, pillarProgress } from './progress'
+export { pastLevelFor } from './pastLevel'
+export type { PastLevel } from './pastLevel'
 export { scoreMoves } from './scoreMoves'
 export type { PillarFractionMap, ScoreMove, ScoreMoves } from './scoreMoves'
 export {

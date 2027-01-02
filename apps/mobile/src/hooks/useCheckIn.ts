@@ -28,7 +28,7 @@ import { useSavedReadings } from './useSavedReadings'
 import type { ScoringQuitPlan } from '../quitPlan'
 import { logStorageFailure } from '../storageFailureLog'
 import { createPastScoreWriter } from '../pastScoreWriter'
-import type { DayScoringSources, ScoreSnapshotStore } from '../scoreSnapshots'
+import type { DayScoringSources, PastScore, ScoreSnapshotStore } from '../scoreSnapshots'
 import {
   isSameWeeklyScore,
   lastReviewDayBefore,
@@ -122,7 +122,7 @@ export type CheckInContextValue = {
   earliestScoreDay: EarliestScoreDayState
   // The stored daily scores of past days, read after any past day still being written (Progress, past weeks). Rejects
   // when they can't be read.
-  readPastScores: (fromDay: string, toDay: string) => Promise<ReadonlyMap<string, number>>
+  readPastScores: (fromDay: string, toDay: string) => Promise<ReadonlyMap<string, PastScore>>
   // Asks for a sync pass while `earliestScoreDay` waits for this phone's first full pull.
   requestFirstPull: () => void
   // Score display rules row 6: the current scoring config was released in the last 7 days and moved today's score by 1
@@ -823,9 +823,9 @@ export const useCheckInState = (
   )
 
   const readPastScores = useCallback(
-    async (fromDay: string, toDay: string): Promise<ReadonlyMap<string, number>> => {
+    async (fromDay: string, toDay: string): Promise<ReadonlyMap<string, PastScore>> => {
       await pastScoreWriter.settled()
-      return snapshotStore ? snapshotStore.scoresBetween(fromDay, toDay) : new Map<string, number>()
+      return snapshotStore ? snapshotStore.scoresBetween(fromDay, toDay) : new Map<string, PastScore>()
     },
     [snapshotStore, pastScoreWriter],
   )

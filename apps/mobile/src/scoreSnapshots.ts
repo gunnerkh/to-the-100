@@ -53,6 +53,9 @@ export const pastDayCount = 7
  */
 export const measuredPillarsOf = (result: ScoreResult): MeasuredPillar[] => measuredPillars(result.pillars)
 
+/** What Progress shows of a past day's stored score. */
+export type PastScore = Pick<ScoreSnapshotRecord, 'score' | 'configVersion' | 'pillarFractions'>
+
 /** What is stored from a score: measured pillars only, an unmeasured pillar absent (never 0). */
 export const toScoreSnapshotInput = (result: ScoreResult): ScoreSnapshotInput => {
   const pillarFractions: Partial<Record<string, number>> = {}
@@ -447,7 +450,7 @@ export type ScoreSnapshotStore = {
    */
   latestRow: (onOrBefore: string) => Promise<ScoreSnapshotRecord | null>
   /** The stored scores by day, from `fromDay` to `toDay`, each as it was stored under its own scoring config (Progress, past weeks). */
-  scoresBetween: (fromDay: string, toDay: string) => Promise<ReadonlyMap<string, number>>
+  scoresBetween: (fromDay: string, toDay: string) => Promise<ReadonlyMap<string, PastScore>>
   /** The earliest day with a live row, or null: one input of Home's baseline day 1 (`baselineStartDayFor`). */
   earliestDay: () => Promise<string | null>
   /**
@@ -593,7 +596,7 @@ export const createScoreSnapshotStore = (
     rowFor,
     isOwnRow: async ({ id }) => deviceId !== undefined && (await repository.getSyncRecords([id])).get(id)?.deviceId === deviceId,
     latestRow: async (onOrBefore) => ((await isScoreNumberGone?.()) ? null : repository.latestScoreSnapshot(onOrBefore)),
-    scoresBetween: async (fromDay, toDay) => new Map((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => [row.day, row.score])),
+    scoresBetween: async (fromDay, toDay) => new Map((await repository.listScoreSnapshots(fromDay, toDay)).map(({ day, score, configVersion, pillarFractions }) => [day, { score, configVersion, pillarFractions }])),
     earliestDay: () => repository.earliestSnapshotDay(),
     eraseFloorDay: async () => {
       const since = readStoredHealthImportSince ? await readStoredHealthImportSince() : null

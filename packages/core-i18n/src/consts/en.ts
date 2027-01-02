@@ -1268,12 +1268,30 @@ export const en = {
   // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
+    history: {
+      // Progress, the score of the last 8 weeks (docs/design/home-and-pillars.md, Progress tab). EN signed by Dr. Fatima,
+      // 2 Jan 2027, for team builds. Nothing here says higher, lower or worse.
+      title: 'Score history',
+      range: 'Last 8 weeks, out of 100',
+      notYet: 'Your score history starts when two weeks have a score.',
+      // Screen reader: the card is one stop. First and latest are the first and last weeks with a score.
+      a11y: 'Score history, out of 100. First, {firstDate}: {first}. Latest, {lastDate}: {last}. Every week is in the list below.',
+    },
     past: {
       // Progress, the list of past weeks. EN signed by Dr. Fatima, 25 Dec 2026.
       title: "Past weeks",
       // Screen reader only, right after the week's dates. Never when the scores couldn't be loaded.
       noScore: "No score for that week",
       loadError: "Couldn't load your past weeks.",
+    },
+    week: {
+      // Progress, an opened past week (docs/design/home-and-pillars.md, Progress tab). EN signed by Dr. Fatima, 2 Jan
+      // 2027, for team builds. Never says that a review was missed, or compares with another week.
+      noScoreWhy: 'A week can only get a score if you open the app on your review day and at least 6 areas are measured.',
+      focus: 'Focus · {area}',
+      notMeasured: "— means not measured. It isn't counted as 0.",
+      // Screen reader only, instead of `notMeasured`.
+      notMeasuredA11y: "Areas that weren't measured aren't counted as 0.",
     },
     moved: {
       // EN signed by Dr. Fatima, 19 Dec 2026 (#425): Why your score moved (docs/design/why-score-moved.md 10). Changes

@@ -1,10 +1,12 @@
-import type { PillarId } from '@tothe100/core-scoring'
+import type { FocusWeek, PillarId } from '@tothe100/core-scoring'
 import type { FocusRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { focusRowsOn } from './carriedFocus'
 import { addDays, dateOf } from './checkInAnswers'
-import { pillarLabelKeys } from './consts'
+import { focusIdeaById, pillarLabelKeys } from './consts'
+import { focusWeekFor } from './focusDays'
 import { dateFormat } from './locale'
 import type { ReviewDayHistory } from './reviewDays'
+import type { PastScore } from './scoreSnapshots'
 import { lastReviewDayBefore } from './scoreTrend'
 import { currentFocusFor, firstReviewDayFor } from './weeklyReview'
 
@@ -18,8 +20,18 @@ export type PastWeek = {
   // The daily score stored for the review day, as it was stored. Null without one: never another day's, never worked
   // out again.
   score: number | null
+  // The scoring rules of that score: two weeks compare only with the same ones. Null without a score.
+  configVersion: string | null
+  // The stored part of each measured area, as it was stored; an area that isn't in it was not measured.
+  pillarFractions: PastScore['pillarFractions']
   pillar: PillarId | null
+  // The days of that week's focus that count, up to the review day, as the review counted them. Null without a focus, or
+  // with an idea this app doesn't know any more.
+  focus: FocusWeek | null
 }
+
+// The chart on Progress: the newest of the past weeks.
+export const historyWeeksMax = 8
 
 // The weekly review reads the focus rows of the last 189 days (weeklyReviewStore). Today can be 7 days after the newest
 // week's last day, so the 25th week starts up to 181 days back, or 183 after a change from Saturday to Monday. A 26th
@@ -31,7 +43,7 @@ export type PastWeeksInput = {
   history: ReviewDayHistory
   // The first day anything counts from: onboarding, the first stored score, or the day after a health erase.
   startDay: string | null
-  scores: ReadonlyMap<string, number>
+  scores: ReadonlyMap<string, PastScore>
   focus: readonly FocusRecord[]
   // A saved review ends the focus of its week.
   reviews: readonly Pick<WeeklyAnswersRecord, 'weekStart' | 'completedAt'>[]
@@ -54,8 +66,23 @@ export const pastWeeksFor = ({ today, history, startDay, scores, focus, reviews 
   return pastReviewDaysFor(today, history)
     .filter((day) => day >= firstReviewDay)
     .map((lastDay) => {
-      const pillar = currentFocusFor(focusRowsOn({ focus, weeks: reviews }, lastDay, history, null), lastDay, history)?.pillar
-      return { firstDay: addDays(lastDay, -6), lastDay, score: scores.get(lastDay) ?? null, pillar: pillar && isPillar(pillar) ? pillar : null }
+      const rows = focusRowsOn({ focus, weeks: reviews }, lastDay, history, null)
+      const current = currentFocusFor(rows, lastDay, history)
+      // A focus changed after the review day, in its own week, took the place of the one that ran then: that one isn't known.
+      const row = current && (current.countsFrom ?? current.weekStart) <= lastDay ? current : null
+      const idea = row ? focusIdeaById(row.action) : undefined
+      const focusWeek = row && idea ? focusWeekFor(row, rows, history, idea) : null
+      const stored = scores.get(lastDay)
+      return {
+        firstDay: addDays(lastDay, -6),
+        lastDay,
+        score: stored?.score ?? null,
+        configVersion: stored?.configVersion ?? null,
+        pillarFractions: stored?.pillarFractions ?? {},
+        pillar: row && isPillar(row.pillar) ? row.pillar : null,
+        // A focus that started just before the review day goes on after it: those days belong to the next week.
+        focus: focusWeek && focusWeek.lastDay > lastDay ? { ...focusWeek, lastDay } : focusWeek,
+      }
     })
 }
 
