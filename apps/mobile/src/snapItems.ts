@@ -8,8 +8,8 @@ import type {
   PeopleDetail,
   PresentedItem,
 } from '@tothe100/core-ai-extraction'
-import type { CheckInAnswers, FoodDayLog } from '@tothe100/platform-storage'
-import type { AnswersPatch } from './checkInAnswers'
+import type { FoodDayLog } from '@tothe100/platform-storage'
+import type { AnswersPatch, DayAnswers } from './checkInAnswers'
 import { dishList, maxDishSuggestions, type DishEntry, type SnapLanguage } from './consts'
 import type { AlcoholAnswer } from './onboardingAnswers'
 import { alcoholGramsOf, isAlcoholic, nearestDrinksAnswer } from './snapDrinks'
@@ -179,8 +179,8 @@ export type CheckInMerge = {
 // - a logged limit group switches question 2 to "Yes" with that chip on; a log without limit groups leaves
 //   question 2 alone (a photo of lunch says nothing about the rest of the day);
 // - confirmed drinks set the Drinks answer to the nearest answer for the day's logged total, unless the user
-//   answered the card themselves with something else: the card answer wins.
-export const checkInPatchFor = (answers: CheckInAnswers, { log, previousGrams, writesDrinks }: CheckInMerge): AnswersPatch => {
+//   answered the card themselves, also with the same number: the card answer wins (RF-212).
+export const checkInPatchFor = (answers: DayAnswers, { log, previousGrams, writesDrinks }: CheckInMerge): AnswersPatch => {
   const patch: AnswersPatch = {}
   if (log.goodGroups.length > 0) patch.goodGroups = union(answers.goodGroups ?? [], log.goodGroups)
   if (log.limitGroups.length > 0) {
@@ -188,8 +188,7 @@ export const checkInPatchFor = (answers: CheckInAnswers, { log, previousGrams, w
     patch.limitGroups = union(answers.limitAnswer === true ? (answers.limitGroups ?? []) : [], log.limitGroups)
   }
   if (writesDrinks && log.hasAlcohol) {
-    const fromEarlierLogs = previousGrams > 0 ? nearestDrinksAnswer(previousGrams) : null
-    const isUntouched = answers.drinks === null || answers.drinks === fromEarlierLogs
+    const isUntouched = answers.drinks === null || answers.drinksFromLog === true
     if (isUntouched) patch.drinks = Math.min(maxDrinksAnswer, nearestDrinksAnswer(previousGrams + log.alcoholGrams))
   }
   return patch

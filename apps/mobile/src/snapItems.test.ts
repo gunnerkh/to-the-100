@@ -135,9 +135,11 @@ describe('what "Looks right" saves', () => {
   it('a later log adds to the day total; an answer the user changed wins', () => {
     const log = confirmedLogOf(lunch(), 'voice', 'en')
     // Earlier log of 13 g pre-selected 1; this log brings the day to 39 g -> 4.
-    expect(checkInPatchFor({ ...emptyAnswers, drinks: 1 }, { log, previousGrams: 13.02, writesDrinks: true }).drinks).toBe(4)
+    expect(checkInPatchFor({ ...emptyAnswers, drinks: 1, drinksFromLog: true }, { log, previousGrams: 13.02, writesDrinks: true }).drinks).toBe(4)
     // The user changed the card to 2 after the earlier log: their answer stays.
     expect(checkInPatchFor({ ...emptyAnswers, drinks: 2 }, { log, previousGrams: 13.02, writesDrinks: true }).drinks).toBeUndefined()
+    // The same number, tapped by the user, stays too (RF-212).
+    expect(checkInPatchFor({ ...emptyAnswers, drinks: 1 }, { log, previousGrams: 13.02, writesDrinks: true }).drinks).toBeUndefined()
     // "None" answered by hand before any log also stays.
     expect(checkInPatchFor({ ...emptyAnswers, drinks: 0 }, { log, previousGrams: 0, writesDrinks: true }).drinks).toBeUndefined()
   })
