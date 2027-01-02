@@ -700,13 +700,20 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| daily-check-in.md (morning rule; `checkInAnswers.ts` planned cards) | Persona A. Yesterday's Food and Alcohol cards were **not** answered. Clock 09:00 | AZ, JA | No (clock) |
+| daily-check-in.md 4.3 (morning rule; `checkInAnswers.ts` planned cards); RF-212, scoring-spec.md 6.8 | Persona A. Yesterday's Food and Alcohol cards were **not** answered. Clock 09:00. **Steps 4 to 8:** from the build with RF-212 (#669, open on 2 Jan 2027), in-room build ("Say it" logs the drinks). Yesterday evening one drink logged and no answer tapped on the Alcohol card; Food and mood not answered | AZ, JA | No (clock) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Open the check-in at 09:00 | Food and Alcohol cards ask about yesterday: tag "Yesterday · {date}" (`checkIn.dayTag.yesterday`), "What did you eat yesterday?" (`food.questionYesterday`), "Alcohol yesterday" (`drinks.titleYesterday`). Sleep and mood are for today | |
 | 2 | Answer them and tap Done | Saved on yesterday's date; today's Food stays unanswered | |
 | 3 | Open the check-in at 12:00 or later | Food and Alcohol ask about today ("What did you eat today?") | |
+| 4 | Yesterday's drink came from a log: open the check-in at 09:00 | "Alcohol yesterday" with "1" already chosen. The card isn't counted: the line under "Done" and the number of questions on Home leave it out | |
+| 5 | Tap "Done" with nothing tapped. Close, open again | "Answer any question to save it, or close to come back later." (`checkIn.nothingAnswered`). The card is there again with the same number | |
+| 6 | Tap "1", the number already chosen | The list goes on to the next card, as after any first answer, and the card now counts as answered (the total goes up by one too). With a screen reader the list doesn't scroll; focus moves to the next card's title | |
+| 7 | Close and open again at 09:00 | The card is gone: the number is now the person's own answer | |
+| 8 | Start again from step 4 and tap another number, for example "None" | The list goes on to the next card. The new number is saved for yesterday; at the next opening the card is gone | |
+
+Steps 4 to 8 apply after "Yes" and after "No or rarely". At 12:00 the card for yesterday is gone. Also unit-tested (`loggedDrinksMorning.test.tsx`), with a later log for the same day, which no longer changes the person's own answer.
 
 #### MT-CHK-10 · Snap from the food card · **P1**
 
@@ -878,13 +885,18 @@ Coverage: every Version 1 area's detail page (not added, building, with data, sc
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| home-and-pillars A9 case 13; Profile 7.4; Dr. Fatima (safety note) | A build with Areas to add. The alcohol question skipped in setup. Steps 2 and 3 need the in-room build ("Say it" logs the drinks) and clock moves (section 0.6) | AZ, JA, TalkBack | Partly: `home-areas-to-add.yaml` ("No or rarely", no drinks) |
+| home-and-pillars A9 case 13; Profile 7.4; RF-214, scoring-spec.md 6.8; Dr. Fatima (safety note) | A build with Areas to add. The alcohol question skipped in setup. Steps 3 to 6 from the build with RF-214 (pull request not open yet, 2 Jan 2027; it builds on RF-212, #669). Steps 2 to 6 need the in-room build ("Say it" logs the drinks) and clock moves (section 0.6) | AZ, JA, TalkBack | Partly: `home-areas-to-add.yaml` ("No or rarely", no drinks) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | No drinks logged. List → Alcohol | "Do you drink alcohol?", "Why we ask", "Yes" and "No or rarely". **No** safety note. "Yes" saves on the tap: Alcohol moves to "Filling in over time" and the check-in now asks about drinks | |
 | 2 | Fresh install, alcohol skipped. Log a drink with "Say it" on 6 of the last 7 days. List → Alcohol | "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." (`focusDetail.alcoholCaution`) is under the answers from the start. TalkBack reads it with the question, before the first answer | |
-| 3 | Choose "No or rarely" | Not measured: under "Filling in over time" with "This area updates by itself 7 days after your last check-in with drinks." (`pillar.alcohol.updatesItself`). Never "3 of 4 days so far", never a number of drinks | |
+| 3 | Choose "No or rarely" | Not measured: under "Filling in over time" with "This area updates by itself 7 days after your last check-in with drinks." (`pillar.alcohol.updatesItself`). Never "3 of 4 days so far", never a number of drinks. Full points never show first, not even for a moment | |
+| 4 | Fresh install, alcohol skipped. Log one drink today and move the clock to 09:00 the next day. List → Alcohol → "No or rarely" | Not measured, as in step 3. The check-in shows "Alcohol yesterday" with the logged number chosen (MT-CHK-09, step 4). Nothing says that the log and the answer differ | |
+| 5 | The same with "Yes" | Alcohol is under "Filling in over time". The check-in shows "Alcohol yesterday" with the logged number chosen; days without a log stay unanswered, never "None" | |
+| 6 | The same with the drink logged 7 days before the answer | That day is too old and isn't filled in: with no other drinks, "No or rarely" gives a measured area | |
+
+By unit test, not by hand (`drinksBeforeAlcoholAnswer.test.tsx`): a "None" the person tapped stays, saved scores of past days don't change, and nothing is filled in when the save fails or the health agreement is off.
 
 #### MT-AREA-12 · Areas to add at 200% text and with a screen reader · **P1**
 
@@ -1180,14 +1192,14 @@ Coverage: the review card, the path through the questions, other days, closing a
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| WR8; weekly-review.md 12, 12.1 | Release APK on the emulator. Persona A, review day Sunday, a focus this week. Clock: Sunday 10:00, then moved forward one week a day at a time | AZ, JA | No (clock) |
+| WR8, RF-295; weekly-review.md 12, 12.1 | Release APK on the emulator, for step 4 from the build with #656. Persona A, review day Sunday, a focus this week (not "An alcohol-free day"). Clock: Sunday 10:00, then moved forward one week a day at a time | AZ, JA | No (clock) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | On review day, don't open the review; move the clock to Monday 09:00 | Home: no review card and nothing saying it was missed; no second reminder | |
 | 2 | Open the check-in on Monday | After the last card, one extra card with "From your weekly review · week to {date}" (`weeklyReview.catchUp.tag`) and one question, for example "On how many days last week did you have a real conversation with someone you care about?" (`catchUp.conversationDays`); the footer count doesn't include it. At 200%, also in Azerbaijani and on a small phone, and opened again after Done: tap the number and the whole field comes into view by itself (RF-176), with "Done" visible; only "Close" stays at the top (RF-167) | |
 | 3 | Answer it, Done; move to Tuesday | A different weekly question, one a day | |
-| 4 | Look at the focus card | From the day after the skipped review: "Pick one small step for this week." with "Choose a focus". The copy of last week's focus isn't built yet (RF-295) | |
+| 4 | Look at the focus card | From the day after the skipped review the same focus again, by itself, with no days counted, to the next review day. It does this once: after a second skipped review in a row, "Pick one small step for this week." with "Choose a focus" (MT-FOC-06) | |
 | 5 | Next review day | The review is ready again; the monthly or quarterly block, if due, is still due | |
 
 [Run, 24 Dec 2026](manual-run-2026-12-24.md#test-cases-covered), iPhone SE simulator: **only the field in step 2.** AZ at 200%, at the first opening and again after Done: the number is visible, and "Close" and "Done" stay.
@@ -1294,7 +1306,7 @@ By unit test, not by hand: day 36, and health information off (`weeklyReview.tes
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| RF-260, RF-203; weekly-review.md 5.6, cases 14a and 14b | From the build with #648. Drinker, review day today, fewer than 4 check-in days in the week: `tothe100://debug/seed-home?scenario=reviewDay`. In the seed, yesterday has food but no alcohol answer | AZ, JA, 200%, TalkBack, VoiceOver | Partly: `weeklyreview-other-days.yaml` (steps 1 and 6 in part) |
+| RF-260, RF-203, RF-310; weekly-review.md 5.6, cases 14a to 14c | From the build with #648; steps 8 to 10 from the build with RF-310 (pull request not open yet, 2 Jan 2027). Drinker, review day today. Steps 1 to 7: fewer than 4 check-in days in the week: `tothe100://debug/seed-home?scenario=reviewDay`. In the seed, yesterday has food but no alcohol answer | AZ, JA, 200%, TalkBack, VoiceOver | Partly: `weeklyreview-other-days.yaml` (steps 1 and 6 in part) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -1305,9 +1317,11 @@ By unit test, not by hand: day 36, and health information off (`weeklyReview.tes
 | 5 | Choose a food, then answer Alcohol | First "Food · Added" and "Alcohol · Add"; then one line, "Added" | |
 | 6 | Continue, close the review and open it again. Later also with "Change answers" after "Save my week" | The days filled in here are still listed. Open one and change an answer: it is saved | |
 | 7 | Complete a listed day in the normal check-in instead (today's check-in between 04:00 and 12:00 asks about yesterday) | That day isn't listed any more | |
-| 8 | A week with 4 check-in days, 2 of them with both food questions answered and one half-answered | Only the half-answered day is listed. With 3 complete food days the step isn't there | |
+| 8 | A week with 4 check-in days, all with an Alcohol answer; 2 with both food questions answered, one half-answered | Only the half-answered day is listed | |
+| 9 | 4 check-in days, 3 with both food questions answered, but an Alcohol answer on only 3 days, today included | The days without an Alcohol answer are listed, with "Alcohol · Add". Inside, only Alcohol is asked and nothing is chosen. Nothing says why the day is listed | |
+| 10 | The same week with an Alcohol answer on 4 days (today and a number from a log count), then with "No or rarely" in Profile | The step isn't there, both times: it needs 3 complete food days and, for a person who drinks, 4 Alcohol answers | |
 
-Steps 7 and 8 are also unit-tested (`weeklyReview.test.ts`); on a simulator, run them only if time is left.
+Steps 7 to 10 are also unit-tested (`weeklyReview.test.ts`); on a simulator, run them only if time is left.
 
 #### MT-WR-15 · Next week's focus on the area page · **P1**
 
@@ -1403,15 +1417,18 @@ Coverage: Done today and Undo, yesterday before and after 12:00, days counted, t
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| RF-294, RF-295; focus-detail.md section 2; weekly-review.md 1 | From the build with #649. Review day Sunday, no focus. Move the date with `tothe100://debug/seed-quit-plan?today=YYYY-MM-DD` (development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; moves only the app's date and keeps the data) | AZ, JA | No (unit: `focusDays.test.ts`) |
+| RF-294, RF-295; focus-detail.md section 2; weekly-review.md 1 and 12 | From the build with #656. Review day Sunday, no focus. Don't use "An alcohol-free day": it never starts again by itself. Move the date with `tothe100://debug/seed-quit-plan?today=YYYY-MM-DD` (development build bundled with `EXPO_PUBLIC_E2E_SEED=1`; moves only the app's date and keeps the data) | AZ, JA | No (unit: `focusDays.test.ts`) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Move the date to a Monday and choose a focus. Don't do the next review | The focus is on Home | |
 | 2 | Move to the Sunday of that week | Still the same focus | |
-| 3 | Move to the next Monday | "Pick one small step for this week." (`home.focus.pick`) with "Choose a focus". Nothing says the week was missed. The last focus isn't carried over yet (RF-295) | |
-| 4 | Move to the next Saturday and choose a focus. Move to the Sunday a day later, then to the Monday after it | The focus is still there on both days: it runs to the Sunday after that | |
-| 5 | Move to that second Sunday, then one day on | On the Sunday the focus is there; on the Monday "Pick one small step for this week." | |
+| 3 | Move to the next Monday (the first review was skipped). Then to the Sunday of that week, and skip that review too | On the Monday the same focus starts again by itself: same area and action, "starts today", no days counted. It is still there on the Sunday. Nothing says a week was missed | |
+| 4 | Move one day on, to the Monday after the second skipped review | "Pick one small step for this week." (`home.focus.pick`) with "Choose a focus": a focus starts again only once | |
+| 5 | Move to the Saturday of that week and choose a focus. Move to the Sunday a day later, then to the Monday after it | The focus is there on both days and didn't start again: it runs to the Sunday after that | |
+| 6 | Move to that second Sunday, then one day on, then to the Monday a week later | On the Sunday the focus is there; on the first Monday it starts again once, as in step 3; on the Monday a week later "Pick one small step for this week." | |
+
+Example dates: chosen on Monday 4 January 2027; again on the 11th, to Sunday the 17th; none on the 18th. Chosen on Saturday the 23rd, to Sunday the 31st; again on 1 February; none on 8 February.
 
 ---
 

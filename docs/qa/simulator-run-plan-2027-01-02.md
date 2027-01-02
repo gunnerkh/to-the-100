@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Owner | Malik (QA), 2 Jan 2027. Plan only: nothing was built or run for it |
-| Starts | After #652, #653, #655 and #654 are merged, from the newest `main` |
+| Owner | Malik (QA), 2 Jan 2027. Updated the same day, after #656 and #659 |
+| Starts | **Can start:** #652, #653, #654 and #655 are merged (2 Jan). From the newest `main` |
 | Last full run | 26 December 2026 |
 | Simulator | **"Hale run 5" only**: `6AB2C9DF-80C6-429F-96AB-11493F53B4DF`, iPhone 17 size, iOS 26.4. Never the founder's "iPhone 17" (`197D3B4D-CAA7-490D-9E34-F18AEBB1584A`). Give the ID in every command, never `booted` |
 | Cases | [Manual test cases](manual-test-cases.md) (MT-…); how the walk-throughs work: [e2e.md](e2e.md) |
@@ -21,7 +21,12 @@
 | Turn off and delete health information, new texts (#648) | `health-off-promise`, `privacy-delete-health-off`, `privacy-health-off-dialog`: changed, not run since | MT-PRIV-03 to 06 |
 | "Fill in other days" (RF-260, RF-203) | `weeklyreview-other-days` | MT-WR-04, **new: MT-WR-14** |
 | Next week's focus on the area page (RF-262) | `weeklyreview-starts-tomorrow` (Home only) | **New: MT-WR-15** |
-| Last day of a focus (RF-294) | None | **New: MT-FOC-06** |
+| Last day of a focus (RF-294), and the focus starts again once after a skipped review (RF-295, #656) | None | **New: MT-FOC-06**; MT-WR-07 step 4 |
+| Yesterday's logged drinks in the morning (RF-212, #669, **not merged yet**) | None | MT-CHK-09 steps 4 to 8, in-room build |
+| Drinks logged before the alcohol answer (RF-214, **not merged yet**) | None | MT-AREA-11 steps 3 to 6, in-room build |
+| Days without an Alcohol answer in "Fill in other days" (RF-310, **not merged yet**) | None | MT-WR-14 steps 8 to 10 |
+| "Done" with only the weekly card or an Extra answered (RF-332, **not merged yet**) | None | No case yet. By hand: tick one Extra, nothing else, then "Done": the check-in closes, Home says "Changes saved." and keeps "Start check-in". The same with only the weekly card (MT-WR-07 step 2) |
+| No word breaks in three Azerbaijani setup titles at 200% and on the Japanese Home buttons (RF-333, **not merged yet**) | `onboarding-large-text` and `language-ja`: look at the screenshots | None: part 10 |
 | Weight and waist on Body (RF-296) | None | **New: MT-AREA-20** |
 | "Change answer" and the 13 months (RF-285) | `area-smoke-free` opens the page only | **New: MT-AREA-21** |
 | Past day corrected after the app closes (RF-243) | None | **New: MT-SCORE-03**; the proof is the unit test |
@@ -39,8 +44,8 @@ Without a manual case, by unit test only: a wrong phone clock (RF-280), a page l
 
 ## 2. To do before the run
 
-1. **Done on 2 Jan, on the branch `qa-run-preparation`: `weeklyreview-other-days.yaml` follows RF-203.** The run needs a `main` with that branch merged. The changed walk-through has not run on a simulator yet.
-2. **Update the two forced-state patches** ([forced-states.md](forced-states.md)). Done on 2 Jan on the same branch: both apply to `main` at a65081ea. Check again with `git apply --check` on the commit of the run; if one fails, MT-PRIV-10, MT-PRIV-11 and the other forced failures are **Blocked**.
+1. **Done: `weeklyreview-other-days.yaml` follows RF-203,** on `main` since #659. It passed on "Hale run 5" on 2 Jan, on a joined test copy with later changes, not on `main` itself.
+2. **Update the two forced-state patches** ([forced-states.md](forced-states.md)). Done, on `main` since #659. Both apply to `main` at a65081ea and at 7845f5ff (2 Jan). Check again with `git apply --check` on the commit of the run; if one fails, MT-PRIV-10, MT-PRIV-11 and the other forced failures are **Blocked**.
 3. The Mac is free: no other build, test run or dev server, port 8081 free, more than 20 GB of disk free.
 4. A worktree of `main` that **nobody edits** during the run. A changed file makes a bar appear in the app, and it swallows taps.
 
@@ -71,8 +76,8 @@ Without a manual case, by unit test only: a wrong phone clock (RF-280), a page l
 | **1. Saving and deleting** | `onboarding-resume` (6), `checkin-edit-after-done` (5), `privacy-` (20, seven walk-throughs), `lock-deletes-ask-auth` (4) | 35 | MT-CHK-11 steps 1 to 3, MT-SCORE-03, MT-PRIV-03 to 08 (what the walk-throughs leave out), MT-INS-03 | 50 |
 | **2. RF-175 and RF-176** | None | 0 | MT-WR-10 steps 1 and 9 to 14; MT-GEN-04 steps 1 to 6, 9 to 12 and 14 to 16. On-screen keyboard on | 45 |
 | **3. Health information on, off, deleted** | `health-off-promise` (5), `area-health-off` (3), `home-consent-off` (2), `onboarding-consent-` (5, two walk-throughs) | 15 | MT-ME-33, MT-ME-02, MT-ME-03, MT-QP-07, MT-QP-08 | 40 |
-| **4. Check-in and weekly review** | `checkin-` (23; `checkin-edit-after-done` runs again), `journey-main` (6), `weeklyreview-` (17), `focus-detail` (3), `area-focus` (2) | 51 | MT-WR-14, MT-WR-15, MT-FOC-06, MT-WR-07, MT-WR-13 | 50 |
-| **5. Readings and areas** | `area-readings` (4), `area-entry-points` (3), `area-building` (2), `area-smoke-free` (4), `scoreinfo` (3), `home-areas-to-add` (9), `profile-and-units` (7), `profile-tobacco` (6), `profile-weights` (11) | 49 | MT-AREA-20, MT-AREA-21, MT-AREA-13 with the calendar (step 8), MT-AREA-14 to 18 | 60 |
+| **4. Check-in and weekly review** | `checkin-` (23; `checkin-edit-after-done` runs again), `journey-main` (6), `weeklyreview-` (17), `focus-detail` (3), `area-focus` (2) | 51 | MT-WR-14, MT-WR-15, MT-FOC-06, MT-WR-07, MT-WR-13; once merged, MT-CHK-09 steps 4 to 8 and the RF-332 check in section 1 | 50 |
+| **5. Readings and areas** | `area-readings` (4), `area-entry-points` (3), `area-building` (2), `area-smoke-free` (4), `scoreinfo` (3), `home-areas-to-add` (9), `profile-and-units` (7), `profile-tobacco` (6), `profile-weights` (11) | 49 | MT-AREA-20, MT-AREA-21, MT-AREA-13 with the calendar (step 8), MT-AREA-14 to 18; once RF-214 is merged, MT-AREA-11 | 60 |
 | **6. Alcohol questions** | `alcohol-questions` (10), `profile-alcohol-links` (4) | 14 | MT-ME-31, only what the walk-throughs leave out | 10 |
 | **7. Connected data** | `connected-data` (3) | 3 | MT-ME-30 steps 1 to 3, 6, 7, 9 and 11. Steps typed by hand in the Health app | 15 |
 | **8. Export** | `export-` (6, three walk-throughs) | 6 | MT-PRIV-01, MT-PRIV-12 with `export:check` | 15 |
