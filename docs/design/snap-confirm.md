@@ -184,19 +184,19 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 
 **If saving fails,** nothing of the log is saved: "Couldn't save this. Try again.", and the list stays (7.3).
 
-**New English, for Dr. Fatima.** AZ and JA are open: Seima after the signature.
+**New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (not legal or medical advice). AZ and JA are open: Seima, then her meaning check.
 
-| # | Key | English | Where |
-|---|---|---|---|
-| 1 | `snap.addActivityOrPeople` | Add an activity or time with people | Link on the Snap or say page |
-| 2 | `snap.notScored` | You'll find this under {area}. It doesn't change your score. | Under each of the two sections. AZ: no suffix on {area} |
-| 3 | `snap.strengthCanCount` | You'll find this under {area}. Only strength exercise can change your score. | In place of 2 under Activity, only with pull request 4 |
-| 4 | `snap.activityKind.otherItem` | Other activity | Chip in the list and row on the Activity page. The choice itself stays "Other" |
-| 5 | `snap.edit.minutesOptional` | You can leave this empty. | Under "Minutes" |
-| 6 | `snap.add.needsChoice` | Choose one first. | Above "Add" |
-| 7 | `snap.voice.prompt` (changed) | Tell us what you ate, drank or did | "Say it" page |
-| 8 | `snap.voice.examples` (changed) | For example: “Lentil soup, bread and a salad” · “I walked for 30 minutes” | The same page |
-| 9 | `snap.voice.fieldLabel` (changed) | What you ate, drank or did | The same page |
+| # | Key | English | Where | Dr. Fatima |
+|---|---|---|---|---|
+| 1 | `snap.addActivityOrPeople` | Add an activity or time with people | Link on the Snap or say page | Signed. Built only if the founder says yes to the link |
+| 2 | `snap.notScored` | You'll find this under {area}. Logging it doesn't change your score. | Under each of the two sections. AZ: no suffix on {area} | Signed, changed: "It doesn't change your score" could mean that the walk or the friends don't matter |
+| 3 | `snap.strengthCanCount` | You'll find this under {area}. Of the activities you log, only strength exercise can change your score. | In place of 2 under Activity, only with pull request 4 | Signed, changed: steps and recorded workouts change the score too, so "only strength" alone isn't true |
+| 4 | `snap.activityKind.otherItem` | Other activity | Chip in the list and row on the Activity page. The choice itself stays "Other" | Signed |
+| 5 | `snap.edit.minutesOptional` | You can leave this empty. | Under "Minutes" | Signed |
+| 6 | `snap.add.needsChoice` | Choose one first. | Above "Add" | Signed |
+| 7 | `snap.voice.prompt` (changed) | Tell us what you ate, drank or did | "Say it" page | Signed |
+| 8 | `snap.voice.examples` (changed) | For example: “Lentil soup, bread and a salad” · “I walked for 30 minutes” | The same page | Signed. No example with people before AI agreement 1.0 |
+| 9 | `snap.voice.fieldLabel` (changed) | What you ate, drank or did | The same page | Signed |
 
 Retired: `snap.leftOut`, `snap.item.minutesUnknown`. The other new texts are in area detail 7.1 and weekly review 5.2.1.
 

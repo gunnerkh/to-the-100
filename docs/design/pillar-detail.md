@@ -378,17 +378,17 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 4. **Failed:** the window stays open with "Couldn't delete it. Try again." above the buttons, read out. The row stays.
 5. It works offline. An answer in the weekly review never changes with it.
 
-**New English, for Dr. Fatima** (numbers go on from snap-confirm 4.8). AZ and JA are open.
+**New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (numbers go on from snap-confirm 4.8; not legal or medical advice). AZ and JA are open.
 
-| # | Key | English |
-|---|---|---|
-| 10 | `logs.title` | What you logged |
-| 11 | `logs.notScored` | This doesn't change your score. |
-| 12 | `logs.strengthCanCount` (with pull request 4) | Only strength exercise can change your score. |
-| 13 | `logs.showOlder` | Show older |
-| 14 | `logs.deleteTitle` | Delete this log? |
-| 15 | `logs.deleteBody` | It will be deleted from all your phones. Your score doesn't change. |
-| 16 | `logs.deleted` | Log deleted. |
+| # | Key | English | Dr. Fatima |
+|---|---|---|---|
+| 10 | `logs.title` | What you logged | Signed |
+| 11 | `logs.notScored` | Logging this doesn't change your score. | Signed, changed: it is about the log, not about the walk or the friends |
+| 12 | `logs.strengthCanCount` (with pull request 4) | Of the activities you log, only strength exercise can change your score. | Signed, changed: steps and recorded workouts on this page change the score too |
+| 13 | `logs.showOlder` | Show older | Signed |
+| 14 | `logs.deleteTitle` | Delete this log? | Signed |
+| 15 | `logs.deleteBody` | It will be deleted from all your phones. Your score doesn't change. | Signed. True offline too, if the delete waits on the phone and is sent later: another phone removes the entry when it next syncs |
+| 16 | `logs.deleted` | Log deleted. | Signed |
 
 13 has the same English as `healthNumbers.list.showOlder`, but that Japanese says "older values". Reused: `snap.activityKind.*`, `snap.people.*`, `snap.item.minutes`, `snap.item.groupSeparator`, `profile.weights.delete`, `.keep`, `.deleteError`, `.deleteA11y`, `pillar.detail.error`, `common.tryAgain`.
 

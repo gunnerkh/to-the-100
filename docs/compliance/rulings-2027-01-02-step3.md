@@ -42,7 +42,7 @@ English, signed for team builds. AZ and JA by Seima, then my meaning check. **(c
 
 1. **`source` (tap or voice) isn't saved,** unless Hirao names a use for it. Nothing in the design uses it (data minimisation). The `activities` table on the server requires it today, so its migration changes too.
 2. **Every saved row can be seen and deleted.** With a list of 4 weeks, older rows would stay for years where nobody can reach them. So the list shows all rows, for example with "Show earlier". The other way is an end date for old rows; then the texts in 1.4 change first.
-3. The review line only informs: "You logged this on 3 days". It shows only from 1 day, never "only", never "0 days", no comparison, and the weekly question stays unanswered until the person answers it.
+3. The review line only informs: "You logged time with people on 3 days." (changed from "You logged this on 3 days", 2 Jan 2027). It shows only from 1 day, never "only", never "0 days", no comparison, and the weekly question stays unanswered until the person answers it.
 4. No message, notification or idea reacts to little time with people.
 5. The two sections are offered only with a valid health agreement, checked again inside the save, as designed.
 
