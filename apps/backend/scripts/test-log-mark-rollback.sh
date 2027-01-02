@@ -51,6 +51,8 @@ row_is() { echo "select pg_temp.expect('$1', (select concat_ws(' ', drinks, drin
 roll_back() {
   {
     echo "begin;"
+    # On the way: 20270202100000 refuses while there is time with people.
+    echo "set local tothe100.accept_people_time_loss = 'yes';"
     echo "$setup_sql"
     log a 2 -1
     row_is 'before it' '2 phone-a {fruit}'

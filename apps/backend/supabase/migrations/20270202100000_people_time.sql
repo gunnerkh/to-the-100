@@ -38,7 +38,7 @@ create table public.people_time (
   device_id text check (char_length(device_id) <= 64)
 );
 comment on table public.people_time is
-  'Time with people a person logged: the day and a fixed kind, nothing about who or how long. Health data. Never for buddies.';
+  'Time with people a person logged: the day and a fixed kind, nothing about who or how long. Health data. Never for buddies or AI.';
 select private.secure_user_table('people_time');
 
 create trigger tombstone_wins before update on public.people_time

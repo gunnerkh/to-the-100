@@ -1,9 +1,26 @@
 -- Rollback of 20270202100000_people_time.sql: drops public.people_time, lets activities take any kind of up to 48 characters
 -- again, and takes the exception for deletes out of sync_push.
--- DESTROYS every "time with people" row on the server. Phones keep their own rows. Run it only before the phone part is out:
--- afterwards sync_push and sync_pull refuse the table (no sync mode).
+-- It would delete every "time with people" row, so it refuses while there is a live one: write a new migration that fixes the
+-- problem instead. Whoever accepts the loss says so in the same session:
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -c "set tothe100.accept_people_time_loss = 'yes'" -f <this file>
+-- Phones keep their own rows. Don't run it once the phone part is out, not even with that yes: afterwards sync_push and sync_pull
+-- refuse the table (no sync mode).
 -- Activities keep all their rows. The three older rules (met, minutes and source are needed) come back as "not valid", which
 -- leaves stored rows alone: a row without them can still be read, exported and deleted, but not edited.
+-- Tested by scripts/test-people-rollback.sh.
+
+-- One block and first, so nothing changes unless the check passed. The lock: no push may land between the check and the drop.
+do $$
+begin
+  lock table public.people_time in access exclusive mode;
+  if current_setting('tothe100.accept_people_time_loss', true) is distinct from 'yes'
+    and exists (select 1 from public.people_time where not deleted) then
+    raise exception 'people_time has rows, and this rollback would delete them'
+      using hint = 'Write a new migration instead. To accept the loss: set tothe100.accept_people_time_loss = ''yes''.';
+  end if;
+  drop table public.people_time;
+end;
+$$;
 
 -- As in the migration: postgres counts as the owner of sync_push only inside this block.
 do $do$
@@ -47,7 +64,6 @@ $do$;
 
 delete from private.user_data_tables where table_schema = 'public' and table_name = 'people_time';
 delete from private.restored_row_stamps where table_name = 'people_time';
-drop table public.people_time;
 
 comment on column public.activities.minutes is null;
 alter table public.activities

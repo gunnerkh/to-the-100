@@ -1067,6 +1067,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    and pushes after the rollback when the loss is accepted.
    `scripts/test-wrong-date-rollback.sh` pushes before and after the rollback of `20270131100000`, and once more after that
    migration ran again.
+   `scripts/test-people-rollback.sh` checks that `20270202100000` refuses while there is time with people, and that activities
+   stay when it runs.
 
 ## Adding a migration or a test
 
@@ -1222,8 +1224,8 @@ Each script also removes its row from `supabase_migrations.schema_migrations`. `
 there are confirmed sleep times, and `20270113100000` while there are deleted weights (see the files; once any phone has
 phone migration 24, don't run `20270113100000` at all, also when its check passes). `20270119100000` doesn't refuse, but
 run it only before accounts open, or with "An alcohol-free day" switched off (see the file). `20270131100000` doesn't refuse
-either: only before anyone outside the team uses the app. `20270202100000` drops `people_time`: only before the phone
-part is out. After `20270120100000`
+either: only before anyone outside the team uses the app. `20270202100000` refuses while
+there is time with people, and is only for before the phone part is out. After `20270120100000`
 `sync_pull` still takes the longer cursors phones have saved, but an older version than that refuses them: don't roll back
 `20270109100000` or anything before it once phones have synced. Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
