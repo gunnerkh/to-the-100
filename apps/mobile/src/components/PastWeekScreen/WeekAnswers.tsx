@@ -61,6 +61,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    // A line that leaves room in the minimum height stands in its middle.
+    alignContent: 'center',
     columnGap: spacing.cardGap,
     rowGap: 4,
     paddingVertical: 6,
