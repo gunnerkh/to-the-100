@@ -209,16 +209,16 @@ Tone: warm, short and reassuring. These are the first 2 minutes. Batch 1 rows 79
 | 110 | `onboarding.alcohol.whyWeAskBody` | How much you drink is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and stays private. | Nə qədər spirtli içki içməyiniz uzun və sağlam həyatla əlaqəli vərdişlərdəndir. Cavabınız Spirtli içkilər sahəsini müəyyən edir və başqalarına görünmür. | お酒の量は、健康で長生きにつながるとされる習慣のひとつです。回答は「お酒」の項目に使われ、ほかの人には見えません。 | "Why we ask", wrap | **Superseded (6 Dec 2026, RF-03): the text in this row is old. Review the decision 35 text in [check-in-strings 10.3](check-in-strings.md#103-decision-35-why-we-ask-final) row W2 instead, which is now in the app. Dr. Fatima re-checks the AZ and JA first.** Old note: **Fix all three (HW).** The app says "**Alcohol** is one of the habits linked to a longer, healthier life", which can read as "drinking is good for you". Now "how much you drink". Dr. Fatima and Halimat to confirm the English | HW, GL G16 | 1 |
 | 111 | `onboarding.alcohol.noOrRarely` | No or rarely | Xeyr və ya nadirən | 飲まない・ほとんど飲まない | Answer, max 20 | **Fix AZ** (app now "Xeyr və ya nadir hallarda", 24 characters, over max). "nadirən" is the short standard adverb | LEN | 2 |
 
-### 5.8 Screen 7: 4 quick questions
+### 5.8 Screen 7: 2 quick questions
 
 | # | Key | English | AZ | JA | Context | Seima's review | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|
-| 112 | `onboarding.baseline.title` | 4 quick questions | 4 qısa sual | 4つのかんたんな質問 | Title, max 30 | **Fix JA** (app now 「4つの質問」, which drops "quick") | — | 3 |
-| 113 | `onboarding.baseline.vegDays` | On how many days a week do you eat vegetables? | Həftədə neçə gün tərəvəz yeyirsiniz? | 野菜を食べるのは週に何日ですか？ | Question, wrap | Fine | — | 2 |
+| 112 | `onboarding.baseline.title` | 2 quick questions | 2 qısa sual | 2つのかんたんな質問 | Title, max 30 | Fine. **Changed 2 Jan 2027:** two questions were removed, so 4 became 2 | — | 3 |
+| 113 | `onboarding.baseline.vegDays` | **Removed from the app, don't check** (2 Jan 2027). On how many days a week do you eat vegetables? | Həftədə neçə gün tərəvəz yeyirsiniz? | 野菜を食べるのは週に何日ですか？ | Question, wrap | Fine | — | 2 |
 | 114 | `onboarding.baseline.closePeople` | If you needed help, how many people could you call? | Köməyə ehtiyacınız olsa, neçə nəfərə zəng edə bilərsiniz? | 助けが必要なとき、電話できる人は何人いますか？ | Question, wrap. Feeds the score | JA: Sulaman's shorter draft kept (batch 1 row 96 had 「電話で相談できる」). Still avoids 「困ったとき」 (the Need help label G44) | HW | 1 |
 | 115 | `onboarding.baseline.strengthDays` | On how many days a week do you do strength exercise? | Həftədə neçə gün güc məşqi edirsiniz? | 筋力トレーニングをするのは週に何日ですか？ | Question, wrap | AZ: "güc məşqi" clear to older users, or does it sound like the gym? | — | 2 |
-| 116 | `onboarding.baseline.bloodPressure` | Do you know your blood pressure reading from the last 12 months? | Son 12 ayda ölçülmüş qan təzyiqinizi bilirsiniz? | この12か月以内に測った血圧の値をご存じですか？ | Question, wrap | **Fix JA** (app now 「知っていますか」; 「ご存じですか」 is kinder to an older reader, and the answers stay plain) | HW | 1 |
-| 117 | `onboarding.baseline.roughly` | Roughly | Təxminən | だいたい知っている | Answer, max 14 | Fine | — | 3 |
+| 116 | `onboarding.baseline.bloodPressure` | **Removed from the app, don't check** (2 Jan 2027). Do you know your blood pressure reading from the last 12 months? | Son 12 ayda ölçülmüş qan təzyiqinizi bilirsiniz? | この12か月以内に測った血圧の値をご存じですか？ | Question, wrap | **Fix JA** (app now 「知っていますか」; 「ご存じですか」 is kinder to an older reader, and the answers stay plain) | HW | 1 |
+| 117 | `onboarding.baseline.roughly` | **Removed from the app, don't check** (2 Jan 2027). Roughly | Təxminən | だいたい知っている | Answer, max 14 | Fine | — | 3 |
 | 118 | `onboarding.baseline.range` | {from}-{to} | {from}-{to} | {from}〜{to} | Answer chip ("3-5") | Fine | — | 3 |
 | 119 | `onboarding.baseline.rangeA11yLabel` | {from} to {to} | {from} ilə {to} arası | {from}から{to} | Screen reader for the chip | **Fix AZ** (app now "{from}-dən {to}-dək": suffixes straight on placeholders, which are wrong for some numbers, e.g. "3-dən" vs "6-dan"). "3 ilə 5 arası" needs none | A11Y | 1 |
 | 120 | `onboarding.baseline.orMore` | {count}+ | {count}+ | {count}以上 | Answer chip ("6+") | Fine | — | 3 |

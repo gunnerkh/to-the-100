@@ -2281,7 +2281,7 @@ export const ja: TranslationResource = {
         unfinishedReview: '途中になっている週のふりかえりの回答',
         sleepTimes: '確認済みの、寝た時間と起きた時間',
         logDetails: '食事や飲み物の記録の、一部の詳しい内容（アルコールの量など）',
-        setupAnswers: 'はじめの設定での一部の回答：何のために健康でいたいか（ご自身で書いた内容も含みます）、たばこを吸う場合は1日の本数',
+        setupAnswers: 'はじめの設定での一部の回答：何のために健康でいたいか（ご自身で書いた内容も含みます）と、たばこを吸う場合は1日の本数',
         export: '控えを残したい場合は、先にデータを書き出してください。',
       },
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. 「あれば」 (if there is any): true also when nothing is.
