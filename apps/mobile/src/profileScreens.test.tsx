@@ -102,15 +102,18 @@ describe('one answer', () => {
   it('another field on the same page: no hook is skipped (RF-300)', async () => {
     const complained = jest.spyOn(console, 'error').mockImplementation(() => undefined)
     const { Providers, save, onClose } = await openEntry('birthYear')
-    await screen.rerender(
-      <Providers>
-        <ProfileEntryScreen field="wheelchair" save={save} onOpenQuitPlan={jest.fn()} onClose={onClose} />
-      </Providers>,
-    )
-    await screen.findByTestId('profile.edit.wheelchair')
-    const complaints = complained.mock.calls.map(([message]) => String(message))
-    complained.mockRestore()
-    expect(complaints.filter((message) => message.includes('order of Hooks'))).toEqual([])
+    try {
+      await screen.rerender(
+        <Providers>
+          <ProfileEntryScreen field="wheelchair" save={save} onOpenQuitPlan={jest.fn()} onClose={onClose} />
+        </Providers>,
+      )
+      await screen.findByTestId('profile.edit.wheelchair')
+      const complaints = complained.mock.calls.map(([message]) => String(message))
+      expect(complaints.filter((message) => message.includes('order of Hooks'))).toEqual([])
+    } finally {
+      complained.mockRestore()
+    }
   })
 
   it('birth year: saved and closed', async () => {
