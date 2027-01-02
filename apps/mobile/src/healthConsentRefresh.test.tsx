@@ -93,7 +93,7 @@ const seedDatabase = async (db: SqlDatabase) => {
     updatedAt: '2026-11-20T10:00:00.000Z',
   })
   await storeHealthDecision(db)
-  await onboarding.recordConsent(consentRow(aiLoggingConsentPurpose, '1.0-en', true))
+  await onboarding.recordConsent({ ...consentRow(aiLoggingConsentPurpose, '1.0-uk', true), language: 'en' })
   const checkIns = createCheckInRepository(db)
   for (const offset of [-3, -2, -1, 0]) {
     await checkIns.saveAnswers(addDays(today, offset), sleepNight(offset), { updatedAt: now.toISOString(), newId })

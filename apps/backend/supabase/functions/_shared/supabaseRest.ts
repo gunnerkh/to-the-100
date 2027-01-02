@@ -161,10 +161,10 @@ export const supabaseExportStore = (env: SupabaseEnv, fetchImpl: typeof fetch = 
 
 // The caller's latest AI-logging decision, in the same order as public.has_consent.
 const latestAiConsentQuery =
-  'select=granted,consent_version,decided_at&purpose=eq.ai_logging&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1'
+  'consents?select=granted,consent_version,language,decided_at&purpose=eq.ai_logging&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1'
 
-const fetchConsents = async (env: SupabaseEnv, token: string, query: string, fetchImpl: typeof fetch): Promise<unknown[]> => {
-  const response = await fetchImpl(`${env.url}/rest/v1/consents?${query}`, { headers: keyHeaders(env.publishableKey, token) })
+const fetchOwnRows = async (env: SupabaseEnv, token: string, query: string, fetchImpl: typeof fetch): Promise<unknown[]> => {
+  const response = await fetchImpl(`${env.url}/rest/v1/${query}`, { headers: keyHeaders(env.publishableKey, token) })
   if (!response.ok) {
     await response.body?.cancel()
     throw new Error(`consent check failed with HTTP ${response.status}`)
@@ -177,7 +177,13 @@ const fetchConsents = async (env: SupabaseEnv, token: string, query: string, fet
 type DatedDecision = ConsentDecision & { decided_at?: unknown }
 
 const fetchLatestAiConsent = async (env: SupabaseEnv, token: string, fetchImpl: typeof fetch): Promise<DatedDecision | null> =>
-  ((await fetchConsents(env, token, latestAiConsentQuery, fetchImpl))[0] as DatedDecision | undefined) ?? null
+  ((await fetchOwnRows(env, token, latestAiConsentQuery, fetchImpl))[0] as DatedDecision | undefined) ?? null
+
+// The caller's country for the agreements (C3), or null when none is saved.
+const fetchSavedMarket = async (env: SupabaseEnv, token: string, fetchImpl: typeof fetch): Promise<string | null> => {
+  const [settings] = (await fetchOwnRows(env, token, 'user_settings?select=consent_market&deleted=is.false&limit=1', fetchImpl)) as { consent_market?: unknown }[]
+  return typeof settings?.consent_market === 'string' ? settings.consent_market : null
+}
 
 /**
  * Whether the caller said "no" to health data at or after `decidedAt`, the time of their AI "yes" (RF-164). The time goes
@@ -186,8 +192,8 @@ const fetchLatestAiConsent = async (env: SupabaseEnv, token: string, fetchImpl: 
  */
 const hasHealthNoSince = async (env: SupabaseEnv, token: string, decidedAt: unknown, fetchImpl: typeof fetch): Promise<boolean> => {
   if (typeof decidedAt !== 'string' || decidedAt === '') throw new Error('consent check returned no decision time')
-  const query = `select=id&purpose=eq.health_processing&granted=is.false&item=is.null&deleted=is.false&decided_at=gte.${encodeURIComponent(decidedAt)}&limit=1`
-  return (await fetchConsents(env, token, query, fetchImpl)).length > 0
+  const query = `consents?select=id&purpose=eq.health_processing&granted=is.false&item=is.null&deleted=is.false&decided_at=gte.${encodeURIComponent(decidedAt)}&limit=1`
+  return (await fetchOwnRows(env, token, query, fetchImpl)).length > 0
 }
 
 // Whether the caller's health-data grant counts (public.health_consent_ok: floor per market, market setting).
@@ -218,8 +224,8 @@ export const missingAiConsentWithSupabase =
     if (!token) return 'health_processing'
     const healthOk = await fetchHealthConsentOk(env, token, fetchImpl)
     if (!healthOk) return 'health_processing'
-    const ai = await fetchLatestAiConsent(env, token, fetchImpl)
-    const missing = missingAiReadingConsent({ healthOk, ai }, requiredMajor)
+    const [ai, market] = await Promise.all([fetchLatestAiConsent(env, token, fetchImpl), fetchSavedMarket(env, token, fetchImpl)])
+    const missing = missingAiReadingConsent({ healthOk, ai, market }, requiredMajor)
     if (missing) return missing
     return (await hasHealthNoSince(env, token, ai?.decided_at, fetchImpl)) ? 'ai_logging' : null
   }

@@ -71,7 +71,7 @@ export const useAiReadingSetting = ({
     if (setting.status !== 'ready' || setting.isSaving) return
     const before = setting
     setSetting({ ...before, isSaving: true })
-    gate.decide(false, language).then(
+    gate.decide(false, language, null).then(
       () => {
         if (isMounted.current) setSetting({ status: 'ready', isOn: false, isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
       },

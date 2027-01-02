@@ -14,7 +14,7 @@ describe('isValidTestId', () => {
     'onboarding.welcome.continue',
     'onboarding.focus.option.quitSmoking',
     'onboarding.checkIn.mood.4',
-    'onboarding.baseline.vegetables.6to7',
+    'onboarding.baseline.strength.2plus',
     'needHelp.sheet.callEmergency',
     'healthNumbers.add.next',
     'healthNumbers.check.confirm.button.yes',

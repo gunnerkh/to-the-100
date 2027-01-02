@@ -346,6 +346,7 @@ const appendHealthWithdrawal = async (transaction: SqlDatabase, input: WithdrawH
       version: ai.version,
       granted: false,
       ...answered,
+      language: ai.language ?? null,
     })
   }
   return ai?.granted === true

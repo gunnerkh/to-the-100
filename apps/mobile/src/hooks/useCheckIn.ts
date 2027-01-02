@@ -245,6 +245,8 @@ export const useCheckInState = (
   // The alcohol answer the score uses: the stored one the check-ins were read after. Storing it can fill in days with logged
   // drinks, and "No or rarely" without them would show full points for a moment (RF-214).
   const [scoredAlcohol, setScoredAlcohol] = useState(storedAlcohol)
+  // Counts pulled reloads: after a failed read, the next one is a good moment to try again.
+  const [pulledReloads, setPulledReloads] = useState(0)
   const scoredAnswers = useMemo(() => (answers.alcohol === scoredAlcohol.answer ? answers : { ...answers, alcohol: scoredAlcohol.answer }), [answers, scoredAlcohol])
   const [health, setHealth] = useState<HealthCoverageReport | null>(null)
   const [workoutsRead, setWorkoutsRead] = useState<WorkoutsRead | null>(null)
@@ -578,6 +580,7 @@ export const useCheckInState = (
     (loaded: AnswersRead<CheckInRecord[]>) => {
       pastScoreWriter.notePulledDays()
       setStored(loaded)
+      setPulledReloads((count) => count + 1)
       // A first download brings the days before the loaded ones too.
       const { before } = foodLookup.current
       if (before === undefined) return
@@ -594,6 +597,8 @@ export const useCheckInState = (
   )
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites, hasMissedChange, load: readStored, apply: applyPulled })
 
+  // A failed read is tried once more after each pulled reload and each `clockTick` (the app comes back), never by itself. Always
+  // its own read: a pull's may have started before the answer was stored. Not on `records`, which this read changes.
   useEffect(() => {
     if (status !== 'ready' || scoredAlcohol === storedAlcohol) return undefined
     let isActive = true
@@ -603,7 +608,7 @@ export const useCheckInState = (
     return () => {
       isActive = false
     }
-  }, [status, scoredAlcohol, storedAlcohol, reload])
+  }, [status, scoredAlcohol, storedAlcohol, reload, pulledReloads, clockTick])
 
   // The current day straight away; its records arrive with the quiet reload above.
   const checkInDay = today

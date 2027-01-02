@@ -57,7 +57,7 @@ export const useHealthDataSetting = ({
       ([{ state, hasAiGrant, country }, aiStatus]) => {
         if (!isCurrent) return
         const rowState = rowStateOf(state)
-        setSetting({ status: 'ready', state: rowState, country, isAiOn: rowState === 'updateApp' ? hasAiGrant : aiStatus !== 'needed', isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
+        setSetting({ status: 'ready', state: rowState, country, isAiOn: rowState === 'updateApp' ? hasAiGrant : aiStatus === 'granted' || aiStatus === 'changed', isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
       },
       () => {
         if (isCurrent) setSetting({ status: 'error' })

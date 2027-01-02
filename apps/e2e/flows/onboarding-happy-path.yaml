@@ -151,7 +151,7 @@ env:
 - tapOn:
     id: onboarding.alcohol.continue
 
-# Screen 7: Quick baseline, four questions. The screen scrolls to the next question after each answer.
+# Screen 7: Quick baseline, two questions. The screen scrolls to the next question after each answer.
 - extendedWaitUntil:
     visible:
       id: onboarding.baseline
@@ -159,8 +159,6 @@ env:
 # Checked here, not straight after the tap: there it would pass before the next screen has opened.
 - assertNotVisible:
     id: onboarding.alcohol.days
-- tapOn:
-    id: onboarding.baseline.vegetables.6to7
 - scrollUntilVisible:
     element:
       id: onboarding.baseline.crisisContacts.3to5
@@ -171,11 +169,6 @@ env:
       id: onboarding.baseline.strength.notSure
 - tapOn:
     id: onboarding.baseline.strength.notSure
-- scrollUntilVisible:
-    element:
-      id: onboarding.baseline.bloodPressure.no
-- tapOn:
-    id: onboarding.baseline.bloodPressure.no
 - tapOn:
     id: onboarding.baseline.continue
 

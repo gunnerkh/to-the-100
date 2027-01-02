@@ -185,7 +185,7 @@ Blood pressure (part E, Sulaman 0.5 day) waits for the physician and counsel and
 
 **When a badge is earned (Kataoka's proposal, 1 January; the founder decides with the pictures):**
 - Each of the seven Extras has one badge. It is earned the first time the person ticks that Extra in a week. The week is the same as in the weekly review. The tick is the person's own answer; we measure nothing.
-- Home shows this week's badges with the number of days ticked, and nothing when there are none. A new week starts empty. An opened past week (3a) shows the badges of that week.
+- Home shows the badges of the last 7 days with the number of days ticked, and nothing when there are none (decision 108). An opened past week (3a) shows the badges of that week.
 - Removing the tick removes the badge.
 - No points, levels, streaks, reminders, congratulations or "missed" (PRD 6.4 and F11, decision 19).
 
@@ -329,7 +329,7 @@ Partly fixed and still needed before outsiders: RF-289, the privacy policy insid
 | 2 | ~~May we use our own three alcohol questions, and keep the monthly wellbeing questions off?~~ (Decision C) | **Answered on 27 Dec: "yes, build our own three questions, add it to memory"** (decision 97). Team builds only until the physician, the mental-health advisor and counsel have signed | Done |
 | 3 | ~~Should a reading with "No" or "Not sure" about the doctor's target be left out of the score?~~ | **Answered on 27 Dec: "yes, leave them out for now, add memory so we do not forget it"** (decision 96). Team builds only until the physician signs. **One thing stays:** if an earlier "Yes" gave points, a newer "No" can still take those points away | Done |
 | 4 | **Do we drop 1 February and 2 March,** and set new dates after the first real-phone test? (Decision D) | **Yes** | Mon 4 Jan |
-| 5 | **May we remove three setup questions that nothing in the app uses?** Why you want to stay healthy, how many days a week you eat vegetables, and whether you know your blood pressure | **Yes, remove all three.** Setup gets shorter, and we don't keep personal answers without a reason. What we lose: the personal "why" at the start. It can come back when a feature uses it. "Main focus" stays, because the app uses it | Wed 30 Dec, **overdue** |
+| 5 | **May we remove three setup questions that nothing in the app uses?** Why you want to stay healthy, ~~how many days a week you eat vegetables, and whether you know your blood pressure~~ | **Two answered on 2 Jan: "Yes, remove both"** (decision 107): vegetables and blood pressure. Still open: why you want to stay healthy. I recommended: **Yes, remove all three.** Setup gets shorter, and we don't keep personal answers without a reason. What we lose: the personal "why" at the start. It can come back when a feature uses it. "Main focus" stays, because the app uses it | Wed 30 Dec, **overdue** |
 
 I read decision 88 as your answer to A and B: Family, badges, charts, pounds and feet, drink pictures and lab photos all stay in Version 1. Tell me if that's wrong.
 

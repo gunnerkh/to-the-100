@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extras: badges and the setting</title>
+<!-- Spec: ../home-and-pillars.md, "Extras: badges and the setting".
+     Colours, sizes and corners: apps/mobile/src/consts/theme.ts. 1 CSS pixel = 1 pt.
+     For checks, one frame alone, at any width and text size: extras-badges.html#f=4&w=360&k=2
+     (f = frame 1 to 12, w = width in pt, k = text size, 2 is 200%). -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E7E3DB;color:#3B2A1A;font-family:-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue","Hiragino Sans","Noto Sans JP",Arial,sans-serif;padding:32px 24px 48px}
+.intro{max-width:800px;margin:0 auto 28px;font-size:17px;line-height:25px}
+.intro h1{font-size:26px;line-height:34px;margin-bottom:8px}
+.intro p + p{margin-top:8px}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;justify-content:center;align-items:flex-start}
+figure{width:390px}
+figure.narrow{width:360px}
+figcaption{font-size:16px;line-height:22px;min-height:134px;margin-bottom:12px}
+figcaption b{display:block;font-size:18px;line-height:24px;margin-bottom:2px}
+
+.light{--bg:#FFF8EC;--card:#FFFFFF;--div:#F0E4CF;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--border:#8C7355;--sel:#FFF1D9;--badge:#FFE6B3;--good:#FBE6C0}
+.dark{--bg:#241A12;--card:#3B2D21;--div:#59442F;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--border:#A88A5E;--sel:#573F26;--badge:#59431F;--good:#59431F}
+
+/* --k is the text size: 1 is the usual size, 2 is 200%. Only text grows with it. */
+.phone{--k:1;width:100%;min-height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text);font-size:calc(17px*var(--k));line-height:calc(23px*var(--k));display:flex;flex-direction:column}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{flex:1;padding:8px 16px 32px;display:flex;flex-direction:column;gap:12px}
+.h1{font-size:calc(29px*var(--k));line-height:calc(36px*var(--k));font-weight:600}
+.h2{font-size:calc(21px*var(--k));line-height:calc(27px*var(--k));font-weight:600}
+.b{font-weight:600}
+.small{font-size:calc(15px*var(--k));line-height:calc(20px*var(--k));color:var(--sec)}
+.back{min-height:48px;display:flex;align-items:center;gap:2px;color:var(--accent);font-weight:600}
+.back svg{width:calc(24px*min(var(--k),1.5));height:calc(24px*min(var(--k),1.5));flex:none}
+.card{background:var(--card);border-radius:28px;padding:16px}
+.rows{padding:4px 16px}
+.row{min-height:52px;padding:8px 0;display:flex;align-items:center;gap:12px}
+.row + .row{border-top:1px solid var(--div)}
+.row > span:first-child{flex:1}
+.chev{width:calc(20px*min(var(--k),1.5));height:calc(20px*min(var(--k),1.5));flex:none;color:var(--accent)}
+.pill{background:var(--good);border-radius:28px;padding:2px 10px;font-size:calc(15px*var(--k));line-height:calc(20px*var(--k))}
+
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;margin-top:14px}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.badge .round{width:56px;height:56px;border-radius:50%;background:var(--badge);display:flex;align-items:center;justify-content:center;flex:none}
+.badge svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.badge .name{font-size:calc(15px*var(--k));line-height:calc(20px*var(--k))}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:48px;border-radius:26px;border:2px solid var(--border);background:var(--card);padding:8px 16px;display:flex;align-items:center}
+.chip.on{border-color:var(--accent);background:var(--sel);font-weight:600}
+.main{min-height:56px;border-radius:28px;background:var(--accent);color:var(--on);display:flex;align-items:center;justify-content:center;font-weight:600;margin:0 16px 32px}
+
+.switch{width:52px;height:32px;border-radius:16px;background:var(--border);padding:3px;flex:none}
+.switch i{display:block;width:26px;height:26px;border-radius:50%;background:var(--card)}
+.switch.on{background:var(--accent)}
+.switch.on i{margin-left:20px}
+
+.tabs{display:flex;justify-content:space-around;border-top:1px solid var(--div);background:var(--card);padding:8px 0 26px;font-size:14px;line-height:18px;color:var(--sec)}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600}
+.tabs svg{width:28px;height:28px}
+.tabs .on{color:var(--accent)}
+
+/* From 150%: Back is the arrow alone, and the badges stand under each other, each with its words beside it. */
+.large .word{display:none}
+.large .badges{grid-template-columns:1fr}
+.large .badge{flex-direction:row;text-align:left;gap:12px}
+body.one .intro,body.one figcaption,body.one figure:not(.on){display:none}
+body.one{padding:0}
+body.one .frames{display:block}
+body.one .phone{border-radius:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="right"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="home" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M5 13 L14 5 L23 13 V23 H17 V17 H11 V23 H5 Z"/></g>
+    <g id="prog" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 L11 13 L16 17 L24 8"/></g>
+    <g id="me" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="14" cy="10" r="4.6"/><path d="M5.5 23 C7 17.5 21 17.5 22.5 23"/></g>
+    <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <g id="water"><path d="M12 3.5 C15.5 8 18 11 18 14.5 A6 6 0 0 1 6 14.5 C6 11 8.5 8 12 3.5 Z"/></g>
+      <g id="sunscreen"><circle cx="12" cy="12" r="4"/><path d="M12 3 V5 M12 19 V21 M3 12 H5 M19 12 H21 M5.6 5.6 L7 7 M17 17 L18.4 18.4 M18.4 5.6 L17 7 M7 17 L5.6 18.4"/></g>
+      <g id="outdoors"><path d="M12 21 V13 M12 3 L6 13 H18 Z M9 21 H15"/></g>
+      <g id="sauna"><path d="M8 4 C6 7 10 8 8 11 M12 4 C10 7 14 8 12 11 M16 4 C14 7 18 8 16 11 M4 15 H20 M6 19 H18"/></g>
+      <g id="mindful"><path d="M12 19 C7 19 4 16 3.5 12 C7 12 10.5 14 12 19 C13.5 14 17 12 20.5 12 C20 16 17 19 12 19 Z M12 17 C8.8 13 9 8 12 5 C15 8 15.2 13 12 17"/></g>
+      <g id="hobby"><path d="M4 20 L5 15.5 L15.5 5 L19 8.5 L8.5 19 Z M13.5 7 L17 10.5"/></g>
+      <g id="adventure"><path d="M12 3 V5 M6 5 H16 L19 7.5 L16 10 H6 Z M12 10 V12 M18 12 H8 L5 14.5 L8 17 H18 Z M12 17 V21"/></g>
+    </g>
+  </defs>
+</svg>
+
+<div class="intro">
+<h1>Extras: badges and the setting (step 3b)</h1>
+<p>Decided by the founder on 2 January 2027: Home shows the badges of the last 7 days (decision 108), and Adventures is the seventh Extra (decision 109). Nothing here is built yet, and all ticks are made up.</p>
+<p>One badge for each Extra the person ticked, with the number of days. Home counts today and the 6 days before; an opened past week counts that week. No points, levels, streaks, reminders or congratulations.</p>
+<p>Dr. Fatima signed the English texts on 2 January, except "A small adventure", which still waits for her. Its Azerbaijani and Japanese come after that, so the Azerbaijani pictures don't show it. The Azerbaijani words are Seima's drafts; a native speaker still checks them.</p>
+</div>
+
+<main class="frames" id="frames"></main>
+
+<script>
+// Every frame is built from the same parts, so the words can't differ between light, dark and the states.
+const english = {
+  lang: 'en', back: 'Back', tabs: ['Home', 'Progress', 'Me'], last7: 'Extras in the last 7 days', extras: 'Extras',
+  days: (count) => (count === 1 ? '1&nbsp;day' : `${count}&nbsp;days`), healthNumbers: 'Health numbers', good: 'Good',
+  ask: 'Anything extra today?', done: 'Done', every: 'Show Extras every day', off: 'When this is off, you see them on Sundays.',
+  points: 'Extras, like water or sunscreen, earn badges only. They never add or take away points.',
+  menu: ['Profile', 'Connected data', 'Notifications', 'Extras', 'Language and units'],
+  names: { water: 'Water goal', sunscreen: 'Sunscreen', outdoors: 'Time outdoors', sauna: 'Sauna', mindful: 'Mindful minutes', hobby: 'Time for a hobby', adventure: 'A small adventure' },
+  answers: 'Weekly review', answer: ['Days with a real conversation', '5&nbsp;days'],
+}
+const azerbaijani = {
+  lang: 'az', back: 'Geri', tabs: ['Ana səhifə', 'İrəliləyiş', 'Profil'], last7: 'Son 7 günün xırda vərdişləri', extras: 'Xırda vərdişlər',
+  days: (count) => `${count}&nbsp;gün`, healthNumbers: 'Sağlamlıq göstəriciləri', good: 'Yaxşı',
+  ask: 'Bu gün daha nə etdiniz?', done: 'Hazırdır', every: 'Xırda vərdişlər hər gün göstərilsin', off: 'Söndürülü olanda onlar bazar günləri görünür.',
+  points: 'Su və ya günəş kremi kimi xırda vərdişlər yalnız nişan qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır.',
+  names: { water: 'Gündəlik su', sunscreen: 'Günəş kremi', outdoors: 'Təmiz havada', sauna: 'Sauna və ya hamam', mindful: 'Meditasiya', hobby: 'Hobbi üçün vaxt' },
+}
+const some = { water: 4, outdoors: 2, hobby: 1 }
+
+const frames = [
+  { title: '1. Home, the last 7 days', about: 'The last card on Home, after the areas. Each badge has its name and the number of days. The card is not a button. Screen reader: "Water goal, 4 days".',
+    screen: 'home', badges: some },
+  { title: '2. All seven', about: 'Three, three and one. The order is always the same as in the check-in, never by number, so the new one is last. Few people will ever see all seven.',
+    screen: 'home', badges: { water: 7, sunscreen: 3, outdoors: 2, sauna: 1, mindful: 5, hobby: 1, adventure: 1 } },
+  { title: '3. No ticks', about: 'No card, no grey badges and no message. Removing the last tick also takes the card away.',
+    screen: 'home', badges: {} },
+  { title: '4. Monday morning, one tick on Sunday', about: 'The badge stays through Saturday. This is why Home counts the last 7 days and not the review week, which for many people ends on Sunday.',
+    screen: 'home', badges: { adventure: 1 } },
+  { title: '5. The check-in on a Wednesday', about: 'Only when the person turned the setting on. It is the same optional row as on Sunday. Nobody has to answer it.',
+    screen: 'checkIn', ticked: ['water'] },
+  { title: '6. Me: a new row', about: '"Extras" stands after Notifications.',
+    screen: 'me' },
+  { title: '7. The setting', about: 'Opens from Me. One switch, off at first. It saves at once. Turning it off deletes nothing.',
+    screen: 'setting', isOn: false },
+  { title: '8. In a past week', about: 'The last card of an opened week (see progress.html, picture 5). It counts that review week. Without ticks there is no card.',
+    screen: 'week', badges: some },
+  { title: '9. Dark mode', about: 'The same as 1. Dark mode follows the phone.',
+    look: 'dark', screen: 'home', badges: some },
+  { title: '10. Home, Azerbaijani, 200% text, 360', about: 'The badges stand under each other, with the words beside them.',
+    text: azerbaijani, size: 2, screen: 'home', badges: some },
+  { title: '11. The setting, Azerbaijani, 200%, 360', about: 'Turned on. The words wrap and the switch keeps its size.',
+    text: azerbaijani, size: 2, screen: 'setting', isOn: true },
+  { title: '12. The check-in row, 200% text, 360', about: 'All seven. A chip is never wider than the row: longer words go to a second line inside it, and nothing is cut.',
+    size: 2, screen: 'checkIn', ticked: ['adventure'] },
+]
+
+const icon = (name) => `<svg viewBox="0 0 24 24"><use href="#${name}"/></svg>`
+const chevron = '<svg class="chev" viewBox="0 0 24 24"><use href="#right"/></svg>'
+const backHtml = (text) => `<div class="back"><svg viewBox="0 0 24 24"><use href="#left"/></svg><span class="word">${text.back}</span></div>`
+const tabsHtml = (text, chosen) => `<div class="tabs">${['home', 'prog', 'me'].map((name, index) => `<div${index === chosen ? ' class="on"' : ''}><svg viewBox="0 0 28 28"><use href="#${name}"/></svg>${text.tabs[index]}</div>`).join('')}</div>`
+
+// Always in the order of `names`, as in the check-in.
+const badgesHtml = (badges, heading, text) => {
+  const earned = Object.keys(text.names).filter((name) => badges[name])
+  if (!earned.length) return ''
+  return `<div class="card"><div class="h2">${heading}</div><div class="badges">${earned.map((name) => `<div class="badge"><div class="round">${icon(name)}</div><div><div class="name">${text.names[name]}</div><div class="small">${text.days(badges[name])}</div></div></div>`).join('')}</div></div>`
+}
+
+const screens = {
+  home: ({ text, badges }) => `<div class="page"><div class="card rows"><div class="row"><span>${text.healthNumbers}</span><span class="pill">${text.good}</span>${chevron}</div></div>${badgesHtml(badges, text.last7, text)}</div>${tabsHtml(text, 0)}`,
+  checkIn: ({ text, ticked }) => `<div class="page"><div style="padding:8px"><div class="h2">${text.ask}</div><div class="chips">${Object.entries(text.names).map(([name, label]) => `<div class="chip${ticked.includes(name) ? ' on' : ''}">${ticked.includes(name) ? '✓&nbsp;' : ''}${label}</div>`).join('')}</div></div></div><div class="main">${text.done}</div>`,
+  me: ({ text }) => `<div class="page"><div class="h1">${text.tabs[2]}</div><div class="card rows">${text.menu.map((label) => `<div class="row"><span>${label}</span>${chevron}</div>`).join('')}</div></div>${tabsHtml(text, 2)}`,
+  setting: ({ text, isOn }) => `<div class="page">${backHtml(text)}<div class="h1" style="margin-top:-4px">${text.extras}</div><div class="card rows"><div class="row"><span>${text.every}</span><div class="switch${isOn ? ' on' : ''}"><i></i></div></div></div><div class="small" style="margin:0 4px">${text.off}</div><div class="small" style="margin:0 4px">${text.points}</div></div>`,
+  week: ({ text, badges }) => `<div class="page">${backHtml(text)}<div class="h1" style="margin-top:-4px">21 – 27 Dec</div><div class="h2" style="margin:8px 4px 0">${text.answers}</div><div class="card rows"><div class="row"><span>${text.answer[0]}</span><span>${text.answer[1]}</span></div></div>${badgesHtml(badges, text.extras, text)}</div>`,
+}
+
+const frameHtml = ({ look = 'light', size = 1, text = english, ...frame }, index) => `
+<figure id="f${index + 1}"${size > 1 ? ' class="narrow"' : ''}>
+<figcaption><b>${frame.title}</b>${frame.about}</figcaption>
+<div class="phone ${look}${size >= 1.5 ? ' large' : ''}" style="--k:${size}" lang="${text.lang}">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  ${screens[frame.screen]({ ...frame, text })}
+</div>
+</figure>`
+
+document.getElementById('frames').innerHTML = frames.map(frameHtml).join('')
+
+// One frame alone, for checks: #f=4&w=360&k=2
+const ask = new URLSearchParams(location.hash.slice(1))
+const figure = document.getElementById('f' + ask.get('f'))
+if (figure) {
+  const size = Number(ask.get('k')) || null
+  const phone = figure.querySelector('.phone')
+  document.body.classList.add('one')
+  figure.classList.add('on')
+  if (ask.get('w')) figure.style.width = ask.get('w') + 'px'
+  if (size) {
+    phone.style.setProperty('--k', size)
+    phone.classList.toggle('large', size >= 1.5)
+  }
+}
+addEventListener('hashchange', () => location.reload())
+</script>
+</body>
+</html>

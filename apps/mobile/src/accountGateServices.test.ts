@@ -1596,7 +1596,7 @@ describe('what the other account reaches through stores opened before it signed 
       'the AI consent',
       async () => {
         const { appAiConsentGate } = jest.requireActual('./aiConsentServices')
-        return () => appAiConsentGate().decide(true, 'en')
+        return () => appAiConsentGate().decide(true, 'en', 'ww')
       },
     ],
     [
@@ -1867,12 +1867,12 @@ describe('Try again after a wipe that failed', () => {
     const gate = () => jest.requireActual<typeof AiConsentServices>('./aiConsentServices').appAiConsentGate()
     const { market } = await gate().healthText()
     await gate().answerHealth({ granted: true, market, language: languageNow() })
-    await gate().decide(true, languageNow())
+    await gate().decide(true, languageNow(), market)
     const rows = () => everyRow('SELECT purpose, version, granted, language FROM consents ORDER BY rowid')
     const agreed = rows()
     expect(agreed.slice(-2)).toEqual([
       ['healthProcessing', expect.stringMatching(/^\d+\.\d+-eu$/), 1, 'az'],
-      ['aiLogging', expect.stringMatching(/^\d+\.\d+-az$/), 1, null],
+      ['aiLogging', expect.stringMatching(/^\d+\.\d+-eu$/), 1, 'az'],
     ])
 
     await jest.requireActual<typeof AppI18n>('./i18n').appLanguage.choose('ja')
