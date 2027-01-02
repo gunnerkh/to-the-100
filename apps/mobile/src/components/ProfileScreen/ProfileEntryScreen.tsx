@@ -24,7 +24,8 @@ export const ProfileEntryScreen = (props: ProfileEntryScreenProps) => (
 
 // The wheelchair and tobacco questions close when the health agreement is off (profile 2).
 const LoadedEntry = ({ field, save, onOpenQuitPlan, onClose }: ProfileEntryScreenProps) => {
-  const isAsked = (field !== 'wheelchair' && field !== 'tobacco') || canCalculateScore(useOnboarding().healthConsent)
+  const { healthConsent } = useOnboarding()
+  const isAsked = (field !== 'wheelchair' && field !== 'tobacco') || canCalculateScore(healthConsent)
   const { leave: leaveInFront, openOnTop } = useLeaveInFront()
   const { leave, leaveRefused } = useLeaveRefused(leaveInFront)
   const close = useCallback(() => leave(onClose), [leave, onClose])

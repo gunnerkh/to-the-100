@@ -5,7 +5,7 @@ import { consentLanguageOf, healthConsentVersionFor, type ConsentMarket, type He
 import { acceptsHealthText, consentMarketToShow, hasNewerHealthGrant, healthConsentStateOf, needsAppUpdate, pauseReasonFor, type PauseReason } from './healthConsent'
 import { defaultRhythm, emptyDrinking, parseAnswers, serializeAnswers, type DrinkingAnswers, type DrinkingQuestion, type HealthConsentState, type OnboardingAnswers, type ProfileAnswers, type ReviewDay } from './onboardingAnswers'
 import { isOnboardingStep, withoutSetupHealthAnswers, type OnboardingStep } from './onboardingFlow'
-import { needsHealthAgreement, type ProfileChange } from './profileFields'
+import { needsHealthAgreement, type FromHealthApp, type ProfileChange } from './profileFields'
 import { chosenReviewDay, historyFromSetup, reviewDayEntryFor, type ReviewDayEntry, type ReviewDayHistory, type ReviewDaysStore } from './reviewDays'
 import { accountReviewDays } from './reviewDaysStore'
 import { drinksAnswerFor } from './snapItems'
@@ -79,7 +79,8 @@ export type OnboardingStore = {
   // Answers given or cleared after setup: only those fields of the synced profile change, queued for sync. Unlike
   // finishing setup it can clear one. Absent without a synced profile (tests): the answers alone then hold them.
   // Wheelchair use needs the health-data consent, as in `save` (RF-248).
-  editProfile?: (change: ProfileChange) => Promise<void>
+  // `fromHealthApp`: as in `SaveProfile`.
+  editProfile?: (change: ProfileChange, fromHealthApp?: FromHealthApp) => Promise<void>
 }
 
 export type OnboardingStoreDependencies = {
@@ -95,7 +96,7 @@ export type OnboardingStoreDependencies = {
   // The synced profile (RF-89, platform-storage `ProfileRepository`). Left out: the answers alone, as before sync.
   profile?: {
     load: () => Promise<SyncedProfile | null>
-    save?: (changes: ProfileChange, options: WriteOptions & { needsHealthConsent?: boolean }) => Promise<void>
+    save?: (changes: ProfileChange, options: WriteOptions & { needsHealthConsent?: boolean; isFromHealthApp?: boolean }) => Promise<void>
   }
   // This phone's id, stored with a profile edit, and what to do after one: ask sync for a pass.
   deviceId?: string
@@ -402,8 +403,14 @@ export const createOnboardingStore = (
     keepsHealthAnswers: repository.keepsSetupHealthAnswers,
 
     editProfile: syncedProfile?.save
-      ? async (change) => {
-          await syncedProfile.save?.(change, { updatedAt: now().toISOString(), newId, deviceId, needsHealthConsent: needsHealthAgreement(change) })
+      ? async (change, fromHealthApp) => {
+          await syncedProfile.save?.(change, {
+            updatedAt: now().toISOString(),
+            newId,
+            deviceId,
+            needsHealthConsent: needsHealthAgreement(change),
+            ...(fromHealthApp ? { isFromHealthApp: true, unlessHealthErasedSince: fromHealthApp.healthEraseCount } : {}),
+          })
           onProfileSaved?.()
         }
       : undefined,

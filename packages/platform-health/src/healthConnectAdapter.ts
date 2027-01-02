@@ -215,16 +215,19 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     }
   }
 
-  const readWorkouts = async (range: LocalDayRange, { maxMinutes, since }: WorkoutReadOptions) => {
-    const records = await readAllRecords(healthConnectRecordTypes.workouts, range.start, range.end)
-    return toWorkouts(startedFrom(records.map(toRecordedWorkout), since), range, maxMinutes)
-  }
-
   const canRead = async (wanted: string) => {
     if (toSdkStatus(await getSdkStatus()) !== 'available') return false
     await ensureInitialized()
     const granted: readonly { accessType: string; recordType: string }[] = await getGrantedPermissions()
     return granted.some(({ accessType, recordType }) => accessType === 'read' && recordType === wanted)
+  }
+
+  const canReadWorkouts = () => canRead(healthConnectRecordTypes.workouts)
+
+  // A missing workout counts as deleted in the health app, so a list that leaves some out is a failed read.
+  const readWorkouts = async (range: LocalDayRange, { maxMinutes, since }: WorkoutReadOptions) => {
+    const records = await readAllRecords(healthConnectRecordTypes.workouts, range.start, range.end, { mustBeComplete: true })
+    return toWorkouts(startedFrom(records.map(toRecordedWorkout), since), range, maxMinutes)
   }
 
   const canReadWeights = () => canRead(healthConnectRecordTypes.weight)
@@ -279,6 +282,7 @@ export const createHealthConnectAdapter = (): HealthAdapter => {
     readDailySteps,
     readSleepSegments,
     readDataSources,
+    canReadWorkouts,
     readWorkouts,
     canReadWeights,
     readWeights,

@@ -164,7 +164,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     if (!week) {
       storeDays([])
       setReadWeekKey(null)
-      setStatus(weekly?.status === 'ready' ? 'ready' : 'loading')
+      setStatus('ready')
       return undefined
     }
     let isActive = true
@@ -198,7 +198,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     return () => {
       isActive = false
     }
-    // `week` and `check` are covered by `weekKey` and the counting idea.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `weekKey` covers `week`, which is a new object more often
   }, [isReadyToLoad, openStore, weekKey, carry.isPending, check, health, healthEraseCount, clock, attempt, storeDays])
 
   // Rows from another phone: read again, also when no focus counts now, for the history below.

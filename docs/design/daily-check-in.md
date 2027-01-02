@@ -120,7 +120,7 @@ Food is **yes or no per food group, no portions**. The user taps the groups they
 | Part | English | Key |
 |---|---|---|
 | Question 1 | What did you eat today? | `checkIn.food.question` **changed** (was "What did you have today?"; "have" is vague in AZ and JA) |
-| Question 1 chips, multi-select, small icon each | Vegetables · Fruit · Whole grains · Beans or soy · Nuts or seeds · Fish or seafood · Healthy oils · None of these | `checkIn.food.vegetables` … `checkIn.food.noneOfThese`; **changed:** `checkIn.food.fish` "Fish or seafood" (matches scoring 6.2; seafood is everyday in Japan and on the Caspian) |
+| Question 1 chips, multi-select, small icon each | Vegetables · Fruit · Whole grains · Beans or soy · Nuts or seeds · Fish or seafood · Olive, rapeseed (canola) or sesame oil · None of these | `checkIn.food.vegetables` … `checkIn.food.noneOfThese`; **changed:** `checkIn.food.fish` "Fish or seafood" (matches scoring 6.2; seafood is everyday in Japan and on the Caspian) |
 | Link under the chips | What counts? | `checkIn.food.whatCounts` **new** |
 | Question 2 | Any of these today? | `checkIn.food.limitQuestion` (G51) |
 | Helper line, always shown under question 2 | Processed meat, sugary drinks, fried or fast food, sweets or pastries, very salty food | `checkIn.food.limitHelper` **new** |
@@ -402,7 +402,7 @@ Everything that differs from the version you started from (the 28 Nov text of th
 |---|---|---|
 | 1 | **Morning rule (section 4.3).** ~~Please confirm scope.~~ **Decided:** the rule is applied per card (Kataoka, team decisions below); the cut-off times (04:00 day start, 12:00 end of the morning window) stay config. Still open: should the weekly reminder text or the onboarding "Morning (8:00)" choice say that morning check-ins cover yesterday's food and drinks? | Seima |
 | 2 | **Alcohol on days with no answer.** The weekly total uses the last 7 days (**decided:** today plus the 6 days before, in local time; team decisions below). If a drinker answers on 4 days, are the other 3 left out (and the total scaled), or is the week unmeasured below some number of answered days? Never read as 0 drinks | Dr. Fatima, Hirao |
-| 3 | **Healthy oils.** "Healthy" is a claim, and sunflower oil (everyday in Azerbaijan) isn't in scoring 6.2's list (olive, rapeseed, sesame). Keep "Healthy oils" with "What counts?", or rename the chip "Olive or other plant oils" and widen the group? | Dr. Fatima, Seima |
+| 3 | **Healthy oils.** "Healthy" is a claim, and sunflower oil (everyday in Azerbaijan) isn't in scoring 6.2's list (olive, rapeseed, sesame). Keep "Healthy oils" with "What counts?", or rename the chip "Olive or other plant oils" and widen the group? **Answered 2 Jan 2027 (Dr. Fatima), for team builds:** the chip names the oils, "Olive, rapeseed (canola) or sesame oil", and the group stays. Should sunflower oil count? The physician decides | Physician |
 | 4 | **Japanese "3 or more" and question 2.** 「杯」 counts glasses, not 10 g drinks; and 「食べましたか」 doesn't fit sugary drinks | Seima |
 | 5 | **Food chips renamed** ("Fish or seafood", "Sweets or pastries"). These labels are reused on the snap-confirm "Counts as" lines; please carry them over when you update snap-confirm | Kataoka |
 

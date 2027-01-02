@@ -1,7 +1,8 @@
-import { currentScoringConfig, type PillarId, type PillarResult, type ScoreResult } from '@tothe100/core-scoring'
+import { currentScoringConfig, familyFriendsFromWeeks, type PillarId, type PillarResult, type ScoreResult } from '@tothe100/core-scoring'
 import type { FocusRecord, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import type { ReviewDay } from './onboardingAnswers'
-import { historyFromSetup } from './reviewDays'
+import { historyFromSetup, nextReviewDay, reviewDayEntryFor, withReviewDay } from './reviewDays'
+import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { focusIdeaById, focusLibrary, who5Enabled } from './consts'
 import {
@@ -591,6 +592,18 @@ describe('score input mapping', () => {
     expect(sources.weeks.map((entry) => entry.ageDays)).toEqual([7, 0])
     expect(sources.periodic).toEqual([{ type: 'closePeople', ageDays: 9, value: 3 }])
     expect(sources.heightCm).toBe(170)
+  })
+
+  it.each([
+    ['mon', 'sat', '2026-11-30', '2026-12-05'],
+    ['mon', 'sun', '2026-11-30', '2026-12-06'],
+    ['sun', 'sat', '2026-11-29', '2026-12-05'],
+  ] as const)('review day from %s to %s: a week with only strength does not push out the oldest social answer', (from, to, last, next) => {
+    const old = historyFromSetup(from)
+    expect(nextReviewDay(withReviewDay(old, reviewDayEntryFor(old, last, to)), addDays(last, 1))).toBe(next)
+    const answered = [0, 7, 14, 21].map((daysAgo) => weekRow(addDays(last, -daysAgo - 6), { socialDays: daysAgo === 21 ? 1 : 5, callShare: 0 }))
+    const { weeks } = weeklyScoringSources({ weeks: [...answered, weekRow(addDays(next, -6), { strengthDays: 2 })], periodic: [] }, next, 170)
+    expect(familyFriendsFromWeeks(weeks)).toEqual({ socialDaysAvg: 4, weeksAnswered: 4 })
   })
 })
 

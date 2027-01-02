@@ -39,6 +39,8 @@ end
 # A shares with B (a "yes" for that link) and has the same switches on for C with no decision for C's link.
 {
   echo "begin;"
+  # 20270201100000 refuses while a number of drinks is marked as from a log; this transaction is rolled back.
+  echo "set local tothe100.accept_log_mark_loss = 'yes';"
   # On the way: 20270108200000 refuses while a check-in has sleep times, 20270113100000 while there are deleted weights,
   # 20270115100000 while a reading has a stored day, 20270117100000 while there are alcohol answers,
   # 20270118100000 while there are readings from the health app.

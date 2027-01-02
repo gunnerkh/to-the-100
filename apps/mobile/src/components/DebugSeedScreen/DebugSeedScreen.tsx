@@ -218,6 +218,8 @@ export const DebugSeedScreen = ({
     openQuitPlanStore,
     scoringSources,
     reloadQuitPlan,
+    i18n.language,
+    readingsEraseCount,
   ])
 
   return (

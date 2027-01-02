@@ -24,6 +24,7 @@ import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInRecord } from '@tothe100/platform-storage'
 import { addDays, isLimitAnswered } from './checkInAnswers'
 import { toScoringInput } from './firstScore'
+import { activeMinutesAt, type RecordedWorkouts } from './healthWorkouts'
 import { emptyCheckIn, type OnboardingAnswers } from './onboardingAnswers'
 import type { ReadingsForScore } from './savedReadings'
 import { setupAnswerInputs } from './setupAnswers'
@@ -94,6 +95,8 @@ export type CheckInScoringContext = {
   // The check-in day setup finished (`setupDayFor`): its weight and close people count from then. Null: not known.
   setupDay: string | null
   health: HealthCoverageReport | null
+  // Recorded workouts, for the active minutes; the strength days come with `weekly`. Left out: switched off.
+  workouts?: RecordedWorkouts
   // Food was logged on a day before `dateKeys`: then Food is Building, not Not added.
   hasFoodBefore?: boolean
   // Weekly review answers (weekly_answers, periodic_answers), when the review store is open.
@@ -138,10 +141,11 @@ const tobaccoFor = (
 const toCheckInScoringInput = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
-  { now, country, dateKeys, setupDay, health, hasFoodBefore, quitPlan, tobaccoRow, readingsSavedBy }: CheckInScoringContext,
+  { now, country, dateKeys, setupDay, health, workouts, hasFoodBefore, quitPlan, tobaccoRow, readingsSavedBy }: CheckInScoringContext,
   config: ScoringConfig = currentScoringConfig,
 ): ScoringInput => {
-  const activity = health ? activityFromDailySteps(health.days.map((day) => day.steps), { lastDayIsToday: true }, config) : undefined
+  const steps = health ? activityFromDailySteps(health.days.map((day) => day.steps), { lastDayIsToday: true }, config) : undefined
+  const activity = steps && workouts ? { ...steps, activeMinutesWeek: activeMinutesAt(workouts, now, config) } : steps
   // Setup's mood and drinks count only while it is still the day setup finished, until they are moved or cleared
   // (onboardingCheckIn.ts). A past day scored again never uses them.
   const isStillSetupDay = !readingsSavedBy && (setupDay === null || setupDay === (dateKeys.at(-1) ?? checkInDayFor(now, config)))
