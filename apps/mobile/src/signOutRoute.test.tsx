@@ -91,7 +91,7 @@ describe('Me → Sign out', () => {
   it('a database that cannot be opened: the lines it cannot check show', async () => {
     await openSignOut({}, null)
     await screen.findByTestId('me.signOut.phoneOnly')
-    expect(shown()).toEqual(['review', 'sleep', 'logs'])
+    expect(shown()).toEqual(['review', 'sleep', 'logs', 'setup'])
   })
 
   // Hirao: a slow read must not start another one later, when the wipe may have made a new, empty database.

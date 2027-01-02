@@ -218,12 +218,12 @@ These strings appear on many screens. One key each, so a term changes in one pla
 
 | # | Key | English source | Context | Max | Plural / placeholders | Fixed English | Flags |
 |---|---|---|---|---|---|---|---|
-| 113 | `onboarding.baseline.title` | Four quick questions | Screen title | 30 | — | 4 quick questions | TONE (numerals rule) |
-| 114 | `onboarding.baseline.vegDays` | On how many days a week do you eat vegetables? | Question 1 | wrap | Options 0-2 · 3-5 · 6-7 are ranges, formatted per language | — | — |
-| 115 | `onboarding.baseline.closePeople` | How many people could you count on if you had a problem? | Question 2 (also quarterly review, `weeklyReview.quarterly.closePeople`, same text) | wrap | Options 0 · 1-2 · 3-5 · 6+ | — | HW (signed, Dr. Fatima F4; RF-12), NR. AZ and JA avoid the Need help label (G44) and "crisis" |
-| 116 | `onboarding.baseline.strengthDays` | How many days a week do you do strength exercise? | Question 3 | wrap | Options 0 · 1 · 2+ | On how many days a week do you do strength exercise? | — (matches question 1) |
-| 117 | `onboarding.baseline.bloodPressure` | Do you know your blood pressure from the last year? | Question 4 | wrap | — | Do you know your blood pressure reading from the last 12 months? | HW, PZ (unclear what is asked) |
-| 118 | `onboarding.baseline.roughly` | Roughly | Answer to question 4 | 14 | — | — | — |
+| 113 | `onboarding.baseline.title` | 2 quick questions | Screen title | 30 | — | 2 quick questions | TONE (numerals rule). **Changed 2 Jan 2027:** two questions were removed |
+| 114 | ~~`onboarding.baseline.vegDays`~~ | ~~On how many days a week do you eat vegetables?~~ **Removed 2 Jan 2027:** nothing in the app used the answer (decision 107, RF-307) | Question 1 | wrap | Options 0-2 · 3-5 · 6-7 are ranges, formatted per language | — | — |
+| 115 | `onboarding.baseline.closePeople` | How many people could you count on if you had a problem? | Question 1 (also quarterly review, `weeklyReview.quarterly.closePeople`, same text) | wrap | Options 0 · 1-2 · 3-5 · 6+ | — | HW (signed, Dr. Fatima F4; RF-12), NR. AZ and JA avoid the Need help label (G44) and "crisis" |
+| 116 | `onboarding.baseline.strengthDays` | How many days a week do you do strength exercise? | Question 2 | wrap | Options 0 · 1 · 2+ | On how many days a week do you do strength exercise? | — |
+| 117 | ~~`onboarding.baseline.bloodPressure`~~ | ~~Do you know your blood pressure from the last year?~~ **Removed 2 Jan 2027:** nothing in the app used the answer (decision 107, RF-307) | Question 4 | wrap | — | Do you know your blood pressure reading from the last 12 months? | HW, PZ (unclear what is asked) |
+| 118 | ~~`onboarding.baseline.roughly`~~ | ~~Roughly~~ **Removed 2 Jan 2027:** nothing in the app used the answer (decision 107, RF-307) | Answer to question 4 | 14 | — | — | — |
 
 ### Screen 8: First check-in and first score
 

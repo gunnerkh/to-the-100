@@ -105,7 +105,7 @@ env:
       id: onboarding.baseline
     timeout: 5000
 - tapOn:
-    id: onboarding.baseline.vegetables.3to5
+    id: onboarding.baseline.strength.notSure
 - tapOn:
     id: onboarding.baseline.continue
 

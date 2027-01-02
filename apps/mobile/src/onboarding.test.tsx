@@ -180,12 +180,21 @@ describe('onboarding flow', () => {
   })
 
   it('clears a skipped screen and moves on', async () => {
-    const { repository } = await start({ step: 'baseline', consent: 'granted', answers: { baseline: { vegDays: '6-7', closePeople: null, strengthDays: null, bloodPressure: null } } })
+    const { repository } = await start({ step: 'baseline', consent: 'granted', answers: { baseline: { closePeople: null, strengthDays: '2+' } } })
 
     await press('onboarding.baseline.skip')
 
     await screen.findByTestId('onboarding.checkIn')
-    await waitFor(() => expect(storedAnswers(repository).baseline.vegDays).toBeNull())
+    await waitFor(() => expect(storedAnswers(repository).baseline.strengthDays).toBeNull())
+  })
+
+  it('asks 2 quick questions, and nothing the app has no use for (RF-307)', async () => {
+    await start({ step: 'baseline', consent: 'granted' })
+
+    expect(screen.getByText('2 quick questions')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.baseline.crisisContacts.notSure')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.baseline.strength.notSure')).toBeOnTheScreen()
+    expect(screen.queryByText(/vegetables|blood pressure/)).toBeNull()
   })
 
   it('has no Skip on welcome or consent', async () => {
@@ -514,7 +523,7 @@ describe('first score', () => {
         alcohol: 'noOrRarely',
         tobacco: { status: 'never', stoppedAgo: null, products: [], perDay: null, wantsQuitPlan: null, smokeAtHome: false },
         profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
-        baseline: { vegDays: null, closePeople: '3-5', strengthDays: null, bloodPressure: null },
+        baseline: { closePeople: '3-5', strengthDays: null },
       },
     })
 
@@ -537,7 +546,7 @@ describe('first score', () => {
     const { repository } = await start({
       step: 'firstScore',
       consent: 'granted',
-      answers: { baseline: { vegDays: null, closePeople: '3-5', strengthDays: null, bloodPressure: null } },
+      answers: { baseline: { closePeople: '3-5', strengthDays: null } },
     })
 
     await press('onboarding.firstScore.chooseLater')
@@ -568,7 +577,7 @@ describe('first score', () => {
     await start({
       step: 'firstScore',
       consent: 'granted',
-      answers: { alcohol: 'yes', checkIn: { ...emptyAnswers.checkIn, drinksToday: 9 }, baseline: { vegDays: null, closePeople: '3-5', strengthDays: null, bloodPressure: null } },
+      answers: { alcohol: 'yes', checkIn: { ...emptyAnswers.checkIn, drinksToday: 9 }, baseline: { closePeople: '3-5', strengthDays: null } },
     })
     expect(await screen.findByTestId('onboarding.firstScore.firstStep')).toBeOnTheScreen()
     expect(screen.queryByText(/alcohol/i)).toBeNull()
@@ -591,7 +600,7 @@ describe('first score', () => {
           alcohol: 'noOrRarely',
           tobacco: { status: 'never', stoppedAgo: null, products: [], perDay: null, wantsQuitPlan: null, smokeAtHome: false },
           profile: { birthYear: 1980, sex: 'male', heightCm: 175, weightKg, wheelchair: false, hideWeight: false },
-          baseline: { vegDays: null, closePeople: '1-2', strengthDays: null, bloodPressure: null },
+          baseline: { closePeople: '1-2', strengthDays: null },
         },
       })
       const firstStep = await screen.findByTestId('onboarding.firstScore.firstStep')

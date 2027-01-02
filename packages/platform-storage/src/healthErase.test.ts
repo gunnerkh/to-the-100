@@ -36,7 +36,7 @@ const answers = {
   tobacco: { status: 'former', stoppedAgo: 'years', products: ['cigarettes'], perDay: null, wantsQuitPlan: null, smokeAtHome: false },
   alcohol: 'weekly',
   drinking: { days: '6', usual: '4to5', most: 'notSure' },
-  baseline: { vegDays: 3, closePeople: 2, strengthDays: 1, bloodPressure: 'normal' },
+  baseline: { closePeople: 2, strengthDays: 1 },
   checkIn: { mood: 4, drinksToday: 1 },
   focusPillar: 'sleep',
   // Screen 8's "Make it my focus" idea (RF-33): part of the main focus, deleted with it (MF-20).
@@ -180,12 +180,12 @@ describe('eraseHealthData', () => {
       alcohol: null,
       drinking: { days: null, usual: null, most: null },
       tobacco: { status: null, products: [] },
-      baseline: { vegDays: null, bloodPressure: null },
       checkIn: { mood: null, drinksToday: null },
       profile: { birthYear: 1960, sex: 'female', heightCm: 165, weightKg: null, wheelchair: null, hideWeight: true },
       rhythm: answers.rhythm,
       healthConnection: 'connected',
     })
+    expect(stored.baseline).toEqual({ closePeople: null, strengthDays: null })
     expect(row?.completed_at).toBe(at)
   })
 

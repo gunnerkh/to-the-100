@@ -108,7 +108,7 @@ Hydration, Skin care, Nature time, Sauna and spa, Mindful minutes, Hobbies and A
 Priority: **P0** = launch blocker, **P1** = should ship in v1, can slip a few weeks.
 
 ### F1. Onboarding (P0)
-About 9 screens: (1) welcome and your why, (2) main focus, (3) health-data consent and Health / Health Connect permission, (4) confirm profile (pre-filled from Health; hide-weight option), (5) tobacco, (6) alcohol (+ our own three questions for people who drink, decision 97), (7) quick baseline (vegetables, people you could call, strength, know your blood pressure), (8) first check-in and first score with one action, (9) check-in time, weekly review day, notifications and sign in.
+About 9 screens: (1) welcome and your why, (2) main focus, (3) health-data consent and Health / Health Connect permission, (4) confirm profile (pre-filled from Health; hide-weight option), (5) tobacco, (6) alcohol (+ our own three questions for people who drink, decision 97), (7) quick baseline (people you can count on, strength days), (8) first check-in and first score with one action, (9) check-in time, weekly review day, notifications and sign in.
 
 Acceptance criteria:
 - A median user reaches their first score in under 2 minutes.
