@@ -30,6 +30,7 @@ Collected from Halimat's reviews of the real screens, 26 Dec 2026. None of it bl
 - **English:** "check-in" with a hyphen that doesn't break, on Your rhythm.
 - **Smoke-free:** "Answer one question about tobacco. About 10 seconds." asks up to 3 questions. Suggestion: "Answer a few short questions about tobacco." Dr. Fatima signs, then Seima translates.
 - **Native review batch 2:** rows 281 and 294 still show the old iPhone path (check 289 too), and row 242 says App (Seima).
+- **Native review batch 50:** row 4 (`scoreInfo.extras`) still has the old text. The app now says "badges" in all three languages, and sunscreen in Azerbaijani is "günəş kremi", the same name as on the badge, not "günəşdən qoruyucu krem" (Seima, 2 Jan 2027).
 
 ## Layout
 

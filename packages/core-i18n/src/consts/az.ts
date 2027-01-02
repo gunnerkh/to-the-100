@@ -1177,7 +1177,7 @@ export const az: TranslationResource = {
     addsUpTitle: 'Bal necə toplanır',
     addsUpLine: 'Hər sahənin xalları (cəmi 100):',
     groupPoints: '{group} · {points}\u00A0xal',
-    extras: 'Su və ya günəşdən qoruyucu krem kimi xırda vərdişlər yalnız nişan qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır.',
+    extras: 'Su və ya günəş kremi kimi xırda vərdişlər yalnız nişan qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır.',
     missingTitle: 'Əlavə etmədiyiniz sahələr',
     measured: 'Əlavə etmədiyiniz sahələr balınızı aşağı salmır. Bal yalnız əlavə etdiyiniz sahələrə əsasən hesablanır.',
     minimum: 'Rəqəmi görmək üçün ən azı 6 sahə lazımdır.',
