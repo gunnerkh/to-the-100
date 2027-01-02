@@ -428,9 +428,12 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     const failure = await pushEntries(snapshot)
     if (failure || !snapshot.some(({ originalStamp }) => originalStamp !== null)) return failure
     // After a restore of the server, a row goes first and the changes that waited behind it now (RF-312), before the pull.
+    // Not sleep times from before they synced, which the answer to that row just queued: they would make the row the newest
+    // one before the phone with the newer answers is back. They go in the next pass, as without a restore.
     const sent = new Set(snapshot.map(({ sequence }) => sequence))
     const left = await outbox.size()
-    return left === 0 ? undefined : pushEntries((await outbox.peek(left)).filter(({ sequence }) => !sent.has(sequence)))
+    if (left === 0) return undefined
+    return pushEntries((await outbox.peek(left)).filter(({ sequence, record }) => !sent.has(sequence) && !('sleepOnlyIfEmpty' in record)))
   }
 
   const mergePage = async ({ outbox, store }: SyncLocal, table: SyncTable, records: PullPage['records'], totals: RunTotals) => {

@@ -39,8 +39,10 @@ type Answer = Awaited<ReturnType<RpcCaller>>
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isRow = (value: unknown): value is Row => isObject(value) && typeof value.id === 'string' && typeof value.updated_at === 'string' && typeof value.deleted === 'boolean'
+// Sleep times from before they synced go alone (RF-227).
+const isSleepImport = (value: unknown) => isObject(value) && typeof value.id === 'string' && value.sleep_only_if_empty === true
 const isChange = (value: unknown): value is Change =>
-  isObject(value) && (value.op === 'insert' || value.op === 'update') && isRow(value.record) && (value.original_stamp === undefined || typeof value.original_stamp === 'string')
+  isObject(value) && (value.op === 'insert' || value.op === 'update') && (isRow(value.record) || (value.op === 'update' && isSleepImport(value.record))) && (value.original_stamp === undefined || typeof value.original_stamp === 'string')
 const readChanges = (value: unknown): Change[] => {
   if (!Array.isArray(value) || !value.every(isChange)) throw new Error('Not a list of changes')
   return value
@@ -106,6 +108,9 @@ const createServer = () => {
     }
     const columns = table === 'checkins' ? { sleep_start: null, sleep_end: null, sleep_cleared: null } : {}
     const row: Row = { ...columns, ...before, ...(table === 'checkins' ? checkInAsStored(before, record) : record), id: before?.id ?? record.id, updated_at: stamp() }
+    // As private.keep_saved_sleep_times: times that may only fill an empty night.
+    if (record.sleep_only_if_empty && (before?.sleep_end || before?.sleep_cleared)) Object.assign(row, { sleep_start: before.sleep_start, sleep_end: before.sleep_end })
+    delete row.sleep_only_if_empty
     if (table === 'checkins') row.sleep_cleared = !row.sleep_end && (record.sleep_cleared || before?.sleep_end || before?.sleep_cleared) ? true : null
     // As private.keep_weight_deleted (20270113100000).
     if (table === 'health_daily') {
@@ -419,6 +424,42 @@ describe('a night another phone confirmed', () => {
     for (const phone of isBFirst ? [b, c, b, c] : [c, b, c, b]) await phone.sync.syncNow()
     expect(server.rows('checkins')).toMatchObject([{ sleep_start: null, sleep_end: null, sleep_cleared: true }])
     expect([await nightOn(b), await nightOn(c)]).toEqual([none, none])
+  })
+
+  // D has times for that night from before they synced. It sends them in a pass of its own, never in the one that sends its row
+  // again: they make the row the newest one, and everything B changed in it before the restore would lose.
+  it.each([['B', true], ['D', false]])('cleared before the restore stays cleared when D has older times it never sent, with the newer mood, %s back first', async (_first, isBFirst) => {
+    const { server, b, c: d, confirm } = await twoPhones()
+    const backup = server.backUp()
+    await b.save(day1, 1)
+    await b.sync.syncNow()
+    await d.sync.syncNow()
+    await d.db.run("UPDATE checkins SET sleep_start = '2026-12-22T23:30:00.000Z', sleep_end = '2026-12-23T05:00:00.000Z', sleep_sync = 2")
+    await confirm()
+    await b.sync.syncNow()
+    const none = { sleepStart: null, sleepEnd: null }
+    await b.sync.checkIns.saveAnswers(day1, { mood: 4, ...none }, saved())
+    await b.sync.syncNow()
+    server.restore('r1', backup)
+    for (const phone of isBFirst ? [b, d, b, d] : [d, b, d, b]) await phone.sync.syncNow()
+    expect(server.rows('checkins')).toMatchObject([{ mood: 4, sleep_start: null, sleep_end: null, sleep_cleared: true }])
+    expect([await nightOn(b), await nightOn(d)]).toEqual([none, none])
+    expect([await b.days(), await d.days()]).toEqual([{ [day1]: 4 }, { [day1]: 4 }])
+  })
+
+  it('older times that D never sent still reach the account after a restore, one pass later', async () => {
+    const { server, b, c: d } = await twoPhones()
+    const backup = server.backUp()
+    await b.save(day1, 1)
+    await b.sync.syncNow()
+    await d.sync.syncNow()
+    await d.db.run('UPDATE checkins SET sleep_start = ?, sleep_end = ?, sleep_sync = 2', [night.sleepStart, night.sleepEnd])
+    server.restore('r1', backup)
+    await d.sync.syncNow()
+    expect(server.rows('checkins')).toMatchObject([{ mood: 1, sleep_end: null }])
+    expect(await d.sync.checkIns.hasSleepTimesToSend()).toBe(true)
+    for (const phone of [d, b]) await phone.sync.syncNow()
+    await expectNight(server, [b, d], 1)
   })
 
   it('stays cleared when the phone that cleared it loses to a newer mood, and a third still has the times', async () => {

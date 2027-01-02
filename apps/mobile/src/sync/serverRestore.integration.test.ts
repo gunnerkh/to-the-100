@@ -675,6 +675,31 @@ describeIfRehearsal('the restore rehearsal: the server goes back to a backup, an
     expect(await timesOn(c)).toEqual(times)
   })
 
+  // D's own next pass sends the older times, and they make the day count as changed now. RF-320 fixes it.
+  const unsentTimes = isComplete
+    ? 'a cleared night stays cleared and the newer mood stays, also when a phone with older times it never sent makes two passes before the phone that cleared it is back'
+    : 'LIMIT: a cleared night and the newer mood are lost when a phone with older times it never sent makes two passes before the phone that cleared it is back'
+  rehearse(unsentTimes, async function* () {
+    const { email, userId } = await newAccount('limit-unsent')
+    const b = await openPhone('B', email)
+    const d = await openPhone('D', email)
+    yield 'backup'
+    await saveMood(b, sleepDay, 1)
+    await syncOk(b)
+    await syncUntil(d, async () => (await moodOn(d, sleepDay)) === 1)
+    await leaveUnsentTimes(d, otherNight)
+    await b.checkIns.saveAnswers(sleepDay, night)
+    await syncOk(b)
+    await b.checkIns.saveAnswers(sleepDay, { mood: 4, ...noTimes })
+    await syncOk(b)
+    yield 'restore'
+    await syncRounds([d, d, b])
+    expect(await nights(userId, b, d)).toEqual(everywhere(byRun<Times>({ complete: noTimes, leftOut: otherNight })))
+    const mood = byRun({ complete: 4, leftOut: 1 })
+    expect(await daysOnServer(userId)).toEqual({ [sleepDay]: mood })
+    expect([await moodOn(b, sleepDay), await moodOn(d, sleepDay)]).toEqual([mood, mood])
+  })
+
   // The weight from the health app -----------------------------------------------------------------------------------------------
 
   // B is offline when it saves a corrected number, so it doesn't know that A deleted the day. Without the rule that a deleted

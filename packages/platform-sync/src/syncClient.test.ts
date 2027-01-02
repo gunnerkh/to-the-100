@@ -1304,6 +1304,20 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
     expect([runs, delays]).toEqual([2, []])
   })
 
+  it('sends what waited behind a row sent again in the same pass, but not older sleep times the answer queued', async () => {
+    const { server, local, outbox } = setup()
+    const resent = sendingAgain(outbox, 'c1', '2026-11-30T19:04:12.123456+00:00')
+    const client = createMemorySyncClient({ transport: server.transport, outbox: resent, store: local.store, pullTables: [] })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    server.control.beforePush = async () => {
+      server.control.beforePush = undefined
+      await saveLocally(local, outbox, record('c2'), 'insert')
+      await outbox.enqueue('checkins', { ...record('c3'), sleepOnlyIfEmpty: true }, 'update')
+    }
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 2 })
+    expect((await outbox.peek(10)).map(({ id }) => id)).toEqual(['c3'])
+  })
+
   it('follows a refusal of the pull too', async () => {
     const { server, client } = setup({ followServerRestore: async () => true })
     refusing(server, 1)

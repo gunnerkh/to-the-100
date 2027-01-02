@@ -68,9 +68,12 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
     waitingFor: ['physician', 'mental-health advisor'],
   },
   {
-    // Needed before people can have accounts, or the founder and the tech lead decide in writing to open without it (3.2, limit 5).
-    what: 'RF-320: after the server was restored from a backup, a waiting change on one phone can make newer answers from the other phone for that day get lost',
-    waitingFor: ['the fix, or the written decision of the founder and the tech lead to open without it'],
+    // Needed before people can have accounts. A written decision can replace only the fix for lost answers (3.2, limit 5).
+    what: 'RF-320: after the server was restored from a backup, one phone can make newer answers from the other phone for that day get lost, and sleep times that the person removed can come back',
+    waitingFor: [
+      'the fix for removed sleep times that come back',
+      'the fix for lost answers, or the written decision of the founder and the tech lead to open without it',
+    ],
   },
   {
     // Advisor brief D4; self-harm-sheet-rulings-2026-12-04.md, last table, item 7.
