@@ -77,8 +77,8 @@ export type {
   WeeklyAnswerWeek,
   WeeklyReviewSources,
 } from './weeklyInputs'
-export { activeMinutesFromWorkouts, strengthDaysFromWorkouts } from './workoutInputs'
-export type { WorkoutInput, WorkoutsReadOptions } from './workoutInputs'
+export { activeMinutesFromWorkouts, strengthDaysFromWorkouts, strengthDaysInWeek } from './workoutInputs'
+export type { RecordedStrengthDay, WorkoutInput, WorkoutsReadOptions } from './workoutInputs'
 export { currentScoringConfig, focusWeekMaxDays, previousScoringConfigOf, scoringConfigHistory, scoringConfigV1 } from './consts/scoringConfig'
 export type { ClockTime, ScoringConfig } from './consts/scoringConfig'
 export type {

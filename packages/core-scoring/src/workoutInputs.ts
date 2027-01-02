@@ -76,18 +76,37 @@ const activeTimeOf = (workout: WorkoutInput): readonly TimeSpan[] => workout.act
 /** Without known pauses, the whole time of the strength recording, also inside another kind. */
 const strengthTimeOf = ({ strengthActive, strengthBounds }: WorkoutInput): readonly TimeSpan[] => strengthActive ?? strengthBounds
 
-/** Minutes of a workout that are neither strength nor already counted in an earlier one. */
-const minutesLeft = (workout: WorkoutInput, others: readonly WorkoutInput[], earlier: readonly WorkoutInput[]): number => {
-  const taken = [...others.flatMap(strengthTimeOf), ...earlier.flatMap(activeTimeOf)]
-  if (workout.active === null || workout.strengthActive === null) {
-    // The own strength comes off once, and only its part inside the workout. Then what the others share beyond it.
-    const time = activeTimeOf(workout)
-    const ownStrength = strengthTimeOf(workout)
-    const strengthInside = Math.min(workout.strengthMinutes, minutesShared(time, ownStrength))
-    const sharedBeyondStrength = minutesShared(time, [...taken, ...ownStrength]) - minutesShared(time, ownStrength)
-    return nonNegative(workout.minutes - strengthInside - sharedBeyondStrength)
+/** What takes shared time from another workout. `minutesToTake`: the most it may take from all of them together. */
+type Taker = { time: readonly TimeSpan[]; minutesToTake: number }
+
+/** With known pauses, the real shared time. Without them only its own minutes: they lie somewhere between start and end. */
+const takerOf = (time: readonly TimeSpan[], hasKnownPauses: boolean, ownMinutes: number): Taker => ({
+  time,
+  minutesToTake: hasKnownPauses ? Infinity : nonNegative(ownMinutes),
+})
+
+const strengthTakerOf = (workout: WorkoutInput): Taker => takerOf(strengthTimeOf(workout), workout.strengthActive !== null, workout.strengthMinutes)
+
+/**
+ * What is left of `minutes`, going on during `time`, once the takers took the time they share with it (spec 6.1, "Nothing
+ * counts twice"). Lowers `minutesToTake` of the ones without known pauses: what they took here they can't take again.
+ */
+const minutesAfter = (minutes: number, time: readonly TimeSpan[], takers: readonly Taker[]): number => {
+  const known = takers.filter(({ minutesToTake }) => minutesToTake === Infinity).flatMap((taker) => taker.time)
+  const sharedWithKnown = minutesShared(time, known)
+  const left = nonNegative(minutes) - sharedWithKnown
+  // Several without known pauses together never take more than all the time they cover here.
+  let canBeTaken = Math.min(left, minutesShared(time, takers.flatMap((taker) => taker.time)) - sharedWithKnown)
+  let taken = 0
+  for (const taker of takers) {
+    if (taker.minutesToTake === Infinity) continue
+    const shared = minutesShared(time, [...known, ...taker.time]) - sharedWithKnown
+    const takes = nonNegative(Math.min(shared, taker.minutesToTake, canBeTaken))
+    taker.minutesToTake -= takes
+    canBeTaken -= takes
+    taken += takes
   }
-  return nonNegative(workout.minutes - minutesShared(workout.active, [...taken, ...workout.strengthActive]))
+  return nonNegative(left - taken)
 }
 
 /**
@@ -107,12 +126,14 @@ export const activeMinutesFromWorkouts = (
   const ordered = workouts
     .filter(({ daysAgo }) => daysAgo >= 1 && daysAgo <= config.windows.activityDays)
     .sort((a, b) => timesCounted[b.kind] - timesCounted[a.kind] || a.startMs - b.startMs)
-  return sum(
-    ordered.map((workout, index) => {
-      const others = ordered.filter((other) => other !== workout)
-      return minutesLeft(workout, others, ordered.slice(0, index)) * timesCounted[workout.kind]
-    }),
-  )
+  const takers = ordered.map(strengthTakerOf)
+  let total = 0
+  for (const workout of ordered) {
+    const minutes = minutesAfter(workout.minutes, activeTimeOf(workout), takers)
+    total += minutes * timesCounted[workout.kind]
+    takers.push(takerOf(activeTimeOf(workout), workout.active !== null, minutes))
+  }
+  return total
 }
 
 /** Each workout's day and strength minutes. Shared time counts once; where the time is known, it goes first. */
@@ -120,35 +141,53 @@ const strengthMinutesEach = (workouts: readonly WorkoutInput[]) => {
   const known = workouts.filter(({ strengthActive }) => strengthActive !== null)
   // Most strength first: a few minutes somewhere in a long recording must not take away a real strength workout.
   const unknown = workouts.filter(({ strengthActive }) => strengthActive === null).sort((a, b) => nonNegative(b.strengthMinutes) - nonNegative(a.strengthMinutes))
-  const ordered = [...known, ...unknown]
-  return ordered.map((workout, index) => {
-    const taken = ordered.slice(0, index).flatMap(strengthTimeOf)
-    const minutes = workout.strengthActive ? minutesIn(workout.strengthActive) : nonNegative(workout.strengthMinutes)
-    return { daysAgo: workout.daysAgo, minutes: nonNegative(minutes - minutesShared(strengthTimeOf(workout), taken)) }
+  const takers: Taker[] = []
+  return [...known, ...unknown].map((workout) => {
+    const ownMinutes = workout.strengthActive ? minutesIn(workout.strengthActive) : workout.strengthMinutes
+    const minutes = minutesAfter(ownMinutes, strengthTimeOf(workout), takers)
+    takers.push(strengthTakerOf(workout))
+    return { daysAgo: workout.daysAgo, minutes }
   })
+}
+
+/** Whether a day had enough recorded strength. Only for days that are known: a missing day couldn't be read. */
+export type RecordedStrengthDay = {
+  /** In calendar days, as `WorkoutInput.daysAgo`. */
+  daysAgo: number
+  hasStrength: boolean
+}
+
+/**
+ * Every day that was read, today as far as it has gone, newest first. A day needs `fitness.strengthDayMinMinutes` of
+ * recorded strength, added together, in whole minutes as in the health reader. Null when workouts can't be read.
+ */
+export const strengthDaysFromWorkouts = (
+  workouts: readonly WorkoutInput[] | null,
+  { fullDaysRead }: WorkoutsReadOptions,
+  config: ScoringConfig = currentScoringConfig,
+): RecordedStrengthDay[] | null => {
+  if (workouts === null || !Number.isFinite(fullDaysRead) || fullDaysRead < 0) return null
+  const minutesByDay = new Map<number, number>()
+  for (const { daysAgo, minutes } of strengthMinutesEach(workouts)) {
+    minutesByDay.set(daysAgo, (minutesByDay.get(daysAgo) ?? 0) + minutes)
+  }
+  return Array.from({ length: Math.floor(fullDaysRead) + 1 }, (_, daysAgo) => ({
+    daysAgo,
+    hasStrength: Math.round(minutesByDay.get(daysAgo) ?? 0) >= config.fitness.strengthDayMinMinutes,
+  }))
 }
 
 /**
  * The strength days of one review week: how many days ago each was, newest first. `weekAgeDays` is the days from the
  * week's last day to today in calendar days from midnight, as `daysAgo`. It isn't the week's `ageDays`: that counts from the
- * check-in day (04:00), so between 00:00 and 04:00 it is one less. A day needs
- * `fitness.strengthDayMinMinutes` of recorded strength, added together, in whole minutes as in the health reader. The
- * days themselves, so a day that was also logged in the app counts once. Null when workouts can't be read or the week
- * wasn't read to its first day. The person's own answer still wins (`strengthDaysForWeek`).
+ * check-in day (04:00), so between 00:00 and 04:00 it is one less. The days themselves, so a day that was also logged in
+ * the app counts once. Null when one of the 7 days isn't known. The person's own answer still wins (`strengthDaysForWeek`).
  */
-export const strengthDaysFromWorkouts = (
-  workouts: readonly WorkoutInput[] | null,
-  { weekAgeDays, fullDaysRead }: WorkoutsReadOptions & { weekAgeDays: number },
-  config: ScoringConfig = currentScoringConfig,
-): number[] | null => {
-  const firstDayAgo = weekAgeDays + daysPerWeek - 1
-  if (workouts === null || !(fullDaysRead >= firstDayAgo)) return null
-  const minutesByDay = new Map<number, number>()
-  for (const { daysAgo, minutes } of strengthMinutesEach(workouts)) {
-    minutesByDay.set(daysAgo, (minutesByDay.get(daysAgo) ?? 0) + minutes)
-  }
-  return [...minutesByDay]
-    .filter(([daysAgo, minutes]) => daysAgo >= weekAgeDays && daysAgo <= firstDayAgo && Math.round(minutes) >= config.fitness.strengthDayMinMinutes)
-    .map(([daysAgo]) => daysAgo)
+export const strengthDaysInWeek = (days: readonly RecordedStrengthDay[] | null, weekAgeDays: number): number[] | null => {
+  const week = (days ?? []).filter(({ daysAgo }) => daysAgo >= weekAgeDays && daysAgo < weekAgeDays + daysPerWeek)
+  if (new Set(week.map(({ daysAgo }) => daysAgo)).size < daysPerWeek) return null
+  return week
+    .filter(({ hasStrength }) => hasStrength)
+    .map(({ daysAgo }) => daysAgo)
     .sort((a, b) => a - b)
 }

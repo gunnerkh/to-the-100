@@ -731,7 +731,7 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 **3 (H3). Strength days per week follow one rule, per review week, worked out in `core-scoring`:**
 1. The weekly answer, if not null. **The answer wins** over logged sessions and over workouts.
 2. Otherwise, the number of distinct local days in that week with at least 10 minutes of recorded strength, added together (27 Dec 2026; `strengthDaysFromWorkouts` returns the days themselves), **or** a strength session logged by voice or chip (`activities`). A day with both counts once.
-3. Otherwise `null` (not answered), never 0. `fitness.weeksAnswered` counts the non-null weeks among the last 4.
+3. Otherwise `null` (not answered), never 0. `fitness.weeksAnswered` counts the last 4 weeks that have them (ended less than 28 days ago).
 - **Changed 27 Dec 2026 (Kataoka, Dr. Fatima, [ruling 6.3](../compliance/rulings-2026-12-27-active-minutes.md#63-the-weekly-strength-question-accepted)): everyone is asked every week.** The recorded days are shown as information, never filled in. The "automatic" user, the hidden question, the automatic 0 and the 28 days are gone, also from the config.
 - Reason: the user's own answer is the most deliberate source, and recorded days fill a skipped question. A watch doesn't see push-ups at home, so "nothing recorded" isn't "nothing done".
 - Trade-off: someone who skips the question in weeks without strength can look better than they are. That is already so for everyone without a watch.

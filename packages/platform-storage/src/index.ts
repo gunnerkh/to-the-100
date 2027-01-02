@@ -31,10 +31,11 @@ export {
   healthConsentPurpose,
   productImprovementConsentPurpose,
   consentsHaveMorePagesKey,
+  readHealthDecisions,
   storeConsentsReadUpTo,
   toConsentSyncRecord,
 } from './consents'
-export type { ConsentSyncRepository, HealthDecisionInput, IsHealthConsentOn, WithdrawHealthConsentInput } from './consents'
+export type { ConsentSyncRepository, HealthDecision, HealthDecisionInput, IsHealthConsentOn, WithdrawHealthConsentInput } from './consents'
 export { healthAnswersDifferSeenKey, readHealthAnswersDiffer, storeHealthAnswersDifferSeen } from './healthAnswersDiffer'
 export { consentFloorKeyPrefix, readHealthConsentFacts, storeConsentFloors } from './healthConsentFacts'
 export type { ConsentFloors, HealthConsentFacts } from './healthConsentFacts'

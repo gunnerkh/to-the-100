@@ -2003,6 +2003,29 @@ describe('Try again after a wipe that failed', () => {
     expect(mockReadSteps).toHaveBeenCalledTimes(2)
   })
 
+  it('recorded workouts are off: the app gives the score no way to read them; the one switch does', async () => {
+    await openAsOwner()
+    expect(app.services.createAppOnboardingServices().readWorkouts).toBeUndefined()
+    expect(app.services.createAppOnboardingServices().healthAgreementDays).toBeUndefined()
+    jest.doMock('./consts/recordedWorkouts', () => ({ areRecordedWorkoutsOn: true }))
+    try {
+      coldStart()
+      expect(app.services.createAppOnboardingServices().readWorkouts).toBeInstanceOf(Function)
+      // The days of the health agreement, and every change of them.
+      await openAsOwner()
+      const { healthAgreementDays } = app.services.createAppOnboardingServices()
+      expect(await healthAgreementDays!.read()).toEqual({ firstYes: '2026-12-01', pauses: [] })
+      const onChange = jest.fn()
+      const stop = healthAgreementDays!.onChange(onChange)
+      app.services.appHealthConsentChanges.notify()
+      expect(onChange).toHaveBeenCalledTimes(1)
+      stop()
+    } finally {
+      jest.dontMock('./consts/recordedWorkouts')
+      coldStart()
+    }
+  })
+
   it('a wipe whose marker can’t be written: no pass runs any more, and Try again finishes it (RF-145)', async () => {
     await openAsOwner()
     const restarted = watchRestarts()
