@@ -310,7 +310,7 @@ These don't hold up the beta (Kataoka, 23 Dec). Dr. Fatima agrees for RF-151, if
 | ~~RF-150 (#535) and RF-152 (#523)~~ | Sulaman, Gunduz | Done |
 | **RF-153 (P2):** a reminder already showing stays after a deletion or sign-out. Also before the quit plan or cheer notification is built | Sulaman | 0.25 day |
 | **RF-163 (P2):** "Take a photo" can stop working until the app restarts. MT-BE-13 step 5 shows if it is real | Sulaman | 0.25 day for the double tap; worst case 2 with the camera fault |
-| **RF-170 (P2):** Me shows "Off" for AI reading while it is only paused | Sulaman, after RF-172, then Malik | 0.5 + 0.25 days |
+| **RF-170 (P2):** Me shows "Off" for AI reading while it is only paused. **Built 2 Jan**; on a phone with MT-ME-11 | Malik | 0.25 days |
 | **RF-171 (P2):** long dialog titles break at large text, and nothing shows that a dialog scrolls | Sulaman, then Malik | 0.75 + 0.5 days |
 | **RF-175 (P2):** Continue in the weekly review can pass a question the person never saw. **Built** | Malik, simulator check | |
 | **RF-176 (P2):** the field being typed in can be out of view. **Built** | Malik, simulator check | |

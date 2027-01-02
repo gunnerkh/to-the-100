@@ -452,6 +452,7 @@ The claim "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to trai
 - **Saved logs stay.** They are the user's confirmed answers, held under the health-data consent; the dialog says so. Deleting them is in the normal places (change a day's answers, Me → Privacy and data → delete my account). The `ai_log_attempts` counts (no content) age out after 35 days.
 - **Turning it back on** never flips the toggle silently: it opens the consent screen (15.2) at the current version, and only "Agree and continue" turns it on. If the health-data consent is off, turning this on opens the health-data consent first (15.1).
 - **Turning the health-data consent off turns this off too** (cascade, 15.2); turning health back on leaves this off.
+- **[Added 2 Jan 2027, RF-170] "Paused":** while the health agreement waits for a new answer, a "yes" to AI reading that counts again afterwards shows as "Paused", not "Off". Rule and texts: [other-screens, "Your country" 6](other-screens.md#your-country-22-dec-2026-halimat).
 
 ### 15.5 Versioning
 
