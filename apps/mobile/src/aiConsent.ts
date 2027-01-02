@@ -35,6 +35,10 @@ import type { HealthConsentState } from './onboardingAnswers'
 // needed: never asked, declined ("Choose foods instead", "Not now") or withdrawn in Me.
 export type AiConsentStatus = 'granted' | 'needed' | 'changed' | 'countryChanged'
 
+// The AI reading row in Me. paused: a "yes" is kept, and it counts again after a "yes" to the health agreement (RF-170).
+// pausedUpdate: the same, but this app is too old for that agreement, and the newer one may ask about AI reading again.
+export type AiReadingState = 'on' | 'off' | 'paused' | 'pausedUpdate'
+
 /** Why the AI screen asks again, and it says so; null when it is not again. */
 export const askAgainReasonOf = (status: AiConsentStatus): PauseReason | null =>
   status === 'changed' ? 'textChanged' : status === 'countryChanged' ? 'countryChanged' : null
@@ -50,9 +54,8 @@ export type HealthText = { market: ConsentMarket; needsAppUpdate: boolean; reaso
 // stored, so nothing may sound as if it was turned off (Dr. Fatima, 23 Dec 2026).
 export type FailedHealthAnswer = 'yes' | 'no' | null
 
-// The health row in Me (RF-130). `hasAiGrant`: an AI reading "yes" is stored, also while health is paused and it doesn't
-// work; turning health off turns it off too. `country`: null when none was chosen.
-export type HealthSetting = { state: HealthConsentState | null; hasAiGrant: boolean; country: ConsentMarket | null }
+// The health row in Me (RF-130). `country`: null when none was chosen.
+export type HealthSetting = { state: HealthConsentState | null; country: ConsentMarket | null }
 
 // needsConfirm: nothing is saved yet, because the change would pause the score.
 // saved: health stays off, or an earlier "yes" counts again. askAgain: saved, and the agreement waits for an answer.
@@ -68,6 +71,8 @@ export type AiConsentGate = {
   healthSetting: () => Promise<HealthSetting>
   // Decision 44: 'needed' whenever the health-data consent is off, or was off when the AI grant was made.
   status: () => Promise<AiConsentStatus>
+  // For the AI reading row in Me. Rejects when it can't be read.
+  readingState: () => Promise<AiReadingState>
   // `status` after the server answered `consent_required`. When this phone still says 'granted', another phone knows
   // more: one sync first, for at most `serverRefusalSyncLimitMs`. Rejects only when the status can't be read.
   statusAfterRefusal: () => Promise<AiConsentStatus>
@@ -187,8 +192,8 @@ export const createAiConsentGate = ({
     }
   }
   const readStatus = async (): Promise<AiConsentStatus> => {
-    const { latest, market } = await (await openConsents()).aiConsentFacts()
-    return aiConsentStatusFor(latest, market, currentMajor)
+    const { latest, health } = await (await openConsents()).aiConsentFacts()
+    return aiConsentStatusFor(latest, health.market, currentMajor)
   }
   return {
     healthText: () => {
@@ -198,11 +203,20 @@ export const createAiConsentGate = ({
 
     healthSetting: async () => {
       const consents = await openConsents()
-      const [facts, ai] = await Promise.all([consents.healthConsentFacts(), consents.latestConsent(aiLoggingConsentPurpose)])
-      return { state: healthConsentStateOf(facts), hasAiGrant: ai?.granted === true, country: chosenConsentMarket(facts) }
+      const facts = await consents.healthConsentFacts()
+      return { state: healthConsentStateOf(facts), country: chosenConsentMarket(facts) }
     },
 
     status: readStatus,
+
+    readingState: async () => {
+      const { latest, kept, health } = await (await openConsents()).aiConsentFacts()
+      if (aiConsentStatusFor(latest, health.market, currentMajor) === 'granted') return 'on'
+      // The health agreement that is shown next also saves its country.
+      const countsAgain = pauseReasonFor(health) !== null && aiConsentStatusFor(kept, consentMarketToShow(health, region), currentMajor) === 'granted'
+      if (!countsAgain) return 'off'
+      return needsAppUpdate(health, region) ? 'pausedUpdate' : 'paused'
+    },
 
     statusAfterRefusal: async () => {
       const known = await readStatus()
