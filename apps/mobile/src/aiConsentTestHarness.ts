@@ -5,6 +5,10 @@ import type { ConsentMarket } from './consts'
 
 export type MemoryAiConsentGate = AiConsentGate & {
   decisions: { granted: boolean; language: string }[]
+  // The country of the text each decision was made on; null when none was shown.
+  decisionMarkets: (ConsentMarket | null)[]
+  // Set: another phone changed this; the sync after a refused read brings it.
+  statusAfterSync: AiConsentStatus | null
   // Health-data decisions in order (true = grant).
   healthDecisions: boolean[]
   // The market and language of every answer to the health-data text.
@@ -45,6 +49,8 @@ export const createMemoryAiConsentGate = (
     needsAppUpdate: false,
     reason: null,
     decisions: [],
+    decisionMarkets: [],
+    statusAfterSync: null,
     healthDecisions: [],
     healthAnswers: [],
     beforeReadCalls: 0,
@@ -54,11 +60,16 @@ export const createMemoryAiConsentGate = (
       shouldFail = true
     },
     status: async () => (gate.hasHealth ? gate.current : 'needed'),
+    statusAfterRefusal: async () => {
+      if (gate.statusAfterSync) gate.current = gate.statusAfterSync
+      return gate.status()
+    },
     hasHealthConsent: async () => gate.hasHealth,
-    decide: async (granted, language) => {
+    decide: async (granted, language, shown) => {
       failOnce()
       if (granted && !gate.hasHealth) throw new StorageError('healthConsentRequired', 'decision 44')
       gate.decisions.push({ granted, language })
+      gate.decisionMarkets.push(shown)
       gate.current = granted ? 'granted' : 'needed'
     },
     beforeRead: async () => {
@@ -78,6 +89,7 @@ export const createMemoryAiConsentGate = (
       gate.healthDecisions.push(false)
       gate.hasHealth = false
       if (aiWithdrawn) gate.decisions.push({ granted: false, language: 'cascade' })
+      if (aiWithdrawn) gate.decisionMarkets.push(null)
       gate.current = 'needed'
       return { aiWithdrawn }
     },

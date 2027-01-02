@@ -137,19 +137,19 @@ describe('decision 44: AI logging needs the health-data consent first', () => {
 describe('withdrawing the health-data consent withdraws AI logging (Dr. Fatima, 30 Nov 2026)', () => {
   beforeEach(async () => {
     await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
-    await consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T08:01:00.000Z', '1.2-az'))
+    await consents.recordConsent({ ...decision('a1', 'aiLogging', true, '2026-11-30T08:01:00.000Z', '1.2-az'), language: 'ja' })
     await outbox.discard([
       { table: 'consents', id: 'h1' },
       { table: 'consents', id: 'a1' },
     ])
   })
 
-  it('records health "no" and AI "no" together, with the AI text version, queued health first', async () => {
+  it('records health "no" and AI "no" together, with the version and language of the AI text, queued health first', async () => {
     const result = await consents.withdrawHealthConsent({ version: '2026-11-29-az', recordedAt: '2026-11-30T10:00:00.000Z', deviceId: 'phone-a', newId })
 
     expect(result).toEqual({ aiWithdrawn: true })
     expect(await consents.hasHealthConsent()).toBe(false)
-    expect(await consents.latestConsent('aiLogging')).toMatchObject({ id: 'new-2', granted: false, version: '1.2-az', deviceId: 'phone-a' })
+    expect(await consents.latestConsent('aiLogging')).toMatchObject({ id: 'new-2', granted: false, version: '1.2-az', language: 'ja', deviceId: 'phone-a' })
     expect((await outbox.peek(10)).map(({ id, operation, record }) => ({ id, operation, purpose: record.purpose, granted: record.granted }))).toEqual([
       { id: 'new-1', operation: 'insert', purpose: 'health_processing', granted: false },
       { id: 'new-2', operation: 'insert', purpose: 'ai_logging', granted: false },

@@ -6,7 +6,7 @@ import { AccessibilityInfo, Linking } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createAiConsentGate } from './aiConsent'
 import { AiConsentScreen, CountryScreen, HealthConsentScreen, PrivacySection } from './components'
-import { aiLoggingConsentPurpose, appStoreUrls, healthConsentPurpose, healthConsentText, type ConsentMarket } from './consts'
+import { aiConsentVersionFor, aiLoggingConsentPurpose, appStoreUrls, healthConsentPurpose, healthConsentText, type ConsentMarket } from './consts'
 import { createMemoryRepository, type MemoryRepository } from './onboardingTestHarness'
 import type * as WindowTestHarness from './windowTestHarness'
 import { watchWindows } from './windowTestHarness'
@@ -44,7 +44,7 @@ const createPhone = ({ market = 'uk', answers = [{ version: '0.1-uk' }], floors 
   answers.forEach(({ version, granted = true }, index) =>
     repository.consents.push({ id: `earlier-${index}`, purpose: healthConsentPurpose, version, granted, recordedAt: `t${index}` }),
   )
-  if (hasAi) repository.consents.push({ id: 'ai', purpose: aiLoggingConsentPurpose, version: '0.2-en', granted: true, recordedAt: 't9' })
+  if (hasAi) repository.consents.push({ id: 'ai', purpose: aiLoggingConsentPurpose, version: aiConsentVersionFor('uk'), language: 'en', granted: true, recordedAt: 't9' })
   const onHealthConsentChanged = jest.fn()
   const gate = createAiConsentGate({
     openConsents: async () => repository,
@@ -125,6 +125,28 @@ describe('the country screen', () => {
     expect(phone.repository.market).toBe('uk')
     expect(phone.onHealthConsentChanged).not.toHaveBeenCalled()
     expect(onDone).not.toHaveBeenCalled()
+  })
+
+  const aiLine = () => screen.queryByTestId('me.countryDialog.aiReading')
+
+  it('RF-172: AI reading is on: the window says it turns off too', async () => {
+    await openCountry(createPhone({ hasAi: true }))
+    await pick('eu')
+    expect(await screen.findByTestId('me.countryDialog.aiReading')).toHaveTextContent(
+      "AI reading will turn off too. We'll ask you again the next time you use it.",
+    )
+  })
+
+  it.each<[string, Phone]>([
+    ['AI reading was never turned on', {}],
+    // From the UK to the EU, both health agreements answered, then on to Japan.
+    ['it is off already, since an earlier change', { hasAi: true, market: 'eu', answers: [{ version: '0.1-uk' }, { version: '0.1-eu' }] }],
+    ['health information is paused', { hasAi: true, market: 'eu' }],
+  ])('RF-172: no line about AI reading when %s', async (_name, state) => {
+    await openCountry(createPhone(state))
+    await pick('jp')
+    await screen.findByTestId('me.countryDialog.title')
+    expect(aiLine()).toBeNull()
   })
 
   it.each([
@@ -227,8 +249,8 @@ describe('the agreement of the new country', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     expect(answersOf(phone).at(-1)).toEqual({ purpose: healthConsentPurpose, version: '0.1-eu', granted: true })
     expect(await phone.repository.hasHealthConsent()).toBe(true)
-    // The AI reading "yes" was kept, and works again with the health agreement.
-    expect(await phone.gate.status()).toBe('granted')
+    // The AI reading "yes" was for the old country (RF-172): it is asked at the next use, not here.
+    expect(await phone.gate.status()).toBe('countryChanged')
   })
 
   it('"Continue without agreeing" turns health information and AI reading off', async () => {
@@ -239,7 +261,7 @@ describe('the agreement of the new country', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     expect(answersOf(phone).slice(2)).toEqual([
       { purpose: healthConsentPurpose, version: '0.1-eu', granted: false },
-      { purpose: aiLoggingConsentPurpose, version: '0.2-en', granted: false },
+      { purpose: aiLoggingConsentPurpose, version: aiConsentVersionFor('uk'), granted: false },
     ])
     expect((await phone.gate.healthSetting()).state).toBe('declined')
   })
@@ -372,13 +394,40 @@ describe('"turn on AI reading" while health information is paused', () => {
     return onDone
   }
 
-  it('the AI "yes" counts again with the health agreement: nothing more is asked', async () => {
-    const phone = createPhone({ hasAi: true })
-    phone.repository.market = 'eu'
+  it('back in the country of the AI "yes": it counts again with the health agreement, and nothing more is asked', async () => {
+    const phone = createPhone({ hasAi: true, answers: [{ version: '0.1-eu' }] })
     const onDone = await agree(phone)
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     expect(screen.queryByTestId('snap.aiConsent')).toBeNull()
     expect(await phone.gate.status()).toBe('granted')
+  })
+
+  it('RF-172: the AI "yes" is for another country: the AI agreement follows, says why, and "Agree" stores it for the new one', async () => {
+    const phone = createPhone({ hasAi: true })
+    phone.repository.market = 'eu'
+    const onDone = await agree(phone)
+    expect(await screen.findByTestId('snap.aiConsent.countryChanged')).toHaveTextContent(
+      "You changed your country, so we're asking you again. Until you agree, AI reading is off.",
+    )
+    expect(screen.queryByTestId('snap.aiConsent.changed')).toBeNull()
+    expect(onDone).not.toHaveBeenCalled()
+    await press('snap.aiConsent.agree')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(phone.repository.consents.at(-1)).toMatchObject({ purpose: aiLoggingConsentPurpose, version: aiConsentVersionFor('eu'), language: 'en', granted: true })
+    expect(await phone.gate.status()).toBe('granted')
+  })
+
+  it('RF-172: another country is saved while the AI agreement is open: nothing is stored, and the new country\'s is shown with an empty box', async () => {
+    const phone = createPhone({ market: 'az', answers: [{ version: '0.1-az' }] })
+    await render(<AiConsentScreen gate={phone.gate} onDone={jest.fn()} />)
+    await press('snap.aiConsent.checkbox')
+    phone.repository.market = 'jp'
+    phone.repository.consents.push({ id: 'other-phone', purpose: healthConsentPurpose, version: '0.1-jp', granted: true, recordedAt: 't8' })
+    await press('snap.aiConsent.agree')
+    // Japan shows a statement, not a box.
+    expect(await screen.findByTestId('snap.aiConsent.statement')).toBeOnTheScreen()
+    expect(screen.getByTestId('snap.aiConsent.saveError')).toBeOnTheScreen()
+    expect(answersOf(phone).filter(({ purpose }) => purpose === aiLoggingConsentPurpose)).toEqual([])
   })
 
   it('it cannot be read: the AI screen is shown', async () => {
@@ -492,6 +541,19 @@ it('`ww` from the old `-default` answer is no choice until an agreement is answe
   await fireEvent.press(label())
   await press('snap.healthConsent.agree')
   await waitFor(() => expect(answersOf(phone).at(-1)).toMatchObject({ version: '0.1-ww', granted: true }))
+})
+
+describe('AI reading in Me after a country change (RF-172)', () => {
+  it('shows Off, and the health window no longer says that AI reading turns off', async () => {
+    const phone = createPhone({ hasAi: true, market: 'eu', answers: [{ version: '0.1-uk' }, { version: '0.1-eu' }] })
+    await render(
+      <PrivacySection gate={phone.gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} onOpenCountry={jest.fn()} focusCountryRequest={0} reloadKey={0} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />,
+    )
+    expect(within(await screen.findByTestId('me.privacy.aiReading')).getByText('Off')).toBeOnTheScreen()
+    await press('me.privacy.healthData')
+    await screen.findByTestId('me.healthOff.confirm')
+    expect(screen.queryByTestId('me.healthOff.aiLine')).toBeNull()
+  })
 })
 
 describe('the rows in Me', () => {

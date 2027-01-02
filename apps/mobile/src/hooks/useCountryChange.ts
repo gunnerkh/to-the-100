@@ -4,12 +4,13 @@ import type { ConsentMarket } from '../consts'
 import { newNotice, type Notice } from './useReadOnShow'
 
 // The country for the health agreement (Me → Your country, RF-130). `country`: null when none was chosen.
-// `confirming`: the dialog is open for this one. `failed`: this one was picked without a dialog and couldn't be saved.
+// `confirming`: the dialog is open for this one. `turnsAiOff`: AI reading is on, and the change turns it off (RF-172).
+// `failed`: this one was picked without a dialog and couldn't be saved.
 // `notice`: the last failed save.
 export type CountrySetting =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; country: ConsentMarket | null; confirming: ConsentMarket | null; failed: ConsentMarket | null; hasConfirmError: boolean; notice: Notice | null }
+  | { status: 'ready'; country: ConsentMarket | null; confirming: ConsentMarket | null; turnsAiOff: boolean; failed: ConsentMarket | null; hasConfirmError: boolean; notice: Notice | null }
 
 export type CountryChangeControls = {
   setting: CountrySetting
@@ -38,7 +39,7 @@ export const useCountryChange = ({
     let isCurrent = true
     gate.healthSetting().then(
       ({ country }) => {
-        if (isCurrent) setSetting({ status: 'ready', country, confirming: null, failed: null, hasConfirmError: false, notice: null })
+        if (isCurrent) setSetting({ status: 'ready', country, confirming: null, turnsAiOff: false, failed: null, hasConfirmError: false, notice: null })
       },
       () => {
         if (isCurrent) setSetting({ status: 'error' })
@@ -54,7 +55,8 @@ export const useCountryChange = ({
     isSaving.current = true
     try {
       const result = await gate.changeCountry({ market, isConfirmed })
-      if (result === 'needsConfirm') setSetting({ ...setting, confirming: market, failed: null, hasConfirmError: false, notice: null })
+      // Nothing is saved yet, so this is the status in the country before the change.
+      if (result === 'needsConfirm') setSetting({ ...setting, confirming: market, turnsAiOff: (await gate.status()) === 'granted', failed: null, hasConfirmError: false, notice: null })
       else if (result === 'askAgain') onAskAgain()
       else onSaved()
     } catch {

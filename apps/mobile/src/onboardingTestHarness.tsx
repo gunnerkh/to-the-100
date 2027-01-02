@@ -98,7 +98,7 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
     withdrawHealthConsent: async ({ version, language, recordedAt, newId }) => {
       const ai = await repository.latestConsent('aiLogging')
       repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted: false, recordedAt, language })
-      if (ai?.granted) repository.consents.push({ id: newId(), purpose: 'aiLogging', version: ai.version, granted: false, recordedAt })
+      if (ai?.granted) repository.consents.push({ id: newId(), purpose: 'aiLogging', version: ai.version, granted: false, recordedAt, language: ai.language })
       return { aiWithdrawn: ai?.granted === true }
     },
     keepsSetupHealthAnswers: isLatestYes,

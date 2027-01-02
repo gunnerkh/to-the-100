@@ -219,7 +219,7 @@ describe.each([false, true])('the AI reading agreement, tick box: %s', (usesChec
   const show = async (fontScale: number) => {
     mockFontScale = fontScale
     const view = (hasSaveError: boolean) => (
-      <AiConsentView isChanged usesCheckbox={usesCheckbox} decline="notNow" isSaving={false} hasSaveError={hasSaveError} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />
+      <AiConsentView reason="textChanged" usesCheckbox={usesCheckbox} decline="notNow" isSaving={false} hasSaveError={hasSaveError} onAgree={doNothing} onDecline={doNothing} onClose={doNothing} />
     )
     const { rerender } = await renderInApp(view(false))
     return () => rerender(view(true))
