@@ -357,7 +357,7 @@ describe('migration 26: the three alcohol questions', () => {
     return older
   }
   const upgrade = async (older: SqlDatabase) =>
-    expect(await runMigrations(older, migrations)).toMatchObject({ fromVersion: 25, applied: ['setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong'] })
+    expect(await runMigrations(older, migrations)).toMatchObject({ fromVersion: 25, applied: ['setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days'] })
 
   it('keeps every row and what waits to be sent, and takes the three questions', async () => {
     const older = await olderDatabase()

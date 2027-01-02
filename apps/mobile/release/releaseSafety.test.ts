@@ -3,6 +3,7 @@ import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
 import { localeInfo, supportedLanguages, translations } from '@tothe100/core-i18n'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
 import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, healthConsentText, helplineDirectoryUrl, reachableEmailFrom, supportEmailFrom, supportEmailPlaceholder, webPageFrom, webPageIn } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
@@ -23,6 +24,7 @@ import { selfHarmListReleaseProblem } from './selfHarmListGate'
 import { pendingSignOffs, signOffReleaseProblem } from './signOffGate'
 import { supportEmailReleaseProblem, webPageReleaseProblem } from './supportEmailGate'
 import { untranslatedReleaseProblem } from './untranslatedGate'
+import { who5Permitted, who5ReleaseProblem } from './who5Gate'
 
 // Release safety: what must never reach a preview (internal) or production (TestFlight, Play) build.
 // Runs in `pnpm test`, alone with `pnpm --filter @tothe100/mobile release:check`, and on EAS after install.
@@ -915,7 +917,7 @@ describe('waiting for a signature (RF-193)', () => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith('RF-193'))?.waitingFor).toEqual(['physician'])
   })
 
-  it.each(['2a: active minutes', '2a: a strength day'])('the physician has not signed "%s" yet either', (start) => {
+  it.each(['2a: active minutes', '2a: which workouts count as strength'])('the physician has not signed "%s" yet either', (start) => {
     expect(pendingSignOffs.find(({ what }) => what.startsWith(start))?.waitingFor).toEqual(['physician'])
   })
 
@@ -940,6 +942,51 @@ describe('waiting for a signature (RF-193)', () => {
   })
 
   it.each([
+    ['RF-211 and RF-214:', ['physician']],
+    ['RF-212 and RF-214:', ['the fix']],
+    ['RF-267, part 3:', ['the fix']],
+    ['RF-146 and RF-147:', ['physician', 'mental-health advisor']],
+    ['Alcohol limits', ['physician']],
+    ['Low-weight protection', ['physician']],
+    ['BMI bands', ['physician']],
+    ['The "Is this right?" limits', ['physician']],
+    ['Limits and safety lines for blood pressure', ['physician', 'counsel']],
+    ['Which health reading counts', ['physician']],
+    ['RF-285:', ['physician']],
+    ['Food groups and the salt rule', ['physician']],
+    ['Sleep regularity without a watch', ['physician']],
+    ['Every other provisional score value', ['physician']],
+    ['The questions about close people', ['mental-health advisor']],
+    ['Meal photos while weight numbers are hidden', ['mental-health advisor']],
+    ['The Need help? page', ['mental-health advisor']],
+    ['RF-250:', ['counsel']],
+    ['How we make sure that users are adults', ['counsel']],
+    ['The intended purpose', ['counsel']],
+    ['Birth year, sex and height', ['counsel']],
+    ['The English health wording as a whole', ['physician', 'mental-health advisor']],
+    ['The tone of the quit plan', ['mental-health advisor']],
+    ['The pregnancy line', ['the fix', 'physician']],
+    ['Extras: whether "Sauna" and "Water goal"', ['physician']],
+  ])('"%s" is on the list once, with who must sign: %j', (start, waitingFor) => {
+    expect(pendingSignOffs.filter(({ what }) => what.startsWith(start)).map((entry) => entry.waitingFor)).toEqual([waitingFor])
+  })
+
+  it.each(pendingSignOffs)('"$what" alone stops a preview and a production build, and no team build', (entry) => {
+    expect(signOffReleaseProblem('preview', [entry])).toContain(`${entry.what} (${entry.waitingFor.join(', ')})`)
+    expect(signOffReleaseProblem('production', [entry])).toContain(entry.what)
+    expect(signOffReleaseProblem('local', [entry])).toBeNull()
+    expect(signOffReleaseProblem('development', [entry])).toBeNull()
+  })
+
+  it('the provisional score values name the config version in use, which the physician must have read', () => {
+    expect(pendingSignOffs.find(({ what }) => what.startsWith('Every other provisional'))?.what).toMatch(new RegExp(`scoring config ${currentScoringConfig.version}$`))
+  })
+
+  it('every item names someone who must sign, or the fix', () => {
+    expect(pendingSignOffs.filter(({ waitingFor }) => waitingFor.length === 0)).toEqual([])
+  })
+
+  it.each([
     ['local', false],
     ['development', false],
     ['preview', true],
@@ -958,6 +1005,37 @@ describe('waiting for a signature (RF-193)', () => {
       { what: 'text B', waitingFor: ['physician', 'counsel'] },
     ])
     expect(refusal).toMatch(/: rule A \(physician\); text B \(physician, counsel\)\. A preview build needs every signature and fix first\./)
+  })
+})
+
+// WHO-5 may be used only with WHO's written permission (Dr. Fatima, 2 Jan 2027).
+describe('WHO-5', () => {
+  const off = { en: false, az: false, ja: false }
+
+  it('a preview or production build refuses while WHO-5 is on without permission', () => {
+    expect(who5ReleaseProblem(appVariantFrom(process.env.APP_VARIANT))).toBeNull()
+  })
+
+  it('no permission yet: only a PR that links it may change this', () => {
+    expect(who5Permitted).toEqual(off)
+  })
+
+  it.each(['preview', 'production'] as const)('off today, %s build: allowed', (variant) => {
+    expect(who5ReleaseProblem(variant)).toBeNull()
+  })
+
+  it.each(supportedLanguages.flatMap((language) => [['preview', language] as const, ['production', language] as const]))('%s build with WHO-5 on in %s: refused, and only that language is named', (variant, language) => {
+    expect(who5ReleaseProblem(variant, { ...off, [language]: true })).toContain(`): ${language}. A ${variant} build`)
+  })
+
+  it('permission for one language does not cover another', () => {
+    const problem = who5ReleaseProblem('production', { en: true, az: false, ja: true }, { ...off, en: true })
+    expect(problem).toContain('): ja. A production build')
+    expect(who5ReleaseProblem('production', { ...off, en: true }, { ...off, en: true })).toBeNull()
+  })
+
+  it.each(['local', 'development'] as const)('a %s build may have it on', (variant) => {
+    expect(who5ReleaseProblem(variant, { ...off, en: true })).toBeNull()
   })
 })
 

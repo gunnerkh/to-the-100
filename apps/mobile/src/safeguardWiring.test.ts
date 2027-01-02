@@ -94,8 +94,10 @@ const realOptions: Record<string, readonly string[]> = {
 }
 
 const realServiceOptions = [
-  'readLatestWeight', 'region', 'emailSignIn', 'canSignInWith', 'canReadMeals', 'hasBackend', 'takeDeletedNotice', 'language', 'units',
+  'readLatestWeight', 'readWorkouts', 'healthAgreementDays', 'region', 'emailSignIn', 'canSignInWith', 'canReadMeals', 'hasBackend', 'takeDeletedNotice', 'language', 'units',
   'takeWelcomeNotice', 'recordProductEvent', 'lastAppOpenDay', 'scoringConfigHistory',
+  // Off for everybody (isProfileFromHealthOn).
+  'profileFromHealth',
 ]
 
 // The second value is one of the store's safeguards: without it, the test is looking at the wrong argument.

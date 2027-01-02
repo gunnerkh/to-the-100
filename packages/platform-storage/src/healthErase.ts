@@ -2,6 +2,7 @@ import { lastAppOpenDayKey } from './appOpenMark'
 import { deleteCarried } from './carriedColumns'
 import { firstScoreMarkKey } from './firstScoreMark'
 import { healthEmptyLoadsKey } from './consts/healthEmptyLoadsKey'
+import { profileFromHealthDetails, profileFromHealthKey } from './consts/profileFromHealthKeys'
 import { scoreChangesKey } from './consts/scoreChangesKey'
 import { scoreNumberGoneKey } from './consts/scoreNumberGoneKey'
 import { dropOrphanedSavedHere, healthWeightSavedAheadKey, healthWeightSavedHereKey } from './healthWeightKey'
@@ -44,6 +45,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   score_snapshots: 'health',
   // The latest weight from Apple Health or Health Connect (migration 24), exported only while there is a weight.
   health_daily: 'health',
+  // Which finished days had recorded strength, this phone only (migration 29, recordedStrengthDaysRepository.ts).
+  recorded_strength_days: 'health',
   // The alcohol answer, the main focus (RF-210, migration 20) and the three alcohol questions (migration 26).
   setup_answers: 'health',
   // The weekly review day (RF-210): kept by the erase, as on the server.
@@ -67,6 +70,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  * - `firstScore.seenDay`: the "first score seen" check-in day (RF-100, firstScoreMark.ts).
  * - `profile.copyPending`, `profile.copyEdited`: the held profile copy (profileRepository.ts); kept, its wheelchair
  *   answer removed below.
+ * - `profile.fromHealth.<detail>`: the person answered Profile's card about this detail from the health app, never the value or
+ *   which answer (profileFromHealthMarks.ts).
  * - `home.lastOpenDay`: the last app-open check-in day (RF-53, appOpenMark.ts); kept, it is not health data.
  * - `scoreSnapshots.healthEmptyLoads`: a count that older versions kept; nothing writes it now.
  * - `scoreSnapshots.numberGone`: the score last had no number (scoreNumberGoneMark.ts); it comes from health answers.
@@ -88,6 +93,7 @@ export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableCla
   [firstScoreMarkKey]: 'health',
   'profile.copyPending': 'setting',
   'profile.copyEdited': 'setting',
+  ...Object.fromEntries(profileFromHealthDetails.map((detail) => [profileFromHealthKey(detail), 'health' as const])),
   [lastAppOpenDayKey]: 'setting',
   [healthEmptyLoadsKey]: 'health',
   [scoreNumberGoneKey]: 'health',
@@ -162,7 +168,7 @@ export const healthEraseStateKeys = {
 const scoreDaysAfterErase = 29
 
 /** The phone's local day of an ISO time, `days` later, as "YYYY-MM-DD": the import floor's day rule. */
-const localDayOf = (iso: string, days = 0): string => {
+export const localDayOf = (iso: string, days = 0): string => {
   const time = new Date(iso)
   const day = new Date(time.getFullYear(), time.getMonth(), time.getDate() + days)
   return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
@@ -301,7 +307,7 @@ const removeUnsentRows = async (transaction: SqlDatabase, table: 'focus_days' | 
  * The account's health erase on a database that never belonged to it before (RF-134; Dr. Fatima, 22 Dec 2026), in one
  * transaction: stores the server's epoch and erase time and clears the mark. What the person entered stays, whatever its
  * date. What was worked out from Health data the import floor no longer allows goes: automatic focus days up to the
- * erase day, weights from the health app up to that day, blood pressure from there measured before the erase (answered too,
+ * erase day, weights from the health app and recorded strength days up to that day, blood pressure from there measured before the erase (answered too,
  * and the marks of deleted ones), and daily scores up to 29 days after it (a row doesn't say whether it used Health). The erase count goes up,
  * so a score being worked out now is not stored either.
  *
@@ -321,6 +327,7 @@ export const takeOverHealthErase = async (db: SqlDatabase, state: { healthEpoch:
     await removeUnsentRows(transaction, 'focus_days', "source = 'automatic' AND day <= ?", [localDayOf(state.erasedAt)])
     await removeUnsentRows(transaction, 'health_daily', 'day <= ?', [localDayOf(state.erasedAt)])
     await dropOrphanedSavedHere(transaction)
+    await transaction.run('DELETE FROM recorded_strength_days WHERE day <= ?', [localDayOf(state.erasedAt)])
     // Both sides are `toISOString` times. Only a reading from the health app, or its tombstone, has `measured_at`.
     const erasedAt = new Date(state.erasedAt).toISOString()
     const answered = await transaction.getAll<{ saved_at: string; date_set_on: string | null }>(

@@ -3,7 +3,7 @@ import { calculateScore } from './calculateScore'
 import { currentScoringConfig } from './consts/scoringConfig'
 import type { WorkoutKind } from './types'
 import { fitnessFromWeeks, strengthDaysForWeek, type WeeklyAnswerWeek } from './weeklyInputs'
-import { activeMinutesFromWorkouts, strengthDaysFromWorkouts, type WorkoutInput } from './workoutInputs'
+import { activeMinutesFromWorkouts, strengthDaysFromWorkouts, strengthDaysInWeek, type WorkoutInput } from './workoutInputs'
 
 const today = Date.UTC(2026, 11, 27)
 
@@ -146,6 +146,59 @@ describe('active minutes from recorded workouts (scoring spec 6.1)', () => {
     expect(minutesOf([{ ...sport, strengthMinutes: 20, strengthActive: weights, strengthBounds: weights }])).toBe(30)
   })
 
+  describe('a recording without known pauses takes at most its own minutes from the others', () => {
+    // 5 real minutes, somewhere in 60.
+    const shortIn60 = (kind: WorkoutKind, at: number) =>
+      workout(kind, 1, 60, { at, pauses: 'unknown', minutes: 5, ...(kind === 'strength' ? { strengthMinutes: 5 } : {}) })
+
+    it('a run that shares 35 minutes with it loses 5, not 35', () => {
+      expect(minutesOf([workout('running', 1, 60), shortIn60('strength', 25)])).toBe(2 * 55)
+      // With known pauses, the real shared time.
+      expect(minutesOf([workout('running', 1, 60), workout('strength', 1, 60, { at: 25 })])).toBe(2 * 25)
+    })
+
+    it('in total, not per workout, and first from the kind that counts more', () => {
+      const list = [workout('walking', 1, 40, { at: 40 }), workout('running', 1, 40), shortIn60('strength', 10)]
+      expect(minutesOf(list)).toBe(2 * 35 + 40)
+      expect(minutesOf([...list].reverse())).toBe(2 * 35 + 40)
+    })
+
+    it('what the first one could not give, the next one does', () => {
+      // It shares 2 minutes with the run, so 3 are left for the walk.
+      expect(minutesOf([workout('running', 1, 12), workout('walking', 1, 60, { at: 12 }), shortIn60('strength', 10)])).toBe(2 * 10 + 57)
+    })
+
+    it('for any two kinds: a run without known pauses and a walk', () => {
+      expect(minutesOf([shortIn60('running', 0), workout('walking', 1, 60)])).toBe(2 * 5 + 55)
+    })
+
+    it('two such recordings over one run: together their own minutes, and never more than they cover', () => {
+      expect(minutesOf([workout('running', 1, 60), shortIn60('strength', 0), shortIn60('strength', 10)])).toBe(2 * 50)
+      const covering = { pauses: 'unknown', minutes: 18, strengthMinutes: 18 } as const
+      expect(minutesOf([workout('running', 1, 60), workout('strength', 1, 20, covering), workout('strength', 1, 20, covering)])).toBe(2 * 40)
+    })
+
+    it('minutes it is known to share already are not taken from the others again', () => {
+      const unknown = (at: number, length: number) => workout('strength', 1, length, { at, pauses: 'unknown', minutes: 5, strengthMinutes: 5 })
+      // The run loses 20 to the known strength. The first short one fits in those, the second takes its 5.
+      expect(minutesOf([workout('running', 1, 60), workout('strength', 1, 20), unknown(0, 20), unknown(30, 30)])).toBe(2 * 35)
+    })
+
+    it('minutes already taken from it are not taken by it again', () => {
+      // 30 minutes somewhere in 60, 20 of them under known strength: 10 are left. The walk over the same hour loses 20 + 10.
+      const run = workout('running', 1, 60, { pauses: 'unknown', minutes: 30 })
+      expect(minutesOf([run, workout('strength', 1, 20), workout('walking', 1, 60)])).toBe(2 * 10 + 30)
+    })
+
+    it('strength days too: one over two others takes its own minutes once', () => {
+      const unknown = (at: number, length: number, minutes: number) => workout('strength', 1, length, { at, pauses: 'unknown', minutes, strengthMinutes: minutes })
+      // 8 + 6 + 6, and 8 of them can be the same: 12.
+      expect(strengthDaysFromWorkouts([unknown(0, 60, 8), unknown(0, 12, 6), unknown(30, 12, 6)], { fullDaysRead: 1 })?.[1]).toEqual({ daysAgo: 1, hasStrength: true })
+      // 8 + 6, and 6 can be the same: 8.
+      expect(strengthDaysFromWorkouts([unknown(0, 60, 8), unknown(0, 12, 6)], { fullDaysRead: 1 })?.[1]).toEqual({ daysAgo: 1, hasStrength: false })
+    })
+  })
+
   it('unusable minutes count as 0', () => {
     const walk = workout('walking', 1, 60)
     expect(minutesOf([{ ...walk, minutes: Number.NaN }])).toBe(0)
@@ -161,7 +214,7 @@ describe('active minutes from recorded workouts (scoring spec 6.1)', () => {
 })
 
 describe('strength days from recorded workouts (scoring spec 6.4)', () => {
-  const week = (list: readonly WorkoutInput[] | null, weekAgeDays = 0, fullDaysRead = 60) => strengthDaysFromWorkouts(list, { weekAgeDays, fullDaysRead })
+  const week = (list: readonly WorkoutInput[] | null, weekAgeDays = 0, fullDaysRead = 60) => strengthDaysInWeek(strengthDaysFromWorkouts(list, { fullDaysRead }), weekAgeDays)
 
   it('a day needs 10 minutes of strength, added together', () => {
     expect(week([workout('strength', 1, 9)])).toEqual([])
@@ -226,6 +279,22 @@ describe('strength days from recorded workouts (scoring spec 6.4)', () => {
     expect(week(list, 21, 26)).toBeNull()
     expect(week(list, 21, Number.NaN)).toBeNull()
     expect(week(null)).toBeNull()
+  })
+
+  it('says for each day that was read whether it had strength; a day that was not read is missing', () => {
+    expect(strengthDaysFromWorkouts([workout('strength', 2, 30), workout('strength', 4, 30)], { fullDaysRead: 2 })).toEqual([
+      { daysAgo: 0, hasStrength: false },
+      { daysAgo: 1, hasStrength: false },
+      { daysAgo: 2, hasStrength: true },
+    ])
+    expect(strengthDaysFromWorkouts([], { fullDaysRead: 1 })).toHaveLength(2)
+    expect(strengthDaysFromWorkouts(null, { fullDaysRead: 1 })).toBeNull()
+  })
+
+  it('one day of the week missing, from any source: the week is not known', () => {
+    const days = [0, 1, 2, 3, 4, 5, 6].map((daysAgo) => ({ daysAgo, hasStrength: daysAgo === 3 }))
+    expect(strengthDaysInWeek(days, 0)).toEqual([3])
+    expect(strengthDaysInWeek(days.filter(({ daysAgo }) => daysAgo !== 5), 0)).toBeNull()
   })
 
   const answered = (list: readonly WorkoutInput[], ageDays: number, strengthDays: number | null): WeeklyAnswerWeek => ({

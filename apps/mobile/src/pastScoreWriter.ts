@@ -67,6 +67,8 @@ export type PastScoreWriter = {
   run: (pass: PastScorePass) => void
   // An answer for a past day: its score is written again.
   markAnswered: (day: string) => void
+  // Something late came in for yesterday: the next pass scores it once more.
+  scoreYesterdayAgain: () => void
   // Check-ins were pulled: the review day is worked out again.
   notePulledDays: () => void
   // After every pass asked for so far.
@@ -276,6 +278,9 @@ export const createPastScoreWriter = ({
   return {
     run,
     markAnswered: (day) => void pastDaysAnswered.set(day, (answerTick += 1)),
+    scoreYesterdayAgain: () => {
+      yesterdayLoad = null
+    },
     notePulledDays: () => {
       answerTick += 1
     },
