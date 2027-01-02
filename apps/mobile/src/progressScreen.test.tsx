@@ -22,7 +22,7 @@ import { emptySnapshot, useOnboarding, WeeklyReviewContext, type WeeklyReviewCon
 import { noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { pastWeeksFor, weekDatesLabel } from './pastWeeks'
-import { createScoreSnapshotStore, type ScoreSnapshotStore } from './scoreSnapshots'
+import { createScoreSnapshotStore, type PastScore, type ScoreSnapshotStore } from './scoreSnapshots'
 import { openAgreedDatabase } from './healthConsentTestHarness'
 import { createWeeklyReviewStore } from './weeklyReviewStore'
 
@@ -214,7 +214,7 @@ describe('Progress, past weeks', () => {
       reads += 1
       if (reads > 1) return later(from, to)
       return new Promise((resolve) => {
-        finishFirst = () => resolve(new Map([['2026-11-22', 63]]))
+        finishFirst = () => resolve(new Map([['2026-11-22', { score: 63, configVersion: currentScoringConfig.version }]]))
       })
     }
     return { store: { scoresBetween }, finishFirst: () => act(async () => finishFirst()), reads: () => reads }
@@ -528,6 +528,157 @@ describe('Progress, past weeks', () => {
   })
 })
 
+// Step 3a (docs/design/home-and-pillars.md, Progress tab). The checks of the spec are numbered.
+describe('Progress, score history', () => {
+  const hidden = { includeHiddenElements: true }
+  const dots = () => screen.queryAllByTestId(/^progress\.history\.dot\./, hidden).map((node) => (node.props.testID as string).slice(-10))
+  const lines = () => screen.queryAllByTestId(/^progress\.history\.line\./, hidden).map((node) => (node.props.testID as string).slice(-10))
+  const notYet = 'Your score history starts when two weeks have a score.'
+  const storeWeeks = async (scores: Record<string, number>) => {
+    for (const [day, score] of Object.entries(scores)) await storeScore(day, score)
+  }
+  const numbers = () => within(screen.getByTestId('progress.history.numbers')).getAllByText(/./).map((node) => String(node.props.children))
+
+  it.each([
+    ['no week', {}],
+    ['one week', { '2026-11-22': 63 }],
+  ])('check 1: with %s with a score, one sentence and no chart', async (_name, scores) => {
+    await storeWeeks(scores)
+    await renderProgress()
+    await listShows()
+
+    expect(screen.getByTestId('progress.history')).toHaveTextContent(`Score history${notYet}`)
+    expect(screen.queryByTestId('progress.history.numbers')).toBeNull()
+    expect(dots()).toEqual([])
+  })
+
+  it('check 1: in the first week too, when there is no past week to list', async () => {
+    await renderProgress({ completedAt: '2026-11-30T10:00:00.000Z' })
+    await waitUntil(() => screen.queryByTestId('progress.history') !== null)
+
+    expect(screen.getByTestId('progress.history.notYet')).toHaveTextContent(notYet)
+    expect(screen.queryByTestId('progress.past')).toBeNull()
+  })
+
+  it('check 1: with two weeks a chart; the screen reader reads it as one stop, without "higher" or "lower"', async () => {
+    await storeWeeks({ '2026-11-15': 66, '2026-11-22': 58 })
+    await renderProgress()
+    await listShows()
+
+    expect(screen.queryByText(notYet)).toBeNull()
+    expect(dots()).toEqual(['2026-11-15', '2026-11-22'])
+    expect(lines()).toEqual(['2026-11-22'])
+    const card = screen.getByTestId('progress.history')
+    expect(card.props.accessible).toBe(true)
+    expect(card.props.accessibilityRole).toBeUndefined()
+    // First and latest are weeks with a score: 8 and 29 November have none.
+    expect(card.props.accessibilityLabel).toBe(
+      'Score history, out of 100. First, 15 November: 66. Latest, 22 November: 58. Every week is in the list below.',
+    )
+    expect(screen.queryByTestId('progress.history.dot.2026-11-22')).toBeNull()
+  })
+
+  it('check 2: 58, none, 62 is two dots, no line and "—", never 0', async () => {
+    await storeWeeks({ '2026-11-15': 58, '2026-11-29': 62 })
+    await renderProgress({ completedAt: '2026-11-09T10:00:00.000Z' })
+    await listShows()
+
+    expect(numbers()).toEqual(['58', '—', '62'])
+    expect(dots()).toEqual(['2026-11-15', '2026-11-29'])
+    expect(lines()).toEqual([])
+    expect(screen.queryByText('0', hidden)).toBeNull()
+    expect(screen.getByTestId('progress.history.dates')).toHaveTextContent('15 Nov29 Nov')
+  })
+
+  it('check 3: no line between two weeks with other scoring rules', async () => {
+    await storeScore('2026-11-15', 58, 'v0')
+    await storeScore('2026-11-22', 61)
+    await storeScore('2026-11-29', 62)
+    await renderProgress()
+    await listShows()
+
+    expect(dots()).toEqual(['2026-11-15', '2026-11-22', '2026-11-29'])
+    expect(lines()).toEqual(['2026-11-29'])
+  })
+
+  it('check 4: the last 8 weeks, with the same numbers as the list from one read, and not the score of today', async () => {
+    const days = Array.from({ length: 10 }, (_, index) => addDays('2026-11-29', -7 * index))
+    for (const [index, day] of days.entries()) await storeScore(day, 69 - index)
+    await storeScore(today, 99)
+    const real = createScoreSnapshotStore(repository, { now: () => now, newId: () => 'x' })
+    const scoresBetween = jest.fn(real.scoresBetween)
+    await renderProgress({ completedAt: '2026-09-21T10:00:00.000Z', store: { scoresBetween } })
+    await listShows()
+
+    const listed = weekIDs().map((day) => String(within(week(day)).getByText(/^\d+$/).props.children))
+    expect(listed).toHaveLength(10)
+    expect(numbers()).toEqual(listed.slice(0, 8).reverse())
+    expect(dots()).toEqual(days.slice(0, 8).reverse())
+    expect([...numbers(), ...listed]).not.toContain('99')
+    const ranges = new Set(scoresBetween.mock.calls.map((range) => range.join()))
+    expect(ranges.size).toBe(1)
+  })
+
+  it('the height is always 0 to 100: a small change looks small', async () => {
+    await storeWeeks({ '2026-11-15': 100, '2026-11-22': 0, '2026-11-29': 50 })
+    await renderProgress()
+    await listShows()
+
+    const heights = ['2026-11-15', '2026-11-22', '2026-11-29'].map((day) => screen.getByTestId(`progress.history.dot.${day}`, hidden).props.cy as number)
+    expect(heights).toEqual([6, 106, 56])
+  })
+
+  it('check 5: an error shows one message, and no chart or sentence', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await storeWeeks({ '2026-11-15': 58, '2026-11-22': 62 })
+    await renderProgress({ store: { scoresBetween: async () => Promise.reject(new Error('cannot read')) } })
+    await waitUntil(() => screen.queryByTestId('progress.past.error') !== null)
+
+    expect(screen.queryByTestId('progress.history')).toBeNull()
+    expect(weekIDs()).toEqual([])
+  })
+
+  it('check 5: while loading, one "Loading…" and no chart', async () => {
+    await renderProgress({ store: { scoresBetween: () => new Promise(() => undefined) } })
+    await waitUntil(() => screen.queryByTestId('progress.past.loading') !== null)
+
+    expect(screen.queryByTestId('progress.history')).toBeNull()
+    expect(screen.getAllByText('Loading…')).toHaveLength(1)
+  })
+
+  it('check 5: with health information off there is nothing, also when it is turned off while the tab is open', async () => {
+    await storeWeeks({ '2026-11-15': 58, '2026-11-22': 62 })
+    await renderProgress()
+    await listShows()
+    expect(screen.getByTestId('progress.history')).toBeOnTheScreen()
+
+    await act(async () => {
+      await account!.recordHealthConsent(false, 'en')
+    })
+    expect(screen.queryByTestId('progress.history')).toBeNull()
+    expect(screen.queryByText('58')).toBeNull()
+  })
+
+  it.each(['en', 'az', 'ja'])('check 10, %s: at 200%% text only the first and the last week stand under the line, and nothing is cut', async (language) => {
+    mockFontScale = 2
+    await storeWeeks({ '2026-11-15': 58, '2026-11-22': 61, '2026-11-29': 62 })
+    await renderProgress({ language })
+    await listShows()
+    const { t } = createI18n({ language })
+
+    expect(screen.queryByTestId('progress.history.numbers')).toBeNull()
+    const ends = within(screen.getByTestId('progress.history.ends')).getAllByText(/./)
+    // The first listed week, 8 November, has no score.
+    expect([ends[1], ends[3]].map((node) => String(node?.props.children))).toEqual(['—', '62'])
+    const card = screen.getByTestId('progress.history')
+    expect(card).toHaveTextContent(new RegExp(`^${t('progress.history.title')}${t('progress.history.range')}`))
+    for (const text of within(card).getAllByText(/./)) {
+      expect(text.props.numberOfLines).toBeUndefined()
+      expect(text.props.maxFontSizeMultiplier).toBe(2)
+    }
+  })
+})
+
 describe('Progress, score and "Why your score moved"', () => {
   it('shows the score and opens "Why your score moved" from a row of at least 48 points', async () => {
     const { onOpen } = await renderProgress()
@@ -565,7 +716,7 @@ describe('Progress, score and "Why your score moved"', () => {
 })
 
 describe('pastWeeksFor', () => {
-  const input = { today, history: historyFromSetup('sun'), startDay: '2026-11-02', scores: new Map<string, number>(), focus: [], reviews: [] }
+  const input = { today, history: historyFromSetup('sun'), startDay: '2026-11-02', scores: new Map<string, PastScore>(), focus: [], reviews: [] }
 
   it('leaves out a first week whose review day came on day 1 or 2: it has no review', () => {
     expect(pastWeeksFor({ ...input, startDay: '2026-11-21' }).map(({ lastDay }) => lastDay)).toEqual(['2026-11-29'])

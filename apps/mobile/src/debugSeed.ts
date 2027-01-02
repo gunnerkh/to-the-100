@@ -58,6 +58,11 @@ export type SeedScenario = {
   // weekly review trend scenarios), today is the review day (the moved clock) and the row is for the review day a
   // week back; both `onboardingDaysAgo` are then the same.
   trend?: { row: SeedTrendRow; onboardingDaysAgo: number }
+  // Only the Progress scenarios (docs/design/home-and-pillars.md, Progress tab): made-up scores of the review days before the
+  // last one, oldest first, null for a week without a score. They stay as written: the app scores no day again that is more
+  // than 7 days back. The last review day, 2 to 6 days back (`trendReviewDayFor`), gets the score its own answers give.
+  // Onboarding is moved to the first day of the oldest week.
+  earlierWeeks?: readonly (number | null)[]
   // Weights as if this phone had copied them from the health app (2i). No build may read weights yet, so only the seed can
   // bring them. Every other scenario writes none.
   healthWeights?: { daysAgo: number; kg: number }[]
@@ -259,6 +264,20 @@ export const seedScenarios = {
     ...reviewTrendDays,
     trend: { row: { kind: 'areaAdded', pillar: 'mood' }, onboardingDaysAgo: trendOnboardingDaysAgo },
   },
+  // Progress: eight weeks with one gap, and the newest, 91, from the steady data.
+  historyEightWeeks: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDays,
+    earlierWeeks: [78, 81, 80, null, 85, 84, 88],
+  },
+  // Progress: one week with a score, so the sentence and no chart.
+  historyOneWeek: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDays,
+    earlierWeeks: [],
+  },
   // Me → Profile → Weight with two weights from the health app next to each other (docs/design/profile.md 6; Dr. Fatima,
   // 27 Dec 2026, section 5, condition 2). No weight from setup, or a third row would say "From setup". A drinker with none
   // of the three alcohol questions answered, so the same link serves the pictures of those pages. Fresh install with Health
@@ -346,7 +365,8 @@ export const seedClockOffsetMs = (name: SeedScenarioName, realNow: Date): number
 
 /** When onboarding finished for a scenario that moves it (noon, `onboardingDaysAgo` days before `today`), else null. */
 export const seedOnboardingFinishFor = (name: SeedScenarioName, today: string): string | null => {
-  const { reviewDay, trend } = seedScenarioOf(name)
+  const { reviewDay, trend, earlierWeeks } = seedScenarioOf(name)
+  if (earlierWeeks) return dateOf(addDays(earlierReviewDayFor(today, earlierWeeks.length), -6)).toISOString()
   const daysAgo = reviewDay?.onboardingDaysAgo ?? trend?.onboardingDaysAgo
   if (daysAgo === undefined) return null
   return dateOf(addDays(today, -daysAgo)).toISOString()
@@ -366,9 +386,27 @@ export const trendReviewDayFor = (today: string): ReviewDay => {
 
 /** The review day a scenario stores, or null to leave the user's own. */
 export const seedReviewDayFor = (name: SeedScenarioName, today: string): ReviewDay | null => {
-  const { reviewDay, trend } = seedScenarioOf(name)
+  const { reviewDay, trend, earlierWeeks } = seedScenarioOf(name)
   if (reviewDay) return reviewDay.day
-  return trend ? trendReviewDayFor(today) : null
+  return trend || earlierWeeks ? trendReviewDayFor(today) : null
+}
+
+// The last review day before `today` of a Progress scenario, or the one `weeksBefore` weeks before it.
+const earlierReviewDayFor = (today: string, weeksBefore: number): string =>
+  addDays(lastReviewDayBefore(today, historyFromSetup(trendReviewDayFor(today))), -7 * weeksBefore)
+
+/** The last review day of a Progress scenario, or null for every other one: its row comes from the sources of that day. */
+export const seedLastWeekFor = (name: SeedScenarioName, today: string): string | null =>
+  seedScenarioOf(name).earlierWeeks ? earlierReviewDayFor(today, 0) : null
+
+/** The rows a Progress scenario writes, oldest first: the made-up scores with the areas of the last week. None for the others. */
+export const seedWeekRowsFor = (name: SeedScenarioName, today: string, lastWeek: ScoreResult): { day: string; result: ScoreResult }[] => {
+  const scores = seedScenarioOf(name).earlierWeeks
+  if (!scores) return []
+  if (lastWeek.score === null) throw new Error('No score on the last review day')
+  return [...scores, lastWeek.score].flatMap((score, index) =>
+    score === null ? [] : [{ day: earlierReviewDayFor(today, scores.length - index), result: { ...lastWeek, score } }],
+  )
 }
 
 /**

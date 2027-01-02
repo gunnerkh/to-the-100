@@ -1287,6 +1287,13 @@ export const az: TranslationResource = {
   // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
+    history: {
+      // NEEDS NATIVE REVIEW: Seima's drafts, 2 Jan 2027. Meaning checked by Dr. Fatima the same day (back-translation).
+      title: 'Balınızın tarixçəsi',
+      range: 'Son 8 həftə, 100 ballıq şkala üzrə',
+      notYet: 'İki həftənin balı olanda balınızın tarixçəsi burada görünəcək.',
+      a11y: 'Balınızın tarixçəsi, 100 ballıq şkala üzrə. İlk bal, {firstDate}: {first}. Son bal, {lastDate}: {last}. Bütün həftələr aşağıdakı siyahıdadır.',
+    },
     past: {
       // Needs native review (batch 26).
       title: "Əvvəlki həftələr",
