@@ -62,7 +62,7 @@ Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the
 3. The data list, the privacy policy and "Meals, activities, time with people and extras you logged" on the delete screen change in the pull request that saves the rows.
 4. 10 minutes is right for a logged strength day too (physician, with 2a).
 
-**Founder.** Is it all right that activities and time with people are saved and shown, but give no points, apart from strength? I recommend yes.
+**Founder: yes** (2 January 2027, decision 110). Activities and time with people are saved and shown, but give no points, apart from strength.
 
 ## 2. 3d: coming back on a new phone
 
