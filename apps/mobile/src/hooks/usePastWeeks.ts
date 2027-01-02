@@ -4,6 +4,7 @@ import { baselineStartDayFor } from '../homeState'
 import { pastWeeksWaitMs } from '../consts'
 import { canCalculateScore } from '../onboardingFlow'
 import { pastReviewDaysFor, pastWeeksFor, type PastWeek } from '../pastWeeks'
+import type { PastScore } from '../scoreSnapshots'
 import { logStorageFailure } from '../storageFailureLog'
 import { useCheckIn } from './useCheckIn'
 import { useIsOffline } from './useIsOffline'
@@ -18,7 +19,7 @@ export type PastWeeksState =
   | { status: 'error' }
   | { status: 'ready'; weeks: readonly PastWeek[] }
 
-type ScoresRead = { day: string; scores: ReadonlyMap<string, number> | null }
+type ScoresRead = { day: string; scores: ReadonlyMap<string, PastScore> | null }
 
 // The past weeks for Progress. `refreshKey` goes up each time the tab comes into view: another phone's scores may have
 // been pulled since.

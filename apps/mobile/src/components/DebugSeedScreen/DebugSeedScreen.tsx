@@ -12,18 +12,23 @@ import {
   isSeedScenarioName,
   seedClockOffsetMs,
   seedHealthWeightsFor,
+  seedLastWeekFor,
   seedOnboardingFinishFor,
+  seedPastWeeksFor,
   seedReadingsFor,
   seedRecordsFor,
   seedReviewDayFor,
   seedScenarioOf,
   seedTrendRowFor,
   seedWaitingReviewDayFor,
+  seedWeekRowsFor,
+  type SeedPastWeek,
   type SeedReading,
 } from '../../debugSeed'
 import type { DevClock } from '../../devClock'
 import { useCheckIn, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useSavedReadings, useThemeColors } from '../../hooks'
 import type { OnboardingAnswers, ProfileAnswers } from '../../onboardingAnswers'
+import { scoreForDay } from '../../scoreSnapshots'
 import { scoringQuitPlanFor, tobaccoRowFromOnboarding, type TobaccoRowValues } from '../../quitPlan'
 import type { QuitPlanStore } from '../../quitPlanStore'
 import { AppText, StatusMessage } from '../OnboardingParts'
@@ -40,7 +45,7 @@ export type DebugSeedScreenProps = {
   // Rewrites when onboarding finished (debugSeedServices.ts). Needed by the review scenarios (`reviewDay`,
   // `monthlyReviewDue`, `monthlyReviewDueHideWeight`), the Home trend ones (`trendUp`, `trendDown`,
   // `trendDownAreas`, `trendWaiting`, `trendOldConfig`) and the weekly review trend ones (`reviewDayTrendDown`,
-  // `reviewDayAreaAdded`).
+  // `reviewDayAreaAdded`) and the Progress ones (`historyEightWeeks`, `historyOneWeek`).
   moveOnboardingFinish?: (completedAt: string) => Promise<void>
   // Writes the scenario's profile to the synced profile row (debugSeedServices.ts). Every load lays that row over the
   // answers (RF-89), so without it a fresh install's empty row blanks the seeded birth year, sex and height.
@@ -49,6 +54,8 @@ export type DebugSeedScreenProps = {
   saveHealthWeights?: (weights: readonly HealthWeight[], today: string) => Promise<void>
   // Writes the scenario's blood pressures, oldest first (debugSeedServices.ts). Needed by the `bloodPressure…` scenarios.
   saveReadings?: (readings: readonly SeedReading[]) => Promise<void>
+  // Writes the focus and answers of the scenario's past weeks (debugSeedServices.ts). Needed by `historyEightWeeks`.
+  savePastWeeks?: (weeks: readonly SeedPastWeek[]) => Promise<void>
   // The tobacco row: a stored row that disagrees with the scenario's tobacco answer is reset to it. Without the store
   // such a row stops the seed with the error state instead.
   openQuitPlanStore?: () => Promise<QuitPlanStore>
@@ -75,6 +82,7 @@ export const DebugSeedScreen = ({
   saveSyncedProfile,
   saveHealthWeights,
   saveReadings,
+  savePastWeeks,
   openQuitPlanStore,
 }: DebugSeedScreenProps) => {
   const { t, i18n } = useTranslation()
@@ -116,6 +124,8 @@ export const DebugSeedScreen = ({
       return
     }
     const seed = async () => {
+      if (chosen.earlierWeeks && !moveOnboardingFinish) throw new Error('A Progress scenario moves onboarding')
+      if (chosen.weekDetails && !savePastWeeks) throw new Error('This scenario writes past weeks')
       // The clock first: every day below is counted from the app's (moved) today.
       const hadOffset = (clock?.offsetMs() ?? 0) !== 0
       if (clock) clock.setOffsetMs(seedClockOffsetMs(scenario, clock.realNow()))
@@ -143,6 +153,8 @@ export const DebugSeedScreen = ({
       if (weights.length > 0 && saveHealthWeights) await saveHealthWeights(weights, today)
       const readings = seedReadingsFor(scenario, today)
       if (readings.length > 0 && saveReadings) await saveReadings(readings)
+      const pastWeeks = seedPastWeeksFor(scenario, today)
+      if (pastWeeks.length > 0 && savePastWeeks) await savePastWeeks(pastWeeks)
       // The live tobacco row is the scoring base: one that disagrees with the scenario (a vape row from an earlier run)
       // is reset to the scenario's answer, or stops the seed when there is no store to reset it with.
       let resetRow: TobaccoRowValues | null = null
@@ -167,7 +179,8 @@ export const DebugSeedScreen = ({
       }
       // The Home trend scenarios: the review day's score row, written through the app's snapshot store after the
       // check-ins, so the reload below compares with it (only yesterday is scored again on a load).
-      if (chosen.trend) {
+      const lastWeek = seedLastWeekFor(scenario, today)
+      if (chosen.trend || lastWeek) {
         if (!store.scoreSnapshots || !seededAnswers) throw new Error('Trend seed could not run: no score snapshot store or no seeded answers')
         // Home's sources, with the answers just stored and, after a reset, the row Home reads once it reloads.
         const answers: OnboardingAnswers = seededAnswers
@@ -181,7 +194,11 @@ export const DebugSeedScreen = ({
         const waitingDay = seedWaitingReviewDayFor(scenario, today)
         if (waitingDay) checkWaitingReviewDay(waitingDay, (await store.scoreSnapshots.rowFor(waitingDay)) !== null, await sourcesFor(waitingDay))
         const row = seedTrendRowFor(scenario, today, await sourcesFor(today))
-        if (row) await store.scoreSnapshots.save(row.day, row.result, { unlessHealthErasedSince: eraseCounts.length > 0 ? Math.min(...eraseCounts) : undefined })
+        // The Progress scenarios: a row for each past week with a score.
+        const weekRows = lastWeek ? seedWeekRowsFor(scenario, today, scoreForDay(lastWeek, await sourcesFor(lastWeek))) : []
+        for (const { day, result } of [...(row ? [row] : []), ...weekRows]) {
+          await store.scoreSnapshots.save(day, result, { unlessHealthErasedSince: eraseCounts.length > 0 ? Math.min(...eraseCounts) : undefined })
+        }
       }
       // Reload from the database, so Home shows exactly what is stored. A moved clock or onboarding day reloads
       // onboarding too. retry() reads the check-in day again from the moved clock, so the check-in loads for the new today
@@ -189,7 +206,7 @@ export const DebugSeedScreen = ({
       if (finishedAt || hadOffset || (clock?.offsetMs() ?? 0) !== 0) reloadOnboarding()
       retry()
       if (resetRow) reloadQuitPlan?.()
-      if (weights.length > 0) await reloadWeekly?.()
+      if (weights.length > 0 || pastWeeks.length > 0) await reloadWeekly?.()
       onFinished()
     }
     seed().catch((error: unknown) => {
@@ -214,6 +231,7 @@ export const DebugSeedScreen = ({
     saveSyncedProfile,
     saveHealthWeights,
     saveReadings,
+    savePastWeeks,
     reloadWeekly,
     openQuitPlanStore,
     scoringSources,

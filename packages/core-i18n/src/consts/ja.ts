@@ -1288,11 +1288,25 @@ export const ja: TranslationResource = {
   // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
+    history: {
+      // NEEDS NATIVE REVIEW: Seima's drafts, 2 Jan 2027. Meaning checked by Dr. Fatima the same day (back-translation).
+      title: 'これまでのスコア',
+      range: '直近8週間・100点満点',
+      notYet: '2週分のスコアがそろうと、ここに表示されます。',
+      a11y: 'これまでのスコア、100点満点。最初は{firstDate}、{first}点。最新は{lastDate}、{last}点。すべての週は、下の一覧にあります。',
+    },
     past: {
       // Needs native review (batch 26).
       title: "これまでの週",
       noScore: "この週のスコアはありません",
       loadError: "これまでの週を読み込めませんでした。",
+    },
+    week: {
+      // NEEDS NATIVE REVIEW: Seima's drafts, 2 Jan 2027. Meaning checked by Dr. Fatima the same day (back-translation).
+      noScoreWhy: '週のスコアを出すには、週のふりかえりの日にアプリを開くことと、6項目以上が記録済みであることが必要です。',
+      focus: '目標・{area}',
+      notMeasured: '「—」は、スコアに入っていない項目です。0点として計算することはありません。',
+      notMeasuredA11y: 'スコアに入っていない項目を、0点として計算することはありません。',
     },
     moved: {
       // NEEDS NATIVE REVIEW: Seima's drafts (20 Dec 2026, #425) of the English Dr. Fatima signed on #425 (string inventory

@@ -38,6 +38,8 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'how-score-works' },
   // Why your score moved: pushed like How your score works (why-score-moved 2).
   { name: 'why-score-moved' },
+  // A past week from Progress (home-and-pillars, Progress tab): read only, Back and the edge swipe go to the list.
+  { name: 'past-week/[day]' },
   // The country for the health agreement (RF-130): pushed, Back and the edge swipe go to Me.
   { name: 'country' },
   // The crash report question (RF-196): pushed, Back and the edge swipe go to Me.

@@ -84,6 +84,8 @@ export type {
 export type { PlaceholderScreenProps } from './PlaceholderScreen'
 export { MeasureListScreen, ProfileEntryScreen, ProfileScreen } from './ProfileScreen'
 export type { MeasureListScreenProps, ProfileEntryScreenProps, ProfileScreenProps } from './ProfileScreen'
+export { PastWeekScreen } from './PastWeekScreen'
+export type { PastWeekScreenProps } from './PastWeekScreen'
 export { ProgressScreen } from './ProgressScreen'
 export type { ProgressLink, ProgressScreenProps } from './ProgressScreen'
 export { CatchUpCard, FocusPickerScreen, ReviewProgressEntry, WeeklyReviewScreen } from './WeeklyReviewScreen'
