@@ -421,8 +421,8 @@ describe('a "yes" given on another phone after a "no" here (RF-152, Dr. Fatima\'
   it('4: AI reading stays off until the person agrees to it again', async () => {
     const app = await syncedPhone()
     const consents = openOnboardingRepository(db, { onRecordChanged: app.sync.onRecordChanged })
-    const agreeToAi = (recordedAt: string) => consents.recordConsent({ id: newId(), purpose: 'aiLogging', version: '1.0-en', granted: true, recordedAt })
-    const aiStatus = async () => aiConsentStatusFor(await consents.aiLoggingConsent())
+    const agreeToAi = (recordedAt: string) => consents.recordConsent({ id: newId(), purpose: 'aiLogging', version: '1.0-uk', language: 'en', granted: true, recordedAt })
+    const aiStatus = async () => aiConsentStatusFor(await consents.aiLoggingConsent(), 'uk')
     await agreeToAi(at(7))
     await foreground(app)
     expect(await aiStatus()).toBe('granted')

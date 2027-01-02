@@ -1911,6 +1911,9 @@ export const en = {
       lab: 'Type the numbers instead',
     },
     changed: "We've changed how AI reading works. Please read this and agree again to keep using it.",
+    // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; counsel still has to answer.
+    countryChanged:
+      "You changed your country, so we're asking you again. Until you agree, AI reading is off.",
     // RF-60: not legal text (not in snap-confirm 15.2's table); "Please" dropped. Only for the AI consent choice.
     saveError: "Your choice wasn't saved. Try again.",
     // "Read more" page; the same text goes into the privacy policy's AI section.
@@ -1990,6 +1993,9 @@ export const en = {
         confirmTitle: 'Change your country?',
         confirmBody:
           "The health agreement can be different there, so we'll ask you again. Until you agree, your score is paused.",
+        // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; counsel still has to answer. Only while AI reading is on.
+        confirmAiReading:
+          "AI reading will turn off too. We'll ask you again the next time you use it.",
       },
       // RF-130: the health row while an agreement is unanswered, in place of On or Off, and the line under it.
       paused: 'Paused',

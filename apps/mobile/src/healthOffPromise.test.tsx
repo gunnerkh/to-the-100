@@ -101,7 +101,7 @@ const setUpPhone = async (): Promise<Phone> => {
     onHealthConsentChanged: changes.notify,
   })
   await gate.answerHealth({ granted: true, market: 'uk', language: 'en' })
-  await gate.decide(true, 'en')
+  await gate.decide(true, 'en', 'uk')
 
   const checkInStore = createMemoryCheckInStore(sixAreaRecords())
   const weeklyStore = createWeeklyReviewStore(

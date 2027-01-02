@@ -272,7 +272,7 @@ it('AI reading is asked for again, not as a changed text, after an uncertain "no
   const { sync, consents, answer } = await openPhone(server.rpc)
   const gate = createAiConsentGate({ openConsents: async () => consents, openSync: async () => sync, newId, now })
   await answer(true)
-  await gate.decide(true, 'en')
+  await gate.decide(true, 'en', 'uk')
   expect(await gate.status()).toBe('granted')
   userId = 'user-1'
   await sync.syncNow()

@@ -16,7 +16,6 @@ import {
   sessionAccessToken,
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
-import { createOnboardingRepository } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
 import './nodeFetchTiming'
@@ -24,7 +23,8 @@ import './nodeFetchTiming'
 import { fetch as nodeFetch } from 'undici'
 import { createAiConsentGate } from './aiConsent'
 import type { AiExtractRequest } from './aiExtractClient'
-import { healthConsentPurpose } from './consts'
+import { aiConsentVersionFor } from './consts'
+import { openOnboardingRepository } from './healthConsent'
 import { createSupabaseAiExtractClient } from './supabaseAiExtractClient'
 import { createAppSync } from './sync'
 import { createAutomaticPasses } from './sync/automaticPassesTestHelper'
@@ -100,12 +100,11 @@ const voice: AiExtractRequest = { kind: 'voice', transcript: 'Lentil soup and a 
 
 // Written with the service role, which skips the database's health-first check: the tests below set up states the
 // app cannot make, to check that ai-extract itself asks for both consents (decision 44).
-// Health rows: a 1.0 text with its language (C4), which counts whatever the local floors are (architecture 13.4).
-const recordServerConsent = async (userId: string, purpose: 'ai_logging' | 'health_processing', granted: boolean, decidedAt = new Date().toISOString()) => {
-  const version = purpose === 'ai_logging' ? { consent_version: '1.0-en' } : { consent_version: '1.0-ww', language: 'en' }
+// Both: a 1.0 text with its country and language (C4, RF-172), which counts whatever the local floors are (architecture 13.4).
+const recordServerConsent = async (userId: string, purpose: 'ai_logging' | 'health_processing', granted: boolean, decidedAt = new Date().toISOString(), market = 'ww') => {
   const { error } = await admin()
     .from('consents')
-    .insert({ user_id: userId, purpose, ...version, granted, decided_at: decidedAt })
+    .insert({ user_id: userId, purpose, consent_version: `1.0-${market}`, language: 'en', granted, decided_at: decidedAt })
   if (error) throw new Error(`Could not record the server consent (${error.code})`)
 }
 
@@ -265,6 +264,22 @@ describeIfStack('a health "no" since the AI "yes" (RF-164)', () => {
     expect(await read()).toEqual(accepted)
   })
 
+  it('RF-172: the saved country changed: refused until an AI "yes" for that country, and accepted again after going back', async () => {
+    const { userId, read } = await newPerson()
+    const moveTo = async (market: string) => {
+      const { error } = await admin().from('user_settings').update({ consent_market: market }).eq('user_id', userId)
+      if (error) throw new Error(`Could not change the market (${error.code})`)
+      await recordServerConsent(userId, health, true, new Date().toISOString(), market)
+    }
+    await moveTo('uk')
+    expect(await read()).toEqual(refused)
+    await moveTo('ww')
+    expect(await read()).toEqual(accepted)
+    await moveTo('uk')
+    await recordServerConsent(userId, 'ai_logging', true, new Date().toISOString(), 'uk')
+    expect(await read()).toEqual(accepted)
+  })
+
   it("another person's \"no\" changes nothing", async () => {
     const { read } = await newPerson()
     const other = await newPerson()
@@ -275,7 +290,7 @@ describeIfStack('a health "no" since the AI "yes" (RF-164)', () => {
 
 // The consent screen's decision as the app stores it: a local row, queued in the outbox and pushed with the app's own
 // sync (sync_push into public.consents) before the read; the server's version check then accepts it. Development
-// builds record major 0 ("0.2-en"), so the script serves the functions with AI_CONSENT_REQUIRED_MAJOR=0.
+// builds record major 0 ("0.3-ww"), so the script serves the functions with AI_CONSENT_REQUIRED_MAJOR=0.
 describeIfStack('AI consent from the phone, through the sync outbox, to ai-extract (snap-confirm 15)', () => {
   const email = `ai-consent-${randomUUID()}@example.test`
   let userId = ''
@@ -284,7 +299,6 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
     const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true })
     if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code})`)
     userId = data.user.id
-    await setServerMarket(userId)
   })
 
   afterAll(async () => {
@@ -293,18 +307,14 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
 
   it('agree: the row reaches the server and the read goes through; turn off: reads are refused again', async () => {
     const db = await openTestDatabase()
-    const consents = createOnboardingRepository(db)
-    // Sync needs the health-data consent (onboarding screen 3); it is pushed too.
-    // The version today's app records (consentVersionFor): dated, so major 0, which counts only where the floor is 0
-    // (local supabase/seed.sql; architecture 13.4).
-    await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: '2026-11-29-default', granted: true, recordedAt: new Date().toISOString() })
+    const consents = openOnboardingRepository(db)
     const gateRef: { status: () => Promise<string> } = { status: async () => 'needed' }
     const { auth, ai, rpc } = await signedInPhone(email, async () => (await gateRef.status()) === 'granted')
     const automaticPasses = createAutomaticPasses()
     const sync = await createAppSync({
       db,
       backend: { auth, rpc },
-      hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
+      hasHealthConsent: () => consents.hasHealthConsent(),
       allowsProductEvents: async () => false,
       appVersion: 'test',
       newId: randomUUID,
@@ -314,20 +324,22 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
     automaticPasses.switchOff(sync)
     const gate = createAiConsentGate({ openConsents: async () => consents, openSync: async () => sync, newId: randomUUID, now: () => new Date() })
     gateRef.status = gate.status
+    // Sync needs the health-data consent (onboarding screen 3). It is pushed too, with the country.
+    await gate.answerHealth({ granted: true, market: 'ww', language: 'en' })
 
     // Not asked yet: the phone sends nothing.
     expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
 
-    await gate.decide(true, 'en')
+    await gate.decide(true, 'en', 'ww')
     await gate.beforeRead()
-    expect((await sync.outbox.pendingIds('consents')).size).toBe(0)
-    const { data: stored } = await admin().from('consents').select('purpose, consent_version, granted').eq('user_id', userId).eq('purpose', 'ai_logging')
-    expect(stored).toEqual([{ purpose: 'ai_logging', consent_version: '0.2-en', granted: true }])
+    expect([(await sync.outbox.pendingIds('consents')).size, (await sync.outbox.pendingIds('user_settings')).size]).toEqual([0, 0])
+    const { data: stored } = await admin().from('consents').select('purpose, consent_version, language, granted').eq('user_id', userId).eq('purpose', 'ai_logging')
+    expect(stored).toEqual([{ purpose: 'ai_logging', consent_version: aiConsentVersionFor('ww'), language: 'en', granted: true }])
     // The fake vendor finds no food in this text: a real answer from ai-extract, not a refusal.
     expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'not_found' })
 
     // Withdrawn in Me: the phone stops at once, and the server refuses too once the "no" is pushed.
-    await gate.decide(false, 'en')
+    await gate.decide(false, 'en', null)
     expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
     await gate.beforeRead()
     const { ai: otherPhone } = await signedInPhone(email, async () => true)
