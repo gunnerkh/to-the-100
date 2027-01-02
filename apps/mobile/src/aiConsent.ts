@@ -108,7 +108,7 @@ export type AiConsentGateDependencies = {
       OnboardingRepository,
       | 'recordConsent'
       | 'latestConsent'
-      | 'aiLoggingConsent'
+      | 'aiConsentFacts'
       | 'hasHealthConsent'
       | 'healthConsentFacts'
       | 'recordHealthDecision'
@@ -187,9 +187,8 @@ export const createAiConsentGate = ({
     }
   }
   const readStatus = async (): Promise<AiConsentStatus> => {
-    const consents = await openConsents()
-    const [latest, facts] = await Promise.all([consents.aiLoggingConsent(), consents.healthConsentFacts()])
-    return aiConsentStatusFor(latest, chosenConsentMarket(facts), currentMajor)
+    const { latest, market } = await (await openConsents()).aiConsentFacts()
+    return aiConsentStatusFor(latest, market, currentMajor)
   }
   return {
     healthText: () => {

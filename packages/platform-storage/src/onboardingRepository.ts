@@ -55,6 +55,8 @@ export type SaveStateOptions = {
   deletedSetupWeight?: { weightKg: number } & Pick<WriteOptions, 'deviceId'>
 }
 
+export type AiConsentFacts = { latest: ConsentRecord | null; market: HealthConsentFacts['market'] }
+
 export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
   // With `unlessHealthErasedSince` (RF-134, RF-160): after a health erase since that count nothing is written, and it
@@ -79,6 +81,8 @@ export type OnboardingRepository = {
   // The AI-logging decision in force under decision 44: the latest one, reported as not granted when the
   // health-data consent is off now or was off when it was granted. Null if never asked.
   aiLoggingConsent: () => Promise<ConsentRecord | null>
+  // `aiLoggingConsent` and the saved market, in one transaction, so a sync in between never mixes old and new (RF-172).
+  aiConsentFacts: () => Promise<AiConsentFacts>
   // The answer to a market's health-data text: the market and the decision, in one transaction (RF-127).
   // `clearSetupAnswers`: as `clearRefusedSetupAnswers`, in the same transaction, so a "no" never leaves them behind.
   recordHealthDecision: (input: HealthDecisionInput, options?: { clearSetupAnswers?: ClearSetupHealthAnswers }) => Promise<{ aiWithdrawn: boolean }>
@@ -155,6 +159,15 @@ export const createOnboardingRepository = (
   hasHealthConsent: () => isHealthConsentOn(db),
 
   aiLoggingConsent: () => aiLoggingConsentIn(db, isHealthConsentOn),
+
+  aiConsentFacts: async () => {
+    let facts: AiConsentFacts = { latest: null, market: null }
+    await db.transaction(async (transaction) => {
+      const latest = await aiLoggingConsentIn(transaction, isHealthConsentOn)
+      facts = { latest, market: (await readHealthConsentFacts(transaction)).market }
+    })
+    return facts
+  },
 
   recordHealthDecision: async (input, { clearSetupAnswers } = {}) => {
     let outcome = { aiWithdrawn: false }

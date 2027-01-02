@@ -331,6 +331,21 @@ describe('AI reading consent (snap-confirm 15)', () => {
     expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
   })
 
+  it.each(['choose', 'voice'] as const)('RF-172: a "no" that could not be stored keeps the screen (from %s): the "yes" for the old country would count again there', async (startWith) => {
+    const consent = createMemoryAiConsentGate('countryChanged')
+    consent.failNextDecide()
+    const { handlers } = await renderSnap({ startWith, consent })
+    if (startWith === 'choose') await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.decline'))
+    expect(await screen.findByTestId('snap.aiConsent.saveError')).toHaveTextContent(/Your choice wasn't saved\. Try again\./)
+    expect(screen.getByTestId('snap.aiConsent.countryChanged')).toBeTruthy()
+    expect(handlers.onClose).not.toHaveBeenCalled()
+    expect(handlers.onChooseFoods).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.decline'))
+    await waitFor(() => expect(startWith === 'voice' ? handlers.onClose : handlers.onChooseFoods).toHaveBeenCalledTimes(1))
+    expect(consent.decisions).toEqual([{ granted: false, language: 'en' }])
+  })
+
   it('RF-172: another country came in while it was open: the "yes" is not stored, and it says the country changed', async () => {
     const consent = createMemoryAiConsentGate('needed')
     consent.failNextDecide()

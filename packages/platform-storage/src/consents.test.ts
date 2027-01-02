@@ -349,3 +349,21 @@ describe('withdrawing the product-improvement consent clears the queued product 
     expect(await readFirstScoreMark(db)).toBeNull()
   })
 })
+
+describe('aiConsentFacts (RF-172)', () => {
+  const answerHealth = (granted: boolean, market: 'uk' | 'az', recordedAt: string) =>
+    consents.recordHealthDecision({ granted, market, version: `1.0-${market}`, language: 'en', recordedAt, newId })
+
+  it('an answer and a country saved at the same moment are never read half', async () => {
+    await answerHealth(true, 'uk', '2026-11-30T09:00:00.000Z')
+    await consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T09:01:00.000Z', '1.0-uk'))
+    const [during] = await Promise.all([consents.aiConsentFacts(), answerHealth(false, 'az', '2026-11-30T09:02:00.000Z')])
+    expect([during.latest?.granted, during.market]).toEqual([true, 'uk'])
+    const after = await consents.aiConsentFacts()
+    expect([after.latest?.granted, after.market]).toEqual([false, 'az'])
+  })
+
+  it('never asked, no country: both null', async () => {
+    expect(await consents.aiConsentFacts()).toEqual({ latest: null, market: null })
+  })
+})

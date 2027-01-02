@@ -23,7 +23,7 @@ select private.set_consent_floor('buddy_sharing', 'all', 1, '1.0-en', 'launch ch
 run_check_with() {
   {
     echo "begin;"
-    echo "delete from public.consents where consent_version ~ '^0+\.' or purpose = 'health_processing';"
+    echo "delete from public.consents where consent_version ~ '^0+\.' or purpose in ('health_processing', 'ai_logging');"
     echo "$raise_floors"
     echo "insert into auth.users (id, email) values ('${user_id}', 'launch-check@example.test');"
     echo "insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at) values $1;"

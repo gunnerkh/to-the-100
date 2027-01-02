@@ -390,39 +390,51 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
     openVoice('')
   }, [openVoice, startWith])
 
+  // The answer was not stored. The health-data consent was withdrawn meanwhile (another phone, Me): ask for it first. Or
+  // another country was saved: its text is shown then, with an empty box and the reason as it is now.
+  const showFailedAiAnswer = useCallback(
+    async (asked: Extract<SnapPhase, { name: 'consent' }>, error: unknown) => {
+      const [text, reason] = await Promise.all([
+        services.consent.healthText(),
+        services.consent.status().then(askAgainReasonOf, () => asked.reason),
+      ])
+      const next: SnapPhase = isHealthConsentMissing(error)
+        ? healthConsentPhase(asked.next, asked.voiceText, text)
+        : { ...asked, market: text.market, reason, isSaving: false, hasSaveError: true }
+      if (isStillShown(asked)) setPhase(next)
+    },
+    [isStillShown, services, setPhase],
+  )
+
   // In these answers and "Try again", `shownPhase` is ahead of `phase` for a second tap in the same moment.
   const agreeToAi = useCallback(() => {
     if (phase.name !== 'consent' || phase.isSaving || shownPhase.current !== phase) return
-    const asked: SnapPhase = { ...phase, isSaving: true, hasSaveError: false }
+    const asked = { ...phase, isSaving: true, hasSaveError: false }
     setPhase(asked)
     void (async () => {
       try {
         await services.consent.decide(true, locale, asked.market)
       } catch (error) {
-        // The health-data consent was withdrawn meanwhile (another phone, Me): ask for it first, nothing stored. Or another
-        // country was saved: its text is shown then, with an empty box and the reason as it is now.
-        const [text, reason] = await Promise.all([
-          services.consent.healthText(),
-          services.consent.status().then(askAgainReasonOf, () => asked.reason),
-        ])
-        const next: SnapPhase = isHealthConsentMissing(error)
-          ? healthConsentPhase(asked.next, asked.voiceText, text)
-          : { ...asked, market: text.market, reason, isSaving: false, hasSaveError: true }
-        if (isStillShown(asked)) setPhase(next)
+        await showFailedAiAnswer(asked, error)
         return
       }
       if (isStillShown(asked)) await proceed(asked.next, asked.voiceText)
     })()
-  }, [isStillShown, locale, phase, proceed, services, setPhase])
+  }, [isStillShown, locale, phase, proceed, services, setPhase, showFailedAiAnswer])
 
   const declineAi = useCallback(async () => {
     if (phase.name !== 'consent' || phase.isSaving || shownPhase.current !== phase) return false
-    const asked: SnapPhase = { ...phase, isSaving: true, hasSaveError: false }
+    const asked = { ...phase, isSaving: true, hasSaveError: false }
     setPhase(asked)
-    // The tap route opens even if the "no" could not be stored: nothing is sent either way.
-    await services.consent.decide(false, locale, asked.market).catch(() => undefined)
+    try {
+      await services.consent.decide(false, locale, asked.market)
+    } catch (error) {
+      // An old "yes" may only wait for its country, or still be used by another phone: the screen stays (RF-172).
+      await showFailedAiAnswer(asked, error)
+      return false
+    }
     return isStillShown(asked)
-  }, [isStillShown, locale, phase, services, setPhase])
+  }, [isStillShown, locale, phase, services, setPhase, showFailedAiAnswer])
 
   const agreeToHealth = useCallback(() => {
     if (phase.name !== 'healthConsent' || phase.isSaving || shownPhase.current !== phase) return

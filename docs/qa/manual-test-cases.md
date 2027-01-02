@@ -1819,7 +1819,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 11 | Change to "Azerbaijan", agree, tap "Take a photo" | The AI agreement has an empty tick box, not the line "By tapping…" | |
 | 12 | Tap "Choose foods instead", then change back to "United Kingdom" and agree | AI reading stays "Off" | |
 | 13 | Turn AI reading on, change the country, tap "Continue without agreeing", turn health information on again | AI reading stays "Off" | |
-| 14 | With health "Off" after step 6 or 13, turn it on and agree | The score is back, and the check-ins from before are still there | |
+| 14 | Tap "Continue without agreeing" once more after a change of country, so that health is "Off". Turn it on and agree | The score is back, and the check-ins from before are still there | |
 
 #### MT-ME-12 · Your country: change it with health off, no pause · **P1**
 
