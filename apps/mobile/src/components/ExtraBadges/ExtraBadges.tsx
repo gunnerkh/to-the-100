@@ -14,7 +14,8 @@ const extraIcons: Record<ExtraType, ComponentProps<typeof Ionicons>['name']> = {
   waterGoal: 'water-outline',
   sunscreen: 'sunny-outline',
   timeOutdoors: 'partly-sunny-outline',
-  sauna: 'flame-outline',
+  // Not a flame: with a number of days under it, that looks like a streak (decision 108).
+  sauna: 'thermometer-outline',
   mindfulMinutes: 'flower-outline',
   hobby: 'pencil-outline',
   adventure: 'trail-sign-outline',

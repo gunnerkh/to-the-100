@@ -45,6 +45,8 @@ import SnapRoute from './app/snap'
 import { addDays } from './checkInAnswers'
 import { useCheckIn } from './hooks'
 import type { DeleteAccountOnServerResult } from './deleteAccountFlow'
+import { appExtrasEveryDay } from './extras'
+import { createExtrasEveryDaySetting, type ExtrasEveryDaySetting } from './extrasEveryDay'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, parseAnswers, serializeAnswers } from './onboardingAnswers'
 import { appAccountGate, forgetAccountGate, onAppServicesReset, openAppSync, requestAppRestart, resetAppServices } from './onboardingServices'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
@@ -126,6 +128,17 @@ jest.mock('expo-network', () => ({
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
   getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true }),
 }))
+
+// The app's own "Show Extras every day", except where a test starts the app with one it can't read.
+const mockExtras = { instead: null as ExtrasEveryDaySetting | null }
+jest.mock('./extras', () => {
+  const actual = jest.requireActual('./extras')
+  return {
+    get appExtrasEveryDay() {
+      return mockExtras.instead ?? actual.appExtrasEveryDay
+    },
+  }
+})
 
 jest.mock('expo-sqlite/kv-store', () => ({ SQLiteStorage: class {} }))
 
@@ -488,6 +501,8 @@ beforeEach(async () => {
   mockReminders.clear()
   mockAuth.failsToSignOut = false
   seededAnswers.value = '{}'
+  mockExtras.instead = null
+  appExtrasEveryDay.forget()
   realSnap.isOn = false
   realProgress.isOn = false
   realReadings.isOn = false
@@ -664,6 +679,78 @@ describe("another account on this phone's database is never left on Home (RF-125
     mockStoreSession(session('user-a'))
     await startApp()
     expect(await countChecksAcrossTabs()).toBe(0)
+  })
+})
+
+// Through the root layout, on a Tuesday (home-and-pillars.md, "The setting").
+describe('"Show Extras every day" reaches the check-in', () => {
+  const row = () => screen.queryByTestId('checkIn.extras')
+  // An open check-in keeps the cards it opened with, so each look opens it again.
+  const hasRow = async () => {
+    await openLink('tothe100:///check-in')
+    await settle()
+    expect(screen.getByTestId('checkIn.footer.done')).toBeOnTheScreen()
+    const isThere = row() !== null
+    await act(async () => router.back())
+    await settle()
+    expect(screen).toHavePathname('/')
+    return isThere
+  }
+
+  it('off: no row; turned on and off again, the next check-in follows', async () => {
+    await startAsOwner()
+    expect(await hasRow()).toBe(false)
+    await act(async () => appExtrasEveryDay.turn(true))
+    expect(await hasRow()).toBe(true)
+    await act(async () => appExtrasEveryDay.turn(false))
+    expect(await hasRow()).toBe(false)
+  })
+
+  it('on before the app starts: the row is there', async () => {
+    await appExtrasEveryDay.turn(true)
+    await startAsOwner('/check-in')
+    expect(row()).toBeOnTheScreen()
+  })
+
+  it('that cannot be read counts as off, and is read when the person comes back to the app', async () => {
+    const phone = { isReadable: false }
+    const read = () => {
+      if (!phone.isReadable) throw new Error('keychain')
+      return 'on'
+    }
+    mockExtras.instead = createExtrasEveryDaySetting({ store: { getItem: async () => read(), setItem: async () => undefined }, readNow: read })
+    await startAsOwner()
+    expect(await hasRow()).toBe(false)
+    phone.isReadable = true
+    await act(async () => [...appStateListeners].forEach((listener) => listener('active')))
+    await settle()
+    expect(await hasRow()).toBe(true)
+  })
+
+  // A newer version on another phone can have an Extra this one doesn't know (Hirao).
+  it('an Extra this app does not know stays in the day, saved and sent, when another one is ticked and taken back', async () => {
+    const day = checkInDayFor(new Date())
+    await appExtrasEveryDay.turn(true)
+    await seedPhoneOfUserA()
+    const { db } = await openEncryptedDatabase({ databaseExists: () => false })
+    await createCheckInRepository(db).saveAnswers(day, { extras: ['moonWalk'] }, { updatedAt: new Date().toISOString(), newId: () => '00000000-0000-4000-8000-000000000777', deviceId: 'phone-a' })
+    mockStoreSession(session('user-a'))
+    await startApp('/check-in')
+    const saved = async () => JSON.parse((await db.getFirst<{ extras: string }>('SELECT extras FROM checkins WHERE day = ?', [day]))?.extras ?? 'null')
+    const tapSauna = async () => {
+      mockPushes.length = 0
+      await press('checkIn.extras.option.sauna')
+      // Longer than a saved record waits for its pass.
+      for (let turn = 0; turn < 6; turn += 1) await settle()
+    }
+    const sent = () => mockPushes.filter(({ table }) => table === 'checkins').flatMap(({ records }) => records.map(({ record }) => record)).filter((record) => record.day === day).map(({ extras }) => extras)
+
+    await tapSauna()
+    expect(await saved()).toEqual(['moonWalk', 'sauna'])
+    expect(sent().at(-1)).toEqual(['moonWalk', 'sauna'])
+    await tapSauna()
+    expect(await saved()).toEqual(['moonWalk'])
+    expect(sent().at(-1)).toEqual(['moonWalk'])
   })
 })
 

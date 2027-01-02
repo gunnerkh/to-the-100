@@ -6,6 +6,7 @@ import type * as Storage from '@tothe100/platform-storage'
 import type { Database as MockSqlFile } from 'sql.js'
 import type * as MockTimers from 'timers'
 import type * as AiConsentServices from './aiConsentServices'
+import type * as Extras from './extras'
 import type { EmailSignIn } from './hooks'
 import type * as AppI18n from './i18n'
 import type * as Services from './onboardingServices'
@@ -1538,6 +1539,16 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     await sync.wipe(mode)
     app.services.resetAppServices()
     expect(await days()).toEqual([])
+  })
+
+  // Without a restart: the next person's check-in has the setting of a new phone. `keepSession`: another account signs in.
+  it.each(['signOut', 'keepSession', 'deleteAccount'] as const)('a wipe (%s) turns "Show Extras every day" off in the running app too', async (mode) => {
+    await openAsOwner()
+    const { appExtrasEveryDay } = jest.requireActual<typeof Extras>('./extras')
+    await appExtrasEveryDay.turn(true)
+    expect([appExtrasEveryDay.isOn(), mockSecureItems.get('tothe100.extras-every-day.v1')]).toEqual([true, 'on'])
+    await (await app.services.openAppSync()).wipe(mode)
+    expect([appExtrasEveryDay.isOn(), mockSecureItems.has('tothe100.extras-every-day.v1')]).toEqual([false, false])
   })
 
   it('no app code calls the server past the check', () => {
