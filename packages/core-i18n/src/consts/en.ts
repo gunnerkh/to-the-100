@@ -2002,6 +2002,10 @@ export const en = {
       healthPaused: 'Your score is paused until you answer the health agreement.',
       // This app is too old for the agreement (RF-130; signed by Dr. Fatima, 23 Dec 2026).
       healthPausedUpdate: 'Your score is paused. Update the app first, then answer the health agreement.',
+      // RF-170: under the AI reading row while a kept "yes" waits for the health agreement (Dr. Fatima, 23 Dec 2026).
+      aiReadingPaused: 'AI reading is paused too. If you agree to the health agreement, it turns on again.',
+      // This app is too old for the agreement: the newer one may ask about AI reading again (Dr. Fatima, 2 Jan 2027).
+      aiReadingPausedUpdate: 'AI reading is paused too.',
       // F15 app lock row. The spec's `me.privacy.appLock` (row) is `me.privacy.appLock.row` here: one key can't be
       // both a string and the parent of `.helper`. "1 minute" follows `appLockGraceSeconds` (decision 52).
       appLock: {

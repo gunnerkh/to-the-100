@@ -572,6 +572,74 @@ describe('AI reading in Me after a country change (RF-172)', () => {
   })
 })
 
+describe('AI reading in Me while health is paused (RF-170)', () => {
+  const renderMe = async (phone: OpenPhone) => {
+    const onTurnOnAiReading = jest.fn()
+    await render(
+      <PrivacySection gate={phone.gate} onTurnOnAiReading={onTurnOnAiReading} onTurnOnHealthData={jest.fn()} onOpenCountry={jest.fn()} focusCountryRequest={0} reloadKey={0} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />,
+    )
+    await screen.findByTestId('me.privacy.aiReading')
+    return onTurnOnAiReading
+  }
+  const tooOld: Phone = { hasAi: true, market: 'uk', floors: { uk: 1 } }
+
+  it.each<[string, Phone, string]>([
+    ['the agreement waits for an answer', { hasAi: true, market: 'uk', answers: [{ version: '0.1-uk' }, { version: '0.1-eu' }] }, 'AI reading is paused too. If you agree to the health agreement, it turns on again.'],
+    // The newer app may ask about AI reading again, so nothing is promised.
+    ['this app is too old for the agreement', tooOld, 'AI reading is paused too.'],
+  ])('%s: "Paused" with its line, read as a button; a tap opens the agreement and turns nothing off', async (_name, state, line) => {
+    const onTurnOnAiReading = await renderMe(createPhone(state))
+    expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
+    expect(screen.getByTestId('me.privacy.aiReading.paused')).toHaveTextContent('Paused')
+    expect(screen.getByTestId('me.privacy.aiReading.pausedLine')).toHaveTextContent(line, { exact: true })
+    const row = screen.getByTestId('me.privacy.aiReading')
+    expect(row.props.accessibilityRole).toBe('button')
+    expect(row.props.accessibilityValue).toEqual({ text: 'Paused' })
+    await fireEvent.press(row)
+    expect(onTurnOnAiReading).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('me.aiOff')).toBeNull()
+  })
+
+  it.each<[string, Phone]>([
+    ['the country changed', { hasAi: true, market: 'eu' }],
+    ['no "yes" to AI reading is kept', { market: 'uk', answers: [{ version: '0.1-eu' }] }],
+  ])('%s: "Off", without the line', async (_name, state) => {
+    await renderMe(createPhone(state))
+    expect(screen.getByTestId('me.privacy.healthData.paused')).toBeOnTheScreen()
+    expect(screen.getByTestId('me.privacy.aiReading.off')).toHaveTextContent('Off')
+    expect(screen.queryByTestId('me.privacy.aiReading.pausedLine')).toBeNull()
+  })
+
+  it('this app is too old: turning health off still works, and it ends the kept "yes" too', async () => {
+    const phone = createPhone(tooOld)
+    await renderMe(phone)
+    await press('me.privacy.healthData')
+    expect(await screen.findByTestId('me.healthOff.aiLine')).toBeOnTheScreen()
+    await press('me.healthOff.confirm')
+    expect(await screen.findByTestId('me.privacy.aiReading.off')).toBeOnTheScreen()
+    expect(screen.getByTestId('me.privacy.healthData.off')).toBeOnTheScreen()
+    expect(answersOf(phone).at(-1)).toEqual({ purpose: aiLoggingConsentPurpose, version: aiConsentVersionFor('uk'), granted: false })
+  })
+
+  it('"Agree and continue" there turns it on again without an AI question; "Continue without agreeing" ends it', async () => {
+    const state: Phone = { hasAi: true, market: 'uk', answers: [{ version: '0.1-uk' }, { version: '0.1-eu' }] }
+    const agreeing = createPhone(state)
+    const onDone = jest.fn()
+    const view = await render(<AiConsentScreen gate={agreeing.gate} onDone={onDone} />)
+    await press('snap.healthConsent.checkbox')
+    await press('snap.healthConsent.agree')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(await agreeing.gate.readingState()).toBe('on')
+    await view.unmount()
+
+    const declining = createPhone(state)
+    await render(<AiConsentScreen gate={declining.gate} onDone={onDone} />)
+    await press('snap.healthConsent.decline')
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(2))
+    expect(await declining.gate.readingState()).toBe('off')
+  })
+})
+
 describe('the rows in Me', () => {
   const openMe = async (phone: OpenPhone, focusCountryRequest = 0) => {
     const onOpenCountry = jest.fn()

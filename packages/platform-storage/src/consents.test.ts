@@ -358,12 +358,12 @@ describe('aiConsentFacts (RF-172)', () => {
     await answerHealth(true, 'uk', '2026-11-30T09:00:00.000Z')
     await consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T09:01:00.000Z', '1.0-uk'))
     const [during] = await Promise.all([consents.aiConsentFacts(), answerHealth(false, 'az', '2026-11-30T09:02:00.000Z')])
-    expect([during.latest?.granted, during.market]).toEqual([true, 'uk'])
+    expect([during.latest?.granted, during.kept?.granted, during.health.market]).toEqual([true, true, 'uk'])
     const after = await consents.aiConsentFacts()
-    expect([after.latest?.granted, after.market]).toEqual([false, 'az'])
+    expect([after.latest?.granted, after.kept?.granted, after.health.market]).toEqual([false, false, 'az'])
   })
 
-  it('never asked, no country: both null', async () => {
-    expect(await consents.aiConsentFacts()).toEqual({ latest: null, market: null })
+  it('never asked, no country: nothing', async () => {
+    expect(await consents.aiConsentFacts()).toMatchObject({ latest: null, kept: null, health: { latest: null, market: null } })
   })
 })

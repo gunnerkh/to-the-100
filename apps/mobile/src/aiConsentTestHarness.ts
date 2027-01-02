@@ -60,6 +60,8 @@ export const createMemoryAiConsentGate = (
       shouldFail = true
     },
     status: async () => (gate.hasHealth ? gate.current : 'needed'),
+    // "Paused" is tested with the real gate (country.test.tsx).
+    readingState: async () => ((await gate.status()) === 'granted' ? 'on' : 'off'),
     statusAfterRefusal: async () => {
       if (gate.statusAfterSync) gate.current = gate.statusAfterSync
       return gate.status()

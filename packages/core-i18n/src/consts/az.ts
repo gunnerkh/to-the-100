@@ -2031,6 +2031,12 @@ export const az: TranslationResource = {
       // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "Your score is temporarily
       // stopped. First update the app, then answer the consent text about health information."
       healthPausedUpdate: 'Balınız müvəqqəti dayandırılıb. Əvvəlcə tətbiqi yeniləyin, sonra sağlamlıq məlumatları üzrə razılıq mətninə cavab verin.',
+      // RF-170. HW checked by Dr. Fatima 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 54). Back-translation:
+      // "AI reading is temporarily stopped too. If you accept the consent text about
+      // health information, AI reading will be turned on again."
+      aiReadingPaused: 'Süni intellektlə oxuma da müvəqqəti dayandırılıb. Sağlamlıq məlumatları üzrə razılıq mətnini qəbul etsəniz, süni intellektlə oxuma yenidən açılacaq.',
+      // The first sentence of the line above. NEEDS NATIVE REVIEW with it.
+      aiReadingPausedUpdate: 'Süni intellektlə oxuma da müvəqqəti dayandırılıb.',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). "ən azı 1 dəqiqə": it locks at 60 s.
       appLock: {
         row: 'Tətbiq kilidi',
