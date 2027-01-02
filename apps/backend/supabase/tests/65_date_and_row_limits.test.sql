@@ -54,14 +54,15 @@ create function pg_temp.mood(p_n integer, p_day date, p_more jsonb default '{}')
   select jsonb_build_object('id', '65000000-0000-4000-8000-0000000000' || p_n, 'day', p_day, 'mood', 3) || p_more;
 $$;
 
--- The ten tables: the date with the limit, and the rest of a small row.
+-- The eleven tables: the date with the limit, and the rest of a small row.
 create temporary table samples (table_name text primary key, date_column text, rest jsonb) on commit drop;
 insert into samples values
   ('checkins', 'day', '{"mood": 3}'),
   ('food_days', 'day', '{"source": "tap"}'),
   ('health_daily', 'day', '{"weight_kg": 70}'),
   ('score_snapshots', 'day', '{"score": 70, "measured_count": 8, "config_version": "v1"}'),
-  ('activities', 'day', '{"activity_type": "walking", "met": 3.5, "minutes": 30, "source": "tap"}'),
+  ('activities', 'day', '{"activity_type": "walk", "met": 3.5, "minutes": 30, "source": "tap"}'),
+  ('people_time', 'day', '{"kind": "family"}'),
   ('extras', 'day', '{"extra_type": "sauna"}'),
   ('weekly_answers', 'week_start', '{"social_days": 3}'),
   ('focus', 'week_start', '{"pillar": "activity", "action": "activity.walkAfterDinner"}'),
@@ -106,7 +107,7 @@ $$;
 
 -- 1. Dates -----------------------------------------------------------------------------------------------------------------
 
-select is(pg_temp.not_said(current_date + 400, 'accepted'), null, 'all ten tables take the last allowed day');
+select is(pg_temp.not_said(current_date + 400, 'accepted'), null, 'all eleven tables take the last allowed day');
 select is(pg_temp.not_said(current_date + 401, 'invalid'), null, 'one day later is refused');
 select is(pg_temp.not_said('2999-01-01', 'invalid'), null, 'and so is the year 2999');
 select is(pg_temp.not_said('1969-01-01', 'accepted'), null, 'they take the first allowed day');
