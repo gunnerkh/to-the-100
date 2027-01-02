@@ -172,6 +172,8 @@ export type CheckInRecord = CheckInAnswers & {
   updatedAt: string
   // Local only: the person removed the times this night had, here or on another phone. Only there when true.
   sleepCleared?: true
+  // Local only: a confirmed log filled in the number of drinks, and the person hasn't answered since (RF-212). Only there when true.
+  drinksFromLog?: true
 }
 
 // Sync (platform-sync contracts, kept structurally the same here: platform packages do not import each other).

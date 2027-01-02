@@ -1,11 +1,10 @@
-import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { RefObject } from 'react'
 import type { LayoutChangeEvent, ViewInstance } from 'react-native'
-import type { AnswersChange, AnswersPatch } from '../../checkInAnswers'
+import type { AnswersChange, AnswersPatch, DayAnswers } from '../../checkInAnswers'
 
 export type CardProps = {
   // The stored answers for the day this card records (empty answers when nothing is saved yet).
-  answers: CheckInAnswers
+  answers: DayAnswers
   // The local day this card records, "YYYY-MM-DD".
   day: string
   // The formatting locale from localeFor (language plus the phone's region): the Sleep card's clock times (RF-108).
