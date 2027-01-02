@@ -79,7 +79,7 @@ env:
       id: snap.confirm.item.3
 - assertVisible:
     id: snap.confirm.item.2.text
-    text: 'Salad with olive oil\. Counts as: Vegetables · Healthy oils'
+    text: 'Salad with olive oil\. Counts as: Vegetables · Olive, rapeseed \(canola\) or sesame oil'
 - assertVisible:
     id: snap.confirm.section.drink
     below:
