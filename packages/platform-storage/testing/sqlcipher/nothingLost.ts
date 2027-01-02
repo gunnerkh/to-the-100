@@ -30,6 +30,7 @@ const keyColumns: Readonly<Record<string, readonly string[]>> = {
   sync_outbox: ['table_name', 'record_id'],
   sync_state: ['key'],
   weekly_review_state: ['key'],
+  recorded_strength_days: ['day'],
 }
 const keyOf = (table: string, row: Row): string => (keyColumns[table] ?? ['id']).map((column) => row[column]).join(' ')
 
