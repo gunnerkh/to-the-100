@@ -1,5 +1,11 @@
+import { currentScoringConfig } from '@tothe100/core-scoring'
+import { strengthDayKeptDays } from '@tothe100/platform-storage'
+import { addDays } from './checkInAnswers'
+import { reviewDayOptions } from './consts'
+import { daysBetween } from './homeState'
 import type { ReviewDay } from './onboardingAnswers'
 import { chosenReviewDay, delayedReviewDay, historyFromSetup, lastReviewDay, nextReviewDay, reviewDayEntryFor, reviewDayOn, withReviewDay, type ReviewDayHistory } from './reviewDays'
+import { pastDayCount } from './scoreSnapshots'
 
 // December 2026: Sunday 6, 13, 20; Monday 7, 14, 21; Saturday 5, 12, 19.
 const changed = (history: ReviewDayHistory, today: string, day: ReviewDay) => withReviewDay(history, reviewDayEntryFor(history, today, day))
@@ -68,5 +74,31 @@ describe('a changed review day (the 4-day rule)', () => {
     const back = changed(first, '2026-12-08', 'sun')
     expect(nextReviewDay(back, '2026-12-08')).toBe('2026-12-13')
     expect(delayedReviewDay(back, '2026-12-08')).toBeNull()
+  })
+})
+
+// Dr. Fatima's ruling of 2 Jan 2027, 2.2: saved strength days are kept 49 days, and a score never needs one older than 41.
+describe('the oldest strength day a score can need', () => {
+  const strengthWindowDays = currentScoringConfig.freshness.weeklyAverageWeeks * 7
+  /** In days before `calendarDay`, before 04:00: the day before still counts as today, and its 7 past days can be scored again. */
+  const oldestNeeded = (history: ReviewDayHistory, calendarDay: string): number => {
+    const scoredDay = addDays(calendarDay, -1 - pastDayCount)
+    let weekEnd = lastReviewDay(history, scoredDay)
+    while (daysBetween(lastReviewDay(history, addDays(weekEnd, -1)), scoredDay) < strengthWindowDays) weekEnd = lastReviewDay(history, addDays(weekEnd, -1))
+    return daysBetween(addDays(weekEnd, -6), calendarDay)
+  }
+  const calendarDays = Array.from({ length: 70 }, (_, index) => addDays('2026-12-07', index))
+  const oldestOf = (history: ReviewDayHistory) => Math.max(...calendarDays.map((day) => oldestNeeded(history, day)))
+
+  it('is 41 days ago', () => {
+    expect(oldestOf(historyFromSetup('sun'))).toBe(41)
+  })
+
+  it('is no older after any change of the review day, and is still saved', () => {
+    const changes = reviewDayOptions.flatMap(({ value: from }) =>
+      reviewDayOptions.flatMap(({ value: to }) => calendarDays.slice(0, 7).map((day) => changed(historyFromSetup(from), day, to))),
+    )
+    expect(Math.max(...changes.map(oldestOf))).toBe(41)
+    expect(strengthDayKeptDays).toBeGreaterThanOrEqual(41)
   })
 })

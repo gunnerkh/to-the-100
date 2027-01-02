@@ -1527,6 +1527,18 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     expect(await (await app.services.openAppDatabase()).getAll('SELECT day FROM health_daily')).toEqual([])
   })
 
+  // Dr. Fatima's ruling of 2 Jan 2027, section 2.8. `keepSession`: another account signs in on this phone.
+  it.each(['signOut', 'keepSession', 'deleteAccount'] as const)('a wipe (%s) leaves no recorded strength day', async (mode) => {
+    await openAsOwner()
+    const sync = await app.services.openAppSync()
+    const days = async () => (await app.services.openAppDatabase()).getAll('SELECT day FROM recorded_strength_days')
+    await (await app.services.openAppDatabase()).run("INSERT INTO recorded_strength_days (day, has_strength) VALUES ('2026-12-01', 1)")
+    expect(await days()).toHaveLength(1)
+    await sync.wipe(mode)
+    app.services.resetAppServices()
+    expect(await days()).toEqual([])
+  })
+
   it('no app code calls the server past the check', () => {
     const { readdirSync, readFileSync } = jest.requireActual<typeof NodeFs>('node:fs')
     const { join } = jest.requireActual<typeof NodePath>('node:path')
