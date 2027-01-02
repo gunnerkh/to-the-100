@@ -1,16 +1,16 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, type ScrollViewInstance } from 'react-native'
-import { bloodPressureOptions, closePeopleOptions, strengthDayOptions, vegDayOptions, type RangeOption } from '../../consts'
+import { closePeopleOptions, strengthDayOptions, type RangeOption } from '../../consts'
 import { useOnboarding, useOnboardingNavigation, useReducedMotion } from '../../hooks'
 import type { BaselineAnswers } from '../../onboardingAnswers'
 import { OnboardingScreen, PrimaryButton, SingleChoice, type ChoiceItem } from '../OnboardingParts'
 
 type BaselineQuestion = keyof BaselineAnswers
 
-const questionOrder: readonly BaselineQuestion[] = ['vegDays', 'closePeople', 'strengthDays', 'bloodPressure']
+const questionOrder: readonly BaselineQuestion[] = ['closePeople', 'strengthDays']
 
-// Screen 7: 4 quick questions, each with "Not sure". After each answer the screen scrolls to the next
+// Screen 7: 2 quick questions, each with "Not sure". After each answer the screen scrolls to the next
 // question (wireframes recommendation 10), without animation when reduced motion is on.
 export const BaselineStep = () => {
   const { t } = useTranslation()
@@ -66,15 +66,6 @@ export const BaselineStep = () => {
       scrollRef={scrollRef}
       footer={<PrimaryButton label={t('common.continue')} onPress={goNext} testID="onboarding.baseline.continue" />}
     >
-      <View onLayout={remember('vegDays')}>
-        <SingleChoice
-          question={t('onboarding.baseline.vegDays')}
-          options={rangeItems('onboarding.baseline.vegetables', vegDayOptions)}
-          selected={baseline.vegDays}
-          onSelect={(value) => answer('vegDays', value)}
-          layout="chip"
-        />
-      </View>
       <View onLayout={remember('closePeople')}>
         <SingleChoice
           question={t('onboarding.baseline.closePeople')}
@@ -90,19 +81,6 @@ export const BaselineStep = () => {
           options={rangeItems('onboarding.baseline.strength', strengthDayOptions)}
           selected={baseline.strengthDays}
           onSelect={(value) => answer('strengthDays', value)}
-          layout="chip"
-        />
-      </View>
-      <View onLayout={remember('bloodPressure')}>
-        <SingleChoice
-          question={t('onboarding.baseline.bloodPressure')}
-          options={bloodPressureOptions.map((option) => ({
-            value: option.value,
-            label: t(option.labelKey),
-            testID: `onboarding.baseline.bloodPressure.${option.id}`,
-          }))}
-          selected={baseline.bloodPressure}
-          onSelect={(value) => answer('bloodPressure', value)}
           layout="chip"
         />
       </View>

@@ -25,7 +25,6 @@ export { isFamilyOn } from './family'
 export { hareLogoLettersTransform, hareLogoPaths, hareLogoSizes, hareLogoViewBox } from './hareLogo'
 export {
   baselineDays,
-  bloodPressureOptions,
   checkInTimeStepMinutes,
   closePeopleOptions,
   consentCheckboxKeys,
@@ -52,7 +51,6 @@ export {
   strengthDayOptions,
   tobaccoPerDayStepper,
   tobaccoProductOptions,
-  vegDayOptions,
 } from './onboarding'
 export type { ConsentMarket, HealthConsentText, LabelledOption, RangeOption } from './onboarding'
 export {

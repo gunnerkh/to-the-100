@@ -26,7 +26,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }))
 
 // The steps from the MF-23 report: goal "Quit smoking", consent on, Health connected, no wheelchair, tobacco "Yes" with cigarettes, no one smokes at
-// home, alcohol "No or rarely", the four quick questions, mood Happy, "Make it my focus", "Continue with email".
+// home, alcohol "No or rarely", the two quick questions, mood Happy, "Make it my focus", "Continue with email".
 const onboardAsSmoker = async () => {
   await press('onboarding.welcome.continue')
   await press('onboarding.focus.option.quitSmoking')
@@ -41,10 +41,8 @@ const onboardAsSmoker = async () => {
   await press('onboarding.tobacco.continue')
   await press('onboarding.alcohol.answer.noOrRarely')
   await press('onboarding.alcohol.continue')
-  await press('onboarding.baseline.vegetables.3to5')
   await press('onboarding.baseline.crisisContacts.1to2')
   await press('onboarding.baseline.strength.1')
-  await press('onboarding.baseline.bloodPressure.no')
   await press('onboarding.baseline.continue')
   await press('onboarding.checkIn.mood.4')
   await press('onboarding.checkIn.continue')
