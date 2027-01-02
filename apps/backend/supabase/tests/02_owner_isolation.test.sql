@@ -4,7 +4,7 @@
 -- RF-15: the Data API only reads. Every write goes through public.sync_push, so the write cases call it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(50);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -25,7 +25,7 @@ insert into public.checkins (user_id, day, mood) select id, '2026-11-27', 4 from
 insert into public.food_days (user_id, day, good_groups, source)
   select id, '2026-11-27', '{vegetables}', 'tap' from u;
 insert into public.activities (user_id, day, activity_type, met, minutes, source)
-  select id, '2026-11-27', 'walking', 3.5, 30, 'tap' from u;
+  select id, '2026-11-27', 'walk', 3.5, 30, 'tap' from u;
 insert into public.health_daily (user_id, day, steps) select id, '2026-11-27', 6000 from u;
 insert into public.extras (user_id, day, extra_type) select id, '2026-11-27', 'sauna' from u;
 insert into public.health_numbers (user_id, number_type, value, unit, measured_on, in_target_range, source)
@@ -48,6 +48,7 @@ insert into public.health_number_settings (user_id, blood_sugar_left_out, glucos
 -- RF-210.
 insert into public.setup_answers (user_id, question, answer) select id, 'main_focus', 'sleep' from u;
 insert into public.review_days (user_id, from_day, day) select id, '2026-11-20', 'mon' from u;
+insert into public.people_time (user_id, day, kind) select id, '2026-11-27', 'family' from u;
 
 -- A's check-in id, for the push that tries to change it; push results, so each push runs once.
 create temporary table a_rows on commit drop as
@@ -85,6 +86,7 @@ select results_eq('select user_id from public.health_number_settings', $$ values
   'health_number_settings: own row only');
 select results_eq('select user_id from public.setup_answers', $$ values (auth.uid()) $$, 'setup_answers: own row only');
 select results_eq('select user_id from public.review_days', $$ values (auth.uid()) $$, 'review_days: own row only');
+select results_eq('select user_id from public.people_time', $$ values (auth.uid()) $$, 'people_time: own row only');
 
 -- Direct writes are refused outright (RF-15): `authenticated` has SELECT only, on A's rows and on B's own.
 select throws_ok($$ update public.profile set birth_year = 1950
@@ -115,6 +117,8 @@ select throws_ok($$ update public.setup_answers set answer = 'stress'
   where user_id = '11111111-1111-1111-1111-111111111111' $$, '42501', null, 'cannot update another user''s setup answer');
 select throws_ok($$ delete from public.review_days
   where user_id = '11111111-1111-1111-1111-111111111111' $$, '42501', null, 'cannot delete another user''s review day');
+select throws_ok($$ update public.people_time set kind = 'call'
+  where user_id = '11111111-1111-1111-1111-111111111111' $$, '42501', null, 'cannot update another user''s time with people');
 
 -- Through sync_push: a change to A's row matches nothing, and a user_id in the record is ignored.
 insert into pushes values ('foreign', public.sync_push('checkins', jsonb_build_array(jsonb_build_object(
