@@ -41,6 +41,7 @@ const walk = (value: unknown, path: string, visit: (path: string, key: string, v
  * - `checkInTime`: `HH:MM` (00:00-23:59), or null when it was never set.
  * - `language`: `en`, `az` or `ja`, or null when none was chosen (section 8b).
  * - `weightUnit`: `kg` or `lb`; `lengthUnit`: `cm` or `ftIn`; null when none was chosen (language-and-units.md 3).
+ * - `extrasEveryDay`: true or false (Me → Extras).
  * - `checkInReminderOn`, `weeklyReviewReminderOn`, `notificationDetails`: true or false (NT7).
  * - `weeklyReviewTime`: `HH:MM`, 08:00 to 21:29, never null: the app has a default (NT3, NT7).
  * Part of every `exportFileProblems` run since #171 put both new keys in the app's file.
@@ -52,6 +53,7 @@ export const exportSettingsKeys = [
   'language',
   'weightUnit',
   'lengthUnit',
+  'extrasEveryDay',
   'checkInReminderOn',
   'weeklyReviewReminderOn',
   'weeklyReviewTime',
@@ -89,6 +91,7 @@ const settingsProblems = (settings: unknown): string[] => {
       problems.push(`phone.settings.${key} ${JSON.stringify(settings[key])} is none of ${choices.join(', ')} and null`)
     }
   }
+  if (typeof settings.extrasEveryDay !== 'boolean') problems.push('phone.settings.extrasEveryDay is not true or false')
   for (const key of reminderSwitches) {
     if (typeof settings[key] !== 'boolean') problems.push(`phone.settings.${key} is not true or false (NT7)`)
   }

@@ -204,6 +204,8 @@ export const az: TranslationResource = {
       sauna: 'Sauna və ya hamam',
       mindful: 'Sakit dəqiqələr',
       hobby: 'Hobbi üçün vaxt',
+      // Something new or out of the ordinary that day, not dangerous and not a long journey. Meaning checked by Dr. Fatima, 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 53).
+      adventures: 'Yeni təəssürat',
     },
   },
   // NEEDS NATIVE REVIEW. Home keys after doneMessage are Sulaman's drafts from the glossary (G02, G06-G08, G20-G27,
@@ -486,6 +488,10 @@ export const az: TranslationResource = {
     stepsNoData: 'Addım məlumatı yoxdur',
     checkSettings: 'Ayarları yoxlayın',
     rowA11yLabel: '{label}: {value}',
+    // The badges (home-and-pillars.md, "Extras: badges and the setting"). Meaning checked by Dr. Fatima, 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 53).
+    extras: {
+      title: 'Son 7 günün xırda vərdişləri',
+    },
     snapOrSay: 'Şəkil və ya səslə qeyd',
     focus: {
       title: 'Həftənin hədəfi · {area}',
@@ -1171,7 +1177,7 @@ export const az: TranslationResource = {
     addsUpTitle: 'Bal necə toplanır',
     addsUpLine: 'Hər sahənin xalları (cəmi 100):',
     groupPoints: '{group} · {points}\u00A0xal',
-    extras: 'Su və ya günəşdən qoruyucu krem kimi xırda vərdişlər yalnız işarə qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır.',
+    extras: 'Su və ya günəş kremi kimi xırda vərdişlər yalnız nişan qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır.',
     missingTitle: 'Əlavə etmədiyiniz sahələr',
     measured: 'Əlavə etmədiyiniz sahələr balınızı aşağı salmır. Bal yalnız əlavə etdiyiniz sahələrə əsasən hesablanır.',
     minimum: 'Rəqəmi görmək üçün ən azı 6 sahə lazımdır.',
@@ -2615,6 +2621,12 @@ export const az: TranslationResource = {
       buttonA11y: 'Dil: {language}',
       title: 'Dil və ölçü vahidləri',
       summary: '{language} · {weightUnit} · {lengthUnit}',
+    },
+    // Me → Extras, and the card of a past week. Meaning checked by Dr. Fatima, 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 53).
+    extras: {
+      title: 'Xırda vərdişlər',
+      everyDay: 'Xırda vərdişlər hər gün göstərilsin',
+      helper: 'Söndürülü olanda onlar bazar günləri görünür.',
     },
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).

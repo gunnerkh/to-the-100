@@ -203,6 +203,8 @@ export const ja: TranslationResource = {
       sauna: 'サウナ・温泉',
       mindful: '心を落ち着ける時間',
       hobby: '趣味の時間',
+      // Something new or out of the ordinary that day, not dangerous and not a long journey. Meaning checked by Dr. Fatima, 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 53).
+      adventures: '小さな冒険',
     },
   },
   // NEEDS NATIVE REVIEW. Home keys after doneMessage are Sulaman's drafts from the glossary (G02, G06-G08, G20-G27,
@@ -485,6 +487,10 @@ export const ja: TranslationResource = {
     stepsNoData: '歩数データがありません',
     checkSettings: '設定を確認',
     rowA11yLabel: '{label}、{value}',
+    // The badges (home-and-pillars.md, "Extras: badges and the setting"). Meaning checked by Dr. Fatima, 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 53).
+    extras: {
+      title: '直近7日のちょっといい習慣',
+    },
     snapOrSay: '写真か声で記録',
     focus: {
       title: '今週の目標・{area}',
@@ -1172,7 +1178,7 @@ export const ja: TranslationResource = {
     addsUpTitle: '点数の内訳',
     addsUpLine: '各項目の点数（合計100点）：',
     groupPoints: '{group}・{points}点',
-    extras: '水分補給や日焼け止めなどの「ちょっといい習慣」は、チェックが付くだけです。点数が増えたり減ったりすることはありません。',
+    extras: '水分補給や日焼け止めなどの「ちょっといい習慣」でもらえるのは、バッジだけです。点数が増えたり減ったりすることはありません。',
     missingTitle: '追加していない項目',
     measured: '追加していない項目があっても、スコアは下がりません。スコアは、追加した項目だけで計算しています。',
     minimum: 'スコアの数値は、6項目以上を追加すると表示されます。',
@@ -2615,6 +2621,12 @@ export const ja: TranslationResource = {
       buttonA11y: '言語：{language}',
       title: '言語と単位',
       summary: '{language}・{weightUnit}・{lengthUnit}',
+    },
+    // Me → Extras, and the card of a past week. Meaning checked by Dr. Fatima, 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 53).
+    extras: {
+      title: 'ちょっといい習慣',
+      everyDay: 'ちょっといい習慣を毎日表示',
+      helper: 'オフのときは、日曜日に表示されます。',
     },
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).

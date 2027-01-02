@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { healthConsentPurpose } from './consts'
 import { createMemoryNotifier } from '@tothe100/platform-notifications'
-import { Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { AccessibilityInfo, AppState, Platform, StyleSheet, type AppStateStatus } from 'react-native'
 import { createAiConsentGate, type AiConsentGate } from './aiConsent'
@@ -116,7 +116,7 @@ const openApp = async ({ at = '/notifications', reminders, checkInTime = '20:00'
       </ReviewDaysContext.Provider>
     </app.Providers>
   )
-  await renderRouter({ _layout: Layout, index: () => null, me: MeRoute, notifications: NotificationsRoute }, { initialUrl: at })
+  await renderRouter({ _layout: Layout, index: () => null, me: MeRoute, notifications: NotificationsRoute, extras: () => null }, { initialUrl: at })
   await settle()
   return {
     app,
@@ -499,6 +499,18 @@ describe('the row in Me', () => {
     expect(screen).toHavePathname('/me')
     expect(focus).toHaveBeenLastCalledWith('tabs.me.notifications')
     expect(within(row()).getByText('Check-in at 20:00')).toBeOnTheScreen()
+  })
+
+  it('Extras is the row after it; after Back it has the focus', async () => {
+    await openApp({ at: '/me' })
+    const rows = screen.getAllByTestId(/^tabs\.me\./).map((node) => node.props.testID as string)
+    expect(rows[rows.indexOf('tabs.me.notifications') + 1]).toBe('tabs.me.extras')
+    await press('tabs.me.extras')
+    expect(screen).toHavePathname('/extras')
+    focus.mockClear()
+    await act(async () => router.back())
+    await settle()
+    expect(focus).toHaveBeenLastCalledWith('tabs.me.extras')
   })
 
   it('opened by a link, Back goes to Me', async () => {

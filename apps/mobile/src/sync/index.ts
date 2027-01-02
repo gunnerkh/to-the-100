@@ -42,6 +42,7 @@ export {
   appLockSettingKey,
   deletedNoticeKey,
   deletePendingShownKey,
+  extrasEveryDayKey,
   finishPendingWipe,
   languageChoiceKey,
   lengthUnitKey,

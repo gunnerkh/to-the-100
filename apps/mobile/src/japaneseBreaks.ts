@@ -44,6 +44,12 @@ const alcoholTitleWords = /ふだんの|過去4週間で、|1週間で、|1日�
 
 export const keepAlcoholTitleWhole = (text: string): string => text.replace(alcoholTitleWords, joinCharacters)
 
+// The names of the Extras under their badges (home-and-pillars.md, "Look"): a line breaks between these words only. Each has
+// at most 5 characters, which fit in a third of the card. Only there, for the same reason.
+const extraNameWords = /水分補給|日焼け止め|外で|過ごす|時間|サウナ・|温泉|心を|落ち着ける|趣味の|小さな|冒険/g
+
+export const keepExtraNameWhole = (text: string): string => text.replace(extraNameWords, joinCharacters)
+
 // The switches in Me → Notifications: the line breaks before お知らせ, not inside it (founder, 26 Dec). Only there, for the
 // same reason.
 export const keepReminderWordWhole = (text: string): string => text.replace(/お知らせ/g, joinCharacters)

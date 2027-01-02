@@ -32,6 +32,7 @@ export const moodTagOptions: readonly LabelledOption<MoodTag>[] = [
   { value: 'other', labelKey: 'checkIn.mood.other', id: 'other' },
 ]
 
+// In this order in the check-in and among the badges. The app never suggests one, or says what counts (decision 109).
 export const extraOptions: readonly LabelledOption<ExtraType>[] = [
   { value: 'waterGoal', labelKey: 'checkIn.extras.water', id: 'waterGoal' },
   { value: 'sunscreen', labelKey: 'checkIn.extras.sunscreen', id: 'sunscreen' },
@@ -39,6 +40,7 @@ export const extraOptions: readonly LabelledOption<ExtraType>[] = [
   { value: 'sauna', labelKey: 'checkIn.extras.sauna', id: 'sauna' },
   { value: 'mindfulMinutes', labelKey: 'checkIn.extras.mindful', id: 'mindfulMinutes' },
   { value: 'hobby', labelKey: 'checkIn.extras.hobby', id: 'hobby' },
+  { value: 'adventure', labelKey: 'checkIn.extras.adventures', id: 'adventure' },
 ]
 
 // Rested scale (glossary G85). The middle face shares "Okay" with mood face 3 on purpose.

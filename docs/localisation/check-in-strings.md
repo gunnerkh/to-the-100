@@ -199,7 +199,7 @@ For a "What counts?" sheet, a long-press on a chip, or the chip's screen-reader 
 | 72 | `checkIn.extras.label` | Extras | Xırda vərdişlər | ちょっといい習慣 | 20 | 15 / 8 | Low | Row heading and screen-reader group label. G45 | GL G45 |
 | 73 | `checkIn.extras.optional` | Optional | İstəyə bağlı | 任意 | 14 | 12 / 2 | Low | Small label next to the heading. JA 「任意」 is the usual form word; 「お好みで」 is warmer if Halimat wants softer | NEW |
 | 74 | `checkIn.extras.water` | Water goal | Gündəlik su | 水分補給 | 18 | 11 / 4 | Low | **AZ and JA can't say "goal":** "hədəf" and 「目標」 are reserved for this week's focus (G41), and "su norması" uses a banned word. AZ "daily water", JA "staying hydrated". English keeps "goal" (design README 4) | GL (G93), HW |
-| 75 | `checkIn.extras.sunscreen` | Sunscreen | Günəş kremi | 日焼け止め | 18 | 11 / 5 | Low | AZ "Günəşdən qoruyucu krem" is exact but 22 | GL (G93) |
+| 75 | `checkIn.extras.sunscreen` | Sunscreen | Günəş kremi | 日焼け止め | 18 | 11 / 5 | Low | AZ "Günəşdən qoruyucu krem" is exact but 22. "Günəş kremi" is the everyday name and the only one in the app, also in `scoreInfo.extras` (2 Jan 2027) | GL (G93) |
 | 76 | `checkIn.extras.outdoors` | Time outdoors | Təmiz havada | 外で過ごす時間 | 18 | 12 / 7 | Low | AZ "təmiz havada olmaq" (being in the fresh air) is the everyday phrase | LOC, GL (G93) |
 | 77 | `checkIn.extras.sauna` | Sauna | Sauna və ya hamam | サウナ・温泉 | 18 | 17 / 6 | Low | Local: hamam (AZ), 温泉 (JA). **Dr. Fatima:** do 銭湯 and a hot bath at home count? If yes, JA 「サウナ・お風呂」 | LOC, GL (G93) |
 | 78 | `checkIn.extras.mindful` | Mindful minutes | Meditasiya | マインドフルネス | 18 | 10 / 8 | Low | Same root as the Health permission list (batch 2 row 230). JA is Apple's term **(verify)** | GL (G93) |
