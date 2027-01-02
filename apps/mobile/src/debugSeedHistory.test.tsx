@@ -7,15 +7,17 @@ import { seedOnboardingFinishFor, seedReviewDayFor, type SeedScenarioName } from
 import { createDevClock } from './devClock'
 import { saveAppSeedPastWeeks } from './debugSeedServices'
 import { openAgreedDatabase, storeSyncedHealthYes } from './healthConsentTestHarness'
-import { openAppSync } from './onboardingServices'
 import { historyFromSetup } from './reviewDays'
 import { createScoreSnapshotStore } from './scoreSnapshots'
 import { lastReviewDayBefore } from './scoreTrend'
+import type { AppSync } from './sync'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // The Progress scenarios of the seed link (debugSeed.ts), run as on a fresh install.
 
-jest.mock('./onboardingServices', () => ({ appReadingChanges: { notify: jest.fn() }, openAppDatabase: jest.fn(), openAppSync: jest.fn() }))
+// Only what the writer of past weeks uses.
+const mockOpenAppSync = jest.fn<Promise<Pick<AppSync, 'weeklyAnswers' | 'focus' | 'focusDays' | 'deviceId'>>, []>()
+jest.mock('./onboardingServices', () => ({ appReadingChanges: { notify: jest.fn() }, openAppDatabase: jest.fn(), openAppSync: () => mockOpenAppSync() }))
 let mockIds = 0
 jest.mock('expo-crypto', () => ({ randomUUID: () => `00000000-0000-4000-8000-${String((mockIds += 1)).padStart(12, '0')}` }))
 jest.mock('expo-sqlite/kv-store', () => ({ SQLiteStorage: jest.fn() }))
@@ -86,7 +88,7 @@ describe('Progress seed scenarios', () => {
     const harness = await setUpWeeklyReview({ consent: false, now: realNow, completedAt: realNow.toISOString() })
     await storeSyncedHealthYes(harness.db)
     const { weeklyAnswers, focus } = harness.repositories
-    jest.mocked(openAppSync).mockResolvedValue({ weeklyAnswers, focus, focusDays: harness.focusDaysRepository, deviceId: 'phone-a' } as unknown as Awaited<ReturnType<typeof openAppSync>>)
+    mockOpenAppSync.mockResolvedValue({ weeklyAnswers, focus, focusDays: harness.focusDaysRepository, deviceId: 'phone-a' })
     let ids = 0
     harness.checkInStore.scoreSnapshots = createScoreSnapshotStore(createScoreSnapshotRepository(harness.db), { now: () => realNow, newId: () => `s-${(ids += 1)}` })
     const onFinished = jest.fn()

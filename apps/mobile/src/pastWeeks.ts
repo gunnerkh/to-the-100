@@ -67,7 +67,9 @@ export const pastWeeksFor = ({ today, history, startDay, scores, focus, reviews 
     .filter((day) => day >= firstReviewDay)
     .map((lastDay) => {
       const rows = focusRowsOn({ focus, weeks: reviews }, lastDay, history, null)
-      const row = currentFocusFor(rows, lastDay, history)
+      const current = currentFocusFor(rows, lastDay, history)
+      // A focus changed after the review day, in its own week, took the place of the one that ran then: that one isn't known.
+      const row = current && (current.countsFrom ?? current.weekStart) <= lastDay ? current : null
       const idea = row ? focusIdeaById(row.action) : undefined
       const focusWeek = row && idea ? focusWeekFor(row, rows, history, idea) : null
       const stored = scores.get(lastDay)

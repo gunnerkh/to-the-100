@@ -10,7 +10,8 @@ import {
   createWeeklyReviewStateRepository,
   eraseHealthData,
   type FocusRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
-import { useState } from 'react'
+import { NavigationContext } from 'expo-router/react-navigation'
+import { useState, type ComponentProps } from 'react'
 import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { historyFromSetup, withReviewDay, type ReviewDayHistory } from './reviewDays'
 import { expectFlushLink } from './linkTestHarness'
@@ -23,6 +24,7 @@ import { emptySnapshot, useOnboarding, usePastWeeks, WeeklyReviewContext, type W
 import { noWeeklyReviewSafeguards } from './noSafeguardsTestHarness'
 import { emptyBaseline, emptyProfile, emptyTobacco } from './onboardingAnswers'
 import { pastWeeksFor, weekDatesLabel } from './pastWeeks'
+import { focusSlotFor } from './focusDays'
 import { createScoreSnapshotStore, type PastScore, type ScoreSnapshotStore } from './scoreSnapshots'
 import { openAgreedDatabase } from './healthConsentTestHarness'
 import { createWeeklyReviewStore } from './weeklyReviewStore'
@@ -226,6 +228,98 @@ describe('Progress, past weeks', () => {
     await comeBack()
     await pause()
     expect(focus.mock.calls).toEqual([['progress.past.week.2026-11-15']])
+  })
+
+  // The newest finished week can change while a past week is open: on Monday at 04:00 with Sunday reviews.
+  describe('the list loads again while a week is open', () => {
+    const weeks = (...days: string[]) => ({
+      status: 'ready' as const,
+      weeks: days.map((lastDay) => ({ firstDay: addDays(lastDay, -6), lastDay, score: 60, configVersion: 'v1', pillarFractions: {}, pillar: null, focus: null })),
+    })
+    const before = weeks('2026-11-22', '2026-11-15')
+    const after = weeks('2026-11-29', '2026-11-22', '2026-11-15')
+    const loading = { status: 'loading' as const }
+    const openList = async () => {
+      const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+      focus.mockClear()
+      const page = { isInFront: true }
+      const navigation = { isFocused: () => page.isInFront, addListener: () => () => undefined } as unknown as ComponentProps<typeof NavigationContext.Provider>['value']
+      const list = (state: ComponentProps<typeof PastWeeksSection>['state'], returnKey: number) => (
+        <NavigationContext.Provider value={navigation}>
+          <PastWeeksSection state={state} locale="en-GB" onRetry={jest.fn()} onOpenWeek={() => void (page.isInFront = false)} returnKey={returnKey} />
+        </NavigationContext.Provider>
+      )
+      const { rerender } = await render(list(before, 1))
+      const show = async (state: ComponentProps<typeof PastWeeksSection>['state'], returnKey: number) => {
+        await rerender(list(state, returnKey))
+        await pause()
+      }
+      await fireEvent.press(week('2026-11-15'))
+      const back = () => void (page.isInFront = true)
+      const leave = () => void (page.isInFront = false)
+      return { show, back, leave, focused: () => focus.mock.calls.map(([node]) => node) }
+    }
+
+    it('ready again before the person comes back: the focus goes to the row that is there now, once', async () => {
+      const asked = jest.spyOn(jest.requireMock<{ findNodeHandle: (view: object | null) => unknown }>('react-native'), 'findNodeHandle')
+      const { show, back, leave, focused } = await openList()
+      back()
+      await show(before, 2)
+      const removedRow = asked.mock.calls[0]?.[0]
+      expect(focused()).toEqual(['progress.past.week.2026-11-15'])
+
+      await fireEvent.press(week('2026-11-15'))
+      leave()
+      await show(loading, 2)
+      await show(after, 2)
+      expect(focused()).toHaveLength(1)
+      back()
+      await show(after, 3)
+      expect(focused()).toEqual(['progress.past.week.2026-11-15', 'progress.past.week.2026-11-15'])
+      // The row on the screen, not the removed one with the same name.
+      expect(asked).toHaveBeenCalledTimes(2)
+      expect(Object.is(asked.mock.calls[1]?.[0], removedRow)).toBe(false)
+      await show(after, 4)
+      expect(focused()).toHaveLength(2)
+    })
+
+    it('still loading when the person comes back: the focus waits for the list', async () => {
+      const { show, back, focused } = await openList()
+      await show(loading, 1)
+      back()
+      await show(loading, 2)
+      expect(focused()).toEqual([])
+      await show(after, 2)
+      expect(focused()).toEqual(['progress.past.week.2026-11-15'])
+    })
+
+    it('another screen on top when the list is ready: nothing moves until Progress is in front again', async () => {
+      const { show, back, leave, focused } = await openList()
+      await show(loading, 1)
+      back()
+      await show(loading, 2)
+      leave()
+      await show(after, 2)
+      expect(focused()).toEqual([])
+      back()
+      await show(after, 3)
+      expect(focused()).toEqual(['progress.past.week.2026-11-15'])
+    })
+
+    it('the week is not in the list any more: the focus goes to "Past weeks"; without a list nothing moves, also later', async () => {
+      const first = await openList()
+      first.back()
+      await first.show(weeks('2026-11-29'), 2)
+      expect(first.focused()).toEqual(['progress.past.title'])
+      await cleanup()
+      jest.restoreAllMocks()
+      const second = await openList()
+      await second.show({ status: 'hidden' }, 1)
+      second.back()
+      await second.show({ status: 'hidden' }, 2)
+      await second.show(after, 2)
+      expect(second.focused()).toEqual([])
+    })
   })
 
   it('back from a week, the list stays while the scores are read again: the page keeps its place', async () => {
@@ -829,6 +923,20 @@ describe('pastWeeksFor', () => {
 
     expect(before?.focus).toMatchObject({ weekStart: '2026-11-21', lastDay: '2026-11-22', targetDays: 5 })
     expect(newest?.focus).toMatchObject({ weekStart: '2026-11-21', lastDay: '2026-11-29' })
+  })
+
+  it('a focus changed after the review day, in its own week: the week before does not name the new one', () => {
+    const history = input.history
+    // Saturday 21 November: a new focus. The review of Sunday the 22nd isn't saved; on Monday the focus is changed.
+    const first = { ...focusRow('2026-11-21', 'food'), action: 'food.fruitSnack' } as FocusRecord
+    expect(pastWeeksFor({ ...input, today: '2026-11-23', focus: [first] })[0]).toMatchObject({ lastDay: '2026-11-22', pillar: 'food' })
+    const { weekStart, countsFrom } = focusSlotFor([first], '2026-11-23', history)
+    expect([weekStart, countsFrom]).toEqual(['2026-11-21', '2026-11-23'])
+    const changed = { ...first, pillar: 'sleep', action: 'sleep.sameBedtime', weekStart, countsFrom } as FocusRecord
+
+    const [newest, before] = pastWeeksFor({ ...input, focus: [changed] })
+    expect(before).toMatchObject({ lastDay: '2026-11-22', pillar: null, focus: null })
+    expect(newest).toMatchObject({ lastDay: '2026-11-29', pillar: 'sleep' })
   })
 
   it('goes back 25 weeks at most', () => {
