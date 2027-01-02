@@ -107,6 +107,7 @@ One ESLint flat config at the repo root (`eslint.config.mjs`); each package runs
 | Arrow functions | `func-style: expression` |
 | No `any` | `@typescript-eslint/no-explicit-any` |
 | No forgotten `await` (RF-300). Where nobody waits on purpose: `void` in front | `@typescript-eslint/no-floating-promises`, `@typescript-eslint/no-misused-promises`, in `src`, the packages' `index.ts`, `platform-storage/testing` and `apps/mobile/release` |
+| No skipped React hook and no forgotten dependency (RF-300). Left out on purpose: `eslint-disable-next-line` with the reason | `react-hooks/rules-of-hooks`, `react-hooks/exhaustive-deps`, in `apps/mobile/src` without the tests |
 
 Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm typecheck` covers types.
 
