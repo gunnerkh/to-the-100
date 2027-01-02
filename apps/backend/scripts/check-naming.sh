@@ -80,6 +80,10 @@ done
 merge_base=""
 [ -n "$base_ref" ] && merge_base="$(git merge-base HEAD "$base_ref" 2>/dev/null || true)"
 
+# Is this one of the lines? Not `printf ... | grep -q`: grep stops at the first match, and when printf is still writing,
+# pipefail turns the match into a failure, so an old file counts as new (RF-331).
+is_listed() { grep -qxF "$1" <<<"$2"; }
+
 # Bare file names in a folder of this app at the merge base. <commit>:<path> is from the repo root (show-prefix is
 # apps/backend/), and --full-tree stops ls-tree from also filtering by the current directory.
 names_at_base() {
@@ -98,7 +102,7 @@ else
   else
     for migration in supabase/migrations/*.sql; do
       name="$(basename "$migration")"
-      printf '%s\n' "$old" | grep -qxF "$name" && continue
+      is_listed "$name" "$old" && continue
       if [[ ! "$name" > "$latest_old" ]]; then
         fail "new migration ${name} sorts before ${latest_old}, the latest at the merge base with ${base_ref}; use a version after it (README, \"Adding a migration or a test\")"
       fi
@@ -112,7 +116,7 @@ else
   else
     for test_file in supabase/tests/*.test.sql; do
       name="$(basename "$test_file")"
-      printf '%s\n' "$old_tests" | grep -qxF "$name" && continue
+      is_listed "$name" "$old_tests" && continue
       prefix="${name:0:2}"
       [[ "$prefix" =~ ^[0-9][0-9]$ ]] || continue # reported by check 1
       if [[ ! "$prefix" > "$highest_old" ]]; then

@@ -44,7 +44,8 @@ bash scripts/check-release-config.sh
 
 echo "@tothe100/backend: 2/5 edge function secrets of ${project_ref}"
 secrets="$(supabase secrets list --project-ref "$project_ref")" || stop "could not list the project's secrets"
-if echo "$secrets" | grep -qw 'AI_ALLOW_FAKE_VENDOR'; then
+# Not `echo ... | grep -q`: with pipefail a match can count as "not found" (RF-331).
+if grep -qw 'AI_ALLOW_FAKE_VENDOR' <<<"$secrets"; then
   stop "AI_ALLOW_FAKE_VENDOR is set on ${project_ref}; remove it: supabase secrets unset AI_ALLOW_FAKE_VENDOR --project-ref ${project_ref}"
 fi
 echo "@tothe100/backend: AI_ALLOW_FAKE_VENDOR is not set"
