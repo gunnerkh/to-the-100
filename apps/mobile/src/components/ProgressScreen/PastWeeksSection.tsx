@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
-import { deletingLineDelayMs, maxFontSizeMultiplier, pillarLabelKeys, radius, spacing } from '../../consts'
+import { deletingLineDelayMs, largeTextFontScale, maxFontSizeMultiplier, pillarLabelKeys, radius, spacing } from '../../consts'
 import { useDelayedFlag, useThemeColors, type PastWeeksState } from '../../hooks'
 import { weekDatesLabel, type PastWeek } from '../../pastWeeks'
 import { AppText, LoadingLine, StatusMessage, TextLink } from '../OnboardingParts'
@@ -17,6 +17,7 @@ type WeekRowProps = { week: PastWeek; locale: string; isFirst: boolean; onOpen: 
 const WeekRow = ({ week, locale, isFirst, onOpen }: WeekRowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
   const row = useRef<RowNode | null>(null)
   const area = week.pillar ? t(pillarLabelKeys[week.pillar]) : null
   const label = [
@@ -24,6 +25,14 @@ const WeekRow = ({ week, locale, isFirst, onOpen }: WeekRowProps) => {
     week.score === null ? t('progress.past.noScore') : t('home.score.a11y.number', { score: week.score }),
     ...(area ? [area] : []),
   ]
+  const score =
+    week.score === null ? (
+      <AppText variant="secondary">—</AppText>
+    ) : (
+      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.score, { color: themeColors.text }]}>
+        {week.score}
+      </Text>
+    )
   return (
     <Pressable
       ref={row}
@@ -33,17 +42,13 @@ const WeekRow = ({ week, locale, isFirst, onOpen }: WeekRowProps) => {
       testID={`progress.past.week.${week.lastDay}`}
       style={({ pressed }) => [styles.row, !isFirst && { borderTopWidth: 1, borderColor: themeColors.divider }, { opacity: pressed ? 0.7 : 1 }]}
     >
-      <View style={styles.rowText}>
+      <View style={styles.rowText} testID={`progress.past.rowText.${week.lastDay}`}>
         <AppText variant="strong">{weekDatesLabel(week, locale)}</AppText>
         {area ? <AppText variant="secondary">{area}</AppText> : null}
+        {/* Beside a large score and the arrow, "Dözümlülük" would break inside the word on a narrow phone. */}
+        {isLarge ? score : null}
       </View>
-      {week.score === null ? (
-        <AppText variant="secondary">—</AppText>
-      ) : (
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.score, { color: themeColors.text }]}>
-          {week.score}
-        </Text>
-      )}
+      {isLarge ? null : score}
       <SmallIcon name="chevron-forward" size={20} color={themeColors.accent} />
     </Pressable>
   )

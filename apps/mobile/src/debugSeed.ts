@@ -1,5 +1,5 @@
 import { checkInDayFor, combinePillars, levelFor, currentScoringConfig, type PillarFractionMap, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
-import type { CheckInAnswers, HealthWeight, TargetRangeRowAnswer } from '@tothe100/platform-storage'
+import type { CheckInAnswers, HealthWeight, TargetRangeRowAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import { emptyBaseline, emptyDrinking, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
@@ -63,6 +63,9 @@ export type SeedScenario = {
   // than 7 days back. The last review day, 2 to 6 days back (`trendReviewDayFor`), gets the score its own answers give.
   // Onboarding is moved to the first day of the oldest week.
   earlierWeeks?: readonly (number | null)[]
+  // The focus and the weekly answers of some of those weeks, for the pictures of an opened week. `weeksBefore` the last
+  // review day: from 4 on, so the answers are too old for the newest score.
+  weekDetails?: readonly SeedWeekDetails[]
   // Weights as if this phone had copied them from the health app (2i). No build may read weights yet, so only the seed can
   // bring them. Every other scenario writes none.
   healthWeights?: { daysAgo: number; kg: number }[]
@@ -70,6 +73,10 @@ export type SeedScenario = {
   // seed can bring one from the health app. Every other scenario writes none.
   bloodPressures?: SeedBloodPressure[]
 }
+
+// `doneDays`: the first days of the week, each marked by hand. `fractions`: areas of its row that differ from the last week's;
+// the score stays the made-up one.
+export type SeedWeekDetails = { weeksBefore: number; focus: { pillar: PillarId; action: string; doneDays: number }; answers: Partial<WeeklyAnswers>; fractions?: PillarFractionMap }
 
 // `otherPhone`: from the health app of another phone, so its numbers aren't here.
 export type SeedBloodPressure = {
@@ -270,6 +277,13 @@ export const seedScenarios = {
     healthConsent: true,
     days: steadyDays,
     earlierWeeks: [78, 81, 80, null, 85, 84, 88],
+    // progress.html, frame 5 (the week with 81) and frame 7 (the week without a score). Between them, the longest area name
+    // and Smoke-free as "Quit plan". Areas without an answer are "—" in every week.
+    weekDetails: [
+      { weeksBefore: 6, focus: { pillar: 'activity', action: 'activity.walkAfterLunch', doneDays: 5 }, answers: { socialDays: 5, strengthDays: 2, sittingHours: 6, tvHours: 2 } },
+      { weeksBefore: 5, focus: { pillar: 'fitness', action: 'fitness.strengthTwice', doneDays: 1 }, answers: { socialDays: 3, strengthDays: 1 }, fractions: { smokeFree: 0 } },
+      { weeksBefore: 4, focus: { pillar: 'food', action: 'food.vegetablesTwice', doneDays: 3 }, answers: { socialDays: 4, strengthDays: 0 } },
+    ],
   },
   // Progress: one week with a score, so the sentence and no chart.
   historyOneWeek: {
@@ -399,14 +413,23 @@ const earlierReviewDayFor = (today: string, weeksBefore: number): string =>
 export const seedLastWeekFor = (name: SeedScenarioName, today: string): string | null =>
   seedScenarioOf(name).earlierWeeks ? earlierReviewDayFor(today, 0) : null
 
+export type SeedPastWeek = Omit<SeedWeekDetails, 'weeksBefore' | 'fractions'> & { firstDay: string }
+
+/** The weeks with a focus and answers that a Progress scenario writes, by their first day. None for the others. */
+export const seedPastWeeksFor = (name: SeedScenarioName, today: string): SeedPastWeek[] =>
+  (seedScenarioOf(name).weekDetails ?? []).map(({ weeksBefore, focus, answers }) => ({ focus, answers, firstDay: addDays(earlierReviewDayFor(today, weeksBefore), -6) }))
+
 /** The rows a Progress scenario writes, oldest first: the made-up scores with the areas of the last week. None for the others. */
 export const seedWeekRowsFor = (name: SeedScenarioName, today: string, lastWeek: ScoreResult): { day: string; result: ScoreResult }[] => {
-  const scores = seedScenarioOf(name).earlierWeeks
+  const { earlierWeeks: scores, weekDetails } = seedScenarioOf(name)
   if (!scores) return []
   if (lastWeek.score === null) throw new Error('No score on the last review day')
-  return [...scores, lastWeek.score].flatMap((score, index) =>
-    score === null ? [] : [{ day: earlierReviewDayFor(today, scores.length - index), result: { ...lastWeek, score } }],
-  )
+  return [...scores, lastWeek.score].flatMap((score, index) => {
+    if (score === null) return []
+    const weeksBefore = scores.length - index
+    const fractions = weekDetails?.find((details) => details.weeksBefore === weeksBefore)?.fractions
+    return [{ day: earlierReviewDayFor(today, weeksBefore), result: { ...(fractions ? withFractions(lastWeek, fractions) : lastWeek), score } }]
+  })
 }
 
 /**

@@ -1,7 +1,8 @@
 import type { HealthWeight, HealthNumbersRepository } from '@tothe100/platform-storage'
 import { randomUUID } from 'expo-crypto'
 import { SQLiteStorage } from 'expo-sqlite/kv-store'
-import { appSeedFlags, type SeedReading } from './debugSeed'
+import { addDays } from './checkInAnswers'
+import { appSeedFlags, type SeedPastWeek, type SeedReading } from './debugSeed'
 import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
 import { openOnboardingRepository } from './healthConsent'
 import type { ProfileAnswers } from './onboardingAnswers'
@@ -72,6 +73,18 @@ export const saveAppSeedHealthWeights = async (weights: readonly HealthWeight[],
       { weights: [weight], fromDay: weight.day, toDay: weight.day, isAllowed: false },
       { today, arePastDaysSaved: false, updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: sync.deviceId },
     )
+  }
+}
+
+/** Writes the focus, its counted days and the weekly answers of a scenario's past weeks through the app's own repositories. */
+export const saveAppSeedPastWeeks = async (weeks: readonly SeedPastWeek[]): Promise<void> => {
+  const { weeklyAnswers, focus: focusRows, focusDays, deviceId } = await openAppSync()
+  const stamp = () => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId })
+  for (const { firstDay: weekStart, focus: { pillar, action, doneDays }, answers } of weeks) {
+    await weeklyAnswers.saveAnswers(weekStart, answers, stamp())
+    await focusRows.saveFocus({ weekStart, pillar, action, progressDays: 0, dismissedPillars: [], countsFrom: null }, stamp())
+    const days = Array.from({ length: doneDays }, (_, index) => addDays(weekStart, index))
+    await focusDays.insertFocusDays(days.map((day) => ({ weekStart, day, action, source: 'tap' as const, markedOn: day })), stamp())
   }
 }
 

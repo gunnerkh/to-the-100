@@ -1,10 +1,10 @@
-import { useEffect, useRef, type ComponentRef } from 'react'
+import { useCallback, useEffect, useRef, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, useWindowDimensions, View, type Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { focusOn } from '../../accessibilityFocus'
 import { deletingLineDelayMs, radius, spacing } from '../../consts'
-import { useDelayedFlag, useOnboarding, usePastWeek, useThemeColors } from '../../hooks'
+import { useDelayedFlag, useLeaveInFront, useOnboarding, usePastWeek, useThemeColors } from '../../hooks'
 import { homeLayoutFor } from '../../homeState'
 import { localeFor } from '../../locale'
 import { weekDatesLabel } from '../../pastWeeks'
@@ -42,16 +42,20 @@ export const PastWeekScreen = ({ day, onBack }: PastWeekScreenProps) => {
     return () => cancelAnimationFrame(frame)
   }, [isReady])
 
-  const close = useRef(onBack)
-  close.current = onBack
+  // `onBack` is a new function on every render of the route.
+  const latestOnBack = useRef(onBack)
+  latestOnBack.current = onBack
+  const { leave } = useLeaveInFront()
+  const close = useCallback(() => leave(() => latestOnBack.current()), [leave])
+  // Not while a check-in from a reminder is on top: "Back" would close that one.
   useEffect(() => {
-    if (isGone) close.current()
-  }, [isGone])
+    if (isGone) close()
+  }, [isGone, close])
 
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView testID="progress.week" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
-        <TopBar onBack={onBack} testID="progress.week.back">
+        <TopBar onBack={close} testID="progress.week.back">
           {state.status === 'ready' ? (
             <AppText variant="title" ref={title} accessibilityLabel={weekDatesLabel(state.week, locale, 'long')} testID="progress.week.title">
               {weekDatesLabel(state.week, locale)}

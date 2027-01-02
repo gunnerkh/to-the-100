@@ -196,6 +196,22 @@ describe('Progress, past weeks', () => {
     }
   })
 
+  // At 200% on a narrow phone the score and the arrow would leave too little width for "Dözümlülük və güc".
+  it.each([[1, false], [1.49, false], [1.5, true], [2, true]])('text at %s: the score is under the dates and the area: %s', async (fontScale, isUnder) => {
+    mockFontScale = fontScale
+    await storeScore('2026-11-22', 63)
+    await renderProgress({ language: 'az', focus: [focusRow('2026-11-16', 'fitness')] })
+    await listShows()
+
+    for (const [day, score] of [['2026-11-22', '63'], ['2026-11-15', '—']] as const) {
+      const texts = within(screen.getByTestId(`progress.past.rowText.${day}`))
+      expect(texts.queryByText(score) !== null).toBe(isUnder)
+      expect(within(week(day)).getAllByText(score)).toHaveLength(1)
+    }
+    expect(weekText('2026-11-22')).toMatch(/Dözümlülük və güc63$/)
+    expect(week('2026-11-22').props.accessibilityLabel).toMatch(/63\. Dözümlülük və güc\.$/)
+  })
+
   it('back from a week, the screen reader goes to its row; not when nothing was opened', async () => {
     const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
     const { comeBack } = await renderProgress()

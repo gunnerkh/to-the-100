@@ -14,6 +14,7 @@ import {
   seedHealthWeightsFor,
   seedLastWeekFor,
   seedOnboardingFinishFor,
+  seedPastWeeksFor,
   seedReadingsFor,
   seedRecordsFor,
   seedReviewDayFor,
@@ -21,6 +22,7 @@ import {
   seedTrendRowFor,
   seedWaitingReviewDayFor,
   seedWeekRowsFor,
+  type SeedPastWeek,
   type SeedReading,
 } from '../../debugSeed'
 import type { DevClock } from '../../devClock'
@@ -52,6 +54,8 @@ export type DebugSeedScreenProps = {
   saveHealthWeights?: (weights: readonly HealthWeight[], today: string) => Promise<void>
   // Writes the scenario's blood pressures, oldest first (debugSeedServices.ts). Needed by the `bloodPressure…` scenarios.
   saveReadings?: (readings: readonly SeedReading[]) => Promise<void>
+  // Writes the focus and answers of the scenario's past weeks (debugSeedServices.ts). Needed by `historyEightWeeks`.
+  savePastWeeks?: (weeks: readonly SeedPastWeek[]) => Promise<void>
   // The tobacco row: a stored row that disagrees with the scenario's tobacco answer is reset to it. Without the store
   // such a row stops the seed with the error state instead.
   openQuitPlanStore?: () => Promise<QuitPlanStore>
@@ -78,6 +82,7 @@ export const DebugSeedScreen = ({
   saveSyncedProfile,
   saveHealthWeights,
   saveReadings,
+  savePastWeeks,
   openQuitPlanStore,
 }: DebugSeedScreenProps) => {
   const { t, i18n } = useTranslation()
@@ -120,6 +125,7 @@ export const DebugSeedScreen = ({
     }
     const seed = async () => {
       if (chosen.earlierWeeks && !moveOnboardingFinish) throw new Error('A Progress scenario moves onboarding')
+      if (chosen.weekDetails && !savePastWeeks) throw new Error('This scenario writes past weeks')
       // The clock first: every day below is counted from the app's (moved) today.
       const hadOffset = (clock?.offsetMs() ?? 0) !== 0
       if (clock) clock.setOffsetMs(seedClockOffsetMs(scenario, clock.realNow()))
@@ -147,6 +153,8 @@ export const DebugSeedScreen = ({
       if (weights.length > 0 && saveHealthWeights) await saveHealthWeights(weights, today)
       const readings = seedReadingsFor(scenario, today)
       if (readings.length > 0 && saveReadings) await saveReadings(readings)
+      const pastWeeks = seedPastWeeksFor(scenario, today)
+      if (pastWeeks.length > 0 && savePastWeeks) await savePastWeeks(pastWeeks)
       // The live tobacco row is the scoring base: one that disagrees with the scenario (a vape row from an earlier run)
       // is reset to the scenario's answer, or stops the seed when there is no store to reset it with.
       let resetRow: TobaccoRowValues | null = null
@@ -198,7 +206,7 @@ export const DebugSeedScreen = ({
       if (finishedAt || hadOffset || (clock?.offsetMs() ?? 0) !== 0) reloadOnboarding()
       retry()
       if (resetRow) reloadQuitPlan?.()
-      if (weights.length > 0) await reloadWeekly?.()
+      if (weights.length > 0 || pastWeeks.length > 0) await reloadWeekly?.()
       onFinished()
     }
     seed().catch((error: unknown) => {
@@ -223,6 +231,7 @@ export const DebugSeedScreen = ({
     saveSyncedProfile,
     saveHealthWeights,
     saveReadings,
+    savePastWeeks,
     reloadWeekly,
     openQuitPlanStore,
     scoringSources,

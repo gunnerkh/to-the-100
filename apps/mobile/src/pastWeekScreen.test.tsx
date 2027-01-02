@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import { currentScoringConfig, type ScoringConfig } from '@tothe100/core-scoring'
-import { createScoreSnapshotRepository, type WeeklyAnswers } from '@tothe100/platform-storage'
+import { createScoreSnapshotRepository, eraseHealthData, type WeeklyAnswers } from '@tothe100/platform-storage'
+import { NavigationContext } from 'expo-router/react-navigation'
+import type { ContextType } from 'react'
 import { addDays } from './checkInAnswers'
 import { checkInRecord } from './checkInTestHarness'
 import { PastWeekScreen } from './components'
@@ -52,6 +54,25 @@ type Setup = {
   focusDays?: readonly string[]
   store?: Partial<ScoreSnapshotStore>
   setup?: Partial<WeeklyReviewSetup>
+  // The page's place in the navigation. Without it nothing can be on top.
+  navigation?: ReturnType<typeof createNavigation>
+}
+
+const createNavigation = () => {
+  const listeners = new Set<() => void>()
+  const navigation = {
+    focused: true,
+    isFocused: () => navigation.focused,
+    addListener: (_name: 'focus', listener: () => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    comeToFront: async () => {
+      navigation.focused = true
+      await act(async () => listeners.forEach((listener) => listener()))
+    },
+  }
+  return navigation
 }
 
 let account: ReturnType<typeof useOnboarding> | null = null
@@ -62,11 +83,11 @@ const Probe = () => {
   return null
 }
 
-const renderWeek = async ({ day = reviewDay, storedOn = reviewDay, completedOn = new Date(2026, 10, 2, 10, 0), score = 66, stored = fractions(), configVersion = currentScoringConfig.version, history, answers, isReviewSaved = false, focus = null, focusDays = [], store = {}, setup = {} }: Setup = {}) => {
+const renderWeek = async ({ day = reviewDay, storedOn = reviewDay, completedOn = new Date(2026, 10, 2, 10, 0), score = 66, stored = fractions(), configVersion = currentScoringConfig.version, history, answers, isReviewSaved = false, focus = null, focusDays = [], store = {}, setup = {}, navigation }: Setup = {}) => {
   const firstDay = addDays(storedOn, -6)
   let ids = 0
   const options = () => ({ updatedAt: 't', newId: () => `seed-${(ids += 1)}` })
-  const { Providers, db, repositories, focusDaysRepository, checkInStore } = await setUpWeeklyReview({
+  const { Providers, db, repositories, focusDaysRepository, checkInStore, pullFromOtherPhone } = await setUpWeeklyReview({
     now,
     completedAt: completedOn.toISOString(),
     onboarding: {
@@ -88,17 +109,38 @@ const renderWeek = async ({ day = reviewDay, storedOn = reviewDay, completedOn =
     await focusDaysRepository.insertFocusDays(focusDays.map((marked) => ({ weekStart: firstDay, day: marked, action: focus.action, source: 'tap' as const, markedOn: marked })), options())
   }
   checkInStore.scoreSnapshots = {
-    ...createScoreSnapshotStore(repository, { now: () => now, newId: () => `s-${(ids += 1)}` }),
+    ...createScoreSnapshotStore(repository, {
+      now: () => now,
+      newId: () => `s-${(ids += 1)}`,
+      readHealthImportFloor: async () => ({ canReadHealth: true, healthImportSince: importSince }),
+      readStoredHealthImportSince: async () => importSince,
+    }),
     ...store,
   }
+  let importSince: string | null = null
+  const eraseListeners = new Set<() => void>()
+  checkInStore.onHealthErased = (listener) => {
+    eraseListeners.add(listener)
+    return () => eraseListeners.delete(listener)
+  }
+  // "Delete my health information": the erase, then the listeners, as the app's sync tells them.
+  const deleteHealth = async () => {
+    importSince = new Date(2026, 11, 1, 9, 0).toISOString()
+    await eraseHealthData(db, { at: importSince, serverErasePending: false })
+    await act(async () => {
+      pullFromOtherPhone()
+      eraseListeners.forEach((listener) => listener())
+    })
+  }
   const onBack = jest.fn()
-  await render(
+  const view = (
     <Providers>
       <PastWeekScreen day={day} onBack={onBack} />
       <Probe />
-    </Providers>,
+    </Providers>
   )
-  return { onBack, repositories }
+  await render(navigation ? <NavigationContext.Provider value={navigation as unknown as ContextType<typeof NavigationContext>}>{view}</NavigationContext.Provider> : view)
+  return { onBack, repositories, deleteHealth }
 }
 
 const pause = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
@@ -333,6 +375,41 @@ describe('An opened past week, when there is nothing to show', () => {
     expect(screen.queryByText('66')).toBeNull()
     expect(screen.queryByTestId('progress.week.answers')).toBeNull()
     expect(onBack).toHaveBeenCalled()
+  })
+
+  it('health information turned off with another screen on top: that one stays, and the page closes when it is in front again', async () => {
+    const navigation = createNavigation()
+    const { onBack } = await renderWeek({ answers: { socialDays: 5 }, navigation })
+    await page()
+
+    navigation.focused = false
+    await act(async () => {
+      await account!.recordHealthConsent(false, 'en')
+    })
+    await pause()
+    expect(screen.queryByText('66')).toBeNull()
+    // "Back" closes the screen on top, and that is not this one.
+    expect(onBack).not.toHaveBeenCalled()
+
+    await navigation.comeToFront()
+    await waitUntil(() => onBack.mock.calls.length > 0)
+    await pause()
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('health information deleted while the page is open: score, areas, focus and answers go, and the page closes', async () => {
+    const { onBack, deleteHealth } = await renderWeek({ answers: { socialDays: 5 }, focus: { action: idea }, focusDays: ['2026-11-17'] })
+    await page()
+    const parts = ['score', 'area.food', 'focus', 'answers'].map((part) => `progress.week.${part}`)
+    for (const part of parts) expect(screen.getByTestId(part)).toBeOnTheScreen()
+
+    await deleteHealth()
+    await waitUntil(() => onBack.mock.calls.length > 0)
+    for (let tick = 0; tick < 10; tick += 1) {
+      for (const part of parts) expect(screen.queryByTestId(part)).toBeNull()
+      await pause()
+    }
+    expect(onBack).toHaveBeenCalledTimes(1)
   })
 
   it.each(['2026-11-21', '2020-01-05', 'nonsense'])('a link to %s, which is no past week, closes', async (day) => {
