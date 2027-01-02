@@ -651,7 +651,7 @@ export const migrations: readonly Migration[] = [
     // download is marked as a complete one, as in `readingDateSetStatements`: the app does the same after an update, but it
     // skips a table without a position, and a local build without a commit isn't seen as an update. Everything that waits
     // stays. A waiting number of drinks gets its mark next to it, and no "shown before", which nobody knows: the server then
-    // treats it as one from an older app. Rollback: none on the phone (migrations only move forward); an older build refuses
+    // treats it as one from an older app, so the mark goes with that sync (accepted limit, architecture 5.3.4). Rollback: none on the phone (migrations only move forward); an older build refuses
     // to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: [
       'ALTER TABLE sync_outbox ADD COLUMN server_stamp TEXT',

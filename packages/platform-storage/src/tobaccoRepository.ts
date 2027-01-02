@@ -90,7 +90,7 @@ export type TobaccoRepository = Omit<SyncedTable<TobaccoRowSyncRecord>, 'getSync
   /**
    * A change in Me: `change` gets the live row as it is inside the write's own transaction, so a row pulled from another
    * phone while a screen was open is never replaced by what that screen showed. Null from `change`, or no live row:
-   * nothing is written. True when the row was written and queued, as with `save`.
+   * nothing is written, and the answer is false. Otherwise true, also when nothing differs: the row then stays as it is.
    * `phoneAnswer`: asked after `change`, this phone's own copy of the answer as JSON (`$.tobacco` of the setup answers; only it
    * has the number a day), stored in the same transaction. Null: it stays as it is.
    */
@@ -248,14 +248,21 @@ const writeLiveRow = (db: SqlDatabase, id: string, input: TobaccoInput, { update
   )
 }
 
-const queueChange = async (
+/**
+ * Writes and queues what changed. Nothing changed: the row keeps its time. With this phone's time and no change waiting, a phone
+ * clock that is ahead would make the merge refuse later answers from the server.
+ */
+const writeChange = async (
   transaction: SqlDatabase,
   before: TobaccoRecord,
   after: TobaccoInput,
+  options: Omit<WriteOptions, 'newId'>,
   onRecordChanged: RepositoryHooks['onRecordChanged'],
 ): Promise<void> => {
   const changed = changedFieldsOf(before, after)
-  if (changed.length > 0) await queueChangedFields(transaction, spec, before.id, changed, 'update', onRecordChanged)
+  if (changed.length === 0) return
+  await writeLiveRow(transaction, before.id, after, options)
+  await queueChangedFields(transaction, spec, before.id, changed, 'update', onRecordChanged)
 }
 
 // A real write on the live row; what changed is queued in the same transaction.
@@ -267,14 +274,14 @@ const updateLiveRow = async (
   onRecordChanged: RepositoryHooks['onRecordChanged'],
 ): Promise<void> => {
   const { id } = current
-  await writeLiveRow(transaction, id, input, options)
   // Not sent before the first complete pull: it could replace a quit plan this phone has not seen (RF-220).
   if ((await pendingCopyId(transaction)) === id) {
+    await writeLiveRow(transaction, id, input, options)
     await setMark(transaction, tobaccoCopyEditedKey, id)
     return
   }
   await clearPendingCopy(transaction)
-  await queueChange(transaction, current, input, onRecordChanged)
+  await writeChange(transaction, current, input, options, onRecordChanged)
 }
 
 const loadLiveRow = async (db: SqlDatabase): Promise<TobaccoRecord | null> => {
@@ -306,8 +313,7 @@ const keepChangedCopy =
     await transaction.run('DELETE FROM sync_state WHERE key = ?', [tobaccoCopyEditedKey])
     const today = checkInDayFor(now())
     if (isPlanRunning(account, today) && !isPlanRunning(copy, today)) return
-    await writeLiveRow(transaction, account.id, copy, copy)
-    await queueChange(transaction, account, copy, onRecordChanged)
+    await writeChange(transaction, account, copy, copy, onRecordChanged)
   }
 
 const createSyncedTobacco = (db: SqlDatabase, options: TobaccoRepositoryOptions) => {

@@ -158,7 +158,7 @@ export const confirmedLogOf = (items: readonly SnapItem[], source: SnapSource, l
 }
 
 // The check-in `drinks` column allows 0-50.
-const maxDrinksAnswer = 50
+export const maxDrinksAnswer = 50
 
 /** The drinks answer for a day's logged grams of alcohol. */
 export const drinksAnswerFor = (grams: number): number => Math.min(maxDrinksAnswer, nearestDrinksAnswer(grams))

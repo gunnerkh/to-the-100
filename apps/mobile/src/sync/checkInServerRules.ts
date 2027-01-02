@@ -4,6 +4,7 @@
 type Columns = Record<string, unknown>
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+export const numberOrNull = (value: unknown): number | null => (typeof value === 'number' ? value : null)
 const numberOr = (value: unknown, other: number) => (typeof value === 'number' ? value : other)
 
 const keepHigherDrinks = (before: Columns | undefined, row: Columns, seen: number | null): Columns => {
@@ -33,7 +34,7 @@ const keepHigherDrinks = (before: Columns | undefined, row: Columns, seen: numbe
 
 /** The row the server stores when a phone sends `sent` for a day it has as `before`. */
 export const checkInAsStored = <Row extends Columns>(before: Columns | undefined, sent: Row): Row => {
-  const row: Columns = { ...before, ...sent }
+  const row = { ...before, ...sent }
   const good = list(sent.log_good_groups)
   const limit = list(sent.log_limit_groups)
   const namesDrinks = ['drinks', 'drinks_seen', 'drinks_from_log'].some((column) => column in sent)
@@ -41,9 +42,9 @@ export const checkInAsStored = <Row extends Columns>(before: Columns | undefined
     ...row,
     ...(good.length > 0 ? { good_groups: [...new Set([...list(row.good_groups), ...good])] } : {}),
     ...(limit.length > 0 ? { limit_groups: [...new Set([...list(row.limit_groups), ...limit])], limit_answer: true } : {}),
-    ...(!before || namesDrinks ? keepHigherDrinks(before, row, (sent.drinks_seen as number | null | undefined) ?? null) : {}),
+    ...(!before || namesDrinks ? keepHigherDrinks(before, row, numberOrNull(sent.drinks_seen)) : {}),
     log_good_groups: null,
     log_limit_groups: null,
     drinks_seen: null,
-  } as unknown as Row
+  }
 }

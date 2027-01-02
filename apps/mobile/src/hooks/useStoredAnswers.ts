@@ -62,6 +62,8 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
   // Changes in `answersRef` that are not stored yet, oldest first.
   const unsaved = useRef<Unsaved<Store, Answers>[]>([])
   const localWrites = useRef<Promise<void>>(Promise.resolve())
+  // A save by another store changed the stored answers, and they could not be read since. The next answer reads them first.
+  const isReadMissed = useRef(false)
 
   const show = useCallback((next: Answers) => {
     answersRef.current = next
@@ -70,6 +72,7 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
 
   const setStored = useCallback(
     ({ answers: stored, eraseCount: count }: AnswersRead<Answers>) => {
+      isReadMissed.current = false
       eraseCount.current = count
       show(stored)
     },
@@ -99,6 +102,19 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
     [readStored, setStored],
   )
 
+  // When not even the stored answers can be read: the answers from before a change that wasn't saved, with the later ones.
+  const showWithout = useCallback(
+    ({ before }: Unsaved<Store, Answers>) => {
+      let current = before
+      for (const entry of unsaved.current) {
+        entry.before = current
+        current = entry.change.apply(current)
+      }
+      show(current)
+    },
+    [show],
+  )
+
   // Resolves false when the change was dropped after an erase; rejects when it could not be saved, also when the health
   // agreement refused it (`healthSaveRefusalOf`), then without a notice.
   const commit = useCallback(
@@ -122,7 +138,12 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
         if (entry.isMadeAgain && change.apply(entry.before) === entry.before) return
         await change.save(store, entry.before, { unlessHealthErasedSince: entry.savedFrom })
       }
+      const isDropped = () => dropSince !== null && dropSince !== eraseCount.current
       const write = async (): Promise<boolean> => {
+        if (isReadMissed.current) {
+          await readAgain(store)
+          if (isDropped()) return false
+        }
         try {
           await save()
           return true
@@ -130,7 +151,7 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
           if (!isHealthErasedError(error)) throw error
         }
         await readAgain(store)
-        if (dropSince !== null && dropSince !== eraseCount.current) return false
+        if (isDropped()) return false
         await save()
         return true
       }
@@ -153,14 +174,16 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
             if (!change.isBookkeeping) isAboutAnswer.current = true
             setSaveErrorNotice((current) => (isSameFailure && current ? current : newNotice()))
           }
-          await readAgain(store).catch(() => undefined)
+          await readAgain(store).catch(() => {
+            if (isReadMissed.current) showWithout(entry)
+          })
         },
       )
       localWrites.current = settled
       // Only once the answers in memory are the stored ones again: "Done" counts them, and a message mustn't come before them.
       return settled.then(() => next)
     },
-    [readAgain, show],
+    [readAgain, show, showWithout],
   )
 
   // After everything that is being saved. Resolves false when the answers could not be read: the old ones then stay.
@@ -176,11 +199,17 @@ export const useStoredAnswers = <Store extends ErasableStore, Answers>({ initial
   }, [readAgain])
 
   // A save by another store that also changes these answers: after everything that is being saved, and before what comes later,
-  // which is then made on the answers as they are stored. Rejects when it fails.
+  // which is then made on the answers as they are stored. Rejects when it fails. When only the read after it fails, the save
+  // counts, and the next answer is not saved before the read works: a list made on the old answers would undo part of this save.
   const saveTogether = useCallback(
     <Result>(save: () => Promise<Result>): Promise<Result> => {
       const next = localWrites.current.then(save)
-      const settled = next.then(() => (storeRef.current ? readAgain(storeRef.current) : undefined)).catch(() => undefined)
+      const settled = next
+        .then(async () => {
+          isReadMissed.current = true
+          if (storeRef.current) await readAgain(storeRef.current)
+        })
+        .catch(() => undefined)
       localWrites.current = settled
       return settled.then(() => next)
     },

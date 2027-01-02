@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import { eraseHealthData, exportLocalData, type CheckInAnswers } from '@tothe100/platform-storage'
+import { numberOrNull } from './checkInServerRules'
 import { createAccount, day, now, openPhone, saved, type Account, type Phone } from './accountTestHarness'
 
 // RF-312 part 3 (RF-267 part 3; rulings-2027-01-02-step3.md, 3.2): a meal log fills in the day's check-in on a phone, and another
@@ -39,6 +40,11 @@ const twoPhones = async (first: Partial<CheckInAnswers> = {}) => {
   return { account, a, b, phones: [a, b] as const }
 }
 const settle = async ({ phones: [a, b] }: { phones: readonly [Phone, Phone] }) => sync(a, b, a, b)
+const fieldsOf = (json: string): string[] => {
+  const record: unknown = JSON.parse(json)
+  if (typeof record !== 'object' || record === null) throw new Error('Not a record')
+  return Object.keys(record).sort()
+}
 const sentCheckIns = (account: Account) => account.pushed.filter((record) => 'day' in record)
 const loseReply = (account: Account, meanwhile: () => Promise<void> = async () => undefined) =>
   account.setDuringPush(async () => {
@@ -279,7 +285,7 @@ describe('deleted, switched off and exported', () => {
     await log(both.a, { good: ['fruit'], drinks: 2 })
     await both.a.sync.checkIns.deleteDay(day, saved())
     const entries = await both.a.db.getAll<{ record: string }>("SELECT record FROM sync_outbox WHERE table_name = 'checkins'")
-    expect(Object.keys(JSON.parse(entries[0]!.record) as object).sort()).toEqual(['day', 'deleted', 'deviceId', 'id', 'updatedAt'])
+    expect(fieldsOf(entries[0]!.record)).toEqual(['day', 'deleted', 'deviceId', 'id', 'updatedAt'])
     expect(await both.a.db.getFirst('SELECT drinks, drinks_from_log AS mark FROM checkins')).toEqual({ drinks: null, mark: null })
 
     await log(both.b, { good: ['fruit'], drinks: 2 })
@@ -332,7 +338,7 @@ it('whatever two phones log, tap and sync, both end with the same number, and no
     await settle(both)
     await settle(both)
     const stored = both.account.onServer()
-    const drinks = (stored?.drinks ?? null) as number | null
+    const drinks = numberOrNull(stored?.drinks)
     const onPhones = await Promise.all(both.phones.map(numberOn))
     expect({ steps, onPhones }).toEqual({ steps, onPhones: both.phones.map(() => [drinks, stored?.drinks_from_log === true]) })
     expect({ steps, isTooHigh: (drinks ?? 0) > Math.max(logged, highestTap) }).toEqual({ steps, isTooHigh: false })

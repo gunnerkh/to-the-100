@@ -7,7 +7,7 @@ import { CheckInProvider, QuitPlanProvider, QuitPlanToastHost } from './componen
 import { consentMarketFor } from './consts'
 import type { CheckInSettings, OnboardingServices } from './hooks'
 import type { MealLogStore } from './mealLogStore'
-import { drinksAnswerFor } from './snapItems'
+import { drinksAnswerFor, maxDrinksAnswer } from './snapItems'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import type { OnboardingStoreDependencies, SyncedProfile } from './onboardingStore'
 import type { QuitPlanStore } from './quitPlanStore'
@@ -28,10 +28,14 @@ export const fillsIn = <Store extends MealLogStore>(mealLogs: Store, checkIns: M
     const isOwnAnswer = (current?.drinks ?? null) !== null && !current?.drinksFromLog
     const fillsDrinks = options.fillsDrinks && !isOwnAnswer && checkIns.refusesAs === null
     const { goodGroups, limitGroups } = log
+    // To a number from another phone's log only what this log adds to this phone's own, as in `saveLogIn`.
+    const ownAfter = drinksAnswerFor(saved.alcoholGrams)
+    const ownBefore = drinksAnswerFor(saved.alcoholGrams - log.alcoholGrams)
+    const drinks = Math.min(maxDrinksAnswer, current?.drinks == null ? ownAfter : current.drinks + ownAfter - ownBefore)
     const filled: Partial<CheckInRecord> = {
       ...(goodGroups.length > 0 ? { goodGroups: [...new Set([...(current?.goodGroups ?? []), ...goodGroups])] } : {}),
       ...(limitGroups.length > 0 ? { limitAnswer: true, limitGroups: [...new Set([...(current?.limitGroups ?? []), ...limitGroups])] } : {}),
-      ...(fillsDrinks ? { drinks: drinksAnswerFor(saved.alcoholGrams), drinksFromLog: true } : {}),
+      ...(fillsDrinks ? { drinks, drinksFromLog: true } : {}),
     }
     if (Object.keys(filled).length === 0) return saved
     checkIns.records = [

@@ -148,6 +148,8 @@ describe('tobacco (architecture 6.3, migration 11)', () => {
     await db.run('DELETE FROM sync_outbox')
     await repository.save(smoker, options('2026-12-03T11:00:00.000Z'))
     expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
+    // Nor does it take the phone's time: with a clock that is ahead, later answers from the server would lose against it.
+    expect((await repository.load())?.updatedAt).toBe('2026-12-03T09:00:00.000Z')
   })
 
   it('edit writes and queues nothing for null, or without a live row', async () => {
@@ -409,6 +411,17 @@ describe('the onboarding copy waits for the first complete pull (Hirao, #167 rev
     await repository.markDeleted(['t-1'])
     expect(await repository.load()).toMatchObject({ id: 't-1', status: 'quitting' })
     expect(await repository.settleOnboardingCopy()).toBe('queued')
+  })
+
+  it("a changed copy that equals the account's answer leaves the account's row and its time, also with a phone clock that is ahead", async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(quitting, options())
+    await repository.save(smoker, options('2027-06-01T09:00:00.000Z'))
+    const account = wire({ answeredOn: smoker.answeredOn })
+    await repository.putSyncRecords([account])
+    expect(await repository.load()).toEqual({ ...smoker, id: account.id, updatedAt: account.updatedAt })
+    expect(await outboxOf(db)).toEqual([])
+    expect(await repository.settleOnboardingCopy()).toBe('dropped')
   })
 
   it('the health erase clears the mark with the row', async () => {

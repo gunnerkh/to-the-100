@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
+import { wholeCheckIn } from '../testing/wholeCheckIn'
 import { createCheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { tombstoneContent, tombstoneNullColumns } from './consts/tombstoneContent'
@@ -9,7 +10,7 @@ import { createFoodDayRepository } from './foodDayRepository'
 import { createPeriodicAnswersRepository } from './periodicAnswersRepository'
 import { runMigrations } from './runMigrations'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
-import type { CheckInSyncRecord, SqlDatabase } from './types'
+import type { SqlDatabase } from './types'
 import { createWeeklyAnswersRepository } from './weeklyAnswersRepository'
 
 // Dr. Fatima, Export privacy check R2: a tombstone keeps only id, its natural key, deleted, updated_at and device_id.
@@ -127,7 +128,7 @@ describe('the other ways a row becomes a tombstone', () => {
     await db.run('DELETE FROM sync_outbox')
     const [record] = [...(await repository.getSyncRecords([(await db.getFirst<{ id: string }>('SELECT id FROM checkins'))?.id ?? ''])).values()]
     if (!record) throw new Error('no record')
-    await repository.putSyncRecords([{ ...(record as CheckInSyncRecord), mood: 5, deleted: true, updatedAt: '2026-11-30T09:00:00+00:00' }])
+    await repository.putSyncRecords([{ ...wholeCheckIn(record), mood: 5, deleted: true, updatedAt: '2026-11-30T09:00:00+00:00' }])
     await expectEmptied('checkins', record.id)
     expect(await repository.loadDay('2026-11-29')).toBeNull()
   })
@@ -167,7 +168,7 @@ describe('the other ways a row becomes a tombstone', () => {
     const [record] = [...(await checkIns.getSyncRecords([local])).values()]
     if (!record) throw new Error('no record')
     // Another phone's live record for the same day replaces this phone's row (synced, nothing waiting).
-    await checkIns.putSyncRecords([{ ...(record as CheckInSyncRecord), id: 'c-remote', mood: 4, updatedAt: '2026-11-30T09:00:00+00:00' }])
+    await checkIns.putSyncRecords([{ ...wholeCheckIn(record), id: 'c-remote', mood: 4, updatedAt: '2026-11-30T09:00:00+00:00' }])
     await expectEmptied('checkins', local)
     expect(await checkIns.loadDay('2026-11-28')).toMatchObject({ mood: 4 })
   })
