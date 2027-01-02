@@ -409,7 +409,7 @@ Every row: key prefix `pillar.<pillarId>.<componentId>`; `.name`, `.help`, `.sta
 
 | Part | Name | Help | Status |
 |---|---|---|---|
-| `goodGroups` (10) | Good food groups | "Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, healthy oils" | "{avg} a day on average, {days, plural, one {# day} other {# days}} logged" |
+| `goodGroups` (10) | Good food groups | "Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, and olive, rapeseed (canola) or sesame oil" | "{avg} a day on average, {days, plural, one {# day} other {# days}} logged" |
 | `limitFoods` (5) | Limit foods (G51) | "Processed meat, sugary drinks, fried or fast food, sweets and pastries, very salty foods" | Same pattern as good groups |
 
 - `{avg}` has one decimal ("2.5"; AZ "2,5"). We count food groups, never portions or calories (compliance 6.3).
