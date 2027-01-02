@@ -1,0 +1,35 @@
+{
+  "version": "0.3-jp",
+  "language": "en",
+  "title": "Photo and voice logging uses AI",
+  "askedAgain": {
+    "textChanged": "We've changed how AI reading works. Please read this and agree again to keep using it.",
+    "countryChanged": "You changed your country, so we're asking you again. Until you agree, AI reading is off."
+  },
+  "intro": "To read your meal photos and lab reports, and the text of what you say or type, we send them to an AI service.",
+  "paragraphs": [
+    "Who reads it: {AI_VENDOR_NAME}, an AI company that works for us. It reads them in {AI_REGION}.",
+    "What it reads: only what you send, to pick out foods, drinks, activities or the numbers on a lab report. It never judges your mood and never receives a recording of your voice.",
+    "What's kept: the photo, file or text is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm.",
+    "Lab reports: the AI sees the whole page, which may show your name. You can cover it before you take the photo. Only the numbers you confirm are saved.",
+    "Your choice: you can always choose foods or type numbers yourself instead. You can turn this off at any time in Me → Privacy and data."
+  ],
+  "readMore": {
+    "button": "Read more",
+    "title": "How AI reading works",
+    "paragraphs": [
+      "Why we use AI: so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.",
+      "What is sent: the photo or file, or the text you say or type for reading, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.",
+      "Who and where: {AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}",
+      "How long: the photo, file or text is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.",
+      "Your rights: you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account.",
+      "Legal basis: your explicit consent. {MARKET_LEGAL_LINE}"
+    ]
+  },
+  "statement": "By tapping “Agree and continue”, I agree that Hale sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.",
+  "agree": "Agree and continue",
+  "decline": {
+    "chooseFoods": "Choose foods instead",
+    "notNow": "Not now"
+  }
+}

@@ -27,7 +27,7 @@ const createStored = ({ version, granted = true, market = 'uk', floors = { uk: 1
   repository.market = version ? market : null
   repository.floors = floors
   if (version) repository.consents.push({ id: 'earlier', purpose: healthConsentPurpose, version, granted, recordedAt: 't0' })
-  if (hasAi) repository.consents.push({ id: 'ai', purpose: 'aiLogging', version: '0.2-en', granted: true, recordedAt: 't1' })
+  if (hasAi) repository.consents.push({ id: 'ai', purpose: 'aiLogging', version: '0.3-uk', language: 'en', granted: true, recordedAt: 't1' })
   return repository
 }
 

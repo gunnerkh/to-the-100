@@ -137,19 +137,19 @@ describe('decision 44: AI logging needs the health-data consent first', () => {
 describe('withdrawing the health-data consent withdraws AI logging (Dr. Fatima, 30 Nov 2026)', () => {
   beforeEach(async () => {
     await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
-    await consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T08:01:00.000Z', '1.2-az'))
+    await consents.recordConsent({ ...decision('a1', 'aiLogging', true, '2026-11-30T08:01:00.000Z', '1.2-az'), language: 'ja' })
     await outbox.discard([
       { table: 'consents', id: 'h1' },
       { table: 'consents', id: 'a1' },
     ])
   })
 
-  it('records health "no" and AI "no" together, with the AI text version, queued health first', async () => {
+  it('records health "no" and AI "no" together, with the version and language of the AI text, queued health first', async () => {
     const result = await consents.withdrawHealthConsent({ version: '2026-11-29-az', recordedAt: '2026-11-30T10:00:00.000Z', deviceId: 'phone-a', newId })
 
     expect(result).toEqual({ aiWithdrawn: true })
     expect(await consents.hasHealthConsent()).toBe(false)
-    expect(await consents.latestConsent('aiLogging')).toMatchObject({ id: 'new-2', granted: false, version: '1.2-az', deviceId: 'phone-a' })
+    expect(await consents.latestConsent('aiLogging')).toMatchObject({ id: 'new-2', granted: false, version: '1.2-az', language: 'ja', deviceId: 'phone-a' })
     expect((await outbox.peek(10)).map(({ id, operation, record }) => ({ id, operation, purpose: record.purpose, granted: record.granted }))).toEqual([
       { id: 'new-1', operation: 'insert', purpose: 'health_processing', granted: false },
       { id: 'new-2', operation: 'insert', purpose: 'ai_logging', granted: false },
@@ -347,5 +347,23 @@ describe('withdrawing the product-improvement consent clears the queued product 
     await storeFirstScoreMark(db, '2026-12-01')
     await sync.putSyncRecords([pulled({ id: 'p-no', purpose: 'product_improvement', consentVersion: '2026-12-01-en', granted: false, decidedAt: '2026-12-01T12:00:00+00:00' })])
     expect(await readFirstScoreMark(db)).toBeNull()
+  })
+})
+
+describe('aiConsentFacts (RF-172)', () => {
+  const answerHealth = (granted: boolean, market: 'uk' | 'az', recordedAt: string) =>
+    consents.recordHealthDecision({ granted, market, version: `1.0-${market}`, language: 'en', recordedAt, newId })
+
+  it('an answer and a country saved at the same moment are never read half', async () => {
+    await answerHealth(true, 'uk', '2026-11-30T09:00:00.000Z')
+    await consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T09:01:00.000Z', '1.0-uk'))
+    const [during] = await Promise.all([consents.aiConsentFacts(), answerHealth(false, 'az', '2026-11-30T09:02:00.000Z')])
+    expect([during.latest?.granted, during.market]).toEqual([true, 'uk'])
+    const after = await consents.aiConsentFacts()
+    expect([after.latest?.granted, after.market]).toEqual([false, 'az'])
+  })
+
+  it('never asked, no country: both null', async () => {
+    expect(await consents.aiConsentFacts()).toEqual({ latest: null, market: null })
   })
 })

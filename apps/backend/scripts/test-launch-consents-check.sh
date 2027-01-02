@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests scripts/check-launch-consents.sql against the local database: it passes with real versions and floors of 1,
-# and fails on a dated health row, a 0.1-en AI row, an unparseable health version, a missing market floor, a floor
+# and fails on a dated health row, a 0.3-eu AI row, an AI row without a language or a country, an unparseable health version, a missing market floor, a floor
 # of 0, or a buddy-sharing floor that is missing or 0. Each run is inside a rolled-back transaction: the local
 # database's own test rows are removed, and its floors (lowered to 0 by seed.sql) raised to 1, only inside it. Called
 # by scripts/test.sh with the database container's name.
@@ -23,7 +23,7 @@ select private.set_consent_floor('buddy_sharing', 'all', 1, '1.0-en', 'launch ch
 run_check_with() {
   {
     echo "begin;"
-    echo "delete from public.consents where consent_version ~ '^0+\.' or purpose = 'health_processing';"
+    echo "delete from public.consents where consent_version ~ '^0+\.' or purpose in ('health_processing', 'ai_logging');"
     echo "$raise_floors"
     echo "insert into auth.users (id, email) values ('${user_id}', 'launch-check@example.test');"
     echo "insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at) values $1;"
@@ -38,11 +38,17 @@ fail() {
   exit 1
 }
 
-real_rows="('${user_id}', 'health_processing', '1.0-eu', 'en', true, now()), ('${user_id}', 'ai_logging', '1.0-en', null, true, now())"
+real_rows="('${user_id}', 'health_processing', '1.0-eu', 'en', true, now()), ('${user_id}', 'ai_logging', '1.0-eu', 'en', true, now())"
 
 run_check_with "$real_rows" || fail "failed with only 1.0 rows and floors of 1"
-if run_check_with "${real_rows}, ('${user_id}', 'ai_logging', '0.1-en', null, true, now())"; then
-  fail "passed with a 0.1-en AI row"
+if run_check_with "${real_rows}, ('${user_id}', 'ai_logging', '0.3-eu', 'en', true, now())"; then
+  fail "passed with a 0.3-eu AI row"
+fi
+if run_check_with "${real_rows}, ('${user_id}', 'ai_logging', '1.0-az', null, true, now())"; then
+  fail "passed with an AI row without a language (RF-172)"
+fi
+if run_check_with "${real_rows}, ('${user_id}', 'ai_logging', '1.0-en', 'en', true, now())"; then
+  fail "passed with an AI row whose version names no country (RF-172)"
 fi
 if run_check_with "${real_rows}, ('${user_id}', 'health_processing', '2026-11-29-eu', null, true, now())"; then
   fail "passed with a dated health row (major 0, C1)"
@@ -69,4 +75,4 @@ sharing_zero="select private.set_consent_floor('buddy_sharing', 'all', 0, '0.1-e
 if run_check_with "$real_rows" "$sharing_zero"; then
   fail "passed with a buddy-sharing floor of 0"
 fi
-echo "ok   launch consents check (passes with 1.0 rows and floors of 1; fails on dated, 0.1-en and unparseable rows, a missing floor and a floor of 0, health or buddy sharing)"
+echo "ok   launch consents check (passes with 1.0 rows and floors of 1; fails on dated, 0.3-eu and unparseable rows, a missing floor and a floor of 0, health or buddy sharing)"

@@ -79,6 +79,7 @@ select set_eq(
        ('public', 'health_daily', 'user_id', true),
        ('public', 'health_number_settings', 'user_id', true),
        ('public', 'health_numbers', 'user_id', true),
+       ('public', 'people_time', 'user_id', true),
        ('public', 'periodic_answers', 'user_id', true),
        ('public', 'profile', 'user_id', false),
        ('public', 'review_days', 'user_id', false),

@@ -31,7 +31,8 @@ const functionTimeoutMs = 60_000
 const functionFetch = withRequestTimeout(realFetch, { timeoutMs: functionTimeoutMs })
 
 type Row = Record<string, unknown> & { id: string }
-type SeededTable = Exclude<SyncTable, 'user_settings'>
+// `people_time` is on the server; no phone syncs it yet (step 3c).
+type SeededTable = Exclude<SyncTable, 'user_settings'> | 'people_time'
 
 const day = '2026-11-27'
 const deletedDay = '2026-11-26'
@@ -52,7 +53,8 @@ const rowsFor = (n: 1 | 2): Record<SeededTable, Row[]> => {
     checkins: [
       row({ day, mood: 2 + n, drinks: n, smoke_free: true, rested: 4, sleep_start: '2026-11-26T22:00:00+00:00', sleep_end: '2026-11-27T06:00:00+00:00' }),
     ],
-    activities: [row({ day, activity_type: 'walking', met: 3.5, minutes: 30 + n, source: 'tap' })],
+    activities: [row({ day, activity_type: 'walk', met: 3.5, minutes: 30 + n, source: 'tap' })],
+    people_time: [row({ day, kind: 'family' })],
     extras: [row({ day, extra_type: 'sauna' })],
     health_number_settings: [row({ blood_sugar_left_out: true, blood_sugar_left_out_on: day, glucose_unit: 'mmol/L' })],
     health_numbers: [
@@ -161,7 +163,7 @@ describeIfStack('Export my data, two accounts on the local stack', () => {
       account: { email: account.email },
       healthErase: { erasedAt: null },
     })
-    for (const table of syncTables) {
+    for (const table of [...syncTables, 'people_time'] as const) {
       const exported = file.tables[table] ?? []
       const expected = table === 'user_settings' ? [{ consent_market: 'ww' }] : account.rows[table]
       const byId = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.id).localeCompare(String(b.id))

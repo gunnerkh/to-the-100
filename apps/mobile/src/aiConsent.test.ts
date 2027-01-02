@@ -3,8 +3,8 @@
  */
 import type { AuthService } from '@tothe100/platform-auth'
 import { createOnboardingRepository, type SqlDatabase } from '@tothe100/platform-storage'
-import type { RpcCaller } from '@tothe100/platform-sync'
-import { aiConsentStatusFor, consentMajorOf, createAiConsentGate, type AiConsentGate } from './aiConsent'
+import { consentMajor, consentMarket, type RpcCaller } from '@tothe100/platform-sync'
+import { createAiConsentGate, type AiConsentGate } from './aiConsent'
 import { consentLanguageOf, aiConsentPlaceholders, aiConsentText, aiConsentVersionFor, aiLoggingConsentPurpose } from './consts'
 import { openOnboardingRepository } from './healthConsent'
 import { createAppSync, type AppSync } from './sync'
@@ -72,18 +72,18 @@ beforeEach(async () => {
   await db.run(
     "INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at) VALUES ('health', 'healthProcessing', '2026-11-29-eu', 1, '2026-11-30T09:00:00.000Z', '2026-11-30T09:00:00.000Z')",
   )
+  await db.run("INSERT INTO user_settings (id, consent_market, updated_at) VALUES ('s', 'eu', '2026-11-30T09:00:00.000Z')")
 })
 
 afterEach(() => sync.stop())
 
 describe('the consent text version', () => {
-  it('is {major}.{minor}-{language}, in the language the text was shown in', () => {
+  it('is {major}.{minor}-{country}, which the health agreement\'s rules can read; the language goes beside it (RF-172)', () => {
     expect(aiConsentVersionFor('az')).toBe(`${aiConsentText.major}.${aiConsentText.minor}-az`)
+    expect([consentMajor(aiConsentVersionFor('az')), consentMarket(aiConsentVersionFor('az'))]).toEqual([aiConsentText.major, 'az'])
     expect(consentLanguageOf('ja')).toBe('ja')
     expect(consentLanguageOf('en-XA')).toBe('en')
     expect(consentLanguageOf('de')).toBe('en')
-    // Fits the server's 32-character column and its version pattern.
-    expect(consentMajorOf(aiConsentVersionFor('az'))).toBe(aiConsentText.major)
   })
 
   it('stays at major 0 exactly while a vendor or counsel placeholder is unfilled (snap-confirm 15.2)', () => {
@@ -93,16 +93,7 @@ describe('the consent text version', () => {
   })
 })
 
-describe('aiConsentStatusFor', () => {
-  it('reads the latest decision against the current major', () => {
-    expect(aiConsentStatusFor(null, 1)).toBe('needed')
-    expect(aiConsentStatusFor({ granted: false, version: '1.0-en' }, 1)).toBe('needed')
-    expect(aiConsentStatusFor({ granted: true, version: '1.0-en' }, 1)).toBe('granted')
-    expect(aiConsentStatusFor({ granted: true, version: '2.3-ja' }, 1)).toBe('granted')
-    expect(aiConsentStatusFor({ granted: true, version: '1.4-az' }, 2)).toBe('changed')
-    expect(aiConsentStatusFor({ granted: true, version: 'test' }, 0)).toBe('changed')
-  })
-})
+// `aiConsentStatusFor` and the country rules: aiConsentCountry.test.ts.
 
 describe('createAiConsentGate', () => {
   it('is "needed" before the user is asked', async () => {
@@ -110,17 +101,17 @@ describe('createAiConsentGate', () => {
   })
 
   it('stores a grant with purpose, version, time and device, and queues it for the server', async () => {
-    await gate.decide(true, 'az')
+    await gate.decide(true, 'az', 'eu')
 
     expect(await gate.status()).toBe('granted')
     expect(await createOnboardingRepository(db).latestConsent(aiLoggingConsentPurpose)).toEqual({
       id: expect.any(String),
       purpose: 'aiLogging',
-      version: aiConsentVersionFor('az'),
+      version: aiConsentVersionFor('eu'),
       granted: true,
       recordedAt: '2026-11-30T10:00:00.000Z',
       deviceId: sync.deviceId,
-      language: null,
+      language: 'az',
       phoneDecidedAt: '2026-11-30T10:00:00.000Z',
       madeAfter: null,
       orderUnknownWith: null,
@@ -129,7 +120,7 @@ describe('createAiConsentGate', () => {
   })
 
   it('beforeRead pushes the waiting decision to the server\'s consents table in its own columns', async () => {
-    await gate.decide(true, 'ja')
+    await gate.decide(true, 'ja', 'eu')
     await gate.beforeRead()
 
     expect(server.pushes).toEqual([
@@ -146,10 +137,10 @@ describe('createAiConsentGate', () => {
               device_id: sync.deviceId,
               purpose: 'ai_logging',
               item: null,
-              consent_version: aiConsentVersionFor('ja'),
+              consent_version: aiConsentVersionFor('eu'),
               granted: true,
               decided_at: '2026-11-30T10:00:00.000Z',
-              language: null,
+              language: 'ja',
               phone_decided_at: '2026-11-30T10:00:00.000Z',
               made_after: null,
             },
@@ -166,15 +157,15 @@ describe('createAiConsentGate', () => {
   })
 
   it('beforeRead never throws: offline, the decision stays queued for the next sync', async () => {
-    await gate.decide(true, 'en')
+    await gate.decide(true, 'en', 'eu')
     server.goDown()
     await expect(gate.beforeRead()).resolves.toBeUndefined()
     expect((await sync.outbox.pendingIds('consents')).size).toBe(1)
   })
 
   it('withdrawing is a new "no" row; the status goes back to "needed" and only the "no" is pushed', async () => {
-    await gate.decide(true, 'en')
-    await gate.decide(false, 'en')
+    await gate.decide(true, 'en', 'eu')
+    await gate.decide(false, 'en', 'eu')
     expect(await gate.status()).toBe('needed')
     await gate.beforeRead()
     // The "yes" was still waiting to be sent: after a "no" it never goes to the server (RF-225). The phone keeps both.
@@ -190,7 +181,7 @@ describe('createAiConsentGate', () => {
       now,
       currentMajor: aiConsentText.major + 1,
     })
-    await gate.decide(true, 'en')
+    await gate.decide(true, 'en', 'eu')
     expect(await later.status()).toBe('changed')
   })
 
@@ -198,14 +189,14 @@ describe('createAiConsentGate', () => {
     await db.run("DELETE FROM consents WHERE id = 'health'")
     expect(await gate.hasHealthConsent()).toBe(false)
 
-    await expect(gate.decide(true, 'en')).rejects.toMatchObject({ code: 'healthConsentRequired' })
+    await expect(gate.decide(true, 'en', 'eu')).rejects.toMatchObject({ code: 'healthConsentRequired' })
     expect(await gate.status()).toBe('needed')
     expect((await sync.outbox.pendingIds('consents')).size).toBe(0)
   })
 
   it('decision 44: withdrawing the health-data consent turns AI reading off; health back on does not restore it', async () => {
     const consents = createOnboardingRepository(db)
-    await gate.decide(true, 'en')
+    await gate.decide(true, 'en', 'eu')
     expect(await gate.status()).toBe('granted')
 
     expect(await consents.withdrawHealthConsent({ version: '2026-11-29-eu', recordedAt: '2026-11-30T11:00:00.000Z', deviceId: sync.deviceId, newId })).toEqual({
@@ -230,9 +221,11 @@ describe('createAiConsentGate', () => {
   it('consent ruling 3 through the gate: withdrawHealth turns both off, a "yes" turns only health back on', async () => {
     let tick = 0
     const later = () => new Date(Date.parse('2026-11-30T10:00:00.000Z') + (tick += 1) * 60_000)
+    await db.run('DELETE FROM user_settings')
     const azGate = createAiConsentGate({ openConsents: async () => createOnboardingRepository(db), openSync: async () => sync, newId, now: later, region: 'az' })
     expect(await azGate.healthText()).toEqual({ market: 'az', needsAppUpdate: false, reason: 'textChanged' })
-    await azGate.decide(true, 'az')
+    await db.run("INSERT INTO user_settings (id, consent_market, updated_at) VALUES ('s', 'az', '2026-11-30T09:00:00.000Z')")
+    await azGate.decide(true, 'az', 'az')
     expect(await azGate.status()).toBe('granted')
 
     expect(await azGate.withdrawHealth('az')).toEqual({ aiWithdrawn: true })
@@ -265,22 +258,22 @@ describe('createAiConsentGate', () => {
     }
     const notifyingGate = createAiConsentGate({ openConsents: async () => failing, openSync: async () => sync, newId, now, onHealthConsentChanged })
 
-    await notifyingGate.decide(true, 'en')
+    await notifyingGate.decide(true, 'en', 'eu')
     expect(onHealthConsentChanged).not.toHaveBeenCalled()
 
     await notifyingGate.withdrawHealth('en')
     expect(onHealthConsentChanged).toHaveBeenCalledTimes(1)
-    await notifyingGate.answerHealth({ granted: true, market: 'ww', language: 'en' })
+    await notifyingGate.answerHealth({ granted: true, market: 'eu', language: 'en' })
     expect(onHealthConsentChanged).toHaveBeenCalledTimes(2)
 
     failsNext = true
-    await expect(notifyingGate.answerHealth({ granted: true, market: 'ww', language: 'en' })).rejects.toThrow('disk full')
+    await expect(notifyingGate.answerHealth({ granted: true, market: 'eu', language: 'en' })).rejects.toThrow('disk full')
     expect(onHealthConsentChanged).toHaveBeenCalledTimes(2)
   })
 
   it('RF-127: "turn on" from Me or Snap after an old `-default` "yes" asks with the region\'s market and saves it; the old row stays', async () => {
     await db.run("UPDATE consents SET version = '2026-11-29-default' WHERE id = 'health'")
-    await db.run("INSERT INTO user_settings (id, consent_market, updated_at) VALUES ('s', 'ww', '2026-11-30T09:00:00.000Z')")
+    await db.run("UPDATE user_settings SET consent_market = 'ww'")
     const ukGate = createAiConsentGate({ openConsents: async () => openOnboardingRepository(db), openSync: async () => sync, newId, now, region: 'GB' })
     expect(await ukGate.healthText()).toEqual({ market: 'uk', needsAppUpdate: false, reason: 'textChanged' })
 
@@ -298,7 +291,7 @@ describe('createAiConsentGate', () => {
 
   it('RF-127: turning health off in Me after a `-default` "yes" leaves the market to be chosen', async () => {
     await db.run("UPDATE consents SET version = '2026-11-29-default' WHERE id = 'health'")
-    await db.run("INSERT INTO user_settings (id, consent_market, updated_at) VALUES ('s', 'ww', '2026-11-30T09:00:00.000Z')")
+    await db.run("UPDATE user_settings SET consent_market = 'ww'")
     const ukGate = createAiConsentGate({ openConsents: async () => openOnboardingRepository(db), openSync: async () => sync, newId, now, region: 'GB' })
     await ukGate.withdrawHealth('en')
     expect(await createOnboardingRepository(db).latestConsent('healthProcessing')).toMatchObject({ granted: false, version: '2026-11-29-default' })
@@ -307,7 +300,7 @@ describe('createAiConsentGate', () => {
   })
 
   it('RF-127: the saved market wins over the region, and an answer to another market\'s text is not stored', async () => {
-    await db.run("INSERT INTO user_settings (id, consent_market, updated_at) VALUES ('s', 'az', '2026-11-30T09:00:00.000Z')")
+    await db.run("UPDATE user_settings SET consent_market = 'az'")
     const ukGate = createAiConsentGate({ openConsents: async () => openOnboardingRepository(db), openSync: async () => sync, newId, now, region: 'GB' })
     expect(await ukGate.healthText()).toEqual({ market: 'az', needsAppUpdate: false, reason: 'countryChanged' })
     await expect(ukGate.answerHealth({ granted: true, market: 'uk', language: 'en' })).rejects.toThrow()
@@ -315,6 +308,7 @@ describe('createAiConsentGate', () => {
   })
 
   it('the market comes from the region before one is saved: unknown is `ww`', async () => {
+    await db.run('DELETE FROM user_settings')
     expect(await gate.healthText()).toEqual({ market: 'ww', needsAppUpdate: false, reason: 'textChanged' })
   })
 
@@ -327,7 +321,7 @@ describe('createAiConsentGate', () => {
       newId,
       now,
     })
-    await withoutSync.decide(true, 'en')
+    await withoutSync.decide(true, 'en', 'eu')
     expect(await withoutSync.status()).toBe('granted')
     await expect(withoutSync.beforeRead()).resolves.toBeUndefined()
   })
