@@ -649,9 +649,10 @@ export const migrations: readonly Migration[] = [
     // gone under that time. Both are only for sync, in the outbox, so no export has them and each delete takes them along. The
     // mark of a log now syncs: the check-ins are downloaded once more, because the older app left it out. That
     // download is marked as a complete one, as in `readingDateSetStatements`: the app does the same after an update, but it
-    // skips a table without a position, and a local build without a commit isn't seen as an update. Everything that waits stays. A waiting number of drinks gets its mark next to it, and no "shown before", which nobody knows: the
-    // server then treats it as one from an older app. Rollback: none on the phone (migrations only move forward); an older
-    // build refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    // skips a table without a position, and a local build without a commit isn't seen as an update. Everything that waits
+    // stays. A waiting number of drinks gets its mark next to it, and no "shown before", which nobody knows: the server then
+    // treats it as one from an older app. Rollback: none on the phone (migrations only move forward); an older build refuses
+    // to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: [
       'ALTER TABLE sync_outbox ADD COLUMN server_stamp TEXT',
       'ALTER TABLE sync_outbox ADD COLUMN changes_after TEXT',
