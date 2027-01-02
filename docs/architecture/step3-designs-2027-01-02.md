@@ -6,7 +6,7 @@ Hirao, 2 January 2027. **Designs.** Written from the specs and the code on main 
 
 | Part | Recommended | Builds | Time |
 |---|---|---|---|
-| [1. 3c](#1-3c-saving-activities-and-time-with-people) | One row per confirmed item, in the account, and a way to delete it. Only strength may count in the score | Gunduz, Sulaman | 1.5 + 3.5 |
+| [1. 3c](#1-3c-saving-activities-and-time-with-people) | One row per confirmed item, in the account, and a way to delete it. Only strength may count in the score | Gunduz, Sulaman | 3 + 2 |
 | [2. 3d](#2-3d-coming-back-on-a-new-phone) | Sign in, agreement, download, Home. No new server table | Gunduz, Sulaman | 0.5 + 2 |
 | [3. RF-212](#3-rf-212-correcting-yesterdays-drinks-in-the-morning) | A mark "filled in from a log", first on the phone only | Hirao | 1.25 |
 | [4. RF-214](#4-rf-214-drinks-logged-before-the-alcohol-answer) | Fill in the last 7 days in the same save as the alcohol answer | Hirao | 1 |
@@ -41,6 +41,10 @@ Hirao, 2 January 2027. **Designs.** Written from the specs and the code on main 
 - **Agreement.** Both need a valid health agreement inside the save (RF-250). Without one, the two sections aren't offered, so a meal is never refused because of a walk.
 - **Two phones.** Each row has its own id, so both phones' rows stay. Nothing is joined.
 - **Deleting one.** A confirmed log can't be removed today. These rows need it: a list with "Delete" on the Activity page and on the Family and friends page. It opens with the last 4 weeks, and "Show older" goes back to the first row, so **every saved row can be seen and deleted**. "Delete my health information", "Delete my account" and every wipe remove all rows.
+- **Deletes after a "no"** (pull request 2; [ruling 1.3](../compliance/rulings-2027-01-02-step3.md#13-conditions-for-saving)). Today the sync pass without a valid health agreement sends only the country and the consent answers (`consentsOnlyOutbox` in `appSync.ts`). It must also send the waiting deletes of `activities` and `people_time`. The main case: someone deletes a row offline, then says "no", and then comes online.
+  - **Only deletes.** They go in calls with nothing else in them, because the server refuses a whole call with one save in it. Waiting saves of these tables stay on the phone, and no health table is downloaded. Other health tables: RF-334.
+  - **Always as `"op": "update"`,** also when the row still waits as an `insert`. Its save may have reached the server while the reply was lost. Then the row is in the account, and the server refuses a deleted `insert` after a "no". If the row isn't there, the server answers `dropped`, and the phone keeps its empty deleted row and clears the queue entry.
+  - **A delete of all health information on another phone** can be the answer to such a call (`health_erased`). The phone then handles it as in a normal pass.
 - **Score.** Activity minutes give no points, because recorded workouts already do and the same walk could count twice. Time with people gives no points and never fills in the weekly question; the review may show "You logged time with people on 3 days.", from 1 day on, never "only" or "0 days". No message or idea reacts to little time with people. **Only strength counts:** a day with at least 10 logged minutes is a strength day, if the person didn't answer that week (architecture 5.3.4, H3). Logged minutes of one day are added together. **Logged and recorded minutes are never added to each other,** because they can be the same exercise: the day counts if one of the two alone reaches 10, and it counts once. Without minutes it is never a strength day. This starts together with recorded workouts (2a), not before.
 
 **Trade-off.** Someone who logs a walk sees no change in the score. In return nothing counts twice and no physician has to sign a new points rule. Two tables are more work than one, but a mixed table would need empty columns and weaker checks.
@@ -50,11 +54,11 @@ Hirao, 2 January 2027. **Designs.** Written from the specs and the code on main 
 | Order | Pull request | Who | Time |
 |---|---|---|---|
 | 1 | Server tables. Live before 2 | Gunduz | 1.5 |
-| 2 | Phone tables, sync, export, deletes. Nothing visible | Sulaman | 1.5 |
+| 2 | Phone tables, sync, export, deletes, also after a "no". Nothing visible | Gunduz | 1.5 |
 | 3 | Confirm screen, adding by hand, the two lists with "Delete", the line in the review. Removes `snap.leftOut` | Sulaman, after Halimat's pictures | 1.5 |
 | 4 | Logged strength counts, with the switch-on of 2a | Sulaman | 0.5 |
 
-**Tests.** The item's name is nowhere in the phone's database, the queue or the export. A failed save stores nothing, and a second try stores each item once. Two phones log the same walk: two rows, one strength day at most. Each of the deletes, also from the other phone. A "no" between the tap and the save. A kind this app doesn't know is skipped and kept in the account. Deleting a strength log takes the day away, also for past days (spec 8.1). Minutes missing: saved, never a strength day. 6 logged and 6 recorded minutes: no strength day; 6 and 6 logged: one. A row from a year ago can be found and deleted. No row, queue entry or export says tap or voice. A text that the reader returns for a person is dropped.
+**Tests.** The item's name is nowhere in the phone's database, the queue or the export. A failed save stores nothing, and a second try stores each item once. Two phones log the same walk: two rows, one strength day at most. Each of the deletes, also from the other phone. A "no" between the tap and the save. After a "no": a row deleted offline before it is emptied in the account at the next sync; a waiting save stays on the phone and isn't sent, also when a delete of the same table waits; a row whose save arrived but whose reply was lost is deleted in the account; a deleted row the server never had leaves the queue; no health table is downloaded; a delete on another phone is noticed. A kind this app doesn't know is skipped and kept in the account. Deleting a strength log takes the day away, also for past days (spec 8.1). Minutes missing: saved, never a strength day. 6 logged and 6 recorded minutes: no strength day; 6 and 6 logged: one. A row from a year ago can be found and deleted. No row, queue entry or export says tap or voice. A text that the reader returns for a person is dropped.
 
 **Dr. Fatima: answered** ([ruling 1](../compliance/rulings-2027-01-02-step3.md#1-3c-activities-and-time-with-people))
 1. The AI agreement names time with people before version 1.0. Until that text is signed and in the app, the real reader doesn't ask for people. It goes in with 4e.
