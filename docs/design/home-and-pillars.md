@@ -562,7 +562,7 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 
 **Why the last 7 days, and not "this week" (decision 108):** most people see Extras only on Sunday. With a review on Sunday the week also ends that day, so with "this week" the badge would be gone on Monday morning. Pictures 1, 2, 9 and 10 still show the old heading.
 
-**Six or seven:** the check-in has six Extras (water, sunscreen, time outdoors, sauna, mindful minutes, hobby). The plan says seven, because the PRD also names Adventures. I drew the six. Kataoka decides whether Adventures becomes a seventh or belongs to hobby.
+**Seven Extras (decision 109, 2 January 2027):** the check-in has six today (water, sunscreen, time outdoors, sauna, mindful minutes, hobby), and Adventures becomes the seventh. The pictures show the six.
 
 ### The setting
 
