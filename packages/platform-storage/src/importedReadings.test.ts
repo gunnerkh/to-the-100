@@ -583,7 +583,7 @@ describe('the migration', () => {
     const select = `SELECT ${columns} FROM health_numbers ORDER BY id`
     const before = [await db.getAll(select), await db.getAll('SELECT * FROM sync_outbox')]
 
-    expect(await runMigrations(db, migrations)).toMatchObject({ applied: ['health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days'] })
+    expect(await runMigrations(db, migrations)).toMatchObject({ applied: ['health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'delete_removed_setup_answers'] })
 
     expect([await db.getAll(select), await db.getAll('SELECT * FROM sync_outbox')]).toEqual(before)
     expect(await db.getAll('SELECT measured_at, imported_value FROM health_numbers WHERE measured_at IS NOT NULL OR imported_value IS NOT NULL')).toEqual([])

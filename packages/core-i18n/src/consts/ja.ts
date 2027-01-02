@@ -1536,14 +1536,10 @@ export const ja: TranslationResource = {
       noOrRarely: '飲まない・ほとんど飲まない',
     },
     baseline: {
-      title: '4つのかんたんな質問',
-      vegDays: '野菜を食べるのは週に何日ですか？',
+      title: '2つのかんたんな質問',
       // NEEDS NATIVE REVIEW. HW, F4 wording (RF-12), the same as weekly review `quarterly.closePeople`. Avoids 「困ったとき」 (G44) and 「危機」.
       closePeople: '何か問題があったとき、頼れる人は何人いますか？',
       strengthDays: '筋力トレーニングをするのは週に何日ですか？',
-      // HW
-      bloodPressure: 'この12か月以内に測った血圧の値をご存じですか？',
-      roughly: 'だいたい知っている',
       range: '{from}〜{to}',
       rangeA11yLabel: '{from}から{to}',
       orMore: '{count}以上',
@@ -2285,7 +2281,7 @@ export const ja: TranslationResource = {
         unfinishedReview: '途中になっている週のふりかえりの回答',
         sleepTimes: '確認済みの、寝た時間と起きた時間',
         logDetails: '食事や飲み物の記録の、一部の詳しい内容（アルコールの量など）',
-        setupAnswers: 'はじめの設定での一部の回答：何のために健康でいたいか（ご自身で書いた内容も含みます）、野菜を食べるのは週に何日か、血圧の値を知っているかどうか、たばこを吸う場合は1日の本数',
+        setupAnswers: 'はじめの設定での一部の回答：何のために健康でいたいか（ご自身で書いた内容も含みます）、たばこを吸う場合は1日の本数',
         export: '控えを残したい場合は、先にデータを書き出してください。',
       },
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. 「あれば」 (if there is any): true also when nothing is.

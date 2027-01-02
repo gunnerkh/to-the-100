@@ -19,8 +19,8 @@ export type OnlyHereSources = {
 
 // The alcohol answer, main focus, weight and close people aren't here: they are in the account, or `heldLine` names them
 // (RF-210 part A).
-const hasSetupAnswers = ({ reasons, reasonOther, baseline, tobacco }: OnboardingAnswers): boolean =>
-  reasons.length > 0 || reasonOther.trim() !== '' || baseline.vegDays !== null || baseline.bloodPressure !== null || tobacco.perDay !== null
+const hasSetupAnswers = ({ reasons, reasonOther, tobacco }: OnboardingAnswers): boolean =>
+  reasons.length > 0 || reasonOther.trim() !== '' || tobacco.perDay !== null
 
 const isPartlyAnswered = (draft: ItemsDraft): boolean =>
   draft.answers.some((answer) => answer !== null) && draft.answers.some((answer) => answer === null)

@@ -197,7 +197,7 @@ const clearOnboardingHealthAnswers = `UPDATE onboarding_state SET answers = json
     '$.tobacco', json('{"status":null,"stoppedAgo":null,"products":[],"perDay":null,"wantsQuitPlan":null,"smokeAtHome":null}'),
     '$.alcohol', NULL,
     '$.drinking', json('{"days":null,"usual":null,"most":null}'),
-    '$.baseline', json('{"vegDays":null,"closePeople":null,"strengthDays":null,"bloodPressure":null}'),
+    '$.baseline', json('{"closePeople":null,"strengthDays":null}'),
     '$.checkIn', json('{"mood":null,"drinksToday":null}'),
     '$.profile.weightKg', NULL,
     '$.profile.wheelchair', NULL),

@@ -10,7 +10,7 @@
 - A thin progress bar at the top shows the step (no "Step 3 of 9" text beyond screen 2, to avoid feeling long).
 - Every question has a visible "Skip"; skipped items become "Areas to add". Only consent (screen 3) cannot be skipped if the user wants health data used.
 - Back is always possible; answers are kept.
-- One question per screen except screen 7 (four quick taps).
+- One question per screen except screen 7 (two quick taps).
 - No account until screen 9. Data stays on the device until sign-in.
 
 ## Screen 1: Welcome and your why
@@ -84,13 +84,12 @@
 - "No or rarely" → no follow-up and no questions about why.
 
 ## Screen 7: Quick baseline
-- **Title:** "Four quick questions"
+- **Title:** "2 quick questions"
 - Each with a "Not sure" option:
-  1. "On how many days a week do you eat vegetables?" 0-2 · 3-5 · 6-7
-  2. "How many people could you count on if you had a problem?" 0 · 1-2 · 3-5 · 6+ (Dr. Fatima F4, the same wording as the weekly review)
-  3. "How many days a week do you do strength exercise?" 0 · 1 · 2+
-  4. "Do you know your blood pressure from the last year?" Yes · Roughly · No
-- Answers seed Food, Family and friends, Fitness and Health numbers as described in the scoring spec. "No" or "Not sure" becomes an item in Areas to add.
+  1. "How many people could you count on if you had a problem?" 0 · 1-2 · 3-5 · 6+ (Dr. Fatima F4, the same wording as the weekly review)
+  2. "On how many days a week do you do strength exercise?" 0 · 1 · 2+
+- Answers seed Family and friends and Fitness as described in the scoring spec. "Not sure" becomes an item in Areas to add.
+- Until 2 Jan 2027 this page also asked for vegetable days and whether the person knows their blood pressure. Nothing used the answers, so the questions went and the saved answers are deleted (decision 106, RF-307).
 
 ## Screen 8: First check-in and first score
 - **Part 1 (same screen):** "How do you feel today?" five labelled faces; drinkers also see the drinks question.

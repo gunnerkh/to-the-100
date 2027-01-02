@@ -617,4 +617,16 @@ export const migrations: readonly Migration[] = [
       ) STRICT`,
     ],
   },
+  {
+    version: 30,
+    name: 'delete_removed_setup_answers',
+    // RF-307 (founder, 2 Jan 2027; Dr. Fatima, same day): setup no longer asks how many days a week someone eats vegetables, or
+    // whether they know their blood pressure, because nothing used the answers. The ones already saved go, also while health
+    // information is off. Every other answer, its time and everything that waits to be sent stays as it is, and nothing is
+    // queued: they were only on this phone. Rollback: none on the phone (migrations only move forward); an older build refuses
+    // to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: [
+      "UPDATE onboarding_state SET answers = json_remove(answers, '$.baseline.vegDays', '$.baseline.bloodPressure') WHERE json_valid(answers)",
+    ],
+  },
 ]

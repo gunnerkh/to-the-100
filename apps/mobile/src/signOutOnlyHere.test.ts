@@ -33,8 +33,6 @@ describe('what a sign-out deletes for good', () => {
   it.each<[string, Partial<OnboardingAnswers>]>([
     ['a reason', { reasons: ['travel'] }],
     ['own words', { reasonOther: 'x' }],
-    ['vegetable days', { baseline: { ...emptyBaseline, vegDays: '3-5' } }],
-    ['the blood pressure question', { baseline: { ...emptyBaseline, bloodPressure: 'no' } }],
     ['cigarettes a day', { tobacco: { ...emptyTobacco, perDay: 5 } }],
   ])('the setup line for %s', async (_name, answers) => {
     expect(await withAnswers(answers)).toEqual(['setupAnswers'])
