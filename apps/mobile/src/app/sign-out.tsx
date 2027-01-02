@@ -1,8 +1,9 @@
-import { createOnboardingRepository, hasFoodLogDetails, hasUnsentSleepTimes, type SqlDatabase } from '@tothe100/platform-storage'
+import { hasFoodLogDetails, hasUnsentSleepTimes, type SqlDatabase } from '@tothe100/platform-storage'
 import { useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { SignOutScreen } from '../components'
 import { requestExportRowFocus } from '../exportRowFocus'
+import { openOnboardingRepository } from '../healthConsent'
 import { useOnboarding } from '../hooks'
 import type { OnboardingAnswers } from '../onboardingAnswers'
 import { openAppSync, openPersonalDatabase, restartAfterWipe } from '../onboardingServices'
@@ -25,7 +26,7 @@ const readOnlyHereFrom = (answers: OnboardingAnswers | null, signal: AbortSignal
   }
   return readOnlyHereLines({
     answers,
-    readStoredAnswers: () => read(async (db) => (await createOnboardingRepository(db).loadState())?.answers ?? null),
+    readStoredAnswers: () => read(async (db) => (await openOnboardingRepository(db).loadState())?.answers ?? null),
     readReviewState: () => read(readReviewState),
     isReviewCompleted: (weekStart) => read((db) => isReviewCompleted(db, weekStart)),
     hasUnsentSleepTimes: () => read(hasUnsentSleepTimes),
