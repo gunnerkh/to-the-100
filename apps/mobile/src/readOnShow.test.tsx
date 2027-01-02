@@ -255,7 +255,7 @@ describe('setup', () => {
 describe('the agreements after setup', () => {
   const nothing = () => undefined
   it.each([
-    ['AI reading', 'snap.aiConsent.agree', i18n.t('aiConsent.tickBoxError'), <AiConsentView key="ai" isChanged={false} usesCheckbox decline="notNow" isSaving={false} hasSaveError={false} onAgree={nothing} onDecline={nothing} onClose={nothing} />],
+    ['AI reading', 'snap.aiConsent.agree', i18n.t('aiConsent.tickBoxError'), <AiConsentView key="ai" reason={null} usesCheckbox decline="notNow" isSaving={false} hasSaveError={false} onAgree={nothing} onDecline={nothing} onClose={nothing} />],
     ['health', 'snap.healthConsent.agree', i18n.t('healthConsent.tickBoxError'), <HealthConsentView key="health" market="uk" needsAppUpdate={false} reason={null} failedAnswer={null} isSaving={false} onAgree={nothing} onDecline={nothing} onClose={nothing} />],
   ])('%s: "Tick the box" is read at each tap', async (_name, button, text, view) => {
     await render(inApp(view))

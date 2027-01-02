@@ -28,7 +28,7 @@ Last updated: 1 January 2027, after the [status meeting](../meetings/2027-01-01-
 2. Sign both advisors and hire the lawyers, by Mon 4 Jan (items 8, 4 and g).
 3. Drop the old beta and launch dates? By Mon 4 Jan.
 4. Are the Health Connect pictures right, and may we use an Android emulator? Was due 29 Dec.
-5. Remove the three setup questions nothing uses? Was due 30 Dec.
+5. ~~Remove the three setup questions nothing uses?~~ Two are removed (2 Jan, decision 107). Still open: "What do you want to stay healthy for?"
 6. The strength and Activity pictures, as soon as they are ready.
 7. Accounts: staging password first, then email service, AI account and model, Apple and Google (items 13, 9, 3 and 14).
 
@@ -275,7 +275,7 @@ Last updated: 1 January 2027, after the [status meeting](../meetings/2027-01-01-
 | | What | Who | Time |
 |---|---|---|---|
 | [ ] | **RF-186 (P1):** VoiceOver reads short messages such as "wasn't saved". Also TalkBack, and the kept space on the agreements (RF-179). **Built** | Malik on real phones | 0.5 day |
-| [ ] | **RF-172 (P1):** the AI agreement's version names the country. Before the AI text becomes 1.0 | Gunduz | 1.5 days |
+| [x] | **RF-172 (P1):** the AI agreement's version names the country. Before the AI text becomes 1.0. **Built 2 Jan**; on real phones with MT-ME-11 | Gunduz | 1.5 days |
 | [ ] | **Closing countries:** if the beta has fewer than six countries, the app must be able to close the others. Without it the release check refuses the build | Halimat and Dr. Fatima (design and words by Fri 8 Jan), Gunduz by Fri 22 Jan, then Malik | Gunduz 2 days (worst case 3.5), Malik 0.5, Halimat 0.5, plus texts from Dr. Fatima and Seima |
 | [ ] | **RF-159 (P1):** two-step sign-in and the member lists checked, with a written record | Founder first, then Gunduz | 0.5 day |
 | [ ] | **MT-BE-14 (P1):** no small picture in an image cache, no copy in the gallery | Malik | Real phones, two Android brands |
@@ -467,7 +467,7 @@ RF-113 (snapshot writer follow-ups) stays partly fixed: done 1-4 and 7-14 (#421,
 
 **Correction, 1 January: don't send the lawyer files yet.** Attachments A, B and D are being corrected. Hire the lawyers meanwhile. The order of what to do now is under ["Now"](#now-1-jan-2027).
 
-**What to do next (26 Dec; where it differs, "Now" counts).** The 1 February beta is no longer possible, but these dates stay: advisors and lawyers need weeks, and that can run beside our building. Still open in the [feature plan, section 5](feature-plan-2026-12-26.md#5-what-only-you-can-decide): the three setup questions (Wed 30 Dec) and the new dates (Mon 4 Jan). First, by **Mon 28 Dec**: items 7 and 6. Then, by **Mon 4 Jan**: item 8, the two advisors, matters most; then the lawyers (4 and g), the beta countries (29), the support address and the two web pages (10), company details (a), the bundle ID and accounts (1, 3, 14, 9, 13), and two-step sign-in (32). By **Fri 8 Jan**: the contracts (26) and the meal photos (b). By **Fri 15 Jan**: two Android phones (18), the "go" for G1 (2) and the backup person (27). ~~The lawyer files are ready: send them by Mon 4 Jan.~~ **Decision 88 already answers A and B** (Kataoka's reading): Family and lab photos stay in Version 1. **C is answered** (decision 97). Only D, the new dates, is still open.
+**What to do next (26 Dec; where it differs, "Now" counts).** The 1 February beta is no longer possible, but these dates stay: advisors and lawyers need weeks, and that can run beside our building. Still open in the [feature plan, section 5](feature-plan-2026-12-26.md#5-what-only-you-can-decide): the last of the three setup questions, "What do you want to stay healthy for?" (was Wed 30 Dec; the other two are removed, decision 107) and the new dates (Mon 4 Jan). First, by **Mon 28 Dec**: items 7 and 6. Then, by **Mon 4 Jan**: item 8, the two advisors, matters most; then the lawyers (4 and g), the beta countries (29), the support address and the two web pages (10), company details (a), the bundle ID and accounts (1, 3, 14, 9, 13), and two-step sign-in (32). By **Fri 8 Jan**: the contracts (26) and the meal photos (b). By **Fri 15 Jan**: two Android phones (18), the "go" for G1 (2) and the backup person (27). ~~The lawyer files are ready: send them by Mon 4 Jan.~~ **Decision 88 already answers A and B** (Kataoka's reading): Family and lab photos stay in Version 1. **C is answered** (decision 97). Only D, the new dates, is still open.
 
 *25 Dec: items 29 to 32 are new. Nothing new is recorded as done.*
 

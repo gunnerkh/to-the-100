@@ -1,8 +1,9 @@
 import { StorageError } from '@tothe100/platform-storage'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AiConsentGate, FailedHealthAnswer } from '../../aiConsent'
-import { aiConsentUsesCheckbox } from '../../consts'
+import { askAgainReasonOf, type AiConsentGate, type FailedHealthAnswer } from '../../aiConsent'
+import { aiConsentUsesCheckbox, type ConsentMarket } from '../../consts'
+import type { PauseReason } from '../../healthConsent'
 import { useHealthText, useLeaveOnce } from '../../hooks'
 import { AiConsentView } from './AiConsentView'
 import { HealthConsentView } from './HealthConsentView'
@@ -23,7 +24,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
   const { i18n } = useTranslation()
   const [step, setStep] = useState<Step>('checking')
   const { text, reload } = useHealthText(gate)
-  const [isChanged, setIsChanged] = useState(false)
+  const [aiReason, setAiReason] = useState<PauseReason | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [hasSaveError, setHasSaveError] = useState(false)
   const [failedHealthAnswer, setFailedHealthAnswer] = useState<FailedHealthAnswer>(null)
@@ -43,7 +44,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
     )
     gate.status().then(
       (status) => {
-        if (isCurrent) setIsChanged(status === 'changed')
+        if (isCurrent) setAiReason(askAgainReasonOf(status))
       },
       () => undefined,
     )
@@ -52,19 +53,21 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
     }
   }, [gate])
 
-  const decide = (granted: boolean) => {
+  const decide = (granted: boolean, market: ConsentMarket) => {
     setIsSaving(true)
     setHasSaveError(false)
-    gate.decide(granted, i18n.language).then(close, (error: unknown) => {
+    gate.decide(granted, i18n.language, market).then(close, (error: unknown) => {
       setIsSaving(false)
       // The health-data consent was turned off meanwhile: ask for it first.
       if (error instanceof StorageError && error.code === 'healthConsentRequired') {
         setStep('health')
         setFailedHealthAnswer(null)
-        reload()
       }
       // Also after a "no": another phone may still use an old "yes" (Dr. Fatima, 23 Dec 2026).
       else setHasSaveError(true)
+      // Another country may have been saved meanwhile: its text is shown then, with an empty box and the reason as it is now.
+      reload()
+      gate.status().then((status) => setAiReason(askAgainReasonOf(status)), () => undefined)
     })
   }
 
@@ -94,7 +97,7 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
       close()
       return
     }
-    setIsChanged(status === 'changed')
+    setAiReason(askAgainReasonOf(status))
     setIsSaving(false)
     setStep('ai')
   }
@@ -117,13 +120,14 @@ export const AiConsentScreen = ({ gate, onDone }: AiConsentScreenProps) => {
 
   return (
     <AiConsentView
-      isChanged={isChanged}
+      key={market}
+      reason={aiReason}
       usesCheckbox={aiConsentUsesCheckbox(market)}
       decline="notNow"
       isSaving={isSaving}
       hasSaveError={hasSaveError}
-      onAgree={() => decide(true)}
-      onDecline={() => decide(false)}
+      onAgree={() => decide(true, market)}
+      onDecline={() => decide(false, market)}
       onClose={close}
     />
   )

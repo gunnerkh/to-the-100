@@ -206,7 +206,7 @@ describe('Node version', () => {
   })
 })
 
-// Dr. Fatima's consent ruling (30 Nov 2026): test consent text is major 0 ("0.1-en") and counts only with the fake
+// Dr. Fatima's consent ruling (30 Nov 2026): test consent text is major 0 ("0.3-eu") and counts only with the fake
 // vendor; wherever a real vendor runs, the required major is at least 1. The server side of this (AI_VENDOR,
 // AI_ALLOW_FAKE_VENDOR, AI_CONSENT_REQUIRED_MAJOR) is checked by apps/backend/scripts/check-release-config.sh
 // and check-launch.sh.
@@ -228,7 +228,7 @@ describe('AI reading consent version (consent ruling, 30 Nov 2026)', () => {
     const gateCallers = shippedSources.filter((path) => read(path).includes('createAiConsentGate({'))
     expect(gateCallers.length).toBeGreaterThan(0)
     expect(gateCallers.filter((path) => read(path).includes('currentMajor')).map(shortPath)).toEqual([])
-    expect(aiConsentStatusFor({ granted: true, version: '0.1-en' }, 1)).toBe('changed')
+    expect(aiConsentStatusFor({ granted: true, version: '0.3-eu', language: 'en' }, 'eu', 1)).toBe('changed')
   })
 })
 
@@ -1019,8 +1019,7 @@ describe('waiting for a signature (RF-193)', () => {
 
   it.each([
     ['RF-211 and RF-214:', ['physician']],
-    ['RF-214:', ['the fix']],
-    ['RF-267, part 3:', ['the fix']],
+    ['RF-267, part 3, and RF-312:', ['the fix']],
     ['RF-146 and RF-147:', ['physician', 'mental-health advisor']],
     ['Alcohol limits', ['physician']],
     ['Low-weight protection', ['physician']],

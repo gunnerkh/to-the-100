@@ -192,7 +192,9 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose: closeSnap, onCh
     case 'consent':
       return (
         <AiConsentView
-          isChanged={phase.isChanged}
+          // Another country's text starts with an empty box.
+          key={phase.market}
+          reason={phase.reason}
           usesCheckbox={aiConsentUsesCheckbox(phase.market)}
           // From the Drinks card microphone: "Not now" goes back to the card; otherwise the Food card chips.
           decline={startWith === 'voice' ? 'notNow' : 'chooseFoods'}

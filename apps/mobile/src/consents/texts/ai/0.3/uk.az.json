@@ -1,0 +1,35 @@
+{
+  "version": "0.3-uk",
+  "language": "az",
+  "title": "Şəkil və ya səslə qeyd süni intellektlə işləyir",
+  "askedAgain": {
+    "textChanged": "Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin.",
+    "countryChanged": "Ölkənizi dəyişdiniz, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər süni intellektlə oxuma söndürülmüş qalır."
+  },
+  "intro": "Yemək şəkillərinizi və analiz cavablarınızı, həmçinin dediklərinizin və ya yazdıqlarınızın mətnini oxumaq üçün onları süni intellekt xidmətinə göndəririk.",
+  "paragraphs": [
+    "Kim oxuyur: bizim üçün işləyən süni intellekt şirkəti, {AI_VENDOR_NAME}. Oxunma yeri: {AI_REGION}.",
+    "Nəyi oxuyur: yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı heç vaxt qiymətləndirmir və səsinizin özünü heç vaxt almır.",
+    "Nə saxlanılır: şəkil, fayl və ya mətn oxunandan dərhal sonra silinir. Onu nə biz saxlayırıq, nə də {AI_VENDOR_NAME} şirkəti. O, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq.",
+    "Analiz cavabları: süni intellekt bütün səhifəni görür, orada adınız ola bilər. Şəkli çəkməzdən əvvəl adınızı örtə bilərsiniz. Yalnız təsdiqlədiyiniz rəqəmlər saxlanılır.",
+    "Seçim sizindir: əvəzində həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz."
+  ],
+  "readMore": {
+    "button": "Ətraflı",
+    "title": "Süni intellektlə oxuma necə işləyir",
+    "paragraphs": [
+      "Niyə süni intellektdən istifadə edirik: yeməyi, içkini və ya analiz cavabını bir neçə saniyəyə qeyd edə bilməyiniz üçün. Süni intellektlə oxuma istəyə bağlıdır: istənilən qeydi toxunaraq və ya yazaraq da əlavə edə bilərsiniz.",
+      "Nə göndərilir: şəkil və ya fayl, yaxud oxunmaq üçün dediyiniz və ya yazdığınız mətn, həmçinin tətbiqin dili. Adınız, e-poçtunuz, balınız, Apple Health və ya Health Connect məlumatlarınız göndərilmir. Analiz cavabının şəklində kağızda yazılan hər şey görünür.",
+      "Kim və harada: {AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. Bu şirkət sorğunuzu {AI_REGION} ərazisində, məlumatların emalı haqqında müqavilə əsasında emal edir. Müqavilə başqa heç bir istifadəyə icazə vermir. {TRANSFER_LINE_IF_NEEDED}",
+      "Nə qədər: şəkil, fayl və ya mətn oxunandan dərhal sonra, adətən bir dəqiqə ərzində, həm serverlərimizdən, həm də {AI_VENDOR_NAME} şirkətində silinir. Hesabınızda yalnız təsdiqlədiyiniz məlumatlar saxlanılır. Analiz cavabının şəkli və ya faylı yalnız rəqəmlərini oxumaq üçün istifadə olunur, sonra silinir. Tətbiq onun nüsxəsini nə telefonunuzda, nə də hesabınızda saxlayır. Süni intellekt qeydlərinin sayını gündəlik limitlər və dəstək sualları üçün 35 gün saxlayırıq: tarix, növ, tarifiniz və oxumanın uğurlu olub-olmadığı. Məzmunu isə heç vaxt saxlamırıq.",
+      "Hüquqlarınız: bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz. Söndürdüyünüz andan yeni heç nə oxunmur; artıq oxunanlar isə bununla ləğv olunmur. Təsdiqlədiyiniz qeydlər siz onları və ya hesabınızı silənə qədər qalır.",
+      "Hüquqi əsas: açıq razılığınız. {MARKET_LEGAL_LINE}"
+    ]
+  },
+  "statement": "“Razıyam, davam edin” düyməsinə toxunmaqla Hale tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunların hər birində sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.",
+  "agree": "Razıyam, davam edin",
+  "decline": {
+    "chooseFoods": "Yeməkləri özünüz seçin",
+    "notNow": "İndi yox"
+  }
+}

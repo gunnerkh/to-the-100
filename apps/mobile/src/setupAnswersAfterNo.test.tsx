@@ -29,7 +29,7 @@ const answers: OnboardingAnswers = {
   drinking: { days: '3', usual: '2', most: '4to5' },
   profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74, wheelchair: true, hideWeight: true },
   tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], perDay: 10 },
-  baseline: { ...emptyBaseline, closePeople: '3-5', vegDays: '3-5' },
+  baseline: { ...emptyBaseline, closePeople: '3-5', strengthDays: '1' },
   checkIn: { mood: 4, drinksToday: 1 },
 }
 const health = { alcohol: 'yes', drinking: answers.drinking, profile: answers.profile, tobacco: answers.tobacco, baseline: answers.baseline, checkIn: answers.checkIn }
@@ -430,7 +430,7 @@ describe('a "no" and then a "yes" from another phone that this screen has not he
     const app = await openInSetup({ wrap })
     await learnUnheard(app)
     disk.fails = true
-    await act(async () => onboarding.updateHealthAnswer((current) => ({ ...current, baseline: { ...current.baseline, vegDays: '3-5' } })))
+    await act(async () => onboarding.updateHealthAnswer((current) => ({ ...current, baseline: { ...current.baseline, strengthDays: '1' } })))
     await settle()
     disk.fails = false
     expect((await stored(app.phone)).answers).toMatchObject(cleared)

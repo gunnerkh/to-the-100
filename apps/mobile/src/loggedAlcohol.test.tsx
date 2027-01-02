@@ -520,7 +520,7 @@ describe('a drink logged after "No or rarely"', () => {
   })
 
   it('"Fill in other days" has the card on that day only', async () => {
-    const app = await open(<OtherDaysQuestion onAnswer={jest.fn()} days={[yesterday, addDays(today, -2)]} scrollRef={{ current: null }} />, rarely)
+    const app = await open(<OtherDaysQuestion onAnswer={jest.fn()} days={[yesterday, addDays(today, -2)].map((day) => ({ day, asksFood: true }))} scrollRef={{ current: null }} />, rarely)
     await log(app, yesterday)
     await fireEvent.press(await screen.findByTestId('weeklyReview.otherDays.day0'))
     expect(await screen.findByTestId('weeklyReview.otherDays.drinks.answer.1')).toBeSelected()

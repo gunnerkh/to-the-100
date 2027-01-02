@@ -13,7 +13,7 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/e2e/flows/language-az.yaml:21` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-en.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
 | `apps/e2e/flows/language-ja.yaml:20` | Malik | TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts. |
-| `apps/e2e/flows/onboarding-happy-path.yaml:233` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
+| `apps/e2e/flows/onboarding-happy-path.yaml:226` | Malik | TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here. |
 | `apps/mobile/app.config.ts:6` | founder | TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for |
 | `apps/mobile/app.config.ts:122` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
 | `apps/mobile/release/notBuiltGate.ts:6` | Kataoka | TODO(Kataoka): list the dead ends that may stay visible in the first external build (F2/F8 gap-check rows). |

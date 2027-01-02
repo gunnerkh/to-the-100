@@ -88,6 +88,7 @@ export const CountryScreen = ({ gate, onAgreed, onDone }: CountryScreenProps) =>
           {t('me.privacy.country.confirmTitle')}
         </AppText>
         <AppText testID="me.countryDialog.body">{t('me.privacy.country.confirmBody')}</AppText>
+        {isReady && setting.turnsAiOff ? <AppText testID="me.countryDialog.aiReading">{t('me.privacy.country.confirmAiReading')}</AppText> : null}
         {isReady && setting.hasConfirmError ? <StatusMessage text={t('common.saveError')} notice={setting.notice} testID="me.countryDialog.saveError" /> : null}
         <PrimaryButton label={t('me.privacy.country.change')} onPress={confirm} testID="me.countryDialog.confirm" />
         <SecondaryButton label={t('me.privacy.country.cancel')} onPress={cancel} testID="me.countryDialog.cancel" />

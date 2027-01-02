@@ -1550,14 +1550,10 @@ export const az: TranslationResource = {
       noOrRarely: 'Xeyr və ya nadirən',
     },
     baseline: {
-      title: '4 qısa sual',
-      vegDays: 'Həftədə neçə gün tərəvəz yeyirsiniz?',
+      title: '2 qısa sual',
       // NEEDS NATIVE REVIEW. HW, F4 wording (RF-12), the same as weekly review `quarterly.closePeople`. Never "böhran".
       closePeople: 'Probleminiz olsa, neçə nəfərə arxalana bilərsiniz?',
       strengthDays: 'Həftədə neçə gün güc məşqi edirsiniz?',
-      // HW
-      bloodPressure: 'Son 12 ayda ölçülmüş qan təzyiqinizi bilirsiniz?',
-      roughly: 'Təxminən',
       range: '{from}-{to}',
       rangeA11yLabel: '{from} ilə {to} arası',
       orMore: '{count}+',
@@ -1948,6 +1944,9 @@ export const az: TranslationResource = {
       lab: 'Əvəzində rəqəmləri yazın',
     },
     changed: 'Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin.',
+    // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51).
+    countryChanged:
+      'Ölkənizi dəyişdiniz, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər süni intellektlə oxuma söndürülmüş qalır.',
     saveError: 'Seçiminiz yadda saxlanılmadı. Yenidən cəhd edin.',
     more: {
       title: 'Süni intellektlə oxuma necə işləyir',
@@ -2035,6 +2034,9 @@ export const az: TranslationResource = {
         // Until you agree, your score will be temporarily stopped."
         confirmBody:
           'Seçdiyiniz ölkədə sağlamlıq məlumatları üzrə razılıq mətni fərqli ola bilər, ona görə razı olub-olmadığınızı yenidən soruşacağıq. Razılıq verənə qədər balınız müvəqqəti dayandırılacaq.',
+        // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51). Only while AI reading is on.
+        confirmAiReading:
+          'Süni intellektlə oxuma da söndürüləcək. Ondan növbəti dəfə istifadə etmək istəyəndə razı olub-olmadığınızı yenidən soruşacağıq.',
       },
       paused: 'Müvəqqəti dayandırılıb',
       // HW checked by Dr. Fatima 22 Dec 2026 (RF-130), batch 18 row 11. Back-translation: "Until you answer the
@@ -2301,7 +2303,7 @@ export const az: TranslationResource = {
         unfinishedReview: 'Hələ bitməmiş həftəlik icmaldakı cavablarınız',
         sleepTimes: 'Təsdiqlədiyiniz yuxu vaxtları',
         logDetails: 'Yemək və içki qeydlərinizin bəzi təfərrüatları, məsələn, spirtin miqdarı',
-        setupAnswers: 'Başlanğıcda verdiyiniz bəzi cavablar: sağlam qalmağın sizin üçün nəyə görə vacib olduğu (özünüzün yazdıqlarınız da daxil olmaqla), həftədə neçə gün tərəvəz yediyiniz, qan təzyiqinizi bilib-bilmədiyiniz və siqaret çəkirsinizsə, gündə neçə siqaret çəkdiyiniz',
+        setupAnswers: 'Başlanğıcda verdiyiniz bəzi cavablar: sağlam qalmağın sizin üçün nəyə görə vacib olduğu (özünüzün yazdıqlarınız da daxil olmaqla) və siqaret çəkirsinizsə, gündə neçə siqaret çəkdiyiniz',
         export: 'Nüsxəsini saxlamaq istəsəniz, əvvəlcə məlumatlarınızı ixrac edin.',
       },
       // F10 (Seima, 22 Dec 2026; batch 17). NEEDS NATIVE REVIEW. "nə varsa" (whatever there is): true also when nothing is.

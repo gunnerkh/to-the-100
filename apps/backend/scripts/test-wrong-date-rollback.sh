@@ -62,6 +62,8 @@ select pg_temp.expect('the weights $1', (select weight_kg::text from public.heal
   echo "begin;"
   # 20270201100000 refuses while a number of drinks is marked as from a log; this transaction is rolled back.
   echo "set local tothe100.accept_log_mark_loss = 'yes';"
+  # 20270202100000 refuses while there is time with people.
+  echo "set local tothe100.accept_people_time_loss = 'yes';"
   echo "$setup_sql"
   echo "$push_weights"
   expect_marks 'before it' '80.0 true'

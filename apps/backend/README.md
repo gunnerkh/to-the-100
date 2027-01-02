@@ -29,7 +29,8 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   limit" below). Not synced, not in the Data API.
 - **Synced tables** (architecture 5.2): `profile`, `consents`, `checkins`, `food_days`,
   `activities`, `health_daily`, `health_numbers`, `weekly_answers`, `periodic_answers`,
-  `tobacco`, `extras`, `focus`, `focus_days`, `score_snapshots`, `setup_answers`, `review_days`, `buddies`, `events`,
+  `tobacco`, `extras`, `focus`, `focus_days`, `score_snapshots`, `setup_answers`, `review_days`,
+  `people_time`, `buddies`, `events`,
   `user_settings`. Each has `id`,
   `user_id`, `updated_at`, `deleted` and `device_id` (architecture 5.3).
 - **Only daily totals and user answers.** There are no columns for raw Health samples, photos,
@@ -124,8 +125,8 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   `deleted`, `updated_at` and `device_id`. Content columns with no honest empty value are
   nullable, with `check (deleted or <column> is not null)` so a live row still needs them:
   `food_days.source`, `periodic_answers.answer_type`, `answered_on` and `value`, `focus.pillar`
-  and `action`, and the NOT NULL content of `activities`, `health_numbers`, `score_snapshots`
-  and `tobacco`. **Pulled tombstones can carry null in those columns.** The guard test
+  and `action`, the day and kind of `activities` and `people_time`, and the NOT NULL content of
+  `health_numbers`, `score_snapshots` and `tobacco`. **Pulled tombstones can carry null in those columns.** The guard test
   classifies every column of every public table (sync, natural key, content, or kept with a
   reason), so a new column must be placed before the tests pass.
 - **Sync RPCs** (security invoker, for `authenticated` only; architecture 5.3.1):
@@ -445,6 +446,21 @@ migration 20.
   the key only. Wire records and parsers: `toSetupAnswerSyncRecord` and `toReviewDaySyncRecord` in
   `platform-sync`, whose tests compare the choices with the migration.
 
+## Activities and time with people over sync
+
+Step 3c, migration `20270202100000_people_time.sql`, pgTAP 69. No app uses them yet.
+
+- **`activities`:** `day`, `activity_type` (`walk`, `cycling`, `housework`, `gardening`, `swimming`, `strength`, `other`)
+  and `minutes` (1 to 1440), if given. Don't send `met` and `source`: both are optional, and the server never fills in
+  anything.
+- **`people_time`:** `day` and `kind` (`family`, `friends`, `call`). No column for a name, a text or minutes.
+- Both are health data, in `edit` mode, without a natural key: the same kind twice on one day is two rows.
+- **The kinds are fixed lists,** so no name or sentence can be stored. An id pattern would still take a first name. A new kind
+  needs a migration before an app offers it. An older app that downloads a kind it doesn't know skips the row, and the row stays
+  in the account. A newer app that sends a kind the server doesn't know gets `invalid` for that row only.
+- **After a "no"** every save is refused (`PT403`), except a push with only deletes: each change is `"op": "update"` with
+  `"deleted": true`. Only for these two tables. Export, "Delete my health information" and account deletion work as always.
+
 ## Free AI log limit (server only)
 
 Rule (snap-confirm 6, paywall 11): Free users get 3 AI logs per local day. A read counts when it
@@ -552,7 +568,7 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
 
 - **`erase_my_health_data(p_request_id, p_known_epoch, p_age_ms)`** (signed-in user): hard-deletes the caller's rows in every registry table marked
   `erase_with_health` (checkins, food_days, activities, health_daily, health_numbers, weekly_answers,
-  periodic_answers, tobacco, extras, focus, score_snapshots), sets `profile.wheelchair` to null, and raises the
+  periodic_answers, tobacco, extras, focus, score_snapshots, people_time and others; pgTAP 14 has the whole list), sets `profile.wheelchair` to null, and raises the
   caller's **health epoch** in `private.health_epochs` (user_id, epoch, erased_at; nothing else). Returns the new
   epoch. The account, other profile fields, consents, `user_settings`, buddy links and events stay. Buddies stop
   seeing shared values in the same transaction.
@@ -942,14 +958,15 @@ Order: parse, verify the session (user id from the token only), check `ai_loggin
 **Consent rule** (compliance 3.3, snap-confirm 15; founder decision 44 and Dr. Fatima's consent
 rulings of 30 Nov and 1 Dec 2026): `health_consent_ok()` must be true (floor per market, market
 setting; called with the user's token), and the caller's latest `ai_logging`
-decision (read as the user, so row-level security applies) must be a grant **and** its `consent_version`
-(`{major}.{minor}-{lang}`, for example `1.0-az`) must have a major of at least
+decision (read as the user, so row-level security applies) must be a grant with its `language`, **and** its
+`consent_version` (`{major}.{minor}-{country}`, for example `1.0-az`) must name the saved country
+(`user_settings.consent_market`, RF-172) and have a major of at least
 `AI_CONSENT_REQUIRED_MAJOR` (server config, default 1), with no health-data "no" at or after it: a
 later health "yes" doesn't bring AI reading back (RF-164, Dr. Fatima, 23 Dec 2026). If any of these
 questions fails, nothing is read (500). Otherwise 403
 `{"status": "consent_required", "purpose": "health_processing" | "ai_logging"}`, health first. Code and tests: `functions/_shared/aiConsent.ts`.
 Development builds of the app record the consent text with its vendor placeholders as major 0
-(`0.1-en`, snap-confirm 15.2), so they never count on a hosted project; locally, set
+(`0.3-eu`, snap-confirm 15.2), so they never count on a hosted project; locally, set
 `AI_CONSENT_REQUIRED_MAJOR=0`, which start-up accepts only with `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1`.
 The app pushes its consent rows through the sync outbox (`sync_push('consents', ...)`) before
 the first read, and pulls the other phones' rows as history. The database refuses an `ai_logging`
@@ -1051,6 +1068,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    and pushes after the rollback when the loss is accepted.
    `scripts/test-wrong-date-rollback.sh` pushes before and after the rollback of `20270131100000`, and once more after that
    migration ran again.
+   `scripts/test-people-rollback.sh` checks that `20270202100000` refuses while there is time with people, and that activities
+   stay when it runs.
 
 ## Adding a migration or a test
 
@@ -1091,7 +1110,7 @@ Dr. Fatima's consent ruling (30 Nov 2026, required change 2). Where each setting
 |---|---|---|
 | `AI_ALLOW_FAKE_VENDOR` | Only in a git-ignored `supabase/functions/.env` on a developer's Mac. **Never** with `supabase secrets set` on a hosted project | `scripts/check-release-config.sh` (tracked files, in `pnpm test`); `scripts/check-launch.sh` (the hosted project's secret names) |
 | `AI_VENDOR`, `AI_CONSENT_REQUIRED_MAJOR` | `supabase secrets set` on the hosted project; empty in `.env.example` | `check-release-config.sh`; start-up of `ai-extract` refuses `AI_CONSENT_REQUIRED_MAJOR=0` unless `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1` (`_shared/aiConsent.ts`) |
-| `consents` rows with major 0 (`0.1-en`) | Recorded by development builds | `scripts/check-launch-consents.sql`, run by `check-launch.sh` |
+| `consents` rows with major 0 (`0.3-eu`) | Recorded by development builds | `scripts/check-launch-consents.sql`, run by `check-launch.sh` |
 | Sign-in settings (SEC-001) | Hosted project: the dashboard, by hand (below). Local stack: `supabase/config.toml` | `scripts/check-hosted-sign-in.sh` (the project's real settings), run by `check-launch.sh`; `scripts/check-sign-in-config.sh` (`config.toml`), run by `check-release-config.sh` |
 | No passwords, no email change (SEC-001) | Migration `20270110100000` | `scripts/check-launch-sign-in.sql`, run by `check-launch.sh` |
 
@@ -1206,7 +1225,8 @@ Each script also removes its row from `supabase_migrations.schema_migrations`. `
 there are confirmed sleep times, and `20270113100000` while there are deleted weights (see the files; once any phone has
 phone migration 24, don't run `20270113100000` at all, also when its check passes). `20270119100000` doesn't refuse, but
 run it only before accounts open, or with "An alcohol-free day" switched off (see the file). `20270131100000` doesn't refuse
-either: only before anyone outside the team uses the app. After `20270120100000`
+either: only before anyone outside the team uses the app. `20270202100000` refuses while
+there is time with people, and is only for before the phone part is out. After `20270120100000`
 `sync_pull` still takes the longer cursors phones have saved, but an older version than that refuses them: don't roll back
 `20270109100000` or anything before it once phones have synced. Scripts that drop
 tables say so at the top: they **destroy the server copy** of that data. Synced records can be
