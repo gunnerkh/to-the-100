@@ -144,7 +144,7 @@ const agree = (phone: Phone, purpose: string, version: string) =>
 
 const editTables = resentTables.filter((table) => table !== 'consents')
 // Synced on the server, but no phone has them yet (architecture 5.1), so phones can't send them again.
-const tablesNoPhoneHas = ['activities', 'extras']
+const tablesNoPhoneHas = ['activities', 'extras', 'people_time']
 /** Every row of a person in every synced table that can be edited, with the server's time. */
 const everyServerRowAndTime = async (userId: string): Promise<Record<string, Record<string, unknown>>> => {
   const rows: Record<string, Record<string, unknown>> = {}

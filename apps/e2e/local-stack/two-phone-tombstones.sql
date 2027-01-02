@@ -91,7 +91,7 @@ insert into t_push values ('a_focus', public.sync_push('focus', $$[
 -- pressure. Same path, so the same checks.
 insert into t_push values ('a_activity', public.sync_push('activities', $$[
   {"op": "insert", "record": {"id": "e7000000-0000-0000-0000-0000000000d1", "day": "2026-12-01",
-   "activity_type": "walking", "met": 3.5, "minutes": 40, "source": "tap", "device_id": "phone-a"}}]$$::jsonb, 0));
+   "activity_type": "walk", "met": 3.5, "minutes": 40, "source": "tap", "device_id": "phone-a"}}]$$::jsonb, 0));
 insert into t_push values ('a_number', public.sync_push('health_numbers', $$[
   {"op": "insert", "record": {"id": "e7000000-0000-0000-0000-0000000000e1", "number_type": "blood_pressure",
    "value": 138, "value_secondary": 88, "unit": "mmHg", "measured_on": "2026-12-01", "in_target_range": "no",
@@ -129,7 +129,7 @@ insert into t_push values ('a_delete_focus', public.sync_push('focus', $$[
    "device_id": "phone-a"}}]$$::jsonb, 0));
 insert into t_push values ('a_delete_activity', public.sync_push('activities', $$[
   {"op": "update", "record": {"id": "e7000000-0000-0000-0000-0000000000d1", "day": "2026-12-01",
-   "activity_type": "walking", "met": 3.5, "minutes": 40, "source": "tap", "deleted": true,
+   "activity_type": "walk", "met": 3.5, "minutes": 40, "source": "tap", "deleted": true,
    "device_id": "phone-a"}}]$$::jsonb, 0));
 insert into t_push values ('a_delete_number', public.sync_push('health_numbers', $$[
   {"op": "update", "record": {"id": "e7000000-0000-0000-0000-0000000000e1", "number_type": null, "value": null,
