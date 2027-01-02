@@ -403,6 +403,8 @@ export const createAppOnboardingServices = (): OnboardingServices => {
         const db = await openPersonalDatabase()
         // Before the pass has ended a "no" may still be on its way: a "yes" given then would lose to it again.
         await sync.scheduler.settled()
+        // After a wipe the open screens close first, so Home is in front for a moment with the closed database (RF-311).
+        if (appWipeState.isActive()) return []
         return readHealthAnswersDiffer(db)
       },
       markSeen: async (ids) => storeHealthAnswersDifferSeen(await openPersonalDatabase(), ids),
@@ -425,6 +427,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     mayEraseWait: mayHealthEraseWait,
     // RF-53: in `sync_state` on this phone only (platform-storage appOpenMark.ts).
     lastAppOpenDay: {
+      isStopped: appWipeState.isActive,
       read: async () => readLastAppOpenDay(await openPersonalDatabase()),
       record: async (checkInDay) => storeLastAppOpenDay(await openPersonalDatabase(), checkInDay),
     },

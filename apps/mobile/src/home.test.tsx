@@ -1,6 +1,6 @@
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { AppState, StyleSheet } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen } from './components'
@@ -241,6 +241,30 @@ describe('Home header, Today and below', () => {
       services: { lastAppOpenDay },
     })
     expect(await screen.findByText('Welcome back')).toBeTruthy()
+  })
+
+  it('RF-311: a return to the app on the "deleted" page, with Home under it, reads nothing from the closed database', async () => {
+    // A mock already in React Native's own test setup, so it is not restored at the end.
+    const listen = jest.mocked(AppState.addEventListener)
+    listen.mockClear()
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const wipe = { isActive: false }
+    const lastAppOpenDay = { ...lastOpenStore('2026-11-25'), isStopped: () => wipe.isActive }
+    await renderHome({ records: fiveDaysAgoCheckIn, services: { lastAppOpenDay } })
+    await waitFor(() => expect(lastAppOpenDay.record).toHaveBeenCalledWith(today))
+    const comeBack = () => act(async () => listen.mock.calls.forEach(([, listener]) => listener('active')))
+    lastAppOpenDay.read.mockRejectedValue(new Error('Access to closed resource'))
+
+    wipe.isActive = true
+    await comeBack()
+    expect(warn).not.toHaveBeenCalled()
+    expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Welcome back')
+
+    // Without a wipe the same failure is a real one.
+    wipe.isActive = false
+    await comeBack()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('appOpen could not load'))
+    warn.mockRestore()
   })
 
   it('puts "Start check-in" and "Snap or say a meal" side by side; Snap or say opens its screen', async () => {

@@ -17,7 +17,13 @@ export const useLastAppOpenDay = ({ lastAppOpenDay: store, now }: OnboardingServ
   useEffect(() => {
     if (!store) return undefined
     let isActive = true
+    const keepHeld = () => setLastOpen((held) => (held.status === 'ready' ? held : { status: 'off' }))
     const noteOpen = async () => {
+      // Home stays under the "deleted" page, and the person can leave the app there and come back (RF-311).
+      if (store.isStopped?.()) {
+        keepHeld()
+        return
+      }
       const openDay = checkInDayFor(now())
       try {
         const stored = await store.read()
@@ -26,7 +32,7 @@ export const useLastAppOpenDay = ({ lastAppOpenDay: store, now }: OnboardingServ
         if (stored !== openDay) await store.record(openDay)
       } catch (error) {
         logStorageFailure('appOpen', error)
-        if (isActive) setLastOpen((held) => (held.status === 'ready' ? held : { status: 'off' }))
+        if (isActive) keepHeld()
       }
     }
     void noteOpen()

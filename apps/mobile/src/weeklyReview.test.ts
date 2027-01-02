@@ -1,4 +1,4 @@
-import { familyFriendsFromWeeks, type PillarId, type PillarResult, type ScoreResult } from '@tothe100/core-scoring'
+import { currentScoringConfig, familyFriendsFromWeeks, type PillarId, type PillarResult, type ScoreResult } from '@tothe100/core-scoring'
 import type { FocusRecord, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import type { ReviewDay } from './onboardingAnswers'
 import { historyFromSetup, nextReviewDay, reviewDayEntryFor, withReviewDay } from './reviewDays'
@@ -262,16 +262,13 @@ describe('quarterly block (section 7)', () => {
 describe('fill in other days (5.6)', () => {
   it('test 14: lists earlier empty days newest first, never today or days before onboarding', () => {
     const records = [checkInRecord('2026-11-26', { goodGroups: ['fruit'], limitAnswer: false, drinks: 0 }), checkInRecord('2026-11-28', { mood: 3 })]
-    expect(otherDaysFor({ week, today: sunday, onboardingDay: '2026-11-24', records, isDrinker: true })).toEqual([
-      '2026-11-28',
-      '2026-11-27',
-      '2026-11-25',
-      '2026-11-24',
-    ])
+    expect(otherDaysFor({ week, today: sunday, onboardingDay: '2026-11-24', records, isDrinker: true })).toEqual(
+      ['2026-11-28', '2026-11-27', '2026-11-25', '2026-11-24'].map((day) => ({ day, asksFood: true })),
+    )
   })
 
   it('is not shown with 4 or more check-in days', () => {
-    const records = ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'].map((day) => checkInRecord(day, { mood: 3 }))
+    const records = ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'].map((day) => checkInRecord(day, { mood: 3, drinks: 0 }))
     expect(otherDaysFor({ week, today: sunday, onboardingDay: '2026-11-01', records, isDrinker: true })).toEqual([])
   })
 })
@@ -286,7 +283,7 @@ describe('fill in other days: a day with one of the two food questions answered'
     ['what was eaten, and "Yes" with no food chosen', { goodGroups: [], limitAnswer: true, limitGroups: [] }],
   ] as const
   const daysFor = (records: Parameters<typeof otherDaysFor>[0]['records'], { isDrinker = false, onboardingDay = '2026-11-01' } = {}) =>
-    otherDaysFor({ week, today: sunday, onboardingDay, records, isDrinker })
+    otherDaysFor({ week, today: sunday, onboardingDay, records, isDrinker }).map(({ day }) => day)
   const record = (day: string, answers: Parameters<typeof checkInRecord>[1]) => checkInRecord(day, answers)
   const moods = (days: readonly string[]) => days.map((day) => checkInRecord(day, { mood: 3 }))
 
@@ -312,10 +309,54 @@ describe('fill in other days: a day with one of the two food questions answered'
     expect(daysFor([...two, record(sunday, complete)])).toEqual([])
   })
 
-  it('with 4 check-in days: never today, a day before setup, or a day that only misses alcohol', () => {
+  it('with 4 check-in days: never today or a day before setup', () => {
     const half = { goodGroups: ['fruit'] }
     const records = [record('2026-11-23', half), record('2026-11-25', half), record(sunday, half), record('2026-11-26', { mood: 3 }), record('2026-11-27', complete)]
-    expect(daysFor(records, { isDrinker: true, onboardingDay: '2026-11-24' })).toEqual(['2026-11-25'])
+    expect(daysFor(records, { onboardingDay: '2026-11-24' })).toEqual(['2026-11-25'])
+  })
+})
+
+// RF-310 (Dr. Fatima, 2 January 2027, rulings-2027-01-02-step3.md, section 8).
+describe('fill in other days: a day without a drinks answer, with 4 or more check-in days', () => {
+  const needed = currentScoringConfig.minimumData.alcoholDaysAnswered
+  const food = { goodGroups: ['fruit'], limitAnswer: false }
+  const half = { goodGroups: ['fruit'] }
+  type Answers = Parameters<typeof checkInRecord>[1]
+  const daysFor = (answers: Record<string, Answers>, { isDrinker = true, onboardingDay = '2026-11-01' } = {}) =>
+    otherDaysFor({ week, today: sunday, onboardingDay, records: Object.entries(answers).map(([day, given]) => checkInRecord(day, given)), isDrinker })
+  const onlyAlcohol = (...days: string[]) => days.map((day) => ({ day, asksFood: false }))
+  const answered = (count: number, given: Answers) => Object.fromEntries(week.days.slice(0, count).map((day) => [day, given]))
+
+  it('lists them for a person who drinks, for Alcohol alone, newest first', () => {
+    const records = answered(needed, { mood: 3 })
+    expect(daysFor(records)).toEqual(onlyAlcohol('2026-11-28', '2026-11-27', '2026-11-26', '2026-11-25', '2026-11-24', '2026-11-23'))
+    expect(daysFor(records, { isDrinker: false })).toEqual([])
+  })
+
+  it('until the week has the days Alcohol needs, today counted too', () => {
+    const short = { ...answered(needed - 1, { ...food, drinks: 0 }), '2026-11-27': { mood: 3 } }
+    expect(daysFor(short)).toEqual(onlyAlcohol('2026-11-28', '2026-11-27', '2026-11-26'))
+    expect(daysFor({ ...short, [sunday]: { drinks: 2 } })).toEqual([])
+    expect(daysFor(answered(needed, { ...food, drinks: 0 }))).toEqual([])
+  })
+
+  it('a number that came from a log is an answer', () => {
+    const records = week.days.slice(0, needed).map((day, index) => ({ ...checkInRecord(day, { ...food, drinks: index === 0 ? null : 1 }), ...(index === 1 ? { drinksFromLog: true as const } : {}) }))
+    expect(otherDaysFor({ week, today: sunday, onboardingDay: '2026-11-01', records, isDrinker: true })).toEqual(onlyAlcohol('2026-11-28', '2026-11-27', '2026-11-23'))
+  })
+
+  it('never today or a day before setup', () => {
+    expect(daysFor({ ...answered(5, { mood: 3 }), [sunday]: { mood: 3 } }, { onboardingDay: '2026-11-27' })).toEqual(onlyAlcohol('2026-11-28', '2026-11-27'))
+  })
+
+  it('a half-answered food day asks food too, while Food still needs days', () => {
+    const records = { ...answered(needed, { mood: 3 }), '2026-11-27': half }
+    expect(daysFor(records)).toEqual(['2026-11-28', '2026-11-27', '2026-11-26', '2026-11-25', '2026-11-24', '2026-11-23'].map((day) => ({ day, asksFood: day === '2026-11-27' })))
+    expect(daysFor({ ...answered(3, food), '2026-11-27': half }).find(({ day }) => day === '2026-11-27')).toEqual({ day: '2026-11-27', asksFood: false })
+  })
+
+  it('below 4 check-in days both are asked, as before', () => {
+    expect(daysFor(answered(3, { mood: 3 })).every(({ asksFood }) => asksFood)).toBe(true)
   })
 })
 
