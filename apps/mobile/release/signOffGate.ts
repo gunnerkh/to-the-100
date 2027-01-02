@@ -69,11 +69,16 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   },
   {
     // Needed before people can have accounts. A written decision can replace only the fix for lost answers (3.2, limit 5).
-    what: 'RF-320: after the server was restored from a backup, one phone can make newer answers from the other phone for that day get lost, and sleep times that the person removed can come back',
+    what: 'RF-320: after the server was restored from a backup, one phone can make newer answers from the other phone get lost, and answers that the person removed can come back',
     waitingFor: [
-      'the fix for removed sleep times that come back',
+      'the fix for removed answers that come back (both parts of RF-320)',
       'the fix for lost answers, or the written decision of the founder and the tech lead to open without it',
     ],
+  },
+  {
+    // Closes choice 2 of architecture 5.3.12, section 14, PR 2 (Dr. Fatima, 2 Jan 2027).
+    what: 'Before accounts open, every team phone has the update with migration 32 and then a complete sync with nothing waiting or set aside, or the app is deleted and installed again (what was not sent is then lost). Malik lists the phones and the date of each. No older build goes outside the team.',
+    waitingFor: ["Malik's list of the team phones, complete"],
   },
   {
     // Advisor brief D4; self-harm-sheet-rulings-2026-12-04.md, last table, item 7.

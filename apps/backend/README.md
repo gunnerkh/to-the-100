@@ -734,8 +734,8 @@ nothing deleted or withdrawn comes back.
 **That holds only if the whole old database can be read.** If a table is left out (below), rows can be lost and deleted ones can
 be back.
 **Known limit until RF-320 is solved:** if a phone with a waiting change, or with sleep times it never sent, comes back before
-the person's other phone, newer answers of that day that only the other phone still has can be lost, and sleep times that the
-person removed can come back. The app shows no message. So at opening (step 11), tell everyone with an account: "Some recent
+the person's other phone, newer answers of that day that only the other phone still has can be lost, and answers that the
+person removed, for example sleep times or a mood, can come back. The app shows no message. So at opening (step 11), tell everyone with an account: "Some recent
 answers may be missing, and an answer you deleted may be back. Please check your last days in the app." Counsel checks the
 words first. No health details in an email or a notification.
 **Rehearsed on a local stack**, without phones (`scripts/rehearse-restore.sh`) and with them

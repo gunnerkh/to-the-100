@@ -1022,8 +1022,9 @@ describe('waiting for a signature (RF-193)', () => {
     ['RF-267 and RF-312:', ['physician', 'mental-health advisor']],
     [
       'RF-320:',
-      ['the fix for removed sleep times that come back', 'the fix for lost answers, or the written decision of the founder and the tech lead to open without it'],
+      ['the fix for removed answers that come back (both parts of RF-320)', 'the fix for lost answers, or the written decision of the founder and the tech lead to open without it'],
     ],
+    ['Before accounts open, every team phone has the update with migration 32', ["Malik's list of the team phones, complete"]],
     ['RF-146 and RF-147:', ['physician', 'mental-health advisor']],
     ['Alcohol limits', ['physician']],
     ['Low-weight protection', ['physician']],

@@ -497,6 +497,37 @@ describe('a night another phone confirmed', () => {
   })
 })
 
+// What happens today, not what should: RF-320 must turn "D back first" around (architecture 5.3.12, section 14, PR 2, choice 7).
+// The backup still has the answer. D never heard that B removed it, and any other waiting change of D makes the day the newest.
+describe('LIMIT until RF-320: an answer that the person removed comes back when a phone with any waiting change is back first', () => {
+  const night = { sleepStart: '2026-12-22T22:00:00.000Z', sleepEnd: '2026-12-23T06:00:00.000Z' }
+  const removals = [
+    { name: 'sleep times', given: { mood: 1, ...night }, removed: { sleepStart: null, sleepEnd: null }, waiting: { mood: 4 } },
+    { name: 'a mood', given: { mood: 1, ...night }, removed: { mood: null }, waiting: { rested: 4 } },
+  ] as const
+
+  it.each(removals.flatMap((removal) => [{ ...removal, first: 'D', comesBack: true }, { ...removal, first: 'B', comesBack: false }]))(
+    '$name, $first back first: comes back $comesBack',
+    async ({ given, removed, waiting, first, comesBack }) => {
+      const server = createServer()
+      const [b, d] = [await openPhone(server), await openPhone(server)]
+      await b.sync.checkIns.saveAnswers(day1, given, saved())
+      await b.sync.syncNow()
+      await d.sync.syncNow()
+      const backup = server.backUp()
+      await b.sync.checkIns.saveAnswers(day1, removed, saved())
+      await b.sync.syncNow()
+      await d.sync.checkIns.saveAnswers(day1, waiting, saved())
+      server.restore('r1', backup)
+      for (const phone of first === 'D' ? [d, b, d, b] : [b, d, b, d]) await phone.sync.syncNow()
+      const expected = { ...given, ...(comesBack ? {} : removed), ...waiting }
+      for (const phone of [b, d]) expect(await phone.sync.checkIns.loadDay(day1)).toMatchObject(expected)
+      expect(server.rows('checkins')).toMatchObject([{ mood: expected.mood, sleep_end: expected.sleepEnd }])
+      expect([await b.waiting(), await d.waiting()]).toEqual([[], []])
+    },
+  )
+})
+
 // A deletes the weight after the backup, so the restored server has neither the weight nor that it was deleted.
 describe('a weight from the health app', () => {
   type Phone = Awaited<ReturnType<typeof openPhone>>
