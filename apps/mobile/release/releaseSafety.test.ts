@@ -16,11 +16,14 @@ import { readAgreementChecksums, readAgreementFiles } from './agreementFiles'
 import { aiVendorReleaseProblem, healthAgreementProblems, testAgreementReleaseProblem } from './agreementTextGate'
 import { agreementCopyProblems, currentAgreementFiles } from './agreementTexts'
 import { appVariantFrom } from './appIdentity'
+import { crashReportReleaseProblem, noCrashReportsReason } from './crashReportGate'
 import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
+import { envFileReleaseProblem } from './envFileGate'
 import { healthWordingReleaseProblem } from './healthWordingGate'
 import { nativeReviewReleaseProblem } from './nativeReviewGate'
 import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
+import { serverFor, serverReleaseProblem } from './serverGate'
 import { pendingSignOffs, signOffReleaseProblem } from './signOffGate'
 import { supportEmailReleaseProblem, webPageReleaseProblem } from './supportEmailGate'
 import { untranslatedReleaseProblem } from './untranslatedGate'
@@ -596,6 +599,79 @@ describe('no legacy Supabase anon key (RF-98)', () => {
   })
 })
 
+describe('the server of a build (RF-305)', () => {
+  const servers = { preview: 'https://test-project.supabase.co', production: 'https://real-project.supabase.co' }
+  const key = 'sb_publishable_test-key'
+
+  it('this build has the server of its kind, or none', () => {
+    expect(
+      serverReleaseProblem(appVariantFrom(process.env.APP_VARIANT), process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+    ).toBeNull()
+  })
+
+  it.each([
+    // No server: the app works on the phone only.
+    ['production', undefined, undefined, false],
+    ['preview', '', '', false],
+    ['development', undefined, undefined, false],
+    // Only one of the two.
+    ['production', servers.production, undefined, true],
+    ['production', undefined, key, true],
+    ['preview', servers.preview, '', true],
+    ['development', 'http://127.0.0.1:55421', undefined, true],
+    ['local', 'http://127.0.0.1:55421', undefined, false],
+    // The server of this kind of build, and no other.
+    ['production', servers.production, key, false],
+    ['preview', servers.preview, key, false],
+    ['production', servers.preview, key, true],
+    ['preview', servers.production, key, true],
+    ['production', 'https://another.supabase.co', key, true],
+    ['production', `${servers.production}.example.com`, key, true],
+    ['production', ` ${servers.production}`, key, true],
+    ['production', '   ', key, true],
+    // The team never works on real people's data.
+    ['development', 'http://127.0.0.1:55421', key, false],
+    ['development', servers.preview, key, false],
+    ['development', servers.production, key, true],
+    ['development', `${servers.production}/`, key, true],
+    // Only the public key may be in an app.
+    ['production', servers.production, 'sb_secret_test-key', true],
+    ['development', 'http://127.0.0.1:55421', 'sb_secret_test-key', true],
+  ] as const)('%s build, server %j, key %j: refused %s', (variant, url, publishableKey, isRefused) => {
+    expect(serverReleaseProblem(variant, url, publishableKey, servers) !== null).toBe(isRefused)
+  })
+
+  it.each(['preview', 'production'] as const)('a %s build refuses every server while none is listed for it', (variant) => {
+    expect(serverReleaseProblem(variant, servers[variant], key, { preview: null, production: null })).toMatch(/serverGate\.ts/)
+  })
+
+  it('no refusal repeats the key', () => {
+    expect(serverReleaseProblem('production', servers.production, 'sb_secret_test-key', servers)).not.toContain('sb_secret_test-key')
+  })
+
+  it('a listed server is a plain https address, and the two are different', () => {
+    const listed = Object.values(serverFor).filter((server) => server !== null)
+    for (const server of listed) expect(new URL(server)).toMatchObject({ protocol: 'https:', origin: server })
+    expect(new Set(listed).size).toBe(listed.length)
+  })
+})
+
+describe('settings files (RF-305)', () => {
+  it('this build has no settings file that the checks here would not see', () => {
+    expect(envFileReleaseProblem(appVariantFrom(process.env.APP_VARIANT), readdirSync(appRoot))).toBeNull()
+  })
+
+  it.each([
+    ['local', ['.env', '.env.local'], false],
+    ['production', ['.env.example', 'eas.json'], false],
+    ['production', ['.env'], true],
+    ['preview', ['.env.example', '.env.production'], true],
+    ['development', ['.env.local'], true],
+  ] as const)('%s build, files %j: refused %s', (variant, fileNames, isRefused) => {
+    expect(envFileReleaseProblem(variant, fileNames) !== null).toBe(isRefused)
+  })
+})
+
 describe('signed-in deletion wording needs G3 (RF-08)', () => {
   it('this build is not a hosted preview or production build before G3', () => {
     const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
@@ -1064,6 +1140,32 @@ describe('photo fake', () => {
 
 describe('crash reports (RF-196, architecture 11.2)', () => {
   const configuration = ['eas.json', 'app.config.ts', 'package.json', '.env.example', 'react-native.config.js'].map((name) => join(appRoot, name))
+
+  const address = 'https://0123456789abcdef0123456789abcdef@o0.ingest.de.sentry.io/1'
+
+  it('this build has an address for crash reports, or a reason for none', () => {
+    expect(crashReportReleaseProblem(appVariantFrom(process.env.APP_VARIANT), process.env.EXPO_PUBLIC_CRASH_REPORT_DSN)).toBeNull()
+  })
+
+  it.each([
+    ['local', undefined, null, false],
+    ['development', '', null, false],
+    ['preview', undefined, null, true],
+    ['production', '', null, true],
+    ['production', '', '  ', true],
+    ['production', address, null, false],
+    ['preview', address, null, false],
+    // A reason covers an empty address, not a wrong one: the app would take it for "off".
+    ['production', undefined, 'The first beta has none yet.', false],
+    ['production', 'not an address', 'The first beta has none yet.', true],
+    ['production', address.replace('.de.sentry.io', '.us.sentry.io'), null, true],
+  ] as const)('%s build, address %j, reason %j: refused %s', (variant, configured, reason, isRefused) => {
+    expect(crashReportReleaseProblem(variant, configured, reason) !== null).toBe(isRefused)
+  })
+
+  it('nobody has chosen a build without crash reports yet: only a PR with the founder’s decision may change this', () => {
+    expect(noCrashReportsReason).toBeNull()
+  })
 
   it('no Sentry upload key in the app or its build settings', () => {
     const withKey = [...sourceFilesUnder(srcRoot), ...configuration].filter((path) => /SENTRY_AUTH_TOKEN|sntrys_|sntryu_/.test(read(path)))
