@@ -36,7 +36,7 @@ figcaption b{display:block;font-size:18px;line-height:24px;margin-bottom:2px}
 .small{font-size:calc(15px*var(--k));line-height:calc(20px*var(--k));color:var(--sec)}
 [lang=ja] .small{line-height:calc(24px*var(--k))}
 .bar{min-height:48px;display:flex;align-items:center;gap:8px}
-.bar .h1{flex:1;min-width:0}
+.bar .h2{flex:1;min-width:0}
 .ic{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--accent)}
 .ic svg,.cap svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .cap svg{width:32px;height:32px;color:var(--accent);flex:none}
@@ -111,7 +111,7 @@ body.one .phone{border-radius:0}
 <h1>Activities and time with people (step 3c)</h1>
 <p>The founder said yes on 2 January 2027 (decision 110): activities and time with people are saved and shown, without points. Strength exercise can count later, together with recorded workouts. Nothing here is built yet, and all entries are made up.</p>
 <p>Saved for an activity: the day, the kind and the minutes, if the person gives them. Saved for time with people: the day and "family", "friends" or "a call". Never a name.</p>
-<p>New English texts still wait for Dr. Fatima. In the Azerbaijani and Japanese pictures, a dotted line marks a text that isn't translated yet. It stands there in English; in Azerbaijani with dots after it, for the extra length a translation may need.</p>
+<p>Dr. Fatima signed the new English texts on 2 January 2027, for team builds. In the Azerbaijani and Japanese pictures, a dotted line marks a text that isn't translated yet. It stands there in English; in Azerbaijani with dots after it, for the extra length a translation may need.</p>
 </div>
 
 <main class="frames" id="frames"></main>
@@ -130,13 +130,13 @@ const english = {
   minutes: (count) => `${count} minutes`, minutesLabel: 'Minutes', canSkip: 'You can leave this empty.', who: 'Who',
   unsure: 'Not sure · check this', change: 'Change', remove: 'Remove', removed: (name) => `${name} removed`, undo: 'Undo', clear: 'Clear',
   add: 'Add an item', addButton: 'Add', back: 'Back', right: 'Looks right', again: 'Say it again', editTitle: 'Change item', done: 'Done', removeItem: 'Remove this item', chooseFirst: 'Choose one first.',
-  note: (area) => `You'll find this under ${area}. It doesn't change your score.`,
+  note: (area) => `You'll find this under ${area}. Logging it doesn't change your score.`,
   areas: { activity: 'Activity', people: 'Family and friends' },
   saved: 'Saved to today.', why: 'Why this matters', how: 'How your score works',
-  logged: 'What you logged', noPoints: "This doesn't change your score.", older: 'Show older', del: 'Delete',
+  logged: 'What you logged', noPoints: "Logging this doesn't change your score.", older: 'Show older', del: 'Delete',
   delTitle: 'Delete this log?', delBody: "It will be deleted from all your phones. Your score doesn't change.", keep: 'Keep it', delError: "Couldn't delete it. Try again.", deleted: 'Log deleted.',
   days: ['Saturday 2 January', 'Saturday 2 January', 'Thursday 31 December 2026', 'Monday 28 December 2026', 'Sunday 20 December 2026'],
-  step: "This week's questions · 1 of 3", skip: 'Skip', question: 'On how many days this week did you have a real conversation with someone you care about?', loggedOn: (count) => `You logged this on ${count} ${count === 1 ? 'day' : 'days'}.`, next: 'Continue',
+  step: "This week's questions · 1 of 3", skip: 'Skip', question: 'On how many days this week did you have a real conversation with someone you care about?', loggedOn: (count) => `You logged time with people on ${count} ${count === 1 ? 'day' : 'days'}.`, next: 'Continue',
   weight: (area, points) => `${area} is worth up to ${points} of the 100 points in your score.`,
 }
 const longer = (text) => `<span class="open">${text}${' ·'.repeat(Math.round(text.length * 0.2))}</span>`
@@ -169,7 +169,7 @@ const japanese = {
 }
 
 const frames = [
-  { title: '1. A third way in', about: 'New link under "Choose foods instead". It needs no photo, no AI and no internet. Without a valid health agreement it isn\'t there.', screen: 'choose' },
+  { title: '1. A third way in', about: 'The founder decides about this. New link under "Choose foods instead". It needs no photo, no AI and no internet. Without a valid health agreement it isn\'t there.', screen: 'choose' },
   { title: '2. Check what was read', about: 'Food, activities and people can stand in one list. The line under each new section says where it goes and that the score stays the same, before the person saves.', screen: 'confirm', items: ['soup', 'walk', 'friends'] },
   { title: '3. Changing an activity', about: 'The same page as for food. Minutes go in steps of 5 and can stay empty: then nothing is said about them. "Clear" empties them again.', screen: 'edit', section: 'activity', chosen: 'walk', minutes: 40 },
   { title: '4. Changing time with people', about: 'Only three answers, one at a time. There is no field for a name.', screen: 'edit', section: 'people', chosen: 'friends' },
@@ -231,12 +231,12 @@ const itemsOf = (text) => ({
 })
 
 const screens = {
-  choose: ({ text }) => `<div class="page"><div class="bar"><div class="h1">${text.snap}</div>${iconButton('close')}</div><div class="cap">${icon('camera')}${text.photo}</div><div class="cap">${icon('mic')}${text.say}</div><div class="small">${text.pick}</div></div><div class="foot"><span class="link">${text.foods}</span><span class="link">${text.open(text.addOther)}</span></div>`,
+  choose: ({ text }) => `<div class="page"><div class="bar"><div class="h2">${text.snap}</div>${iconButton('close')}</div><div class="cap">${icon('camera')}${text.photo}</div><div class="cap">${icon('mic')}${text.say}</div><div class="small">${text.pick}</div></div><div class="foot"><span class="link">${text.foods}</span><span class="link">${text.open(text.addOther)}</span></div>`,
 
   confirm: ({ text, items, isByHand, isStrengthOn, isLarge }) => {
     const list = items.map((id) => itemsOf(text)[id])
     const noteFor = (section) => section === 'activity' && isStrengthOn
-      ? "You'll find this under Activity. Only strength exercise can change your score."
+      ? "You'll find this under Activity. Of the activities you log, only strength exercise can change your score."
       : text.note(text.areas[section])
     const sections = ['food', 'activity', 'people'].filter((id) => list.some((item) => item.section === id))
     const sectionHtml = (section) => {
@@ -244,7 +244,7 @@ const screens = {
       const note = section !== 'food' && own.some((item) => !item.isGone) ? `<div class="small beside">${text.open(noteFor(section))}</div>` : ''
       return `<div class="sect"><div class="h2">${text.sections[section]}</div>${own.map((item) => itemHtml(item, text, isLarge)).join('')}${note}</div>`
     }
-    return `<div class="page"><div class="bar"><div class="h1">${text.told}</div>${iconButton('close')}</div>
+    return `<div class="page"><div class="bar"><div class="h2">${text.told}</div>${iconButton('close')}</div>
       ${isByHand ? '' : `<div class="ai"><b>AI</b>${text.ai}</div>`}
       ${list.some((item) => item.isUnsure) ? `<div>${text.check}</div>` : ''}
       ${isByHand ? '' : `<div>${text.quote}</div>`}
@@ -253,14 +253,14 @@ const screens = {
       <div class="foot"><div class="main">${text.right}</div>${isByHand ? '' : `<div class="second">${text.again}</div>`}</div>`
   },
 
-  edit: ({ text, ...frame }) => `<div class="page"><div class="bar">${iconButton('left')}<div class="h1">${text.editTitle}</div></div>${fieldsHtml(frame, text)}</div><div class="foot"><div class="main">${text.done}</div><span class="link">${text.removeItem}</span></div>`,
+  edit: ({ text, ...frame }) => `<div class="page"><div class="bar">${iconButton('left')}</div><div class="h2">${text.editTitle}</div>${fieldsHtml(frame, text)}</div><div class="foot"><div class="main">${text.done}</div><span class="link">${text.removeItem}</span></div>`,
 
   add: ({ text, needsChoice, isWithoutAgreement, ...frame }) => {
     const { food, drink } = text.sections
     const body = frame.section === 'food'
       ? `<div class="sect"><div>Type it</div><div class="chip" style="border-width:1px;color:var(--sec)">For example: dolma, salad, tea</div></div><div class="sect"><div class="b">Counts as</div>${chipsHtml({ a: 'Vegetables', b: 'Fruit', c: 'Whole grains', d: 'Beans or soy' })}</div>`
       : fieldsHtml(frame, text)
-    return `<div class="page"><div class="bar">${iconButton('left')}<div class="h1">${text.add}</div></div>${chipsHtml(isWithoutAgreement ? { food, drink } : text.sections, frame.section)}${body}</div><div class="foot">${needsChoice ? `<div>${text.open(text.chooseFirst)}</div>` : ''}<div class="main">${text.addButton}</div><div class="second">${text.back}</div></div>`
+    return `<div class="page"><div class="bar">${iconButton('left')}</div><div class="h2">${text.add}</div>${chipsHtml(isWithoutAgreement ? { food, drink } : text.sections, frame.section)}${body}</div><div class="foot">${needsChoice ? `<div>${text.open(text.chooseFirst)}</div>` : ''}<div class="main">${text.addButton}</div><div class="second">${text.back}</div></div>`
   },
 
   home: ({ text }) => `<div class="page"><div class="card"><div class="num">68</div><div class="small">out of 100</div></div><div class="card rows"><div class="row"><span>Activity</span><span class="pill">Good</span></div><div class="row"><span>Family and friends</span><span class="pill">Good</span></div></div><div class="second">${text.snap}</div></div><div class="toast up">${text.saved}</div><div class="tabs"><span class="on">Home</span><span>Progress</span><span>Me</span></div>`,

@@ -220,11 +220,11 @@ Only after "No" to the wheelchair question (Dr. Fatima, 31 Dec 2026; section 14)
 
 Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [activities-and-people.html](wireframes/activities-and-people.html), frames 20 to 22 and 28. Rule: [Dr. Fatima's ruling 1.3](../compliance/rulings-2027-01-02-step3.md#13-conditions-for-saving).
 
-**"You logged this on 3 days."** stands between the question and the stepper when the person logged time with people in this review week.
+**"You logged time with people on 3 days."** stands between the question and the stepper when the person logged time with people in this review week.
 
 | Logged in the review week | The line | The stepper |
 |---|---|---|
-| 1 or more days | "You logged this on 1 day." / "You logged this on 3 days." | "—" |
+| 1 or more days | "You logged time with people on 1 day." / "You logged time with people on 3 days." | "—" |
 | None, or it can't be read | No line, and nothing in its place. Never "0 days" | "—" |
 | The week is already answered | The line still shows | The person's own answer, also 0 |
 

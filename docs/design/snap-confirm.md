@@ -158,15 +158,15 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 - Missing minutes alone never make an item "Not sure". Nobody guesses them.
 - Two kinds of people at once are two items. The same kind twice stays two items.
 
-**The line under each of the two sections,** secondary text, after its last chip: "You'll find this under {area}. It doesn't change your score." (`snap.notScored`; {area} is "Activity" or "Family and friends"). It stands there before the person saves, so nobody waits for points. It is the same for a walk, for strength and for people, it stays while the items are changed, and it goes when every item of its section is removed. No tick, no praise, no "but".
+**The line under each of the two sections,** secondary text, after its last chip: "You'll find this under {area}. Logging it doesn't change your score." (`snap.notScored`; {area} is "Activity" or "Family and friends"). It stands there before the person saves, so nobody waits for points. It is the same for a walk, for strength and for people, it stays while the items are changed, and it goes when every item of its section is removed. No tick, no praise, no "but".
 
-**Strength, while recorded workouts are switched off:** the same line, word for word. It doesn't say "yet" or "soon". The person's answer to the weekly strength question counts as before. **With pull request 4** the line under Activity becomes "You'll find this under {area}. Only strength exercise can change your score." (`snap.strengthCanCount`) for everyone with an activity in the list. Not before.
+**Strength, while recorded workouts are switched off:** the same line, word for word. It doesn't say "yet" or "soon". The person's answer to the weekly strength question counts as before. **With pull request 4** the line under Activity becomes "You'll find this under {area}. Of the activities you log, only strength exercise can change your score." (`snap.strengthCanCount`) for everyone with an activity in the list. Not before.
 
 **Changing:** "Change item" as in 4.4. Under "Minutes" stands "You can leave this empty." The stepper starts at "—", its first tap gives 30, then steps of 5. "Clear" (`common.clear`) stands under the stepper once there is a value, and its room is kept, so nothing moves.
 
 **Adding by hand,** two ways in:
 1. "Add an item" in the list, as today, now with four section chips.
-2. **New on the Snap or say page:** the text link "Add an activity or time with people" (`snap.addActivityOrPeople`), under "Choose foods instead". It opens "Add an item" with Activity chosen. It needs no AI agreement and no internet, and it never counts as an AI log. So it also shows offline and when AI reading isn't ready. Without it, a walk could only be added after a photo or a voice log, and the AI agreement promises that "every log can also be made by tapping or typing".
+2. **New on the Snap or say page (the founder decides; not built before a yes):** the text link "Add an activity or time with people" (`snap.addActivityOrPeople`), under "Choose foods instead". It opens "Add an item" with Activity chosen. It needs no AI agreement and no internet, and it never counts as an AI log. So it also shows offline and when AI reading isn't ready. Without it, a walk could only be added after a photo or a voice log, and the AI agreement promises that "every log can also be made by tapping or typing".
 
 - For Activity and Time with people the choices stand on the "Add an item" page itself, not on a second page: the 7 kinds and the minutes, or the 3 answers. **Nothing is chosen beforehand** (today the code starts with "Walk" and "With family").
 - "Add" without a choice: "Choose one first." above the button (`snap.add.needsChoice`), read out, and it goes with the next tap on a choice.
@@ -200,7 +200,7 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 
 Retired: `snap.leftOut`, `snap.item.minutesUnknown`. The other new texts are in area detail 7.1 and weekly review 5.2.1.
 
-**Large text, dark mode, languages:** from 150% the kinds and answers wrap as chips, and the minutes stand above the two round buttons. In the list, "Change" and "Remove" go under the text at the size they do today (4.2). Nothing is cut; the two footer buttons stay in view. Dark mode uses the theme's colours only. The longest Azerbaijani is the line under the sections and the link (1).
+**Large text, dark mode, languages:** from 150% the kinds and answers wrap as chips, and the minutes stand above the two round buttons. In the list, "Change" and "Remove" go under the text at the size they do today (4.2). Nothing is cut; the two footer buttons stay in view. Dark mode uses the theme's colours only. The longest Azerbaijani is the line under the sections and the link (1). The page titles keep the size they have today (21 pt, `question`), which is smaller than a page title (29 pt). At 200% on 360 wide the longest word, AZ "dedikləriniz", needs about 230 of 272 pt (estimate), so "Bizə dedikləriniz" stays as it is. If a phone still breaks the word, the fix is `titleMaxScale={longTitleMaxFontSizeMultiplier}` on this title, not another text.
 
 **Screen reader:** section heading, then "Walk. 40 minutes, button", "Change Walk, button", "Remove Walk, button", then the line as its own element. In "Add an item": the section chips, the kinds ("Walk, selected"), "Minutes", "You can leave this empty.", the stepper ("Minutes, not set"), "Clear", "Add", "Back". After "Add" the focus goes to the new item.
 
@@ -216,7 +216,7 @@ Retired: `snap.leftOut`, `snap.item.minutesUnknown`. The other new texts are in 
 7. Health agreement off or paused: no link, two section chips. It goes off while a walk is in the list: "Looks right" says why; without the walk, the meal is saved.
 8. Meal, walk and friends in one log, and the save fails: nothing is saved. The second try saves each once.
 9. All walks removed: the line goes. Undo: it is back.
-10. 200% on 360 x 800 in three languages, light and dark: nothing is cut, both footer buttons are in view.
+10. 200% on 360 x 800 in three languages, light and dark: nothing is cut, both footer buttons are in view. In Azerbaijani the title "Bizə dedikləriniz" breaks only between its two words.
 
 ## 5. Drinks
 

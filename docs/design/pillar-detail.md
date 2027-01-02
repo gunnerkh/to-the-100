@@ -358,7 +358,7 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 
 | Part | Rule |
 |---|---|
-| Heading | "What you logged", and under it "This doesn't change your score." With pull request 4, on Activity only: "Only strength exercise can change your score." |
+| Heading | "What you logged", and under it "Logging this doesn't change your score." With pull request 4, on Activity only: "Of the activities you log, only strength exercise can change your score." |
 | Rows | One for each saved entry, newest first, never added together. "Walk · 40 minutes", "Gardening" (no minutes: nothing in their place), "With friends". Under it the day with its weekday, as in the list of weights, and the year when it isn't this one. Activity has all seven kinds, also strength |
 | "Delete" | A text link in every row, 48 pt. From 150% it goes under the date |
 | First view | The last 4 weeks: today and the 27 days before |
@@ -376,7 +376,7 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 2. "Keep it" (main button, first) and "Delete" (outline, not red). Android Back is "Keep it".
 3. **Deleted:** the window closes, the row goes, "Log deleted." shows once. The focus goes to the page's title, because the row is gone. After the last entry the whole part goes. There is no Undo.
 4. **Failed:** the window stays open with "Couldn't delete it. Try again." above the buttons, read out. The row stays.
-5. It works offline. An answer in the weekly review never changes with it.
+5. **Offline** it works at once, in the same way and with the same words: the phone deletes the entry, and the delete waits and is sent later. "Couldn't delete it. Try again." shows only when the phone itself couldn't delete it, never because of the connection. An answer in the weekly review never changes with it.
 
 **New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (numbers go on from snap-confirm 4.8; not legal or medical advice). AZ and JA are open.
 
@@ -404,11 +404,13 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 3. Only an entry from a year ago: "Show older" alone, then the row with its year, and it can be deleted.
 4. 120 entries older than 4 weeks: 50, 100, then all, and the link goes. Nothing above moves.
 5. Two walks on one day: two rows. Deleting one leaves the other.
-6. Delete fails: the line in the window, the row stays. Second try works: one message.
+6. The phone's own delete fails: the line in the window, the row stays. Second try works: one message.
+   6a. Airplane mode: "Delete" removes the row at once, with "Log deleted." and no "Couldn't delete it". After closing and opening the app, still offline, it is still gone. Online again: it goes from the account and, at its next sync, from the other phone, and it never comes back.
+   6b. Online, but sending the delete fails: the same as 6a. It is sent again later, without a message here.
 7. The last entry deleted: the part is gone, and the focus is on the title.
 8. Wheelchair "Yes" and not answered: the list is there, with the two links above it. Health agreement off: no list; on again: the same entries.
 9. The level, the points and the weekly answers are the same before and after adding and deleting, while recorded workouts are off.
-10. String scan on both pages: no "only", "0", "no activity", "no time" or "nothing logged" in this part, except text 12 ("Only strength exercise…") once it is on.
+10. String scan on both pages: no "only", "0", "no activity", "no time" or "nothing logged" in this part, except text 12 ("…only strength exercise…") once it is on.
 11. 200% on 360 x 800 in three languages, light and dark: nothing is cut.
 
 ## 8. Points and the area's share of the score (slot G)
