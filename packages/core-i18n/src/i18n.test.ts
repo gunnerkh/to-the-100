@@ -170,7 +170,7 @@ describe('translation resources', () => {
   // Same 200% review, 20 Dec (Seima): a number and the short word after it (xal, gün, sm, kq, saat, dəq, ml, a trailing
   // "çox") wrap as one piece in visible AZ text. The other spaces stay plain so the line can still break there.
   it.each([
-    ['weeklyReview.week.stepsDays', '7 gündən {count}\u00A0gün {steps}\u00A0addımdan\u00A0çox'],
+    ['weeklyReview.week.stepsDays', '7 gündən {count}\u00A0gün: {steps}\u00A0və ya daha\u00A0çox\u00A0addım'],
     ['scoreInfo.groupPoints', '{group} · {points}\u00A0xal'],
     ['scoreInfo.areaRow', 'Ən çox {weight}\u00A0xal · Elmi əsas: {level}'],
     ['onboarding.profile.heightValue', '{value}\u00A0sm'],
@@ -277,6 +277,19 @@ describe('translation resources', () => {
       expect(valueAt(translations.en, key)).not.toContain('\u00A0')
     },
   )
+
+  // RF-302: the score counts only these three oils (scoring spec 6.2), so no text may offer "healthy" or "plant" oils.
+  it.each([
+    ['en', ['olive', 'rapeseed', 'sesame']],
+    ['az', ['zeytun', 'raps', 'küncüt']],
+    ['ja', ['オリーブ油', 'なたね油', 'ごま油']],
+  ] as const)('%s names the oils that the score counts', (language, oils) => {
+    for (const key of ['checkIn.food.healthyOils', 'pillar.food.goodGroups.help']) {
+      const text = String(valueAt(translations[language], key)).toLowerCase()
+      for (const oil of oils) expect(text).toContain(oil)
+      expect(text).not.toMatch(/healthy oil|plant oil|bitki yağı|植物油/)
+    }
+  })
 
   it('marks Azerbaijani and Japanese as needing native review', () => {
     expect(localeInfo.az.reviewStatus).toBe('needsNativeReview')

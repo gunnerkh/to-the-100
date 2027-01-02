@@ -220,7 +220,7 @@ describe('Area detail: Building, the parts the daily check-in fills', () => {
     await renderArea('food', { records: [checkInRecord(addDays(today, -1), foodAnswers)] })
     await screen.findByTestId('area.detail.state.building')
     expect(screen.getByTestId('area.detail.part.goodGroups').props.accessibilityLabel).toBe(
-      'Good food groups. Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, healthy oils. Asked in your daily check-in',
+      'Good food groups. Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, and olive, rapeseed (canola) or sesame oil. Asked in your daily check-in',
     )
     expect(screen.getByTestId('area.detail.part.limitFoods').props.accessibilityLabel).toMatch(/Asked in your daily check-in$/)
     expect(screen.queryByTestId(/^area\.detail\.addPart\./)).toBeNull()
