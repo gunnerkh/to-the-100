@@ -121,7 +121,8 @@ export const az: TranslationResource = {
       confirm: 'Təxminən {start} ilə {end} arası yatdınız?',
       confirmed: 'Yuxu: {start} ilə {end} arası',
       change: 'Dəyişin',
-      fellAsleep: 'Yatma vaxtı',
+      // The time of falling asleep, not of going to bed: the sleep length is worked out from it. Dr. Fatima, 2 Jan 2027.
+      fellAsleep: 'Yuxuya getmə vaxtı',
       wokeUp: 'Oyanma vaxtı',
       rested: 'Nə qədər dincəlmisiniz?',
       rested1: 'Çox yorğun',
@@ -168,7 +169,8 @@ export const az: TranslationResource = {
       beansSoy: 'Paxlalılar',
       nutsSeeds: 'Qoz-fındıq, tum',
       fish: 'Balıq və ya dəniz məhsulları',
-      healthyOils: 'Zeytun və ya bitki yağı',
+      // HW: only the oils the score counts (scoring spec 6.2), never "any plant oil". Dr. Fatima, 2 Jan 2027.
+      healthyOils: 'Zeytun, raps və ya küncüt yağı',
       noneOfThese: 'Bunların heç biri',
       limitQuestion: 'Bu gün bunlardan nəsə yeyib-içdiniz?',
       limitQuestionYesterday: 'Dünən bunlardan nəsə yeyib-içdiniz?',
@@ -178,7 +180,7 @@ export const az: TranslationResource = {
       friedFast: 'Qızartma, fast-fud',
       sweets: 'Şirniyyat, şirin xəmir',
       verySalty: 'Çox duzlu yemək',
-      limitPick: 'Yediklərinizi seçin.',
+      limitPick: 'Yeyib-içdiklərinizi seçin.',
       snapOrSay: 'Şəkil və ya səslə qeyd',
       fromPhotos: 'Qeyd etdiyiniz yeməklərdən',
     },
@@ -200,7 +202,7 @@ export const az: TranslationResource = {
       sunscreen: 'Günəş kremi',
       outdoors: 'Təmiz havada',
       sauna: 'Sauna və ya hamam',
-      mindful: 'Meditasiya',
+      mindful: 'Sakit dəqiqələr',
       hobby: 'Hobbi üçün vaxt',
     },
   },
@@ -555,7 +557,8 @@ export const az: TranslationResource = {
       smokeFreeDays: 'Bu həftə tüstüsüz günlər: {count, plural, one {#} other {#}}',
       // Seima, 2 Dec 2026 (quit-plan 12.5, G108; needs native review)
       vapeFreeDays: 'Bu həftə elektron siqaretsiz günlər: {count, plural, one {#} other {#}}',
-      stepsDays: '7 gündən {count}\u00A0gün {steps}\u00A0addımdan\u00A0çox',
+      // "or more": a day with exactly the goal counts (weeklyReview.ts)
+      stepsDays: '7 gündən {count}\u00A0gün: {steps}\u00A0və ya daha\u00A0çox\u00A0addım',
       // G16 (RF-58): "spirtli içki", never "alkoqol"
       alcoholFreeDays: 'Bu həftə spirtli içkisiz günlər: {count, plural, one {#} other {#}}',
       vegetableDays: 'Tərəvəz yeyilən günlər: {count, plural, one {#} other {#}}',
@@ -592,7 +595,7 @@ export const az: TranslationResource = {
       halfAndHalf: 'Təxminən yarı-yarıya',
       byPhone: 'Telefonla və ya videoyla',
       strengthDays: 'Bu həftə neçə gün güc məşqi etdiniz?',
-      strengthHelper: 'Məsələn, ağırlıqlar, rezin lentlər, şınaq və çömbəlmə kimi hərəkətlər və ya bağ işləri (məsələn, torpaq qazmaq).',
+      strengthHelper: 'Məsələn, ağırlıqlar, rezin lentlər, şınaq və çömbəlmə kimi hərəkətlər və ya ağır bağ işləri (məsələn, torpaq qazmaq).',
       sittingHours: 'Bu həftə adi bir gündə, işdə keçən vaxt hesaba alınmadan, neçə saat oturdunuz?',
       sittingHoursAll: 'Bu həftə adi bir gündə neçə saat oturdunuz?',
       sittingHelper: 'Evdə, maşında və nəqliyyatda keçən vaxtı da daxil edin.',
@@ -990,10 +993,10 @@ export const az: TranslationResource = {
       stillCounts: 'Yeməklə bağlı son cavablarınız hələ də nəzərə alınır: {date} tarixinədək, o gün də daxil olmaqla. Bir həftə ərzində 3\u00A0gün cavab verəndən sonra “Yemək” sahəsi yenilənəcək.',
       data: 'Yemək, son 7 gün',
       dataRow: '{good, plural, other {# faydalı qrup}} · {limit, plural, other {# azaltmağa dəyər qida}}',
-      why: 'Daha çox tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və balıq, daha az emal olunmuş və çox duzlu yeməklər uzun və sağlam həyatla əlaqəlidir. Biz kalori və ya porsiyanı yox, qida qruplarını sayırıq.',
+      why: 'Daha çox tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və balıq yemək, emal olunmuş və çox duzlu yeməkləri isə azaltmaq uzun və sağlam həyatla əlaqəlidir. Biz kalori və ya porsiyanı yox, qida qruplarını sayırıq.',
       goodGroups: {
         name: 'Faydalı qida qrupları',
-        help: 'Tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və tum, balıq, zeytun və ya bitki yağı',
+        help: 'Tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və tum, balıq, zeytun, raps və ya küncüt yağı',
         status: 'Gündə orta hesabla {avg} qrup, {days, plural, other {#\u00A0gün}} qeyd olunub',
       },
       limitFoods: {
@@ -1024,7 +1027,7 @@ export const az: TranslationResource = {
       duration: { name: 'Yuxu müddəti', status: 'Son 7 gecədə hər gecə orta hesabla {duration}' },
       regularity: {
         name: 'Müntəzəm yuxu saatları',
-        help: 'Təxminən eyni vaxtda yatmaq və oyanmaq',
+        help: 'Təxminən eyni vaxtda yuxuya getmək və oyanmaq',
         status: 'Yuxu vaxtlarınız adətən təxminən {minutes} dəqiqə dəyişir',
         gap: 'Səhər gündəlik qeyddə yuxunuzu təsdiqləyəndə sayılır',
       },
@@ -1070,7 +1073,7 @@ export const az: TranslationResource = {
       addWithHeight: 'Boyunuzu və çəkinizi əlavə edin.',
       // NEEDS NATIVE REVIEW (batch 27, step 1).
       addHeight: 'Boyunuzu əlavə edin.',
-      why: 'Boyunuza nisbətdə bel ölçünüz və çəkiniz uzunmüddətli sağlamlıqla əlaqəlidir. 65 yaşdan sonra aralıqlar daha genişdir.',
+      why: 'Boyunuza nisbətdə bel ölçünüz və çəkiniz uzunmüddətli sağlamlıqla əlaqəlidir. 65 yaşdan etibarən aralıqlar daha genişdir.',
       pointsHidden: 'Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün xallar göstərilmir.',
       // `status` and `statusWith`: NEEDS NATIVE REVIEW (batch 40).
       bmi: { name: 'Çəki və boy', status: '{value} · əlavə olunub: {date}', statusWith: '{value} · {detail}', statusHidden: 'Əlavə olunub: {date}' },
@@ -1179,8 +1182,8 @@ export const az: TranslationResource = {
       early: 'ilkin',
     },
     evidenceMeaning: {
-      strong: 'Uzun illər aparılmış çoxlu böyük araşdırma eyni nəticəni göstərir.',
-      moderate: 'Böyük araşdırmalar eyni nəticəni göstərir, amma bəzi suallar hələ açıqdır.',
+      strong: 'Uzun illər aparılmış çoxlu böyük araşdırma eyni istiqaməti göstərir.',
+      moderate: 'Böyük araşdırmalar eyni istiqaməti göstərir, amma bəzi suallar hələ açıqdır.',
       early: 'Hələlik araşdırmalar azdır, ona görə bu sahənin xalı da azdır.',
     },
     updatesTitle: 'Balınız nə vaxt dəyişir',
