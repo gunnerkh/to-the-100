@@ -118,14 +118,13 @@ describe('fake ai-extract client', () => {
     expect(await read(client)).toEqual({ status: 'limit_reached', limitKind: 'fair_use' })
   })
 
-  it('reads a voice log: two beers with friends', async () => {
+  it('reads a voice log: two beers with friends, without the friends until AI agreement 1.0 (step 3 rulings 1.1)', async () => {
     const response = await createFakeAiExtractClient({ delayMs: 0, now }).extract(
       { kind: 'voice', transcript: 'Two beers with friends', timeZone: 'Asia/Baku', locale: 'en' },
       signal(),
     )
     expect(response.status === 'ok' && response.result.items.map((item) => [item.section, item.name, item.notSureReason])).toEqual([
       ['drink', 'Beer', 'sizeUnknown'],
-      ['people', 'With friends', null],
     ])
   })
 })
