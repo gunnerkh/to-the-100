@@ -281,6 +281,25 @@ describe('focus', () => {
     expect(pickFocus(result, ['food'])).not.toBe('food')
   })
 
+  it('the same points to gain: the higher weight, whatever decimal rounding does (RF-308)', () => {
+    const areas = calculateScore(fullSix).pillars
+    const hundredths = Array.from({ length: 100 }, (_, value) => value)
+    const ties = areas.flatMap((high) =>
+      areas
+        .filter((low) => low.weight < high.weight)
+        .flatMap((low) =>
+          hundredths.flatMap((highValue) =>
+            hundredths
+              .filter((lowValue) => high.weight * (100 - highValue) === low.weight * (100 - lowValue))
+              .map((lowValue) => ({ high: { ...high, measured: true, fraction: highValue / 100 }, low: { ...low, measured: true, fraction: lowValue / 100 } })),
+          ),
+        ),
+    )
+    expect(ties.length).toBeGreaterThan(200)
+    const wrong = ties.filter(({ high, low }) => pickFocus({ ...calculateScore(fullSix), pillars: [low, high] }) !== high.id)
+    expect(wrong).toHaveLength(0)
+  })
+
   it('records the current config version by default', () => {
     expect(calculateScore(baseInput).configVersion).toBe(currentScoringConfig.version)
   })

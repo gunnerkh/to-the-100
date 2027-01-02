@@ -72,6 +72,8 @@
 
 **Two phones, accepted for the first version:** each phone knows only its own recorded days, so the scores can differ until the person answers. A new phone may need about 4 weeks to fill up. A missing week is "not answered", never 0, and the app never says that the person did something wrong. The rule for Fitness and strength in section 1 keeps past scores from changing back and forth. If the account is wanted later, it needs a new ruling and a change of the texts below first.
 
+**From which week recorded strength counts (2 January 2027; provisional until the physician confirms it):** from the week that ends on the person's first weekly review day (from day 3 after setup). That week counts as a whole, its days before setup too, and no earlier week counts. In an earlier week nobody was asked, so only weeks with recorded strength would count, and the first score could be too high. The person's own answer still wins. The exceptions are in scoring spec 6.4.
+
 ### 2.1 Row for the data list (compliance 3.4)
 
 To be added in the pull request that saves the days:

@@ -11,9 +11,11 @@ import { appPullTables, healthEraseSyncTables, localOnlyRecordTables } from './a
  * Local tables that hold no records of their own to sync, with the reason. Adding a table here needs a reviewer.
  * - `onboarding_state`: the onboarding answers in progress; the finished answers live in their own tables.
  * - `weekly_review_state`: when the review was last shown and dismissed, this phone only.
+ * - `recorded_strength_days`: worked out from this phone's health app, never an answer, and never sent (Dr. Fatima, 2 Jan
+ *   2027). The sign-out warning is about answers that would be lost.
  * The profile was exempt here until it synced (RF-89); it is now in `appPullTables`.
  */
-const notRecordTables: ReadonlySet<string> = new Set(['onboarding_state', 'weekly_review_state'])
+const notRecordTables: ReadonlySet<string> = new Set(['onboarding_state', 'weekly_review_state', 'recorded_strength_days'])
 
 /**
  * T-RS5 (RF-23): server sync tables the phone has no local copy of, with the reason. Every name in platform-sync's

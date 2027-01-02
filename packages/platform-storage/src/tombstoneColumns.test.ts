@@ -44,7 +44,7 @@ const keptColumns: Readonly<Record<string, { columns: readonly string[]; reason:
 }
 
 /** Tables without deleted rows: they never sync, or hold what waits to be synced. A row that goes is really removed. */
-const tablesWithoutTombstones = ['onboarding_state', 'sync_outbox', 'sync_state', 'weekly_review_state']
+const tablesWithoutTombstones = ['onboarding_state', 'recorded_strength_days', 'sync_outbox', 'sync_state', 'weekly_review_state']
 
 /** Live rows with something in every column. More than one where the table's own rules keep two columns apart. */
 const filledRows: Readonly<Record<string, readonly Row[]>> = {

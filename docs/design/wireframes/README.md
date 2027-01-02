@@ -146,7 +146,7 @@ Things to check on a device: K10 at 200% on 360 x 800 and with 3-button navigati
 
 [profile-from-health.html](profile-from-health.html), 8 frames. Spec: [profile 10](../profile.md#10-details-found-in-the-health-app-2a). The same way to check one frame as above.
 
-## 2 Jan 2027: Progress and Extras (proposals, step 3a and 3b)
+## 2 Jan 2027: Progress (step 3a, approved by decision 106) and Extras (proposal, step 3b)
 
 [progress.html](progress.html), 10 frames: the score history and an opened past week. Spec: [Progress tab](../home-and-pillars.md#progress-tab). [extras-badges.html](extras-badges.html), 11 frames: badges and the setting. Spec: [Extras](../home-and-pillars.md#extras-badges-and-the-setting). The same way to check one frame as above.
 

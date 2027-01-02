@@ -254,6 +254,7 @@ jest.mock('@tothe100/platform-health', () => ({
     readDailySteps: () => mockReadSteps(),
     readSleepSegments: async () => [],
     readDataSources: async () => ({ steps: [], sleep: [] }),
+    readProfileDetails: async () => ({ birthYear: null, sex: null, heightCm: 168, wheelchair: null }),
   }),
 }))
 
@@ -1527,6 +1528,18 @@ describe('each call carries the owner’s own token (RF-128, test 4c)', () => {
     expect(await (await app.services.openAppDatabase()).getAll('SELECT day FROM health_daily')).toEqual([])
   })
 
+  // Dr. Fatima's ruling of 2 Jan 2027, section 2.8. `keepSession`: another account signs in on this phone.
+  it.each(['signOut', 'keepSession', 'deleteAccount'] as const)('a wipe (%s) leaves no recorded strength day', async (mode) => {
+    await openAsOwner()
+    const sync = await app.services.openAppSync()
+    const days = async () => (await app.services.openAppDatabase()).getAll('SELECT day FROM recorded_strength_days')
+    await (await app.services.openAppDatabase()).run("INSERT INTO recorded_strength_days (day, has_strength) VALUES ('2026-12-01', 1)")
+    expect(await days()).toHaveLength(1)
+    await sync.wipe(mode)
+    app.services.resetAppServices()
+    expect(await days()).toEqual([])
+  })
+
   it('no app code calls the server past the check', () => {
     const { readdirSync, readFileSync } = jest.requireActual<typeof NodeFs>('node:fs')
     const { join } = jest.requireActual<typeof NodePath>('node:path')
@@ -1976,6 +1989,64 @@ describe('Try again after a wipe that failed', () => {
     await settle()
     expect(mockReadSteps).not.toHaveBeenCalled()
     expect(dataCalls()).toEqual([])
+  })
+
+  it('the app reads Health only with the health agreement, which the phone keeps itself (RF-241)', async () => {
+    await openAsOwner()
+    const { storeHealthDecision } = jest.requireActual('./healthConsentTestHarness')
+    const { healthAdapter, healthReader } = app.services.createAppOnboardingServices()
+    await healthAdapter.readDailySteps(range)
+    await healthReader(() => true).readDailySteps(range)
+    expect(mockReadSteps).toHaveBeenCalledTimes(2)
+    await storeHealthDecision(await app.services.openAppDatabase(), { market: 'eu', granted: false, recordedAt: '2026-12-02T10:00:00.000Z' })
+    expect(await healthAdapter.readDailySteps(range)).toEqual([{ date: dayKey, steps: null }])
+    await expect(healthReader(() => true).readDailySteps(range)).rejects.toThrow('Health is held back')
+    expect(mockReadSteps).toHaveBeenCalledTimes(2)
+  })
+
+  it('Profile’s card of details from the health app is off: the app has no way to read them; the one switch gives it', async () => {
+    await openAsOwner()
+    expect(app.services.createAppOnboardingServices().profileFromHealth).toBeUndefined()
+    jest.doMock('./consts/profileFromHealth', () => ({ isProfileFromHealthOn: true, profileFromHealthWaitMs: 1000 }))
+    try {
+      await openAsOwner()
+      const { profileFromHealth } = app.services.createAppOnboardingServices()
+      const find = () => profileFromHealth!.find(['heightCm'], () => true)
+      const db = await app.services.openAppDatabase()
+      expect(await find()).toEqual({ details: { birthYear: null, sex: null, heightCm: 168, wheelchair: null }, healthEraseCount: 0 })
+      await db.run("DELETE FROM sync_state WHERE key = 'firstFullPullFor'")
+      expect(await find()).toBeNull()
+      await db.run("INSERT INTO sync_state (key, value) VALUES ('firstFullPullFor', 'user-a')")
+      await expect(profileFromHealth!.noteNotSaved('heightCm', 7)).rejects.toMatchObject({ code: 'healthErased' })
+      await profileFromHealth!.noteNotSaved('heightCm', 0)
+      expect(await find()).toBeNull()
+    } finally {
+      jest.dontMock('./consts/profileFromHealth')
+      coldStart()
+    }
+  })
+
+  it('recorded workouts are off: the app gives the score no way to read them; the one switch does', async () => {
+    await openAsOwner()
+    expect(app.services.createAppOnboardingServices().readWorkouts).toBeUndefined()
+    expect(app.services.createAppOnboardingServices().healthAgreementDays).toBeUndefined()
+    jest.doMock('./consts/recordedWorkouts', () => ({ areRecordedWorkoutsOn: true }))
+    try {
+      coldStart()
+      expect(app.services.createAppOnboardingServices().readWorkouts).toBeInstanceOf(Function)
+      // The days of the health agreement, and every change of them.
+      await openAsOwner()
+      const { healthAgreementDays } = app.services.createAppOnboardingServices()
+      expect(await healthAgreementDays!.read()).toEqual({ firstYes: '2026-12-01', pauses: [] })
+      const onChange = jest.fn()
+      const stop = healthAgreementDays!.onChange(onChange)
+      app.services.appHealthConsentChanges.notify()
+      expect(onChange).toHaveBeenCalledTimes(1)
+      stop()
+    } finally {
+      jest.dontMock('./consts/recordedWorkouts')
+      coldStart()
+    }
   })
 
   it('a wipe whose marker can’t be written: no pass runs any more, and Try again finishes it (RF-145)', async () => {

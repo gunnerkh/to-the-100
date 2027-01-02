@@ -43,8 +43,8 @@ const renderRoute = async (readFloor: () => Promise<HealthImportFloor>) => {
   const phone = createPhone()
   jest.mocked(createHealthAdapter).mockReturnValue(phone)
   const services = createFakeServices({
-    healthAdapter: createFlooredHealthAdapter(phone, readFloor),
-    healthReader: (isWanted) => createFlooredHealthAdapter(phone, readFloor, isWanted),
+    healthAdapter: createFlooredHealthAdapter(phone, readFloor, async () => true),
+    healthReader: (isWanted) => createFlooredHealthAdapter(phone, readFloor, async () => true, isWanted),
   })
   await render(
     <OnboardingTestProviders repository={createMemoryRepository()} services={services}>

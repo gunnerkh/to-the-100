@@ -168,7 +168,8 @@ export const en = {
       beansSoy: 'Beans or soy',
       nutsSeeds: 'Nuts or seeds',
       fish: 'Fish or seafood',
-      healthyOils: 'Healthy oils',
+      // HW: only the oils the score counts (scoring spec 6.2), never all "healthy oils". Dr. Fatima, 2 Jan 2027.
+      healthyOils: 'Olive, rapeseed (canola) or sesame oil',
       noneOfThese: 'None of these',
       limitQuestion: 'Any of these today?',
       limitQuestionYesterday: 'Any of these yesterday?',
@@ -552,8 +553,9 @@ export const en = {
       smokeFreeDays: '{count, plural, one {# smoke-free day this week} other {# smoke-free days this week}}',
       // Vapers in quit mode (quit-plan.md 12.5): never "smoke-free days" for a vaper
       vapeFreeDays: '{count, plural, one {# vape-free day this week} other {# vape-free days this week}}',
-      // {steps} is already formatted for the language ("8,000")
-      stepsDays: 'Over {steps} steps on {count} of 7 days',
+      // {steps} is already formatted for the language ("8,000"). "or more": a day with exactly the goal counts
+      // (weeklyReview.ts)
+      stepsDays: '{steps} steps or more on {count} of 7 days',
       alcoholFreeDays: '{count, plural, one {# alcohol-free day this week} other {# alcohol-free days this week}}',
       vegetableDays: 'Vegetables on {count, plural, one {# day} other {# days}}',
       // "7 to 9 hours" differs from the daily sleep line on purpose (RF-75, weekly-review.md 4.1, Dr. Fatima's F-12(c)).
@@ -826,6 +828,16 @@ export const en = {
     needValue: 'Enter a number first.',
     title: 'Profile',
     rowEmptyA11y: '{label}, not added yet',
+    // The card of details found in the health app (docs/design/profile.md 10; batch 41).
+    fromHealth: {
+      title: 'Save in your profile?',
+      optional: "You don't have to answer.",
+      replaces: 'In your profile now: {value}. Saving replaces it.',
+      dontSave: "Don't save",
+      notSaved: 'Not saved',
+      buttonA11y: '{action}: {item}, {value}',
+      wheelchairNo: "Activity isn't counted until this is saved in your profile.",
+    },
     wheelchair: {
       row: 'Wheelchair',
     },
@@ -970,7 +982,7 @@ export const en = {
       why: 'Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions.',
       goodGroups: {
         name: 'Good food groups',
-        help: 'Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, healthy oils',
+        help: 'Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, and olive, rapeseed (canola) or sesame oil',
         status: '{avg} a day on average, {days, plural, one {# day} other {# days}} logged',
       },
       limitFoods: {

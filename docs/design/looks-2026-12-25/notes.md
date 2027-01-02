@@ -12,7 +12,7 @@ All main screens: [look-a.html](look-a.html), [screens-1.html](screens-1.html), 
 
 ## B: Sunny Bird (not chosen)
 
-Bold type, yellow header, ink drawings, a small bird. The sun has 20 rays, one for every full 5 points. File: [look-b.html](look-b.html).
+Bold type, yellow header, ink drawings, a small bird. The sun has 20 rays, one for every full 5 points. The drawing was removed on 1 January 2027.
 
 ## Contrast in A (calculated by hand)
 

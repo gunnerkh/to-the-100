@@ -14,7 +14,7 @@ const OnboardingIndex = () => {
   useEffect(() => {
     if (!asksSignedIn) return undefined
     let isActive = true
-    services
+    void services
       .isSignedIn()
       .catch(() => false)
       .then((signedIn) => {

@@ -60,14 +60,13 @@ export const createHealthWeightService = ({
   deviceId,
   onChanged,
 }: HealthWeightDependencies): HealthWeightService => {
-  // The agreement last: the adapter asks for this right before it reads, so one withdrawn during any wait before that stops
-  // the reading itself, not only the saving.
+  // For the checks before and after the reading. The adapter asks for both itself, the agreement last, right before it reads.
   const readFloor = async (): Promise<HealthImportFloor> => {
     const floor = await readImportFloor()
     return (await hasHealthConsent()) ? floor : { canReadHealth: false, reason: 'offline' }
   }
   // `isWanted`: closed, or a check that failed, rejects. As an empty list it would say that the weight was deleted.
-  const adapter = gate(createFlooredHealthAdapter(phoneAdapter, readFloor, () => true))
+  const adapter = gate(createFlooredHealthAdapter(phoneAdapter, readImportFloor, hasHealthConsent, () => true))
 
   // Null: nothing may be read, or the reading can't be trusted. An empty list from a closed floor never means "deleted".
   const read = async (at: Date): Promise<HealthWeightReading | null> => {

@@ -200,7 +200,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 | Saved in today's weekly review (review day, after "Save my week") | The new focus, with "Starts tomorrow" (`home.focus.startsTomorrow`) in place of the bar and count ([weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)) | Focus detail |
 | First day of a focus | Same, with "0 of 5 days · starts today" and an empty bar | Focus detail |
 | Target reached | Full bar · "5 of 5 days · done for this week". No praise word, no confetti, no colour change | Focus detail |
-| No focus chosen ("Choose later" on onboarding screen 8, or from the day after a skipped review) | "This week's focus" · "Pick one small step for this week." · text link "Choose a focus" (never a primary button) | Focus picker (weekly review step 5 on its own) |
+| No focus chosen ("Choose later" on onboarding screen 8, or after a skipped review when the focus doesn't start again, [weekly review 12](weekly-review.md)) | "This week's focus" · "Pick one small step for this week." · text link "Choose a focus" (never a primary button) | Focus picker (weekly review step 5 on its own) |
 | The focus area loses its data (for example no steps for 4+ days) | Unchanged; days already counted stay counted. No warning | Focus detail |
 | Consent off (H1) | Hidden | — |
 
@@ -468,7 +468,7 @@ First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`
 13. Alcohol skipped in setup: it is an item. "Yes": it moves to "Filling in over time". "No or rarely": measured. "No or rarely" with a check-in with drinks in the last 7 days and 3 answered days: "Filling in over time", `pillar.alcohol.updatesItself`, never "3 of 4 days so far". With 4 answered days: measured.
 
 ## Progress tab
-**Step 3a, 2 January 2027 (Halimat): a proposal until the founder has decided.** Pictures: [progress.html](wireframes/progress.html), 10 frames. It replaces the four lines that stood here. Two things are new compared with the app: the Score history card, and that a past week opens.
+**Step 3a, 2 January 2027 (Halimat): approved for building by the founder on 2 January 2027 (decision 106).** Pictures: [progress.html](wireframes/progress.html), 10 frames. It replaces the four lines that stood here. Two things are new compared with the app: the Score history card, and that a past week opens.
 
 **For the founder:** the chart shows the last 8 weeks, without the switch to 6 months or 1 year of the old spec. One view needs no choice and stays readable. Older weeks stay in the list, which reads up to 25.
 

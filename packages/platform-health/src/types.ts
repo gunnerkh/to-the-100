@@ -167,6 +167,7 @@ export type SleepCoverage = {
 }
 
 // One typed surface over HealthKit and Health Connect. Reads run only while the app is open.
+// Every function that reads health data is named `read…`: the app's import floor (healthImportFloor.ts) finds them by that name.
 export type HealthAdapter = {
   platform: HealthPlatform
   getPermissionStatus: () => Promise<HealthPermissionStatus>
@@ -184,6 +185,11 @@ export type HealthAdapter = {
    * is gone before recordings are put together.
    */
   readWorkouts: (range: LocalDayRange, options: WorkoutReadOptions) => Promise<Workout[]>
+  /**
+   * Whether workouts may be read. Asks the person nothing. iPhone always answers null: Apple never says it, so an empty
+   * reading there can't be told apart from a refused one.
+   */
+  canReadWorkouts: () => Promise<boolean | null>
   /**
    * Whether weights may be read. Asks the person nothing. iPhone always answers null: Apple never says it, so an empty
    * reading there can't be told apart from a refused one.

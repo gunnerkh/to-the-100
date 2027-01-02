@@ -23,6 +23,7 @@ const createFakeAdapter = (
     sleep: [],
   })),
   readWorkouts: vi.fn(async () => []),
+  canReadWorkouts: vi.fn(async () => null),
   canReadWeights: vi.fn(async () => null),
   readWeights: vi.fn(async () => []),
   canReadBloodPressure: vi.fn(async () => null),

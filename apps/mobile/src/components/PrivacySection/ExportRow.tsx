@@ -80,7 +80,7 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
     if (focusRequest === 0) return
     isFocusPending.current = true
     focusRow()
-    // Only a new request moves focus; focusRow reads refs and the latest onScrollTo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request moves focus; focusRow reads refs and the latest onScrollTo
   }, [focusRequest])
 
   const onLayout = (event: LayoutChangeEvent) => {

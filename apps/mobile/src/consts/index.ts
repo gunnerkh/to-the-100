@@ -17,6 +17,8 @@ export {
   toastDurationMs,
 } from './checkIn'
 export { isBloodPressureImportOn } from './bloodPressureImport'
+export { isProfileFromHealthOn, profileFromHealthWaitMs } from './profileFromHealth'
+export { areRecordedWorkoutsOn } from './recordedWorkouts'
 export { cloudColor, drawingColors, gardenColors, moonColor, starColor } from './drawings'
 export type { DrawingColors, GardenColors } from './drawings'
 export { isFamilyOn } from './family'

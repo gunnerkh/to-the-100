@@ -45,7 +45,7 @@ const Probe = () => {
         testID="probe.finish"
         onPress={() => {
           const plan = checkIn.planNow()
-          checkIn.answer(plan.checkInDay, { mood: 4 })
+          void checkIn.answer(plan.checkInDay, { mood: 4 })
           void checkIn.finish(plan)
         }}
       />

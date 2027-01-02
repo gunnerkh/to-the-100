@@ -2,6 +2,7 @@
 // ESLint finds this file by walking up from the linted files, and paths below are resolved from the repo root.
 import js from '@eslint/js'
 import boundaries from 'eslint-plugin-boundaries'
+import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
@@ -166,6 +167,21 @@ export default tseslint.config(
         { patterns: [deepPackageImports, sentryImports, testHarnessImports, healthNumberComponentImports] },
       ],
     },
+  },
+  {
+    // RF-300: a forgotten `await` loses the error of a save, and a test without it can pass too early. These two rules need
+    // the types, so they run only where a tsconfig covers the files. Where nobody waits on purpose, write `void` in front.
+    files: ['{apps,packages,tools}/*/src/**/*.{ts,tsx}', 'packages/*/index.ts', 'packages/platform-storage/testing/**/*.ts', 'apps/mobile/release/**/*.ts'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: rootPath } },
+    rules: { '@typescript-eslint/no-floating-promises': 'error', '@typescript-eslint/no-misused-promises': 'error' },
+  },
+  {
+    // RF-300: a skipped hook or a forgotten dependency lets a screen show old data. Left out on purpose: add a reason to the
+    // `eslint-disable-next-line`. Not in tests: there `use` is also the name of a database helper.
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*TestHarness.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
   },
   {
     files: ['packages/platform-crash-reports/**/*.ts'],

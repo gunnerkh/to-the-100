@@ -36,7 +36,7 @@ export const useAppLockController = (services: AppLockServices, unlockReason: st
   // Read when the prompt opens, so a language change since is used.
   const reasonRef = useRef(unlockReason)
   reasonRef.current = unlockReason
-  // `generation` is only a restart signal.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `generation` is only a restart signal
   const machine = useMemo(() => createAppLockMachine(services, () => reasonRef.current, setSnapshot), [services, generation])
 
   useEffect(() => {

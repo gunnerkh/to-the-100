@@ -199,12 +199,14 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 | `mood_tags` | string array | up to 10 ids from "What's affecting it?" (`work`, `sleep`, `family`, `health`, `money`, `other`) | not opened |
 | `rested` | integer | 1-5, the morning rested faces | not answered |
 | `drinks` | integer | 0-50 standard drinks (10 g). "3 or more" sends the stepper's real count | not answered, or not a drinker |
-| `drinks_seen` | integer | only on push, together with `drinks`: the number this phone was showing before the change (RF-267). `-1` = none; `-2` = a row sent again after a restore. No app sends it yet (PR 3) | always, in every answer; not in the export |
+| `drinks_seen` | integer | only on push, together with `drinks`: the number this phone was showing before the change (RF-267). `-1` = none; `-2` = a row sent again after a restore. No app sends it yet (RF-312 part 3) | always, in every answer; not in the export |
+| `drinks_from_log` | boolean | `true` = a confirmed log filled in `drinks` (RF-312, migration `20270201100000`, pgTAP 68). Counts only together with `drinks_seen`. No app sends it yet (part 3) | the person's own answer, a number from an older app, or no number |
 | `drinks_by` | string | `device_id` of the phone that gave `drinks`. **Set by the server**; ignored on push | no number, or from an unknown phone; not in the export |
 | `smoke_free` | boolean | `true` smoke-free, `false` "I slipped" | not answered, or not in quit mode |
 | `good_groups` | string array | `vegetables`, `fruit`, `wholeGrains`, `beansLentilsSoy`, `nutsSeeds`, `fishSeafood`, `healthyOils`; `[]` = "None of these" | not answered |
 | `limit_answer` | boolean | "Any of these today?" `true` Yes, `false` No | not answered |
 | `limit_groups` | string array | `processedMeat`, `sugaryDrinks`, `friedOrFastFood`, `sweetsPastries`, `verySalty`. Only with `limit_answer: true`; `[]` = Yes, no chip yet | no chips |
+| `log_good_groups`, `log_limit_groups` | string arrays | only on push: the groups of a **new log only**. Added to `good_groups` and `limit_groups`; a limit group sets `limit_answer: true`, also over `false`. Sent twice: no difference. No app sends them yet (part 3) | always, in every answer; not in the export |
 | `extras` | string array | up to 12 camelCase ids (`waterGoal`, `sunscreen`, `timeOutdoors`, `sauna`, `mindfulMinutes`, `hobby`); `[]` = row shown, nothing chosen | row not shown or not answered |
 | `done_at` | ISO 8601 | when Done was tapped, from the phone (architecture 5.3.4 decision 9; migration `20261207100000`). Not before 2026 | not done (or saved by an app without the column) |
 | `sleep_start`, `sleep_end` | ISO 8601 | when the person fell asleep and woke up, **confirmed by them**; never a suggestion or a Health record (migration `20270108200000`, pgTAP 43). Both or neither; end not before start; at most 25 hours; ends within a day of `day` in UTC | not confirmed, or cleared |
@@ -217,12 +219,20 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 Rules:
 - **Unanswered is never "no".** Send `null` for a card that was blank or not shown; never `false`,
   `0` or `[]` for it. `[]`, `false` and `0` are real answers.
-- **Push whole records** (every field, `null` included), so clearing an answer reaches the server. The exception is
-  the two sleep times: send them only when this phone changed them, both `null` when cleared. Left out, the server keeps
-  what it has, so an older app or an unrelated answer never removes them (RF-210 part S).
-- **Drinks from two phones** (RF-267, pgTAP 54): a number above 0 from another phone is lowered or cleared only when
-  `drinks_seen` is that number, or `-2`. Otherwise the higher number stays, and the answer to the push has it. Leaving
-  `drinks_seen` out means "not seen". A phone can always change its own number.
+- **Push only what the person changed**, with `id` and `day` (RF-312; the app does this from the phone part on, older apps send the
+  whole record). Left out, the server keeps what it has; an unchanged answer sent along replaces a newer one from another phone.
+  A cleared answer goes as `null`. What goes together: `limit_answer` with `limit_groups`, `mood` with `mood_tags`, the three
+  drinks fields (below), and the two sleep times, both `null` when cleared (RF-210 part S).
+- **A change that comes only from a log never names `good_groups`, `limit_answer` or `limit_groups`.** It sends the new groups in
+  `log_good_groups` and `log_limit_groups`. A list that is named first replaces the stored one, and then the log's groups are added.
+- **Drinks from two phones** (RF-267, RF-312, pgTAP 54 and 68): a number above 0 from another phone is lowered or cleared only
+  when `drinks_seen` is that number, or `-2`. Otherwise the higher number stays, with its mark or none, and the answer to the
+  push has it. Leaving `drinks_seen` out means "not seen". A phone can always change its own number.
+- **Always push `drinks`, `drinks_seen` and `drinks_from_log` together**, the mark also when it is `null`: a field left out keeps
+  its stored value, so the old mark would stay next to the new number. A tap on the number that a log gave is a change too: with the
+  mark `null` it also replaces a lower number that another phone's log gave meanwhile. An empty number that showed none replaces nothing.
+- **A number from a log never replaces an own answer that is equal or higher.** A lower own answer, also "None", gives way only if
+  the phone with that answer, or the one with the log, had not seen the other's number. The server never adds two numbers.
 - **Never send `user_id`**; pulled records never contain it. `updated_at` is the server's clock.
 - Group ids are those in `tools/ai-eval/src/taxonomy.ts` (scoring spec 6.2). Arrays have no
   duplicates and no `null` elements.
@@ -1036,6 +1046,8 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    `scripts/test-cursor-rollback.sh` pulls with a phone's saved cursor before and after the rollback of `20270120100000`.
    `scripts/test-limits-rollback.sh` pushes a far day and a row above the limit before and after the rollback of
    `20270130100000`, and checks that `sync_push` is the same once the migration has run again.
+   `scripts/test-log-mark-rollback.sh` checks that `20270201100000` refuses while a number of drinks has the "from a log" mark,
+   and pushes after the rollback when the loss is accepted.
    `scripts/test-wrong-date-rollback.sh` pushes before and after the rollback of `20270131100000`, and once more after that
    migration ran again.
 
@@ -1067,7 +1079,8 @@ ones.
 
 Comparing with the merge base catches a `migration new` file, and two PRs that took the same test
 number, without a list kept by hand. Without git or a base ref (a shallow checkout) it skips that
-last part and says so; the other checks still run.
+last part and says so; the other checks still run. With `REQUIRE_NAMING_BASE=1`, as in the Database job on
+GitHub, that is a failure.
 
 ## Release and launch checks
 

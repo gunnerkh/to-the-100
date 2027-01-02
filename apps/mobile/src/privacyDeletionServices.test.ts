@@ -12,7 +12,7 @@ import {
   type RpcCaller,
 } from '@tothe100/platform-sync'
 import { createHash } from 'node:crypto'
-import { createFlooredHealthAdapter } from './healthImportFloor'
+import { createFlooredHealthAdapter as createAgreedHealthAdapter } from './healthImportFloor'
 import {
   createAppDeleteAccountContext,
   createAppDeleteAccountOnServer,
@@ -343,6 +343,7 @@ const thirtyDaysOfHealth = (): HealthAdapter => ({
   readWorkouts: jest.fn(async (range: LocalDayRange) =>
     range.dateKeys.map((date) => ({ date, start: at(date, 8), end: at(date, 9), minutes: 60, active: null, kind: 'walking' as const, strengthMinutes: 0, strengthActive: [], strengthBounds: [], sourceIds: ['watch'] })),
   ),
+  canReadWorkouts: jest.fn(async () => null),
   canReadWeights: jest.fn(async () => null),
   readWeights: jest.fn(async (range: LocalDayRange) => range.dateKeys.map((date) => ({ date, measuredAt: at(date, 8), kilograms: 70, sourceId: 'scale' }))),
   canReadBloodPressure: jest.fn(async () => null),
@@ -360,6 +361,10 @@ const rangeOf = (days: number, end: Date): LocalDayRange => {
   })
   return { start: new Date(end.getFullYear(), end.getMonth(), end.getDate() - (days - 1)), end, dateKeys }
 }
+
+// The health agreement stands; without it: healthImportFloor.test.ts.
+const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: Parameters<typeof createAgreedHealthAdapter>[1]) =>
+  createAgreedHealthAdapter(adapter, readFloor, async () => true)
 
 describe('Health import floor (decision 53)', () => {
   // Local times, so the test holds in any time zone: deleted at 12:00 on 15 Nov, read on 20 Nov.

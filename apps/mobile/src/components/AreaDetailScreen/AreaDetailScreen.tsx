@@ -25,9 +25,9 @@ import { addDays } from '../../checkInAnswers'
 import { noConnectStepReturn, type ConnectStepReturn } from '../../connectStepReturn'
 import { alcoholCaution, focusIdeaById, focusTargetDays, isPillarId, largeTextFontScale, levelLabelKeys, longTitleMaxFontSizeMultiplier, pillarLabelKeys, spacing, who5Enabled, type FocusIdea } from '../../consts'
 import { focusSlotFor, focusTodayFor, isPickForNextWeek, isSameFocusSlot } from '../../focusDays'
-import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useIdeaGone, useMeasureLines, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useReviewDays, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
+import { useActionError, useAreaAnswers, useCheckIn, useFocusOffer, useFocusRows, useIdeaGone, useMeasureLines, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useReviewDays, useSavedReadings, useThemeColors, useTitleFocusAfterAnswer, useTitleFocusWithoutStep, type SaveBloodSugarChoice } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
-import { currentFocusFor, isFocusShown, isOfferedIdea, runningFocusRows } from '../../weeklyReview'
+import { currentFocusFor, isFocusShown, isOfferedIdea } from '../../weeklyReview'
 import { localeFor } from '../../locale'
 import { monthYear } from '../../monthYear'
 import type { PastReadingsStore } from '../../pastReadings'
@@ -116,7 +116,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   // Also waits for the stored answers, and Alcohol for the logged alcohol: its next step and safety note depend on it
   // (RF-147). Body waits for the weekly answers: until they are read, the low-weight protection hides its idea. After a
   // failed read it doesn't wait.
-  const isWaiting = (pillarId === 'alcohol' && offer.isLoadingAlcoholLogs) || (pillarId === 'body' && weekly?.status === 'loading')
+  const isWaiting = (pillarId === 'alcohol' && offer.isLoadingAlcoholLogs) || (pillarId === 'body' && weekly?.status === 'loading') || focusDays?.carry.isPending === true
   // The weekly answers couldn't be read, so an area they fill in may have a saved answer. A measured one shows its level.
   const hasUnreadAnswers = weekly?.status === 'error' && pillar?.measured === false && areaAnswers.isUnread(pillarId)
   const source: ScoreSource =
@@ -143,7 +143,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack, connectStep
   // What counts with the score off: no result, so the parts come from the config (4.2).
   const whatCountsParts = pillar ? parts : state === 'scoreOff' ? configParts(pillarId, showWho5) : []
 
-  const focusRows = weekly?.status === 'ready' ? runningFocusRows(weekly.data, today) : []
+  const focusRows = useFocusRows(today)
   const { wheelchair } = answers.profile
   const { history: reviewDays } = useReviewDays()
   const currentRow = currentFocusFor(focusRows, today, reviewDays)
