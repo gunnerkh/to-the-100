@@ -94,6 +94,8 @@ export type { WeeklyReviewContextValue, WeeklyReviewStatus } from './useWeeklyRe
 export { agreementMessageOffset, useShowAgreementMessage } from './useShowAgreementMessage'
 export type { AgreementMessage, ShowAgreementMessageInput } from './useShowAgreementMessage'
 export { useAgreementMessages } from './useAgreementMessages'
+export { usePastWeek } from './usePastWeek'
+export type { PastWeekFocus, PastWeekState } from './usePastWeek'
 export { usePastWeeks } from './usePastWeeks'
 export type { PastWeeksState } from './usePastWeeks'
 export { useReviewToday } from './useReviewToday'

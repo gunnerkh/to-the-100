@@ -40,6 +40,8 @@ export type FocusDaysContextValue = {
   // Whether the focus may start again after a skipped review (RF-295). For `useFocusRows`; `status` is 'loading' while it is pending.
   carry: Carry
   view: FocusDayView | null
+  // The counted days of one focus week, however old: for an opened past week. Rejects when they can't be read.
+  readFocusDays: (weekStart: string) => Promise<readonly FocusDay[]>
   // Both reject when the write fails; the screen keeps the button and says so (S13). `mark` resolves false, with nothing
   // stored, when a health erase came after the focus on screen was read: that focus is gone (RF-165). `mark` also rejects
   // when the health agreement doesn't count (`healthSaveRefusalOf`), before both results; `undo` is never refused (RF-250).
@@ -227,6 +229,8 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     return next
   }, [])
 
+  const readFocusDays = useCallback(async (weekStart: string) => (await openStore()).listFocusDays(weekStart), [openStore])
+
   const mark = useCallback(
     (day: string) =>
       enqueue(async () => {
@@ -323,6 +327,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     recentLoaded,
     carry,
     view,
+    readFocusDays,
     mark,
     undo,
     refresh,

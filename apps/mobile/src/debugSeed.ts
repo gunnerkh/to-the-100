@@ -1,5 +1,5 @@
 import { checkInDayFor, combinePillars, levelFor, currentScoringConfig, type PillarFractionMap, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
-import type { CheckInAnswers, HealthWeight, TargetRangeRowAnswer } from '@tothe100/platform-storage'
+import type { CheckInAnswers, HealthWeight, TargetRangeRowAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import { emptyBaseline, emptyDrinking, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
@@ -58,6 +58,14 @@ export type SeedScenario = {
   // weekly review trend scenarios), today is the review day (the moved clock) and the row is for the review day a
   // week back; both `onboardingDaysAgo` are then the same.
   trend?: { row: SeedTrendRow; onboardingDaysAgo: number }
+  // Only the Progress scenarios (docs/design/home-and-pillars.md, Progress tab): made-up scores of the review days before the
+  // last one, oldest first, null for a week without a score. They stay as written: the app scores no day again that is more
+  // than 7 days back. The last review day, 2 to 6 days back (`trendReviewDayFor`), gets the score its own answers give.
+  // Onboarding is moved to the first day of the oldest week.
+  earlierWeeks?: readonly (number | null)[]
+  // The focus and the weekly answers of some of those weeks, for the pictures of an opened week. `weeksBefore` the last
+  // review day: from 4 on, so the answers are too old for the newest score.
+  weekDetails?: readonly SeedWeekDetails[]
   // Weights as if this phone had copied them from the health app (2i). No build may read weights yet, so only the seed can
   // bring them. Every other scenario writes none.
   healthWeights?: { daysAgo: number; kg: number }[]
@@ -65,6 +73,10 @@ export type SeedScenario = {
   // seed can bring one from the health app. Every other scenario writes none.
   bloodPressures?: SeedBloodPressure[]
 }
+
+// `doneDays`: the first days of the week, each marked by hand. `fractions`: areas of its row that differ from the last week's;
+// the score stays the made-up one.
+export type SeedWeekDetails = { weeksBefore: number; focus: { pillar: PillarId; action: string; doneDays: number }; answers: Partial<WeeklyAnswers>; fractions?: PillarFractionMap }
 
 // `otherPhone`: from the health app of another phone, so its numbers aren't here.
 export type SeedBloodPressure = {
@@ -259,6 +271,27 @@ export const seedScenarios = {
     ...reviewTrendDays,
     trend: { row: { kind: 'areaAdded', pillar: 'mood' }, onboardingDaysAgo: trendOnboardingDaysAgo },
   },
+  // Progress: eight weeks with one gap, and the newest, 91, from the steady data.
+  historyEightWeeks: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDays,
+    earlierWeeks: [78, 81, 80, null, 85, 84, 88],
+    // progress.html, frame 5 (the week with 81) and frame 7 (the week without a score). Between them, the longest area name
+    // and Smoke-free as "Quit plan". Areas without an answer are "—" in every week.
+    weekDetails: [
+      { weeksBefore: 6, focus: { pillar: 'activity', action: 'activity.walkAfterLunch', doneDays: 5 }, answers: { socialDays: 5, strengthDays: 2, sittingHours: 6, tvHours: 2 } },
+      { weeksBefore: 5, focus: { pillar: 'fitness', action: 'fitness.strengthTwice', doneDays: 1 }, answers: { socialDays: 3, strengthDays: 1 }, fractions: { smokeFree: 0 } },
+      { weeksBefore: 4, focus: { pillar: 'food', action: 'food.vegetablesTwice', doneDays: 3 }, answers: { socialDays: 4, strengthDays: 0 } },
+    ],
+  },
+  // Progress: one week with a score, so the sentence and no chart.
+  historyOneWeek: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDays,
+    earlierWeeks: [],
+  },
   // Me → Profile → Weight with two weights from the health app next to each other (docs/design/profile.md 6; Dr. Fatima,
   // 27 Dec 2026, section 5, condition 2). No weight from setup, or a third row would say "From setup". A drinker with none
   // of the three alcohol questions answered, so the same link serves the pictures of those pages. Fresh install with Health
@@ -346,7 +379,8 @@ export const seedClockOffsetMs = (name: SeedScenarioName, realNow: Date): number
 
 /** When onboarding finished for a scenario that moves it (noon, `onboardingDaysAgo` days before `today`), else null. */
 export const seedOnboardingFinishFor = (name: SeedScenarioName, today: string): string | null => {
-  const { reviewDay, trend } = seedScenarioOf(name)
+  const { reviewDay, trend, earlierWeeks } = seedScenarioOf(name)
+  if (earlierWeeks) return dateOf(addDays(earlierReviewDayFor(today, earlierWeeks.length), -6)).toISOString()
   const daysAgo = reviewDay?.onboardingDaysAgo ?? trend?.onboardingDaysAgo
   if (daysAgo === undefined) return null
   return dateOf(addDays(today, -daysAgo)).toISOString()
@@ -366,9 +400,36 @@ export const trendReviewDayFor = (today: string): ReviewDay => {
 
 /** The review day a scenario stores, or null to leave the user's own. */
 export const seedReviewDayFor = (name: SeedScenarioName, today: string): ReviewDay | null => {
-  const { reviewDay, trend } = seedScenarioOf(name)
+  const { reviewDay, trend, earlierWeeks } = seedScenarioOf(name)
   if (reviewDay) return reviewDay.day
-  return trend ? trendReviewDayFor(today) : null
+  return trend || earlierWeeks ? trendReviewDayFor(today) : null
+}
+
+// The last review day before `today` of a Progress scenario, or the one `weeksBefore` weeks before it.
+const earlierReviewDayFor = (today: string, weeksBefore: number): string =>
+  addDays(lastReviewDayBefore(today, historyFromSetup(trendReviewDayFor(today))), -7 * weeksBefore)
+
+/** The last review day of a Progress scenario, or null for every other one: its row comes from the sources of that day. */
+export const seedLastWeekFor = (name: SeedScenarioName, today: string): string | null =>
+  seedScenarioOf(name).earlierWeeks ? earlierReviewDayFor(today, 0) : null
+
+export type SeedPastWeek = Omit<SeedWeekDetails, 'weeksBefore' | 'fractions'> & { firstDay: string }
+
+/** The weeks with a focus and answers that a Progress scenario writes, by their first day. None for the others. */
+export const seedPastWeeksFor = (name: SeedScenarioName, today: string): SeedPastWeek[] =>
+  (seedScenarioOf(name).weekDetails ?? []).map(({ weeksBefore, focus, answers }) => ({ focus, answers, firstDay: addDays(earlierReviewDayFor(today, weeksBefore), -6) }))
+
+/** The rows a Progress scenario writes, oldest first: the made-up scores with the areas of the last week. None for the others. */
+export const seedWeekRowsFor = (name: SeedScenarioName, today: string, lastWeek: ScoreResult): { day: string; result: ScoreResult }[] => {
+  const { earlierWeeks: scores, weekDetails } = seedScenarioOf(name)
+  if (!scores) return []
+  if (lastWeek.score === null) throw new Error('No score on the last review day')
+  return [...scores, lastWeek.score].flatMap((score, index) => {
+    if (score === null) return []
+    const weeksBefore = scores.length - index
+    const fractions = weekDetails?.find((details) => details.weeksBefore === weeksBefore)?.fractions
+    return [{ day: earlierReviewDayFor(today, weeksBefore), result: { ...(fractions ? withFractions(lastWeek, fractions) : lastWeek), score } }]
+  })
 }
 
 /**
