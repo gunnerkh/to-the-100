@@ -523,7 +523,7 @@ Each row in Past weeks becomes a button with a chevron, also a week without a sc
 
 ### Texts
 
-**Dr. Fatima signed the English on 2 January 2027, two texts with a correction** (for team builds; not legal or medical advice). **AZ and JA: Seima's drafts, 2 January 2027. Dr. Fatima's meaning check: all 8 new rows approved, no changes, 2 January 2027** (from the back-translations, for team builds only, not native approval). `progress.past.noScore` passed with batch 26. The native review is still open. Native review: batch 51.
+**Dr. Fatima signed the English on 2 January 2027, two texts with a correction** (for team builds; not legal or medical advice). **AZ and JA: Seima's drafts, 2 January 2027. Dr. Fatima's meaning check: all 8 new rows approved, no changes, 2 January 2027** (from the back-translations, for team builds only, not native approval). `progress.past.noScore` passed with batch 26. The native review is still open. Native review: batch 53.
 
 | Key | English | AZ | AZ back-translation | JA | JA back-translation | |
 |---|---|---|---|---|---|---|
@@ -596,7 +596,7 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 
 ### Texts
 
-**AZ and JA: Seima's drafts, 2 January 2027. Dr. Fatima's meaning check: all 6 rows approved, no changes, 2 January 2027** (from the back-translations, for team builds only, not native approval). The native review is still open. Native review: batch 51. "Signed" is about the English. **One note:** JA 「ちょっといい習慣」 calls every Extra a small *good* habit, also the sauna and water, which aren't good for everyone. It is the app's word already, so it stays for team builds; the physician looks at it together with the safety lines for both.
+**AZ and JA: Seima's drafts, 2 January 2027. Dr. Fatima's meaning check: all 6 rows approved, no changes, 2 January 2027** (from the back-translations, for team builds only, not native approval). The native review is still open. Native review: batch 53. "Signed" is about the English. **One note:** JA 「ちょっといい習慣」 calls every Extra a small *good* habit, also the sauna and water, which aren't good for everyone. It is the app's word already, so it stays for team builds; the physician looks at it together with the safety lines for both.
 
 | Key | English | AZ | AZ back-translation | JA | JA back-translation | |
 |---|---|---|---|---|---|---|
