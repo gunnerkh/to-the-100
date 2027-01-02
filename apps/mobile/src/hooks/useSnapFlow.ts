@@ -166,9 +166,12 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
     }
   }, [stopReading])
 
-  const setIfMounted = (next: SnapPhase) => {
-    if (isMounted.current) setPhase(next)
-  }
+  const setIfMounted = useCallback(
+    (next: SnapPhase) => {
+      if (isMounted.current) setPhase(next)
+    },
+    [setPhase],
+  )
 
   const isStillShown = (asked: SnapPhase) => isMounted.current && shownPhase.current === asked
 
@@ -180,7 +183,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       if (!isMounted.current) return
       setPhase(hasHealth ? consentPhase(next, voiceText, text.market, isChanged) : healthConsentPhase(next, voiceText, text))
     },
-    [services],
+    [services, setPhase],
   )
 
   const read = useCallback(
@@ -251,7 +254,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       }
       services.client.extract(request, abort.signal).then(finish, () => finish({ status: 'connection_lost' }))
     },
-    [askConsent, locale, services, stopReading],
+    [askConsent, locale, services, stopReading, setPhase],
   )
 
   // Check 2 and 3 of snap-confirm 2.1: online, then the limit. A failed quota call lets the read go ahead;
@@ -286,7 +289,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       }
       return isMounted.current
     },
-    [askConsent, isOffline, services],
+    [askConsent, isOffline, services, setIfMounted, setPhase],
   )
 
   const capturePhoto = useCallback(
@@ -307,7 +310,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       }
       setPhase({ name: 'choose', showsOfflineLine: false })
     },
-    [read, services],
+    [read, services, setPhase],
   )
 
   // After consent: checks 2 and 3, then the camera, the photo picker or the voice screen.
@@ -319,7 +322,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       }
       if (await checkBefore('photo')) await capturePhoto(next)
     },
-    [capturePhoto, checkBefore],
+    [capturePhoto, checkBefore, setIfMounted],
   )
 
   // Check 1 (snap-confirm 2.1 and 15.1): the AI consent, before the offline check, so it can be given offline. A
@@ -353,7 +356,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         isStarting.current = false
       })
     },
-    [hasConsent, proceed, services],
+    [hasConsent, proceed, services, setPhase],
   )
 
   const takePhoto = useCallback(() => start('camera'), [start])
@@ -387,7 +390,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       }
       if (isStillShown(asked)) await proceed(asked.next, asked.voiceText)
     })()
-  }, [locale, phase, proceed, services])
+  }, [locale, phase, proceed, services, setPhase])
 
   const declineAi = useCallback(async () => {
     if (phase.name !== 'consent' || phase.isSaving || shownPhase.current !== phase) return false
@@ -396,7 +399,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
     // The tap route opens even if the "no" could not be stored: nothing is sent either way.
     await services.consent.decide(false, locale).catch(() => undefined)
     return isStillShown(asked)
-  }, [locale, phase, services])
+  }, [locale, phase, services, setPhase])
 
   const agreeToHealth = useCallback(() => {
     if (phase.name !== 'healthConsent' || phase.isSaving || shownPhase.current !== phase) return
@@ -417,7 +420,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       if (status === 'granted') await proceed(asked.next, asked.voiceText)
       else setPhase(consentPhase(asked.next, asked.voiceText, asked.market, status === 'changed'))
     })()
-  }, [locale, phase, proceed, services])
+  }, [locale, phase, proceed, services, setPhase])
 
   const declineHealth = useCallback(async () => {
     if (phase.name !== 'healthConsent' || phase.isSaving || shownPhase.current !== phase) return false
@@ -432,7 +435,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       return false
     }
     return isStillShown(asked)
-  }, [locale, phase, services])
+  }, [locale, phase, services, setPhase])
 
   const readTranscript = useCallback(
     (text: string) => {
@@ -446,14 +449,14 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       // is not called at all (SF1): the sheet opens, even offline, and nothing is sent.
       read({ source: 'voice', transcript })
     },
-    [isOffline, read],
+    [isOffline, read, setPhase],
   )
 
   const cancelReading = useCallback(() => {
     // Before the result, Cancel doesn't count (the server finishes the read as cancelled).
     stopReading()
     setPhase({ name: 'choose', showsOfflineLine: false })
-  }, [stopReading])
+  }, [stopReading, setPhase])
 
   const tryAgain = useCallback(() => {
     if (phase.name !== 'failed' || shownPhase.current !== phase) return
@@ -473,7 +476,7 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
   const backToChoose = useCallback(() => {
     stopReading()
     setPhase({ name: 'choose', showsOfflineLine: false })
-  }, [stopReading])
+  }, [stopReading, setPhase])
 
   return { phase, plan, takePhoto, choosePhoto, sayIt, readTranscript, cancelReading, tryAgain, backToChoose, agreeToAi, declineAi, agreeToHealth, declineHealth }
 }

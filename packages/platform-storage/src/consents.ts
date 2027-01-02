@@ -131,6 +131,21 @@ export const latestConsentIn = async (db: SqlDatabase, purpose: string, at?: str
 
 const isGranted = (consent: ConsentRecord | null) => consent?.granted === true
 
+/** One answer to the health agreement: when (ISO 8601), and whether health information was on from then. */
+export type HealthDecision = { decidedAt: string; isOn: boolean }
+
+/**
+ * Every answer to the health agreement this phone knows, its own and those from other phones, oldest first. At the same time
+ * the "no" comes last, so it counts (`latestDecisionFirst`). A pause without a "no" (another country, a new text) isn't here.
+ */
+export const readHealthDecisions = async (db: SqlDatabase): Promise<HealthDecision[]> => {
+  const rows = await db.getAll<{ recorded_at: string; is_on: number }>(
+    `SELECT recorded_at, ${countsAsGrant} AS is_on FROM consents WHERE purpose = ? AND deleted = 0 ORDER BY recorded_at, granted DESC, rowid`,
+    [healthConsentPurpose],
+  )
+  return rows.map(({ recorded_at: decidedAt, is_on: isOn }) => ({ decidedAt, isOn: isOn === 1 }))
+}
+
 const insertConsent = (db: SqlDatabase, consent: StoredConsent, updatedAt: string = consent.recordedAt) =>
   db.run(
     `INSERT INTO consents (${consentColumns}) VALUES (${placeholders(11)})`,

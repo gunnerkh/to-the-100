@@ -513,7 +513,7 @@ Ten flows (tag `snap`), written against Sulaman's screens from PR #58 and the fa
 
 | Input | Result on the confirm screen (English) |
 |---|---|
-| Any photo | Your meal: Food `item.0` Bread (Not sure, not in a food group), `item.1` Lentil soup (Beans or soy · Vegetables), `item.2` Salad with olive oil (Vegetables · Healthy oils); Drinks `item.3` Cola (Sugary drinks). Sauce (0.2) is below the drop threshold and never shown |
+| Any photo | Your meal: Food `item.0` Bread (Not sure, not in a food group), `item.1` Lentil soup (Beans or soy · Vegetables), `item.2` Salad with olive oil (Vegetables · Olive, rapeseed (canola) or sesame oil); Drinks `item.3` Cola (Sugary drinks). Sauce (0.2) is below the drop threshold and never shown |
 | "Lentil soup, bread and a salad" | What you told us: the same three foods, Bread first |
 | "Two beers with friends" | `item.0` Beer × 2, Not sure (size not said), "330 ml each · about 2.6 drinks"; With friends is left out (`snap.confirm.leftOut`) |
 | "Walked for 40 minutes" | No list: `snap.failed.state.leftOut` (counted). Until step 3c |
@@ -710,7 +710,7 @@ The four faults from run 4 are corrected, and the same faults in other flows. **
 
 | Flow | Corrected | On the simulator |
 |---|---|---|
-| `snap-voice-confirm-edits.yaml` | Keyboard, "Add an item", "Healthy oils", saved message | Trial passed |
+| `snap-voice-confirm-edits.yaml` | Keyboard, "Add an item", the oils chip, saved message | Trial passed |
 | `snap-voice-not-understood.yaml` | Keyboard, saved message | Trial passed |
 | `snap-large-text.yaml` | Through `subflows/snap-say.yaml` only: the keyboard now stays open on iPhone | Passed in run 4 with the old step. **To run again at 200%** |
 | `snap-fake-scenarios.yaml` | Keyboard, directly and through `snap-say.yaml` | Not run |
@@ -747,7 +747,7 @@ Maestro 2.6.0, iOS 26.4, 790c4832 (not merged). Record: [run 4](manual-run-2026-
 
 - **`subflows/snap-say.yaml`:** "Say it" doesn't close its keyboard on a swipe, so `hideKeyboard` fails on iPhone. "Continue" stays in view above the keyboard: use `hideKeyboard` on Android only.
 - **`snap-voice-confirm-edits.yaml`, "Add an item":** the button counts as visible while it lies behind the fixed buttons, so the tap lands on "Looks right". Add `centerElement: true` to the scroll.
-- **The same flow, last check:** "Healthy oils" is below the screen on a small iPhone. Scroll to it first.
+- **The same flow, last check:** The oils chip is below the screen on a small iPhone. Scroll to it first.
 - **Both flows, "Saved to today.":** on iPhone the test ID and the text aren't on the same element. Check the text alone.
 
 ### 24 December 2026, run 3 (Malik): iPhone SE simulator, `snap-large-text`

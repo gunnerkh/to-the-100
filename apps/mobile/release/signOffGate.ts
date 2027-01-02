@@ -1,3 +1,4 @@
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import type { AppVariant } from './appIdentity'
 
 /** A rule or text the team may use before the people who must approve it have signed, or before a known limit is solved. */
@@ -11,7 +12,12 @@ export type PendingSignOff = {
 /**
  * Everything still waiting for a signature or a fix. Only a PR that links the signed record, or that makes the fix, takes an
  * entry, or a name in it, away.
- * Feature plan step 2: 2g (RF-193), the two workout rules of 2a, and 2f.
+ * Self-harm lists, native review of whole languages, agreement texts, contact addresses and WHO-5 have gates of their own.
+ *
+ * Added by the PR that switches them on (the step 3 rulings name the signers; they come with the step 3 designs, in a PR of
+ * their own): blood pressure from the health app (a reading without an answer is skipped, and no warning at a very high number), past days that keep points from
+ * workouts, saved strength days, the VO2 max table, logged strength days and the purpose "to show me what I log" (3c), and
+ * the text about the person's other phones (3d).
  */
 export const pendingSignOffs: readonly PendingSignOff[] = [
   {
@@ -25,7 +31,7 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   },
   {
     // Section 5, item 6.
-    what: '2a: a strength day needs at least 10 minutes of recorded strength, and a week without an answer and without a recorded strength day is left out, not 0',
+    what: '2a: which workouts count as strength (for example not yoga or Pilates), a strength day needs at least 10 minutes of recorded strength, and a week without an answer and without a recorded strength day is left out, not 0',
     waitingFor: ['physician'],
   },
   {
@@ -48,6 +54,113 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   {
     what: 'RF-246: alcohol answers from before the latest "No or rarely" can count again when another phone sends them late',
     waitingFor: ['the fix'],
+  },
+  // Found in the check of 2 Jan 2027: health rules and fixes that had no entry here.
+  {
+    // The rules; RF-214 is signed together with RF-211 (step1-rulings-2026-12-26.md 5.10).
+    what: 'RF-211 and RF-214: drinks logged with Snap fill in the drinks answer, also after "No or rarely", and a day with less than 5 g of alcohol counts as "None" (scoring spec 6.8)',
+    waitingFor: ['physician'],
+  },
+  {
+    // Not built yet. Needed before people can have accounts.
+    what: 'RF-267, part 3: the phone tells the account which number of drinks it was showing and whether that number came from a log, so a lower number, the person\'s own answer and drinks logged on a second phone count correctly',
+    waitingFor: ['the fix'],
+  },
+  {
+    // Advisor brief D4; self-harm-sheet-rulings-2026-12-04.md, last table, item 7.
+    what: 'RF-146 and RF-147: when "An alcohol-free day" is offered, which other ideas show when we don\'t know how much someone drinks, and the safety note for people who drink on 6 or 7 days',
+    waitingFor: ['physician', 'mental-health advisor'],
+  },
+  {
+    // A changed value goes back to the founder (decision 31).
+    what: 'Alcohol limits, heavy days and the size of a standard drink (scoring spec 13, item 4)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'Low-weight protection: the limits 18.5 and 22, an old or deleted weight, a weight with a wrong date (RF-277, RF-279, RF-286), and no extra line at a very low weight',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'BMI bands, also from age 65 (scoring spec 13, item 3)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'The "Is this right?" limits for height, weight and waist',
+    waitingFor: ['physician'],
+  },
+  {
+    // Counsel: the extra window at very high and very low numbers must stay outside the medical device rules.
+    what: 'Limits and safety lines for blood pressure, blood sugar and cholesterol that people type in',
+    waitingFor: ['physician', 'counsel'],
+  },
+  {
+    what: 'Which health reading counts (scoring spec 13, item 11)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'RF-285: how long a tobacco answer counts, the points for vaping and after quitting, and the quit plan for people who only vape (scoring spec 13, item 5)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'Food groups and the salt rule (scoring spec 13, item 6)',
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'Sleep regularity without a watch (scoring spec 13, item 9)',
+    waitingFor: ['physician'],
+  },
+  {
+    // Advisor brief D1 and D2. The signed record must name this config version.
+    what: `Every other provisional score value, the levels included, in scoring config ${currentScoringConfig.version}`,
+    waitingFor: ['physician'],
+  },
+  {
+    what: 'The questions about close people, conversations and purpose (scoring spec 13, item 7)',
+    waitingFor: ['mental-health advisor'],
+  },
+  {
+    what: 'Meal photos while weight numbers are hidden',
+    waitingFor: ['mental-health advisor'],
+  },
+  {
+    // A crisis line that isn't verified doesn't show, so the lines don't wait here.
+    what: 'The Need help? page and its test cases',
+    waitingFor: ['mental-health advisor'],
+  },
+  {
+    what: 'RF-250: check-ins made after a "no" to the health agreement are used and sent after a later "yes"',
+    waitingFor: ['counsel'],
+  },
+  {
+    what: 'How we make sure that users are adults',
+    waitingFor: ['counsel'],
+  },
+  {
+    what: 'The intended purpose: a wellness app and not a medical device, in each market',
+    waitingFor: ['counsel'],
+  },
+  {
+    // rulings-2026-12-31-setup-profile.md.
+    what: 'Birth year, sex and height may be asked without the health agreement',
+    waitingFor: ['counsel'],
+  },
+  {
+    // Advisor brief D3 and D4, each for their part. The unchecked-wording gate covers only Azerbaijani and Japanese texts.
+    what: 'The English health wording as a whole, and the safety notes',
+    waitingFor: ['physician', 'mental-health advisor'],
+  },
+  {
+    what: 'The tone of the quit plan, slips included, and of the mood texts',
+    waitingFor: ['mental-health advisor'],
+  },
+  {
+    // Not built yet: feature plan 3e, compliance 6.2. Then the physician signs it.
+    what: 'The pregnancy line on Body and Activity',
+    waitingFor: ['the fix', 'physician'],
+  },
+  {
+    what: 'Extras: whether "Sauna" and "Water goal" need a safety line',
+    waitingFor: ['physician'],
   },
 ]
 

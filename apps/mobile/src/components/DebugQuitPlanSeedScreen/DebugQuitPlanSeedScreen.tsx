@@ -83,6 +83,7 @@ export const DebugQuitPlanSeedScreen = ({ params, openCheckInStore, openQuitPlan
     reloadCheckIn,
     reloadQuitPlan,
     onFinished,
+    i18n.language,
   ])
 
   return (
