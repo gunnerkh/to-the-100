@@ -237,9 +237,13 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 - **Screen reader:** question, line, stepper ("Days with a real conversation, not set"). The line isn't announced by itself. **200%:** it wraps and scrolls with the question; "Continue" stays in the footer.
 - **Test IDs:** `weeklyReview.social.logged`, `checkIn.catchUp.logged`.
 
-| # | New English (AZ and JA open) | Key | Dr. Fatima, 2 January 2027, for team builds only |
-|---|---|---|---|
-| 17 | You logged time with people on {days, plural, one {# day} other {# days}}. | `weeklyReview.q.peopleLogged` | Signed, changed: after the question, "this" would mean "a real conversation with someone you care about", and the app doesn't know that. It replaces "You logged this on 3 days" in ruling 1.3 |
+AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check and the native review (batch 52) are open.**
+
+| # | New English | AZ | Back-translation | JA | Back-translation | Key | Dr. Fatima on the English, 2 January 2027, for team builds only |
+|---|---|---|---|---|---|---|---|
+| 17 | You logged time with people on {days, plural, one {# day} other {# days}}. | Başqaları ilə vaxt qeyd etdiyiniz günlər: {days, plural, one {#&nbsp;gün} other {#&nbsp;gün}} | Days you logged time with others: 1 day / 3 days | 人と過ごした時間を記録した日：{days, plural, other {#日}} | Days you logged time spent with people: 1 day / 3 days | `weeklyReview.q.peopleLogged` | Signed, changed: after the question, "this" would mean "a real conversation with someone you care about", and the app doesn't know that. It replaces "You logged this on 3 days" in ruling 1.3 |
+
+AZ and JA use a label and a number, without a full stop, as the other day counts in the app do: a full sentence with "1 gün" or 「1日」 sounds more easily like "only 1 day". `&nbsp;` is `\u00A0` in `az.ts`; in `ja.ts` a word joiner (`\u2060`) goes between `#` and 「日」.
 
 **Checks:** 1 and 3 days; none; three entries on one day give "1 day"; an entry on the day before the review week isn't counted; 3 logged days and Skip: `social_days` is `null`; an entry deleted before the review opens isn't counted; health agreement off: no review at all (14).
 

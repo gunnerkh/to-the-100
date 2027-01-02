@@ -166,7 +166,7 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 
 **Adding by hand,** two ways in:
 1. "Add an item" in the list, as today, now with four section chips.
-2. **New on the Snap or say page (the founder decides; not built before a yes):** the text link "Add an activity or time with people" (`snap.addActivityOrPeople`), under "Choose foods instead". It opens "Add an item" with Activity chosen. It needs no AI agreement and no internet, and it never counts as an AI log. So it also shows offline and when AI reading isn't ready. Without it, a walk could only be added after a photo or a voice log, and the AI agreement promises that "every log can also be made by tapping or typing".
+2. **New on the Snap or say page (approved by the founder on 2 January 2027, decision 111):** the text link "Add an activity or time with people" (`snap.addActivityOrPeople`), under "Choose foods instead". It opens "Add an item" with Activity chosen. It needs no AI agreement and no internet, and it never counts as an AI log. So it also shows offline and when AI reading isn't ready. Without it, a walk could only be added after a photo or a voice log, and the AI agreement promises that "every log can also be made by tapping or typing".
 
 - For Activity and Time with people the choices stand on the "Add an item" page itself, not on a second page: the 7 kinds and the minutes, or the 3 answers. **Nothing is chosen beforehand** (today the code starts with "Walk" and "With family").
 - "Add" without a choice: "Choose one first." above the button (`snap.add.needsChoice`), read out, and it goes with the next tap on a choice.
@@ -184,19 +184,21 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 
 **If saving fails,** nothing of the log is saved: "Couldn't save this. Try again.", and the list stays (7.3).
 
-**New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (not legal or medical advice). AZ and JA are open: Seima, then her meaning check.
+**New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (not legal or medical advice). AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check and the native review (batch 52) are open.** "Signed" is about the English.
 
-| # | Key | English | Where | Dr. Fatima |
-|---|---|---|---|---|
-| 1 | `snap.addActivityOrPeople` | Add an activity or time with people | Link on the Snap or say page | Signed. Built only if the founder says yes to the link |
-| 2 | `snap.notScored` | You'll find this under {area}. Logging it doesn't change your score. | Under each of the two sections. AZ: no suffix on {area} | Signed, changed: "It doesn't change your score" could mean that the walk or the friends don't matter |
-| 3 | `snap.strengthCanCount` | You'll find this under {area}. Of the activities you log, only strength exercise can change your score. | In place of 2 under Activity, only with pull request 4 | Signed, changed: steps and recorded workouts change the score too, so "only strength" alone isn't true |
-| 4 | `snap.activityKind.otherItem` | Other activity | Chip in the list and row on the Activity page. The choice itself stays "Other" | Signed |
-| 5 | `snap.edit.minutesOptional` | You can leave this empty. | Under "Minutes" | Signed |
-| 6 | `snap.add.needsChoice` | Choose one first. | Above "Add" | Signed |
-| 7 | `snap.voice.prompt` (changed) | Tell us what you ate, drank or did | "Say it" page | Signed |
-| 8 | `snap.voice.examples` (changed) | For example: “Lentil soup, bread and a salad” · “I walked for 30 minutes” | The same page | Signed. No example with people before AI agreement 1.0 |
-| 9 | `snap.voice.fieldLabel` (changed) | What you ate, drank or did | The same page | Signed |
+| # | Key | English | AZ | Back-translation | JA | Back-translation | Where | Dr. Fatima |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `snap.addActivityOrPeople` | Add an activity or time with people | Hərəkət və ya başqaları ilə vaxt əlavə edin | Add activity or time with others | 活動、または人と過ごした時間を追加 | Add an activity, or time spent with people | Link on the Snap or say page | Signed. Built only if the founder says yes to the link |
+| 2 | `snap.notScored` | You'll find this under {area}. Logging it doesn't change your score. | Bunu {area} sahəsində tapacaqsınız. Qeyd etmək balınızı dəyişmir. | You'll find this in the {area} area. Logging doesn't change your score. | この記録は「{area}」で見られます。記録しても、スコアは変わりません。 | You can see this log under "{area}". Even if you log it, the score doesn't change. | Under each of the two sections. AZ: no suffix on {area} | Signed, changed: "It doesn't change your score" could mean that the walk or the friends don't matter |
+| 3 | `snap.strengthCanCount` | You'll find this under {area}. Of the activities you log, only strength exercise can change your score. | Bunu {area} sahəsində tapacaqsınız. Qeyd etdiyiniz fəaliyyətlərdən yalnız güc məşqi balınızı dəyişə bilər. | You'll find this in the {area} area. Of the activities you log, only strength exercise can change your score. | この記録は「{area}」で見られます。記録した活動のうち、スコアが変わることがあるのは筋力トレーニングだけです。 | You can see this log under "{area}". Of the activities you logged, strength training is the only one that can change the score. | In place of 2 under Activity, only with pull request 4 | Signed, changed: steps and recorded workouts change the score too, so "only strength" alone isn't true |
+| 4 | `snap.activityKind.otherItem` | Other activity | Başqa fəaliyyət | Other activity | その他の活動 | Other activity | Chip in the list and row on the Activity page. The choice itself stays "Other" | Signed |
+| 5 | `snap.edit.minutesOptional` | You can leave this empty. | Boş saxlaya bilərsiniz. | You can leave it empty. | 空欄のままでも大丈夫です。 | It's fine to leave it blank. | Under "Minutes" | Signed |
+| 6 | `snap.add.needsChoice` | Choose one first. | Əvvəlcə birini seçin. | Choose one first. | まず1つ選んでください。 | First choose one. | Above "Add" | Signed |
+| 7 | `snap.voice.prompt` (changed) | Tell us what you ate, drank or did | Nə yediyinizi, içdiyinizi və ya etdiyinizi deyin | Say what you ate, drank or did | 食べたもの、飲んだもの、したことを教えてください | Tell us the things you ate, drank and did | "Say it" page | Signed |
+| 8 | `snap.voice.examples` (changed) | For example: “Lentil soup, bread and a salad” · “I walked for 30 minutes” | Məsələn: «Mərci şorbası, çörək və salat» · «30&nbsp;dəqiqə piyada gəzdim» | For example: "Lentil soup, bread and salad" · "I walked on foot for 30 minutes" | 例：「味噌汁とご飯」・「30分散歩した」 | Example: "Miso soup and rice" · "Walked for 30 minutes" | The same page | Signed. No example with people before AI agreement 1.0 |
+| 9 | `snap.voice.fieldLabel` (changed) | What you ate, drank or did | Yedikləriniz, içdikləriniz və ya etdikləriniz | The things you ate, drank or did | 食べたもの、飲んだもの、したこと | Things eaten, things drunk, things done | The same page | Signed |
+
+**Words (Seima).** AZ: "Hərəkət" is the area and the section; one single activity is "fəaliyyət", as in the privacy texts, because "başqa hərəkət" would mean "another movement". "Qeyd etmək" and 「記録しても」 are about the logging, never about the walk or the friends. JA 3 says 「筋力トレーニング」, as the chip next to it does; the weekly review says 「筋トレ」. `&nbsp;` is `\u00A0` in `az.ts`. Longest: AZ 2 and 3 wrap over several lines at 200%, and AZ 1 (43 characters, English 35) wraps to 2 or more.
 
 Retired: `snap.leftOut`, `snap.item.minutesUnknown`. The other new texts are in area detail 7.1 and weekly review 5.2.1.
 

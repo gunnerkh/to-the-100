@@ -342,6 +342,30 @@ These strings appear on many screens. One key each, so a term changes in one pla
 
 **Rows 196-199 are out of date (31 Dec 2026, Seima).** The app uses `snap.voice.prompt`, `snap.voice.fieldLabel` and `snap.voice.examples`, without activity, other people or alcohol: current texts in [batch 33](native-review-batch-33.md) rows 3 to 5.
 
+### Activities and time with people (step 3c, decision 110; not in the app yet)
+
+English signed by Dr. Fatima, 2 Jan 2027, for team builds only. All AZ and JA are drafts (Seima, 2 Jan 2027): Dr. Fatima's meaning check is open, and they need native review (batch 52). **The texts, with back-translations, are only in the tables linked here**, so that they can't drift apart. When 700-708 are in the app, 706-708 replace batch 33 rows 3 to 5, and `snap.leftOut` (batch 33) and `snap.item.minutesUnknown` are retired.
+
+| # | Key | English source | Texts | Plural / placeholders | Flags |
+|---|---|---|---|---|---|
+| 700 | `snap.addActivityOrPeople` | Add an activity or time with people | [Snap 4.8](../design/snap-confirm.md#48-activities-and-time-with-people-step-3c) row 1. Built only if the founder says yes | — | LEN, NR |
+| 701 | `snap.notScored` | You'll find this under {area}. Logging it doesn't change your score. | Row 2 | `{area}`; AZ no suffix on it | HW, PZ, LEN, NR |
+| 702 | `snap.strengthCanCount` | You'll find this under {area}. Of the activities you log, only strength exercise can change your score. | Row 3, with pull request 4 | `{area}`; AZ no suffix on it | HW, PZ, LEN, NR |
+| 703 | `snap.activityKind.otherItem` | Other activity | Row 4 | — | NR |
+| 704 | `snap.edit.minutesOptional` | You can leave this empty. | Row 5 | — | NR |
+| 705 | `snap.add.needsChoice` | Choose one first. | Row 6 | — | NR |
+| 706 | `snap.voice.prompt` (changed) | Tell us what you ate, drank or did | Row 7 | — | NR |
+| 707 | `snap.voice.examples` (changed) | For example: “Lentil soup, bread and a salad” · “I walked for 30 minutes” | Row 8. No people in any language | — | LOC, LEN, NR |
+| 708 | `snap.voice.fieldLabel` (changed) | What you ate, drank or did | Row 9 | — | NR |
+| 709 | `logs.title` | What you logged | [Area detail 7.1](../design/pillar-detail.md#71-what-you-logged-step-3c) row 10 | — | NR |
+| 710 | `logs.notScored` | Logging this doesn't change your score. | Row 11 | — | HW, NR |
+| 711 | `logs.strengthCanCount` | Of the activities you log, only strength exercise can change your score. | Row 12, with pull request 4 | — | HW, LEN, NR |
+| 712 | `logs.showOlder` | Show older | Row 13 | — | NR |
+| 713 | `logs.deleteTitle` | Delete this log? | Row 14 | — | NR |
+| 714 | `logs.deleteBody` | It will be deleted from all your phones. Your score doesn't change. | Row 15 | — | HW, LEN, NR |
+| 715 | `logs.deleted` | Log deleted. | Row 16 | — | NR |
+| 716 | `weeklyReview.q.peopleLogged` | You logged time with people on {days, plural, one {# day} other {# days}}. | [Weekly review 5.2.1](../design/weekly-review.md#521-the-logged-line-step-3c) row 17 | `{days}`: AZ `one` and `other`, JA `other` | HW, PZ, NR |
+
 ---
 
 ## 6. Home
