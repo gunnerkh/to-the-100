@@ -74,14 +74,14 @@ const healthApp = () => ({
       : [],
 })
 
-type Start = { day?: string; stores?: Partial<ScoreSnapshotStoreDependencies>; prepare?: (app: App) => void; screens?: React.ReactNode; services?: AreasToAddSetup['services'] }
+type Start = { day?: string; now?: Date; stores?: Partial<ScoreSnapshotStoreDependencies>; prepare?: (app: App) => void; screens?: React.ReactNode; services?: AreasToAddSetup['services'] }
 
 // One start of the app on the phone's database. The start before it is closed.
-export const start = async ({ day = today, stores = {}, prepare = () => undefined, screens = null, services = {} }: Start = {}) => {
+export const start = async ({ day = today, now = at(day), stores = {}, prepare = () => undefined, screens = null, services = {} }: Start = {}) => {
   await close()
   latest = null
   offered = []
-  const app = await setUpAreasToAdd({ restartOn: db, now: at(day), storesScores: stores, services: { healthAdapter: healthApp(), ...services } })
+  const app = await setUpAreasToAdd({ restartOn: db, now, storesScores: stores, services: { healthAdapter: healthApp(), ...services } })
   prepare(app)
   const view = await render(<app.Providers><Probe />{screens}</app.Providers>)
   open = async () => void (await view.unmount())

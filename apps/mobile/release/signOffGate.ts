@@ -62,13 +62,8 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
     waitingFor: ['physician'],
   },
   {
-    // Not built yet.
-    what: 'RF-214: counting drinks logged before the alcohol question was answered',
-    waitingFor: ['the fix'],
-  },
-  {
     // Not built yet. Needed before people can have accounts.
-    what: 'RF-267, part 3: the phone tells the account which number of drinks it was showing and whether that number came from a log, so a lower number, the person\'s own answer and drinks logged on a second phone count correctly',
+    what: 'RF-267, part 3, and RF-312: the phone tells the account which number of drinks it was showing and whether that number came from a log, so a lower number, the person\'s own answer and drinks logged on a second phone count correctly, and a log on one phone never replaces the other phone\'s answers for that day',
     waitingFor: ['the fix'],
   },
   {

@@ -9,6 +9,7 @@ import {
   type IsHealthConsentOn,
   type WithdrawHealthConsentInput,
 } from './consents'
+import { fillDrinksFromLogsIn, type DrinksFromLogs } from './drinksFromLogs'
 import { readHealthConsentFacts, type HealthConsentFacts } from './healthConsentFacts'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
@@ -48,7 +49,8 @@ export type SaveStateOptions = {
   // Setup finishes: its profile answers go to the one live profile in the same transaction, so both are stored or neither
   // (RF-248).
   setupProfile?: SetupProfile
-  setupChoices?: { choices: SetupChoiceChanges } & Pick<WriteOptions, 'newId' | 'deviceId'>
+  // `drinksFromLogs`: with an alcohol answer among `choices`, drinks logged earlier fill in the check-in (RF-214).
+  setupChoices?: { choices: SetupChoiceChanges; drinksFromLogs?: DrinksFromLogs } & Pick<WriteOptions, 'newId' | 'deviceId'>
   // The account's review day changes with it, in the same transaction: both are stored or neither (RF-248).
   reviewDay?: { entry: StoredReviewDay } & Pick<WriteOptions, 'newId' | 'deviceId'>
   // The person deleted the weight from setup, and the state saved here is without it (`deleteCopiedSetupWeightIn`).
@@ -145,6 +147,7 @@ export const createOnboardingRepository = (
       }
       const options = setupChoices && { updatedAt: state.updatedAt, newId: setupChoices.newId, deviceId: setupChoices.deviceId }
       await applySetupChoicesIn(transaction, setupChoices?.choices ?? {}, options, onRecordChanged)
+      if (options && setupChoices?.drinksFromLogs && setupChoices.choices.alcohol !== undefined) await fillDrinksFromLogsIn(transaction, setupChoices.drinksFromLogs, options, checkHealthAgreement)
       if (reviewDay) await changeReviewDayIn(transaction, reviewDay.entry, { updatedAt: state.updatedAt, newId: reviewDay.newId, deviceId: reviewDay.deviceId })
       if (deletedSetupWeight && state.completedAt !== null) {
         const { weightKg, deviceId } = deletedSetupWeight

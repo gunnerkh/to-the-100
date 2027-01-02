@@ -73,6 +73,7 @@ export type CheckInRepository = {
   // record. With `needsHealthConsent` (setup's mood and drinks) every answer throws.
   // `isFromLog`: a confirmed log filled in the number of drinks, so the person can still correct it (RF-212). Every other number
   // is an answer and takes the mark away. The same number does only that: nothing is sent, and no past score follows.
+  // A log writes only an empty number or a marked one, as the day is stored at that moment (RF-214).
   saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions & { unlessHealthErasedSince?: number; onlyIfNoRecord?: boolean; needsHealthConsent?: boolean; isFromLog?: boolean }) => Promise<void>
   // Done tapped (a time) or undone (null). Queued for sync like an answer (decision 9); a call that changes
   // nothing queues nothing. `unlessHealthErasedSince`: as in `saveAnswers` (RF-165).
@@ -380,6 +381,70 @@ const savedWithoutAgreement: ReadonlySet<keyof CheckInAnswers> = new Set([
   'mood', 'moodTags', 'rested', 'goodGroups', 'limitAnswer', 'limitGroups', 'extras', 'sleepStart', 'sleepEnd',
 ])
 
+// Another number than one a log filled in is somebody's answer.
+const hasOwnDrinks = ({ drinks, drinks_from_log }: CheckInRow): boolean => drinks !== null && drinks_from_log !== 1
+
+/**
+ * Writes the answers in the caller's transaction and queues the record, without asking for the health agreement. A log
+ * (`isFromLog`) never replaces a number the person gave, also one that a download stored since the log was made (RF-214).
+ * True: an answer was written. A saved score of that day follows it only if the caller puts it on the list.
+ */
+export const saveAnswersIn = async (
+  transaction: SqlDatabase,
+  day: string,
+  given: Partial<CheckInAnswers>,
+  options: SaveCheckInOptions & { onlyIfNoRecord?: boolean; isFromLog?: boolean },
+): Promise<boolean> => {
+  const existing = await liveId(transaction, day)
+  const stored = existing === null ? null : await rowById(transaction, existing)
+  const answers = options.isFromLog && stored && hasOwnDrinks(stored) ? { ...given, drinks: undefined } : given
+  const keys = answerKeys.filter((key) => answers[key] !== undefined)
+  if (options.onlyIfNoRecord && existing) return false
+  if (!existing && keys.every((key) => answers[key] === null)) return false
+  const { id, created } = await ensureRecord(transaction, day, options)
+  const before = stored ?? (await rowById(transaction, id))
+  if (before && !options.isFromLog && keys.length === 1 && before.drinks_from_log === 1 && answers.drinks === before.drinks) {
+    await transaction.run('UPDATE checkins SET drinks_from_log = NULL WHERE id = ?', [id])
+    return false
+  }
+  // Every answer syncs. A call without one has nothing for the server and keeps updated_at.
+  const queues = created || keys.length > 0
+  const device = queues ? deviceAssignment(options.deviceId) : { sql: [], values: [] }
+  // Set here, the sleep times go with the next push, also as null: that is how a cleared time reaches the account.
+  const sleep = keys.some((key) => key === 'sleepStart' || key === 'sleepEnd') ? [`sleep_sync = ${sleepSync.changed}`] : []
+  const mark = answers.drinks === undefined ? [] : [`drinks_from_log = ${options.isFromLog && answers.drinks !== null ? 1 : 'NULL'}`]
+  const stamp = queues ? { sql: ['updated_at = ?'], values: [options.updatedAt] } : { sql: [], values: [] }
+  // CHECKs run on the finished row, so "No" can clear limit_groups and set limit_answer in one write.
+  const assignments = [...keys.map((key) => `${columns[key]} = ?`), ...sleep, ...mark, ...device.sql, ...stamp.sql]
+  const values = keys.map((key) => toSql(answers[key] ?? null))
+  if (assignments.length > 0) {
+    await transaction.run(`UPDATE checkins SET ${assignments.join(', ')} WHERE id = ?`, [
+      ...values,
+      ...device.values,
+      ...stamp.values,
+      id,
+    ])
+  }
+  if (sleep.length > 0) {
+    const hadTimes = before !== null && (hasTimes(before) || before.sleep_cleared === 1)
+    await transaction.run(
+      'UPDATE checkins SET sleep_cleared = CASE WHEN sleep_start IS NULL AND sleep_end IS NULL THEN ? END WHERE id = ?',
+      [hadTimes ? 1 : null, id],
+    )
+    const after = await rowById(transaction, id)
+    if (before && hasTimes(before) && after && !hasTimes(after)) await addScoreChangeOfRow(transaction, { kind: 'sleepCleared', day })
+  }
+  // Clearing every answer makes the day "not answered" again (daily check-in 5).
+  await transaction.run(
+    `UPDATE checkins SET done_at = NULL WHERE id = ? AND ${Object.values(columns)
+      .map((column) => `${column} IS NULL`)
+      .join(' AND ')}`,
+    [id],
+  )
+  if (queues) await queueRow(transaction, id, created ? 'insert' : 'update')
+  return keys.length > 0
+}
+
 // Typed reads and writes for the daily check-in. Everything stays in the encrypted database on the phone; the
 // wire fields are queued in sync_outbox and leave the phone only through sync (health-data consent required).
 export const createCheckInRepository = (
@@ -457,51 +522,8 @@ export const createCheckInRepository = (
         if (options.needsHealthConsent || keys.some((key) => answers[key] !== null && !savedWithoutAgreement.has(key))) {
           await requireHealthAgreement(transaction, checkHealthAgreement)
         }
-        const existing = await liveId(transaction, day)
-        if (options.onlyIfNoRecord && existing) return
-        if (!existing && keys.every((key) => answers[key] === null)) return
-        const { id, created } = await ensureRecord(transaction, day, options)
-        const before = await rowById(transaction, id)
-        if (before && !options.isFromLog && keys.length === 1 && before.drinks_from_log === 1 && answers.drinks === before.drinks) {
-          await transaction.run('UPDATE checkins SET drinks_from_log = NULL WHERE id = ?', [id])
-          return
-        }
-        // Every answer syncs. A call without one has nothing for the server and keeps updated_at.
-        const queues = created || keys.length > 0
-        const device = queues ? deviceAssignment(options.deviceId) : { sql: [], values: [] }
-        // Set here, the sleep times go with the next push, also as null: that is how a cleared time reaches the account.
-        const sleep = keys.some((key) => key === 'sleepStart' || key === 'sleepEnd') ? [`sleep_sync = ${sleepSync.changed}`] : []
-        const mark = answers.drinks === undefined ? [] : [`drinks_from_log = ${options.isFromLog && answers.drinks !== null ? 1 : 'NULL'}`]
-        const stamp = queues ? { sql: ['updated_at = ?'], values: [options.updatedAt] } : { sql: [], values: [] }
-        // CHECKs run on the finished row, so "No" can clear limit_groups and set limit_answer in one write.
-        const assignments = [...keys.map((key) => `${columns[key]} = ?`), ...sleep, ...mark, ...device.sql, ...stamp.sql]
-        const values = keys.map((key) => toSql(answers[key] ?? null))
-        if (assignments.length > 0) {
-          await transaction.run(`UPDATE checkins SET ${assignments.join(', ')} WHERE id = ?`, [
-            ...values,
-            ...device.values,
-            ...stamp.values,
-            id,
-          ])
-        }
-        if (sleep.length > 0) {
-          const hadTimes = before !== null && (hasTimes(before) || before.sleep_cleared === 1)
-          await transaction.run(
-            'UPDATE checkins SET sleep_cleared = CASE WHEN sleep_start IS NULL AND sleep_end IS NULL THEN ? END WHERE id = ?',
-            [hadTimes ? 1 : null, id],
-          )
-          const after = await rowById(transaction, id)
-          if (before && hasTimes(before) && after && !hasTimes(after)) await addScoreChangeOfRow(transaction, { kind: 'sleepCleared', day })
-        }
-        // Clearing every answer makes the day "not answered" again (daily check-in 5).
-        await transaction.run(
-          `UPDATE checkins SET done_at = NULL WHERE id = ? AND ${Object.values(columns)
-            .map((column) => `${column} IS NULL`)
-            .join(' AND ')}`,
-          [id],
-        )
-        if (keys.length > 0) await addAnswerChange(transaction, { kind: 'checkInAnswered', day }, options.updatedAt)
-        if (queues) await queueRow(transaction, id, created ? 'insert' : 'update')
+        const isAnswered = await saveAnswersIn(transaction, day, answers, options)
+        if (isAnswered) await addAnswerChange(transaction, { kind: 'checkInAnswered', day }, options.updatedAt)
       }),
 
     setDoneAt: (day, doneAt, options) =>
