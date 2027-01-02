@@ -2051,6 +2051,12 @@ export const ja: TranslationResource = {
       // HW checked by Dr. Fatima 23 Dec 2026 (RF-130). NEEDS NATIVE REVIEW. Back-translation: "The score is paused.
       // Update the app first, then answer the consent text about health information."
       healthPausedUpdate: 'スコアは一時停止しています。先にアプリを更新してから、健康情報の同意文にお答えください。',
+      // RF-170. HW checked by Dr. Fatima 2 Jan 2027, for team builds. NEEDS NATIVE REVIEW (batch 54). Back-translation:
+      // "AI reading is paused too. When you agree to the consent text about health
+      // information, it turns on again."
+      aiReadingPaused: 'AIによる読み取りも一時停止しています。健康情報の同意文に同意すると、またオンになります。',
+      // The first sentence of the line above. NEEDS NATIVE REVIEW with it.
+      aiReadingPausedUpdate: 'AIによる読み取りも一時停止しています。',
       // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). 「1分以上」: it locks at 60 s.
       appLock: {
         row: 'アプリのロック',

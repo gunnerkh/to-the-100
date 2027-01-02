@@ -1,9 +1,9 @@
-import { useEffect, useRef, type ComponentRef } from 'react'
+import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { focusOn } from '../../accessibilityFocus'
 import { deletingLineDelayMs, largeTextFontScale, maxFontSizeMultiplier, pillarLabelKeys, radius, spacing } from '../../consts'
-import { useDelayedFlag, useThemeColors, type PastWeeksState } from '../../hooks'
+import { useDelayedFlag, useLeaveInFront, useThemeColors, type PastWeeksState } from '../../hooks'
 import { weekDatesLabel, type PastWeek } from '../../pastWeeks'
 import { AppText, LoadingLine, StatusMessage, TextLink } from '../OnboardingParts'
 import { SmallIcon } from '../SmallIcon'
@@ -11,14 +11,13 @@ import { SmallIcon } from '../SmallIcon'
 const asSentence = (text: string): string => (/[.。]$/.test(text) ? text : `${text}.`)
 
 type RowNode = ComponentRef<typeof Pressable>
-type WeekRowProps = { week: PastWeek; locale: string; isFirst: boolean; onOpen: (row: RowNode | null) => void }
+type WeekRowProps = { week: PastWeek; locale: string; isFirst: boolean; rowRef?: RefObject<RowNode | null>; onOpen: () => void }
 
 // Opens the week, also one without a score.
-const WeekRow = ({ week, locale, isFirst, onOpen }: WeekRowProps) => {
+const WeekRow = ({ week, locale, isFirst, rowRef, onOpen }: WeekRowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const isLarge = useWindowDimensions().fontScale >= largeTextFontScale
-  const row = useRef<RowNode | null>(null)
   const area = week.pillar ? t(pillarLabelKeys[week.pillar]) : null
   const label = [
     weekDatesLabel(week, locale, 'long'),
@@ -35,10 +34,10 @@ const WeekRow = ({ week, locale, isFirst, onOpen }: WeekRowProps) => {
     )
   return (
     <Pressable
-      ref={row}
+      ref={rowRef}
       accessibilityRole="button"
       accessibilityLabel={label.map(asSentence).join(' ')}
-      onPress={() => onOpen(row.current)}
+      onPress={onOpen}
       testID={`progress.past.week.${week.lastDay}`}
       style={({ pressed }) => [styles.row, !isFirst && { borderTopWidth: 1, borderColor: themeColors.divider }, { opacity: pressed ? 0.7 : 1 }]}
     >
@@ -60,21 +59,28 @@ export type PastWeeksSectionProps = { state: PastWeeksState; locale: string; onR
 export const PastWeeksSection = ({ state, locale, onRetry, onOpenWeek, returnKey }: PastWeeksSectionProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
-  const opened = useRef<RowNode | null>(null)
+  const { isInFront } = useLeaveInFront()
+  // The week that was opened last, and the row it has now: the list can load again meanwhile, with new rows.
+  const [openedDay, setOpenedDay] = useState<string | null>(null)
+  const openedRow = useRef<RowNode | null>(null)
+  const title = useRef<ComponentRef<typeof Text> | null>(null)
+  const leftWith = useRef<{ returnKey: number | undefined } | null>(null)
 
-  // Back from a week: screen-reader focus returns to the row that was opened. `returnKey` goes up each time the tab comes
-  // into view.
+  // Back from a week: screen-reader focus returns to its row, or to the heading when the week is no longer listed.
+  // `returnKey` goes up each time the tab comes into view. While the list loads, the focus waits for it.
   useEffect(() => {
-    if (opened.current === null) return undefined
-    const frame = focusOn({ current: opened.current })
-    opened.current = null
+    if (!leftWith.current || leftWith.current.returnKey === returnKey || state.status === 'loading' || !isInFront()) return undefined
+    leftWith.current = null
+    if (state.status !== 'ready') return undefined
+    const frame = focusOn(openedRow, title)
     return () => cancelAnimationFrame(frame)
-  }, [returnKey])
+  }, [returnKey, state.status, isInFront])
 
   const isSlow = useDelayedFlag(state.status === 'loading', deletingLineDelayMs)
 
-  const openWeek = (reviewDay: string, row: RowNode | null) => {
-    opened.current = row
+  const openWeek = (reviewDay: string) => {
+    leftWith.current = { returnKey }
+    setOpenedDay(reviewDay)
     onOpenWeek(reviewDay)
   }
 
@@ -82,7 +88,7 @@ export const PastWeeksSection = ({ state, locale, onRetry, onOpenWeek, returnKey
   return (
     <View style={styles.section} testID="progress.past">
       <View style={styles.heading}>
-        <AppText variant="question" testID="progress.past.title">
+        <AppText variant="question" ref={title} testID="progress.past.title">
           {t('progress.past.title')}
         </AppText>
       </View>
@@ -96,7 +102,14 @@ export const PastWeeksSection = ({ state, locale, onRetry, onOpenWeek, returnKey
       {state.status === 'ready' ? (
         <View style={[styles.card, styles.list, { backgroundColor: themeColors.card }]}>
           {state.weeks.map((week, index) => (
-            <WeekRow key={week.lastDay} week={week} locale={locale} isFirst={index === 0} onOpen={(row) => openWeek(week.lastDay, row)} />
+            <WeekRow
+              key={week.lastDay}
+              week={week}
+              locale={locale}
+              isFirst={index === 0}
+              rowRef={week.lastDay === openedDay ? openedRow : undefined}
+              onOpen={() => openWeek(week.lastDay)}
+            />
           ))}
         </View>
       ) : null}

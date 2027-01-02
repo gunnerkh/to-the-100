@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AiConsentGate } from '../aiConsent'
+import type { AiConsentGate, AiReadingState } from '../aiConsent'
 import { newNotice, type Notice } from './useReadOnShow'
 
 // The "AI reading of photos and text" row in Me → Privacy and data (snap-confirm 15.4). On only while the latest
-// decision is a grant at the current text's major; an older grant shows as Off (turning on asks again).
+// decision is a grant at the current text's major; an older grant shows as Off (turning on asks again). Paused: RF-170.
 export type AiReadingSetting =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; isOn: boolean; isConfirmingOff: boolean; isSaving: boolean; saveErrorNotice: Notice | null }
+  | { status: 'ready'; state: AiReadingState; isConfirmingOff: boolean; isSaving: boolean; saveErrorNotice: Notice | null }
 
 export type AiReadingSettingControls = {
   setting: AiReadingSetting
-  // On: opens the "Turn off AI reading?" dialog. Off: `onTurnOn` (the consent screen; never flips silently).
+  // On: opens the "Turn off AI reading?" dialog. Off and paused: `onTurnOn` (the consent screen; never flips silently).
   press: () => void
   confirmOff: () => void
   cancelOff: () => void
@@ -43,9 +43,9 @@ export const useAiReadingSetting = ({
 
   useEffect(() => {
     let isCurrent = true
-    gate.status().then(
-      (status) => {
-        if (isCurrent) setSetting({ status: 'ready', isOn: status === 'granted', isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
+    gate.readingState().then(
+      (state) => {
+        if (isCurrent) setSetting({ status: 'ready', state, isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
       },
       () => {
         if (isCurrent) setSetting({ status: 'error' })
@@ -58,7 +58,7 @@ export const useAiReadingSetting = ({
 
   const press = useCallback(() => {
     if (setting.status !== 'ready' || setting.isSaving) return
-    if (setting.isOn) setSetting({ ...setting, isConfirmingOff: true, saveErrorNotice: null })
+    if (setting.state === 'on') setSetting({ ...setting, isConfirmingOff: true, saveErrorNotice: null })
     else onTurnOn()
   }, [onTurnOn, setting])
 
@@ -73,7 +73,7 @@ export const useAiReadingSetting = ({
     setSetting({ ...before, isSaving: true })
     gate.decide(false, language, null).then(
       () => {
-        if (isMounted.current) setSetting({ status: 'ready', isOn: false, isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
+        if (isMounted.current) setSetting({ status: 'ready', state: 'off', isConfirmingOff: false, isSaving: false, saveErrorNotice: null })
       },
       () => {
         if (isMounted.current) setSetting({ ...before, isSaving: false, saveErrorNotice: newNotice() })
