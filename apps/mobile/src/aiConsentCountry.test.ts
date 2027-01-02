@@ -211,3 +211,60 @@ describe('after the server refused', () => {
     }
   })
 })
+
+describe('the row in Me (RF-170)', () => {
+  it('follows the answer while health is on', async () => {
+    expect(await gate.readingState()).toBe('off')
+    await agreeToAi('uk')
+    expect(await gate.readingState()).toBe('on')
+    await gate.decide(false, 'en', null)
+    expect(await gate.readingState()).toBe('off')
+  })
+
+  it('paused while the health agreement waits and the "yes" counts again after it', async () => {
+    await agreeToAi('uk')
+    await moveTo('az')
+    await agreeToHealth('az')
+    await moveTo('uk')
+    expect(await gate.status()).toBe('needed')
+    expect(await gate.readingState()).toBe('paused')
+    await agreeToHealth('uk')
+    expect(await gate.readingState()).toBe('on')
+  })
+
+  it('off after a change to another country: the "yes" does not count there', async () => {
+    await agreeToAi('uk')
+    await moveTo('az')
+    expect(await gate.readingState()).toBe('off')
+    await agreeToHealth('az')
+    expect(await gate.readingState()).toBe('off')
+  })
+
+  it('off while the order of a health "yes" and a "no" from another phone is unknown: that "no" ends AI reading', async () => {
+    await agreeToAi('uk')
+    await agreeToHealth('uk')
+    await db.run("UPDATE consents SET order_unknown_with = 'their-no' WHERE rowid = (SELECT MAX(rowid) FROM consents)")
+    expect((await gate.healthSetting()).state).toBe('declined')
+    expect(await gate.readingState()).toBe('off')
+  })
+
+  it('off when the AI agreement has a new main version', async () => {
+    await agreeToAi('uk')
+    await moveTo('az')
+    await agreeToHealth('az')
+    await moveTo('uk')
+    expect(await open({ currentMajor: aiConsentText.major + 1 }).readingState()).toBe('off')
+  })
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['AI reading', () => gate.decide(false, 'en', 'az')],
+    ['the health agreement', () => gate.answerHealth({ granted: false, market: 'az', language: 'en' })],
+  ])('off after a "no" to %s', async (_name, sayNo) => {
+    await agreeToAi('uk')
+    await moveTo('az')
+    await agreeToHealth('az')
+    await sayNo()
+    await moveTo('uk')
+    expect(await gate.readingState()).toBe('off')
+  })
+})

@@ -57,7 +57,9 @@ export type SaveStateOptions = {
   deletedSetupWeight?: { weightKg: number } & Pick<WriteOptions, 'deviceId'>
 }
 
-export type AiConsentFacts = { latest: ConsentRecord | null; market: HealthConsentFacts['market'] }
+// `kept`: the same decision as if the health agreement counted now. A grant here while `latest` is none counts again after a
+// "yes" to that agreement (RF-170).
+export type AiConsentFacts = { latest: ConsentRecord | null; kept: ConsentRecord | null; health: HealthConsentFacts }
 
 export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
@@ -83,7 +85,7 @@ export type OnboardingRepository = {
   // The AI-logging decision in force under decision 44: the latest one, reported as not granted when the
   // health-data consent is off now or was off when it was granted. Null if never asked.
   aiLoggingConsent: () => Promise<ConsentRecord | null>
-  // `aiLoggingConsent` and the saved market, in one transaction, so a sync in between never mixes old and new (RF-172).
+  // `aiLoggingConsent` and the health facts with the saved market, in one transaction, so a sync in between never mixes old and new (RF-172).
   aiConsentFacts: () => Promise<AiConsentFacts>
   // The answer to a market's health-data text: the market and the decision, in one transaction (RF-127).
   // `clearSetupAnswers`: as `clearRefusedSetupAnswers`, in the same transaction, so a "no" never leaves them behind.
@@ -164,10 +166,13 @@ export const createOnboardingRepository = (
   aiLoggingConsent: () => aiLoggingConsentIn(db, isHealthConsentOn),
 
   aiConsentFacts: async () => {
-    let facts: AiConsentFacts = { latest: null, market: null }
+    let facts: AiConsentFacts = { latest: null, kept: null, health: { latest: null, market: null, fetchedFloors: {} } }
     await db.transaction(async (transaction) => {
-      const latest = await aiLoggingConsentIn(transaction, isHealthConsentOn)
-      facts = { latest, market: (await readHealthConsentFacts(transaction)).market }
+      facts = {
+        latest: await aiLoggingConsentIn(transaction, isHealthConsentOn),
+        kept: await aiLoggingConsentIn(transaction, async () => true),
+        health: await readHealthConsentFacts(transaction),
+      }
     })
     return facts
   },
