@@ -218,7 +218,7 @@ Only after "No" to the wheelchair question (Dr. Fatima, 31 Dec 2026; section 14)
 
 #### 5.2.1 The logged line (step 3c)
 
-Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [activities-and-people.html](wireframes/activities-and-people.html), frames 20 to 22 and 28. Rule: [Dr. Fatima's ruling 1.3](../compliance/rulings-2027-01-02-step3.md#13-conditions-for-saving).
+Halimat, 2 January 2027. **Approved by the founder, 2 January 2027 (decision 111); not built yet:** [activities-and-people.html](wireframes/activities-and-people.html), frames 20 to 22 and 28. Rule: [Dr. Fatima's ruling 1.3](../compliance/rulings-2027-01-02-step3.md#13-conditions-for-saving).
 
 **"You logged time with people on 3 days."** stands between the question and the stepper when the person logged time with people in this review week.
 
@@ -237,11 +237,11 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 - **Screen reader:** question, line, stepper ("Days with a real conversation, not set"). The line isn't announced by itself. **200%:** it wraps and scrolls with the question; "Continue" stays in the footer.
 - **Test IDs:** `weeklyReview.social.logged`, `checkIn.catchUp.logged`.
 
-AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check and the native review (batch 52) are open.**
+AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check: both approved, 2 January 2027, for team builds only, from the back-translations (not native approval).** The native review (batch 52) is open.
 
 | # | New English | AZ | Back-translation | JA | Back-translation | Key | Dr. Fatima on the English, 2 January 2027, for team builds only |
 |---|---|---|---|---|---|---|---|
-| 17 | You logged time with people on {days, plural, one {# day} other {# days}}. | Başqaları ilə vaxt qeyd etdiyiniz günlər: {days, plural, one {#&nbsp;gün} other {#&nbsp;gün}} | Days you logged time with others: 1 day / 3 days | 人と過ごした時間を記録した日：{days, plural, other {#日}} | Days you logged time spent with people: 1 day / 3 days | `weeklyReview.q.peopleLogged` | Signed, changed: after the question, "this" would mean "a real conversation with someone you care about", and the app doesn't know that. It replaces "You logged this on 3 days" in ruling 1.3 |
+| 17 | You logged time with people on {days, plural, one {# day} other {# days}}. | Başqaları ilə vaxt qeyd etdiyiniz günlər: {days, plural, one {#&nbsp;gün} other {#&nbsp;gün}} | Days you logged time with others: 1 day / 3 days | 人と過ごした時間を記録した日：{days, plural, other {#日}} | Days you logged time spent with people: 1 day / 3 days | `weeklyReview.q.peopleLogged` | Signed, changed: after the question, "this" would mean "a real conversation with someone you care about", and the app doesn't know that. It replaces "You logged this on 3 days" in ruling 1.3. AZ, JA approved as a label with a number. Native reviewer: can 「日：3日」 be read as the 3rd of the month? If so, 「日数：」 |
 
 AZ and JA use a label and a number, without a full stop, as the other day counts in the app do: a full sentence with "1 gün" or 「1日」 sounds more easily like "only 1 day". `&nbsp;` is `\u00A0` in `az.ts`; in `ja.ts` a word joiner (`\u2060`) goes between `#` and 「日」.
 

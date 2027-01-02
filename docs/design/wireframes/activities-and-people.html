@@ -79,9 +79,6 @@ figcaption b{display:block;font-size:18px;line-height:24px;margin-bottom:2px}
 .tabs{display:flex;justify-content:space-around;border-top:1px solid var(--div);background:var(--card);padding:14px 0 30px;font-size:15px;line-height:20px;color:var(--sec);font-weight:600}
 .tabs .on{color:var(--accent)}
 
-/* A text that has no translation yet: English, about as long as the translation may become. */
-.open{border-bottom:2px dotted var(--border)}
-
 /* From 150%: controls go under the text, and a stepper's value stands above its buttons. */
 .large .item{flex-direction:column;align-items:stretch;padding:12px 16px 4px}
 .large .item .ctl .link{padding:0 8px 0 0}
@@ -111,7 +108,7 @@ body.one .phone{border-radius:0}
 <h1>Activities and time with people (step 3c)</h1>
 <p>The founder said yes on 2 January 2027 (decision 110): activities and time with people are saved and shown, without points. Strength exercise can count later, together with recorded workouts. Nothing here is built yet, and all entries are made up.</p>
 <p>Saved for an activity: the day, the kind and the minutes, if the person gives them. Saved for time with people: the day and "family", "friends" or "a call". Never a name.</p>
-<p>Dr. Fatima signed the new English texts on 2 January 2027, for team builds. In the Azerbaijani and Japanese pictures, a dotted line marks a text that isn't translated yet. It stands there in English; in Azerbaijani with dots after it, for the extra length a translation may need.</p>
+<p>Dr. Fatima signed the new English texts on 2 January 2027, for team builds. The Azerbaijani and Japanese of these texts are Seima's drafts; a native speaker still checks them.</p>
 </div>
 
 <main class="frames" id="frames"></main>
@@ -119,7 +116,7 @@ body.one .phone{border-radius:0}
 <script>
 // Every frame is built from the same parts, so the words can't differ between light, dark and the states.
 const english = {
-  lang: 'en', open: (text) => text,
+  lang: 'en',
   snap: 'Snap or say a meal', photo: 'Take a photo', say: 'Say it', pick: "We'll pick out the foods. You check them.", foods: 'Choose foods instead',
   addOther: 'Add an activity or time with people',
   told: 'What you told us', ai: 'AI read this. Check it looks right.', check: '1 item to check',
@@ -131,6 +128,7 @@ const english = {
   unsure: 'Not sure · check this', change: 'Change', remove: 'Remove', removed: (name) => `${name} removed`, undo: 'Undo', clear: 'Clear',
   add: 'Add an item', addButton: 'Add', back: 'Back', right: 'Looks right', again: 'Say it again', editTitle: 'Change item', done: 'Done', removeItem: 'Remove this item', chooseFirst: 'Choose one first.',
   note: (area) => `You'll find this under ${area}. Logging it doesn't change your score.`,
+  strengthNote: (area) => `You'll find this under ${area}. Of the activities you log, only strength exercise can change your score.`,
   areas: { activity: 'Activity', people: 'Family and friends' },
   saved: 'Saved to today.', why: 'Why this matters', how: 'How your score works',
   logged: 'What you logged', noPoints: "Logging this doesn't change your score.", older: 'Show older', del: 'Delete',
@@ -139,9 +137,14 @@ const english = {
   step: "This week's questions · 1 of 3", skip: 'Skip', question: 'On how many days this week did you have a real conversation with someone you care about?', loggedOn: (count) => `You logged time with people on ${count} ${count === 1 ? 'day' : 'days'}.`, next: 'Continue',
   weight: (area, points) => `${area} is worth up to ${points} of the 100 points in your score.`,
 }
-const longer = (text) => `<span class="open">${text}${' ·'.repeat(Math.round(text.length * 0.2))}</span>`
 const azerbaijani = {
-  ...english, lang: 'az', open: longer,
+  ...english, lang: 'az',
+  addOther: 'Hərəkət və ya başqaları ilə vaxt əlavə edin', otherItem: 'Başqa fəaliyyət', canSkip: 'Boş saxlaya bilərsiniz.', chooseFirst: 'Əvvəlcə birini seçin.',
+  note: (area) => `Bunu ${area} sahəsində tapacaqsınız. Qeyd etmək balınızı dəyişmir.`,
+  strengthNote: (area) => `Bunu ${area} sahəsində tapacaqsınız. Qeyd etdiyiniz fəaliyyətlərdən yalnız güc məşqi balınızı dəyişə bilər.`,
+  logged: 'Qeyd etdikləriniz', noPoints: 'Bunları qeyd etmək balınızı dəyişmir.', older: 'Əvvəlki qeydləri göstərin',
+  delTitle: 'Bu qeyd silinsin?', delBody: 'Bu qeyd bütün telefonlarınızdan silinəcək. Bu, balınızı dəyişmir.', deleted: 'Qeyd silindi.',
+  loggedOn: (count) => `Başqaları ilə vaxt qeyd etdiyiniz günlər: ${count}&nbsp;gün`,
   told: 'Bizə dedikləriniz', ai: 'Bunu süni intellekt oxuyub. Düzgün olub-olmadığını yoxlayın.',
   sections: { food: 'Yemək', drink: 'İçkilər', activity: 'Hərəkət', people: 'Başqaları ilə vaxt' },
   soup: ['Mərci şorbası', 'Aid olduğu qrup: Paxlalılar · Tərəvəz'], quote: '«Mərci şorbası, sonra dostlarla 40 dəqiqə gəzinti»',
@@ -155,7 +158,13 @@ const azerbaijani = {
   weight: (area, points) => `${area} sahəsi balınızı təşkil edən 100 xaldan ən çox ${points} xal verir.`,
 }
 const japanese = {
-  ...english, lang: 'ja', open: (text) => `<span class="open">${text}</span>`,
+  ...english, lang: 'ja',
+  addOther: '活動、または人と過ごした時間を追加', otherItem: 'その他の活動', canSkip: '空欄のままでも大丈夫です。', chooseFirst: 'まず1つ選んでください。', clear: '消す',
+  note: (area) => `この記録は「${area}」で見られます。記録しても、スコアは変わりません。`,
+  strengthNote: (area) => `この記録は「${area}」で見られます。ご自分で記録した活動のうち、スコアが変わることがあるのは筋力トレーニングだけです。`,
+  logged: '記録した内容', noPoints: '記録しても、スコアは変わりません。', older: '以前の記録を表示',
+  delTitle: 'この記録を削除しますか？', delBody: 'この記録は、お使いのすべてのスマートフォンから削除されます。スコアは変わりません。', delError: '削除できませんでした。もう一度お試しください。', deleted: '記録を削除しました。',
+  step: '今週の質問・1/3', skip: 'スキップ', question: '今週、大切な人としっかり話した日は何日ありましたか？', loggedOn: (count) => `人と過ごした時間を記録した日：${count}&#8288;日`, next: '次へ',
   told: '話した内容', ai: 'AIが読み取りました。内容が正しいかご確認ください。',
   sections: { food: '食べ物', drink: '飲み物', activity: '活動', people: '人と過ごした時間' },
   soup: ['レンズ豆のスープ', '豆・大豆製品・野菜'], quote: '「レンズ豆のスープ、そのあと友人と40分散歩」',
@@ -204,7 +213,7 @@ const frames = [
 const icon = (name) => `<svg viewBox="0 0 24 24"><use href="#${name}"/></svg>`
 const iconButton = (name) => `<div class="ic">${icon(name)}</div>`
 const logsOf = (area, text) => area === 'activity'
-  ? [`${text.kinds.walk} · ${text.minutes(40)}`, text.kinds.gardening, `${text.kinds.strength} · ${text.minutes(20)}`, `${text.open(text.otherItem)} · ${text.minutes(30)}`, `${text.kinds.walk} · ${text.minutes(25)}`]
+  ? [`${text.kinds.walk} · ${text.minutes(40)}`, text.kinds.gardening, `${text.kinds.strength} · ${text.minutes(20)}`, `${text.otherItem} · ${text.minutes(30)}`, `${text.kinds.walk} · ${text.minutes(25)}`]
   : [text.people.friends, text.people.call, text.people.family]
 
 const stepperHtml = (value) => `<div class="step"><div class="rnd">−</div><div class="val">${value}</div><div class="rnd">+</div></div>`
@@ -213,7 +222,7 @@ const chipsHtml = (options, chosen) => `<div class="chips">${Object.entries(opti
 // The kind and the minutes, or who: the same parts in "Change item" and in "Add an item".
 const fieldsHtml = ({ section, chosen, minutes }, text) => section === 'activity'
   ? `<div class="sect"><div class="b">${text.sections.activity}</div>${chipsHtml(text.kinds, chosen)}</div>
-     <div class="sect"><div class="b">${text.minutesLabel}</div><div class="small">${text.open(text.canSkip)}</div>${stepperHtml(minutes ? text.minutes(minutes) : '—')}<div class="clear">${minutes ? `<span class="link">${text.clear}</span>` : ''}</div></div>`
+     <div class="sect"><div class="b">${text.minutesLabel}</div><div class="small">${text.canSkip}</div>${stepperHtml(minutes ? text.minutes(minutes) : '—')}<div class="clear">${minutes ? `<span class="link">${text.clear}</span>` : ''}</div></div>`
   : `<div class="sect"><div class="b">${text.who}</div>${chipsHtml(text.people, chosen)}</div>`
 
 const itemHtml = ({ name, detail, isUnsure, isGone }, text, isLarge) => isGone
@@ -231,17 +240,15 @@ const itemsOf = (text) => ({
 })
 
 const screens = {
-  choose: ({ text }) => `<div class="page"><div class="bar"><div class="h2">${text.snap}</div>${iconButton('close')}</div><div class="cap">${icon('camera')}${text.photo}</div><div class="cap">${icon('mic')}${text.say}</div><div class="small">${text.pick}</div></div><div class="foot"><span class="link">${text.foods}</span><span class="link">${text.open(text.addOther)}</span></div>`,
+  choose: ({ text }) => `<div class="page"><div class="bar"><div class="h2">${text.snap}</div>${iconButton('close')}</div><div class="cap">${icon('camera')}${text.photo}</div><div class="cap">${icon('mic')}${text.say}</div><div class="small">${text.pick}</div></div><div class="foot"><span class="link">${text.foods}</span><span class="link">${text.addOther}</span></div>`,
 
   confirm: ({ text, items, isByHand, isStrengthOn, isLarge }) => {
     const list = items.map((id) => itemsOf(text)[id])
-    const noteFor = (section) => section === 'activity' && isStrengthOn
-      ? "You'll find this under Activity. Of the activities you log, only strength exercise can change your score."
-      : text.note(text.areas[section])
+    const noteFor = (section) => (section === 'activity' && isStrengthOn ? text.strengthNote : text.note)(text.areas[section])
     const sections = ['food', 'activity', 'people'].filter((id) => list.some((item) => item.section === id))
     const sectionHtml = (section) => {
       const own = list.filter((item) => item.section === section)
-      const note = section !== 'food' && own.some((item) => !item.isGone) ? `<div class="small beside">${text.open(noteFor(section))}</div>` : ''
+      const note = section !== 'food' && own.some((item) => !item.isGone) ? `<div class="small beside">${noteFor(section)}</div>` : ''
       return `<div class="sect"><div class="h2">${text.sections[section]}</div>${own.map((item) => itemHtml(item, text, isLarge)).join('')}${note}</div>`
     }
     return `<div class="page"><div class="bar"><div class="h2">${text.told}</div>${iconButton('close')}</div>
@@ -260,7 +267,7 @@ const screens = {
     const body = frame.section === 'food'
       ? `<div class="sect"><div>Type it</div><div class="chip" style="border-width:1px;color:var(--sec)">For example: dolma, salad, tea</div></div><div class="sect"><div class="b">Counts as</div>${chipsHtml({ a: 'Vegetables', b: 'Fruit', c: 'Whole grains', d: 'Beans or soy' })}</div>`
       : fieldsHtml(frame, text)
-    return `<div class="page"><div class="bar">${iconButton('left')}</div><div class="h2">${text.add}</div>${chipsHtml(isWithoutAgreement ? { food, drink } : text.sections, frame.section)}${body}</div><div class="foot">${needsChoice ? `<div>${text.open(text.chooseFirst)}</div>` : ''}<div class="main">${text.addButton}</div><div class="second">${text.back}</div></div>`
+    return `<div class="page"><div class="bar">${iconButton('left')}</div><div class="h2">${text.add}</div>${chipsHtml(isWithoutAgreement ? { food, drink } : text.sections, frame.section)}${body}</div><div class="foot">${needsChoice ? `<div>${text.chooseFirst}</div>` : ''}<div class="main">${text.addButton}</div><div class="second">${text.back}</div></div>`
   },
 
   home: ({ text }) => `<div class="page"><div class="card"><div class="num">68</div><div class="small">out of 100</div></div><div class="card rows"><div class="row"><span>Activity</span><span class="pill">Good</span></div><div class="row"><span>Family and friends</span><span class="pill">Good</span></div></div><div class="second">${text.snap}</div></div><div class="toast up">${text.saved}</div><div class="tabs"><span class="on">Home</span><span>Progress</span><span>Me</span></div>`,
@@ -269,7 +276,7 @@ const screens = {
     const all = logsOf(area, text).map((name, index) => ({ name, day: text.days[index] }))
     const shown = (isDeleted ? all.slice(1) : all).slice(0, rows)
     const list = shown.length || hasOlder
-      ? `<div class="sect" style="margin-top:16px"><div class="beside"><div class="h2">${text.open(text.logged)}</div><div class="small">${text.open(text.noPoints)}</div></div><div class="card rows">${shown.map(({ name, day }) => `<div class="row log"><div><div class="b">${name}</div><div class="small">${day}</div></div><span class="link flush">${text.del}</span></div>`).join('')}${hasOlder ? `<div class="older"><span class="link flush">${text.open(text.older)}</span></div>` : ''}</div></div>`
+      ? `<div class="sect" style="margin-top:16px"><div class="beside"><div class="h2">${text.logged}</div><div class="small">${text.noPoints}</div></div><div class="card rows">${shown.map(({ name, day }) => `<div class="row log"><div><div class="b">${name}</div><div class="small">${day}</div></div><span class="link flush">${text.del}</span></div>`).join('')}${hasOlder ? `<div class="older"><span class="link flush">${text.older}</span></div>` : ''}</div></div>`
       : ''
     const question = hasDialog
       ? `<div class="veil"><div class="dialog"><div class="h2">${text.delTitle}</div><div class="b">${shown[0].name} · ${shown[0].day}</div><div>${text.delBody}</div>${hasFailed ? `<div class="b">${text.delError}</div>` : ''}<div class="main">${text.keep}</div><div class="second">${text.del}</div></div></div>`
@@ -277,7 +284,7 @@ const screens = {
     return `<div class="page"><div class="small beside">${text.weight(text.areas[area], area === 'activity' ? 15 : 8)}</div><div class="beside"><span class="link flush">${text.why}</span><br><span class="link flush">${text.how}</span></div>${list}</div>${question}${isDeleted ? `<div class="toast">${text.deleted}</div>` : ''}`
   },
 
-  review: ({ text, days }) => `<div class="page"><div class="bar">${iconButton('left')}<div style="flex:1"></div>${iconButton('close')}</div><div class="bar top"><div class="small" style="flex:1">${text.step}</div><span class="link">${text.skip}</span></div><div class="h2">${text.question}</div>${days ? `<div style="margin:4px 0">${text.open(text.loggedOn(days))}</div>` : ''}${stepperHtml('—')}</div><div class="foot"><div class="main">${text.next}</div></div>`,
+  review: ({ text, days }) => `<div class="page"><div class="bar">${iconButton('left')}<div style="flex:1"></div>${iconButton('close')}</div><div class="bar top"><div class="small" style="flex:1">${text.step}</div><span class="link">${text.skip}</span></div><div class="h2">${text.question}</div>${days ? `<div style="margin:4px 0">${text.loggedOn(days)}</div>` : ''}${stepperHtml('—')}</div><div class="foot"><div class="main">${text.next}</div></div>`,
 }
 
 const frameHtml = ({ look = 'light', size = 1, text = english, ...frame }, index) => `

@@ -352,7 +352,7 @@ Area exceptions:
 
 ### 7.1 What you logged (step 3c)
 
-Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [activities-and-people.html](wireframes/activities-and-people.html), frames 13 to 19, 24, 27 and 30. Only on **Activity** and on **Family and friends**. How entries are made: [snap-confirm 4.8](snap-confirm.md#48-activities-and-time-with-people-step-3c).
+Halimat, 2 January 2027. **Approved by the founder, 2 January 2027 (decision 111); not built yet:** [activities-and-people.html](wireframes/activities-and-people.html), frames 13 to 19, 24, 27 and 30. Only on **Activity** and on **Family and friends**. How entries are made: [snap-confirm 4.8](snap-confirm.md#48-activities-and-time-with-people-step-3c).
 
 **Place: slot H, the last thing on the page,** under "Why this matters" and "How your score works". The list can grow for years, and this way nothing stands below it that would move. The next step, What counts, Your data and Points stay as they are.
 
@@ -378,21 +378,21 @@ Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [ac
 4. **Failed:** the window stays open with "Couldn't delete it. Try again." above the buttons, read out. The row stays.
 5. **Offline** it works at once, in the same way and with the same words: the phone deletes the entry, and the delete waits and is sent later. "Couldn't delete it. Try again." shows only when the phone itself couldn't delete it, never because of the connection. An answer in the weekly review never changes with it.
 
-**New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (numbers go on from snap-confirm 4.8; not legal or medical advice). AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check and the native review (batch 52) are open.**
+**New English: signed by Dr. Fatima, 2 January 2027, for team builds only** (numbers go on from snap-confirm 4.8; not legal or medical advice). AZ and JA: Seima's drafts, 2 January 2027; **Dr. Fatima's meaning check: done, 2 January 2027, for team builds only, from the back-translations (not native approval); JA 12 changed.** The native review (batch 52) is open.
 
-| # | Key | English | AZ | Back-translation | JA | Back-translation | Dr. Fatima (English) |
+| # | Key | English | AZ | Back-translation | JA | Back-translation | Dr. Fatima ("Signed": the English) |
 |---|---|---|---|---|---|---|---|
-| 10 | `logs.title` | What you logged | Qeyd etdikləriniz | The things you logged | 記録した内容 | What you logged | Signed |
-| 11 | `logs.notScored` | Logging this doesn't change your score. | Bunları qeyd etmək balınızı dəyişmir. | Logging these doesn't change your score. | 記録しても、スコアは変わりません。 | Even if you log, the score doesn't change. | Signed, changed: it is about the log, not about the walk or the friends |
-| 12 | `logs.strengthCanCount` (with pull request 4) | Of the activities you log, only strength exercise can change your score. | Qeyd etdiyiniz fəaliyyətlərdən yalnız güc məşqi balınızı dəyişə bilər. | Of the activities you log, only strength exercise can change your score. | 記録した活動のうち、スコアが変わることがあるのは筋力トレーニングだけです。 | Of the activities you logged, strength training is the only one that can change the score. | Signed, changed: steps and recorded workouts on this page change the score too |
-| 13 | `logs.showOlder` | Show older | Əvvəlki qeydləri göstərin | Show earlier logs | 以前の記録を表示 | Show earlier logs | Signed |
-| 14 | `logs.deleteTitle` | Delete this log? | Bu qeyd silinsin? | Should this log be deleted? | この記録を削除しますか？ | Delete this log? | Signed |
-| 15 | `logs.deleteBody` | It will be deleted from all your phones. Your score doesn't change. | Bu qeyd bütün telefonlarınızdan silinəcək. Bu, balınızı dəyişmir. | This log will be deleted from all your phones. This doesn't change your score. | この記録は、お使いのすべてのスマートフォンから削除されます。スコアは変わりません。 | This log will be deleted from all the smartphones you use. The score doesn't change. | Signed. True offline too, if the delete waits on the phone and is sent later: another phone removes the entry when it next syncs |
-| 16 | `logs.deleted` | Log deleted. | Qeyd silindi. | The log was deleted. | 記録を削除しました。 | The log was deleted. | Signed |
+| 10 | `logs.title` | What you logged | Qeyd etdikləriniz | The things you logged | 記録した内容 | What you logged | Signed. AZ, JA approved |
+| 11 | `logs.notScored` | Logging this doesn't change your score. | Bunları qeyd etmək balınızı dəyişmir. | Logging these doesn't change your score. | 記録しても、スコアは変わりません。 | Even if you log, the score doesn't change. | Signed, changed: it is about the log, not about the walk or the friends. AZ, JA approved |
+| 12 | `logs.strengthCanCount` (with pull request 4) | Of the activities you log, only strength exercise can change your score. | Qeyd etdiyiniz fəaliyyətlərdən yalnız güc məşqi balınızı dəyişə bilər. | Of the activities you log, only strength exercise can change your score. | ご自分で記録した活動のうち、スコアが変わることがあるのは筋力トレーニングだけです。 | Of the activities you logged yourself, strength training is the only one that can change the score. | Signed, changed: steps and recorded workouts on this page change the score too. AZ approved. JA changed: 「ご自分で」 (yourself) added, as in text 3 |
+| 13 | `logs.showOlder` | Show older | Əvvəlki qeydləri göstərin | Show earlier logs | 以前の記録を表示 | Show earlier logs | Signed. AZ, JA approved |
+| 14 | `logs.deleteTitle` | Delete this log? | Bu qeyd silinsin? | Should this log be deleted? | この記録を削除しますか？ | Delete this log? | Signed. AZ, JA approved |
+| 15 | `logs.deleteBody` | It will be deleted from all your phones. Your score doesn't change. | Bu qeyd bütün telefonlarınızdan silinəcək. Bu, balınızı dəyişmir. | This log will be deleted from all your phones. This doesn't change your score. | この記録は、お使いのすべてのスマートフォンから削除されます。スコアは変わりません。 | This log will be deleted from all the smartphones you use. The score doesn't change. | Signed. True offline too, if the delete waits on the phone and is sent later: another phone removes the entry when it next syncs. AZ, JA approved |
+| 16 | `logs.deleted` | Log deleted. | Qeyd silindi. | The log was deleted. | 記録を削除しました。 | The log was deleted. | Signed. AZ, JA approved |
 
 AZ 13 says "earlier logs", not "Köhnələri göstərin" as for health numbers: under "Dostlarla" that could read as "old friends". 14 to 16 are about one entry: AZ "bu qeyd", JA 「この記録」.
 
-**With pull request 4 (Seima):** the strength delete reuses `healthNumbers.delete.body`. Its AZ says "Bu nəticə" (this result), which is wrong for a log, so it needs its own key: AZ "Bu qeyd bütün telefonlarınızdan silinəcək. Balınız dəyişə bilər." (This log will be deleted from all your phones. Your score may change.) The Japanese fits as it is.
+**With pull request 4 (Seima):** the strength delete reuses `healthNumbers.delete.body`. Its AZ says "Bu nəticə" (this result), which is wrong for a log, so it needs its own key: AZ "Bu qeyd bütün telefonlarınızdan silinəcək. Balınız dəyişə bilər." (This log will be deleted from all your phones. Your score may change.) The Japanese fits as it is. **Dr. Fatima, 2 January 2027: approved, AZ and JA, for team builds only.** The English and the Japanese of the new key are the same words as in `healthNumbers.delete.body`.
 
 13 has the same English as `healthNumbers.list.showOlder`, but that Japanese says "older values". Reused: `snap.activityKind.*`, `snap.people.*`, `snap.item.minutes`, `snap.item.groupSeparator`, `profile.weights.delete`, `.keep`, `.deleteError`, `.deleteA11y`, `pillar.detail.error`, `common.tryAgain`.
 
