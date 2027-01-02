@@ -1,48 +1,32 @@
 diff --git a/apps/mobile/src/aiConsentServices.ts b/apps/mobile/src/aiConsentServices.ts
-index 9184ea61..509a6dfa 100644
+index aab892786..9924e4e19 100644
 --- a/apps/mobile/src/aiConsentServices.ts
 +++ b/apps/mobile/src/aiConsentServices.ts
-@@ -1,6 +1,7 @@
- import { randomUUID } from 'expo-crypto'
- import { getLocales } from 'expo-localization'
- import { createAiConsentGate, type AiConsentGate } from './aiConsent'
+@@ -3,2 +3,3 @@ import { getLocales } from 'expo-localization'
+ import { createAiConsentGate, type AiConsentGate, type ShippedAiConsentGateDependencies } from './aiConsent'
 +import { forcedAiConsents } from './forcedStates'
  import { openOnboardingRepository } from './healthConsent'
- import { appHealthConsentChanges, openAppSync, openPersonalDatabase } from './onboardingServices'
- 
-@@ -10,7 +11,7 @@ let gate: AiConsentGate | null = null
- // the whole app, shared by Snap or say, the consent route and Me → Privacy and data.
- export const appAiConsentGate = (): AiConsentGate => {
+@@ -12,3 +13,3 @@ export const appAiConsentGate = (): AiConsentGate => {
    gate ??= createAiConsentGate({
 -    openConsents: async () => openOnboardingRepository(await openPersonalDatabase()),
 +    openConsents: async () => forcedAiConsents(openOnboardingRepository(await openPersonalDatabase())),
      openSync: openAppSync,
-     newId: randomUUID,
-     now: () => new Date(),
 diff --git a/apps/mobile/src/app/+native-intent.ts b/apps/mobile/src/app/+native-intent.ts
-index 14b0b8ce..45bc3926 100644
+index 14b0b8cea..45bc39266 100644
 --- a/apps/mobile/src/app/+native-intent.ts
 +++ b/apps/mobile/src/app/+native-intent.ts
-@@ -1,3 +1,4 @@
+@@ -1 +1,2 @@
 +import { takeForcedLink } from '../forcedStates'
  import { appAccountGate } from '../onboardingServices'
- import { canOpenLink, needHelpFromCoverPath } from '../routeGate'
- import { appScreenLinks } from '../screenLinks'
-@@ -9,6 +10,7 @@ import { appStartNeedHelp } from '../startNeedHelp'
- // Before the first answer Need help opens inside the cover, without waiting for it (RF-135).
- // `appScreenLinks` drops links from a confirmed wipe until the app has reset, when the gate still says `open` (RF-140).
+@@ -11,2 +12,3 @@ import { appStartNeedHelp } from '../startNeedHelp'
  export const redirectSystemPath = ({ path, initial }: { path: string; initial: boolean }): string | null => {
 +  if (takeForcedLink(path)) return initial ? '/' : null
    const gate = appAccountGate()
-   const isNeedHelp = canOpenLink(path, false)
-   if (isNeedHelp && initial && gate.state() !== 'open' && gate.state() !== 'otherAccount') {
 diff --git a/apps/mobile/src/debugSeed.ts b/apps/mobile/src/debugSeed.ts
-index f0822817..56ab85b9 100644
+index 22d93d21a..e572c3cfc 100644
 --- a/apps/mobile/src/debugSeed.ts
 +++ b/apps/mobile/src/debugSeed.ts
-@@ -103,6 +103,13 @@ const lastFourDays = [3, 2, 1, 0]
- // The same 4 areas, but a drinker: the weekly review's "Fill in other days" then asks Alcohol too.
- const fourAreasDrinker: Partial<OnboardingAnswers> = { ...fourAreas, alcohol: 'yes' }
+@@ -135,2 +135,9 @@ const withPressures = (bloodPressures: SeedBloodPressure[]): SeedScenario => ({
  
 +// TEMPORARY, only from docs/qa/forced-delete-failure.patch (Malik): MT-FOC-05. 1 drink on the given days, else "None".
 +const malikDrinks = (drinkDays: number[]): SeedScenario => ({
@@ -52,21 +36,15 @@ index f0822817..56ab85b9 100644
 +})
 +
  const monthlyReviewDue = (hideWeight: boolean): SeedScenario => ({
-   onboarding: { ...fourAreas, profile: { ...fourAreasProfile, hideWeight } },
-   healthConsent: true,
-@@ -229,6 +236,9 @@ export const seedScenarios = {
-     ...reviewTrendDays,
-     trend: { row: { kind: 'areaAdded', pillar: 'mood' }, onboardingDaysAgo: trendOnboardingDaysAgo },
-   },
+@@ -284,2 +291,5 @@ export const seedScenarios = {
+   bloodPressureHighToday: withPressures([{ ...todayPressure, top: 190, bottom: 120 }]),
 +  // Drinks on 5 of 7 days, and on 3 of 7; yesterday and today are "None".
 +  malikDrinks5: malikDrinks([6, 5, 4, 3, 2]),
 +  malikDrinks3: malikDrinks([6, 4, 2]),
  } satisfies Record<string, SeedScenario>
- 
- export type SeedScenarioName = keyof typeof seedScenarios
 diff --git a/apps/mobile/src/forcedStates.ts b/apps/mobile/src/forcedStates.ts
 new file mode 100644
-index 00000000..267e61cb
+index 000000000..267e61cb9
 --- /dev/null
 +++ b/apps/mobile/src/forcedStates.ts
 @@ -0,0 +1,245 @@
@@ -316,20 +294,14 @@ index 00000000..267e61cb
 +  }
 +}
 diff --git a/apps/mobile/src/onboardingServices.ts b/apps/mobile/src/onboardingServices.ts
-index 3fc1cee4..b7754a3f 100644
+index cc556e7b5..ca25fd3f2 100644
 --- a/apps/mobile/src/onboardingServices.ts
 +++ b/apps/mobile/src/onboardingServices.ts
-@@ -41,6 +41,7 @@ import { getNetworkStateAsync } from 'expo-network'
- import { Linking } from 'react-native'
- import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate } from './accountGate'
+@@ -54,2 +54,3 @@ import { createAccountGate, gateDatabase, gateHealthAdapter, type AccountGate }
  import { createCheckInStore, type CheckInStore } from './checkInStore'
 +import { forcedDatabaseDelete, forcedEmailSignIn, forcedGateAnswers, forcedHealthDecision, forcedMarker, watchGate } from './forcedStates'
- import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
- import {
-   checkDeletionReceiptOnStart,
-@@ -198,13 +199,15 @@ let stopFollowingAuth: () => void = () => undefined
- /** The app's account gate (RF-126): one for the whole app. */
- export const appAccountGate = (): AccountGate => {
+ import { createScoreSnapshotStore, type ScoreSnapshotStoreDependencies } from './scoreSnapshots'
+@@ -238,9 +239,11 @@ export const appAccountGate = (): AccountGate => {
    if (accountGate) return accountGate
 +  const forced = forcedGateAnswers()
    const gate = createAccountGate({
@@ -345,43 +317,25 @@ index 3fc1cee4..b7754a3f 100644
    })
 +  watchGate(gate)
    accountGate = gate
-   stopFollowingAuth = followAuthUser(gate)
-   return gate
-@@ -302,7 +305,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
-       const outcome = await appAccountGate().switchAccount(() => auth.signInWithProvider(provider))
-       return outcome === 'failed' || outcome === 'invalidCode' ? 'unavailable' : outcome
-     },
--    emailSignIn: createAppEmailSignIn(),
-+    emailSignIn: forcedEmailSignIn(createAppEmailSignIn()),
-     hasBackend: auth !== null,
-     // The account gate's own answer, so the save step and the routes never disagree (RF-126).
-     isSignedIn: async () => appAccountGate().isSignedIn(),
-@@ -365,8 +368,8 @@ export const cancelScheduledNotifications = (): Promise<void> => cancelAllRemind
- 
- // The sign-out wipe's steps outside the database (architecture 5.3.3). `db` is the open connection, if any.
+@@ -317,3 +320,3 @@ export const createAppOnboardingServices = (): OnboardingServices => {
+   const auth = appBackend()?.auth ?? null
+-  const emailSignIn = createAppEmailSignIn()
++  const emailSignIn = forcedEmailSignIn(createAppEmailSignIn())
+   // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
+@@ -438,4 +441,4 @@ export const cancelScheduledNotifications = (): Promise<void> => cancelAllRemind
  const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> => ({
 -  marker: expoSecureKeyStore,
 -  deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
 +  marker: forcedMarker(expoSecureKeyStore),
 +  deleteDatabase: () => forcedDatabaseDelete(db, () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db })),
    cancelNotifications: cancelScheduledNotifications,
-   removeDeviceSettings: async () => {
-     await removeDeviceSettingsFrom(expoSecureKeyStore, endExport)()
-@@ -382,7 +385,7 @@ let databaseAtStart: SqlDatabase | null = null
- 
- // The start failed: only an unfinished wipe has its own screen (RF-145). The marker is still there exactly when one is.
- const reportFailedStart = async (): Promise<void> => {
+@@ -483,3 +486,3 @@ let hasDatabaseOpened = false
+ const reportFailedStart = async (error: unknown): Promise<void> => {
 -  const failed = await readPendingWipe(expoSecureKeyStore).catch(() => 'unknown' as const)
 +  const failed = await readPendingWipe(forcedMarker(expoSecureKeyStore)).catch(() => 'unknown' as const)
    if (failed !== null) {
-     appScreenLinks.startWipe()
-     appWipeState.failAtStart(failed)
-@@ -742,7 +745,7 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
- export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
-   const sync = await openPersonalSync()
+@@ -970,3 +973,3 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
    const db = await openPersonalDatabase()
--  return createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
-+  return createOnboardingStore(forcedHealthDecision(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged })), {
+-  const store = createOnboardingStore(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged, region: deviceRegion() }), {
++  const store = createOnboardingStore(forcedHealthDecision(openOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged, region: deviceRegion() })), {
      now: () => new Date(),
-     newId: randomUUID,
-     region: deviceRegion(),

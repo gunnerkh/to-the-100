@@ -8,12 +8,14 @@ import { consentMarketFor, type ConsentMarket } from '../consts'
 import type { HealthLink } from '../healthAccess'
 import type { PauseReason } from '../healthConsent'
 import type { HealthWeightService } from '../healthWeight'
+import type { HealthAgreementSource, ReadWorkouts } from '../healthWorkouts'
 import type { LanguageSetting } from '../languageChoice'
 import type { NeedHelpServices } from '../needHelpServiceTypes'
 import { emptyAnswers, type HealthConnection, type HealthConsentState, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, withoutSetupHealthAnswers, withProfileAskedAgain, type OnboardingStep } from '../onboardingFlow'
 import { choicesNotIn, choicesStillIn, firstStep, withChangedChoices, withGivenChoices, withSetupChoices, withSyncedProfile, type GivenChoices, type HealthAgreement, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SaveSnapshotOptions, type SyncedProfile, type SyncedSetupAnswers } from '../onboardingStore'
-import { needsHealthAgreement, type ProfileChange, type SaveProfile } from '../profileFields'
+import { needsHealthAgreement, type FromHealthApp, type ProfileChange, type SaveProfile } from '../profileFields'
+import type { ProfileFromHealth } from '../profileFromHealth'
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
@@ -46,6 +48,10 @@ export type OnboardingServices = {
   healthAdapter: HealthAdapter
   // The latest weight from the health app (healthWeight.ts): the check-in asks for it. Left out: none is read (tests).
   readLatestWeight?: HealthWeightService['readLatest']
+  // The workouts for the score (healthWorkouts.ts). Left out: they are switched off, and none are read.
+  readWorkouts?: ReadWorkouts
+  // Which weeks the recorded strength days may count for, after an answer from another phone (useCurrentAgreement).
+  healthAgreementDays?: HealthAgreementSource
   // Profile's Delete on a weight from the health app. `undefined`: it can't be deleted (tests).
   deleteHealthWeight: HealthWeightService['deleteWeight'] | undefined
   // The same reads for Connected data: they reject where `healthAdapter` answers "no data" for what is held back, and
@@ -55,6 +61,8 @@ export type OnboardingServices = {
   // 53): `healthAdapter` answers "no data" for what it holds back, and Connected data must not say that. `undefined`: no limit
   // (tests).
   healthImportFloor: (() => Promise<HealthImportFloor>) | undefined
+  // The details in the health app that Profile asks about (profileFromHealth.ts). Left out: the card never shows.
+  profileFromHealth?: ProfileFromHealth
   timeZone: string
   region: string | null
   now: () => Date
@@ -495,22 +503,24 @@ export const useOnboardingState = (
   )
 
   const editProfile = useCallback(
-    async (change: ProfileChange): Promise<boolean> => {
+    async (change: ProfileChange, fromHealthApp?: FromHealthApp): Promise<boolean> => {
       const withChange = (answers: OnboardingAnswers) => ({ ...answers, profile: { ...answers.profile, ...change } })
       const options = { needsHealthConsent: needsHealthAgreement(change) }
-      if (!storeRef.current?.editProfile) return saveChange(withChange, options)
+      // Without the synced profile there is no place for the card's mark.
+      if (!storeRef.current?.editProfile) return fromHealthApp ? false : saveChange(withChange, options)
       let refusal: unknown = null
       try {
         await enqueueStrict(async (store) => {
           try {
-            await store.editProfile?.(change)
+            await store.editProfile?.(change, fromHealthApp)
           } catch (error) {
             if (!isHealthConsentOffError(error)) throw error
             refusal = error
             await dropHealthAnswers(store, error)
           }
         })
-      } catch {
+      } catch (error) {
+        if (fromHealthApp && isHealthErasedError(error)) throw error
         return false
       }
       if (refusal !== null) throw refusal

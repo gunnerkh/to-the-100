@@ -21,6 +21,7 @@ import {
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays, dateOf } from './checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor, isFoodCarriedOn } from './checkInScore'
+import type { RecordedWorkouts } from './healthWorkouts'
 import { daysBetween } from './homeState'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
@@ -74,6 +75,8 @@ export type DayScoringSources = {
   country: string
   /** The Health import as read at load (30 local days ending today), or null. */
   health: HealthCoverageReport | null
+  /** Recorded workouts, read at load. Left out: switched off, and past days don't follow their rules either. */
+  workouts?: RecordedWorkouts
   /** Weekly review answers, when the review store is ready; null otherwise. */
   weekly: WeeklyScoringData | null
   quitPlan: ScoringQuitPlan | null
@@ -118,7 +121,10 @@ export const scoreForDay = (day: string, sources: DayScoringSources): ScoreResul
     dateKeys,
     setupDay: sources.setupDay,
     health: healthAtEndOf(sources.health, day),
-    weekly: sources.weekly ? weeklyScoringSources(sources.weekly, day, sources.answers.profile.heightCm) : undefined,
+    workouts: sources.workouts,
+    weekly: sources.weekly
+      ? weeklyScoringSources(sources.weekly, day, sources.answers.profile.heightCm, sources.workouts && { workouts: sources.workouts, now: dayEnd })
+      : undefined,
     quitPlan: sources.quitPlan,
     tobaccoRow: sources.tobaccoRow,
     readings: sources.readings,
@@ -154,6 +160,13 @@ export type KeptAreaReason =
    * without this a day on which the earlier one was too old to count would get Smoke-free back (RF-285).
    */
   | 'tobaccoAnsweredLater'
+  /** It isn't known which workouts there were, and the new result would be lower (Dr. Fatima, 2 January 2027). */
+  | 'workoutsNotKnown'
+  /**
+   * Fitness and strength stays once the day is over: two phones that know different recorded days would keep overwriting each
+   * other. Only a change of what it counts works it out again (`strengthChangeKinds`).
+   */
+  | 'strengthOfFinishedDay'
 
 const newestUpTo = (day: string, days: readonly string[]): string =>
   days.reduce((newest, other) => (other <= day && other > newest ? other : newest), '')
@@ -215,6 +228,13 @@ const hasReadingCorrectedAfter = (day: string, readings: readonly StoredHealthRe
   )
 }
 
+/** Whether the new result of an area is lower than the row's. One that can't be measured any more isn't "lower". */
+const isLowerThanRow = (area: PillarId, result: ScoreResult, row: PastRowContext['row']): boolean => {
+  const stored = row?.pillarFractions[area]
+  const fraction = result.pillars.find(({ id, measured }) => id === area && measured)?.fraction ?? null
+  return stored !== undefined && fraction !== null && fraction < stored
+}
+
 /** What `areasPastDayKeeps` needs to leave a row without Food as it is. */
 export type PastRowContext = {
   row?: Pick<ScoreSnapshotRecord, 'pillarFractions'>
@@ -242,6 +262,10 @@ export const areasPastDayKeeps = (
   for (const area of areasKeptOn(day, answerChanges)) keep(area, 'answerChanged')
   for (const area of areasWithoutHealth(day, sources, result)) keep(area, 'healthTypeEmpty')
   if (!countsSteps(sources.answers.profile.wheelchair)) keep('activity', 'stepsNotCounted')
+  if (sources.workouts) {
+    if (!sources.workouts.read && isLowerThanRow('activity', result, row)) keep('activity', 'workoutsNotKnown')
+    if (!sources.weekly?.isStrengthChanged) keep('fitness', 'strengthOfFinishedDay')
+  }
   const tobaccoAnsweredOn = sources.tobaccoRow?.answeredOn ?? null
   if (tobaccoAnsweredOn !== null && tobaccoAnsweredOn > day) keep('smokeFree', 'tobaccoAnsweredLater')
   const isYesterday = today !== undefined && day === addDays(today, -1)
@@ -277,6 +301,13 @@ export const scoreAgainForDay = (
   return withStoredAreas(result, row.pillarFractions, new Set(areasPastDayKeeps(day, sources, answerChanges, result, { row, today }).keys()))
 }
 
+/**
+ * The changes after which Fitness and strength of a finished day is worked out again, once per change: they leave the list
+ * when they are followed. TODO(Sulaman): a saved strength day that changed between yes and no gets its own kind here, with
+ * the pull request that saves those days. Opening the app, or saving a day for the first time, is never one.
+ */
+const strengthChangeKinds: ReadonlySet<ScoreChange['kind']> = new Set(['weeklyAnswered'])
+
 /** Whether the change comes from a list that couldn't be read: it may stand for any change, on any day. */
 const isUnreadable = ({ day }: ScoreChange): boolean => day === unreadableChangesDay
 
@@ -294,11 +325,12 @@ export const followDeletions = <Sources extends Pick<DayScoringSources, 'weekly'
   const certain = changes.filter((change) => !change.isFirstDayGuess)
   const daysOf = (kind: ScoreChange['kind']) =>
     certain.filter((change) => change.kind === kind).flatMap((change) => (!isUnreadable(change) ? [change.day] : isOwnRow ? [day] : []))
+  const isStrengthChanged = changes.some((change) => strengthChangeKinds.has(change.kind) && isChangeOnDay(change, day) && (isOwnRow || !isUnreadable(change)))
   // After a first day that is only a guess the deletion is certain.
   const guesses = changes.filter((change) => change.kind === 'readingDeleted' && change.isFirstDayGuess).map((change) => change.day)
   return {
     ...others,
-    weekly: weekly && { ...weekly, justDeleted: { weightDays: daysOf('weightDeleted'), waistDays: daysOf('waistDeleted'), nights: daysOf('sleepCleared') } },
+    weekly: weekly && { ...weekly, justDeleted: { weightDays: daysOf('weightDeleted'), waistDays: daysOf('waistDeleted'), nights: daysOf('sleepCleared') }, isStrengthChanged },
     readings: readings && { ...readings, justDeletedDays: [...daysOf('readingDeleted'), ...guesses.map((guess) => addDays(guess, 1))], maybeDeletedDays: guesses },
   }
 }

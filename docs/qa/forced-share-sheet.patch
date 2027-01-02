@@ -1,25 +1,25 @@
 diff --git a/apps/mobile/src/exportServices.ts b/apps/mobile/src/exportServices.ts
-index 6cc7d542..d312242a 100644
+index c94d2ebe6be33434e26d3bcc44822bc05a613fe7..c2d08ba997c8a347df5724337c94cf2ba976e773 100644
 --- a/apps/mobile/src/exportServices.ts
 +++ b/apps/mobile/src/exportServices.ts
 @@ -6,6 +6,7 @@ import type { AccountGate } from './accountGate'
  import { readAppLockSetting } from './appLock'
- import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
+ import { buildExportDocument, checkInTimeFrom, createExportMyData, reminderSettingsFrom, type ExportDocument, type ExportMyData } from './exportFlow'
  import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
 +import { log as logForced, onForcedShare } from './forcedStates'
- import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
- import type { ExportSources } from './sync'
- 
-@@ -36,6 +37,7 @@ export const clearExportFolder = async (): Promise<void> => {
-  * that stays open has nothing to give, and then the sheet (RF-138), which nobody waits for. Never throws.
+ import { i18n } from './i18n'
+ import { readLanguageChoice } from './languageChoice'
+ import { readUnitChoices } from './unitChoice'
+@@ -55,6 +56,7 @@ let mayHoldServerCopy = false
   */
- export const endExport = async (): Promise<void> => {
+ export const endExport = async (cause?: 'serverErased'): Promise<void> => {
+   if (cause === 'serverErased' && !mayHoldServerCopy) return
 +  logForced('close sheet asked, export ended by a deletion')
    await clearExportFolder()
    closeExportShareSheet()
  }
-@@ -96,8 +98,14 @@ export const createAppExportMyData = (
-     confirmIdentity,
+@@ -148,8 +150,14 @@ export const createAppExportMyData = (
+     },
      buildDocument: createBuildExportDocument(openSources),
      writeFile: writeExportFile,
 -    share: shareExportFile,
