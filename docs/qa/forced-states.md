@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Owner | Malik (QA), 24 Dec 2026 |
-| Files | [forced-delete-failure.patch](forced-delete-failure.patch) and [forced-share-sheet.patch](forced-share-sheet.patch). Both apply to `main` at 6ff2490d; the second goes on after the first |
+| Files | [forced-delete-failure.patch](forced-delete-failure.patch) and [forced-share-sheet.patch](forced-share-sheet.patch). Both apply to `main` at a65081ea (2 Jan 2027); the second goes on after the first |
 | Used in | [Simulator run, 24 Dec 2026](manual-run-2026-12-24.md) and [runs 2 and 3](manual-run-2026-12-24-runs-2-and-3.md) and [run 4](manual-run-2026-12-24-run-4.md) |
 
 **Never merge these patches into the app, and never commit the changed app files.** They can make a deletion fail and fake a signed-in account. They work only in a development build bundled with `EXPO_PUBLIC_FORCED_STATES=1`.
@@ -49,4 +49,4 @@ The patches hold no personal data, keys or codes. `user-a` and `user-b` are made
 - App lock isn't part of these patches. Its simulated unlock is already in the app: `tothe100://debug/app-lock-fake` ([app lock test plan](app-lock-test-plan.md)).
 - `share=...` works once and must be set before the tap on "Export my data".
 - `erase=remote` and `share=remote` run the app's own `followHealthErase` with a made-up server number. They don't test the server's answer or the sync that reads it.
-- If a patch no longer applies, update it here. Checked on 25 Dec on 6ff2490d: both apply in this order, the type check passes with both in place, and the 2 release tests above fail, as they should. The two drinks data sets alone don't make them fail: like the app's other test data, they work only in a development build with `EXPO_PUBLIC_E2E_SEED=1`.
+- If a patch no longer applies, update it here. Checked on 2 Jan 2027 on a65081ea: both apply in this order, the type check passes with both in place, and the 2 release tests above fail, as they should. Both also apply to #654 at 886a2a2e; only the applying was checked there. The two drinks data sets alone don't make them fail: like the app's other test data, they work only in a development build with `EXPO_PUBLIC_E2E_SEED=1`.
