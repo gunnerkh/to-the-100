@@ -148,7 +148,7 @@ Things to check on a device: K10 at 200% on 360 x 800 and with 3-button navigati
 
 ## 2 Jan 2027: Progress (step 3a, approved by decision 106) and Extras (step 3b, approved by decision 108)
 
-[progress.html](progress.html), 10 frames: the score history and an opened past week. Spec: [Progress tab](../home-and-pillars.md#progress-tab). [extras-badges.html](extras-badges.html), 11 frames: badges and the setting. Spec: [Extras](../home-and-pillars.md#extras-badges-and-the-setting). The same way to check one frame as above.
+[progress.html](progress.html), 10 frames: the score history and an opened past week. Spec: [Progress tab](../home-and-pillars.md#progress-tab). [extras-badges.html](extras-badges.html), 12 frames: badges, the seven Extras (decision 109) and the setting. Spec: [Extras](../home-and-pillars.md#extras-badges-and-the-setting). The same way to check one frame as above.
 
 ## Usability test plan (5 people per language: English, Azerbaijani, Japanese)
 

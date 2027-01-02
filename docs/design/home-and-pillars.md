@@ -549,20 +549,31 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 
 ## Extras: badges and the setting
 
-**Step 3b, 2 January 2027 (Halimat): approved for building by the founder on 2 January 2027, with the last 7 days on Home (decision 108).** Pictures: [extras-badges.html](wireframes/extras-badges.html), 11 frames. The badge rule is Kataoka's ([feature plan, step 3](../process/feature-plan-2026-12-26.md#step-3-progress-and-extras)).
+**Step 3b, 2 January 2027 (Halimat): approved for building by the founder on 2 January 2027, with the last 7 days on Home (decision 108).** Pictures: [extras-badges.html](wireframes/extras-badges.html), 12 frames. The badge rule is Kataoka's ([feature plan, step 3](../process/feature-plan-2026-12-26.md#step-3-progress-and-extras)).
 
 ### Badges
 
 - One badge for each Extra the person ticked in those 7 days, with the number of days. It is there from the first tick. Removing the only tick removes it. Nothing is measured.
 - **Home:** the last card, "Extras in the last 7 days" (item 10 above): today and the 6 days before. No ticks: no card, no grey badges, no message. The card isn't a button. Hidden with the areas when the score is off or paused.
 - **A past week:** the last card on its page, for the 7 days of that review week.
-- **Look:** a round 56 circle in `highlight` with a line icon (30) in `text`, the name under it, then "2 days" in secondary text. Three in a row; from 150% one under the other, with the words beside the circle. Always in the check-in's order, never by number. The same look for 1 day and 7.
+- **Look:** a round 56 circle in `highlight` with a line icon (30) in `text`, the name under it, then "2 days" in secondary text. Three in a row, so all seven are 3, 3 and 1, the last one at the start side; from 150% one under the other, with the words beside the circle. A name wraps between words, never inside one: if a column is narrower than 5.2 times the name's text size (at 360 wide that is from about 130%), they stand one under the other already below 150%. Always in the check-in's order, never by number. The same look for 1 day and 7.
 - **Never:** points, levels, streaks, "new", "x of 7", reminders, notifications, animations, congratulations, or a word about Extras that weren't ticked.
 - **Screen reader:** the heading, then one stop per badge: "Water goal, 4 days". The icons are hidden from it.
 
-**Why the last 7 days, and not "this week" (decision 108):** most people see Extras only on Sunday. With a review on Sunday the week also ends that day, so with "this week" the badge would be gone on Monday morning. Pictures 1, 2, 9 and 10 still show the old heading.
+**Why the last 7 days, and not "this week" (decision 108):** most people see Extras only on Sunday. With a review on Sunday the week also ends that day, so with "this week" the badge would be gone on Monday morning.
 
-**Seven Extras (decision 109, 2 January 2027):** the check-in has six today (water, sunscreen, time outdoors, sauna, mindful minutes, hobby), and Adventures becomes the seventh. The pictures show the six.
+### The seventh Extra: Adventures
+
+**Decision 109, 2 January 2027; design: Halimat.** The check-in has six today (water, sunscreen, time outdoors, sauna, mindful minutes, hobby).
+
+- **Text:** "A small adventure". "Small" says that an ordinary day out is enough; "Adventures" alone sounds like a big journey or something risky.
+- **What counts:** something new or different from the usual day, for example a place you haven't been to, a day trip, or trying something for the first time. It can be indoors. The person decides; the app never checks.
+- **The difference:** "Time outdoors" is being outside, also on the usual walk. "Time for a hobby" is something you already like to do. "A small adventure" is new or out of the ordinary. Ticking two for the same outing is fine.
+- **No helper text in the app.** The chip is optional and nothing depends on it. The app never suggests an adventure or gives examples of risky ones.
+- **Place:** last, after "Time for a hobby", in the check-in and among the badges.
+- **Icon:** a signpost, Ionicons `trail-sign-outline`. Not `compass-outline`: that is Purpose on Home. All seven icons come from one set: if the other six are built as the drawings in the pictures, this one is too.
+- **Stored id:** `adventure` (one word, like `hobby`). Text key: `checkIn.extras.adventures`.
+- **Chips at 200% on a 360 wide phone:** they wrap as today, mostly one in a row (picture 12). A chip is never wider than the row; its words go to a second line.
 
 ### The setting
 
@@ -583,6 +594,9 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 | `settings.extras.everyDay` | Show Extras every day | Xırda vərdişlər hər gün göstərilsin | Let the small habits be shown every day | ちょっといい習慣を毎日表示 | Show small good habits every day | Signed, 2 Jan 2027 |
 | `settings.extras.helper` | When this is off, you see them on Sundays. | Söndürülü olanda onlar bazar günləri görünür. | When it is off, they appear on Sundays. | オフのときは、日曜日に表示されます。 | When it is off, they are shown on Sundays. | Signed, 2 Jan 2027 |
 | `scoreInfo.extras` | Extras, like water or sunscreen, earn badges only. They never add or take away points. | Su və ya günəşdən qoruyucu krem kimi xırda vərdişlər yalnız nişan qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır. | Small habits such as water or sun cream only earn a badge. They never add or take away points. | 水分補給や日焼け止めなどの「ちょっといい習慣」でもらえるのは、バッジだけです。点数が増えたり減ったりすることはありません。 | All you get for "small good habits" such as taking in fluids or sunscreen is a badge. Points don't go up or down. | Signed, 2 Jan 2027: "ticks" becomes "badges". Also under the switch. The last sentence of AZ and JA is as in the app |
+| `checkIn.extras.adventures` | A small adventure | Open (Seima) | | Open (Seima) | | **Waits for Dr. Fatima.** Chip and badge name, at most about 18 characters. Not in the 6 rows approved above |
+
+**For translators, `checkIn.extras.adventures`:** something new or out of the ordinary the person did that day, such as a day trip or a first try. Small and friendly, not dangerous, not sport, not a long journey. It must read differently from "Time outdoors" and "Time for a hobby".
 
 **Dr. Fatima on the badges** (for team builds; not legal or medical advice): acceptable as drawn, because they only count the person's own ticks. Conditions:
 
@@ -603,6 +617,9 @@ Reused: `checkIn.extras.*`, `weeklyReview.value.days`, `home.rowA11yLabel`.
 4. Switch on: the row shows on a Wednesday. Off: not on Wednesday, but on Sunday.
 5. The Sunday row and Home's question count don't change with the switch.
 6. 360 wide at 200%, dark mode, and the screen reader order.
+7. "A small adventure" is the last chip (`checkIn.extras.option.adventure`). Ticked: the badge `home.extras.adventure`, "1 day", read as "A small adventure, 1 day". The score and Home's question count don't change.
+8. All seven ticked: 3, 3 and 1 at 100%, on 360 and 390 wide; one under the other at 150% and 200%. At 130% on 360 wide no name breaks inside a word.
+9. The seven chips at 200% on 360 wide: each at least 48 high, nothing cut, nothing wider than the row.
 
 ## Acceptance
 - At default text, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone, on normal day, review day (including review day in the baseline week) and day 1: items 1-4 fit the first screen in full, and the focus card's title ("This week's focus · Activity") is fully visible above the fold.

@@ -7,7 +7,7 @@
 <!-- Spec: ../home-and-pillars.md, "Extras: badges and the setting".
      Colours, sizes and corners: apps/mobile/src/consts/theme.ts. 1 CSS pixel = 1 pt.
      For checks, one frame alone, at any width and text size: extras-badges.html#f=4&w=360&k=2
-     (f = frame 1 to 11, w = width in pt, k = text size, 2 is 200%). -->
+     (f = frame 1 to 12, w = width in pt, k = text size, 2 is 200%). -->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#E7E3DB;color:#3B2A1A;font-family:-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue","Hiragino Sans","Noto Sans JP",Arial,sans-serif;padding:32px 24px 48px}
@@ -89,15 +89,16 @@ body.one .phone{border-radius:0}
       <g id="sauna"><path d="M8 4 C6 7 10 8 8 11 M12 4 C10 7 14 8 12 11 M16 4 C14 7 18 8 16 11 M4 15 H20 M6 19 H18"/></g>
       <g id="mindful"><path d="M12 19 C7 19 4 16 3.5 12 C7 12 10.5 14 12 19 C13.5 14 17 12 20.5 12 C20 16 17 19 12 19 Z M12 17 C8.8 13 9 8 12 5 C15 8 15.2 13 12 17"/></g>
       <g id="hobby"><path d="M4 20 L5 15.5 L15.5 5 L19 8.5 L8.5 19 Z M13.5 7 L17 10.5"/></g>
+      <g id="adventure"><path d="M12 3 V5 M6 5 H16 L19 7.5 L16 10 H6 Z M12 10 V12 M18 12 H8 L5 14.5 L8 17 H18 Z M12 17 V21"/></g>
     </g>
   </defs>
 </svg>
 
 <div class="intro">
 <h1>Extras: badges and the setting (step 3b)</h1>
-<p>A proposal for the founder's decision, 2 January 2027. Nothing here is built, and all ticks are made up. The badges follow Kataoka's rule: one badge for each Extra the person ticked that week, with the number of days. No points, levels, streaks, reminders or congratulations.</p>
-<p>The decision: may Home show the badges of the last 7 days (picture 4) instead of this review week (picture 1)? Most people see Extras only on Sunday, and for many Sunday is also the last day of their week. With the first rule their badge is gone on Monday morning. The rest of the rule stays as it is.</p>
-<p>Dr. Fatima signed the English texts on 2 January, both possible headings too. The Azerbaijani is a draft for Seima.</p>
+<p>Decided by the founder on 2 January 2027: Home shows the badges of the last 7 days (decision 108), and Adventures is the seventh Extra (decision 109). Nothing here is built yet, and all ticks are made up.</p>
+<p>One badge for each Extra the person ticked, with the number of days. Home counts today and the 6 days before; an opened past week counts that week. No points, levels, streaks, reminders or congratulations.</p>
+<p>Dr. Fatima signed the English texts on 2 January, except "A small adventure", which still waits for her. Its Azerbaijani and Japanese come after that, so the Azerbaijani pictures don't show it. The Azerbaijani words are Seima's drafts; a native speaker still checks them.</p>
 </div>
 
 <main class="frames" id="frames"></main>
@@ -105,32 +106,32 @@ body.one .phone{border-radius:0}
 <script>
 // Every frame is built from the same parts, so the words can't differ between light, dark and the states.
 const english = {
-  lang: 'en', back: 'Back', tabs: ['Home', 'Progress', 'Me'], week: 'Extras this week', last7: 'Extras in the last 7 days', extras: 'Extras',
+  lang: 'en', back: 'Back', tabs: ['Home', 'Progress', 'Me'], last7: 'Extras in the last 7 days', extras: 'Extras',
   days: (count) => (count === 1 ? '1&nbsp;day' : `${count}&nbsp;days`), healthNumbers: 'Health numbers', good: 'Good',
   ask: 'Anything extra today?', done: 'Done', every: 'Show Extras every day', off: 'When this is off, you see them on Sundays.',
   points: 'Extras, like water or sunscreen, earn badges only. They never add or take away points.',
   menu: ['Profile', 'Connected data', 'Notifications', 'Extras', 'Language and units'],
-  names: { water: 'Water goal', sunscreen: 'Sunscreen', outdoors: 'Time outdoors', sauna: 'Sauna', mindful: 'Mindful minutes', hobby: 'Time for a hobby' },
+  names: { water: 'Water goal', sunscreen: 'Sunscreen', outdoors: 'Time outdoors', sauna: 'Sauna', mindful: 'Mindful minutes', hobby: 'Time for a hobby', adventure: 'A small adventure' },
   answers: 'Weekly review', answer: ['Days with a real conversation', '5&nbsp;days'],
 }
 const azerbaijani = {
-  lang: 'az', back: 'Geri', tabs: ['Ana səhifə', 'İrəliləyiş', 'Profil'], week: 'Bu həftənin xırda vərdişləri', last7: 'Son 7 günün xırda vərdişləri', extras: 'Xırda vərdişlər',
+  lang: 'az', back: 'Geri', tabs: ['Ana səhifə', 'İrəliləyiş', 'Profil'], last7: 'Son 7 günün xırda vərdişləri', extras: 'Xırda vərdişlər',
   days: (count) => `${count}&nbsp;gün`, healthNumbers: 'Sağlamlıq göstəriciləri', good: 'Yaxşı',
-  ask: 'Bu gün daha nə etdiniz?', done: 'Hazırdır', every: 'Xırda vərdişləri hər gün göstərmək', off: 'Söndürülü olanda onları bazar günləri görürsünüz.',
+  ask: 'Bu gün daha nə etdiniz?', done: 'Hazırdır', every: 'Xırda vərdişlər hər gün göstərilsin', off: 'Söndürülü olanda onlar bazar günləri görünür.',
   points: 'Su və ya günəşdən qoruyucu krem kimi xırda vərdişlər yalnız nişan qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır.',
   names: { water: 'Gündəlik su', sunscreen: 'Günəş kremi', outdoors: 'Təmiz havada', sauna: 'Sauna və ya hamam', mindful: 'Meditasiya', hobby: 'Hobbi üçün vaxt' },
 }
 const some = { water: 4, outdoors: 2, hobby: 1 }
 
 const frames = [
-  { title: '1. Home, with this week\'s badges', about: 'The last card on Home, after the areas. Each badge has its name and the number of days. The card is not a button. Screen reader: "Water goal, 4 days".',
+  { title: '1. Home, the last 7 days', about: 'The last card on Home, after the areas. Each badge has its name and the number of days. The card is not a button. Screen reader: "Water goal, 4 days".',
     screen: 'home', badges: some },
-  { title: '2. All six', about: 'The order is always the same as in the check-in, never by number. The app has six Extras today, and the plan says seven.',
-    screen: 'home', badges: { water: 7, sunscreen: 3, outdoors: 2, sauna: 1, mindful: 5, hobby: 1 } },
+  { title: '2. All seven', about: 'Three, three and one. The order is always the same as in the check-in, never by number, so the new one is last. Few people will ever see all seven.',
+    screen: 'home', badges: { water: 7, sunscreen: 3, outdoors: 2, sauna: 1, mindful: 5, hobby: 1, adventure: 1 } },
   { title: '3. No ticks', about: 'No card, no grey badges and no message. Removing the last tick also takes the card away.',
     screen: 'home', badges: {} },
-  { title: '4. My suggestion: the last 7 days', about: 'Monday morning, after one tick on Sunday. With "this week", a person whose week ends on Sunday sees nothing here. With the last 7 days, the badge stays until next Sunday.',
-    screen: 'home', badges: { sauna: 1 }, heading: 'last7' },
+  { title: '4. Monday morning, one tick on Sunday', about: 'The badge stays through Saturday. This is why Home counts the last 7 days and not the review week, which for many people ends on Sunday.',
+    screen: 'home', badges: { adventure: 1 } },
   { title: '5. The check-in on a Wednesday', about: 'Only when the person turned the setting on. It is the same optional row as on Sunday. Nobody has to answer it.',
     screen: 'checkIn', ticked: ['water'] },
   { title: '6. Me: a new row', about: '"Extras" stands after Notifications.',
@@ -145,6 +146,8 @@ const frames = [
     text: azerbaijani, size: 2, screen: 'home', badges: some },
   { title: '11. The setting, Azerbaijani, 200%, 360', about: 'Turned on. The words wrap and the switch keeps its size.',
     text: azerbaijani, size: 2, screen: 'setting', isOn: true },
+  { title: '12. The check-in row, 200% text, 360', about: 'All seven. A chip is never wider than the row: longer words go to a second line inside it, and nothing is cut.',
+    size: 2, screen: 'checkIn', ticked: ['adventure'] },
 ]
 
 const icon = (name) => `<svg viewBox="0 0 24 24"><use href="#${name}"/></svg>`
@@ -160,7 +163,7 @@ const badgesHtml = (badges, heading, text) => {
 }
 
 const screens = {
-  home: ({ text, badges, heading = 'week' }) => `<div class="page"><div class="card rows"><div class="row"><span>${text.healthNumbers}</span><span class="pill">${text.good}</span>${chevron}</div></div>${badgesHtml(badges, text[heading], text)}</div>${tabsHtml(text, 0)}`,
+  home: ({ text, badges }) => `<div class="page"><div class="card rows"><div class="row"><span>${text.healthNumbers}</span><span class="pill">${text.good}</span>${chevron}</div></div>${badgesHtml(badges, text.last7, text)}</div>${tabsHtml(text, 0)}`,
   checkIn: ({ text, ticked }) => `<div class="page"><div style="padding:8px"><div class="h2">${text.ask}</div><div class="chips">${Object.entries(text.names).map(([name, label]) => `<div class="chip${ticked.includes(name) ? ' on' : ''}">${ticked.includes(name) ? '✓&nbsp;' : ''}${label}</div>`).join('')}</div></div></div><div class="main">${text.done}</div>`,
   me: ({ text }) => `<div class="page"><div class="h1">${text.tabs[2]}</div><div class="card rows">${text.menu.map((label) => `<div class="row"><span>${label}</span>${chevron}</div>`).join('')}</div></div>${tabsHtml(text, 2)}`,
   setting: ({ text, isOn }) => `<div class="page">${backHtml(text)}<div class="h1" style="margin-top:-4px">${text.extras}</div><div class="card rows"><div class="row"><span>${text.every}</span><div class="switch${isOn ? ' on' : ''}"><i></i></div></div></div><div class="small" style="margin:0 4px">${text.off}</div><div class="small" style="margin:0 4px">${text.points}</div></div>`,
