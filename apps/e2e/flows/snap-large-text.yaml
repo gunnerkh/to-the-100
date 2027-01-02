@@ -59,12 +59,6 @@ env:
     text: 'Yoxlanmalı: 1'
     below:
       id: snap.confirm.aiLabel
-- scrollUntilVisible:
-    element:
-      id: snap.confirm.leftOut
-- assertVisible:
-    id: snap.confirm.leftOut
-    text: 'Hərəkəti və başqaları ilə keçirdiyiniz vaxtı hələ yadda saxlaya bilmirik, ona görə onları əlavə etmədik\.'
 - takeScreenshot: snap-large-03-confirm-top-${LANGUAGE}
 - scrollUntilVisible:
     element:

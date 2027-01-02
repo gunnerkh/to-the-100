@@ -25,7 +25,7 @@ pnpm --filter @tothe100/ai-eval run vendor-check   # offline: fake vendor throug
 ```
 
 `vendor-check` runs the sample gold set through the same code as the `ai-extract` edge function
-(`@tothe100/core-ai-extraction`: request parser, fixed prompt `meal-photo-items-v1`, item-level
+(`@tothe100/core-ai-extraction`: request parser, fixed prompt `meal-photo-items-v2`, item-level
 schema, the 0.3 drop threshold) using the fake vendor, scores micro-F1 per cuisine against the
 0.85 bar (point estimate, 95% bootstrap interval alongside) and then prints the steps to connect
 the real vendor.

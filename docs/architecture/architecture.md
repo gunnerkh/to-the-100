@@ -2131,7 +2131,7 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 
 ### 7.2 Voice
 1. The person types or uses the phone keyboard's dictation. The app never records or sends audio (the keyboard's dictation may use its maker's servers (Apple, Google or another keyboard maker); that is outside the app). An EU cloud speech-to-text fallback is not built and out of scope for Version 1; building it needs a new safety review ([SF1](../compliance/self-harm-sheet-rulings-2026-12-04.md)) and counsel sign-off.
-2. The transcript (text only) goes to `ai-extract` with the same item schema as 7.1, plus two more sections: `activity` (kind and minutes; MET values live in code, never from the model) and `people` (time with people, by kind). There are no sleep or time fields: sleep comes from Apple Health or Health Connect, and `input.ts` refuses Health samples, sleep and notes in the input.
+2. The transcript (text only) goes to `ai-extract` with the same item schema as 7.1, plus one more section: `activity` (kind and minutes; MET values live in code, never from the model). **Time with people is not asked for** until AI agreement 1.0 is signed and in the app (Dr. Fatima, step 3 rulings of 2 January 2027, 1.1): it is not in the prompt or the schema, and `items.ts` leaves out a person that comes back anyway, on the server, before anything reaches the phone. It returns with 1.0, by kind only and never with a name. There are no sleep or time fields: sleep comes from Apple Health or Health Connect, and `input.ts` refuses Health samples, sleep and notes in the input.
 3. No emotion or mood fields exist in the schema.
 
 ### 7.3 Lab reports

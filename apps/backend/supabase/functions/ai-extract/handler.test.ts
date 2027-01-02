@@ -297,7 +297,7 @@ Deno.test('RF-64: a rejected output logs the reason code and item index only, ne
   assertFalse(logged.includes('LDL-C'))
 })
 
-Deno.test('voice: transcript only, with activity and people items; text is fenced', async () => {
+Deno.test('voice: transcript only, with activity items; a person the reader returns is left out; text is fenced', async () => {
   const said = JSON.stringify({
     imageKind: 'drinkOnly',
     items: [
@@ -309,9 +309,19 @@ Deno.test('voice: transcript only, with activity and people items; text is fence
   const env = setup(() => ({ raw: said }))
   const spoken = await send(env, { kind: 'voice', timeZone: 'Asia/Tokyo', locale: 'ja', transcript: 'two big beers with friends, then a 40 minute walk' })
   assertEquals(spoken.body.status, 'ok')
-  assertEquals((spoken.body.result as { items: unknown[] }).items.length, 3)
+  const { items } = spoken.body.result as { items: { section: string }[] }
+  assertEquals(items.map((item) => item.section), ['drink', 'activity'])
+  assertFalse(JSON.stringify(spoken.body).includes('With friends'))
   assert(env.adapter.calls[0]?.userText.startsWith('<<<TRANSCRIPT'))
   assertEquals(env.adapter.calls[0]?.media, null)
+})
+
+Deno.test('voice: a read with only people finds nothing and is refunded', async () => {
+  const said = JSON.stringify({ imageKind: 'drinkOnly', items: [{ section: 'people', name: 'With friends', goodGroups: [], limitGroups: [], drink: null, activity: null, people: { kind: 'friends' }, confidence: 0.9 }] })
+  const env = setup(() => ({ raw: said }))
+  const { body } = await send(env, { kind: 'voice', timeZone: 'Asia/Tokyo', locale: 'ja', transcript: 'an evening with friends' })
+  assertEquals(body.status, 'not_found')
+  assertEquals(counted(env.store), 0)
 })
 
 Deno.test('raw audio never reaches the vendor: an audio body is refused before anything is reserved (SF1 rule 6)', async () => {

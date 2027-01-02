@@ -146,7 +146,7 @@ describe('runEvaluation', () => {
 
   it('renders a markdown report with the key sections', async () => {
     const result = await run(createMockAdapter({ ...defaultMockOptions, oracle: oracleOf(sample) }))
-    const report = renderMarkdownReport(result, { goldSetPath: 'fixtures/sample-gold-set.json', goldSetSha256: 'abc', promptVersion: 'meal-photo-v1' })
+    const report = renderMarkdownReport(result, { goldSetPath: 'fixtures/sample-gold-set.json', goldSetSha256: 'abc', promptVersion: 'meal-photo-v2' })
     for (const heading of ['**Verdict:', '## Summary', '## Drinks', '## Tagged slices', '## Per-group precision and recall', '### japanese']) {
       expect(report).toContain(heading)
     }

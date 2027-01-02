@@ -35,7 +35,7 @@ describe('core-fake adapter (offline, through the ai-extract schema)', () => {
       expect(interval?.upper).toBeGreaterThanOrEqual(interval?.estimate ?? 1)
     }
     expect(result.items.some((item) => item.status === 'rejected')).toBe(true)
-    const report = renderMarkdownReport(result, { goldSetPath: 'sample', goldSetSha256: 'x', promptVersion: 'meal-photo-items-v1' })
+    const report = renderMarkdownReport(result, { goldSetPath: 'sample', goldSetSha256: 'x', promptVersion: 'meal-photo-items-v2' })
     expect(report).toContain('Offline run')
   })
 
