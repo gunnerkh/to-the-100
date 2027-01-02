@@ -1300,6 +1300,13 @@ export const az: TranslationResource = {
       noScore: "Həmin həftə üçün bal yoxdur",
       loadError: "Əvvəlki həftələri yükləmək mümkün olmadı.",
     },
+    week: {
+      // NEEDS NATIVE REVIEW: Seima's drafts, 2 Jan 2027. Meaning checked by Dr. Fatima the same day (back-translation).
+      noScoreWhy: 'Həftənin balı üçün həftəlik icmal günündə tətbiqi açmaq və ən azı 6 sahənin ölçülməsi lazımdır.',
+      focus: 'Hədəf · {area}',
+      notMeasured: '“—” o deməkdir ki, sahə ölçülməyib. Bu, 0 kimi hesablanmır.',
+      notMeasuredA11y: 'Ölçülməyən sahələr 0 kimi hesablanmır.',
+    },
     moved: {
       // NEEDS NATIVE REVIEW: Seima's drafts (20 Dec 2026, #425) of the English Dr. Fatima signed on #425 (string inventory
       // rows 271, 272, 272a-272i; why-score-moved 8 and 10). Score points are "bal" (G02, G08), never "xal" (G03, area

@@ -11,7 +11,7 @@ import { PastWeeksSection } from './PastWeeksSection'
 import { ProgressScoreCard } from './ProgressScoreCard'
 import { ScoreHistoryCard } from './ScoreHistoryCard'
 
-export type ProgressLink = { to: 'continueReview' } | { to: 'changeAnswers' } | { to: 'whyScoreMoved' } | { to: 'scoreConsent' }
+export type ProgressLink = { to: 'continueReview' } | { to: 'changeAnswers' } | { to: 'whyScoreMoved' } | { to: 'scoreConsent' } | { to: 'pastWeek'; day: string }
 
 export type ProgressScreenProps = {
   onOpen: (link: ProgressLink) => void
@@ -63,7 +63,7 @@ export const ProgressScreen = ({ onOpen, refreshKey }: ProgressScreenProps) => {
         {loadError !== null ? null : (
           <>
             {state.status === 'ready' ? <ScoreHistoryCard weeks={state.weeks} layout={layout} locale={locale} /> : null}
-            <PastWeeksSection state={state} locale={locale} onRetry={retry} />
+            <PastWeeksSection state={state} locale={locale} onRetry={retry} returnKey={refreshKey} onOpenWeek={(day) => onOpen({ to: 'pastWeek', day })} />
           </>
         )}
       </ScrollView>

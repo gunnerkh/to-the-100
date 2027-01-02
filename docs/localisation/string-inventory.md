@@ -422,6 +422,9 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 273 | `progress.moved.newArea` | Now counted in your score: Health numbers. | Note | 40 | `{area}` | — | PZ |
 | 274 | `progress.past.title` | Past weeks | Progress section 3 | 30 | — | — | GL G40 |
 | 275 | `progress.history.notYet` | Your score history starts when two weeks have a score. | The same card before two weeks have a score | wrap | — | — | **In the app (2 Jan 2027, step 3a).** Replaces `progress.empty`, which was never built. EN signed by Dr. Fatima; AZ and JA drafted (Seima), need native review |
+| 275a | `progress.week.noScoreWhy` | A week can only get a score if you open the app on your review day and at least 6 areas are measured. | An opened past week, under "No score for that week" | wrap | — | — | **In the app (2 Jan 2027, step 3a).** EN signed by Dr. Fatima; AZ and JA drafted (Seima), need native review |
+| 275b | `progress.week.focus` | Focus · {area} | An opened past week, above the focus of that week | wrap | `{area}` | — | **In the app (2 Jan 2027, step 3a).** EN signed by Dr. Fatima; AZ and JA drafted (Seima), need native review |
+| 275c | `progress.week.notMeasured` · `.notMeasuredA11y` | — means not measured. It isn't counted as 0. · Areas that weren't measured aren't counted as 0. | An opened past week, under the areas, only when one wasn't measured; the second one for the screen reader, instead of the first | wrap | — | — | **In the app (2 Jan 2027, step 3a).** EN signed by Dr. Fatima; AZ and JA drafted (Seima), need native review |
 
 ---
 

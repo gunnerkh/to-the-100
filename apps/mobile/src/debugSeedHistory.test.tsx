@@ -67,6 +67,6 @@ describe('Progress seed scenarios', () => {
 
     await waitFor(() => expect(screen.getByTestId('progress.history.notYet')).toBeOnTheScreen())
     expect(screen.getAllByTestId(/^progress\.past\.week\./)).toHaveLength(1)
-    expect(screen.getByTestId('progress.past.week.2026-11-29')).toHaveTextContent('23 – 29 Nov91')
+    expect(screen.getByTestId('progress.past.week.2026-11-29')).toHaveTextContent(/^23 – 29 Nov91/)
   })
 })

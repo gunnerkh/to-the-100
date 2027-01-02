@@ -1284,6 +1284,15 @@ export const en = {
       noScore: "No score for that week",
       loadError: "Couldn't load your past weeks.",
     },
+    week: {
+      // Progress, an opened past week (docs/design/home-and-pillars.md, Progress tab). EN signed by Dr. Fatima, 2 Jan
+      // 2027, for team builds. Never says that a review was missed, or compares with another week.
+      noScoreWhy: 'A week can only get a score if you open the app on your review day and at least 6 areas are measured.',
+      focus: 'Focus · {area}',
+      notMeasured: "— means not measured. It isn't counted as 0.",
+      // Screen reader only, instead of `notMeasured`.
+      notMeasuredA11y: "Areas that weren't measured aren't counted as 0.",
+    },
     moved: {
       // EN signed by Dr. Fatima, 19 Dec 2026 (#425): Why your score moved (docs/design/why-score-moved.md 10). Changes
       // only, never today's shares (K1); "higher" and "lower", never a sign. `{date}` comes already formatted (`Intl`).

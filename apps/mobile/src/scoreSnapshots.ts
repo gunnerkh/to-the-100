@@ -54,7 +54,7 @@ export const pastDayCount = 7
 export const measuredPillarsOf = (result: ScoreResult): MeasuredPillar[] => measuredPillars(result.pillars)
 
 /** What Progress shows of a past day's stored score. */
-export type PastScore = Pick<ScoreSnapshotRecord, 'score' | 'configVersion'>
+export type PastScore = Pick<ScoreSnapshotRecord, 'score' | 'configVersion' | 'pillarFractions'>
 
 /** What is stored from a score: measured pillars only, an unmeasured pillar absent (never 0). */
 export const toScoreSnapshotInput = (result: ScoreResult): ScoreSnapshotInput => {
@@ -596,7 +596,7 @@ export const createScoreSnapshotStore = (
     rowFor,
     isOwnRow: async ({ id }) => deviceId !== undefined && (await repository.getSyncRecords([id])).get(id)?.deviceId === deviceId,
     latestRow: async (onOrBefore) => ((await isScoreNumberGone?.()) ? null : repository.latestScoreSnapshot(onOrBefore)),
-    scoresBetween: async (fromDay, toDay) => new Map((await repository.listScoreSnapshots(fromDay, toDay)).map(({ day, score, configVersion }) => [day, { score, configVersion }])),
+    scoresBetween: async (fromDay, toDay) => new Map((await repository.listScoreSnapshots(fromDay, toDay)).map(({ day, score, configVersion, pillarFractions }) => [day, { score, configVersion, pillarFractions }])),
     earliestDay: () => repository.earliestSnapshotDay(),
     eraseFloorDay: async () => {
       const since = readStoredHealthImportSince ? await readStoredHealthImportSince() : null

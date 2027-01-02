@@ -1301,6 +1301,13 @@ export const ja: TranslationResource = {
       noScore: "この週のスコアはありません",
       loadError: "これまでの週を読み込めませんでした。",
     },
+    week: {
+      // NEEDS NATIVE REVIEW: Seima's drafts, 2 Jan 2027. Meaning checked by Dr. Fatima the same day (back-translation).
+      noScoreWhy: '週のスコアを出すには、週のふりかえりの日にアプリを開くことと、6項目以上が記録済みであることが必要です。',
+      focus: '目標・{area}',
+      notMeasured: '「—」は、スコアに入っていない項目です。0点として計算することはありません。',
+      notMeasuredA11y: 'スコアに入っていない項目を、0点として計算することはありません。',
+    },
     moved: {
       // NEEDS NATIVE REVIEW: Seima's drafts (20 Dec 2026, #425) of the English Dr. Fatima signed on #425 (string inventory
       // rows 271, 272, 272a-272i; why-score-moved 8 and 10). スコア (G02), score points 点, 「アップ」/「ダウン」 as Home's

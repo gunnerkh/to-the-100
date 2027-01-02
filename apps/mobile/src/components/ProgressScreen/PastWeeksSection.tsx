@@ -1,16 +1,23 @@
+import { useEffect, useRef, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { focusOn } from '../../accessibilityFocus'
 import { deletingLineDelayMs, maxFontSizeMultiplier, pillarLabelKeys, radius, spacing } from '../../consts'
 import { useDelayedFlag, useThemeColors, type PastWeeksState } from '../../hooks'
 import { weekDatesLabel, type PastWeek } from '../../pastWeeks'
 import { AppText, LoadingLine, StatusMessage, TextLink } from '../OnboardingParts'
+import { SmallIcon } from '../SmallIcon'
 
 const asSentence = (text: string): string => (/[.。]$/.test(text) ? text : `${text}.`)
 
-// Not a button: the summary of a past week comes later.
-const WeekRow = ({ week, locale, isFirst }: { week: PastWeek; locale: string; isFirst: boolean }) => {
+type RowNode = ComponentRef<typeof Pressable>
+type WeekRowProps = { week: PastWeek; locale: string; isFirst: boolean; onOpen: (row: RowNode | null) => void }
+
+// Opens the week, also one without a score.
+const WeekRow = ({ week, locale, isFirst, onOpen }: WeekRowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const row = useRef<RowNode | null>(null)
   const area = week.pillar ? t(pillarLabelKeys[week.pillar]) : null
   const label = [
     weekDatesLabel(week, locale, 'long'),
@@ -18,11 +25,13 @@ const WeekRow = ({ week, locale, isFirst }: { week: PastWeek; locale: string; is
     ...(area ? [area] : []),
   ]
   return (
-    <View
-      accessible
+    <Pressable
+      ref={row}
+      accessibilityRole="button"
       accessibilityLabel={label.map(asSentence).join(' ')}
+      onPress={() => onOpen(row.current)}
       testID={`progress.past.week.${week.lastDay}`}
-      style={[styles.row, !isFirst && { borderTopWidth: 1, borderColor: themeColors.divider }]}
+      style={({ pressed }) => [styles.row, !isFirst && { borderTopWidth: 1, borderColor: themeColors.divider }, { opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={styles.rowText}>
         <AppText variant="strong">{weekDatesLabel(week, locale)}</AppText>
@@ -35,17 +44,34 @@ const WeekRow = ({ week, locale, isFirst }: { week: PastWeek; locale: string; is
           {week.score}
         </Text>
       )}
-    </View>
+      <SmallIcon name="chevron-forward" size={20} color={themeColors.accent} />
+    </Pressable>
   )
 }
 
-export type PastWeeksSectionProps = { state: PastWeeksState; locale: string; onRetry: () => void }
+export type PastWeeksSectionProps = { state: PastWeeksState; locale: string; onRetry: () => void; onOpenWeek: (reviewDay: string) => void; returnKey?: number }
 
 // Past weeks (notes.md 1 and 2), newest first. A failed read never looks like weeks without a score.
-export const PastWeeksSection = ({ state, locale, onRetry }: PastWeeksSectionProps) => {
+export const PastWeeksSection = ({ state, locale, onRetry, onOpenWeek, returnKey }: PastWeeksSectionProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const opened = useRef<RowNode | null>(null)
+
+  // Back from a week: screen-reader focus returns to the row that was opened. `returnKey` goes up each time the tab comes
+  // into view.
+  useEffect(() => {
+    if (opened.current === null) return undefined
+    const frame = focusOn({ current: opened.current })
+    opened.current = null
+    return () => cancelAnimationFrame(frame)
+  }, [returnKey])
+
   const isSlow = useDelayedFlag(state.status === 'loading', deletingLineDelayMs)
+
+  const openWeek = (reviewDay: string, row: RowNode | null) => {
+    opened.current = row
+    onOpenWeek(reviewDay)
+  }
 
   if (state.status === 'hidden' || (state.status === 'loading' && !isSlow) || (state.status === 'ready' && state.weeks.length === 0)) return null
   return (
@@ -65,7 +91,7 @@ export const PastWeeksSection = ({ state, locale, onRetry }: PastWeeksSectionPro
       {state.status === 'ready' ? (
         <View style={[styles.card, styles.list, { backgroundColor: themeColors.card }]}>
           {state.weeks.map((week, index) => (
-            <WeekRow key={week.lastDay} week={week} locale={locale} isFirst={index === 0} />
+            <WeekRow key={week.lastDay} week={week} locale={locale} isFirst={index === 0} onOpen={(row) => openWeek(week.lastDay, row)} />
           ))}
         </View>
       ) : null}
