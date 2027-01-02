@@ -74,10 +74,10 @@ export type CheckInToastPlace = 'home' | 'checkInSheet'
 export type CheckInSettings = {
   // Quit mode's quit date, "YYYY-MM-DD"; null when quit mode is off.
   quitDate: string | null
+  // Me → Extras, "Show Extras every day". Off: on Sundays only.
   extrasTurnedOn: boolean
 }
 
-// TODO(Sulaman): read the Extras setting once Me → Extras is built.
 export const defaultCheckInSettings: CheckInSettings = { quitDate: null, extrasTurnedOn: false }
 
 type AnswerOptions = { dropIfErasedSince?: number; isFromLog?: boolean }
@@ -123,6 +123,9 @@ export type CheckInContextValue = {
   // The stored daily scores of past days, read after any past day still being written (Progress, past weeks). Rejects
   // when they can't be read.
   readPastScores: (fromDay: string, toDay: string) => Promise<ReadonlyMap<string, PastScore>>
+  // The saved answers of some check-in days, oldest first, also older than the days in memory. Days with nothing saved are
+  // left out. Rejects when they can't be read.
+  readDayAnswers: (days: readonly string[]) => Promise<readonly DayAnswers[]>
   // Asks for a sync pass while `earliestScoreDay` waits for this phone's first full pull.
   requestFirstPull: () => void
   // Score display rules row 6: the current scoring config was released in the last 7 days and moved today's score by 1
@@ -825,6 +828,17 @@ export const useCheckInState = (
     [snapshotStore, pastScoreWriter],
   )
 
+  const readDayAnswers = useCallback(
+    async (days: readonly string[]): Promise<readonly DayAnswers[]> => {
+      // A tap that is still being saved is in it too.
+      await localWrites.current.catch(() => undefined)
+      const store = storeRef.current
+      if (!store) throw new Error('The check-ins are not read yet')
+      return store.loadDays(days)
+    },
+    [localWrites, storeRef],
+  )
+
   const requestFirstPull = useCallback(() => snapshotStore?.requestFirstPull(), [snapshotStore])
 
   // Row 6 (RF-113 item 8): today's score under the config before the current one, recalculated only with the score.
@@ -850,7 +864,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, setupDay, quitDate, answersFor, asksDrinksOn, setLoggedAlcohol, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry }),
-    [status, checkInDay, setupDay, quitDate, answersFor, asksDrinksOn, setLoggedAlcohol, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry],
+    () => ({ status, checkInDay, setupDay, quitDate, answersFor, asksDrinksOn, setLoggedAlcohol, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, readDayAnswers, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry }),
+    [status, checkInDay, setupDay, quitDate, answersFor, asksDrinksOn, setLoggedAlcohol, planNow, isDone, answer, saveError, saveErrorNotice, finish, score, storedScore, lastWeeklyScore, earliestScoreDay, readPastScores, readDayAnswers, requestFirstPull, scoringUpdated, health, healthEraseCount, scoringSources, toast, toastPlace, showToast, dismissToast, logNotSaved, watchLogSave, moveLogNotSavedToHome, dismissLogNotSaved, retry],
   )
 }

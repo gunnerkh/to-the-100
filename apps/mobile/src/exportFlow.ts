@@ -25,7 +25,7 @@ export type ExportDocument = {
     /**
      * Phone-only settings (architecture 5.4.2 section 8a, EF4; F15 plan 4). `appLock` and `needHelpCountry` (two-letter
      * code, null for "Use my phone's region") from secure storage, like `language` (the app language, null when none was
-     * chosen) and `weightUnit` and `lengthUnit` ("kg" or "lb", "cm" or "ftIn"; null the same way); `checkInTime` ("HH:MM", null when never set) from
+     * chosen) and `weightUnit` and `lengthUnit` ("kg" or "lb", "cm" or "ftIn"; null the same way), and `extrasEveryDay` ("Show Extras every day"); `checkInTime` ("HH:MM", null when never set) from
      * the onboarding answers, so a person finds it without opening the `onboarding_state` row, like the other reminder
      * settings (NT7; as the app uses them, so one never touched has its default). Kept as one object
      * type here: Malik's EF4 check (apps/e2e exportFile.test.ts) reads it from this source.
@@ -37,6 +37,7 @@ export type ExportDocument = {
       language: SupportedLanguage | null
       weightUnit: WeightUnit | null
       lengthUnit: LengthUnit | null
+      extrasEveryDay: boolean
       checkInReminderOn: boolean
       weeklyReviewReminderOn: boolean
       weeklyReviewTime: string
@@ -180,6 +181,7 @@ export const buildExportDocument = ({
       language: settings.language,
       weightUnit: settings.weightUnit,
       lengthUnit: settings.lengthUnit,
+      extrasEveryDay: settings.extrasEveryDay,
       checkInReminderOn: settings.checkInReminderOn,
       weeklyReviewReminderOn: settings.weeklyReviewReminderOn,
       weeklyReviewTime: settings.weeklyReviewTime,

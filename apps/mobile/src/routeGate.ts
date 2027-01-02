@@ -56,6 +56,8 @@ export const personalRoutes: readonly GatedRoute[] = [
   { name: 'connected-data/help' },
   // The app's language (language-and-units.md 5): pushed, Back and the edge swipe go to Me.
   { name: 'language' },
+  // "Show Extras every day" (home-and-pillars, Extras): pushed, Back and the edge swipe go to Me.
+  { name: 'extras' },
   // Help and contact (other-screens, 1f): pushed, Back and the edge swipe go to Me.
   { name: 'help-and-contact' },
   // The two reminders (notifications.md, NT7): pushed, Back and the edge swipe go to Me.

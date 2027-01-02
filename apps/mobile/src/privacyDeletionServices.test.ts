@@ -29,6 +29,7 @@ import {
   HealthErasePendingError,
   languageChoiceKey,
   lengthUnitKey,
+  extrasEveryDayKey,
   weightUnitKey,
   needHelpCountryKey,
   removeDeviceSettingsFrom,
@@ -300,6 +301,7 @@ describe('Delete my health information', () => {
       [languageChoiceKey, 'az'],
       [weightUnitKey, 'lb'],
       [lengthUnitKey, 'ftIn'],
+      [extrasEveryDayKey, 'on'],
       [appLockSettingKey, 'on'],
     ])
     const marker = {
@@ -319,6 +321,7 @@ describe('Delete my health information', () => {
     expect(secure.get(languageChoiceKey)).toBe('az')
     expect(secure.get(weightUnitKey)).toBe('lb')
     expect(secure.get(lengthUnitKey)).toBe('ftIn')
+    expect(secure.get(extrasEveryDayKey)).toBe('on')
     expect(secure.get(appLockSettingKey)).toBe('on')
   })
 })
@@ -861,6 +864,7 @@ describe('Delete my account', () => {
       [languageChoiceKey, 'ja'],
       [weightUnitKey, 'kg'],
       [lengthUnitKey, 'cm'],
+      [extrasEveryDayKey, 'on'],
     ])
     let exportFolderCleared = false
     const marker = {
@@ -888,6 +892,7 @@ describe('Delete my account', () => {
     expect(secure.has(languageChoiceKey)).toBe(false)
     expect(secure.has(weightUnitKey)).toBe(false)
     expect(secure.has(lengthUnitKey)).toBe(false)
+    expect(secure.has(extrasEveryDayKey)).toBe(false)
     expect(secure.has(wipePendingKey)).toBe(false)
   })
 

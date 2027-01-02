@@ -6,6 +6,7 @@ import {
   appLockSettingKey,
   deletedNoticeKey,
   deletePendingShownKey,
+  extrasEveryDayKey,
   finishPendingWipe,
   languageChoiceKey,
   lengthUnitKey,
@@ -144,13 +145,14 @@ describe('the sign-out and mismatch notice on welcome', () => {
 // Architecture 5.4.2 section 5: the receipt and the reminder's day go in the wipe itself, so every wipe path (in-flow,
 // start check, a start-up finish, sign-out, account mismatch) removes them.
 describe('removeDeviceSettingsFrom', () => {
-  it('removes the app lock setting, the Need help country, the language, the units, the deletion receipt, the reminder day and old notices, and empties the export folder', async () => {
+  it('removes the app lock setting, the Need help country, the language, the units, "Show Extras every day", the deletion receipt, the reminder day and old notices, and empties the export folder', async () => {
     const secure = new Map([
       [appLockSettingKey, 'on'],
       [needHelpCountryKey, 'AZ'],
       [languageChoiceKey, 'az'],
       [weightUnitKey, 'lb'],
       [lengthUnitKey, 'ftIn'],
+      [extrasEveryDayKey, 'on'],
       [deletionReceiptStorageKey, '{}'],
       [deletePendingShownKey, '2026-12-03'],
       [deletedNoticeKey, '1'],

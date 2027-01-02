@@ -19,7 +19,7 @@ export type LimitGroup = 'processedMeat' | 'sugaryDrinks' | 'friedOrFastFood' | 
 
 export type MoodTag = 'work' | 'sleep' | 'family' | 'health' | 'money' | 'other'
 
-export type ExtraType = 'waterGoal' | 'sunscreen' | 'timeOutdoors' | 'sauna' | 'mindfulMinutes' | 'hobby'
+export type ExtraType = 'waterGoal' | 'sunscreen' | 'timeOutdoors' | 'sauna' | 'mindfulMinutes' | 'hobby' | 'adventure'
 
 // Minutes after local midnight.
 export type SleepTimes = { fellAsleep: number; wokeUp: number }

@@ -22,7 +22,7 @@ const phoneDocument = (): ExportDocument =>
     tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] },
     translate,
     serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
-    settings: { appLock: true, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false },
+    settings: { appLock: true, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, extrasEveryDay: false, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false },
     appVersion: '1.0.0 (42)',
     now,
   })
@@ -75,7 +75,7 @@ describe('buildExportDocument (F15 plan 4 format)', () => {
       format: 'tothe100-export',
       formatVersion: 2,
       appVersion: '1.0.0 (42)',
-      phone: { tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] }, settings: { appLock: true, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false } },
+      phone: { tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] }, settings: { appLock: true, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, extrasEveryDay: false, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false } },
       serverIncluded: false,
       serverNotIncludedReason: 'noAccount',
       server: null,
@@ -88,7 +88,7 @@ describe('buildExportDocument (F15 plan 4 format)', () => {
       tables: {},
       translate,
       serverSection: { serverIncluded: true, server: serverCopy },
-      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false },
+      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, extrasEveryDay: false, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false },
       appVersion: '1.0.0',
       now,
     })

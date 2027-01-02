@@ -1906,6 +1906,8 @@ The person can choose English, Azerbaijani or Japanese (onboarding.md T7). The c
 | Sign-out, "Delete my account", the mismatch delete, "Start again" | Remove both keys (`removeDeviceSettingsFrom`). Unlike the language, the units on the screen follow the region again at once (`forget`), and a new setup stores nothing until the person chooses. |
 | Blood sugar and cholesterol units | Not part of this: they stay in `health_number_settings`, which syncs. |
 
+**"Show Extras every day" (step 3b, 2 Jan 2027, Sulaman; Hirao).** The switch in Me → Extras ([home-and-pillars](../design/home-and-pillars.md)) is kept like the units: secure storage, key `tothe100.extras-every-day.v1`, only `on` turns it on, off at first, saved first and then changed. `extrasEveryDay.ts` holds the rules, `appExtrasEveryDay` in `extras.ts` is the app's one copy, and the root layout gives it to the check-in as `extrasTurnedOn`. No sync, no event, no migration. In the export it is `phone.settings.extrasEveryDay` (true or false). Every wipe removes it (`removeDeviceSettingsFrom`, `forget`); "Delete my health information" keeps it.
+
 #### 9. Tests
 
 - **Vitest, `apps/mobile`:**

@@ -6,7 +6,7 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-43 TODOs. By owner: Sulaman 24, Halimat 6, Gunduz 4, Malik 4, Hirao 3, founder 2, none 2, Kataoka 1, Seima 1.
+42 TODOs. By owner: Sulaman 23, Halimat 6, Gunduz 4, Malik 4, Hirao 3, founder 2, none 2, Kataoka 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
@@ -36,15 +36,14 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:20` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |
 | `apps/mobile/src/components/SnapScreen/StateViews.tsx:190` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
 | `apps/mobile/src/connectedData.ts:86` | Sulaman | TODO(Sulaman): the day of the saved weight, also an older one, once 2i saves it. |
-| `apps/mobile/src/consts/checkIn.ts:56` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
+| `apps/mobile/src/consts/checkIn.ts:58` | Halimat, Hirao | Card A suggestion, never stored until "Yes". TODO(Halimat, Hirao): the user's usual times once they are known. |
 | `apps/mobile/src/consts/privacy.ts:36` | Sulaman | TODO(Sulaman): both links, once the store entries exist. |
 | `apps/mobile/src/consts/scoreInfo.ts:4` | Hirao, Halimat | Content for area detail and How your score works (pillar-detail 12, 14). TODO(Hirao, Halimat): move to the |
-| `apps/mobile/src/exportServices.ts:19` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
+| `apps/mobile/src/exportServices.ts:20` | Sulaman | `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement |
 | `apps/mobile/src/healthWorkouts.ts:194` | Sulaman | known. The only place the score gets them from. TODO(Sulaman): the next pull request saves the finished days on the |
-| `apps/mobile/src/hooks/useCheckIn.ts:80` | Sulaman | TODO(Sulaman): read the Extras setting once Me → Extras is built. |
 | `apps/mobile/src/needHelpServices.ts:28` | Sulaman | TODO(Sulaman): fall back to the SIM country when the region is not set (need-help.md 3.1); Expo has no API yet. |
 | `apps/mobile/src/needHelpServices.ts:35` | Sulaman | keeps the buttons until that is configured. TODO(Sulaman): add the queries entry and check on a tablet. |
-| `apps/mobile/src/onboardingServices.ts:171` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
+| `apps/mobile/src/onboardingServices.ts:172` | Gunduz | TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8). |
 | `apps/mobile/src/privacyDeletionServices.ts:57` | Gunduz | TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth). |
 | `apps/mobile/src/privacyDeletionServices.ts:172` | Sulaman | TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired. |
 | `apps/mobile/src/scoreSnapshots.ts:309` | Sulaman | when they are followed. TODO(Sulaman): a saved strength day that changed between yes and no gets its own kind here, with |

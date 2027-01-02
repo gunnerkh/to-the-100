@@ -12,7 +12,7 @@ const options = optionsFromClasses(classes)
 const name = 'tothe100-export-2026-12-02.json'
 
 const units = { weightUnit: null, lengthUnit: null }
-const otherSettings = { ...units, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false }
+const otherSettings = { ...units, extrasEveryDay: false, checkInReminderOn: true, weeklyReviewReminderOn: true, weeklyReviewTime: '18:00', notificationDetails: false }
 
 const goodFile = (): Record<string, unknown> => ({
   format: 'tothe100-export',
@@ -242,6 +242,12 @@ describe('EF4: phone.settings in every export', () => {
     expect(settingsProblems({ ...settings, [key]: true })).toEqual([])
     expect(settingsProblems({ ...settings, [key]: false })).toEqual([])
     expect(settingsProblems({ ...settings, [key]: null })).toEqual([`phone.settings.${key} is not true or false (NT7)`])
+  })
+
+  it('extrasEveryDay is true or false', () => {
+    const settings = { appLock: false, needHelpCountry: 'AZ', checkInTime: '20:00', language: null, ...otherSettings }
+    expect(settingsProblems({ ...settings, extrasEveryDay: true })).toEqual([])
+    for (const extrasEveryDay of ['on', null]) expect(settingsProblems({ ...settings, extrasEveryDay })).toEqual(['phone.settings.extrasEveryDay is not true or false'])
   })
 
   it('weeklyReviewTime is a time outside quiet hours', () => {

@@ -78,6 +78,7 @@ import type { EmailSignIn, OnboardingServices } from './hooks'
 import { createProfileFromHealth, type ProfileFromHealth } from './profileFromHealth'
 import { appLanguage, i18n } from './i18n'
 import { appUnits } from './units'
+import { appExtrasEveryDay } from './extras'
 import { createPastReadingsStore, type PastReadingsStore } from './pastReadings'
 import { createSavedReadingsStore, type SavedReadingsStore } from './savedReadings'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
@@ -490,6 +491,7 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
     forgetNeedHelpCountry()
     appLanguage.forgetSaved()
     appUnits.forget()
+    appExtrasEveryDay.forget()
     // A photo that can't be deleted doesn't stop the wipe: the screen says so (`wipeWithFiles`), or Welcome (RF-158).
     clearPhotoFiles()
   },

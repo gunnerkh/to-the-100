@@ -5,7 +5,7 @@ import { clearFirstScoreMark, storeFirstScoreMark, storeLastAppOpenDay, type Sql
 import { buildExportDocument, checkInTimeFrom, reminderSettingsFrom, type ExportSettings } from './exportFlow'
 import { createBuildExportDocument } from './exportServices'
 import { i18n } from './i18n'
-import { appLockSettingKey, languageChoiceKey, lengthUnitKey, needHelpCountryKey, weightUnitKey } from './sync'
+import { appLockSettingKey, extrasEveryDayKey, languageChoiceKey, lengthUnitKey, needHelpCountryKey, weightUnitKey } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -66,12 +66,12 @@ describe('buildExportDocument settings', () => {
     }).phone.settings
 
   it('writes every setting', () => {
-    expect(build({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', weightUnit: null, lengthUnit: null, ...reminderDefaults })).toEqual({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', weightUnit: null, lengthUnit: null, ...reminderDefaults })
+    expect(build({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', weightUnit: null, lengthUnit: null, extrasEveryDay: false, ...reminderDefaults })).toEqual({ appLock: true, needHelpCountry: 'AZ', checkInTime: '20:00', language: 'az', weightUnit: null, lengthUnit: null, extrasEveryDay: false, ...reminderDefaults })
   })
 
   it('writes the nulls as null, not as missing keys', () => {
-    const settings = build({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, ...reminderDefaults })
-    expect(settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, ...reminderDefaults })
+    const settings = build({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, extrasEveryDay: false, ...reminderDefaults })
+    expect(settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, extrasEveryDay: false, ...reminderDefaults })
     expect(JSON.parse(JSON.stringify(settings))).toHaveProperty('needHelpCountry', null)
     expect(JSON.parse(JSON.stringify(settings))).toHaveProperty('checkInTime', null)
   })
@@ -105,14 +105,15 @@ describe('createBuildExportDocument (the app wiring)', () => {
       [languageChoiceKey, 'az'],
       [weightUnitKey, 'lb'],
       [lengthUnitKey, 'ftIn'],
+      [extrasEveryDayKey, 'on'],
     ])
-    expect(document.phone.settings).toEqual({ appLock: true, needHelpCountry: 'JP', checkInTime: '21:15', language: 'az', weightUnit: 'lb', lengthUnit: 'ftIn', ...reminderDefaults, weeklyReviewReminderOn: false, weeklyReviewTime: '10:00' })
+    expect(document.phone.settings).toEqual({ appLock: true, needHelpCountry: 'JP', checkInTime: '21:15', language: 'az', weightUnit: 'lb', lengthUnit: 'ftIn', extrasEveryDay: true, ...reminderDefaults, weeklyReviewReminderOn: false, weeklyReviewTime: '10:00' })
     expect(document.serverIncluded).toBe(false)
   })
 
   it('a fresh phone: no saved country, no onboarding answers, app lock off', async () => {
     const document = await buildWith([])
-    expect(document.phone.settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, ...reminderDefaults })
+    expect(document.phone.settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, extrasEveryDay: false, ...reminderDefaults })
   })
 
   it('"Another country" (ZZ) is written as "ZZ", still a two-letter code', async () => {
@@ -162,7 +163,7 @@ describe('the first score seen mark in the export (RF-100)', () => {
       tables: {},
       translate: (key: string) => key,
       serverSection: { serverIncluded: false as const, server: null, reason: 'noAccount' as const },
-      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, ...reminderDefaults },
+      settings: { appLock: false, needHelpCountry: null, checkInTime: null, language: null, weightUnit: null, lengthUnit: null, extrasEveryDay: false, ...reminderDefaults },
       appVersion: '1.0.0',
       now: new Date(2026, 11, 17, 9, 0),
     }

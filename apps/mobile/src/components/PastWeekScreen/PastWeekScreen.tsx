@@ -8,6 +8,7 @@ import { useDelayedFlag, useLeaveInFront, useOnboarding, usePastWeek, useThemeCo
 import { homeLayoutFor } from '../../homeState'
 import { localeFor } from '../../locale'
 import { weekDatesLabel } from '../../pastWeeks'
+import { ExtraBadges } from '../ExtraBadges'
 import { AppText, LoadingLine, StatusMessage, TextLink } from '../OnboardingParts'
 import { TopBar } from '../TopBar'
 import { WeekAnswers } from './WeekAnswers'
@@ -75,7 +76,7 @@ export const PastWeekScreen = ({ day, onBack }: PastWeekScreenProps) => {
             {state.focus && state.week.pillar ? <WeekFocusCard pillar={state.week.pillar} focus={state.focus} /> : null}
             <WeekAreas week={state.week} />
             <WeekAnswers answers={state.answers} />
-            {/* The last card of the page goes here: that week's Extras (`progress.week.extras`). */}
+            <ExtraBadges badges={state.extras} title={t('settings.extras.title')} testID="progress.week.extras" />
           </>
         ) : null}
       </ScrollView>

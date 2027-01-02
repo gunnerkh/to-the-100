@@ -49,11 +49,12 @@ const MeScreen = () => {
     isCrashReportsOpen.current = true
     router.push('/crash-reports')
   }
-  // The same for Profile, Connected data, the language screen and Help and contact.
+  // The same for Profile, Connected data, Extras, the language screen and Help and contact.
   const openedRow = useRef<RefObject<ViewInstance | null> | null>(null)
   const profileRowRef = useRef<ViewInstance | null>(null)
   const connectedDataRowRef = useRef<ViewInstance | null>(null)
   const languageRowRef = useRef<ViewInstance | null>(null)
+  const extrasRowRef = useRef<ViewInstance | null>(null)
   const helpContactRowRef = useRef<ViewInstance | null>(null)
   const openProfile = () => {
     openedRow.current = profileRowRef
@@ -62,6 +63,10 @@ const MeScreen = () => {
   const openConnectedData = () => {
     openedRow.current = connectedDataRowRef
     router.push('/connected-data')
+  }
+  const openExtras = () => {
+    openedRow.current = extrasRowRef
+    router.push('/extras')
   }
   const openLanguage = () => {
     openedRow.current = languageRowRef
@@ -135,6 +140,7 @@ const MeScreen = () => {
             <MenuRow ref={profileRowRef} label={t('profile.title')} onPress={openProfile} testID="tabs.me.profile" />
             {canCalculateScore(healthConsent) ? <MenuRow ref={connectedDataRowRef} label={t('settings.connectedData')} onPress={openConnectedData} testID="me.connectedData" /> : null}
             <NotificationsRow access={appReminderPermission} onOpen={() => router.push('/notifications')} />
+            <MenuRow ref={extrasRowRef} label={t('settings.extras.title')} onPress={openExtras} testID="tabs.me.extras" />
             <LanguageRow ref={languageRowRef} setting={appLanguage} onOpen={openLanguage} />
           </DividedCard>
         </View>

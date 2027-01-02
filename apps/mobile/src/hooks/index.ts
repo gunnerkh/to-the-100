@@ -37,6 +37,7 @@ export type { ExternallyChangedStore, ExternalReloadOptions } from './useExterna
 export { useHeldFocus } from './useHeldFocus'
 export { useIconSize } from './useIconSize'
 export { useIsOffline } from './useIsOffline'
+export { useExtrasEveryDay, useExtrasEveryDaySwitch, type ExtrasEveryDaySwitch } from './useExtrasEveryDay'
 export { useLanguageRefresh } from './useLanguageRefresh'
 export { useLeaveInFront } from './useLeaveInFront'
 export type { LeaveInFront } from './useLeaveInFront'

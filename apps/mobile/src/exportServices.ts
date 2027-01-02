@@ -5,6 +5,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import type { AccountGate } from './accountGate'
 import { readAppLockSetting } from './appLock'
 import { buildExportDocument, checkInTimeFrom, createExportMyData, reminderSettingsFrom, type ExportDocument, type ExportMyData } from './exportFlow'
+import { readExtrasEveryDay } from './extrasEveryDay'
 import { closeExportShareSheet, endAbandonedExportShare, shareExportFile } from './exportShareSheet'
 import { i18n } from './i18n'
 import { readLanguageChoice } from './languageChoice'
@@ -105,7 +106,7 @@ const sendErasePromptly = async (sendWaitingErase: () => Promise<unknown>): Prom
 }
 
 /**
- * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, language, units, reminder settings;
+ * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, language, units, "Show Extras every day", reminder settings;
  * architecture 5.4.2 sections 8a and 8b), the first-score mark while it exists (RF-100), the last app-open day while it exists (RF-53), the notes in the app's language (RF-224) and the server section (allowed with health off,
  * E13). `secureStore` is for tests.
  */
@@ -115,18 +116,19 @@ export const createBuildExportDocument =
     const { db, invoke, sendWaitingErase } = await openSources()
     await sendErasePromptly(sendWaitingErase)
     mayHoldServerCopy = invoke !== null
-    const [tables, serverSection, appLock, needHelpCountry, language, units, firstScoreSeenDay, lastOpenDay] = await Promise.all([
+    const [tables, serverSection, appLock, needHelpCountry, language, units, extrasEveryDay, firstScoreSeenDay, lastOpenDay] = await Promise.all([
       exportLocalData(db),
       serverExportSection({ invoke }),
       readAppLockSetting(secureStore),
       readNeedHelpCountry(secureStore),
       readLanguageChoice(secureStore),
       readUnitChoices(secureStore),
+      readExtrasEveryDay(secureStore),
       readFirstScoreMark(db),
       readLastAppOpenDay(db),
     ])
     mayHoldServerCopy = serverSection.serverIncluded
-    const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables), language, weightUnit: units.weight, lengthUnit: units.length, ...reminderSettingsFrom(tables) }
+    const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables), language, weightUnit: units.weight, lengthUnit: units.length, extrasEveryDay, ...reminderSettingsFrom(tables) }
     return buildExportDocument({ tables, translate: (key) => i18n.t(key), serverSection, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
   }
 

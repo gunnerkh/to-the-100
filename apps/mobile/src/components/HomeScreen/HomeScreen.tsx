@@ -6,6 +6,8 @@ import type { ConnectStepReturn } from '../../connectStepReturn'
 import { addDays } from '../../checkInAnswers'
 import { spacing } from '../../consts'
 import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useReviewDays, useScoreLoadError, useThemeColors } from '../../hooks'
+import { extraBadgesFor } from '../../extraBadges'
+import { ExtraBadges } from '../ExtraBadges'
 import { AreasSection } from './AreasSection'
 import { AreasToAddCard } from './AreasToAddCard'
 import { FocusCard } from './FocusCard'
@@ -23,6 +25,9 @@ import type { OpenHomeLink } from './types'
 
 // Toasts on Home: changed answers and a saved Snap or say log.
 const toastTextKey = { changesSaved: 'common.changesSaved', snapSaved: 'snap.saved' } as const
+// The Extras card counts today and the 6 days before (decision 108).
+const extrasDays = 7
+
 const toastTestId = {
   changesSaved: 'home.toast.changesSaved',
   snapSaved: 'home.toast.snapSaved',
@@ -36,7 +41,7 @@ export type HomeScreenProps = {
 }
 
 // Home with a score (docs/design/home-and-pillars.md build spec; score display rules H1-H17).
-// Default order: header, score card, review card, Today, focus, Your areas. At 150% text and up the review
+// Default order: header, score card, review card, Today, focus, Your areas, Areas to add, Extras. At 150% text and up the review
 // card moves after Today and the Today buttons move under its title (H14); nothing is removed.
 export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const { t, i18n } = useTranslation()
@@ -44,7 +49,7 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const themeColors = useThemeColors()
   const { services } = useOnboarding()
   const { history: reviewDays } = useReviewDays()
-  const { checkInDay, toast, toastPlace, dismissToast, logNotSaved, dismissLogNotSaved } = useCheckIn()
+  const { answersFor, checkInDay, toast, toastPlace, dismissToast, logNotSaved, dismissLogNotSaved } = useCheckIn()
   const contentRef = useRef<ViewInstance | null>(null)
   const [messageHeight, setMessageHeight] = useState(0)
   const messageOnHome = logNotSaved?.place === 'home' ? logNotSaved : null
@@ -57,6 +62,8 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
   const loadError = useScoreLoadError()
   const isLarge = home.layout === 'large'
   const locale = localeFor(i18n.language, services.region)
+
+  const extras = extraBadgesFor(Array.from({ length: extrasDays }, (_, daysAgo) => answersFor(addDays(checkInDay, -daysAgo))))
 
   const review = home.showReviewCard ? <ReviewCard onOpen={onOpen} isStarted={home.reviewStarted} /> : null
 
@@ -83,6 +90,8 @@ export const HomeScreen = ({ onOpen, connectStepReturn }: HomeScreenProps) => {
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
         {home.showAreas && home.result ? <AreasSection result={home.result} quitPhase={quitPhase} onOpen={onOpen} /> : null}
         {home.showAreas && canAddAreas ? <AreasToAddCard layout={home.layout} onOpen={onOpen} /> : null}
+        {/* The last card. Hidden with the areas. */}
+        {home.showAreas && home.result ? <ExtraBadges badges={extras} title={t('home.extras.title')} testID="home.extras" /> : null}
       </ScrollView>
       {/* Under the list, not over it: it stays until "Close". */}
       {messageOnHome ? (

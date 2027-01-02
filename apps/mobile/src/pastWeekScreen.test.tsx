@@ -56,7 +56,12 @@ type Setup = {
   setup?: Partial<WeeklyReviewSetup>
   // The page's place in the navigation. Without it nothing can be on top.
   navigation?: ReturnType<typeof createNavigation>
+  // The read of exactly that week's days fails.
+  failsExtras?: boolean
 }
+
+let loadDaysBefore: WeeklyReviewSetupStore['loadDays'] | null = null
+type WeeklyReviewSetupStore = Awaited<ReturnType<typeof setUpWeeklyReview>>['checkInStore']
 
 const createNavigation = () => {
   const listeners = new Set<() => void>()
@@ -83,7 +88,7 @@ const Probe = () => {
   return null
 }
 
-const renderWeek = async ({ day = reviewDay, storedOn = reviewDay, completedOn = new Date(2026, 10, 2, 10, 0), score = 66, stored = fractions(), configVersion = currentScoringConfig.version, history, answers, isReviewSaved = false, focus = null, focusDays = [], store = {}, setup = {}, navigation }: Setup = {}) => {
+const renderWeek = async ({ day = reviewDay, storedOn = reviewDay, completedOn = new Date(2026, 10, 2, 10, 0), score = 66, stored = fractions(), configVersion = currentScoringConfig.version, history, answers, isReviewSaved = false, focus = null, focusDays = [], store = {}, setup = {}, navigation, failsExtras = false }: Setup = {}) => {
   const firstDay = addDays(storedOn, -6)
   let ids = 0
   const options = () => ({ updatedAt: 't', newId: () => `seed-${(ids += 1)}` })
@@ -117,6 +122,14 @@ const renderWeek = async ({ day = reviewDay, storedOn = reviewDay, completedOn =
     }),
     ...store,
   }
+  if (failsExtras) {
+    const loadDays = checkInStore.loadDays
+    loadDaysBefore = loadDays
+    checkInStore.loadDays = async (days) => {
+      if (days.length === 7 && days[0] === firstDay) throw new Error('disk')
+      return loadDays(days)
+    }
+  }
   let importSince: string | null = null
   const eraseListeners = new Set<() => void>()
   checkInStore.onHealthErased = (listener) => {
@@ -140,7 +153,7 @@ const renderWeek = async ({ day = reviewDay, storedOn = reviewDay, completedOn =
     </Providers>
   )
   await render(navigation ? <NavigationContext.Provider value={navigation as unknown as ContextType<typeof NavigationContext>}>{view}</NavigationContext.Provider> : view)
-  return { onBack, repositories, deleteHealth }
+  return { onBack, repositories, deleteHealth, checkInStore }
 }
 
 const pause = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
@@ -216,6 +229,44 @@ describe('An opened past week', () => {
     await page()
 
     expect(screen.queryByTestId('progress.week.answers')).toBeNull()
+  })
+
+  it("the last card: that week's Extras, from its first to its last day, in the check-in's order", async () => {
+    const ticks: Record<string, string[]> = { '2026-11-15': ['sunscreen'], '2026-11-16': ['adventure', 'waterGoal'], '2026-11-22': ['adventure'], '2026-11-23': ['adventure', 'hobby'] }
+    await renderWeek({
+      answers: own,
+      setup: { records: Array.from({ length: 30 }, (_, index) => addDays('2026-12-01', index - 29)).map((date) => checkInRecord(date, { mood: 3, extras: ticks[date] ?? null })) },
+    })
+    await page()
+
+    const card = screen.getByTestId('progress.week.extras')
+    expect(card).toHaveTextContent(/^Extras.?Water goal1\sday.?A small adventure2\sdays$/u)
+    expect(screen.queryByTestId('progress.week.extras.hobby')).toBeNull()
+    expect(pageText()).toMatch(/A small adventure\n2\sdays$/)
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('a week without a ticked Extra has no such card and no word about it', async () => {
+    await renderWeek()
+    await page()
+    expect(screen.queryByTestId('progress.week.extras')).toBeNull()
+    expect(pageText()).not.toContain('Extras')
+  })
+
+  it('Extras of a week far before the days in memory are there too', async () => {
+    await renderWeek({ day: '2026-07-05', storedOn: '2026-07-05', completedOn: new Date(2026, 5, 1, 10, 0), setup: { records: [checkInRecord('2026-07-01', { extras: ['sauna'] })] } })
+    await page()
+    expect(screen.getByTestId('progress.week.extras.sauna')).toHaveTextContent(/1\sday$/)
+  })
+
+  it('when its Extras cannot be read the page says so, and "Try again" shows them', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { checkInStore } = await renderWeek({ failsExtras: true, setup: { records: [checkInRecord('2026-11-18', { extras: ['sauna'] })] } })
+    await shows('progress.week.error')
+    checkInStore.loadDays = loadDaysBefore!
+    await fireEvent.press(screen.getByTestId('progress.week.tryAgain'))
+    await page()
+    expect(screen.getByTestId('progress.week.extras.sauna')).toBeOnTheScreen()
   })
 
   it('a week of 5 months ago, far before the days in memory, shows its score, focus days and answers too', async () => {

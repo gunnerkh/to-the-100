@@ -202,6 +202,8 @@ export const en = {
       sauna: 'Sauna',
       mindful: 'Mindful minutes',
       hobby: 'Time for a hobby',
+      // Something new or out of the ordinary that day, not dangerous and not a long journey. Signed by Dr. Fatima, 2 Jan 2027.
+      adventures: 'A small adventure',
     },
   },
   // Snap or say (docs/design/snap-confirm.md 0.3, Halimat; section 12 keys). New: Seima to confirm. `ai.*` are the
@@ -479,6 +481,10 @@ export const en = {
     stepsNoData: 'No step data',
     checkSettings: 'Check settings',
     rowA11yLabel: '{label}, {value}',
+    // The badges (home-and-pillars.md, "Extras: badges and the setting"). Signed by Dr. Fatima, 2 Jan 2027.
+    extras: {
+      title: 'Extras in the last 7 days',
+    },
     snapOrSay: 'Snap or say a meal',
     focus: {
       title: "This week's focus · {area}",
@@ -1147,7 +1153,7 @@ export const en = {
     addsUpTitle: 'How it adds up',
     addsUpLine: 'Points for each area, out of 100:',
     groupPoints: '{group} · {points}\u00A0points',
-    extras: 'Extras, like water or sunscreen, earn ticks only. They never add or take away points.',
+    extras: 'Extras, like water or sunscreen, earn badges only. They never add or take away points.',
     missingTitle: "Areas you haven't added",
     measured: "Areas you haven't added don't lower your score. It's based only on the areas you've added.",
     minimum: 'You need at least 6 to see a number.',
@@ -2531,6 +2537,12 @@ export const en = {
       buttonA11y: 'Language: {language}',
       title: 'Language and units',
       summary: '{language} · {weightUnit} · {lengthUnit}',
+    },
+    // Me → Extras, and the card of a past week. Signed by Dr. Fatima, 2 Jan 2027.
+    extras: {
+      title: 'Extras',
+      everyDay: 'Show Extras every day',
+      helper: 'When this is off, you see them on Sundays.',
     },
     notifications: {
       showDetails: 'Show details in notifications',

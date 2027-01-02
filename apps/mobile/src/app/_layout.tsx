@@ -27,9 +27,10 @@ import { appCrashReports } from '../crashReportServices'
 import { withAppDevClock } from '../debugSeedServices'
 import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
-import { ScreenHoldsContext, useAccountGateState, useLanguageRefresh, useScreenHoldsFor, useThemeColors, useWipeState } from '../hooks'
+import { ScreenHoldsContext, useAccountGateState, useExtrasEveryDay, useLanguageRefresh, useScreenHoldsFor, useThemeColors, useWipeState } from '../hooks'
 import { appLanguage, i18n } from '../i18n'
 import { appUnits } from '../units'
+import { appExtrasEveryDay } from '../extras'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
 import { appNotifier, appReminderTaps, openReminderRoute, type ReminderKind } from '../notificationServices'
 import {
@@ -100,6 +101,10 @@ const RootLayout = () => {
   }, [])
   useLanguageRefresh(appLanguage)
   useLanguageRefresh(appUnits)
+  useLanguageRefresh(appExtrasEveryDay)
+  const extrasTurnedOn = useExtrasEveryDay(appExtrasEveryDay)
+  // The quit plan comes from its own provider.
+  const checkInSettings = useMemo(() => ({ quitDate: null, extrasTurnedOn }), [extrasTurnedOn])
   useEffect(() => onAppServicesReset(() => setServicesGeneration((generation) => generation + 1)), [])
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname
@@ -173,7 +178,7 @@ const RootLayout = () => {
                     <QuitPlanProvider openStore={openAppQuitPlanStore}>
                       {/* Outside the check-in too: the score reads the saved readings. */}
                       <SavedReadingsProvider openStore={openAppSavedReadingsStore}>
-                      <CheckInProvider openStore={openAppCheckInStore}>
+                      <CheckInProvider openStore={openAppCheckInStore} settings={checkInSettings}>
                         <FocusDaysProvider openStore={openAppFocusDaysStore}>
                         <MealLogProvider openStore={openAppMealLogStore}>
                           <StatusBar style="auto" />
