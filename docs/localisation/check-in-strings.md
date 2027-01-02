@@ -204,6 +204,7 @@ For a "What counts?" sheet, a long-press on a chip, or the chip's screen-reader 
 | 77 | `checkIn.extras.sauna` | Sauna | Sauna və ya hamam | サウナ・温泉 | 18 | 17 / 6 | Low | Local: hamam (AZ), 温泉 (JA). **Dr. Fatima:** do 銭湯 and a hot bath at home count? If yes, JA 「サウナ・お風呂」 | LOC, GL (G93) |
 | 78 | `checkIn.extras.mindful` | Mindful minutes | Meditasiya | マインドフルネス | 18 | 10 / 8 | Low | Same root as the Health permission list (batch 2 row 230). JA is Apple's term **(verify)** | GL (G93) |
 | 79 | `checkIn.extras.hobby` | Time for a hobby | Hobbi üçün vaxt | 趣味の時間 | 18 | 15 / 5 | Low | EN is the inventory fix | GL (G93) |
+| 79a | `checkIn.extras.adventures` | A small adventure | Yeni təəssürat | 小さな冒険 | 18 | 14 / 5 | Low | Decision 109, 2 Jan 2027. English signed by Dr. Fatima; AZ and JA are Seima's drafts, her meaning check is open, NEEDS NATIVE REVIEW. Something new or out of the ordinary that day, not dangerous and not a long journey. AZ "a new impression": "macəra" can also mean a love affair or trouble; the reviewer may compare "Kiçik macəra". JA is word for word and common for a small first try. Breaks as "Yeni / təəssürat" and 「小さな / 冒険」. Also the name under the badge | GL G45, NEW |
 
 ### 9.2 Done and the answered line
 

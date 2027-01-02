@@ -216,6 +216,33 @@ Only after "No" to the wheelchair question (Dr. Fatima, 31 Dec 2026; section 14)
 - **New in 1.0: a middle answer.** The scoring rule ("calls count as half a day") needs a share, and `call_share` stores 0 to 1. Three answers map to 0, 0.5 and 1 (Hirao H1).
 - Stepper rules in 5.7.
 
+#### 5.2.1 The logged line (step 3c)
+
+Halimat, 2 January 2027. **Not built; the founder sees the pictures first:** [activities-and-people.html](wireframes/activities-and-people.html), frames 20 to 22 and 28. Rule: [Dr. Fatima's ruling 1.3](../compliance/rulings-2027-01-02-step3.md#13-conditions-for-saving).
+
+**"You logged this on 3 days."** stands between the question and the stepper when the person logged time with people in this review week.
+
+| Logged in the review week | The line | The stepper |
+|---|---|---|
+| 1 or more days | "You logged this on 1 day." / "You logged this on 3 days." | "—" |
+| None, or it can't be read | No line, and nothing in its place. Never "0 days" | "—" |
+| The week is already answered | The line still shows | The person's own answer, also 0 |
+
+- **Days, not entries:** family and a call on one day are 1 day.
+- **It fills in nothing.** The first tap on the stepper works as always. Skipped with logged days: the week is "not answered".
+- It never says "only", compares nothing, and doesn't change when the answer differs from it.
+- Look as the recorded line in 15.1: body text in the normal colour, no icon, box or button. It is read when the review opens and doesn't appear or change later on that visit, so no button moves.
+- The same line on the extra card in the check-in (12.1), for the skipped week.
+- **Not on the strength question.** Logged strength gets its words with pull request 4, together with the recorded line (5.3), so that there is never a second number.
+- **Screen reader:** question, line, stepper ("Days with a real conversation, not set"). The line isn't announced by itself. **200%:** it wraps and scrolls with the question; "Continue" stays in the footer.
+- **Test IDs:** `weeklyReview.social.logged`, `checkIn.catchUp.logged`.
+
+| # | New English, for Dr. Fatima (AZ and JA open) | Key |
+|---|---|---|
+| 17 | You logged this on {days, plural, one {# day} other {# days}}. | `weeklyReview.q.peopleLogged` |
+
+**Checks:** 1 and 3 days; none; three entries on one day give "1 day"; an entry on the day before the review week isn't counted; 3 logged days and Skip: `social_days` is `null`; an entry deleted before the review opens isn't counted; health agreement off: no review at all (14).
+
 ### 5.3 Strength days
 
 | Part | English | Key |

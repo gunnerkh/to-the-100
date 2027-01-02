@@ -150,6 +150,10 @@ Things to check on a device: K10 at 200% on 360 x 800 and with 3-button navigati
 
 [progress.html](progress.html), 10 frames: the score history and an opened past week. Spec: [Progress tab](../home-and-pillars.md#progress-tab). [extras-badges.html](extras-badges.html), 12 frames: badges, the seven Extras (decision 109) and the setting. Spec: [Extras](../home-and-pillars.md#extras-badges-and-the-setting). The same way to check one frame as above.
 
+## 2 Jan 2027: activities and time with people (step 3c, waits for the founder)
+
+[activities-and-people.html](activities-and-people.html), 30 frames: checking, changing and adding by hand, the lists with "Delete", and the line in the weekly review. Specs: [snap-confirm 4.8](../snap-confirm.md#48-activities-and-time-with-people-step-3c), [area detail 7.1](../pillar-detail.md#71-what-you-logged-step-3c), [weekly review 5.2.1](../weekly-review.md#521-the-logged-line-step-3c). The same way to check one frame as above.
+
 ## Usability test plan (5 people per language: English, Azerbaijani, Japanese)
 
 Participants are aged 40-70, at least 2 per language aged 60+, at least 2 on their own Android phone with their own font size, and at least 1 who uses large text.

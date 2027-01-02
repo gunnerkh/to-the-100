@@ -508,7 +508,16 @@ Each row in Past weeks becomes a button with a chevron, also a week without a sc
 | 6 | Extras | That week's badges, if 3b is approved |
 
 - **Never on this page:** wellbeing, purpose and alcohol questions, weight, waist and readings.
-- **Smoke-free:** the stored row has no level word. A stored 0 means that the person smoked: show "Quit plan" without an arrow, never "Getting started". Sulaman checks this against the scoring code.
+- **Level words come from the limits of that week's scoring version** (`config_version` in the stored row), never from today's. If the app doesn't know that version, for example after a newer app on another phone, the whole "Your areas" part is left out, with its sentence. The score and the rest of the page stay, and no text explains it (Hirao, 2 Jan 2027).
+- **Smoke-free** (Dr. Fatima and Halimat, 2 Jan 2027). The phone keeps only the fraction of that week, not the quit plan of that time, so it can't know if a plan was running:
+
+  | Stored fraction | Shown |
+  |---|---|
+  | 0 | "Quit plan", without an arrow |
+  | Above 0, under the limit for "Great" of that version (0.80 today) | The area's name alone. No level word, no "—", no guessed plan and no day number |
+  | From that limit | "Great" |
+
+  The row always stays. With the name alone, the screen reader says only "Smoke-free", and the row doesn't count as an area without a level for the sentence under the list. Why: "Getting started" three weeks after stopping is discouraging, and "Good" would hide that a plan was running. The cost: someone who stopped 1 to 5 years ago doesn't see "Good" in past weeks.
 - **Deleted data** is gone here too. A day that is scored again shows the new score.
 - **From 150% text:** the ring stands above its text, a level goes to its own line, and everything wraps.
 
@@ -544,7 +553,8 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 6. A week with a saved review, one with answers but no "Save my week", and one without answers: the second looks like the first, the third has no answers card. No text says "missed".
 7. A week without a score still opens, and shows its focus and answers.
 8. An area missing in the stored row shows "—", with the sentence under the list. All measured: no sentence.
-9. Smoke-free stored as 0 shows "Quit plan".
+9. Smoke-free stored as 0 shows "Quit plan". 3/13 and 6/13: the name alone, also for the screen reader, and no sentence under the list if every other area was measured. Exactly at the limit for "Great" and above: "Great". Not in the stored row: "—", with the sentence.
+9a. A stored row from a version with other level limits: the words follow those limits. From an unknown version: no "Your areas" and no sentence under it; the score, the focus, the answers and the Extras are there.
 10. 360 wide at 200% in all three languages: nothing is cut; dark mode; the screen reader reads the chart as one stop.
 
 ## Extras: badges and the setting
@@ -572,6 +582,7 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 - **No helper text in the app.** The chip is optional and nothing depends on it. The app never suggests an adventure or gives examples of risky ones.
 - **Place:** last, after "Time for a hobby", in the check-in and among the badges.
 - **Icon:** a signpost, Ionicons `trail-sign-outline`. Not `compass-outline`: that is Purpose on Home. All seven icons come from one set: if the other six are built as the drawings in the pictures, this one is too.
+- **Dr. Fatima (2 January 2027, for team builds):** signed. Never suggested, reminded of or made a weekly focus; no examples in the app; no target, "more is better", health claim or comment on days without it. It never asks what, where or with whom, and is never shown to buddies without a new ruling.
 - **Stored id:** `adventure` (one word, like `hobby`). Text key: `checkIn.extras.adventures`.
 - **Chips at 200% on a 360 wide phone:** they wrap as today, mostly one in a row (picture 12). A chip is never wider than the row; its words go to a second line.
 
@@ -594,7 +605,7 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 | `settings.extras.everyDay` | Show Extras every day | Xırda vərdişlər hər gün göstərilsin | Let the small habits be shown every day | ちょっといい習慣を毎日表示 | Show small good habits every day | Signed, 2 Jan 2027 |
 | `settings.extras.helper` | When this is off, you see them on Sundays. | Söndürülü olanda onlar bazar günləri görünür. | When it is off, they appear on Sundays. | オフのときは、日曜日に表示されます。 | When it is off, they are shown on Sundays. | Signed, 2 Jan 2027 |
 | `scoreInfo.extras` | Extras, like water or sunscreen, earn badges only. They never add or take away points. | Su və ya günəşdən qoruyucu krem kimi xırda vərdişlər yalnız nişan qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır. | Small habits such as water or sun cream only earn a badge. They never add or take away points. | 水分補給や日焼け止めなどの「ちょっといい習慣」でもらえるのは、バッジだけです。点数が増えたり減ったりすることはありません。 | All you get for "small good habits" such as taking in fluids or sunscreen is a badge. Points don't go up or down. | Signed, 2 Jan 2027: "ticks" becomes "badges". Also under the switch. The last sentence of AZ and JA is as in the app |
-| `checkIn.extras.adventures` | A small adventure | Open (Seima) | | Open (Seima) | | **Waits for Dr. Fatima.** Chip and badge name, at most about 18 characters. Not in the 6 rows approved above |
+| `checkIn.extras.adventures` | A small adventure | Yeni təəssürat | A new impression (something new you experienced) | 小さな冒険 | A small adventure | Signed, 2 Jan 2027. Chip and badge name, at most about 18 characters. Not in the 6 rows approved above: Seima's AZ and JA drafts of 2 Jan 2027. Dr. Fatima's meaning check: both approved, no changes, 2 Jan 2027 (from the back-translations, for team builds only, not native approval). The native review is open; it also checks that the AZ reads as something the person did. AZ isn't word for word: "macəra" (adventure) can also mean a love affair or trouble |
 
 **For translators, `checkIn.extras.adventures`:** something new or out of the ordinary the person did that day, such as a day trip or a first try. Small and friendly, not dangerous, not sport, not a long journey. It must read differently from "Time outdoors" and "Time for a hobby".
 

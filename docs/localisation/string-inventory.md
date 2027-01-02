@@ -310,6 +310,7 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 185 | `checkIn.extras.sauna` | Sauna | Extras chip | 18 | — | — | LOC (AZ hamam, JA 銭湯・温泉) |
 | 186 | `checkIn.extras.mindful` | Mindful minutes | Extras chip | 18 | — | — | LIC (match Apple's localised term), ID |
 | 187 | `checkIn.extras.hobby` | Hobby | Extras chip | 18 | — | Time for a hobby | — |
+| 187a | `checkIn.extras.adventures` | A small adventure | Extras chip, last, and the name under its badge (decision 109, 2 Jan 2027). AZ and JA drafts: [check-in strings](check-in-strings.md) row 79a | 18 | — | — | GL G45, ID, NR |
 
 ### Snap or say
 
@@ -385,7 +386,7 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 246 | `home.family.cheer` | Cheer | Button | 14 | — | — | GL G66, NR |
 | 247 | `home.family.noBuddy` | Health habits stick better with someone you know. | No-buddy state (also Family tab) | wrap | — | Habits are easier to keep with someone you know. | ID ("stick"), HW (mild claim) |
 | 248 | `home.family.invite` | Invite a buddy | Button (from day 3) | 24 | — | — | GL G65, LEN (AZ +100%, must wrap) |
-| 249 | `home.extras.title` | Extras this week | Card heading | 24 | — | — | GL G45 |
+| 249 | `home.extras.title` | Extras in the last 7 days | Card heading. Was "Extras this week" until 2 Jan 2027 (decision 108) | wrap | — | — | GL G45 |
 | 250 | `home.today.noStepData` | No step data · Check settings | Steps row after 4+ days | 34 | — | — | — |
 | 251 | `home.notifications.turnOn` | Turn on reminders | Shown once after week 1 if declined | 24 | — | — | — |
 

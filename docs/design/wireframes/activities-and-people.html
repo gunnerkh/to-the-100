@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activities and time with people</title>
+<!-- Specs: ../snap-confirm.md 4.8, ../pillar-detail.md 7.1, ../weekly-review.md 5.2.1.
+     Colours, sizes and corners: apps/mobile/src/consts/theme.ts. 1 CSS pixel = 1 pt.
+     For checks, one frame alone, at any width and text size: activities-and-people.html#f=4&w=360&k=2
+     (f = frame number, w = width in pt, k = text size, 2 is 200%). -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E7E3DB;color:#3B2A1A;font-family:-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue","Hiragino Sans","Noto Sans JP",Arial,sans-serif;padding:32px 24px 48px}
+.intro{max-width:800px;margin:0 auto 28px;font-size:17px;line-height:25px}
+.intro h1{font-size:26px;line-height:34px;margin-bottom:8px}
+.intro p + p{margin-top:8px}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;justify-content:center;align-items:flex-start}
+figure{width:390px}
+figure.narrow{width:360px}
+figcaption{font-size:16px;line-height:22px;min-height:134px;margin-bottom:12px}
+figcaption b{display:block;font-size:18px;line-height:24px;margin-bottom:2px}
+
+.light{--bg:#FFF8EC;--card:#FFFFFF;--div:#F0E4CF;--text:#3B2A1A;--sec:#6B5744;--accent:#A84E0C;--on:#FFFFFF;--border:#8C7355;--sel:#FFF1D9;--good:#FBE6C0}
+.dark{--bg:#241A12;--card:#3B2D21;--div:#59442F;--text:#FBEFDD;--sec:#D3BFA6;--accent:#F0A04B;--on:#241A12;--border:#A88A5E;--sel:#573F26;--good:#59431F}
+
+/* --k is the text size: 1 is the usual size, 2 is 200%. Only text grows with it. */
+.phone{--k:1;position:relative;width:100%;min-height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--text);font-size:calc(17px*var(--k));line-height:calc(23px*var(--k));display:flex;flex-direction:column}
+.phone[lang=ja]{line-height:calc(27px*var(--k))}
+.status{height:47px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:16px;line-height:20px;font-weight:600}
+.status svg{width:26px;height:13px;margin-top:3px}
+.page{flex:1;padding:8px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.foot{padding:8px 16px 32px;display:flex;flex-direction:column;gap:8px}
+.h1{font-size:calc(29px*var(--k));line-height:calc(36px*var(--k));font-weight:600;overflow-wrap:break-word}
+.h2{font-size:calc(21px*var(--k));line-height:calc(27px*var(--k));font-weight:600}
+.b{font-weight:600}
+.small{font-size:calc(15px*var(--k));line-height:calc(20px*var(--k));color:var(--sec)}
+[lang=ja] .small{line-height:calc(24px*var(--k))}
+.bar{min-height:48px;display:flex;align-items:center;gap:8px}
+.bar .h1{flex:1;min-width:0}
+.ic{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.ic svg,.cap svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cap svg{width:32px;height:32px;color:var(--accent);flex:none}
+.card{background:var(--card);border-radius:28px;padding:16px}
+.rows{padding:4px 16px}
+.row{min-height:52px;padding:8px 0;display:flex;align-items:center;gap:12px}
+.row + .row,.row + .older{border-top:1px solid var(--div)}
+.row > :first-child{flex:1;min-width:0}
+.sect{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.beside{margin:0 4px}
+.link{min-height:48px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:center}
+.flush{padding:0;justify-content:flex-start;text-align:left}
+.main,.second{min-height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;padding:8px 20px}
+.main{background:var(--accent);color:var(--on)}
+.second{border:2px solid var(--accent);color:var(--accent);background:var(--card)}
+.cap{min-height:80px;border:2px solid var(--accent);border-radius:28px;background:var(--card);padding:16px;display:flex;align-items:center;gap:16px;font-size:calc(21px*var(--k));line-height:calc(27px*var(--k));font-weight:600}
+.ai{border:1px solid var(--border);border-radius:16px;padding:12px 16px}
+.ai b{border:1px solid var(--border);border-radius:8px;padding:0 6px;margin-right:8px;font-weight:600}
+
+.item{min-height:56px;border:2px solid var(--border);border-radius:28px;background:var(--card);padding:8px 8px 8px 16px;display:flex;align-items:center;gap:8px}
+.item.unsure{border-style:dashed}
+.item > div:first-child{flex:1;min-width:0}
+.ctl{display:flex;align-items:center;gap:8px;flex:none}
+.gone{min-height:56px;border-radius:28px;background:var(--card);padding:4px 16px;display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;border-radius:26px;border:2px solid var(--border);background:var(--card);padding:8px 16px;display:flex;align-items:center}
+.chip.on{border-color:var(--accent);background:var(--sel);font-weight:600}
+.step{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.step .rnd{width:56px;height:56px;border-radius:50%;border:2px solid var(--accent);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:30px;line-height:30px;flex:none}
+.step .val{flex:1;text-align:center;font-size:calc(21px*var(--k));line-height:calc(27px*var(--k));font-weight:600}
+.clear{min-height:48px;text-align:center}
+
+.veil{position:absolute;inset:0;background:rgba(30,20,10,.5);display:flex;align-items:center;padding:24px 16px}
+.dialog{width:100%;background:var(--card);border-radius:28px;padding:24px 20px;display:flex;flex-direction:column;gap:12px}
+.toast{position:absolute;left:16px;right:16px;bottom:32px;min-height:48px;border-radius:24px;background:var(--text);color:var(--bg);padding:12px 20px;display:flex;align-items:center}
+.up{bottom:112px}
+.num{font-size:calc(44px*var(--k));line-height:calc(50px*var(--k));font-weight:600}
+.pill{background:var(--good);border-radius:28px;padding:2px 10px;font-size:calc(15px*var(--k));line-height:calc(20px*var(--k))}
+.tabs{display:flex;justify-content:space-around;border-top:1px solid var(--div);background:var(--card);padding:14px 0 30px;font-size:15px;line-height:20px;color:var(--sec);font-weight:600}
+.tabs .on{color:var(--accent)}
+
+/* A text that has no translation yet: English, about as long as the translation may become. */
+.open{border-bottom:2px dotted var(--border)}
+
+/* From 150%: controls go under the text, and a stepper's value stands above its buttons. */
+.large .item{flex-direction:column;align-items:stretch;padding:12px 16px 4px}
+.large .item .ctl .link{padding:0 8px 0 0}
+.large .ctl{flex-wrap:wrap}
+.large .row.log{flex-direction:column;align-items:flex-start;gap:0}
+.large .step{flex-wrap:wrap;justify-content:center;column-gap:32px}
+.large .step .val{order:-1;flex:0 0 100%}
+.large .bar.top{flex-wrap:wrap}
+body.one .intro,body.one figcaption,body.one figure:not(.on){display:none}
+body.one{padding:0}
+body.one .frames{display:block}
+body.one .phone{border-radius:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="batt"><rect x="1" y="1" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="3" width="17" height="7" rx="1.8" fill="currentColor"/><rect x="23.4" y="4.5" width="1.8" height="4" rx=".9" fill="currentColor"/></g>
+    <g id="left"><path d="M15 5 L8 12 L15 19"/></g>
+    <g id="close"><path d="M6 6 L18 18 M18 6 L6 18"/></g>
+    <g id="camera"><path d="M4 8 H8 L9.5 5.5 H14.5 L16 8 H20 V19 H4 Z"/><circle cx="12" cy="13" r="3.4"/></g>
+    <g id="mic"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11 C6 19 18 19 18 11 M12 17 V21"/></g>
+  </defs>
+</svg>
+
+<div class="intro">
+<h1>Activities and time with people (step 3c)</h1>
+<p>The founder said yes on 2 January 2027 (decision 110): activities and time with people are saved and shown, without points. Strength exercise can count later, together with recorded workouts. Nothing here is built yet, and all entries are made up.</p>
+<p>Saved for an activity: the day, the kind and the minutes, if the person gives them. Saved for time with people: the day and "family", "friends" or "a call". Never a name.</p>
+<p>New English texts still wait for Dr. Fatima. In the Azerbaijani and Japanese pictures, a dotted line marks a text that isn't translated yet. It stands there in English; in Azerbaijani with dots after it, for the extra length a translation may need.</p>
+</div>
+
+<main class="frames" id="frames"></main>
+
+<script>
+// Every frame is built from the same parts, so the words can't differ between light, dark and the states.
+const english = {
+  lang: 'en', open: (text) => text,
+  snap: 'Snap or say a meal', photo: 'Take a photo', say: 'Say it', pick: "We'll pick out the foods. You check them.", foods: 'Choose foods instead',
+  addOther: 'Add an activity or time with people',
+  told: 'What you told us', ai: 'AI read this. Check it looks right.', check: '1 item to check',
+  sections: { food: 'Food', drink: 'Drinks', activity: 'Activity', people: 'Time with people' },
+  soup: ['Lentil soup', 'Counts as: Beans or soy · Vegetables'], quote: '“Lentil soup, then a 40 minute walk with friends”',
+  kinds: { walk: 'Walk', cycling: 'Cycling', housework: 'Housework', gardening: 'Gardening', swimming: 'Swimming', strength: 'Strength', other: 'Other' }, otherItem: 'Other activity',
+  people: { family: 'With family', friends: 'With friends', call: 'On a call' },
+  minutes: (count) => `${count} minutes`, minutesLabel: 'Minutes', canSkip: 'You can leave this empty.', who: 'Who',
+  unsure: 'Not sure · check this', change: 'Change', remove: 'Remove', removed: (name) => `${name} removed`, undo: 'Undo', clear: 'Clear',
+  add: 'Add an item', addButton: 'Add', back: 'Back', right: 'Looks right', again: 'Say it again', editTitle: 'Change item', done: 'Done', removeItem: 'Remove this item', chooseFirst: 'Choose one first.',
+  note: (area) => `You'll find this under ${area}. It doesn't change your score.`,
+  areas: { activity: 'Activity', people: 'Family and friends' },
+  saved: 'Saved to today.', why: 'Why this matters', how: 'How your score works',
+  logged: 'What you logged', noPoints: "This doesn't change your score.", older: 'Show older', del: 'Delete',
+  delTitle: 'Delete this log?', delBody: "It will be deleted from all your phones. Your score doesn't change.", keep: 'Keep it', delError: "Couldn't delete it. Try again.", deleted: 'Log deleted.',
+  days: ['Saturday 2 January', 'Saturday 2 January', 'Thursday 31 December 2026', 'Monday 28 December 2026', 'Sunday 20 December 2026'],
+  step: "This week's questions · 1 of 3", skip: 'Skip', question: 'On how many days this week did you have a real conversation with someone you care about?', loggedOn: (count) => `You logged this on ${count} ${count === 1 ? 'day' : 'days'}.`, next: 'Continue',
+  weight: (area, points) => `${area} is worth up to ${points} of the 100 points in your score.`,
+}
+const longer = (text) => `<span class="open">${text}${' ·'.repeat(Math.round(text.length * 0.2))}</span>`
+const azerbaijani = {
+  ...english, lang: 'az', open: longer,
+  told: 'Bizə dedikləriniz', ai: 'Bunu süni intellekt oxuyub. Düzgün olub-olmadığını yoxlayın.',
+  sections: { food: 'Yemək', drink: 'İçkilər', activity: 'Hərəkət', people: 'Başqaları ilə vaxt' },
+  soup: ['Mərci şorbası', 'Aid olduğu qrup: Paxlalılar · Tərəvəz'], quote: '«Mərci şorbası, sonra dostlarla 40 dəqiqə gəzinti»',
+  kinds: { walk: 'Gəzinti', cycling: 'Velosiped', housework: 'Ev işləri', gardening: 'Bağ işləri', swimming: 'Üzgüçülük', strength: 'Güc məşqi', other: 'Başqa' },
+  people: { family: 'Ailə ilə', friends: 'Dostlarla', call: 'Telefonla danışıq' },
+  minutes: (count) => `${count}&nbsp;dəqiqə`, minutesLabel: 'Dəqiqə', who: 'Kiminlə', change: 'Dəyişin', remove: 'Silin', undo: 'Geri qaytarın', clear: 'Silin',
+  add: 'Nəsə əlavə edin', addButton: 'Əlavə edin', back: 'Geri', right: 'Düzdür', again: 'Yenidən deyin',
+  areas: { activity: 'Hərəkət', people: 'Ailə və dostlar' }, why: 'Bu niyə vacibdir', how: 'Balınız necə hesablanır', del: 'Silin', keep: 'Qalsın', delError: 'Silmək alınmadı. Yenidən cəhd edin.',
+  days: ['2 yanvar, şənbə', '2 yanvar, şənbə', '31 dekabr 2026, cümə axşamı', '28 dekabr 2026, bazar ertəsi', '20 dekabr 2026, bazar'],
+  step: 'Bu həftənin sualları · 1/3', skip: 'Keçin', question: 'Bu həftə neçə gün əziz bildiyiniz biri ilə səmimi söhbət etdiniz?', next: 'Davam edin',
+  weight: (area, points) => `${area} sahəsi balınızı təşkil edən 100 xaldan ən çox ${points} xal verir.`,
+}
+const japanese = {
+  ...english, lang: 'ja', open: (text) => `<span class="open">${text}</span>`,
+  told: '話した内容', ai: 'AIが読み取りました。内容が正しいかご確認ください。',
+  sections: { food: '食べ物', drink: '飲み物', activity: '活動', people: '人と過ごした時間' },
+  soup: ['レンズ豆のスープ', '豆・大豆製品・野菜'], quote: '「レンズ豆のスープ、そのあと友人と40分散歩」',
+  kinds: { walk: '散歩', cycling: '自転車', housework: '家事', gardening: '庭仕事', swimming: '水泳', strength: '筋力トレーニング', other: 'その他' },
+  people: { family: '家族と', friends: '友人と', call: '電話で' },
+  minutes: (count) => `${count}分`, minutesLabel: '分', who: '誰と', change: '変更', remove: '削除', undo: '元に戻す',
+  add: '項目を追加', addButton: '追加', back: '戻る', right: '合っています', again: 'もう一度話す',
+  areas: { activity: '活動量', people: '家族・友人' }, why: 'なぜ大切なのか', how: 'スコアのしくみ', del: '削除する', keep: '残しておく',
+  days: ['1月2日土曜日', '1月2日土曜日', '2026年12月31日木曜日', '2026年12月28日月曜日', '2026年12月20日日曜日'],
+  weight: (area, points) => `${area}は、スコア100点のうち最大${points}点です。`,
+}
+
+const frames = [
+  { title: '1. A third way in', about: 'New link under "Choose foods instead". It needs no photo, no AI and no internet. Without a valid health agreement it isn\'t there.', screen: 'choose' },
+  { title: '2. Check what was read', about: 'Food, activities and people can stand in one list. The line under each new section says where it goes and that the score stays the same, before the person saves.', screen: 'confirm', items: ['soup', 'walk', 'friends'] },
+  { title: '3. Changing an activity', about: 'The same page as for food. Minutes go in steps of 5 and can stay empty: then nothing is said about them. "Clear" empties them again.', screen: 'edit', section: 'activity', chosen: 'walk', minutes: 40 },
+  { title: '4. Changing time with people', about: 'Only three answers, one at a time. There is no field for a name.', screen: 'edit', section: 'people', chosen: 'friends' },
+  { title: '5. Not sure, and removed', about: 'As with food: a dashed border with words, and "Undo" that stays until the page closes.', screen: 'confirm', items: ['unsureWalk', 'goneFriends'] },
+  { title: '6. Adding an activity by hand', about: 'Opens from picture 1, or from "Add an item". Nothing is chosen beforehand. "Add" without a choice shows the line above the button.', screen: 'add', section: 'activity', needsChoice: true },
+  { title: '7. Adding time with people by hand', about: 'Until the new AI agreement is signed and in the app, this is the only way to add time with people.', screen: 'add', section: 'people', chosen: 'call' },
+  { title: '8. The list, all by hand', about: 'No AI read anything here, so the AI line and "Say it again" aren\'t there.', screen: 'confirm', isByHand: true, items: ['call'] },
+  { title: '9. Strength, for now', about: 'The same line as for a walk. It makes no promise about points. The weekly question about strength still counts as before.', screen: 'confirm', isByHand: true, items: ['strength'] },
+  { title: '10. Strength, later', about: 'Only after recorded workouts are switched on (pull request 4). Then the line under Activity changes for everyone.', screen: 'confirm', isByHand: true, items: ['strength'], isStrengthOn: true },
+  { title: '11. After saving', about: 'Back where the person started, with today\'s message. It names no activity and no person, because others may see the screen. The score is the same as before.', screen: 'home' },
+  { title: '12. Without a health agreement', about: '"Add an item" offers only Food and Drinks. So a meal is never refused because of a walk.', screen: 'add', section: 'food', isWithoutAgreement: true },
+  { title: '13. Activity page, the end', about: 'The list stands last, so nothing below it moves. It shows the last 4 weeks. Every row has "Delete".', screen: 'area', area: 'activity', rows: 5, hasOlder: true },
+  { title: '14. Family and friends page, the end', about: 'The same list. No total, no target and no comparison.', screen: 'area', area: 'people', rows: 3 },
+  { title: '15. Nothing in the last 4 weeks', about: 'Only older entries: "Show older" stands alone. No sentence says that the last weeks are empty.', screen: 'area', area: 'people', rows: 0, hasOlder: true },
+  { title: '16. Nothing logged at all', about: 'The page ends as it does today: no heading, no empty card, no invitation.', screen: 'area', area: 'people', rows: 0 },
+  { title: '17. The delete question', about: '"Keep it" is the main button, as for weights. It says which entry goes.', screen: 'area', area: 'activity', rows: 5, hasDialog: true },
+  { title: '18. Delete failed', about: 'The question stays open with the line. The row is still there.', screen: 'area', area: 'activity', rows: 5, hasDialog: true, hasFailed: true },
+  { title: '19. Deleted', about: 'The row is gone and a short message shows. After the last row, the whole part goes, as in picture 16.', screen: 'area', area: 'activity', rows: 4, isDeleted: true },
+  { title: '20. Weekly review', about: 'The line stands between the question and the buttons. It fills in nothing: the answer stays "—" until the person taps.', screen: 'review', days: 3 },
+  { title: '21. Weekly review, one day', about: 'From 1 day on, in the same plain words. Never "only".', screen: 'review', days: 1 },
+  { title: '22. Weekly review, nothing logged', about: 'No line and nothing in its place. The question is the same as today.', screen: 'review', days: 0 },
+  { title: '23. Dark mode, check', about: 'The same as 2, with the dark colours of the app.', look: 'dark', screen: 'confirm', items: ['soup', 'walk', 'friends'] },
+  { title: '24. Dark mode, list', about: 'The same as 13.', look: 'dark', screen: 'area', area: 'activity', rows: 5, hasOlder: true },
+  { title: '25. Check, Azerbaijani, 200%, 360', about: '"Change" and "Remove" go under the text, as words. The page scrolls; on the phone the two buttons stay at the bottom.', text: azerbaijani, size: 2, screen: 'confirm', items: ['walk', 'friends'] },
+  { title: '26. Adding, English, 200%, 360', about: 'The minutes stand above the two round buttons.', size: 2, screen: 'add', section: 'activity', chosen: 'gardening', minutes: 30 },
+  { title: '27. List, Azerbaijani, 200%, 360', about: 'Entry, date and "Delete" under each other. Nothing is cut.', text: azerbaijani, size: 2, screen: 'area', area: 'people', rows: 3, hasOlder: true },
+  { title: '28. Weekly review, Azerbaijani, 200%, 360', about: 'The line wraps and scrolls with the question.', text: azerbaijani, size: 2, screen: 'review', days: 3 },
+  { title: '29. Check, Japanese', about: 'Longer line height. Lines can break between any two characters.', text: japanese, screen: 'confirm', items: ['soup', 'walk', 'friends'] },
+  { title: '30. List, Japanese, 200%, 360', about: 'The same order as 27.', text: japanese, size: 2, screen: 'area', area: 'activity', rows: 3, hasOlder: true },
+]
+
+const icon = (name) => `<svg viewBox="0 0 24 24"><use href="#${name}"/></svg>`
+const iconButton = (name) => `<div class="ic">${icon(name)}</div>`
+const logsOf = (area, text) => area === 'activity'
+  ? [`${text.kinds.walk} · ${text.minutes(40)}`, text.kinds.gardening, `${text.kinds.strength} · ${text.minutes(20)}`, `${text.open(text.otherItem)} · ${text.minutes(30)}`, `${text.kinds.walk} · ${text.minutes(25)}`]
+  : [text.people.friends, text.people.call, text.people.family]
+
+const stepperHtml = (value) => `<div class="step"><div class="rnd">−</div><div class="val">${value}</div><div class="rnd">+</div></div>`
+const chipsHtml = (options, chosen) => `<div class="chips">${Object.entries(options).map(([id, label]) => `<div class="chip${id === chosen ? ' on' : ''}">${id === chosen ? '✓&nbsp;' : ''}${label}</div>`).join('')}</div>`
+
+// The kind and the minutes, or who: the same parts in "Change item" and in "Add an item".
+const fieldsHtml = ({ section, chosen, minutes }, text) => section === 'activity'
+  ? `<div class="sect"><div class="b">${text.sections.activity}</div>${chipsHtml(text.kinds, chosen)}</div>
+     <div class="sect"><div class="b">${text.minutesLabel}</div><div class="small">${text.open(text.canSkip)}</div>${stepperHtml(minutes ? text.minutes(minutes) : '—')}<div class="clear">${minutes ? `<span class="link">${text.clear}</span>` : ''}</div></div>`
+  : `<div class="sect"><div class="b">${text.who}</div>${chipsHtml(text.people, chosen)}</div>`
+
+const itemHtml = ({ name, detail, isUnsure, isGone }, text, isLarge) => isGone
+  ? `<div class="gone"><span class="small">${text.removed(name)}</span><span class="link">${text.undo}</span></div>`
+  : `<div class="item${isUnsure ? ' unsure' : ''}"><div><div class="b">${name}</div>${isUnsure ? `<div class="small b" style="color:var(--text)">?&nbsp; ${text.unsure}</div>` : ''}${detail ? `<div class="small">${detail}</div>` : ''}</div><div class="ctl"><span class="link">${text.change}</span>${isLarge ? `<span class="link">${text.remove}</span>` : iconButton('close')}</div></div>`
+
+const itemsOf = (text) => ({
+  soup: { section: 'food', name: text.soup[0], detail: text.soup[1] },
+  walk: { section: 'activity', name: text.kinds.walk, detail: text.minutes(40) },
+  unsureWalk: { section: 'activity', name: text.kinds.walk, isUnsure: true },
+  strength: { section: 'activity', name: text.kinds.strength, detail: text.minutes(20) },
+  friends: { section: 'people', name: text.people.friends },
+  goneFriends: { section: 'people', name: text.people.friends, isGone: true },
+  call: { section: 'people', name: text.people.call },
+})
+
+const screens = {
+  choose: ({ text }) => `<div class="page"><div class="bar"><div class="h1">${text.snap}</div>${iconButton('close')}</div><div class="cap">${icon('camera')}${text.photo}</div><div class="cap">${icon('mic')}${text.say}</div><div class="small">${text.pick}</div></div><div class="foot"><span class="link">${text.foods}</span><span class="link">${text.open(text.addOther)}</span></div>`,
+
+  confirm: ({ text, items, isByHand, isStrengthOn, isLarge }) => {
+    const list = items.map((id) => itemsOf(text)[id])
+    const noteFor = (section) => section === 'activity' && isStrengthOn
+      ? "You'll find this under Activity. Only strength exercise can change your score."
+      : text.note(text.areas[section])
+    const sections = ['food', 'activity', 'people'].filter((id) => list.some((item) => item.section === id))
+    const sectionHtml = (section) => {
+      const own = list.filter((item) => item.section === section)
+      const note = section !== 'food' && own.some((item) => !item.isGone) ? `<div class="small beside">${text.open(noteFor(section))}</div>` : ''
+      return `<div class="sect"><div class="h2">${text.sections[section]}</div>${own.map((item) => itemHtml(item, text, isLarge)).join('')}${note}</div>`
+    }
+    return `<div class="page"><div class="bar"><div class="h1">${text.told}</div>${iconButton('close')}</div>
+      ${isByHand ? '' : `<div class="ai"><b>AI</b>${text.ai}</div>`}
+      ${list.some((item) => item.isUnsure) ? `<div>${text.check}</div>` : ''}
+      ${isByHand ? '' : `<div>${text.quote}</div>`}
+      ${sections.map(sectionHtml).join('')}
+      <div class="second" style="margin-top:4px">${text.add}</div></div>
+      <div class="foot"><div class="main">${text.right}</div>${isByHand ? '' : `<div class="second">${text.again}</div>`}</div>`
+  },
+
+  edit: ({ text, ...frame }) => `<div class="page"><div class="bar">${iconButton('left')}<div class="h1">${text.editTitle}</div></div>${fieldsHtml(frame, text)}</div><div class="foot"><div class="main">${text.done}</div><span class="link">${text.removeItem}</span></div>`,
+
+  add: ({ text, needsChoice, isWithoutAgreement, ...frame }) => {
+    const { food, drink } = text.sections
+    const body = frame.section === 'food'
+      ? `<div class="sect"><div>Type it</div><div class="chip" style="border-width:1px;color:var(--sec)">For example: dolma, salad, tea</div></div><div class="sect"><div class="b">Counts as</div>${chipsHtml({ a: 'Vegetables', b: 'Fruit', c: 'Whole grains', d: 'Beans or soy' })}</div>`
+      : fieldsHtml(frame, text)
+    return `<div class="page"><div class="bar">${iconButton('left')}<div class="h1">${text.add}</div></div>${chipsHtml(isWithoutAgreement ? { food, drink } : text.sections, frame.section)}${body}</div><div class="foot">${needsChoice ? `<div>${text.open(text.chooseFirst)}</div>` : ''}<div class="main">${text.addButton}</div><div class="second">${text.back}</div></div>`
+  },
+
+  home: ({ text }) => `<div class="page"><div class="card"><div class="num">68</div><div class="small">out of 100</div></div><div class="card rows"><div class="row"><span>Activity</span><span class="pill">Good</span></div><div class="row"><span>Family and friends</span><span class="pill">Good</span></div></div><div class="second">${text.snap}</div></div><div class="toast up">${text.saved}</div><div class="tabs"><span class="on">Home</span><span>Progress</span><span>Me</span></div>`,
+
+  area: ({ text, area, rows, hasOlder, hasDialog, hasFailed, isDeleted }) => {
+    const all = logsOf(area, text).map((name, index) => ({ name, day: text.days[index] }))
+    const shown = (isDeleted ? all.slice(1) : all).slice(0, rows)
+    const list = shown.length || hasOlder
+      ? `<div class="sect" style="margin-top:16px"><div class="beside"><div class="h2">${text.open(text.logged)}</div><div class="small">${text.open(text.noPoints)}</div></div><div class="card rows">${shown.map(({ name, day }) => `<div class="row log"><div><div class="b">${name}</div><div class="small">${day}</div></div><span class="link flush">${text.del}</span></div>`).join('')}${hasOlder ? `<div class="older"><span class="link flush">${text.open(text.older)}</span></div>` : ''}</div></div>`
+      : ''
+    const question = hasDialog
+      ? `<div class="veil"><div class="dialog"><div class="h2">${text.delTitle}</div><div class="b">${shown[0].name} · ${shown[0].day}</div><div>${text.delBody}</div>${hasFailed ? `<div class="b">${text.delError}</div>` : ''}<div class="main">${text.keep}</div><div class="second">${text.del}</div></div></div>`
+      : ''
+    return `<div class="page"><div class="small beside">${text.weight(text.areas[area], area === 'activity' ? 15 : 8)}</div><div class="beside"><span class="link flush">${text.why}</span><br><span class="link flush">${text.how}</span></div>${list}</div>${question}${isDeleted ? `<div class="toast">${text.deleted}</div>` : ''}`
+  },
+
+  review: ({ text, days }) => `<div class="page"><div class="bar">${iconButton('left')}<div style="flex:1"></div>${iconButton('close')}</div><div class="bar top"><div class="small" style="flex:1">${text.step}</div><span class="link">${text.skip}</span></div><div class="h2">${text.question}</div>${days ? `<div style="margin:4px 0">${text.open(text.loggedOn(days))}</div>` : ''}${stepperHtml('—')}</div><div class="foot"><div class="main">${text.next}</div></div>`,
+}
+
+const frameHtml = ({ look = 'light', size = 1, text = english, ...frame }, index) => `
+<figure id="f${index + 1}"${size > 1 ? ' class="narrow"' : ''}>
+<figcaption><b>${frame.title}</b>${frame.about}</figcaption>
+<div class="phone ${look}${size >= 1.5 ? ' large' : ''}" style="--k:${size}" lang="${text.lang}">
+  <div class="status"><span>9:41</span><svg viewBox="0 0 26 13"><use href="#batt"/></svg></div>
+  ${screens[frame.screen]({ ...frame, text, isLarge: size >= 1.5 })}
+</div>
+</figure>`
+
+// One frame alone, for checks: #f=4&w=360&k=2
+const ask = new URLSearchParams(location.hash.slice(1))
+const one = Number(ask.get('f')) || null
+const askedSize = Number(ask.get('k')) || null
+document.getElementById('frames').innerHTML = frames.map((frame, index) => frameHtml(askedSize && index + 1 === one ? { ...frame, size: askedSize } : frame, index)).join('')
+const figure = document.getElementById('f' + one)
+if (figure) {
+  document.body.classList.add('one')
+  figure.classList.add('on')
+  if (ask.get('w')) figure.style.width = ask.get('w') + 'px'
+}
+addEventListener('hashchange', () => location.reload())
+</script>
+</body>
+</html>
