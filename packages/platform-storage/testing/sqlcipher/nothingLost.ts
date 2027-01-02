@@ -86,7 +86,7 @@ const syncFields = ['id', 'updatedAt', 'deleted', 'deviceId']
 const queuedFields: Readonly<Record<string, readonly string[]>> = {
   checkins: [
     ...syncFields,
-    ...['day', 'mood', 'moodTags', 'rested', 'drinks', 'smokeFree', 'goodGroups', 'limitAnswer', 'limitGroups', 'extras', 'doneAt'],
+    ...['day', 'mood', 'moodTags', 'rested', 'drinks', 'drinksFromLog', 'drinksSeen', 'smokeFree', 'goodGroups', 'limitAnswer', 'limitGroups', 'extras', 'doneAt'],
   ],
   weekly_answers: [
     ...syncFields,
@@ -124,7 +124,8 @@ const checkQueued = (entry: Row, from: number, after: FileContent): string[] => 
   const skipped = table === 'consents' ? ['purpose', 'item'] : []
   const wrongValues = Object.entries(record)
     .filter(([field]) => !skipped.includes(field))
-    .filter(([field, value]) => wireValue(value) !== row[names[field] ?? snakeCase(field)])
+    // `drinksSeen` is in no row: nobody knows it for a number from before migration 32, and a log's then says "none".
+    .filter(([field, value]) => wireValue(value) !== (field === 'drinksSeen' ? (row.drinks_from_log === 1 ? -1 : null) : row[names[field] ?? snakeCase(field)]))
     .map(([field, value]) => `sync_outbox ${table} ${String(row.id)}: ${field} is ${String(value)}, not the row's value`)
   return [...problems, ...wrongValues]
 }
@@ -174,12 +175,15 @@ const checkAdded = (before: FileContent, after: FileContent): string[] => {
     }
   }
 
+  const known = byKey('sync_state', before.tables.sync_state)
   // The first pull decides between this phone's row and the server's (tobacco: version 12, profile: version 15).
   const marks: Record<string, unknown> = {
     'tobacco.copyPending': from < 12 && before.tables.tobacco ? liveRow('tobacco', after)?.id : undefined,
     'profile.copyPending': from < 15 ? liveRow('profile', after)?.id : undefined,
+    // Version 32 downloads the check-ins once more, as a complete download. From before 21 there is no mark: that version
+    // already took the position away.
+    'fullPull.checkins': from >= 21 && from < 32 && known.has('cursor.checkins') ? '[]' : undefined,
   }
-  const known = byKey('sync_state', before.tables.sync_state)
   const added = new Map((after.tables.sync_state ?? []).filter((row) => !known.has(String(row.key))).map((row) => [String(row.key), row.value]))
   added.delete('outbox.sequence') // checkSequence
   for (const [key, id] of Object.entries(marks)) {
@@ -209,8 +213,8 @@ export const findLosses = (before: FileContent, after: FileContent): string[] =>
         continue
       }
       if (table === 'sync_state' && row.key === 'outbox.sequence') continue // checkSequence
-      // Check-ins are downloaded again once, with the account's sleep times (RF-210 part S).
-      if (table === 'sync_state' && row.key === 'cursor.checkins' && from < 21) {
+      // Check-ins are downloaded again once, with the account's sleep times (RF-210 part S) and the marks of logs (RF-312).
+      if (table === 'sync_state' && row.key === 'cursor.checkins' && from < 32) {
         if (found.has(key)) losses.push('sync_state: the download position of the check-ins is still there')
         continue
       }

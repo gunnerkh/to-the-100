@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
+import { wholeCheckIn } from '../testing/wholeCheckIn'
 import { createCheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { createFoodDayRepository } from './foodDayRepository'
@@ -35,9 +36,10 @@ describe('what only this phone has', () => {
   it('sleep times: only while the account does not have them (RF-210 part S)', async () => {
     const checkIns = createCheckInRepository(db)
     await checkIns.saveAnswers(day, { sleepStart: '2026-11-30T23:00:00.000Z', sleepEnd: '2026-12-01T07:00:00.000Z' }, options())
-    const [sent] = (await checkIns.getSyncRecords(await checkIns.listIds())).values()
     await db.run('DELETE FROM sync_outbox')
-    await checkIns.putSyncRecords([{ ...sent!, updatedAt: '2026-12-01T20:00:01.000000+00:00' }])
+    // With nothing waiting it is the whole record.
+    const [sent] = (await checkIns.getSyncRecords(await checkIns.listIds())).values()
+    await checkIns.putSyncRecords([{ ...wholeCheckIn(sent), updatedAt: '2026-12-01T20:00:01.000000+00:00' }])
     expect(await hasUnsentSleepTimes(db)).toBe(false)
     await checkIns.saveAnswers(day, { sleepStart: null, sleepEnd: null }, options())
     expect(await hasUnsentSleepTimes(db)).toBe(false)

@@ -116,10 +116,9 @@ const checkSize = (name: string, value: number, max: number): number => {
 // the first settings row would be refused and counted toward parking.
 const firstTables: readonly SyncTable[] = ['user_settings', 'consents']
 
-// Tables that send only the fields the person changed (RF-251, RF-252). A record of theirs names no others, so the server's record
-// fills them in when a change moves onto it. Not `checkins`: it leaves its sleep times out when this phone has nothing new to
-// say about the night. Filled in, they would count as changed here and later replace a night confirmed on another phone.
-const changedFieldsTables: readonly SyncTable[] = ['health_number_settings', 'profile']
+// Tables that send only the fields the person changed (RF-251, RF-252, RF-312, RF-321, RF-326). A record of theirs names no others, so the server's
+// record fills them in when a change moves onto it.
+const changedFieldsTables: readonly SyncTable[] = ['health_number_settings', 'profile', 'checkins', 'weekly_answers', 'tobacco']
 
 // A table and the one it follows, both ways, and that it waits for when the server refuses that one (RF-264): another phone
 // must not see an older weight gone without the past days' scores (RF-245), a drinks answer without the day's meals
@@ -286,7 +285,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     // pushed insert stays queued until the local row is gone. A crash before the discard pushes the insert again and
     // the server rekeys it again; after it, the queued update (or, with nothing to move, the next pull, as the server
     // stamped its record on this write) brings the day back. Never a tombstone with nothing pending.
-    if (moved) await outbox.enqueue(table, moved, 'update')
+    if (moved) await outbox.enqueue(table, moved, 'update', record.updatedAt)
     // The delete goes before the winner is stored, or the store would take the winner for a waiting edit of this phone.
     if (winnerReplacesDelete) await outbox.discard([{ table, id: record.id }])
     await store.removeRecords(table, [fromId], targetIsLocal ? { mergeInto: record.id } : undefined)
@@ -422,8 +421,19 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     if (waiting === 0) return undefined
     // A snapshot: changes made during the run are pushed by the next run.
     const snapshot = await outbox.peek(waiting)
-    const groups = groupByTable(snapshot)
-    return eachTable([...groups.keys()], (table) => pushTable(table, groups.get(table) ?? [], totals))
+    const pushEntries = (entries: readonly OutboxEntry[]) => {
+      const groups = groupByTable(entries)
+      return eachTable([...groups.keys()], (table) => pushTable(table, groups.get(table) ?? [], totals))
+    }
+    const failure = await pushEntries(snapshot)
+    if (failure || !snapshot.some(({ originalStamp }) => originalStamp !== null)) return failure
+    // After a restore of the server, a row goes first and the changes that waited behind it now (RF-312), before the pull.
+    // Not sleep times from before they synced, which the answer to that row just queued: they would make the row the newest
+    // one before the phone with the newer answers is back. They go in the next pass, as without a restore.
+    const sent = new Set(snapshot.map(({ sequence }) => sequence))
+    const left = await outbox.size()
+    if (left === 0) return undefined
+    return pushEntries((await outbox.peek(left)).filter(({ sequence, record }) => !sent.has(sequence) && !('sleepOnlyIfEmpty' in record)))
   }
 
   const mergePage = async ({ outbox, store }: SyncLocal, table: SyncTable, records: PullPage['records'], totals: RunTotals) => {

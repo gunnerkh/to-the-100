@@ -1,12 +1,12 @@
 import type { FoodDayRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { addDays, type DayAnswers } from '../checkInAnswers'
+import { addDays } from '../checkInAnswers'
 import { alcoholCaution } from '../consts'
 import type { MealLogStore } from '../mealLogStore'
 import { drinkDayOf, type DrinkDay, type LoggedAlcohol } from '../focusDays'
 import type { DrinkDaysAnswer } from '../sync'
 import { canCalculateScore } from '../onboardingFlow'
-import { checkInPatchFor, confirmedLogOf, fillsDrinksAnswer, hasSomethingToSave, type SnapItem, type SnapSource } from '../snapItems'
+import { confirmedLogOf, fillsDrinksAnswer, hasSomethingToSave, type SnapItem, type SnapSource } from '../snapItems'
 import { snapLanguageOf } from '../snapDrinks'
 import { useCheckIn } from './useCheckIn'
 import { useExternalReload } from './useExternalReload'
@@ -28,8 +28,8 @@ export type MealLogContextValue = {
   drinkDays: DrinkDaysAnswer | null
   // The same, and the days themselves, as stored now: a pull can be saved before the screen has read it again.
   readDrinkDaysNow: () => Promise<{ answer: DrinkDaysAnswer; drinkDayFor: (day: string) => DrinkDay }>
-  // "Looks right": stores the AI result in `food_days` and writes the day's check-in answers (food groups, and
-  // drinks only now that the user confirmed). False when nothing was written, because the items hold nothing to store.
+  // "Looks right": stores the AI result in `food_days` and, with it, the day's check-in answers (food groups, and
+  // drinks only now that the user confirmed), both or neither. False when nothing was written, because the items hold nothing to store.
   // Rejects when the write fails, so the screen can stay open and say so, and with the reason (`healthSaveRefusalOf`) when a
   // log has alcohol above 0 g and the health agreement doesn't count: then nothing of it is stored (RF-250).
   confirm: (day: string, items: readonly SnapItem[], source: SnapSource, language: string) => Promise<boolean>
@@ -142,7 +142,7 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
   }, [checkInDay])
 
   // The check-in's drinks card depends on the logs after "No or rarely" (RF-211).
-  const { answer, setLoggedAlcohol } = checkIn
+  const { saveLog, setLoggedAlcohol } = checkIn
   useEffect(() => setLoggedAlcohol(hasLoggedAlcohol), [hasLoggedAlcohol, setLoggedAlcohol])
 
   const isHealthOn = canCalculateScore(healthConsent)
@@ -155,35 +155,17 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
       if (!store || !loaded) throw new Error('Meal log store is not open')
       const log = confirmedLogOf(items, source, snapLanguageOf(language))
       if (!hasSomethingToSave(log)) return false
-      // A delete between this meal and its check-in answers removes the meal, so the answers are left out too (RF-165).
-      const dropIfErasedSince = await store.readHealthEraseCount?.()
-      const write = store.addLog(day, {
-        goodGroups: log.goodGroups,
-        limitGroups: log.limitGroups,
-        alcoholGrams: log.alcoholGrams,
-        source: log.source,
-      })
+      const fillsDrinks = isHealthOn && log.hasAlcohol && fillsDrinksAnswer(alcoholAnswer, log.alcoholGrams)
+      const { goodGroups, limitGroups, alcoholGrams, source: savedSource } = log
+      const write = saveLog(day, () => store.addLog(day, { goodGroups, limitGroups, alcoholGrams, source: savedSource }, { fillsDrinks }))
       localWrites.current = write
       const saved = await write
       // Read again: a reload may have come in during the write.
       const current = logsRef.current ?? loaded
       setAll({ ...current, records: [...current.records.filter((record) => record.day !== day), saved] })
-      // From the stored day, not from memory: after a delete the earlier meals are gone.
-      const previousGrams = Math.max(0, saved.alcoholGrams - log.alcoholGrams)
-      const writesDrinks = isHealthOn && fillsDrinksAnswer(alcoholAnswer, log.alcoholGrams)
-      const foodAnswer = answer(day, (answers) => checkInPatchFor(answers, { log, previousGrams, writesDrinks: false }), { dropIfErasedSince })
-      // On its own: when the health agreement stops after the log was saved, the food still fills in its question, and this
-      // is left out without a message (RF-250). Only after the food was saved: saving this would take away the food's notice.
-      if (writesDrinks) {
-        const drinksPatchFor = (answers: DayAnswers) => {
-          const { drinks } = checkInPatchFor(answers, { log, previousGrams, writesDrinks })
-          return drinks === undefined ? {} : { drinks }
-        }
-        void foodAnswer.then((isSaved) => isSaved && answer(day, drinksPatchFor, { dropIfErasedSince, isFromLog: true })).catch(() => false)
-      }
       return true
     },
-    [alcoholAnswer, answer, isHealthOn, setAll],
+    [alcoholAnswer, saveLog, isHealthOn, setAll],
   )
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])

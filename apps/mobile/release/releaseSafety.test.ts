@@ -1019,7 +1019,12 @@ describe('waiting for a signature (RF-193)', () => {
 
   it.each([
     ['RF-211 and RF-214:', ['physician']],
-    ['RF-267, part 3, and RF-312:', ['the fix']],
+    ['RF-267 and RF-312:', ['physician', 'mental-health advisor']],
+    [
+      'RF-320:',
+      ['the fix for removed answers that come back (both parts of RF-320)', 'the fix for lost answers, or the written decision of the founder and the tech lead to open without it'],
+    ],
+    ['Before accounts open, every team phone has the update with migration 32', ["Malik's list of the team phones, complete"]],
     ['RF-146 and RF-147:', ['physician', 'mental-health advisor']],
     ['Alcohol limits', ['physician']],
     ['Low-weight protection', ['physician']],

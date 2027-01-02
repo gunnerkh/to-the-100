@@ -160,6 +160,8 @@ const allRows = (version: number, days: number): Record<string, Row[]> => {
     {
       ...waiting(4, 'checkins', idFor(3, 1), 'insert', { updatedAt: onThisPhone(dayAt(1)), deleted: 0, day: dayAt(1), mood: 2 }, 1),
       original_stamp: fromServer(dayAt(1)),
+      server_stamp: fromServer(dayAt(1)),
+      changes_after: JSON.stringify({ id: idFor(3, 1), mood: 2 }),
     },
     waiting(5, 'consents', aiConsentWithoutHealth, 'insert', { purpose: 'ai_logging', granted: 1 }),
     ...(version >= 6 ? [waiting(7, 'weekly_answers', idFor(6, 0), 'update', { weekStart: dayAt(0), socialDays: 0 })] : []),

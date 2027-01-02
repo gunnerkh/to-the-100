@@ -322,7 +322,7 @@ For women the second and third rows collapse into one (7 drinks), so the "within
 
 - After "No or rarely", a confirmed log with alcohol above 0 g fills that day's drinks answer with the nearest number for the whole day, as after "Yes". A log of 0 g fills in nothing. The rule above then works unchanged: one logged drink can leave Alcohol **not measured** for up to 7 days, never 0.
 - The person's own answer always wins, 0 too, and **also when it is the same number** (RF-212). After a correction to 0 the day no longer counts as a day with drinks.
-  - The phone keeps a mark on a number that a log filled in (`checkins.drinks_from_log`). A later log that day changes the number only while the mark is there, or while there is no number.
+  - The phone keeps a mark on a number that a log filled in (`checkins.drinks_from_log`). A later log that day changes the number only while the mark is there, or while there is no number. The mark goes to the person's other phones with its number. A log there adds only its own drinks (RF-312). If both phones log before they sync, the higher number stays, not the sum.
   - The mark goes with any tap on an answer for that day, with "Clear", and when another phone's number replaces it. A tap on the same number changes nothing else: no score is worked out again.
   - While the mark is there, "Alcohol yesterday" shows in the morning with the number chosen ([daily check-in 4.3](../design/daily-check-in.md#43-which-day-each-card-records)). Leaving it as it is changes nothing.
   - Numbers from before this update count as the person's own. The mark stays on the phone that logged the drink until RF-267 part 3, so another phone treats the number as the person's own.

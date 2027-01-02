@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createCheckInRepository } from '@tothe100/platform-storage'
-import { checkInRecord, setUpCheckIn, type MemoryCheckInStore } from './checkInTestHarness'
+import { fillsIn, checkInRecord, setUpCheckIn, type MemoryCheckInStore } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen, MealLogProvider } from './components'
 import { useCheckIn, useMealLogs } from './hooks'
 import { createMemoryMealLogStore } from './mealLogTestHarness'
@@ -38,13 +38,14 @@ type App = { checkIn?: ReturnType<typeof useCheckIn>; mealLogs?: ReturnType<type
 
 // The phone keeps its check-ins and logs when the app is opened again.
 const createPhone = (alcohol: OnboardingAnswers['alcohol'] = 'yes') => {
-  const mealStore = createMemoryMealLogStore()
+  const logs = createMemoryMealLogStore()
   let checkIns: MemoryCheckInStore | null = null
   let close: () => Promise<unknown> = async () => undefined
   const open = async (now: Date): Promise<App> => {
     await close()
     const { Providers, store } = setUpCheckIn({ now, records: checkIns?.records ?? [], onboarding: { alcohol } })
     checkIns = store
+    const mealStore = fillsIn({ ...logs }, store)
     const app: App = {}
     const Probe = () => {
       app.checkIn = useCheckIn()

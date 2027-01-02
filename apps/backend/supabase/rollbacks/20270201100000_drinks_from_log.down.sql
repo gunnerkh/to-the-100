@@ -7,7 +7,7 @@
 -- - Which numbers came from a log. They count as the person's own answers: a log on another phone doesn't add to them, and
 --   "Alcohol yesterday" doesn't ask about them there. Too few drinks can count. No number, food group or day is lost.
 -- - Food groups that a log sends apart no longer reach the check-in. The meal itself stays in food_days.
--- NEVER run this once a build with RF-312 part 3 is out (phone migration 31), not even with that yes; write a new migration
+-- NEVER run this once a build with RF-312 part 3 is out (phone migration 32), not even with that yes; write a new migration
 -- instead. Such an app sends only the food groups of a new log. A server without these columns accepts the check-in but ignores
 -- the groups, and its answer then removes them from the check-in on the phone too.
 -- Older apps don't have to be undone first: sync_push ignores columns the table doesn't have.

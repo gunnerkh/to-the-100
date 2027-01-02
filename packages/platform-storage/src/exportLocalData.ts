@@ -22,9 +22,9 @@ const exportFilters: Readonly<Record<string, { where: string; without: readonly 
   health_daily: { where: 'weight_kg IS NOT NULL', without: ['weight_deleted'] },
 }
 
-// Marks without an answer of their own (compliance 3.4): sleep times were removed (only sync needs it, and the server's export
-// leaves it out too), and a log filled in the number of drinks.
-const columnsLeftOut = ['sleep_cleared', 'drinks_from_log']
+// A mark without an answer of its own (compliance 3.4): sleep times were removed. Only sync needs it, and the server's export
+// leaves it out too.
+const columnsLeftOut = ['sleep_cleared']
 
 /**
  * Every user-data table on the phone, rows as stored apart from `columnsLeftOut` and `exportFilters` (F15 plan 4; PD4). Classification comes from

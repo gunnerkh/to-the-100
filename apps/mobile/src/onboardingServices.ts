@@ -836,7 +836,6 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
 // from another phone reloads them, so the Drinks card's "From your logs" line is current without a restart.
 export const openAppMealLogStore = async (): Promise<MealLogStore> => {
   const sync = await openPersonalSync()
-  const db = await openPersonalDatabase()
   return createMealLogStore(sync.foodDays, {
     now: () => new Date(),
     newId: randomUUID,
@@ -845,7 +844,6 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
     onExternalChange: onAnyTableChanged(sync, mealLogSyncTables),
     drinkDays: sync.drinkDays,
     loadCheckIns: (fromDay, toDay) => sync.checkIns.listDays(fromDay, toDay),
-    readHealthEraseCount: () => readHealthEraseCount(db),
   })
 }
 

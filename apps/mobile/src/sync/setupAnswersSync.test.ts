@@ -337,8 +337,20 @@ describe('the three alcohol questions', () => {
     for (const { sync } of phones) await sync.syncNow()
   }
 
-  it.each([true, false])('"Yes" saved before the update to migration 26 is still there after it, and the three are open (copied before: %s)', async (wasCopied) => {
+  // Today's repositories fill the queue of the older database and write these columns; migration 32 adds them itself.
+  const laterColumns = ['server_stamp', 'changes_after']
+  const atVersion25 = async () => {
     const db = await openTestDatabase(migrations.filter(({ version }) => version < 26))
+    for (const column of laterColumns) await db.run(`ALTER TABLE sync_outbox ADD COLUMN ${column} TEXT`)
+    return db
+  }
+  const update = async (db: SqlDatabase) => {
+    for (const column of laterColumns) await db.run(`ALTER TABLE sync_outbox DROP COLUMN ${column}`)
+    await runMigrations(db, migrations)
+  }
+
+  it.each([true, false])('"Yes" saved before the update to migration 26 is still there after it, and the three are open (copied before: %s)', async (wasCopied) => {
+    const db = await atVersion25()
     await storeSyncedHealthYes(db)
     const { drinking: _notYetAsked, ...older } = { ...emptyAnswers, alcohol: 'yes', mainFocus: 'sleep' }
     // As the app before the update left them: rows and an empty setup state after the copy, else only the setup state.
@@ -348,7 +360,7 @@ describe('the three alcohol questions', () => {
       await db.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('a', 'alcohol', 'yes', 't'), ('b', 'main_focus', 'sleep', 't')")
       await db.run("INSERT INTO sync_state (key, value) VALUES (?, '1')", [setupAnswersCopiedKey])
     }
-    await runMigrations(db, migrations)
+    await update(db)
     const phone = await openPhone(fakeAccount(), { db })
     const expected = { alcohol: 'yes', mainFocus: 'sleep', drinking: emptyDrinking }
     expect((await phone.store.load()).answers).toMatchObject(expected)
@@ -357,12 +369,12 @@ describe('the three alcohol questions', () => {
   })
 
   it('the full download after migration 26 keeps a new answer that still waits, and one only a newer app knows', async () => {
-    const db = await openTestDatabase(migrations.filter(({ version }) => version < 26))
+    const db = await atVersion25()
     await storeSyncedHealthYes(db)
     await finishSetup(db, {})
     await db.run("INSERT INTO setup_answers (id, question, answer, updated_at) VALUES ('gone', 'alcohol', 'yes', 't'), ('waiting', 'main_focus', 'sleep', 't')")
     await db.run("INSERT INTO sync_state (key, value) VALUES (?, '1'), ('cursor.setup_answers', 'old')", [setupAnswersCopiedKey])
-    await runMigrations(db, migrations)
+    await update(db)
 
     // The account no longer has the alcohol row. It refuses what is sent, so the new answer still waits when the download ends.
     const account = fakeAccount({ setup_answers: [setupRow('alcohol_days', 'everyDay')] })

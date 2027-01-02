@@ -50,6 +50,7 @@ import {
   type AppSync,
 } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
+import { checkInAsStored } from './sync/checkInServerRules'
 import { createWeeklyReviewStore, type WeeklyReviewStoreDependencies } from './weeklyReviewStore'
 import { workoutsReadOn } from './workoutsTestHarness'
 
@@ -117,6 +118,7 @@ const createServer = () => {
       row = isMarked ? { ...row, day: old?.weight_deleted ? old.day : row.day, weight_kg: null, weight_deleted: true, deleted: false } : { ...row, weight_deleted: null }
     }
     if (table === 'checkins') {
+      row = { ...checkInAsStored(old, sent), id: row.id }
       // `keep_saved_sleep_times`
       const hadTimes = old !== undefined && ((old.sleep_end ?? null) !== null || old.sleep_cleared === true)
       if (row.sleep_only_if_empty === true && hadTimes) row = { ...row, sleep_start: old.sleep_start, sleep_end: old.sleep_end }

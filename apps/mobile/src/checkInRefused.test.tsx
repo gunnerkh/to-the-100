@@ -90,28 +90,12 @@ it('an answer that fails is gone before the page hears of it too', async () => {
   expect(checkInStore.records).toEqual([])
 })
 
-it('the agreement stops right after a meal with a beer was logged: the food answer is saved, and the drinks answer left out without a word', async () => {
-  const { app, checkInStore, mealLogStore, outcomeOf } = await setUp()
-  const { addLog } = mealLogStore
-  mealLogStore.addLog = async (...log) => {
-    const saved = await addLog(...log)
-    checkInStore.refusesAs = 'healthOff'
-    return saved
-  }
-  expect(await outcomeOf(() => app.mealLogs!.confirm(today, [food, beer], 'photo', 'en'))).toBe(true)
-  await waitFor(() => expect(checkInStore.records).toMatchObject([{ day: today, goodGroups: ['vegetables'], drinks: null }]))
-  expect(app.checkIn.answersFor(today)).toMatchObject({ drinks: null })
-  expect(app.checkIn.saveErrorNotice).toBeNull()
-})
-
-it('a meal with a beer is logged and its food answer fails: the notice stays, and the meal counts as saved', async () => {
+it('a meal with a beer whose check-in answers fail is not saved at all: the confirm page says so, not a notice', async () => {
   const { app, checkInStore, foodDays, outcomeOf } = await setUp()
   checkInStore.failNextWrite = true
-  expect(await outcomeOf(() => app.mealLogs!.confirm(today, [food, beer], 'photo', 'en'))).toBe(true)
-  await waitFor(() => expect(app.checkIn.saveErrorNotice).not.toBeNull())
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 40)))
-  expect(app.checkIn.saveErrorNotice).not.toBeNull()
-  expect(await foodDays.loadDay(today)).toMatchObject({ goodGroups: ['vegetables'] })
+  expect(await outcomeOf(() => app.mealLogs!.confirm(today, [food, beer], 'photo', 'en'))).toBe('no reason')
+  expect(app.checkIn.saveErrorNotice).toBeNull()
+  expect(await foodDays.loadDay(today)).toBeNull()
   expect(checkInStore.records).toEqual([])
 })
 

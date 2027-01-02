@@ -6,6 +6,7 @@ import { createOnboardingRepository, followServerRestore, resentTables } from '@
 import { SyncTransportError, type RpcCaller, type RpcFunction } from '@tothe100/platform-sync'
 import { createReviewDaysStore } from '../reviewDaysStore'
 import { appPullTables, createAppSync } from './appSync'
+import { checkInAsStored } from './checkInServerRules'
 import { storeSyncedHealthYes } from '../healthConsentTestHarness'
 import { openTestDatabase } from './testDatabase'
 
@@ -38,8 +39,10 @@ type Answer = Awaited<ReturnType<RpcCaller>>
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isRow = (value: unknown): value is Row => isObject(value) && typeof value.id === 'string' && typeof value.updated_at === 'string' && typeof value.deleted === 'boolean'
+// Sleep times from before they synced go alone (RF-227).
+const isSleepImport = (value: unknown) => isObject(value) && typeof value.id === 'string' && value.sleep_only_if_empty === true
 const isChange = (value: unknown): value is Change =>
-  isObject(value) && (value.op === 'insert' || value.op === 'update') && isRow(value.record) && (value.original_stamp === undefined || typeof value.original_stamp === 'string')
+  isObject(value) && (value.op === 'insert' || value.op === 'update') && (isRow(value.record) || (value.op === 'update' && isSleepImport(value.record))) && (value.original_stamp === undefined || typeof value.original_stamp === 'string')
 const readChanges = (value: unknown): Change[] => {
   if (!Array.isArray(value) || !value.every(isChange)) throw new Error('Not a list of changes')
   return value
@@ -104,7 +107,10 @@ const createServer = () => {
       return before
     }
     const columns = table === 'checkins' ? { sleep_start: null, sleep_end: null, sleep_cleared: null } : {}
-    const row: Row = { ...columns, ...before, ...record, id: before?.id ?? record.id, updated_at: stamp() }
+    const row: Row = { ...columns, ...before, ...(table === 'checkins' ? checkInAsStored(before, record) : record), id: before?.id ?? record.id, updated_at: stamp() }
+    // As private.keep_saved_sleep_times: times that may only fill an empty night.
+    if (record.sleep_only_if_empty && (before?.sleep_end || before?.sleep_cleared)) Object.assign(row, { sleep_start: before.sleep_start, sleep_end: before.sleep_end })
+    delete row.sleep_only_if_empty
     if (table === 'checkins') row.sleep_cleared = !row.sleep_end && (record.sleep_cleared || before?.sleep_end || before?.sleep_cleared) ? true : null
     // As private.keep_weight_deleted (20270113100000).
     if (table === 'health_daily') {
@@ -236,6 +242,15 @@ describe('no lost day', () => {
     expect([server.days(), await phone.days()]).toEqual([edited, edited])
   })
 
+  // The change alone would make a day without the other answers (RF-312).
+  it('after another answer to a day the server lost: the whole day goes', async () => {
+    const { server, phone } = await lostTwoDays()
+    await phone.sync.checkIns.saveAnswers(day3, { rested: 4 }, saved())
+    await phone.sync.syncNow()
+    expect(server.rows('checkins').filter((row) => row.day === day3)).toMatchObject([{ mood: 3, rested: 4 }])
+    expect(await phone.days()).toEqual(all)
+  })
+
   it.each([['the newer phone first', true], ['the older phone first', false]])('two phones with two versions, %s: the newer version wins on both', async (_name, newerFirst) => {
     const server = createServer()
     const [older, newer] = [await openPhone(server), await openPhone(server)]
@@ -286,6 +301,68 @@ describe('no lost day', () => {
     await other.sync.syncNow()
     const left = { [day1]: 1, [day3]: 3 }
     expect([server.days(), await phone.days(), await other.days()]).toEqual([left, left, left])
+  })
+})
+
+// RF-312 part 3. The log gives A's copy of the day the phone's own time, which must not count as the age of its other answers.
+describe('a log that waited while the server was restored', () => {
+  const logOn = async ({ sync: { foodDays, deviceId } }: Awaited<ReturnType<typeof openPhone>>) =>
+    foodDays.addLog(day1, { goodGroups: ['fruit'], limitGroups: [], alcoholGrams: 20, source: 'photo' }, { ...saved(), deviceId, checkIn: { fillsDrinks: true, drinksFor: (grams) => grams / 10 } })
+  const inAccount = (server: Server) => server.rows('checkins').filter(({ deleted }) => !deleted)
+  /** Both phones have A's mood 1, B then saves 3 and sends it, A logs without having heard of it, and the server loses what came after the backup. */
+  const setUp = async (isDayInBackup: boolean) => {
+    const server = createServer()
+    const [a, b] = [await openPhone(server), await openPhone(server)]
+    await storeSyncedHealthYes(a.db)
+    const empty = server.backUp()
+    await a.save(day1, 1)
+    await a.sync.syncNow()
+    await b.sync.syncNow()
+    const backup = isDayInBackup ? server.backUp() : empty
+    await b.save(day1, 3)
+    await b.sync.syncNow()
+    await logOn(a)
+    server.restore('r1', backup)
+    return { server, a, b }
+  }
+
+  it.each([['a day the server lost', false], ['a day the backup has', true]])("%s: B's newer mood stays, and the log counts once", async (_name, isDayInBackup) => {
+    const { server, a, b } = await setUp(isDayInBackup)
+    for (const phone of [b, a, b, a]) await phone.sync.syncNow()
+    const expected = { mood: 3, goodGroups: ['fruit'], drinks: 2, drinksFromLog: true }
+    expect(inAccount(server)).toMatchObject([{ mood: 3, good_groups: ['fruit'], drinks: 2, drinks_from_log: true }])
+    for (const phone of [a, b]) expect(await phone.sync.checkIns.loadDay(day1)).toMatchObject(expected)
+    expect([await a.waiting(), await b.waiting()]).toEqual([[], []])
+  })
+
+  // Hirao's rule (c).
+  it('the whole row goes under the time the server gave it, the change after it: both with the number, its mark and what was shown', async () => {
+    const server = createServer()
+    const a = await openPhone(server)
+    await storeSyncedHealthYes(a.db)
+    const empty = server.backUp()
+    await a.save(day1, 1)
+    await a.sync.syncNow()
+    const stamp = server.rows('checkins')[0]!.updated_at
+    // The second one is made on a row that has the phone's own time by then.
+    await logOn(a)
+    await logOn(a)
+    await followServerRestore(a.db, { current: 'r1', restores: [{ id: 'r1', since: empty.since }] })
+    const [entry] = await a.db.getAll<{ record: string; changes_after: string; original_stamp: string }>("SELECT record, changes_after, original_stamp FROM sync_outbox WHERE table_name = 'checkins'")
+    expect(entry?.original_stamp).toBe(stamp)
+    expect(JSON.parse(entry!.record)).toMatchObject({ mood: 1, goodGroups: ['fruit'], drinks: 4, drinksFromLog: true, drinksSeen: -2 })
+    expect(JSON.parse(entry!.changes_after)).toMatchObject({ logGoodGroups: ['fruit'], drinks: 4, drinksFromLog: true, drinksSeen: -1 })
+    expect(JSON.parse(entry!.changes_after)).not.toHaveProperty('mood')
+  })
+
+  it('a log and a correction made after the row was queued again are not lost', async () => {
+    const { server, a, b } = await setUp(false)
+    await b.sync.syncNow()
+    await followServerRestore(a.db, { current: 'r1', restores: server.refusalDetail().restores })
+    await logOn(a)
+    await a.sync.checkIns.saveAnswers(day1, { rested: 4 }, { ...saved(), deviceId: a.sync.deviceId })
+    for (const phone of [a, b, a]) await phone.sync.syncNow()
+    for (const phone of [a, b]) expect(await phone.sync.checkIns.loadDay(day1)).toMatchObject({ mood: 3, rested: 4, goodGroups: ['fruit'], drinks: 4, drinksFromLog: true })
   })
 })
 
@@ -349,6 +426,42 @@ describe('a night another phone confirmed', () => {
     expect([await nightOn(b), await nightOn(c)]).toEqual([none, none])
   })
 
+  // D has times for that night from before they synced. It sends them in a pass of its own, never in the one that sends its row
+  // again: they make the row the newest one, and everything B changed in it before the restore would lose.
+  it.each([['B', true], ['D', false]])('cleared before the restore stays cleared when D has older times it never sent, with the newer mood, %s back first', async (_first, isBFirst) => {
+    const { server, b, c: d, confirm } = await twoPhones()
+    const backup = server.backUp()
+    await b.save(day1, 1)
+    await b.sync.syncNow()
+    await d.sync.syncNow()
+    await d.db.run("UPDATE checkins SET sleep_start = '2026-12-22T23:30:00.000Z', sleep_end = '2026-12-23T05:00:00.000Z', sleep_sync = 2")
+    await confirm()
+    await b.sync.syncNow()
+    const none = { sleepStart: null, sleepEnd: null }
+    await b.sync.checkIns.saveAnswers(day1, { mood: 4, ...none }, saved())
+    await b.sync.syncNow()
+    server.restore('r1', backup)
+    for (const phone of isBFirst ? [b, d, b, d] : [d, b, d, b]) await phone.sync.syncNow()
+    expect(server.rows('checkins')).toMatchObject([{ mood: 4, sleep_start: null, sleep_end: null, sleep_cleared: true }])
+    expect([await nightOn(b), await nightOn(d)]).toEqual([none, none])
+    expect([await b.days(), await d.days()]).toEqual([{ [day1]: 4 }, { [day1]: 4 }])
+  })
+
+  it('older times that D never sent still reach the account after a restore, one pass later', async () => {
+    const { server, b, c: d } = await twoPhones()
+    const backup = server.backUp()
+    await b.save(day1, 1)
+    await b.sync.syncNow()
+    await d.sync.syncNow()
+    await d.db.run('UPDATE checkins SET sleep_start = ?, sleep_end = ?, sleep_sync = 2', [night.sleepStart, night.sleepEnd])
+    server.restore('r1', backup)
+    await d.sync.syncNow()
+    expect(server.rows('checkins')).toMatchObject([{ mood: 1, sleep_end: null }])
+    expect(await d.sync.checkIns.hasSleepTimesToSend()).toBe(true)
+    for (const phone of [d, b]) await phone.sync.syncNow()
+    await expectNight(server, [b, d], 1)
+  })
+
   it('stays cleared when the phone that cleared it loses to a newer mood, and a third still has the times', async () => {
     const { server, b, c, confirm } = await twoPhones()
     const d = await openPhone(server)
@@ -382,6 +495,37 @@ describe('a night another phone confirmed', () => {
     for (const phone of [c, b]) await phone.sync.syncNow()
     await expectNight(server, [b, c], 4)
   })
+})
+
+// What happens today, not what should: RF-320 must turn "D back first" around (architecture 5.3.12, section 14, PR 2, choice 7).
+// The backup still has the answer. D never heard that B removed it, and any other waiting change of D makes the day the newest.
+describe('LIMIT until RF-320: an answer that the person removed comes back when a phone with any waiting change is back first', () => {
+  const night = { sleepStart: '2026-12-22T22:00:00.000Z', sleepEnd: '2026-12-23T06:00:00.000Z' }
+  const removals = [
+    { name: 'sleep times', given: { mood: 1, ...night }, removed: { sleepStart: null, sleepEnd: null }, waiting: { mood: 4 } },
+    { name: 'a mood', given: { mood: 1, ...night }, removed: { mood: null }, waiting: { rested: 4 } },
+  ] as const
+
+  it.each(removals.flatMap((removal) => [{ ...removal, first: 'D', comesBack: true }, { ...removal, first: 'B', comesBack: false }]))(
+    '$name, $first back first: comes back $comesBack',
+    async ({ given, removed, waiting, first, comesBack }) => {
+      const server = createServer()
+      const [b, d] = [await openPhone(server), await openPhone(server)]
+      await b.sync.checkIns.saveAnswers(day1, given, saved())
+      await b.sync.syncNow()
+      await d.sync.syncNow()
+      const backup = server.backUp()
+      await b.sync.checkIns.saveAnswers(day1, removed, saved())
+      await b.sync.syncNow()
+      await d.sync.checkIns.saveAnswers(day1, waiting, saved())
+      server.restore('r1', backup)
+      for (const phone of first === 'D' ? [d, b, d, b] : [b, d, b, d]) await phone.sync.syncNow()
+      const expected = { ...given, ...(comesBack ? {} : removed), ...waiting }
+      for (const phone of [b, d]) expect(await phone.sync.checkIns.loadDay(day1)).toMatchObject(expected)
+      expect(server.rows('checkins')).toMatchObject([{ mood: expected.mood, sleep_end: expected.sleepEnd }])
+      expect([await b.waiting(), await d.waiting()]).toEqual([[], []])
+    },
+  )
 })
 
 // A deletes the weight after the backup, so the restored server has neither the weight nor that it was deleted.

@@ -201,14 +201,14 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 | `mood_tags` | string array | up to 10 ids from "What's affecting it?" (`work`, `sleep`, `family`, `health`, `money`, `other`) | not opened |
 | `rested` | integer | 1-5, the morning rested faces | not answered |
 | `drinks` | integer | 0-50 standard drinks (10 g). "3 or more" sends the stepper's real count | not answered, or not a drinker |
-| `drinks_seen` | integer | only on push, together with `drinks`: the number this phone was showing before the change (RF-267). `-1` = none; `-2` = a row sent again after a restore. No app sends it yet (RF-312 part 3) | always, in every answer; not in the export |
-| `drinks_from_log` | boolean | `true` = a confirmed log filled in `drinks` (RF-312, migration `20270201100000`, pgTAP 68). Counts only together with `drinks_seen`. No app sends it yet (part 3) | the person's own answer, a number from an older app, or no number |
+| `drinks_seen` | integer | only on push, together with `drinks`: the number this phone was showing before the change (RF-267). `-1` = none; `-2` = a row sent again after a restore. Sent since phone migration 32 (RF-312) | always, in every answer; not in the export |
+| `drinks_from_log` | boolean | `true` = a confirmed log filled in `drinks` (RF-312, migration `20270201100000`, pgTAP 68). Counts only together with `drinks_seen`. Sent since phone migration 32 | the person's own answer, a number from an older app, or no number |
 | `drinks_by` | string | `device_id` of the phone that gave `drinks`. **Set by the server**; ignored on push | no number, or from an unknown phone; not in the export |
 | `smoke_free` | boolean | `true` smoke-free, `false` "I slipped" | not answered, or not in quit mode |
 | `good_groups` | string array | `vegetables`, `fruit`, `wholeGrains`, `beansLentilsSoy`, `nutsSeeds`, `fishSeafood`, `healthyOils`; `[]` = "None of these" | not answered |
 | `limit_answer` | boolean | "Any of these today?" `true` Yes, `false` No | not answered |
 | `limit_groups` | string array | `processedMeat`, `sugaryDrinks`, `friedOrFastFood`, `sweetsPastries`, `verySalty`. Only with `limit_answer: true`; `[]` = Yes, no chip yet | no chips |
-| `log_good_groups`, `log_limit_groups` | string arrays | only on push: the groups of a **new log only**. Added to `good_groups` and `limit_groups`; a limit group sets `limit_answer: true`, also over `false`. Sent twice: no difference. No app sends them yet (part 3) | always, in every answer; not in the export |
+| `log_good_groups`, `log_limit_groups` | string arrays | only on push: the groups of a **new log only**. Added to `good_groups` and `limit_groups`; a limit group sets `limit_answer: true`, also over `false`. Sent twice: no difference. Sent since phone migration 32 | always, in every answer; not in the export |
 | `extras` | string array | up to 12 camelCase ids (`waterGoal`, `sunscreen`, `timeOutdoors`, `sauna`, `mindfulMinutes`, `hobby`); `[]` = row shown, nothing chosen | row not shown or not answered |
 | `done_at` | ISO 8601 | when Done was tapped, from the phone (architecture 5.3.4 decision 9; migration `20261207100000`). Not before 2026 | not done (or saved by an app without the column) |
 | `sleep_start`, `sleep_end` | ISO 8601 | when the person fell asleep and woke up, **confirmed by them**; never a suggestion or a Health record (migration `20270108200000`, pgTAP 43). Both or neither; end not before start; at most 25 hours; ends within a day of `day` in UTC | not confirmed, or cleared |
@@ -733,6 +733,11 @@ has rows again that were deleted. These steps make sure no newer row is lost, ex
 nothing deleted or withdrawn comes back.
 **That holds only if the whole old database can be read.** If a table is left out (below), rows can be lost and deleted ones can
 be back.
+**Known limit until RF-320 is solved:** if a phone with a waiting change, or with sleep times it never sent, comes back before
+the person's other phone, newer answers of that day that only the other phone still has can be lost, and answers that the
+person removed, for example sleep times or a mood, can come back. The app shows no message. So at opening (step 11), tell everyone with an account: "Some recent
+answers may be missing, and an answer you deleted may be back. Please check your last days in the app." Counsel checks the
+words first. No health details in an email or a notification.
 **Rehearsed on a local stack**, without phones (`scripts/rehearse-restore.sh`) and with them
 (`scripts/test-server-restore.sh`): both read the commands below and run them. The points under "Check on staging first" are
 open. Changing a command here? Run both.

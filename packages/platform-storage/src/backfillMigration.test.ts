@@ -16,11 +16,13 @@ const upToMigration7 = migrations.slice(0, 7)
 // Migration 7: the one-time local backfill (weekly review rows before #72, consents before #73, decision 44,
 // checkins.done_at).
 
+const laterColumns = ['original_stamp', 'server_stamp', 'changes_after']
+
 const atVersion6 = async () => {
   const db = await openMemoryDatabase()
   await runMigrations(db, migrations.slice(0, 6))
-  // Today's repositories fill the queue below and write this column of migration 22; a test that runs that migration drops it first.
-  await db.run('ALTER TABLE sync_outbox ADD COLUMN original_stamp TEXT')
+  // Today's repositories fill the queue below and write these columns of migrations 22 and 31; a test that runs them drops them first.
+  for (const column of laterColumns) await db.run(`ALTER TABLE sync_outbox ADD COLUMN ${column} TEXT`)
   return db
 }
 
@@ -183,11 +185,12 @@ describe('migration 7 backfill', () => {
       { id: 'never', operation: 'insert' },
     ])
     expect(entries[0]?.record).toMatchObject({ mood: 3, doneAt: '2026-11-27T21:00:00.000Z' })
-    // The repository reads the newest columns. Migration 22 adds this one itself.
-    await db.run('ALTER TABLE sync_outbox DROP COLUMN original_stamp')
+    // The repository reads the newest columns. The migrations add these themselves.
+    for (const column of laterColumns) await db.run(`ALTER TABLE sync_outbox DROP COLUMN ${column}`)
     await runMigrations(db, migrations)
     const repository = createCheckInRepository(db)
-    expect(entries[1]?.record).toEqual((await repository.getSyncRecords(['pushed'])).get('pushed'))
+    // Migration 32 puts the mark of a log next to a waiting number.
+    expect({ ...entries[1]?.record, drinksFromLog: null, drinksSeen: null }).toEqual((await repository.getSyncRecords(['pushed'])).get('pushed'))
   })
 
   it('on a fresh database queues nothing', async () => {

@@ -62,9 +62,23 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
     waitingFor: ['physician'],
   },
   {
-    // Not built yet. Needed before people can have accounts.
-    what: 'RF-267, part 3, and RF-312: the phone tells the account which number of drinks it was showing and whether that number came from a log, so a lower number, the person\'s own answer and drinks logged on a second phone count correctly, and a log on one phone never replaces the other phone\'s answers for that day',
-    waitingFor: ['the fix'],
+    // Built (2 Jan 2027). What stays are the limits that the step 3 rulings of 2 January 2027 (3.2) accept for Version 1. The
+    // mental-health advisor signs only the one about mood and its tags.
+    what: 'RF-267 and RF-312: what can still go wrong in a day\'s drinks, food and mood when two phones change it before they sync, or when a reply from the server is lost',
+    waitingFor: ['physician', 'mental-health advisor'],
+  },
+  {
+    // Needed before people can have accounts. A written decision can replace only the fix for lost answers (3.2, limit 5).
+    what: 'RF-320: after the server was restored from a backup, one phone can make newer answers from the other phone get lost, and answers that the person removed can come back',
+    waitingFor: [
+      'the fix for removed answers that come back (both parts of RF-320)',
+      'the fix for lost answers, or the written decision of the founder and the tech lead to open without it',
+    ],
+  },
+  {
+    // Closes choice 2 of architecture 5.3.12, section 14, PR 2 (Dr. Fatima, 2 Jan 2027).
+    what: 'Before accounts open, every team phone has the update with migration 32 and then a complete sync with nothing waiting or set aside, or the app is deleted and installed again (what was not sent is then lost). Malik lists the phones and the date of each. No older build goes outside the team.',
+    waitingFor: ["Malik's list of the team phones, complete"],
   },
   {
     // Advisor brief D4; self-harm-sheet-rulings-2026-12-04.md, last table, item 7.

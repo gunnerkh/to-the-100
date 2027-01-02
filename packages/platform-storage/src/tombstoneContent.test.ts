@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { storeHealthYes } from '../testing/storeHealthYes'
 import { openMemoryDatabase } from '../testing/testDatabase'
+import { wholeCheckIn } from '../testing/wholeCheckIn'
 import { createCheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
 import { tombstoneContent, tombstoneNullColumns } from './consts/tombstoneContent'
@@ -73,7 +74,8 @@ describe('a deletion on this phone', () => {
     const entries = await outbox()
     const last = entries[entries.length - 1]
     expect(last).toMatchObject({ table: 'checkins', operation: 'update' })
-    expect(last?.record).toMatchObject({ deleted: true, day: '2026-11-29', mood: null, moodTags: null, doneAt: null })
+    expect(last?.record).toMatchObject({ deleted: true, day: '2026-11-29' })
+    for (const field of ['mood', 'moodTags', 'doneAt']) expect(last?.record).not.toHaveProperty(field)
   })
 
   it('weekly answers: every answer and completed_at go; the week stays', async () => {
@@ -123,9 +125,10 @@ describe('the other ways a row becomes a tombstone', () => {
   it('a tombstone pulled from the server with content is stored empty, and the day is gone', async () => {
     const repository = createCheckInRepository(db)
     await repository.saveAnswers('2026-11-29', { mood: 2 }, options())
+    await db.run('DELETE FROM sync_outbox')
     const [record] = [...(await repository.getSyncRecords([(await db.getFirst<{ id: string }>('SELECT id FROM checkins'))?.id ?? ''])).values()]
     if (!record) throw new Error('no record')
-    await repository.putSyncRecords([{ ...record, mood: 5, deleted: true, updatedAt: '2026-11-30T09:00:00+00:00' }])
+    await repository.putSyncRecords([{ ...wholeCheckIn(record), mood: 5, deleted: true, updatedAt: '2026-11-30T09:00:00+00:00' }])
     await expectEmptied('checkins', record.id)
     expect(await repository.loadDay('2026-11-29')).toBeNull()
   })
@@ -165,7 +168,7 @@ describe('the other ways a row becomes a tombstone', () => {
     const [record] = [...(await checkIns.getSyncRecords([local])).values()]
     if (!record) throw new Error('no record')
     // Another phone's live record for the same day replaces this phone's row (synced, nothing waiting).
-    await checkIns.putSyncRecords([{ ...record, id: 'c-remote', mood: 4, updatedAt: '2026-11-30T09:00:00+00:00' }])
+    await checkIns.putSyncRecords([{ ...wholeCheckIn(record), id: 'c-remote', mood: 4, updatedAt: '2026-11-30T09:00:00+00:00' }])
     await expectEmptied('checkins', local)
     expect(await checkIns.loadDay('2026-11-28')).toMatchObject({ mood: 4 })
   })
@@ -241,7 +244,7 @@ describe('migrations 9 and 10: tombstones already stored', () => {
     )
     const before = await createSyncOutboxRepository(old).peek(100)
 
-    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on', 'setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'checkins_drinks_from_log', 'delete_removed_setup_answers'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots', 'health_numbers_saved_at_live', 'consents_language', 'food_days_other_phone', 'create_setup_answers_and_review_days', 'checkins_sleep_times_sync', 'outbox_original_stamp', 'consents_order', 'create_health_daily', 'health_numbers_date_set_on', 'setup_answers_alcohol_questions', 'health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'checkins_drinks_from_log', 'delete_removed_setup_answers', 'outbox_changes_after_restore'] })
     db = old
     await expectEmptied('checkins', 'c-gone')
     await expectEmptied('food_days', 'f-gone')

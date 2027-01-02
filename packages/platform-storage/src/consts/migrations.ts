@@ -622,7 +622,7 @@ export const migrations: readonly Migration[] = [
     version: 30,
     name: 'checkins_drinks_from_log',
     // RF-212 (scoring spec 6.8): a confirmed log filled in this day's number of drinks, and the person hasn't answered since. Yes
-    // or empty, no amount and no time. Only on this phone: never in the sync record, never exported. Every row and everything
+    // or empty, no amount and no time. It syncs and is exported since migration 32 (RF-312). Every row and everything
     // that waits to be sent stays as it is, and a number from before counts as the person's own. Health data like the rest of
     // the row: the health erase deletes it, a tombstone is empty. Rollback: none on the phone (migrations only move forward);
     // an older build refuses to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
@@ -639,6 +639,31 @@ export const migrations: readonly Migration[] = [
     // to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
     statements: [
       "UPDATE onboarding_state SET answers = json_remove(answers, '$.baseline.vegDays', '$.baseline.bloodPressure') WHERE json_valid(answers)",
+    ],
+  },
+  {
+    version: 32,
+    name: 'outbox_changes_after_restore',
+    // RF-312 part 3 (architecture 5.3.4), after the server's 20270201100000. `server_stamp`: the server's time of the row that a
+    // waiting change was made on. `changes_after`: after a restore of the server, the changes that go once the whole row has
+    // gone under that time. Both are only for sync, in the outbox, so no export has them and each delete takes them along. The
+    // mark of a log now syncs: the check-ins are downloaded once more, because the older app left it out. That
+    // download is marked as a complete one, as in `readingDateSetStatements`: the app does the same after an update, but it
+    // skips a table without a position, and a local build without a commit isn't seen as an update. Everything that waits
+    // stays. A waiting number of drinks gets its mark next to it. Nobody knows which number was shown before. With a mark it says
+    // "none" (-1), because the server keeps no mark without one; without a mark it stays empty, as from an older app. Rollback: none on the phone (migrations only move forward); an older build refuses
+    // to open the newer database and keeps it (`databaseNewerThanApp`), as for every migration.
+    statements: [
+      'ALTER TABLE sync_outbox ADD COLUMN server_stamp TEXT',
+      'ALTER TABLE sync_outbox ADD COLUMN changes_after TEXT',
+      `UPDATE sync_outbox SET record = json_set(record, '$.drinksSeen',
+         (SELECT -1 FROM checkins WHERE checkins.id = sync_outbox.record_id AND drinks_from_log = 1), '$.drinksFromLog', json(
+         CASE WHEN EXISTS (SELECT 1 FROM checkins WHERE checkins.id = sync_outbox.record_id AND drinks_from_log = 1) THEN 'true' ELSE 'null' END))
+       WHERE table_name = 'checkins' AND json_type(record, '$.drinks') IS NOT NULL`,
+      `INSERT INTO sync_state (key, value)
+       SELECT 'fullPull.checkins', '[]' FROM sync_state WHERE key = 'cursor.checkins'
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+      "DELETE FROM sync_state WHERE key = 'cursor.checkins'",
     ],
   },
 ]

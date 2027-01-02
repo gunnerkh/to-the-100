@@ -1304,6 +1304,20 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
     expect([runs, delays]).toEqual([2, []])
   })
 
+  it('sends what waited behind a row sent again in the same pass, but not older sleep times the answer queued', async () => {
+    const { server, local, outbox } = setup()
+    const resent = sendingAgain(outbox, 'c1', '2026-11-30T19:04:12.123456+00:00')
+    const client = createMemorySyncClient({ transport: server.transport, outbox: resent, store: local.store, pullTables: [] })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    server.control.beforePush = async () => {
+      server.control.beforePush = undefined
+      await saveLocally(local, outbox, record('c2'), 'insert')
+      await outbox.enqueue('checkins', { ...record('c3'), sleepOnlyIfEmpty: true }, 'update')
+    }
+    expect(await client.sync()).toMatchObject({ status: 'complete', pushed: 2 })
+    expect((await outbox.peek(10)).map(({ id }) => id)).toEqual(['c3'])
+  })
+
   it('follows a refusal of the pull too', async () => {
     const { server, client } = setup({ followServerRestore: async () => true })
     refusing(server, 1)
@@ -1487,11 +1501,29 @@ describe('after the server was restored from a backup (architecture 5.3.12)', ()
         pullTables: [],
       })
 
-    it('an edit made during the push still moves onto it as an update', async () => {
+    // In the same run, before the download (RF-312): as for the changes that waited behind a row sent again.
+    it('an edit made during the push still moves onto it as an update, and goes right after it', async () => {
       const { local, outbox } = await arrange()
-      await clientFor(local.store, outbox, () => saveLocally(local, outbox, record('from-b', { day, drinks: 5 }), 'update')).sync()
+      const pushes: unknown[] = []
+      const client = createMemorySyncClient({
+        transport: {
+          ...createFakeServer().transport,
+          push: async (_table, changes) => {
+            pushes.push(changes)
+            if (pushes.length > 1) return { accepted: changes.map((change) => change.record), rejected: [], dropped: [], rekeyed: [] }
+            await saveLocally(local, outbox, record('from-b', { day, drinks: 5 }), 'update')
+            return { accepted: [], rejected: [], dropped: [], rekeyed: [{ fromId: 'from-b', record: winner }] }
+          },
+        },
+        outbox: sendingAgain(outbox, 'from-b', '2026-11-28T08:00:00+00:00'),
+        store: local.store,
+        pullTables: [],
+      })
+      await client.sync()
       expect([...local.rows('checkins').values()]).toMatchObject([{ id: 'from-a', drinks: 5, deleted: false }])
-      expect(await outbox.peek(10)).toMatchObject([{ id: 'from-a', operation: 'update', originalStamp: null, record: { drinks: 5 } }])
+      expect(pushes).toHaveLength(2)
+      expect(pushes[1]).toEqual([{ operation: 'update', record: expect.objectContaining({ id: 'from-a', drinks: 5 }) }])
+      expect(await outbox.size()).toBe(0)
     })
 
     it('the app stops after any step: the next pass ends with the winner, and nothing waits', async () => {

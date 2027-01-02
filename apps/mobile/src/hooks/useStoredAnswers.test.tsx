@@ -1,6 +1,8 @@
 import { StorageError } from '@tothe100/platform-storage'
 import { act, renderHook } from '@testing-library/react-native'
+import { useRef } from 'react'
 import type { HealthEraseGuard } from '../weeklyReviewStore'
+import { useExternalReload } from './useExternalReload'
 import { useStoredAnswers, type AnswersChange } from './useStoredAnswers'
 
 // RF-165: a store with an erase count, as platform-storage does it: a save made on answers of an earlier count is refused.
@@ -10,6 +12,7 @@ const createPhone = (initial: string[]) => {
     count: 0,
     saves: [] as string[][],
     failNext: false,
+    failReads: 0,
     readHealthEraseCount: async () => phone.count,
     save: async (next: string[], { unlessHealthErasedSince }: HealthEraseGuard) => {
       if (phone.failNext) {
@@ -29,7 +32,13 @@ const createPhone = (initial: string[]) => {
 }
 type Phone = ReturnType<typeof createPhone>
 
-const read = async (phone: Phone) => phone.stored
+const read = async (phone: Phone) => {
+  if (phone.failReads > 0) {
+    phone.failReads -= 1
+    throw new Error('not readable')
+  }
+  return phone.stored
+}
 const add = (item: string, dropAfterErase?: AnswersChange<Phone, string[]>['dropAfterErase']): AnswersChange<Phone, string[]> => ({
   apply: (items) => [...items, item],
   save: (phone, before, guard) => phone.save([...before, item], guard),
@@ -83,6 +92,105 @@ describe('without a delete', () => {
     expect(phone.saves).toEqual([['old', 'b'], ['b']])
     expect(result.current).toMatchObject({ answers: ['b'], saveError: false })
     expect(phone.stored).toEqual(['b'])
+  })
+})
+
+// A meal log adds food groups to the check-in, and a tap on a group saves the whole list.
+describe('a save by another store whose read fails', () => {
+  const saveMeal = async (failReads: number) => {
+    const opened = await open(['vegetables'])
+    const { phone, result } = opened
+    await act(async () => {
+      const meal = result.current.saveTogether(async () => {
+        phone.stored = [...phone.stored, 'fruit']
+        phone.failReads = failReads
+        return 'saved'
+      })
+      expect(await meal).toBe('saved')
+    })
+    expect(result.current).toMatchObject({ answers: ['vegetables'], saveError: false })
+    return opened
+  }
+
+  it("the next answer reads again first, so it keeps what the meal added", async () => {
+    const { phone, result } = await saveMeal(1)
+    await act(async () => {
+      void result.current.commit(add('fish'))
+      void result.current.commit(remove('vegetables'))
+    })
+    expect(phone.saves).toEqual([['vegetables', 'fruit', 'fish'], ['fruit', 'fish']])
+    expect(result.current).toMatchObject({ answers: ['fruit', 'fish'], saveError: false })
+  })
+
+  it('still not readable: the answer is not saved and not shown, the message says so, and a later one works', async () => {
+    const { phone, result } = await saveMeal(3)
+    await act(async () => expect(await result.current.commit(add('fish')).catch(() => 'rejected')).toBe('rejected'))
+    expect(phone.saves).toEqual([])
+    expect(phone.stored).toEqual(['vegetables', 'fruit'])
+    expect(result.current).toMatchObject({ answers: ['vegetables'], saveError: true })
+    await act(async () => void (await result.current.commit(add('fish'))))
+    expect(phone.stored).toEqual(['vegetables', 'fruit', 'fish'])
+    expect(result.current).toMatchObject({ answers: ['vegetables', 'fruit', 'fish'], saveError: false })
+  })
+
+  it('two taps while it is not readable: the second is made on the stored answers, without the first', async () => {
+    const { phone, result } = await saveMeal(3)
+    await act(async () => {
+      void result.current.commit(add('fish')).catch(() => undefined)
+      void result.current.commit(add('nuts'))
+    })
+    expect(phone.saves).toEqual([['vegetables', 'fruit', 'nuts']])
+    expect(result.current.answers).toEqual(['vegetables', 'fruit', 'nuts'])
+  })
+
+  it('a change to drop after an erase is dropped after that read too', async () => {
+    const { phone, result } = await saveMeal(1)
+    phone.erase()
+    await act(async () => expect(await result.current.commit(add('done', true))).toBe(false))
+    expect(phone.saves).toEqual([])
+    expect(result.current).toMatchObject({ answers: [], saveError: false })
+  })
+})
+
+describe("another phone's groups whose read fails", () => {
+  const expectKept = async ({ phone, result }: Pick<Awaited<ReturnType<typeof open>>, 'phone' | 'result'>) => {
+    expect(result.current).toMatchObject({ answers: ['vegetables'], saveError: false })
+    await act(async () => void (await result.current.commit(add('fish'))))
+    expect(phone.saves).toEqual([['vegetables', 'fruit', 'fish']])
+    expect(result.current).toMatchObject({ answers: ['vegetables', 'fruit', 'fish'], saveError: false })
+  }
+
+  it('a failed reload: the next answer keeps them', async () => {
+    const opened = await open(['vegetables'])
+    opened.phone.stored = ['vegetables', 'fruit']
+    opened.phone.failReads = 1
+    await act(async () => expect(await opened.result.current.reload()).toBe(false))
+    await expectKept(opened)
+  })
+
+  it('a failed read after a sync: the next answer keeps them', async () => {
+    let pulled: () => void = () => undefined
+    const phone = Object.assign(createPhone(['vegetables']), {
+      onExternalChange: (listener: () => void) => {
+        pulled = listener
+        return () => undefined
+      },
+    })
+    const { result } = await renderHook(() => {
+      const stored = useStoredAnswers<Phone, string[]>({ initial: [], read })
+      const storeRef = useRef<typeof phone | null>(phone)
+      useExternalReload({ isReady: true, storeRef, localWrites: stored.localWrites, load: stored.readStored, apply: stored.setStored })
+      return stored
+    })
+    await act(async () => {
+      result.current.storeRef.current = phone
+      result.current.setStored({ answers: phone.stored, eraseCount: phone.count })
+    })
+    phone.stored = ['vegetables', 'fruit']
+    phone.failReads = 1
+    await act(async () => pulled())
+    expect(phone.failReads).toBe(0)
+    await expectKept({ phone, result })
   })
 })
 

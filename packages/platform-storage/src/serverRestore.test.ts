@@ -23,6 +23,7 @@ import { createSetupAnswersRepository } from './setupAnswersRepository'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
 import { createSyncStateRepository } from './syncStateRepository'
 import { createTobaccoRepository, tobaccoCopyPendingKey } from './tobaccoRepository'
+import { createWeeklyAnswersRepository } from './weeklyAnswersRepository'
 import type { CheckInSyncRecord, SqlDatabase } from './types'
 
 // What a phone does after the server was restored from a backup (architecture 5.3.12, sections 3, 5 and 8).
@@ -62,6 +63,11 @@ const checkIn = (id: string, day: string, updatedAt: string, fields: Partial<Che
 })
 const pulled = (...records: CheckInSyncRecord[]) => createCheckInRepository(db).putSyncRecords(records)
 const queue = async (table?: string) => (await createSyncOutboxRepository(db).peek(1000)).filter((entry) => table === undefined || entry.table === table)
+/** The changes that go after a row sent again. */
+const changesOf = async (id: string) => {
+  const entry = await db.getFirst<{ changes_after: string | null }>('SELECT changes_after FROM sync_outbox WHERE record_id = ?', [id])
+  return entry?.changes_after ? (JSON.parse(entry.changes_after) as Record<string, unknown>) : null
+}
 const queuedIds = async (table?: string) => (await queue(table)).map(({ id }) => id)
 const stateOf = (key: string) => createSyncStateRepository(db).get(key)
 const setState = (key: string, value: string) => createSyncStateRepository(db).set(key, value)
@@ -124,7 +130,7 @@ describe('rows to send again', () => {
     ])
   })
 
-  it('waiting changes become inserts without a stamp and keep their order; parked ones stay parked', async () => {
+  it('a waiting change keeps its order and its park; its row goes first when the server may have lost it', async () => {
     const checkIns = createCheckInRepository(db)
     await pulled(checkIn('a', '2026-12-18', before), checkIn('b', '2026-12-19', after), checkIn('c', '2026-12-20', after))
     for (const day of ['2026-12-19', '2026-12-18', '2026-12-20']) await checkIns.saveAnswers(day, { mood: 1 }, { updatedAt: phoneTime, newId: () => 'x' })
@@ -134,10 +140,12 @@ describe('rows to send again', () => {
     await followServerRestore(db, restore)
 
     expect(await db.getAll('SELECT record_id, operation, original_stamp, parked, rejections FROM sync_outbox ORDER BY sequence')).toEqual([
-      { record_id: 'b', operation: 'insert', original_stamp: null, parked: 0, rejections: 0 },
+      { record_id: 'b', operation: 'insert', original_stamp: after, parked: 0, rejections: 0 },
       { record_id: 'a', operation: 'insert', original_stamp: null, parked: 0, rejections: 0 },
-      { record_id: 'c', operation: 'insert', original_stamp: null, parked: 1, rejections: 5 },
+      { record_id: 'c', operation: 'insert', original_stamp: after, parked: 1, rejections: 5 },
     ])
+    expect((await queue()).map(({ record }) => record)).toMatchObject([{ rested: null, mood: 1 }, { mood: 1 }])
+    expect([await changesOf('b'), await changesOf('a')]).toEqual([{ id: 'b', updatedAt: phoneTime, deleted: false, deviceId: 'phone-a', day: '2026-12-19', mood: 1, moodTags: null }, null])
   })
 
   it('a delete goes before a waiting row of the same day, or it would delete that one on the server', async () => {
@@ -185,13 +193,14 @@ describe('sleep times', () => {
     await followServerRestore(db, restore)
 
     expect(await queue()).toMatchObject([
-      { id: 'edited', originalStamp: null, record: { mood: 1, sleepEnd: '2026-12-20T06:00:00.000Z' } },
+      { id: 'edited', originalStamp: after, record: { mood: 1, sleepEnd: '2026-12-20T06:00:00.000Z' } },
       { id: 'sent', originalStamp: after, record: night },
     ])
-    // The queued record is the store's record, so a rekey doesn't take the row for a newer edit.
-    const [edited, sent] = await queue()
+    // The queued record is the store's record, so a rekey doesn't take the row for a newer edit. A change that follows is one.
+    const [, sent] = await queue()
     const stored = await createCheckInRepository(db).getSyncRecords(['edited', 'sent'])
-    expect([stored.get('edited'), stored.get('sent')]).toEqual([edited?.record, sent?.record])
+    expect([stored.get('edited'), stored.get('sent')]).toEqual([await changesOf('edited'), sent?.record])
+    expect(stored.get('edited')).not.toHaveProperty('sleepEnd')
     expect(await hasUnsentSleepTimes(db)).toBe(true)
   })
 
@@ -200,8 +209,8 @@ describe('sleep times', () => {
     await createCheckInRepository(db).saveAnswers('2026-12-20', { mood: 1 }, { updatedAt: phoneTime, newId: () => 'x' })
     await followServerRestore(db, restore)
     const records = new Map((await queue()).map(({ id, record }) => [id, record]))
-    expect(records.get('sent')).toMatchObject({ sleepStart: null, sleepEnd: null })
-    expect(records.get('edited')).not.toHaveProperty('sleepEnd')
+    for (const id of ['sent', 'edited']) expect(records.get(id)).toMatchObject({ sleepStart: null, sleepEnd: null })
+    expect(await changesOf('edited')).not.toHaveProperty('sleepEnd')
     expect(records.get('own')).not.toHaveProperty('sleepEnd')
   })
 
@@ -212,7 +221,7 @@ describe('sleep times', () => {
     await followServerRestore(db, restore)
     expect((await queue()).find(({ id }) => id === 'old')?.record).not.toHaveProperty('sleepEnd')
     await checkIns.saveAnswers('2026-12-21', { sleepStart: null, sleepEnd: null }, { updatedAt: phoneTime, newId: () => 'x' })
-    expect((await queue()).find(({ id }) => id === 'old')?.record).toMatchObject({ sleepStart: null, sleepEnd: null })
+    expect(await changesOf('old')).toMatchObject({ sleepStart: null, sleepEnd: null })
   })
 
   it('an edit of a row sent again leaves out a "none" it only repeats, but sends times cleared or set since', async () => {
@@ -226,11 +235,10 @@ describe('sleep times', () => {
     await save('2026-12-21', { mood: 1 })
     const later = { sleepStart: '2026-12-21T22:00:00.000Z', sleepEnd: '2026-12-22T06:00:00.000Z' }
     await save('2026-12-22', later)
-    const records = new Map((await queue()).map(({ id, record }) => [id, record]))
-    expect(records.get('edited')).not.toHaveProperty('sleepEnd')
-    expect(records.get('done')).not.toHaveProperty('sleepEnd')
-    expect(records.get('cleared')).toMatchObject({ sleepStart: null, sleepEnd: null })
-    expect(records.get('set')).toMatchObject(later)
+    expect(await changesOf('edited')).not.toHaveProperty('sleepEnd')
+    expect(await changesOf('done')).not.toHaveProperty('sleepEnd')
+    expect(await changesOf('cleared')).toMatchObject({ sleepStart: null, sleepEnd: null })
+    expect(await changesOf('set')).toMatchObject(later)
   })
 
   it('a cleared night goes as cleared, a night without times never does', async () => {
@@ -251,9 +259,10 @@ describe('sleep times', () => {
     expect(entries.get('cleared')).toMatchObject({ originalStamp: after, record: { ...none, sleepCleared: true } })
     expect(entries.get('empty')).toMatchObject({ originalStamp: after, record: none })
     expect(entries.get('empty')?.record).not.toHaveProperty('sleepCleared')
-    expect(entries.get('offline')).toMatchObject({ originalStamp: null, record: { ...none, sleepCleared: true } })
-    // A waiting change of another answer has no stamp to compare: it says nothing about the night (5.3.12, accepted limit).
-    for (const field of ['sleepEnd', 'sleepCleared']) expect(entries.get('edited')?.record).not.toHaveProperty(field)
+    for (const id of ['offline', 'edited']) expect(entries.get(id)).toMatchObject({ originalStamp: after, record: { ...none, sleepCleared: true } })
+    expect(await changesOf('offline')).toMatchObject({ ...none, sleepCleared: true })
+    // The change of another answer says nothing about the night: only its row does, under the server's own stamp.
+    for (const field of ['sleepEnd', 'sleepCleared']) expect(await changesOf('edited')).not.toHaveProperty(field)
   })
 
   it('times from before they synced: the whole row goes instead of the times alone, which can’t make a row', async () => {
@@ -610,6 +619,27 @@ it('a profile change that waits goes with the whole row: the server may have los
   expect((await queue())[0]?.record).not.toHaveProperty('birthYear')
   await followServerRestore(db, restore)
   expect(await queue()).toMatchObject([{ id: 'p1', operation: 'insert', originalStamp: null, record: { ...row, heightCm: 171 } }])
+})
+
+it('a weekly answer that waits goes with the whole week: the server may have lost it (RF-321)', async () => {
+  const row = { id: 'w1', deleted: false, weekStart: '2026-12-13', socialDays: 3, callShare: 0.5, strengthDays: 1, sittingHours: null, tvHours: 2, cigarettes: null, completedAt: null } as const
+  const weekly = createWeeklyAnswersRepository(db)
+  await weekly.putSyncRecords([{ ...row, updatedAt: '2026-12-01T09:00:00+00:00', deviceId: null }])
+  await withHealthYes(() => weekly.saveAnswers(row.weekStart, { tvHours: 1 }, { updatedAt: phoneTime, newId: () => 'x' }))
+  expect((await queue())[0]?.record).not.toHaveProperty('strengthDays')
+  await followServerRestore(db, restore)
+  expect(await queue()).toMatchObject([{ id: 'w1', operation: 'insert', originalStamp: null, record: { ...row, tvHours: 1 } }])
+})
+
+it('a tobacco change that waits goes with the whole row: the server may have lost it (RF-326)', async () => {
+  const tobacco = createTobaccoRepository(db)
+  const row = { id: 't-1', deleted: false, status: 'quitting', quitDate: '2026-12-20', products: ['vape'], smokingAtHome: true, answeredOn: '2026-11-20', stoppedAgo: null } as const
+  await tobacco.putSyncRecords([{ ...row, products: [...row.products], updatedAt: '2026-12-01T09:00:00+00:00', deviceId: null }])
+  await withHealthYes(() => tobacco.edit((current) => ({ ...current, smokingAtHome: false }), { updatedAt: phoneTime }))
+  await followServerRestore(db, restore)
+  expect((await queue()).filter(({ table }) => table === 'tobacco')).toMatchObject([{ operation: 'insert', originalStamp: null }])
+  const [entry] = await db.getAll<{ record: string }>("SELECT record FROM sync_outbox WHERE table_name = 'tobacco'")
+  expect(JSON.parse(entry?.record ?? '{}')).toMatchObject({ ...row, smokingAtHome: false })
 })
 
 it('a profile that went up as a setup copy goes again as a whole row after a restore (RF-217)', async () => {

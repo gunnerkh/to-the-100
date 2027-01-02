@@ -17,12 +17,23 @@ select ('00000000-0000-0000-0000-0000000027' || lpad(n::text, 2, '0'))::uuid, 'p
 from generate_series(1, 8) as n
 where n not in (1, 7);
 
+-- A zone where it is between 12:00 and 13:00 now, so "5 minutes ago" is always today (RF-330). Whole hours and no summer
+-- time; the sign in these names is turned round: Etc/GMT-5 is UTC+5.
+create function pg_temp.noon_zone()
+returns text
+language sql
+stable
+as $$
+  select 'Etc/GMT' || case when h < 12 then '-' || (12 - h) when h > 12 then '+' || (h - 12) else '' end
+  from (select extract(hour from now() at time zone 'UTC')::integer as h) as utc;
+$$;
+
 create function pg_temp.seed(p_user uuid, p_n integer, p_kind text, p_status text, p_reason text, p_age interval)
 returns void
 language sql
 as $$
   insert into private.ai_log_attempts (user_id, local_day, kind, plan, counts, status, failure_reason, created_at)
-  select p_user, private.ai_local_day('Europe/Berlin', now() - p_age - (n || ' seconds')::interval), p_kind,
+  select p_user, private.ai_local_day(pg_temp.noon_zone(), now() - p_age - (n || ' seconds')::interval), p_kind,
          private.effective_plan(p_user), private.effective_plan(p_user) = 'free' and p_kind <> 'lab_report',
          p_status, p_reason, now() - p_age - (n || ' seconds')::interval
   from generate_series(1, p_n) as n;
@@ -31,7 +42,7 @@ $$;
 create function pg_temp.reserve(p_user uuid, p_kind text default 'meal_photo')
 returns jsonb
 language sql
-as $$ select public.ai_log_reserve(p_user, p_kind, 'Europe/Berlin') $$;
+as $$ select public.ai_log_reserve(p_user, p_kind, pg_temp.noon_zone()) $$;
 
 select pg_temp.seed('00000000-0000-0000-0000-000000002701', 20, 'meal_photo', 'failed', 'vendor_error', interval '5 minutes');
 select pg_temp.seed('00000000-0000-0000-0000-000000002702', 20, 'lab_report', 'succeeded', null, interval '5 minutes');

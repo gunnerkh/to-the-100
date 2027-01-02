@@ -2,6 +2,7 @@ import { focusWeekMaxDays } from '@tothe100/core-scoring'
 import type {
   FocusSyncRecord as StoredFocusSyncRecord,
   PeriodicAnswerSyncRecord as StoredPeriodicAnswerSyncRecord,
+  WeeklyAnswersRepository,
   WeeklyAnswersSyncRecord as StoredWeeklyAnswersSyncRecord,
 } from '@tothe100/platform-storage'
 import type { SyncRecord } from '@tothe100/platform-sync'
@@ -94,7 +95,7 @@ export type FocusSyncRecord = SyncMetadataFields & {
 
 /** The repositories sync writes through. The stored shapes are wider (any pillar text); pulls are checked here. */
 export type WeeklySyncRepositories = {
-  weeklyAnswers: TableSyncRepository<StoredWeeklyAnswersSyncRecord>
+  weeklyAnswers: Omit<TableSyncRepository<StoredWeeklyAnswersSyncRecord>, 'getSyncRecords'> & Pick<WeeklyAnswersRepository, 'getSyncRecords'>
   periodicAnswers: TableSyncRepository<StoredPeriodicAnswerSyncRecord>
   focus: TableSyncRepository<StoredFocusSyncRecord>
 }

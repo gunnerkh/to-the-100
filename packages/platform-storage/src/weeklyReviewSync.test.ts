@@ -71,7 +71,7 @@ beforeEach(async () => {
 })
 
 describe('weekly answers in the outbox', () => {
-  it('queues the first answer as an insert with every wire field, nulls included', async () => {
+  it('queues the first answer as an insert, with the week and only what was answered (RF-321)', async () => {
     await weekly.saveAnswers(week, { socialDays: 0 }, options())
     const [entry] = await outbox.peek(10)
     expect(entry).toMatchObject({ table: 'weekly_answers', id: 'w-1', operation: 'insert' })
@@ -83,11 +83,6 @@ describe('weekly answers in the outbox', () => {
       weekStart: week,
       socialDays: 0,
       callShare: null,
-      strengthDays: null,
-      sittingHours: null,
-      tvHours: null,
-      cigarettes: null,
-      completedAt: null,
     })
   })
 
@@ -106,8 +101,9 @@ describe('weekly answers in the outbox', () => {
     await outbox.acknowledge([pushed])
     await weekly.markCompleted(week, '2026-11-29T18:00:00.000Z', options('2026-11-30T12:05:00.000Z'))
     expect(await outbox.peek(10)).toMatchObject([
-      { id: 'w-1', operation: 'update', record: { socialDays: 3, completedAt: '2026-11-29T18:00:00.000Z' } },
+      { id: 'w-1', operation: 'update', record: { weekStart: week, completedAt: '2026-11-29T18:00:00.000Z' } },
     ])
+    expect((await outbox.peek(10))[0]?.record).not.toHaveProperty('socialDays')
   })
 
   it('deleting a week queues a tombstone and hides the week', async () => {

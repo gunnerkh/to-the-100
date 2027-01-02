@@ -126,7 +126,7 @@ describe('RF-238: the check-in day a date was set on', () => {
     await insertReading({})
     await insertReading({ id: 'n-2', deleted: 1, number_type: null, value: null, value_secondary: null, unit: null,
       measured_on: null, in_target_range: null, source: null, saved_at: null })
-    await db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.health_numbers', 'a'), ('cursor.checkins', 'b')")
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.health_numbers', 'a'), ('cursor.focus', 'b')")
     const before = await db.getAll<Record<string, unknown>>('SELECT * FROM health_numbers ORDER BY id')
 
     await runMigrations(db, migrations)
@@ -134,7 +134,7 @@ describe('RF-238: the check-in day a date was set on', () => {
     expect(await db.getAll('SELECT * FROM health_numbers ORDER BY id')).toEqual(
       before.map((row) => ({ ...row, date_set_on: null, measured_at: null, imported_value: null, imported_value_secondary: null })),
     )
-    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'cursor.%'")).toEqual([{ key: 'cursor.checkins' }])
+    expect(await db.getAll("SELECT key FROM sync_state WHERE key LIKE 'cursor.%'")).toEqual([{ key: 'cursor.focus' }])
     expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([])
   })
 

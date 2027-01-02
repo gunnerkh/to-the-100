@@ -1,4 +1,5 @@
 import { carryKey } from './carriedColumns'
+import { saveLogIn } from './checkInRepository'
 import { readOtherPhoneSeen } from './otherPhone'
 import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { enqueueSyncChange } from './syncOutboxRepository'
@@ -32,6 +33,14 @@ export type SaveFoodDayOptions = {
   deviceId?: string | null
 }
 
+/** How a log fills in the day's check-in (RF-312). */
+export type LogCheckIn = {
+  // The log also says how many drinks there were: with an alcoholic drink, and while the person is asked about alcohol.
+  fillsDrinks: boolean
+  // The number of drinks for grams of alcohol, rounded.
+  drinksFor: (alcoholGrams: number) => number
+}
+
 export type FoodDayRepository = {
   // The day's confirmed AI results, or null when nothing was confirmed that day.
   loadDay: (day: string) => Promise<FoodDayRecord | null>
@@ -41,7 +50,9 @@ export type FoodDayRepository = {
   // Queues the record for sync in the same transaction (an insert for the day's first log, else an update).
   // Without a valid health agreement (RF-250) a log with alcohol above 0 g throws `healthConsentRequired`, its food too. One
   // without alcohol is stored, on this phone only, as sync sends nothing then.
-  addLog: (day: string, log: FoodDayLog, options: SaveFoodDayOptions) => Promise<FoodDayRecord>
+  // With `checkIn`, the log also goes into the day's check-in, in the same transaction: both or neither, so that the next log
+  // can add only its own drinks. A number of drinks for a log of 0 g is left out without a valid agreement.
+  addLog: (day: string, log: FoodDayLog, options: SaveFoodDayOptions & { checkIn?: LogCheckIn }) => Promise<FoodDayRecord>
 
   // For the sync store (platform-sync SyncStore), like the check-in repository. Records in the wire format
   // (day, groups, source), tombstones included. `alcohol_grams`, `log_count` and `logged_on_other_phone` never leave.
@@ -207,14 +218,19 @@ export const createFoodDayRepository = (
   return {
     loadDay,
     listDays,
-    addLog: async (day, log, { updatedAt, newId, deviceId }) => {
+    addLog: async (day, log, { updatedAt, newId, deviceId, checkIn }) => {
       if (!Number.isFinite(log.alcoholGrams) || log.alcoholGrams < 0) throw new Error('alcoholGrams must be a number of 0 or more')
       // Read back inside the transaction: whatever fails here, nothing was stored, so "wasn't saved" is true and a second
       // try never counts the meal twice.
       let saved: FoodDayRecord | null = null
-      const readBack = async (transaction: SqlDatabase) => {
+      const finish = async (transaction: SqlDatabase, gramsBefore: number) => {
         const row = await liveRow(transaction, day)
         if (!row) throw new Error('food day was not saved')
+        if (checkIn) {
+          const fillsDrinks = checkIn.fillsDrinks && (await checkHealthAgreement(transaction)) === null
+          const ownDrinks = fillsDrinks ? { before: checkIn.drinksFor(gramsBefore), after: checkIn.drinksFor(row.alcohol_grams) } : undefined
+          await saveLogIn(transaction, day, { goodGroups: log.goodGroups, limitGroups: log.limitGroups, ownDrinks }, { updatedAt, newId, deviceId })
+        }
         saved = toRecord(row)
       }
       await db.transaction(async (transaction) => {
@@ -241,7 +257,7 @@ export const createFoodDayRepository = (
             ],
           )
           await queueRow(transaction, id, 'insert')
-          await readBack(transaction)
+          await finish(transaction, carried?.alcohol_grams ?? 0)
           return
         }
         const current = toRecord(existing)
@@ -261,7 +277,7 @@ export const createFoodDayRepository = (
           ],
         )
         await queueRow(transaction, current.id, 'update')
-        await readBack(transaction)
+        await finish(transaction, current.alcoholGrams)
       })
       if (!saved) throw new Error('food day was not saved')
       return saved

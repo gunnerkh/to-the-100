@@ -1,8 +1,9 @@
 import { carryKey } from './carriedColumns'
+import { withFields, type ChangedFieldsRecord } from './changedFields'
 import { healthErasedError, isHealthErasedSince } from './healthErase'
 import { checkLatestHealthAnswer, requireHealthAgreement, type HealthRepositoryOptions } from './healthSave'
 import { addAnswerChange, addScoreChangeOfRow } from './scoreChanges'
-import { isPhoneStamp } from './serverInstant'
+import { isPhoneStamp, toMicroseconds } from './serverInstant'
 import { enqueueSyncChange } from './syncOutboxRepository'
 import type { CheckInAnswers, CheckInRecord, CheckInSyncRecord, SqlDatabase, SqlValue, SyncOperation } from './types'
 
@@ -23,7 +24,7 @@ type CheckInRow = {
   sleep_sync: 0 | 1 | 2
   // The person removed the times this night had. Null: it has times, or never had any that this phone knows of.
   sleep_cleared: 1 | null
-  // A confirmed log filled in `drinks`. Null: the person answered, another phone did, or there is no number (RF-212).
+  // A confirmed log filled in `drinks`, on this phone or another. Null: the person answered, or there is no number (RF-212).
   drinks_from_log: 1 | null
   done_at: string | null
   updated_at: string
@@ -44,9 +45,6 @@ type SleepColumns = Pick<CheckInRow, 'sleep_start' | 'sleep_end' | 'sleep_sync' 
 
 const noSleep: SleepColumns = { sleep_start: null, sleep_end: null, sleep_sync: sleepSync.same, sleep_cleared: null }
 
-// What waits for the account's record of a day. `logged_drinks`: the number a log filled in; the mark belongs to that number.
-type CarriedColumns = SleepColumns & { logged_drinks: number | null }
-
 export type SaveCheckInOptions = {
   updatedAt: string
   // The ID for a day's first record. An existing live record keeps its ID.
@@ -54,6 +52,9 @@ export type SaveCheckInOptions = {
   // This install's device id, written to device_id for sync. Left unchanged when not given.
   deviceId?: string | null
 }
+
+/** What goes to the server while a change waits: the sync fields, the day and the changed answers (RF-312). */
+export type CheckInSentRecord = ChangedFieldsRecord<CheckInSyncRecord> & Pick<CheckInSyncRecord, 'day'>
 
 export type CheckInRepository = {
   // The day's record, or null when nothing was ever saved for it.
@@ -72,7 +73,7 @@ export type CheckInRepository = {
   // stored, also other answers in it. The others are stored (`savedWithoutAgreement`), and clearing always works; it creates no
   // record. With `needsHealthConsent` (setup's mood and drinks) every answer throws.
   // `isFromLog`: a confirmed log filled in the number of drinks, so the person can still correct it (RF-212). Every other number
-  // is an answer and takes the mark away. The same number does only that: nothing is sent, and no past score follows.
+  // is an answer and takes the mark away. The same number is sent too, so it counts on every phone; no past score follows.
   // A log writes only an empty number or a marked one, as the day is stored at that moment (RF-214).
   saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions & { unlessHealthErasedSince?: number; onlyIfNoRecord?: boolean; needsHealthConsent?: boolean; isFromLog?: boolean }) => Promise<void>
   // Done tapped (a time) or undone (null). Queued for sync like an answer (decision 9); a call that changes
@@ -81,16 +82,17 @@ export type CheckInRepository = {
   // Deletes the day's record (a tombstone, so other devices learn about it) and queues the delete.
   deleteDay: (day: string, options: Omit<SaveCheckInOptions, 'newId'>) => Promise<void>
 
-  // For the sync store (platform-sync SyncStore). Records in the wire format, tombstones included.
-  getSyncRecords: (ids: readonly string[]) => Promise<Map<string, CheckInSyncRecord>>
+  // For the sync store (platform-sync SyncStore). Records in the wire format, tombstones included. While a change waits, only
+  // what waits: sync compares this with what it sent, and moves it onto the server's row when another phone made that one first.
+  getSyncRecords: (ids: readonly string[]) => Promise<Map<string, CheckInSentRecord>>
   // Writes records as given (the merge already happened). Sleep times a record leaves out are kept, and times from before
-  // they synced are queued when the account has none (`sleepSync`). The "from a log" mark stays while the
-  // number is the same. A live record for a day that already has another live record locally: skipped if that one has unpushed changes (the next push adopts it into the server's record), otherwise
+  // they synced are queued when the account has none (`sleepSync`). The "from a log" mark comes with its number; without it
+  // the number is somebody's answer. Food groups of a log that still waits (a rekey) are added to the record's. A live record for a day that already has another live record locally: skipped if that one has unpushed changes (the next push adopts it into the server's record), otherwise
   // the local one becomes a tombstone.
   putSyncRecords: (records: readonly CheckInSyncRecord[]) => Promise<void>
   // Tombstones without queueing anything (the server no longer has these records).
   markDeleted: (ids: readonly string[]) => Promise<void>
-  // Hard-deletes records the server never had under these ids (a rekeyed insert). Their sleep times and "from a log" mark are carried
+  // Hard-deletes records the server never had under these ids (a rekeyed insert). Their sleep times are carried
   // over to the next record written for the same day, or to the tombstone of that day which a sync write revives. With
   // `mergeInto` (the server's record for the day, already on the phone) and that record live, they fill it now when it
   // has none, or an older carry for the day does. A tombstone target holds none (the tombstone trigger), so they are
@@ -100,8 +102,10 @@ export type CheckInRepository = {
   // Whether sleep times from before they synced wait in the queue, so the app asks for one more pass (RF-210 part S).
   hasSleepTimesToSend: () => Promise<boolean>
   // The server stored these pushed records: sleep times that are still the same count as sent, and an edit queued during
-  // the push leaves them out. Sent again, they could replace a newer change from another phone.
-  markSent: (pushed: readonly { record: CheckInSyncRecord; sequence: number }[]) => Promise<void>
+  // the push leaves them out. Sent again, they could replace a newer change from another phone. The food groups of a log
+  // leave that edit too, and its "shown before" becomes the number that was sent. `tookSleepTimes`: false when the server has
+  // no columns for them (a rollback).
+  markSent: (pushed: readonly { record: CheckInSyncRecord; sequence: number; tookSleepTimes: boolean }[]) => Promise<void>
   listIds: () => Promise<string[]>
 }
 
@@ -197,7 +201,7 @@ const sleepWireFields = (row: CheckInRow): Pick<CheckInSyncRecord, 'sleepStart' 
   return { sleepStart: null, sleepEnd: null, ...(row.sleep_cleared === 1 ? { sleepCleared: true } : {}) }
 }
 
-// The wire record, in the same shape as the backfills in migrations 4 and 7. Without `drinks_from_log`, which stays here.
+// The wire record, in the same shape as the backfills in migrations 4 and 7.
 const toCheckInSyncRecord = (row: CheckInRow): CheckInSyncRecord => ({
   id: row.id,
   updatedAt: row.updated_at,
@@ -208,6 +212,7 @@ const toCheckInSyncRecord = (row: CheckInRow): CheckInSyncRecord => ({
   moodTags: fromJson(row.mood_tags),
   rested: row.rested,
   drinks: row.drinks,
+  drinksFromLog: row.drinks_from_log === 1 ? true : null,
   smokeFree: fromFlag(row.smoke_free),
   goodGroups: fromJson(row.good_groups),
   limitAnswer: fromFlag(row.limit_answer),
@@ -239,27 +244,99 @@ const ensureRecord = async (
   return { id, created: true }
 }
 
-// A row sent again after a restore of the server says "no night" with its original stamp, so the server can compare it with a
-// night from another phone. An edit has no stamp and would win: it leaves out a "no night" that it only repeats.
-// A record without the field said nothing about the night, so clearing it is news.
-const forgetRepeatedNoNight = async (db: SqlDatabase, id: string) => {
-  const sentAgain = await db.getFirst(
-    `SELECT 1 AS found FROM sync_outbox
-     WHERE table_name = ? AND record_id = ? AND original_stamp IS NOT NULL AND json_type(record, '$.sleepEnd') = 'null'`,
-    [checkInSyncTable, id],
-  )
-  if (!sentAgain) return
-  const row = await rowById(db, id)
-  if (!row || row.sleep_sync !== sleepSync.changed || isSendableNight(row.day, row)) return
-  await db.run(`UPDATE checkins SET sleep_sync = ${sleepSync.same} WHERE id = ?`, [id])
+// In each record that goes up, where the row has them: the day finds another phone's row, and the sleep times say themselves
+// whether they changed (`sleepWireFields`).
+const sleepFields = ['sleepStart', 'sleepEnd', 'sleepCleared'] as const
+
+// Answers that mean nothing apart. The server refuses a list of limit groups without the "Yes" it belongs to. The tags say what
+// affects this mood, not the one another phone saved. The server judges a number of drinks by its mark and the number shown
+// before, and keeps an old mark that a push doesn't name.
+const answeredTogether: readonly (readonly (keyof CheckInSyncRecord)[])[] = [
+  ['limitAnswer', 'limitGroups'],
+  ['mood', 'moodTags'],
+  ['drinks', 'drinksFromLog', 'drinksSeen'],
+]
+
+const noNumberShown = -1
+// The server compares the original stamps of a row sent again, not the numbers.
+const sentAgainAfterRestore = -2
+
+/** The food groups of a new log: only they go, never the day's older list, so a group the person removed stays away. */
+type LogGroups = { good: readonly string[]; limit: readonly string[] }
+
+const noGroups: LogGroups = { good: [], limit: [] }
+
+/** What waits for a row, without what only the outbox holds of it (`CheckInSyncRecord`, "only in what this phone sends"). */
+type WaitingEntry = {
+  // The changes, or the whole row sent again after a restore.
+  waiting: Partial<CheckInSyncRecord>
+  // The whole row goes first under its original stamp, and the changes after it.
+  isSentAgain: boolean
+  // Of `isSentAgain`: whether there are changes.
+  hasChangesAfter: boolean
 }
 
-// Queues the stored row for sync in the same transaction. A record created on this phone is an insert; an
-// earlier waiting insert stays one (enqueueSyncChange). Anything else the server already has.
-const queueRow = async (db: SqlDatabase, id: string, operation: SyncOperation) => {
-  await forgetRepeatedNoNight(db, id)
+const waitingEntry = async (db: SqlDatabase, id: string): Promise<WaitingEntry | null> => {
+  const entry = await db.getFirst<{ record: string; changes_after: string | null; original_stamp: string | null }>(
+    'SELECT record, changes_after, original_stamp FROM sync_outbox WHERE table_name = ? AND record_id = ?',
+    [checkInSyncTable, id],
+  )
+  if (!entry) return null
+  return {
+    waiting: JSON.parse(entry.changes_after ?? entry.record) as Partial<CheckInSyncRecord>,
+    isSentAgain: entry.original_stamp !== null,
+    hasChangesAfter: entry.changes_after !== null,
+  }
+}
+
+const union = (first: readonly string[] | null | undefined, second: readonly string[] | null | undefined): string[] => [...new Set([...(first ?? []), ...(second ?? [])])]
+
+/** These fields as the row has them now, with what only the outbox holds. */
+const sentRecord = (
+  row: CheckInRow,
+  fields: readonly string[],
+  { drinksSeen, logGoodGroups, logLimitGroups }: Pick<CheckInSyncRecord, 'drinksSeen' | 'logGoodGroups' | 'logLimitGroups'>,
+): CheckInSentRecord => ({
+  ...withFields(toCheckInSyncRecord(row), new Set(fields)),
+  day: row.day,
+  ...(fields.includes('drinks') ? { drinksSeen: drinksSeen ?? null } : {}),
+  ...(logGoodGroups?.length ? { logGoodGroups } : {}),
+  ...(logLimitGroups?.length ? { logLimitGroups } : {}),
+})
+
+type RowChange = {
+  // The row before it. Null: created now.
+  before: CheckInRow | null
+  // The person's own answers, and a number of drinks also from a log.
+  changed: readonly (keyof CheckInSyncRecord)[]
+  logged?: LogGroups
+}
+
+// Queues what changed in the stored row, with what already waits, in the same transaction (RF-312). Otherwise old answers, or
+// none, would go along and replace those of another phone. A record created on this phone is an insert; an earlier waiting
+// insert stays one (enqueueSyncChange). Anything else the server already has.
+const queueChanges = async (db: SqlDatabase, id: string, operation: SyncOperation, { before, changed, logged = noGroups }: RowChange) => {
   const row = await rowById(db, id)
-  if (row) await enqueueSyncChange(db, checkInSyncTable, toCheckInSyncRecord(row), operation)
+  if (!row) return
+  if (row.deleted === 1) return enqueueSyncChange(db, checkInSyncTable, sentRecord(row, [], {}), operation)
+  const entry = await waitingEntry(db, id)
+  // A row sent again is no change: only what changes after it is.
+  const waiting = entry && (!entry.isSentAgain || entry.hasChangesAfter) ? entry.waiting : {}
+  const together = answeredTogether.filter((fields) => fields.some((field) => changed.includes(field))).flat()
+  const changesSleep = [...changed, ...Object.keys(waiting)].some((field) => (sleepFields as readonly string[]).includes(field))
+  // Times that a row sent again takes along are no change either.
+  const fields = [...Object.keys(waiting), ...changed, ...together, ...(!entry?.isSentAgain || changesSleep ? sleepFields : [])]
+  const shownNow = changed.includes('drinks') ? (before?.drinks ?? noNumberShown) : null
+  const record = sentRecord(row, fields, {
+    drinksSeen: waiting.drinksSeen ?? shownNow,
+    // An own answer to the question is the whole answer: the groups of an earlier log are in it, or the person removed them.
+    logGoodGroups: union(changed.includes('goodGroups') ? [] : waiting.logGoodGroups, logged.good),
+    logLimitGroups: union(together.includes('limitAnswer') ? [] : waiting.logLimitGroups, logged.limit),
+  })
+  if (entry?.isSentAgain) {
+    return db.run('UPDATE sync_outbox SET changes_after = ?, rejections = 0, parked = 0 WHERE table_name = ? AND record_id = ?', [JSON.stringify(record), checkInSyncTable, id])
+  }
+  await enqueueSyncChange(db, checkInSyncTable, record, operation, null, before && !isPhoneStamp(before.updated_at) ? before.updated_at : null)
 }
 
 // Sleep times from before they synced (RF-227): only they go, and the server saves them only if it still has none for that
@@ -274,27 +351,52 @@ const queueSleepImport = async (db: SqlDatabase, id: string) => {
 /** SQL: whether an outbox entry is such an import. */
 export const isSleepImportSql = "(json_extract(record, '$.sleepOnlyIfEmpty') IS 1)"
 
+// The times this phone leaves out because the account has them. "No night" goes only under the server's own stamp, which the
+// server compares: elsewhere it would remove a night another phone confirmed and this one never downloaded.
+const sendTimesAgain = async (db: SqlDatabase, row: CheckInRow, canSayNoNight: boolean) => {
+  if (row.deleted !== 0 || row.sleep_sync !== sleepSync.same) return
+  if (!isSendableNight(row.day, row) && !canSayNoNight) return
+  await db.run(`UPDATE checkins SET sleep_sync = ${sleepSync.changed} WHERE id = ?`, [row.id])
+}
+
+/** A check-in as it goes under its original stamp after a restore. */
+export const asSentAgain = <TRecord extends object>(record: TRecord): TRecord & { drinksSeen: number } => ({ ...record, drinksSeen: sentAgainAfterRestore })
+
 /**
- * After the server was restored from a backup (serverRestore.ts), it may have lost the times this phone left out because
- * the account had them; its answer would then empty them here. So they go once more: with the rows sent again (`ids`) and
- * with every waiting change. "No night" goes only with a row sent again under the server's own stamp, which the server
- * compares. Elsewhere it would remove a night another phone confirmed and this one never downloaded.
+ * After the server was restored from a backup (serverRestore.ts), it may have lost the sleep times of the rows sent again
+ * (`ids`), which this phone left out because the account had them; its answer would then empty them here. So they go once more.
  */
 export const sendSleepTimesAgain = async (db: SqlDatabase, ids: readonly string[]): Promise<void> => {
-  const waiting = await db.getAll<{ id: string }>(`SELECT record_id AS id FROM sync_outbox WHERE table_name = ? AND NOT ${isSleepImportSql}`, [checkInSyncTable])
-  const waitingIds = waiting.map(({ id }) => id)
-  const markChanged = async (id: string, canSayNoNight: (row: CheckInRow) => boolean) => {
+  for (const id of ids) {
     const row = await rowById(db, id)
-    if (row?.deleted !== 0 || row.sleep_sync !== sleepSync.same) return
-    if (!isSendableNight(row.day, row) && !canSayNoNight(row)) return
-    await db.run(`UPDATE checkins SET sleep_sync = ${sleepSync.changed} WHERE id = ?`, [id])
+    if (row) await sendTimesAgain(db, row, !isPhoneStamp(row.updated_at))
   }
-  for (const id of ids) await markChanged(id, (row) => !isPhoneStamp(row.updated_at))
-  for (const id of waitingIds) await markChanged(id, () => false)
-  for (const id of waitingIds) {
+}
+
+/**
+ * The same restore, for a row with a waiting change (RF-312). When the server had stored the row after `since`, it may have lost
+ * it, and the change alone would make one without the other answers. So the whole row goes first, under the time the server
+ * gave it, which can't beat a newer answer of another phone. The change follows and counts as always. `unknownStamp`: for a row
+ * whose time this phone doesn't know. Before the waiting updates become inserts: a waiting insert holds all there is of its row.
+ */
+export const sendWaitingCheckInsAgain = async (db: SqlDatabase, { since, unknownStamp }: { since: number; unknownStamp: string }): Promise<void> => {
+  const waiting = await db.getAll<{ id: string; operation: SyncOperation; server_stamp: string | null }>(
+    `SELECT record_id AS id, operation, server_stamp FROM sync_outbox WHERE table_name = ? AND original_stamp IS NULL AND NOT ${isSleepImportSql}`,
+    [checkInSyncTable],
+  )
+  for (const { id, operation, server_stamp: serverStamp } of waiting) {
+    const before = await rowById(db, id)
+    const isInBackup = serverStamp === null ? operation === 'insert' : (toMicroseconds(serverStamp) ?? 0) <= since
+    if (before?.deleted !== 0 || isInBackup) continue
+    await sendTimesAgain(db, before, serverStamp !== null)
     const row = await rowById(db, id)
-    if (row?.deleted !== 0) continue
-    await db.run('UPDATE sync_outbox SET record = ? WHERE table_name = ? AND record_id = ?', [JSON.stringify(toCheckInSyncRecord(row)), checkInSyncTable, id])
+    if (!row) continue
+    await db.run("UPDATE sync_outbox SET changes_after = record, record = ?, original_stamp = ?, operation = 'insert' WHERE table_name = ? AND record_id = ?", [
+      JSON.stringify(asSentAgain(toCheckInSyncRecord(row))),
+      serverStamp ?? unknownStamp,
+      checkInSyncTable,
+      id,
+    ])
   }
 }
 
@@ -303,7 +405,14 @@ const deviceAssignment = (deviceId: string | null | undefined): { sql: string[];
 
 const wireValues = (record: CheckInSyncRecord): SqlValue[] => wireKeys.map((key) => toSql(record[key]))
 
-const upsertSyncRecord = (db: SqlDatabase, record: CheckInSyncRecord, sleep: SleepColumns, drinksFromLog: 1 | null) =>
+// As the server does (20270201100000): "None of these" gives way, and a group we limit sets "Yes", also over "No".
+const joinLogGroups = (record: CheckInSyncRecord): CheckInSyncRecord => ({
+  ...record,
+  ...(record.logGoodGroups?.length ? { goodGroups: union(record.goodGroups, record.logGoodGroups) } : {}),
+  ...(record.logLimitGroups?.length ? { limitAnswer: true, limitGroups: union(record.limitGroups, record.logLimitGroups) } : {}),
+})
+
+const upsertSyncRecord = (db: SqlDatabase, record: CheckInSyncRecord, sleep: SleepColumns) =>
   db.run(
     `INSERT INTO checkins (id, day, ${Object.values(wireColumns).join(', ')}, sleep_start, sleep_end, sleep_sync, sleep_cleared, drinks_from_log, done_at, updated_at, deleted, device_id)
      VALUES (?, ?, ${placeholders(wireKeys.length)}, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -320,7 +429,7 @@ const upsertSyncRecord = (db: SqlDatabase, record: CheckInSyncRecord, sleep: Sle
       sleep.sleep_end,
       sleep.sleep_sync,
       sleep.sleep_cleared,
-      drinksFromLog,
+      record.drinksFromLog === true && record.drinks !== null ? 1 : null,
       record.doneAt,
       record.updatedAt,
       record.deleted ? 1 : 0,
@@ -330,15 +439,13 @@ const upsertSyncRecord = (db: SqlDatabase, record: CheckInSyncRecord, sleep: Sle
 
 const hasTimes = ({ sleep_start: start, sleep_end: end }: Pick<SleepColumns, 'sleep_start' | 'sleep_end'>) => start !== null || end !== null
 
-const loggedDrinksOf = (row: CheckInRow): number | null => (row.drinks_from_log === 1 ? row.drinks : null)
-
-const takeCarried = async (db: SqlDatabase, day: string): Promise<CarriedColumns | null> => {
+const takeCarried = async (db: SqlDatabase, day: string): Promise<SleepColumns | null> => {
   const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [dayCarryKey(day)])
   if (!row) return null
   await db.run('DELETE FROM sync_state WHERE key = ?', [dayCarryKey(day)])
   // A carry from before migration 21 has no `sleep_sync`: those times never reached the account. Before 22, no
-  // `sleep_cleared`; before 30, no `logged_drinks`.
-  return { sleep_sync: sleepSync.unsent, sleep_cleared: null, logged_drinks: null, ...(JSON.parse(row.value) as Pick<SleepColumns, 'sleep_start' | 'sleep_end'>) }
+  // `sleep_cleared`.
+  return { sleep_sync: sleepSync.unsent, sleep_cleared: null, ...(JSON.parse(row.value) as Pick<SleepColumns, 'sleep_start' | 'sleep_end'>) }
 }
 
 // The nights with times on this phone: day → the row's id. Null: carried, between a rekey and the server's record.
@@ -372,6 +479,13 @@ const noteNightsClearedByServer = async (transaction: SqlDatabase, apply: () => 
 const isPending = async (db: SqlDatabase, id: string) =>
   (await db.getFirst('SELECT 1 AS pending FROM sync_outbox WHERE table_name = ? AND record_id = ?', [checkInSyncTable, id])) !== null
 
+/** Whether the waiting change names the sleep times: then they are still to be sent. */
+const isSleepPending = async (db: SqlDatabase, id: string) =>
+  (await db.getFirst("SELECT 1 AS pending FROM sync_outbox WHERE table_name = ? AND record_id = ? AND json_type(coalesce(changes_after, record), '$.sleepEnd') IS NOT NULL", [
+    checkInSyncTable,
+    id,
+  ])) !== null
+
 /**
  * The answers that are saved also without a valid health agreement: on this phone only, as sync sends nothing and no score is
  * worked out then (RF-250; Dr. Fatima, rulings-2026-12-31-setup-profile.md). Any other new answer is refused, a new field too
@@ -393,7 +507,7 @@ export const saveAnswersIn = async (
   transaction: SqlDatabase,
   day: string,
   given: Partial<CheckInAnswers>,
-  options: SaveCheckInOptions & { onlyIfNoRecord?: boolean; isFromLog?: boolean },
+  options: SaveCheckInOptions & { onlyIfNoRecord?: boolean; isFromLog?: boolean; logged?: LogGroups },
 ): Promise<boolean> => {
   const existing = await liveId(transaction, day)
   const stored = existing === null ? null : await rowById(transaction, existing)
@@ -403,10 +517,8 @@ export const saveAnswersIn = async (
   if (!existing && keys.every((key) => answers[key] === null)) return false
   const { id, created } = await ensureRecord(transaction, day, options)
   const before = stored ?? (await rowById(transaction, id))
-  if (before && !options.isFromLog && keys.length === 1 && before.drinks_from_log === 1 && answers.drinks === before.drinks) {
-    await transaction.run('UPDATE checkins SET drinks_from_log = NULL WHERE id = ?', [id])
-    return false
-  }
+  // The number of a log, now the person's own: it goes to the other phones, and the scores stay as they are.
+  const isOnlyConfirmed = !options.isFromLog && keys.length === 1 && before?.drinks_from_log === 1 && answers.drinks === before.drinks
   // Every answer syncs. A call without one has nothing for the server and keeps updated_at.
   const queues = created || keys.length > 0
   const device = queues ? deviceAssignment(options.deviceId) : { sql: [], values: [] }
@@ -441,8 +553,66 @@ export const saveAnswersIn = async (
       .join(' AND ')}`,
     [id],
   )
-  if (queues) await queueRow(transaction, id, created ? 'insert' : 'update')
-  return keys.length > 0
+  if (queues) {
+    const isDoneTakenBack = before !== null && before.done_at !== null && (await rowById(transaction, id))?.done_at === null
+    const answered = options.logged ? keys.filter((key) => key === 'drinks') : keys
+    await queueChanges(transaction, id, created ? 'insert' : 'update', { before, changed: isDoneTakenBack ? [...answered, 'doneAt'] : answered, logged: options.logged })
+  }
+  return keys.length > 0 && !isOnlyConfirmed
+}
+
+const maxDrinks = 50
+
+/** What a confirmed log puts into the day's check-in. */
+export type LoggedMeal = {
+  goodGroups: readonly string[]
+  limitGroups: readonly string[]
+  // This phone's own logs of the day, as numbers of drinks, before this log and with it. Left out: the log says nothing of drinks.
+  ownDrinks?: { before: number; after: number }
+}
+
+/**
+ * Writes a log into the check-in of its day, in the transaction that stores the log (RF-312; daily check-in cards C and D;
+ * snap-confirm 5.4 and 14). Good groups join the day's, and "None of these" gives way. A limit group sets "Yes"; a log
+ * without one leaves that question alone. To a number that came from a log, on any phone, only what this log adds to this
+ * phone's own logs is added, so each drink counts once. Without a number the day gets this phone's own; a number the person
+ * gave stays (RF-212).
+ */
+export const saveLogIn = async (transaction: SqlDatabase, day: string, { goodGroups, limitGroups, ownDrinks }: LoggedMeal, options: SaveCheckInOptions): Promise<void> => {
+  const existing = await liveId(transaction, day)
+  const row = existing === null ? null : await rowById(transaction, existing)
+  const drinks = ownDrinks && Math.min(maxDrinks, row?.drinks == null ? ownDrinks.after : row.drinks + ownDrinks.after - ownDrinks.before)
+  const answers: Partial<CheckInAnswers> = {
+    ...(goodGroups.length > 0 ? { goodGroups: union(fromJson(row?.good_groups ?? null), goodGroups) } : {}),
+    ...(limitGroups.length > 0 ? { limitAnswer: true, limitGroups: union(fromJson(row?.limit_groups ?? null), limitGroups) } : {}),
+    ...(drinks === undefined ? {} : { drinks }),
+  }
+  if (Object.keys(answers).length === 0) return
+  const isAnswered = await saveAnswersIn(transaction, day, answers, { ...options, isFromLog: true, logged: { good: goodGroups, limit: limitGroups } })
+  if (isAnswered) await addAnswerChange(transaction, { kind: 'checkInAnswered', day }, options.updatedAt)
+}
+
+// The server has this push; a change made during it waits under another sequence. Its log groups are already in the day there:
+// sent again, they would bring back one that the person removed on another phone since. And the person saw the number that was sent.
+const forgetSentLog = async (db: SqlDatabase, pushed: CheckInSyncRecord, sequence: number) => {
+  const newer = await db.getFirst<{ record: string }>('SELECT record FROM sync_outbox WHERE table_name = ? AND record_id = ? AND sequence <> ? AND original_stamp IS NULL', [
+    checkInSyncTable,
+    pushed.id,
+    sequence,
+  ])
+  if (!newer) return
+  const { logGoodGroups, logLimitGroups, ...record } = JSON.parse(newer.record) as Partial<CheckInSyncRecord>
+  const notSent = (groups: readonly string[] | null | undefined, sent: readonly string[] | null | undefined) => (groups ?? []).filter((group) => !sent?.includes(group))
+  const good = notSent(logGoodGroups, pushed.logGoodGroups)
+  const limit = notSent(logLimitGroups, pushed.logLimitGroups)
+  const isNumberSent = pushed.drinksSeen !== undefined && record.drinksSeen !== undefined
+  const left = {
+    ...record,
+    ...(isNumberSent ? { drinksSeen: pushed.drinks ?? noNumberShown } : {}),
+    ...(good.length > 0 ? { logGoodGroups: good } : {}),
+    ...(limit.length > 0 ? { logLimitGroups: limit } : {}),
+  }
+  await db.run('UPDATE sync_outbox SET record = ? WHERE table_name = ? AND record_id = ?', [JSON.stringify(left), checkInSyncTable, pushed.id])
 }
 
 // Typed reads and writes for the daily check-in. Everything stays in the encrypted database on the phone; the
@@ -473,10 +643,8 @@ export const createCheckInRepository = (
     const stays = existing !== null && !revives
     const carried = stays ? null : await takeCarried(transaction, record.day)
     const local: SleepColumns = (stays ? existing : carried) ?? noSleep
-    // The record can't say where its number comes from: another number than this phone's log gave is somebody's answer (RF-212).
-    const loggedDrinks = stays ? loggedDrinksOf(existing) : (carried?.logged_drinks ?? null)
-    const drinksFromLog = !record.deleted && loggedDrinks !== null && record.drinks === loggedDrinks ? 1 : null
-    const write = (sleep: SleepColumns) => upsertSyncRecord(transaction, record, sleep, drinksFromLog)
+    const withLog = joinLogGroups(record)
+    const write = (sleep: SleepColumns) => upsertSyncRecord(transaction, withLog, sleep)
     // A record with a waiting change is this phone's own edit, moved onto the server's row (a rekey): still to be sent.
     const isWaiting = await isPending(transaction, record.id)
     if (record.sleepStart === undefined || record.sleepEnd === undefined) {
@@ -496,7 +664,7 @@ export const createCheckInRepository = (
     await write({
       sleep_start: record.sleepStart,
       sleep_end: record.sleepEnd,
-      sleep_sync: isWaiting ? sleepSync.changed : sleepSync.same,
+      sleep_sync: (await isSleepPending(transaction, record.id)) ? sleepSync.changed : sleepSync.same,
       sleep_cleared: record.sleepCleared === true && record.sleepStart === null && record.sleepEnd === null ? 1 : null,
     })
   }
@@ -539,7 +707,7 @@ export const createCheckInRepository = (
           ...device.values,
           id,
         ])
-        await queueRow(transaction, id, created ? 'insert' : 'update')
+        await queueChanges(transaction, id, created ? 'insert' : 'update', { before, changed: ['doneAt'] })
       }),
 
     deleteDay: (day, options) =>
@@ -554,7 +722,7 @@ export const createCheckInRepository = (
           options.updatedAt,
           id,
         ])
-        await queueRow(transaction, id, 'update')
+        await queueChanges(transaction, id, 'update', { before, changed: [] })
       }),
 
     getSyncRecords: async (ids) => {
@@ -562,7 +730,14 @@ export const createCheckInRepository = (
       const rows = await db.getAll<CheckInRow>(`SELECT ${selectColumns} FROM checkins WHERE id IN (${placeholders(ids.length)})`, [
         ...ids,
       ])
-      return new Map(rows.map((row) => [row.id, toCheckInSyncRecord(row)]))
+      const sent = new Map<string, CheckInSentRecord>()
+      for (const row of rows) {
+        const entry = await waitingEntry(db, row.id)
+        // Sleep times waiting alone (RF-227) are no change of the row.
+        const isWhole = !entry || 'sleepOnlyIfEmpty' in entry.waiting
+        sent.set(row.id, isWhole ? toCheckInSyncRecord(row) : sentRecord(row, Object.keys(entry.waiting), entry.waiting))
+      }
+      return sent
     },
 
     putSyncRecords: (records) =>
@@ -622,7 +797,7 @@ export const createCheckInRepository = (
           }
           await transaction.run(
             'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-            [dayCarryKey(row.day), JSON.stringify({ ...removed, logged_drinks: loggedDrinksOf(row) } satisfies CarriedColumns)],
+            [dayCarryKey(row.day), JSON.stringify(removed)],
           )
           await transaction.run('DELETE FROM checkins WHERE id = ?', [id])
         }
@@ -637,12 +812,16 @@ export const createCheckInRepository = (
 
     markSent: (pushed) =>
       db.transaction(async (transaction) => {
-        for (const { record, sequence } of pushed) {
-          if (record.sleepStart === undefined || record.sleepEnd === undefined) continue
+        for (const { record, sequence, tookSleepTimes } of pushed) {
+          await forgetSentLog(transaction, record, sequence)
+          if (!tookSleepTimes || record.sleepStart === undefined || record.sleepEnd === undefined) continue
           const row = await rowById(transaction, record.id)
           if (row?.sleep_sync !== sleepSync.changed) continue
           const { sleepStart, sleepEnd, sleepCleared } = sleepWireFields(row)
           if (sleepStart !== record.sleepStart || sleepEnd !== record.sleepEnd || sleepCleared !== record.sleepCleared) continue
+          // The row went under its original stamp, and the server may have kept a newer night: the change itself is still to go.
+          const entry = await waitingEntry(transaction, record.id)
+          if (entry?.hasChangesAfter && 'sleepEnd' in entry.waiting) continue
           await transaction.run(`UPDATE checkins SET sleep_sync = ${sleepSync.same} WHERE id = ?`, [record.id])
           // The entry that was pushed stays whole: after a stop here it is pushed again as it was.
           await transaction.run(

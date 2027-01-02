@@ -170,8 +170,14 @@ describe('the original stamp of a row sent again', () => {
         n % 2 ? 'checkins' : 'consents', `r${n}`, n % 3 ? 'insert' : 'update', JSON.stringify(record(`r${n}`, n)), n, n % 4, n % 5 ? 0 : 1,
       ])
     }
-    const before = await old.getAll<object>('SELECT * FROM sync_outbox ORDER BY sequence')
+    const before = await old.getAll<{ table_name: string; record: string }>('SELECT * FROM sync_outbox ORDER BY sequence')
     await runMigrations(old, migrations)
-    expect(await old.getAll('SELECT * FROM sync_outbox ORDER BY sequence')).toEqual(before.map((row) => ({ ...row, original_stamp: null })))
+    expect(await old.getAll('SELECT * FROM sync_outbox ORDER BY sequence')).toEqual(
+      before.map((row) => {
+        // Migration 32: a waiting number of drinks gets the mark of a log next to it, here none.
+        const waiting = row.table_name === 'checkins' ? JSON.stringify({ ...(JSON.parse(row.record) as object), drinksSeen: null, drinksFromLog: null }) : row.record
+        return { ...row, record: waiting, original_stamp: null, server_stamp: null, changes_after: null }
+      }),
+    )
   })
 })

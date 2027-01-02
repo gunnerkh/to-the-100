@@ -2,8 +2,9 @@ import { enqueueSyncChange } from './syncOutboxRepository'
 import type { SyncedTableSpec } from './syncedTable'
 import type { RecordChangeHook, SqlDatabase, SyncOperation, SyncPayload } from './types'
 
-// Tables that send only the fields the person changed (RF-251, RF-252): `health_number_settings` and `profile`. The sync
-// client has the same list (platform-sync `changedFieldsTables`). A phone that was offline would otherwise send its old values
+// Tables that send only the fields the person changed: `health_number_settings` (RF-251), `profile` (RF-252), `weekly_answers`
+// (RF-321) and `tobacco` (RF-326). Check-ins do too, with their own queueing (RF-312, checkInRepository.ts).
+// The sync client has the same list (platform-sync `changedFieldsTables`). A phone that was offline would otherwise send its old values
 // of the other fields too, and undo newer ones from another phone. So the last write wins per field. The server keeps, or for
 // a new row fills in, what a record doesn't name.
 
@@ -17,7 +18,8 @@ type RowSpec<TRow extends { id: string; deleted: 0 | 1 }, TRecord extends SyncPa
   'table' | 'selectColumns' | 'toSyncRecord'
 >
 
-const withFields = <TRecord extends SyncPayload>(record: TRecord, fields: ReadonlySet<string>): ChangedFieldsRecord<TRecord> =>
+/** The sync fields of the record, and these. */
+export const withFields = <TRecord extends SyncPayload>(record: TRecord, fields: ReadonlySet<string>): ChangedFieldsRecord<TRecord> =>
   Object.fromEntries(
     Object.entries(record).filter(([name]) => (metadataFields as readonly string[]).includes(name) || fields.has(name)),
   ) as ChangedFieldsRecord<TRecord>

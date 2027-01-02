@@ -578,16 +578,17 @@ describe('the migration', () => {
     await insert(['n-1', 'blood_pressure', 128, 82, 'mmHg', dayKey(1), 'yes', 'manual', time(1, 9), time(1, 9), 0, 'phone-a', dayKey(1)])
     await insert(['n-2', 'hba1c', 5.4, null, 'percent', dayKey(2), 'not_sure', 'lab_photo', time(2, 9), time(2, 9), 0, null, null])
     await insert(['n-3', null, null, null, null, null, null, null, null, time(3, 9), 1, 'phone-b', null])
-    await db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.health_numbers', 'a'), ('fullPull.health_numbers', '[\"n-1\"]'), ('cursor.checkins', 'b')")
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.health_numbers', 'a'), ('fullPull.health_numbers', '[\"n-1\"]'), ('cursor.focus', 'b')")
     await db.run("INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence) VALUES ('health_numbers', 'n-1', 'update', '{\"id\":\"n-1\"}', 1)")
     const select = `SELECT ${columns} FROM health_numbers ORDER BY id`
-    const before = [await db.getAll(select), await db.getAll('SELECT * FROM sync_outbox')]
+    const queue = 'SELECT table_name, record_id, operation, record, sequence FROM sync_outbox'
+    const before = [await db.getAll(select), await db.getAll(queue)]
 
-    expect(await runMigrations(db, migrations)).toMatchObject({ applied: ['health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'checkins_drinks_from_log', 'delete_removed_setup_answers'] })
+    expect(await runMigrations(db, migrations)).toMatchObject({ applied: ['health_numbers_from_health', 'weight_date_was_wrong', 'create_recorded_strength_days', 'checkins_drinks_from_log', 'delete_removed_setup_answers', 'outbox_changes_after_restore'] })
 
-    expect([await db.getAll(select), await db.getAll('SELECT * FROM sync_outbox')]).toEqual(before)
+    expect([await db.getAll(select), await db.getAll(queue)]).toEqual(before)
     expect(await db.getAll('SELECT measured_at, imported_value FROM health_numbers WHERE measured_at IS NOT NULL OR imported_value IS NOT NULL')).toEqual([])
-    expect(await db.getAll('SELECT key, value FROM sync_state WHERE key <> \'outbox.sequence\' ORDER BY key')).toEqual([{ key: 'cursor.checkins', value: 'b' }, { key: 'fullPull.health_numbers', value: '[]' }])
+    expect(await db.getAll('SELECT key, value FROM sync_state WHERE key <> \'outbox.sequence\' ORDER BY key')).toEqual([{ key: 'cursor.focus', value: 'b' }, { key: 'fullPull.health_numbers', value: '[]' }])
   })
 
   it('a phone that never synced gets no download mark', async () => {

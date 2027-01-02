@@ -9,12 +9,13 @@ type OutboxRow = {
   rejections: number
   parked: 0 | 1
   original_stamp: string | null
+  changes_after: string | null
 }
 
 export type SyncOutboxRepository = {
-  enqueue: (table: string, record: SyncPayload, operation: SyncOperation) => Promise<void>
+  enqueue: (table: string, record: SyncPayload, operation: SyncOperation, serverStamp?: string) => Promise<void>
   peek: (limit: number) => Promise<SyncOutboxEntry[]>
-  acknowledge: (entries: readonly (SyncOutboxKey & { sequence: number; operation: SyncOperation })[]) => Promise<void>
+  acknowledge: (entries: readonly (SyncOutboxKey & { sequence: number; operation: SyncOperation; stored?: { updatedAt: string } })[]) => Promise<void>
   discard: (keys: readonly SyncOutboxKey[]) => Promise<void>
   recordRejection: (versions: readonly (SyncOutboxKey & { sequence: number })[]) => Promise<SyncOutboxEntry[]>
   park: (keys: readonly SyncOutboxKey[]) => Promise<void>
@@ -62,6 +63,7 @@ const nextSequence = async (db: SqlDatabase): Promise<number> => {
  * outbox entry commit together. A waiting `insert` stays an `insert`; a new edit starts its
  * rejection count again and unparks the entry. `originalStamp` is only for a row sent again after a restore of the server
  * (serverRestore.ts) and for the one-time setup copies (`setupCopyStamp`); without it an edit empties the stored one, so the edit counts as new.
+ * `serverStamp`: the server's time of the row this change was made on. Kept while it waits, for a restore of the server.
  */
 export const enqueueSyncChange = async (
   db: SqlDatabase,
@@ -70,16 +72,17 @@ export const enqueueSyncChange = async (
   record: { id: string } & Partial<SyncPayload>,
   operation: SyncOperation,
   originalStamp: string | null = null,
+  serverStamp: string | null = null,
 ): Promise<void> => {
   const sequence = await nextSequence(db)
   await db.run(
-    `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence, rejections, parked, original_stamp)
-     VALUES (?, ?, ?, ?, ?, 0, 0, ?)
+    `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence, rejections, parked, original_stamp, server_stamp)
+     VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?)
      ON CONFLICT (table_name, record_id) DO UPDATE SET
        operation = CASE WHEN sync_outbox.operation = 'insert' THEN 'insert' ELSE excluded.operation END,
        record = excluded.record, sequence = excluded.sequence, rejections = 0, parked = 0,
-       original_stamp = excluded.original_stamp`,
-    [table, record.id, operation, JSON.stringify(record), sequence, originalStamp],
+       original_stamp = excluded.original_stamp, server_stamp = coalesce(excluded.server_stamp, sync_outbox.server_stamp), changes_after = NULL`,
+    [table, record.id, operation, JSON.stringify(record), sequence, originalStamp, serverStamp],
   )
 }
 
@@ -95,7 +98,8 @@ const getEntry = (db: SqlDatabase, { table, id }: SyncOutboxKey) =>
  * as its `createMemoryOutbox`), with every multi-step change in one transaction.
  */
 export const createSyncOutboxRepository = (db: SqlDatabase): SyncOutboxRepository => ({
-  enqueue: (table, record, operation) => db.transaction((transaction) => enqueueSyncChange(transaction, table, record, operation)),
+  enqueue: (table, record, operation, serverStamp) =>
+    db.transaction((transaction) => enqueueSyncChange(transaction, table, record, operation, null, serverStamp)),
 
   peek: async (limit) => {
     if (!Number.isInteger(limit) || limit < 1) throw new RangeError(`Outbox peek limit must be a positive integer, got ${limit}`)
@@ -106,6 +110,15 @@ export const createSyncOutboxRepository = (db: SqlDatabase): SyncOutboxRepositor
   acknowledge: (entries) =>
     db.transaction(async (transaction) => {
       for (const pushed of entries) {
+        // The whole row went first, after a restore of the server. Now its changes go, as a new edit (checkInRepository.ts).
+        const entry = await getEntry(transaction, pushed)
+        if (entry?.sequence === pushed.sequence && entry.changes_after !== null) {
+          await transaction.run(
+            `UPDATE sync_outbox SET record = changes_after, changes_after = NULL, original_stamp = NULL, operation = 'update', sequence = ?
+             WHERE table_name = ? AND record_id = ?`,
+            [await nextSequence(transaction), pushed.table, pushed.id],
+          )
+        }
         await transaction.run('DELETE FROM sync_outbox WHERE table_name = ? AND record_id = ? AND sequence = ?', [
           pushed.table,
           pushed.id,
@@ -118,6 +131,9 @@ export const createSyncOutboxRepository = (db: SqlDatabase): SyncOutboxRepositor
             "UPDATE sync_outbox SET operation = 'update' WHERE table_name = ? AND record_id = ? AND original_stamp IS NULL",
             [pushed.table, pushed.id],
           )
+        }
+        if (pushed.stored) {
+          await transaction.run('UPDATE sync_outbox SET server_stamp = ? WHERE table_name = ? AND record_id = ?', [pushed.stored.updatedAt, pushed.table, pushed.id])
         }
       }
     }),

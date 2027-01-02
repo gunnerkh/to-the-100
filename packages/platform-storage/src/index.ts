@@ -109,7 +109,7 @@ export type { ConsentMarketSetting, UserSettingsRepository, UserSettingsSyncReco
 export { createProfileRepository, profileCopyEditedKey, profileCopyPendingKey, profileSyncTable, toProfileRowSyncRecord } from './profileRepository'
 export type { ProfileFields, ProfileRecord, ProfileRepository, ProfileRowSyncRecord, ProfileSentRecord, SettleOnboardingCopyOutcome } from './profileRepository'
 export { createTobaccoRepository, toTobaccoRowSyncRecord, tobaccoCopyPendingKey, tobaccoSyncTable } from './tobaccoRepository'
-export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, TobaccoRowSyncRecord } from './tobaccoRepository'
+export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, TobaccoRowSyncRecord, TobaccoSentRecord } from './tobaccoRepository'
 export {
   createHealthNumbersRepository,
   healthNumbersSyncTable,

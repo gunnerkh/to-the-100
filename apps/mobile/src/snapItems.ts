@@ -9,7 +9,6 @@ import type {
   PresentedItem,
 } from '@tothe100/core-ai-extraction'
 import type { FoodDayLog } from '@tothe100/platform-storage'
-import type { AnswersPatch, DayAnswers } from './checkInAnswers'
 import { dishList, maxDishSuggestions, type DishEntry, type SnapLanguage } from './consts'
 import type { AlcoholAnswer } from './onboardingAnswers'
 import { alcoholGramsOf, isAlcoholic, nearestDrinksAnswer } from './snapDrinks'
@@ -159,7 +158,7 @@ export const confirmedLogOf = (items: readonly SnapItem[], source: SnapSource, l
 }
 
 // The check-in `drinks` column allows 0-50.
-const maxDrinksAnswer = 50
+export const maxDrinksAnswer = 50
 
 /** The drinks answer for a day's logged grams of alcohol. */
 export const drinksAnswerFor = (grams: number): number => Math.min(maxDrinksAnswer, nearestDrinksAnswer(grams))
@@ -168,31 +167,3 @@ export const drinksAnswerFor = (grams: number): number => Math.min(maxDrinksAnsw
 // a day with an older drink: a 0% beer must not become an answer to a question the person isn't asked (Dr. Fatima, RF-211).
 export const fillsDrinksAnswer = (alcohol: AlcoholAnswer | null, logGrams: number): boolean =>
   alcohol === 'yes' || (alcohol === 'noOrRarely' && logGrams > 0)
-
-export type CheckInMerge = {
-  log: ConfirmedLog
-  // Grams from the day's earlier confirmed logs, before this one.
-  previousGrams: number
-  // The health agreement is on and `fillsDrinksAnswer` says so. Otherwise no drinks answer is written.
-  writesDrinks: boolean
-}
-
-// What a confirmed log writes into the day's check-in (daily check-in card C and D; snap-confirm 5.4 and 14):
-// - logged good groups switch those chips on ("None of these" gives way to them);
-// - a logged limit group switches question 2 to "Yes" with that chip on; a log without limit groups leaves
-//   question 2 alone (a photo of lunch says nothing about the rest of the day);
-// - confirmed drinks set the Drinks answer to the nearest answer for the day's logged total, unless the user
-//   answered the card themselves, also with the same number: the card answer wins (RF-212).
-export const checkInPatchFor = (answers: DayAnswers, { log, previousGrams, writesDrinks }: CheckInMerge): AnswersPatch => {
-  const patch: AnswersPatch = {}
-  if (log.goodGroups.length > 0) patch.goodGroups = union(answers.goodGroups ?? [], log.goodGroups)
-  if (log.limitGroups.length > 0) {
-    patch.limitAnswer = true
-    patch.limitGroups = union(answers.limitAnswer === true ? (answers.limitGroups ?? []) : [], log.limitGroups)
-  }
-  if (writesDrinks && log.hasAlcohol) {
-    const isUntouched = answers.drinks === null || answers.drinksFromLog === true
-    if (isUntouched) patch.drinks = drinksAnswerFor(previousGrams + log.alcoholGrams)
-  }
-  return patch
-}

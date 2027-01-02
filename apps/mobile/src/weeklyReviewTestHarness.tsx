@@ -12,7 +12,7 @@ import {
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import type { ReactNode } from 'react'
-import { createMemoryCheckInStore } from './checkInTestHarness'
+import { createMemoryCheckInStore, fillsIn } from './checkInTestHarness'
 import { CheckInProvider, FocusDaysProvider, MealLogProvider, ReviewDaysProvider, WeeklyReviewProvider } from './components'
 import { consentMarketFor } from './consts'
 import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
@@ -119,7 +119,7 @@ export const setUpWeeklyReview = async ({
   const focusDaysRepository = createFocusDaysRepository(db)
   const focusDays = focusDaysStore ?? createFocusDaysStore(focusDaysRepository, { now: () => now, newId: () => `d-${(ids += 1)}`, onExternalChange })
   const foodDays = createFoodDayRepository(db)
-  const mealLogStore = createMealLogStore(foodDays, { ...noMealLogSafeguards, now: () => now, newId: () => `m-${(ids += 1)}`, onExternalChange, drinkDays, loadCheckIns: async () => checkInStore.records })
+  const mealLogStore = fillsIn(createMealLogStore(foodDays, { ...noMealLogSafeguards, now: () => now, newId: () => `m-${(ids += 1)}`, onExternalChange, drinkDays, loadCheckIns: async () => checkInStore.records }), checkInStore)
   const openMealLogStore = openMealLogs ?? (async () => mealLogStore)
   const openFocusDays = async () => {
     if (focusDaysOpenFails) throw new Error('focus days store failed to open')
