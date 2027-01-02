@@ -344,11 +344,11 @@ These strings appear on many screens. One key each, so a term changes in one pla
 
 ### Activities and time with people (step 3c, decision 110; not in the app yet)
 
-English signed by Dr. Fatima, 2 Jan 2027, for team builds only. All AZ and JA are drafts (Seima, 2 Jan 2027): Dr. Fatima's meaning check is open, and they need native review (batch 52). **The texts, with back-translations, are only in the tables linked here**, so that they can't drift apart. When 700-708 are in the app, 706-708 replace batch 33 rows 3 to 5, and `snap.leftOut` (batch 33) and `snap.item.minutesUnknown` are retired.
+English signed by Dr. Fatima, 2 Jan 2027, for team builds only. All AZ and JA are drafts (Seima, 2 Jan 2027): Dr. Fatima's meaning check is done for team builds (2 Jan 2027), and they need native review (batch 52). **The texts, with back-translations, are only in the tables linked here**, so that they can't drift apart. When 700-708 are in the app, 706-708 replace batch 33 rows 3 to 5, and `snap.leftOut` (batch 33) and `snap.item.minutesUnknown` are retired.
 
 | # | Key | English source | Texts | Plural / placeholders | Flags |
 |---|---|---|---|---|---|
-| 700 | `snap.addActivityOrPeople` | Add an activity or time with people | [Snap 4.8](../design/snap-confirm.md#48-activities-and-time-with-people-step-3c) row 1. Built only if the founder says yes | — | LEN, NR |
+| 700 | `snap.addActivityOrPeople` | Add an activity or time with people | [Snap 4.8](../design/snap-confirm.md#48-activities-and-time-with-people-step-3c) row 1. Approved by the founder (decision 111) | — | LEN, NR |
 | 701 | `snap.notScored` | You'll find this under {area}. Logging it doesn't change your score. | Row 2 | `{area}`; AZ no suffix on it | HW, PZ, LEN, NR |
 | 702 | `snap.strengthCanCount` | You'll find this under {area}. Of the activities you log, only strength exercise can change your score. | Row 3, with pull request 4 | `{area}`; AZ no suffix on it | HW, PZ, LEN, NR |
 | 703 | `snap.activityKind.otherItem` | Other activity | Row 4 | — | NR |

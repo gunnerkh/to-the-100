@@ -505,7 +505,7 @@ Each row in Past weeks becomes a button with a chevron, also a week without a sc
 | 3 | Focus | "Focus · Activity", the action, the bar and "4 of 5 days", with the same count as the review. 0 days: the action alone, no bar and no count. No focus: no card |
 | 4 | Your areas | Home's groups and order, with the level words, worked out from that day's stored row. An area that wasn't measured: "—", and under the list "— means not measured. It isn't counted as 0." Not buttons, no points. Without a score there is no stored row, so this part isn't there |
 | 5 | Weekly review | The person's own answers of that week, if any: conversation, strength, sitting, TV, cigarettes. Only answered ones; an own answer of 0 shows as 0. Without any answer: no heading and no card. Nothing ever says that a review was missed or not finished |
-| 6 | Extras | That week's badges, if 3b is approved |
+| 6 | Extras | That week's badges (step 3b, decision 108) |
 
 - **Never on this page:** wellbeing, purpose and alcohol questions, weight, waist and readings.
 - **Level words come from the limits of that week's scoring version** (`config_version` in the stored row), never from today's. If the app doesn't know that version, for example after a newer app on another phone, the whole "Your areas" part is left out, with its sentence. The score and the rest of the page stay, and no text explains it (Hirao, 2 Jan 2027).
@@ -523,7 +523,7 @@ Each row in Past weeks becomes a button with a chevron, also a week without a sc
 
 ### Texts
 
-**Dr. Fatima signed the English on 2 January 2027, two texts with a correction** (for team builds; not legal or medical advice). **AZ and JA: Seima's drafts, 2 January 2027. Dr. Fatima's meaning check: all 8 new rows approved, no changes, 2 January 2027** (from the back-translations, for team builds only, not native approval). `progress.past.noScore` passed with batch 26. The native review is still open. They get a batch number once the founder has approved the drawings.
+**Dr. Fatima signed the English on 2 January 2027, two texts with a correction** (for team builds; not legal or medical advice). **AZ and JA: Seima's drafts, 2 January 2027. Dr. Fatima's meaning check: all 8 new rows approved, no changes, 2 January 2027** (from the back-translations, for team builds only, not native approval). `progress.past.noScore` passed with batch 26. The native review is still open. Native review: batch 51.
 
 | Key | English | AZ | AZ back-translation | JA | JA back-translation | |
 |---|---|---|---|---|---|---|
@@ -591,12 +591,12 @@ Reused: `home.score.label`, `.outOf100`, `home.areas.*`, `term.level.*`, `home.f
 - **Me → Extras:** a new row after Notifications. It opens a page with one switch, **"Show Extras every day"**, off at first. It saves at once.
 - **On:** the optional row "Anything extra today?" shows in every check-in. **Off:** on Sundays only, as today. Turning it off deletes no tick and no badge.
 - The row stays optional and isn't counted in the answered line or in Home's questions. The switch turns on no reminder.
-- It is the app's existing `extrasTurnedOn`. Where it is stored, and whether it follows to another phone, is for Hirao.
+- It is the app's existing `extrasTurnedOn`. **Stored (Hirao, 2 January 2027):** on this phone only, in the secure store, off at first, with no migration and no sync. It is in the phone's part of the export, sign-out and account deletion remove it, and "Delete my health information" keeps it.
 - A failed save: the switch goes back, with `common.saveError`.
 
 ### Texts
 
-**AZ and JA: Seima's drafts, 2 January 2027. Dr. Fatima's meaning check: all 6 rows approved, no changes, 2 January 2027** (from the back-translations, for team builds only, not native approval). The native review is still open. They get a batch number once the founder has approved the drawings. "Signed" is about the English. **One note:** JA 「ちょっといい習慣」 calls every Extra a small *good* habit, also the sauna and water, which aren't good for everyone. It is the app's word already, so it stays for team builds; the physician looks at it together with the safety lines for both.
+**AZ and JA: Seima's drafts, 2 January 2027. Dr. Fatima's meaning check: all 6 rows approved, no changes, 2 January 2027** (from the back-translations, for team builds only, not native approval). The native review is still open. Native review: batch 51. "Signed" is about the English. **One note:** JA 「ちょっといい習慣」 calls every Extra a small *good* habit, also the sauna and water, which aren't good for everyone. It is the app's word already, so it stays for team builds; the physician looks at it together with the safety lines for both.
 
 | Key | English | AZ | AZ back-translation | JA | JA back-translation | |
 |---|---|---|---|---|---|---|

@@ -1,6 +1,6 @@
 # Four short designs for step 3
 
-Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the specs and the code on main (903a259f); no test was run. Times are plan days, as in the [feature plan](../process/feature-plan-2026-12-26.md), without reviews and Malik's testing.
+Hirao, 2 January 2027. **Designs.** Written from the specs and the code on main (903a259f), before anything here was built; no test was run. Since then: the server part of 3b is on main (#665), and RF-212 and RF-214 are built in their own pull requests. Times are plan days, as in the [feature plan](../process/feature-plan-2026-12-26.md), without reviews and Malik's testing.
 
 **Checked by Dr. Fatima on 2 January 2027:** [ruling](../compliance/rulings-2027-01-02-step3.md). Her changes are in this text; the signed texts, the data list and the store forms are in the ruling.
 
@@ -12,7 +12,7 @@ Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the
 | [4. RF-214](#4-rf-214-drinks-logged-before-the-alcohol-answer) | Fill in the last 7 days in the same save as the alcohol answer | Hirao | 1 |
 | [3b. RF-267 part 3](#3b-rf-267-part-3-the-mark-goes-to-the-account) | The mark goes to the account with its number, and each logged drink counts once. After RF-214, before accounts for outsiders | Gunduz | 1.25 + 2 |
 
-**Phone database:** only one open pull request may change it at a time. Waiting for a number: the saved strength days (step 2), RF-212, RF-267 part 3, RF-246 and 3c. Each takes the next free number when it opens. RF-212 and RF-267 part 3 both change how `checkInRepository` saves drinks, so they go one after the other: RF-212, RF-214, then RF-267 part 3. RF-214 and 3d need no migration on the phone.
+**Phone database:** only one open pull request may change it at a time. The saved strength days have theirs (#660). Waiting for a number: RF-212, RF-267 part 3, RF-246 and 3c. Each takes the next free number when it opens. RF-212 and RF-267 part 3 both change how `checkInRepository` saves drinks, so they go one after the other: RF-212, RF-214, then RF-267 part 3. RF-214 and 3d need no migration on the phone.
 
 ## 1. 3c: saving activities and time with people
 
@@ -40,7 +40,7 @@ Hirao, 2 January 2027. **Designs only, nothing here is built.** Written from the
 - **One save.** Food, drinks, activities and people of one log are stored in one transaction. Otherwise a second try could save the meal twice.
 - **Agreement.** Both need a valid health agreement inside the save (RF-250). Without one, the two sections aren't offered, so a meal is never refused because of a walk.
 - **Two phones.** Each row has its own id, so both phones' rows stay. Nothing is joined.
-- **Deleting one.** A confirmed log can't be removed today. These rows need it: a list with "Delete" on the Activity page and on the Family and friends page. It opens with the last 4 weeks, and "Show earlier" goes back to the first row, so **every saved row can be seen and deleted**. "Delete my health information", "Delete my account" and every wipe remove all rows.
+- **Deleting one.** A confirmed log can't be removed today. These rows need it: a list with "Delete" on the Activity page and on the Family and friends page. It opens with the last 4 weeks, and "Show older" goes back to the first row, so **every saved row can be seen and deleted**. "Delete my health information", "Delete my account" and every wipe remove all rows.
 - **Score.** Activity minutes give no points, because recorded workouts already do and the same walk could count twice. Time with people gives no points and never fills in the weekly question; the review may show "You logged time with people on 3 days.", from 1 day on, never "only" or "0 days". No message or idea reacts to little time with people. **Only strength counts:** a day with at least 10 logged minutes is a strength day, if the person didn't answer that week (architecture 5.3.4, H3). Logged minutes of one day are added together. **Logged and recorded minutes are never added to each other,** because they can be the same exercise: the day counts if one of the two alone reaches 10, and it counts once. Without minutes it is never a strength day. This starts together with recorded workouts (2a), not before.
 
 **Trade-off.** Someone who logs a walk sees no change in the score. In return nothing counts twice and no physician has to sign a new points rule. Two tables are more work than one, but a mixed table would need empty columns and weaker checks.
