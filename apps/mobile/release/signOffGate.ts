@@ -63,7 +63,7 @@ export const pendingSignOffs: readonly PendingSignOff[] = [
   },
   {
     // Not built yet.
-    what: 'RF-212 and RF-214: correcting yesterday\'s logged drinks in the morning, and counting drinks logged before the alcohol question was answered',
+    what: 'RF-214: counting drinks logged before the alcohol question was answered',
     waitingFor: ['the fix'],
   },
   {

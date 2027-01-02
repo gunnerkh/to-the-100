@@ -842,6 +842,16 @@ export const az: TranslationResource = {
     needValue: 'Əvvəlcə rəqəmi yazın.',
     title: 'Şəxsi məlumatlar',
     rowEmptyA11y: '{label}, hələ əlavə olunmayıb',
+    // The card of details found in the health app (docs/design/profile.md 10; batch 41).
+    fromHealth: {
+      title: 'Şəxsi məlumatlarda yadda saxlanılsın?',
+      optional: 'Cavab vermək məcburi deyil.',
+      replaces: 'Hazırda şəxsi məlumatlarda: {value}. Yadda saxlasanız, onun yerinə yenisi yazılacaq.',
+      dontSave: 'Yadda saxlamayın',
+      notSaved: 'Yadda saxlamamağı seçdiniz',
+      buttonA11y: '{action}: {item}, {value}',
+      wheelchairNo: 'Bu, şəxsi məlumatlarda yadda saxlanılana qədər Hərəkət sahəsi nəzərə alınmır.',
+    },
     wheelchair: {
       // NEEDS NATIVE REVIEW (batch 37).
       row: 'Təkərli kreslo',

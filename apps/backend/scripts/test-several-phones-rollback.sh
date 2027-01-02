@@ -51,6 +51,8 @@ drinks() { echo "select pg_temp.push('checkins', '{\"id\": \"26700000-0000-4000-
 
 {
   echo "begin;"
+  # 20270201100000 refuses while a number of drinks is marked as from a log; this transaction is rolled back.
+  echo "set local tothe100.accept_log_mark_loss = 'yes';"
   echo "$setup_sql"
   food a1 2026-12-20 a fruit false
   food b1 2026-12-20 b vegetables false

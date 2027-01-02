@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
-import { createConsentSyncRepository, type ConsentSyncRepository } from './consents'
+import { createConsentSyncRepository, healthConsentPurpose, readHealthDecisions, type ConsentSyncRepository } from './consents'
 import { migrations } from './consts/migrations'
 import { readFirstScoreMark, storeFirstScoreMark } from './firstScoreMark'
 import { createOnboardingRepository, type OnboardingRepository } from './onboardingRepository'
@@ -56,6 +56,42 @@ beforeEach(async () => {
   consents = createOnboardingRepository(db)
   sync = createConsentSyncRepository(db)
   outbox = createSyncOutboxRepository(db)
+})
+
+describe('every answer to the health agreement', () => {
+  const answer = (day: string, granted: boolean, version = '2026-11-29-eu') =>
+    consents.recordConsent({ id: `h${day}`, purpose: healthConsentPurpose, version, granted, recordedAt: `${day}T09:00:00.000Z` })
+  const fromAccount = (day: string, granted: boolean, overrides: Partial<ConsentSyncRecord> = {}) => pulled({ id: `p${day}`, decidedAt: `${day}T09:00:00.000Z`, granted, ...overrides })
+  const known = async () => (await readHealthDecisions(db)).map(({ decidedAt, isOn }) => `${decidedAt.slice(0, 10)} ${isOn ? 'yes' : 'no'}`)
+
+  it('oldest first, with each pause, and none is lost when a text changes', async () => {
+    expect(await known()).toEqual([])
+    await answer('2026-12-01', true)
+    await answer('2026-12-05', false)
+    await answer('2026-12-09', true, '2026-12-08-eu')
+    await answer('2026-12-12', false, '2026-12-08-eu')
+    await answer('2026-12-20', true, '2026-12-08-eu')
+    expect(await known()).toEqual(['2026-12-01 yes', '2026-12-05 no', '2026-12-09 yes', '2026-12-12 no', '2026-12-20 yes'])
+  })
+
+  it('a download puts the answers of another phone in their place, in any order', async () => {
+    await answer('2026-12-01', true)
+    await answer('2026-12-20', true)
+    await sync.putSyncRecords([fromAccount('2026-12-12', false), fromAccount('2026-12-05', false)])
+    await sync.putSyncRecords([fromAccount('2026-12-09', true)])
+    expect(await known()).toEqual(['2026-12-01 yes', '2026-12-05 no', '2026-12-09 yes', '2026-12-12 no', '2026-12-20 yes'])
+  })
+
+  it('a "yes" whose order is not known does not count, and at the same time the "no" comes last', async () => {
+    await sync.putSyncRecords([fromAccount('2026-12-01', true, { orderUnknownWith: 'x' }), fromAccount('2026-12-05', false, { id: 'no' }), fromAccount('2026-12-05', true, { id: 'yes' })])
+    expect(await known()).toEqual(['2026-12-01 no', '2026-12-05 yes', '2026-12-05 no'])
+  })
+
+  it('leaves out the answers about AI reading', async () => {
+    await answer('2026-12-01', true)
+    await consents.recordConsent(decision('ai', 'aiLogging', true, '2026-12-02T09:00:00.000Z'))
+    expect(await known()).toEqual(['2026-12-01 yes'])
+  })
 })
 
 describe('decision 44: AI logging needs the health-data consent first', () => {
