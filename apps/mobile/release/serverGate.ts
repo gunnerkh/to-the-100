@@ -3,6 +3,7 @@ import type { AppVariant } from './appIdentity'
 /**
  * The server for each kind of build that may leave the team. Null: there is none yet, so these builds work on the phone
  * only. The address isn't a secret (every app holds it), but the key never goes here.
+ * If the production server gets its own domain, a development build must be compared with its `supabase.co` address too.
  */
 export type ServerList = Record<'preview' | 'production', string | null>
 export const serverFor: ServerList = { preview: null, production: null }

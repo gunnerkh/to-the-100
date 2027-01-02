@@ -17,6 +17,7 @@ import { agreementCopyProblems, currentAgreementFiles } from './agreementTexts'
 import { appVariantFrom } from './appIdentity'
 import { crashReportReleaseProblem, noCrashReportsReason } from './crashReportGate'
 import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
+import { envFileReleaseProblem } from './envFileGate'
 import { healthWordingReleaseProblem } from './healthWordingGate'
 import { nativeReviewReleaseProblem } from './nativeReviewGate'
 import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
@@ -650,6 +651,22 @@ describe('the server of a build (RF-305)', () => {
     const listed = Object.values(serverFor).filter((server) => server !== null)
     for (const server of listed) expect(new URL(server)).toMatchObject({ protocol: 'https:', origin: server })
     expect(new Set(listed).size).toBe(listed.length)
+  })
+})
+
+describe('settings files (RF-305)', () => {
+  it('this build has no settings file that the checks here would not see', () => {
+    expect(envFileReleaseProblem(appVariantFrom(process.env.APP_VARIANT), readdirSync(appRoot))).toBeNull()
+  })
+
+  it.each([
+    ['local', ['.env', '.env.local'], false],
+    ['production', ['.env.example', 'eas.json'], false],
+    ['production', ['.env'], true],
+    ['preview', ['.env.example', '.env.production'], true],
+    ['development', ['.env.local'], true],
+  ] as const)('%s build, files %j: refused %s', (variant, fileNames, isRefused) => {
+    expect(envFileReleaseProblem(variant, fileNames) !== null).toBe(isRefused)
   })
 })
 
