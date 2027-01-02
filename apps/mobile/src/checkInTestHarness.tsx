@@ -41,7 +41,7 @@ export const createMemoryCheckInStore = (initial: CheckInRecord[] = []): MemoryC
       const isRefusable = guard?.needsHealthConsent || (answers.drinks ?? null) !== null || (answers.smokeFree ?? null) !== null
       if (store.refusesAs && isRefusable) throw new StorageError('healthConsentRequired', 'RF-250', { refusedAs: store.refusesAs })
       if (guard?.onlyIfNoRecord && store.records.some((record) => record.day === day)) return
-      const next = upsert(day, answers)
+      const next = upsert(day, { ...answers, ...(answers.drinks === undefined ? {} : { drinksFromLog: guard?.isFromLog && answers.drinks !== null ? true : undefined }) })
       if (answerKeys.every((key) => next[key] === null)) upsert(day, { doneAt: null })
     },
     setDoneAt: async (day, doneAt) => {
