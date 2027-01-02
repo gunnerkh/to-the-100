@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Design, 2 January 2027. For Hirao's review |
+| Status | Built, 2 January 2027. Hirao's design review and Dr. Fatima's points are in |
 | Rules from | Dr. Fatima's ruling of 23 December 2026 and Hirao's conditions, both in the RF-172 row of the [findings](../process/review-findings-2026-12-05.md) |
 | Not included | Different legal lines inside the EU. Counsel still has to answer. The EU stays one choice until then |
 
@@ -23,14 +23,16 @@ What a person sees on the AI agreement depends on their country: Azerbaijan has 
 All of these, on the phone and on the server:
 1. It is the latest AI answer, and the health agreement counts, with no health "no" since (as today).
 2. It has a language, and its major is the required one or newer (as today).
-3. **New:** its country is the saved country. No saved country means no.
+3. **New:** its country is the saved country, one of the six. No saved country, or a deleted setting, means no.
 
 Nothing is written when the country changes. So going back to the old country makes the old "yes" count again, but only while it is still the latest answer and the other rules hold.
 
 ## Phone
 
 - `status()` answers `granted`, `needed`, `changed` (the text changed) or, new, `countryChanged`. Only `granted` allows reading. Me shows "Off" for the others.
-- `decide` also gets the country whose text was shown. If another country was saved meanwhile, nothing is stored and the page shows the right text.
+- `decide` also gets the country whose text was shown. A "yes" for another country than the saved one isn't stored; the page shows the right text, with an empty box. A "no" is always stored. "Turn off" in Me shows no text, so that "no" copies the version and the language of the answer it ends.
+- **Right before sending,** the AI client asks `status()` again. Anything but `granted` sends nothing.
+- **The server says no although this phone says `granted`:** another phone knows more. This phone syncs once, for at most 4 seconds, and then shows the AI agreement with the right line.
 - **A result on its way:** when the answer comes back, the phone checks `status()` again and drops the result if it isn't `granted`.
 - **Before a read,** the phone now also sends a waiting country change, not only a waiting answer. Otherwise the server would refuse after someone goes back to the old country.
 - **After a country change,** the AI agreement doesn't follow the health one. It shows at the next tap on an AI feature, or when the person turns AI reading on in Me.
@@ -38,6 +40,8 @@ Nothing is written when the country changes. So going back to the old country ma
 ## Server
 
 `ai-extract` also reads the saved country (`user_settings.consent_market`, as the caller) and refuses with `consent_required` and `ai_logging` when rule 2 or 3 fails. A country that can't be read is an error, never a yes. Storing an answer for another country stays allowed: it is history.
+
+**Launch check:** `scripts/check-launch-consents.sql` also fails when an AI answer has no language or names none of the six countries.
 
 ## Frozen copies
 
@@ -61,4 +65,4 @@ One file per version, country and language: `ai/0.3/az.en.json`. It holds only t
 
 ## Order
 
-The server and the app change together. An older app would be asked again on every read by the new server; only the team has one. Must be in before the AI text becomes 1.0.
+The app first, then the server. Today's server accepts the new form of the version, but the new server asks an older app again on every read. Only the team has the app. Must be in before the AI text becomes 1.0.

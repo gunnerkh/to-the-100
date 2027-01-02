@@ -1934,7 +1934,7 @@ export const az: TranslationResource = {
       lab: 'Əvəzində rəqəmləri yazın',
     },
     changed: 'Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin.',
-    // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 42).
+    // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51).
     countryChanged:
       'Ölkənizi dəyişdiniz, ona görə razı olub-olmadığınızı yenidən soruşuruq. Razılıq verənə qədər süni intellektlə oxuma söndürülmüş qalır.',
     saveError: 'Seçiminiz yadda saxlanılmadı. Yenidən cəhd edin.',
@@ -2024,7 +2024,7 @@ export const az: TranslationResource = {
         // Until you agree, your score will be temporarily stopped."
         confirmBody:
           'Seçdiyiniz ölkədə sağlamlıq məlumatları üzrə razılıq mətni fərqli ola bilər, ona görə razı olub-olmadığınızı yenidən soruşacağıq. Razılıq verənə qədər balınız müvəqqəti dayandırılacaq.',
-        // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 42). Only while AI reading is on.
+        // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51). Only while AI reading is on.
         confirmAiReading:
           'Süni intellektlə oxuma da söndürüləcək. Ondan növbəti dəfə istifadə etmək istəyəndə razı olub-olmadığınızı yenidən soruşacağıq.',
       },

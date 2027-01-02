@@ -1934,7 +1934,7 @@ export const ja: TranslationResource = {
       lab: '数値を入力する',
     },
     changed: 'AIによる読み取りの方法が変わりました。引き続き使うには、内容を確認して、あらためて同意してください。',
-    // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 42).
+    // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51).
     countryChanged:
       'お住まいの国を変更したため、同意するかどうかをあらためておたずねしています。ご同意いただくまで、AIによる読み取りはオフのままです。',
     saveError: '選択を保存できませんでした。もう一度お試しください。',
@@ -2024,7 +2024,7 @@ export const ja: TranslationResource = {
         // you agree, the score is paused."
         confirmBody:
           '選んだ国では健康情報の同意文が異なる場合があるため、同意するかどうかをあらためておたずねします。ご同意いただくまで、スコアは一時停止します。',
-        // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 42). Only while AI reading is on.
+        // RF-172 (Dr. Fatima, 2 Jan 2027): for team builds; NEEDS NATIVE REVIEW (batch 51). Only while AI reading is on.
         confirmAiReading:
           'AIによる読み取りもオフになります。次に使うときに、同意するかどうかをあらためておたずねします。',
       },

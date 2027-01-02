@@ -59,6 +59,7 @@
 | [40](native-review-batch-40.md) | 1 Jan | 3 | The lines for weight and waist on the Body page (RF-296), and "Your settings and reminders" in Delete my health information (RF-299) | **Passed** 1 Jan: all rows | **Not yet:** once the texts are merged | No | Yes, all rows, as drafts (1 Jan) | Yes as of 1 Jan | |
 | [41](native-review-batch-41.md) | 2 Jan 2027 | 12 | Step 2a: the card in Profile for details found in the health app (`profile.fromHealth.*`, rows 1 to 7), the privacy lines for workouts and strength days (`permissions.rationale.readWorkouts`, `keptStrengthDays`, `keptStrengthDaysAccount`, `deleteWorkout`, rows 8 to 11), and the line on the delete screen (`me.privacy.deleteHealth.deleted.history`, row 12). Row 8 **replaces** row 8 of the Health Connect page list. Rows 8 to 12 LEGAL | **Passed for team builds** 2 Jan 2027: AZ and JA meaning, rows 2 to 5 and 7 to 12, with the new last sentence of row 11 ("in {app}"). Rows 1 and 6: not needed, no health wording. English signed 2 Jan 2027. Rows 8 to 12 also wait for counsel; this doesn't hold up sending | **Not yet:** once the texts are merged | No | No | Not in the app yet | |
 | [42](native-review-batch-42.md) | 1 Jan 2027 | 12 | Step 2a, decision 104: the question for people who are already connected (`me.connectHealth.nextNewItems`, `title`, `body`, `bodyIphone`, rows 1 to 4), active minutes on the Activity page (`pillar.activity.activeMinutes.*`, rows 5 to 10), the strength line in the weekly review (`weeklyReview.q.strengthRecorded`, `catchUp.strengthRecorded`, rows 11 and 12). Rows 2 and 3 **replace** the same keys in batch 20 once 2a is merged | **Passed for team builds:** rows 2 to 4, 6 and 8 to 12 on 27 Dec; rows 1, 5 and 7 on 1 Jan 2027, with one change to the JA of row 1 | **Not yet:** once the texts are merged | No | Rows 5 and 7 only | Rows 5 and 7: yes as of 1 Jan. The others aren't in the app yet | |
+| [51](native-review-batch-51.md) | 2 Jan 2027 | 2 | RF-172: AI reading after a change of country (`aiConsent.countryChanged`, `me.privacy.country.confirmAiReading`). LEGAL. Numbers 43 to 50 are taken by another open branch | **Passed for team builds** 2 Jan 2027: both rows, in all three languages | **Not yet:** once the texts are merged | No | Yes, both rows, as drafts (2 Jan) | Yes as of 2 Jan | |
 
 ## What the founder can send now
 
@@ -147,6 +148,7 @@ As of 25 Dec 2026. Nothing in the files shows that any batch has gone out yet.
 | [40](native-review-batch-40.md) | The texts aren't merged. It can go with batch 38 | Sulaman, then Kataoka |
 | [41](native-review-batch-41.md) | The texts aren't merged | Sulaman, then Kataoka |
 | [42](native-review-batch-42.md) | The screens aren't built yet, and row 1 is true only if the phone asks for the new items alone | Sulaman, then Kataoka |
+| [51](native-review-batch-51.md) | The texts aren't merged | Sulaman, then Kataoka |
 | 17, row 110 | Held until the Family feature (F10) is switched on | Kataoka |
 
 ## Open items that touch several batches

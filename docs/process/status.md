@@ -275,7 +275,7 @@ Last updated: 1 January 2027, after the [status meeting](../meetings/2027-01-01-
 | | What | Who | Time |
 |---|---|---|---|
 | [ ] | **RF-186 (P1):** VoiceOver reads short messages such as "wasn't saved". Also TalkBack, and the kept space on the agreements (RF-179). **Built** | Malik on real phones | 0.5 day |
-| [ ] | **RF-172 (P1):** the AI agreement's version names the country. Before the AI text becomes 1.0 | Gunduz | 1.5 days |
+| [x] | **RF-172 (P1):** the AI agreement's version names the country. Before the AI text becomes 1.0. **Built 2 Jan**; on real phones with MT-ME-11 | Gunduz | 1.5 days |
 | [ ] | **Closing countries:** if the beta has fewer than six countries, the app must be able to close the others. Without it the release check refuses the build | Halimat and Dr. Fatima (design and words by Fri 8 Jan), Gunduz by Fri 22 Jan, then Malik | Gunduz 2 days (worst case 3.5), Malik 0.5, Halimat 0.5, plus texts from Dr. Fatima and Seima |
 | [ ] | **RF-159 (P1):** two-step sign-in and the member lists checked, with a written record | Founder first, then Gunduz | 0.5 day |
 | [ ] | **MT-BE-14 (P1):** no small picture in an image cache, no copy in the gallery | Malik | Real phones, two Android brands |
