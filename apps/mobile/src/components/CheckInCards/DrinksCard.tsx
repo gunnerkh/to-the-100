@@ -57,13 +57,11 @@ export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayou
             ]}
             selected={choice}
             onSelect={(next: DrinksChoice) => {
-              if (next === choice) {
-                // The number of the log is right: from now on it is the person's own (RF-212). Also a 5 under "3 or more".
-                if (answers.drinksFromLog) onAnswer({ drinks: answers.drinks })
-                return
-              }
-              const isFirstAnswer = answers.drinks === null
-              onAnswer({ drinks: drinksFor[next] })
+              // A number from a log isn't the person's own answer yet (RF-212), so the first tap finishes the card as usual.
+              const isFirstAnswer = answers.drinks === null || answers.drinksFromLog === true
+              if (next === choice && !isFirstAnswer) return
+              // The same choice keeps the number of the log, also a 5 under "3 or more".
+              onAnswer({ drinks: next === choice ? answers.drinks : drinksFor[next] })
               // "3 or more" opens the stepper, so the card is not finished yet.
               if (isFirstAnswer && next !== 'threeOrMore') onFinished()
             }}
